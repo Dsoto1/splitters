@@ -208,10 +208,30 @@ need left its first JS, the budget unchanged: **808.6 to 759.5 kB gzip** (2839.1
   table it imports, in the menu's chunk (Rollup places a module whole, by who uses any of it). The retired ids and
   `liveMount` are in `sim/mountIds.ts` (mounts.ts re-exports them).
 
+**The map library** (2026-12-16, `wip/fix-map-recovery`): MapMaker save recovery grew `localMaps.ts` (drafts per
+editing session, versions, checked saves) to about 5.4 kB gzip in the menu's chunk and took the menu to 810.2 kB, over
+its budget. main.ts reached it statically for "Your maps" in Match setup; it now loads it with `import()` as the menu
+starts (`openLocalMaps()`: the import, then `initLocalMaps()`, which was already asynchronous, so your maps join the
+list as before, a moment after the menu draws), and MapMaker shares the chunk. The editing session's id and Web Lock
+moved from `editorResume.ts` (which main.ts reads at start) to `editor/editorSession.ts`. **810.2 to 806.0 kB gzip**
+(2839.9 to 2827.3 kB raw; `index` 359.0 to 354.8 kB gzip).
+
 `packages/client/test/menuFirstLoad.test.ts` checks these by the source (a static import that brings one back
 otherwise shows only as a red budget in CI). Next candidates, measured then (gzip, per module, so a little high):
 `frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu
 hero), the map index 18 kB, `content/materials.generated.ts` 9 kB.
+
+**The menu hero and the portraits** (2026-12-16, `wip/menu-trim`): back at the budget (808.2 kB on main; a branch
+measured 810.4 on CI). `frontend/menuScene.ts` (the menu's 3D hero) and `frontend/portraits.ts` (the character
+pictures) are fetched with `import()` in `main.ts`'s start-up, in the same `Promise.all` as the engine, the fonts and the
+featured map, so the menu still waits for them as before (nothing is drawn before they are in). With them went
+everything only they reach: `game/characterAnimator.ts` and its probes (hand, pose, skin guard, torso, perf and net
+probes), `game/creatureAnimator.ts`, `content/characters.ts` and `creatures.ts` with their atlas, dye, gear and merge
+code, the portrait framing, and Babylon's animation classes (`Animation`, `AnimationGroup`) out of `babylon`:
+**808.2 to 734.9 kB gzip** (2834.1 to 2607.8 kB raw; `index` 357.0 to 295.1, `babylon` 423.6 to 412.1 kB gzip), the
+same budget. The test hooks those modules set (`__perf`, `__net`, `__poseCheckStats`, `__gripFit`) are there once the
+menu is (they were from the page's first script). `menuFirstLoad.test.ts` checks `main.ts` imports both only as types
+and by `import()`.
 
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
@@ -393,6 +413,50 @@ fades out when they're done, after 12 s at the most, or as soon as a match,
 MapMaker takes over (they have their own). The
 /host page, the team tools and test mode (`?test=1`) skip it.
 
+### When the game doesn't start (LD02, 2026-12-15)
+
+`boot.ts`'s 12 s limit starts only once the game's code runs, so it can't help
+when that code never comes: the entry script fails (an update replaced it
+between the page and its request) or the sign-in settings script before it
+(`/auth-config.js`, parser-blocking) hangs. A small inline watchdog runs first
+in `index.html`, on its own (`window.__bootWatch`): a module script that fails
+to load, or the game's code throwing before it starts, says at once "The game
+didn't load. A new version may have just come out" with **Reload** (focused,
+so Enter works); a start still not done after 15 s says it's taking longer,
+with Reload, and keeps loading. Nothing reloads by itself (a reload while
+MapMaker's draft is being saved is the player's call). The game calls
+`bootStarted()` at the end of `main.ts`: the watchdog stands down and takes its
+line down, so a late start is still the one start. No animation (Reduce
+flashing). Tests: `packages/client/test/bootWatch.test.ts`, e2e `crashreport`
+(its start-up watchdog part).
+
+### When a screen doesn't load (LD03, 2026-12-15)
+
+The screens that load code on the way are routes (`client/src/routeGuard.ts`):
+the menu, MapMaker, a quick-start match (`?offline=`), the tutorial and the
+ranges, a match's code (`withMatch`: Start, Test, joining), and an invite or
+autojoin link. Each gets a token; only the latest route may take the screen, so
+one that finishes after a newer one started (or after Back) does nothing, and a
+second request replaces the first. A route that fails shows `#route-fail`
+(index.html, calm, no animation) over the page instead of leaving it blank:
+
+- an import that didn't load: **Reload** (focused) and **Back**. The browser
+  keeps a failed import failed for the page's life (Chromium doesn't ask the
+  server again), so trying again in the page can't work. Reload brings a route
+  started from its URL back to it, and MapMaker back on its draft (it saves the
+  draft on `pagehide`); one started from the menu comes back to the menu.
+- anything else that failed (a fetch): **Retry** (runs the route again) and
+  **Back**. An error that isn't a load failure is still offered as a crash
+  report (crashReport.ts); a load failure isn't one.
+- still loading after 15 s: a bar at the foot says so, with Reload and Back,
+  without taking the keys; the route goes on, and its line goes when it ends.
+
+Back cancels the route (its late success starts nothing) and goes to the menu,
+or to MapMaker for a Test; the menu itself has no Back. Nothing reloads by
+itself. `init()` forgets a failed start so the next route tries it again. Tests:
+`packages/client/test/routeGuard.test.ts`, e2e `crashreport` (its route
+recovery part).
+
 ## Starting a match
 
 What a player sees from Start match (or MapMaker's Test) to the fight (owner, 2026-11-18: "stage the loading process
@@ -417,6 +481,33 @@ so it looks and feels right"; the fix batch of 2026-11-18):
    countdown ends), one calm line says "Click to fight" ("Tap to fight" on a phone; "Click or press A to fight" with a
    controller), steady, no flash (`GameSession.showFightHint`, `.fight-hint`); a click, a key or A / Start takes the
    mouse. Esc there opens the pause menu, as in play; once in play, losing the mouse pauses as before.
+
+### A start that takes long (2026-12-15, GPT audit WK03)
+
+Before the welcome, a local match (offline, MapMaker's Test, Host game) says where its start is, and the loading
+screen's detail line shows it (`game/startProgress.ts`):
+
+| Stage (`{ k: "stage" }` from the match) | Line |
+|---|---|
+| `warmup`: behind One-tap Play's navmesh warm-up (the worker started at the menu) | Preparing the map |
+| `warmed`: that warm-up is over | Starting the match |
+| `physics`: the match code, physics and navigation loading | Starting the match: physics |
+| `navmesh`: the match being made (its navmesh, unless one is kept) | Starting the match: the bots' paths |
+| `made`: made; the welcome is next | Starting the match: almost ready |
+
+The worker's entry (`simWorker.ts`) says `warmup` or `physics` as the `start` arrives (not when its queue reaches it:
+the queue is what it waits behind), and `warmed` when the last warm-up ahead of it ends; `MatchHost.start` says the
+rest (the same on the page's own thread). A page from before this ignores the message (its `receive` has no case for
+it) and a worker from before never sends it, so the line is just empty. Nothing ends a start by itself: a 36 s start
+that succeeds is a real case.
+
+After 15 s without the welcome (`START_SLOW_MS`), a row under the line says **"Still starting… (N s)"**, counted in
+whole seconds (a steady step once a second, no blinking), beside a **Back to menu** button ("Back to MapMaker", "Back to
+the Armory" where the session goes back there; `watchSlowStart`). The button takes the focus, so Enter or Space presses
+it and Tab reaches it; a controller's A or B presses it too. It ends the session like any way out ("Start cancelled", which the menu's status line shows in its neutral colour,
+not an error's red: the player's own choice; MapMaker's Test toasts "Test ended: Start cancelled"),
+which closes the transport (a worker's start is terminated before its welcome). Nothing presses it for the player: no
+automatic abort.
 
 ### What downloads first (fix batch of 2026-11-27, `content/loadOrder.ts`)
 

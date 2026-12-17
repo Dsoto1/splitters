@@ -189,6 +189,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
+import { setTeamEmblems } from './teamSymbols.ts';
 import { SoundCaptions, type CaptionEar, type Relation } from './soundCaptions.ts';
 import { syncPrefs } from './prefSync.ts';
 import { RANKS_EVENT, ranksOn, saveRanksOn } from './ranksSetting.ts';
@@ -201,12 +202,14 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
+import { takeLifeFacing } from './lifeFacing.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -218,6 +221,7 @@ import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
+import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -286,7 +290,7 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
-import { OwnRounds, shotStops } from './ownRounds.ts';
+import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
@@ -300,7 +304,7 @@ import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
-import { VISUAL_EVENTS } from './snapshotMerge.ts';
+import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
@@ -611,6 +615,8 @@ export class GameSession {
   private canSpectate = false;
   /** The host lets players switch team mid-match (welcome `ts`) and this is a team mode. */
   private canSwitchTeam = false;
+  /** The host says teams are locked for the rest of this match (snapshot `tw.tl`): no switching, the pause menu says so. */
+  private teamsLocked = false;
   /** Out of play this frame: spectating, or dead in a running match. */
   private outOfPlay = false;
   /** Something to use in reach (the use prompt's own test, updateScenarioHud): touch's Use button shows. */
@@ -991,6 +997,15 @@ export class GameSession {
       server: this.serverStats,
       shaders: this.view.shaderCount(),
       outsideMs: this.toll.lastSecondMs,
+      seats: 1 + this.others.length,
+      renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
+      scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
+      roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
+      teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
+      // (High's pipeline is the atmosphere's own; read here for the recording only.)
+      samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
     };
   }
   /** Stop the recording and download it. */
@@ -1647,6 +1662,8 @@ export class GameSession {
       { signal, capture: true },
     );
 
+    // A local match says where its start is (startProgress.ts): under the loading screen's bar until its welcome.
+    if (opts.transport instanceof LocalTransport) opts.transport.onStage = (stage) => this.welcomed || this.hud.setLoadingDetail(startStageLine(stage));
     opts.transport.start(
       (m) => {
         if (!perfProbe.on) return this.onMessage(m);
@@ -1659,6 +1676,9 @@ export class GameSession {
       // The link closed by itself: after the welcome that's a lost connection (a sleeping phone, a network blip), not a refusal.
       (reason) => this.exit(reason, this.welcomed && !this.rejected ? 'lost' : undefined),
     );
+    // A local start that takes long (WK03): after a while, how long so far and a way back; it never ends by itself.
+    if (opts.transport instanceof LocalTransport)
+      watchSlowStart({ since: performance.now(), started: () => this.welcomed || this.closed, back: () => this.exit(START_CANCELLED), label: slowStartBack(opts.exitLabel), signal, onPad: onPadPress, padBack: [PAD.a, PAD.b] });
   }
 
   /** The match took us in (welcome), and the server refused or removed us (reject): how an exit is reported. */
@@ -2020,7 +2040,7 @@ export class GameSession {
 
   /** Whether you (or, split screen, `by`) may switch team now: the host supports it, a team mode, playing (not spectating, not between matches). */
   private teamSwitchOpen(by: SeatPlayer | null = null): boolean {
-    return this.canSwitchTeam && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
+    return this.canSwitchTeam && !this.teamsLocked && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission' && !!this.opts.transport.sendTeam;
   }
 
   /**
@@ -2039,7 +2059,15 @@ export class GameSession {
     this.hud.switchTeam.can = this.teamSwitchOpen();
     const by = this.pauser();
     const open = this.teamSwitchOpen(by);
-    btn.hidden = !open;
+    // Locked by the host for the rest of the match: the button stays, greyed, and says so.
+    const locked = this.teamsLocked && this.canSwitchTeam && !(by ? by.spectator : this.spectator) && this.phase !== 'intermission';
+    btn.hidden = !open && !locked;
+    btn.disabled = locked;
+    if (locked) {
+      if (btn.textContent !== 'Teams locked for this match') btn.textContent = 'Teams locked for this match';
+      btn.title = 'Teams lock early in a match (two minutes of play, a quarter of the time or of the score limit); a new match opens them again';
+      return;
+    }
     if (!open) return;
     const waiting = by ? by.teamPending : this.hud.switchTeam.pending;
     const mine = this.hud.rosterTeam(by ? by.slot : this.slot);
@@ -3027,6 +3055,8 @@ export class GameSession {
     switch (msg.t) {
       case 'welcome': {
         this.welcomed = true;
+        // (The start's stage line is done: what the loading screen waits for next says so itself.)
+        this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
@@ -3059,12 +3089,15 @@ export class GameSession {
         // Options → Accessibility → Colour vision: the teams' colours as this player sees them (colourVision.ts).
         const teams = isTeamMode(msg.rules.mode) ? visionTeams(matchTeams(loaded.map, msg.rules)) : null;
         this.teamIds = teams?.map((t) => t.id) ?? null;
+        // Teams playing as one of the owner's identities wear its emblem as their symbol, its tag where space is tight.
+        setTeamEmblems(teams ? msg.rules.teamEmblems : null);
         this.hud.setTeams(teams);
         this.canSwitchTeam = msg.ts === 1 && (teams?.length ?? 0) > 1;
         // Text chat when the host relays it; team modes have a team channel.
         this.chatHost = msg.ch === 1 && !!this.opts.transport.sendChat;
         this.chatBox.teams = (teams?.length ?? 0) > 1;
         this.hud.switchTeam.pending = -1;
+        this.teamsLocked = false;
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
         this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
@@ -3290,8 +3323,9 @@ export class GameSession {
         // The match's end (a graceful end, owner 2026-11-29): the host takes no more input from here, so prediction stops
         // at once (no move, no shot, the step back to where the host ended you eased, not snapped: LocalPlayer.halt),
         // and starts again with the next round.
-        if (msg.phase === 'intermission') this.local?.halt();
-        else if (phaseWas === 'intermission') this.local?.resume();
+        // (Every seat on this screen: the further seats' players stop and start with the first. N04.)
+        if (msg.phase === 'intermission') for (const l of this.seatLocals()) l.halt();
+        else if (phaseWas === 'intermission') for (const l of this.seatLocals()) l.resume();
         // The match starts without us (its start gate stopped waiting on a slow load): the countdown is shown, not hidden
         // under the loading screen; what is still loading comes in during play.
         if (msg.phase === 'countdown' && phaseWas === 'waiting' && this.loadingUp && this.map) this.endLoading();
@@ -3351,6 +3385,11 @@ export class GameSession {
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
+        const locked = msg.tw?.tl === 1;
+        if (locked !== this.teamsLocked) {
+          this.teamsLocked = locked;
+          this.drawTeamButton();
+        }
         if (tm !== this.hud.switchTeam.pending) {
           this.hud.switchTeam.pending = tm;
           this.drawTeamButton();
@@ -3406,22 +3445,21 @@ export class GameSession {
         const me = msg.players.find((p) => p.s === this.slot);
         if (me && this.local) {
           if (!me.alive && this.local.alive && this.classesOn) this.input.classMenu = true;
-          if (me.alive && !this.local.alive) {
-            this.input.yaw = me.yaw;
-            // The first life looks where the server put it (MapMaker's Play from here: up or down as the camera
-            // looked; otherwise level); every later one level.
-            this.input.pitch = this.livedBefore ? 0 : me.pitch;
+          // A new life (by its ID, so one whose death a merged burst hid counts: lifeFacing.ts) looks where the server
+          // put it; the first up or down as MapMaker's camera looked (Play from here), every later one level.
+          const fresh = takeLifeFacing(this.input, me, msg.me?.lf, this.local.lifeSeen, this.local.alive, this.livedBefore);
+          if (fresh) {
             this.livedBefore = true;
             this.weaponAsk.clear();
           }
           this.trackVehicle(msg.me?.vp);
-          // Once a frame (the newest snapshot's, at the frame's start), unless the player lived or died: then now, as the
+          // Once a frame (the newest snapshot's, at the frame's start), unless the player lived (a new life) or died: then now, as the
           // checks above and a fresh life's gun state read it. Also now while driving a predicted vehicle: its prediction
           // is close, not exact, so it drifts for as long as it goes uncorrected (on a slow page with several snapshots
           // a frame the e2e buggy's worst correction grew from under 1.5 m to 2.6-4.5 m). `?perfoff=reconcileframe`:
           // every snapshot, as before.
           this.toReconcile = [me, msg.ack, msg.me, msg.tick];
-          if ((me.alive === 1) !== this.local.alive || this.local.vehicle || !perfOn('reconcileframe')) this.reconcileLocal();
+          if (fresh || (me.alive === 1) !== this.local.alive || this.local.vehicle || !perfOn('reconcileframe')) this.reconcileLocal();
           this.damageNumbers.take(msg.me?.dd, performance.now());
           this.noticedBy = msg.me?.nb ?? [];
           // A switch the server has made is done: stop asking for it, or every input would take back the server's
@@ -3462,6 +3500,14 @@ export class GameSession {
           this.careerTally?.event(ev);
           if (ev.e === 'kill') this.streakMoment(ev, posesNow);
           if (ev.e === 'elim' && ev.a === 'start') this.elimRound = ev.round;
+          // Too late to show (snapshotMerge.ts lateEvents): a round of this screen's own players only settles the record
+          // of what their page drew (ownRounds.ts settleLate: what it drew stays drawn), with no sound, marker, tracer,
+          // splash or hole, so a stall doesn't end in a burst of their own fire (BR03; Reduce flashing); anyone else's
+          // is history. (A grapple's hook is no round: its live shot settles nothing either.)
+          if (lateEvents.has(ev)) {
+            if ((ev.e === 'shot' || ev.e === 'impact') && !CORE_WEAPONS[ev.w]?.grapple) settleLate(ev, ev.s === this.slot ? this.ownRounds : (this.others.find((o) => o.slot === ev.s)?.ownRounds ?? null), performance.now());
+            continue;
+          }
           // In a background tab nothing draws, so effects would only pile up (blood, bullets,
           // sounds) and all land at once when you come back: skip the purely visual ones.
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
@@ -3651,6 +3697,14 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'wave') {
+            // The Repulsion Cannon's wave: from the gun's muzzle where it's drawn (else the eye), along its aim.
+            const muzzle = this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s })?.();
+            const from = muzzle ?? { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
+            const d = { x: ev.d[0], y: ev.d[1], z: ev.d[2] };
+            const r = ev.r;
+            // (The shooter's kick and rumble come with its `shot` event, as any gun's.)
+            this.eventFx.add(() => this.view.forceWave(from, d, r), from, true);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -4279,6 +4333,12 @@ export class GameSession {
    * this session's own player, as ever; a match with one seat has none here and runs as it always did.
    */
   private others: SeatPlayer[] = [];
+  /** Every seat's predicted player on this screen: the first's, then the further seats' (those that have one yet). */
+  private seatLocals(): LocalPlayer[] {
+    const all = this.local ? [this.local] : [];
+    for (const o of this.others) if (o.seat.local) all.push(o.seat.local);
+    return all;
+  }
   /** The scenario's marked objective (the first active one that points at something), for every seat's marker. */
   private objectivePoint: Vec3 | null = null;
   /** The map the minimaps draw (a seat that sits down later gets it too). */
@@ -4313,8 +4373,15 @@ export class GameSession {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
-    // (The couch screen's controllers when it chose them, else in order.)
-    const pads = lineupPads(n, standardPads()) ?? defaultPads(n, standardPads());
+    // (The couch screen's controllers when it chose them, else in order. A chosen one not there keeps its seat, which
+    // waits for a controller: padOwners.ts; GPT audit I01.)
+    const connected = standardPads();
+    const chosen = lineupPads(n, connected);
+    const owners = new PadOwners(chosen?.pads ?? defaultPads(n, connected), [...(navigator.getGamepads?.() ?? [])], chosen?.missing ?? []);
+    this.padOwners = owners;
+    this.padsAbort = new AbortController();
+    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    const pads = Array.from({ length: n }, (_, i) => owners.padOf(i));
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
     setFirstPad(pads[0]!);
@@ -4378,7 +4445,54 @@ export class GameSession {
     }
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
-    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n };
+    (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
+    if (owners.lostSeats().length) this.padsLost(owners.lostSeats());
+  }
+
+  /** Each seat's controller kept through the match (padOwners.ts), and the browser's word that one went. */
+  private padOwners: PadOwners | null = null;
+  private padsAbort: AbortController | null = null;
+  private padNoteAt = 0;
+
+  /** Seat `i`'s input reads `pad` from now, starting afresh (nothing held carries over). */
+  private setSeatPad(i: number, pad: PadChoice): void {
+    const input = i === 0 ? this.input : this.others[i - 1]?.seat.input;
+    if (!input) return;
+    input.padChoice = pad;
+    input.rebasePad();
+    if (i === 0) setFirstPad(pad);
+  }
+
+  /**
+   * Seats without their controller: the match pauses as the Menu button would pause it (the pause menu, that seat's
+   * ask), and every view says who is waiting and how to play on (GPT audit I01: never a silent hand-over).
+   */
+  private padsLost(seats: readonly number[], pause = true): void {
+    if (pause && seats.length) {
+      this.pauseAsk = { seat: seats[0]!, at: performance.now(), frame: this.frameNo };
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (this.input.touchEngaged) this.input.setTouchEngaged(false);
+    }
+    const text = seats.map((i) => `${seatName(i)}'s controller is disconnected`).join(' · ') + ': reconnect it and press A, or press A on a free controller';
+    this.hud.showMessage(text, 5);
+    for (const o of this.others) o.seat.hud.showMessage(text, 5);
+    this.padNoteAt = performance.now();
+  }
+
+  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
+  private padsFrame(now: number): void {
+    const owners = this.padOwners;
+    if (!owners) return;
+    const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
+    for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
+    for (const f of change.found) {
+      this.setSeatPad(f.seat, owners.padOf(f.seat));
+      const hud = f.seat === 0 ? this.hud : this.others[f.seat - 1]?.seat.hud;
+      hud?.showMessage(`${seatName(f.seat)}: this controller is yours`, 3);
+    }
+    const lost = owners.lostSeats();
+    if (change.lost.length) this.padsLost(lost);
+    else if (lost.length && now - this.padNoteAt > 5000) this.padsLost(lost, false);
   }
 
   /**
@@ -4412,6 +4526,9 @@ export class GameSession {
     this.hud.minimap.show(true);
     this.input.padChoice = 'first';
     setFirstPad('first');
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
@@ -5583,6 +5700,7 @@ export class GameSession {
     // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
     if (this.others.length) {
       const tick = Math.round(this.interp.renderTick(now));
+      this.padsFrame(now);
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
       // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
@@ -5790,8 +5908,9 @@ export class GameSession {
     this.view.render();
     const end = performance.now();
     perfProbe.render = end - r0;
-    perfProbe.endFrame(end);
     const counts = this.view.perfCounts();
+    // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
+    perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
     this.recorder?.noteFrame(counts);
   }

@@ -10,6 +10,7 @@ import type { EditCommand } from './commands.ts';
 import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
 import { PLAYER } from '../sim/constants.ts';
+import { VEHICLE_CLIMB_DEGREES, vehiclesStoppedBy } from '../sim/mountSlopes.ts';
 
 /**
  * Fit the ground to a build, and the reverse (MapMaker's selection menu and Paths pane; docs/BUILDING_KIT.md "Ground
@@ -321,7 +322,10 @@ export interface RampSpec {
   blend?: number;
 }
 
-/** A ramp's numbers, and who can take it: players and bots walk up to PLAYER.maxSlopeDegrees (the navmesh's limit too). */
+/**
+ * A ramp's numbers, and who can take it: players and bots walk up to PLAYER.maxSlopeDegrees (the navmesh's limit too);
+ * vehicles drive up to their measured limits (sim/mountSlopes.ts).
+ */
 export interface RampInfo {
   fromY: number;
   toY: number;
@@ -331,6 +335,9 @@ export interface RampInfo {
   slopeDegrees: number;
   /** Players and bots can walk it. */
   walkable: boolean;
+  /** The ground vehicles it is too steep to drive up (their names; none: every one drives it), and whether that is all of them (sim/mountSlopes.ts). */
+  vehiclesStopped: string[];
+  noVehicles: boolean;
 }
 
 /** The narrowest and widest ramp (m). */
@@ -344,7 +351,15 @@ export function rampInfo(t: TerrainData, spec: RampSpec): RampInfo | null {
   if (fromY === null || toY === null || length < t.spacing) return null;
   const rise = Math.round((toY - fromY) * 100) / 100;
   const slopeDegrees = Math.round(((Math.atan(Math.abs(rise) / length) * 180) / Math.PI) * 10) / 10;
-  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees };
+  const stopped = vehiclesStoppedBy(slopeDegrees);
+  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+}
+
+/** A ramp's verdict for vehicles, in words: for MapMaker's line and the `ramp` step's log. */
+export function rampVehicleVerdict(i: Pick<RampInfo, 'vehiclesStopped' | 'noVehicles'>): string {
+  if (!i.vehiclesStopped.length) return 'vehicles can drive it';
+  if (i.noVehicles) return `too steep for vehicles (over ${VEHICLE_CLIMB_DEGREES.other}°)`;
+  return `too steep for the ${i.vehiclesStopped.join(', ')} (over ${VEHICLE_CLIMB_DEGREES.rigid}°), other vehicles can drive it`;
 }
 
 /** What a ramp or plateau made, with the props standing on the moved ground re-bedded in the same step. */

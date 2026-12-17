@@ -8,6 +8,11 @@ import {
   EVENT_TYPES,
   entityFitsTarget,
   isBreakableProp,
+  LOGIC_LIMITS,
+  MAX_FACTIONS,
+  copyName,
+  emptyLogic,
+  logicFormatProblem,
   PLAYERS_FACTION,
   RELATIONS,
   entityLabel,
@@ -26,6 +31,7 @@ import {
   type TargetKind,
   buildingDoorTargets,
 } from '@tiletrigger/shared';
+import { ruleStarter } from './ruleStarter.ts';
 
 export interface LogicPanelHost {
   doc(): MapDocument;
@@ -39,19 +45,12 @@ export interface LogicPanelHost {
   openChanged?(open: boolean): void;
   /** Logic belongs to a map: not while the Structure Designer is open (it closes the panel as it opens). */
   blocked?(): boolean;
+  /** An edit was refused (it would take the map past the save format: audit E01); say why. */
+  refuse?(message: string): void;
 }
 
-/** Event a new rule listens for when created from a selected entity. */
-const EVENT_FOR_KIND: Partial<Record<MapEntity['kind'], EventType>> = {
-  button: 'button_pressed',
-  zone: 'zone_enter',
-  destructible: 'destroyed',
-  door: 'door_opened',
-  trap: 'trap_fired',
-  pickup: 'pickup_taken',
-  encounter: 'encounter_cleared',
-  target: 'target_hit',
-};
+/** Why a list is full, as the panel says it beside its disabled button (the save format's limits: LOGIC_LIMITS). */
+const full = (n: number, cap: number, what: string, owner = 'A map'): string | null => (n >= cap ? `${owner} can have at most ${cap} ${what} (the save format's limit)` : null);
 
 const action = (type: ActionType, extra: Partial<LogicAction> = {}): LogicAction => ({ type, target: null, value: 0, text: '', state: '', ...extra });
 const newRule = (name: string, when: LogicRule['when'], actions: LogicAction[] = [], extra: Partial<LogicRule> = {}): LogicRule => ({ id: newId('rule'), name, enabled: true, once: false, when, if: [], do: actions, ...extra });
@@ -98,13 +97,13 @@ export class LogicPanel {
     document.getElementById('ed-logic-btn')?.classList.toggle('on', this.isOpen);
   }
 
-  /** New rule listening to `entity` (from the inspector's "Add rule" button). */
+  /** New rule for `entity` (from the inspector's "Add rule" button, offered only where `ruleStarter` has one). */
   addRuleFor(entity: MapEntity): void {
-    const event = EVENT_FOR_KIND[entity.kind];
-    if (!event) return;
     const doc = this.host.doc();
-    const rule = newRule(`${EVENT_INFO[event].label}: ${entityLabel(doc, entity)}`, { event, target: entity.id });
-    this.commit('Add rule', (l) => l.rules.push(rule));
+    const start = ruleStarter(entity, entityLabel(doc, entity), isBreakableProp(entity, !!doc.metadata.destruction));
+    if (!start) return;
+    const rule = newRule(start.name.slice(0, LOGIC_LIMITS.ruleName), start.when, start.do.map((a) => action(a.type, { target: a.target })));
+    if (!this.commit('Add rule', (l) => l.rules.push(rule))) return;
     this.open(rule.id);
   }
 
@@ -112,10 +111,20 @@ export class LogicPanel {
     return this.host.doc().logic;
   }
 
-  private commit(label: string, mutate: (l: ScenarioLogic) => void): void {
+  /**
+   * One undoable logic edit. The whole proposed logic is checked against the save format first (audit E01): an edit
+   * that would leave the map unable to open is refused and said, never committed. False when refused.
+   */
+  private commit(label: string, mutate: (l: ScenarioLogic) => void): boolean {
     const next = structuredClone(this.logic);
     mutate(next);
+    const problem = logicFormatProblem(next);
+    if (problem) {
+      this.host.refuse?.(`${label}: not done, the map would no longer open (${problem})`);
+      return false;
+    }
     this.host.commit(label, next);
+    return true;
   }
 
   // ---------------------------------------------------------------- render
@@ -130,11 +139,14 @@ export class LogicPanel {
     const head = div('lg-head');
     const title = document.createElement('h2');
     title.innerHTML = 'Logic <small>WHEN → IF → DO</small>';
-    const templates = select([['', 'Quick add…'], ...TEMPLATES.map((t, i): [string, string] => [String(i), t.label])], '', (v) => {
-      if (v === '') return;
+    // A template that would take the map past a list's limit is listed, unavailable, with why.
+    const noRoom = TEMPLATES.map((t) => templateNoRoom(t, logic, doc));
+    const templates = select([['', 'Quick add…'], ...TEMPLATES.map((t, i): [string, string] => [String(i), noRoom[i] ? `${t.label} (no room: ${noRoom[i]})` : t.label])], '', (v) => {
+      if (v === '' || noRoom[Number(v)]) return;
       const t = TEMPLATES[Number(v)]!;
       this.commit(`Add "${t.label}"`, (l) => t.apply(l, doc));
     });
+    noRoom.forEach((why, i) => why && (templates.options[i + 1]!.disabled = true));
     templates.title = 'Add a ready-made set of rules';
     head.append(title, templates, btn('×', () => this.close(), 'Close (L)'));
     this.el.append(head);
@@ -145,6 +157,8 @@ export class LogicPanel {
     const editFactions = (label: string, f: (list: Faction[]) => void) => {
       const next = structuredClone([...factions]) as Faction[];
       f(next);
+      // (Audit E01) Never past the save format's limit.
+      if (next.length > MAX_FACTIONS) return this.host.refuse?.(`${label}: not done, a map can have at most ${MAX_FACTIONS} factions`);
       this.host.commitFactions(label, next);
     };
     factions.forEach((fa, i) => {
@@ -171,13 +185,13 @@ export class LogicPanel {
       this.el.append(r);
     });
     this.el.append(
-      btn('+ Faction', () =>
+      ...adder('+ Faction', () =>
         editFactions('Add faction', (l) => {
           let n = l.length + 1;
           while (l.some((f) => f.id === `faction${n}`)) n++;
           l.push({ id: `faction${n}`, name: `Faction ${n}`, color: '#4aa36b', relations: { [PLAYERS_FACTION]: 'ally' } });
         }),
-      undefined, 'lg-add'),
+      full(factions.length, MAX_FACTIONS, 'factions')),
     );
 
     // Objectives
@@ -193,7 +207,7 @@ export class LogicPanel {
       );
       this.el.append(r);
     });
-    this.el.append(btn('+ Objective', () => this.commit('Add objective', (l) => l.objectives.push({ id: newId('obj'), text: 'New objective', startActive: l.objectives.length === 0, marker: null })), undefined, 'lg-add'));
+    this.el.append(...adder('+ Objective', () => this.commit('Add objective', (l) => l.objectives.push({ id: newId('obj'), text: 'New objective', startActive: l.objectives.length === 0, marker: null })), full(logic.objectives.length, LOGIC_LIMITS.objectives, 'objectives')));
 
     // Variables
     this.el.append(section('Variables', 'Numbers your rules can set, add to and test (use 0/1 for on/off).'));
@@ -206,7 +220,7 @@ export class LogicPanel {
       );
       this.el.append(r);
     });
-    this.el.append(btn('+ Variable', () => this.commit('Add variable', (l) => l.variables.push({ id: newId('var'), name: `var${l.variables.length + 1}`, initial: 0 })), undefined, 'lg-add'));
+    this.el.append(...adder('+ Variable', () => this.commit('Add variable', (l) => l.variables.push({ id: newId('var'), name: `var${l.variables.length + 1}`, initial: 0 })), full(logic.variables.length, LOGIC_LIMITS.variables, 'variables')));
 
     // Timers
     this.el.append(section('Timers', 'Start them from rules; "Timer runs out" fires when they finish.'));
@@ -221,16 +235,17 @@ export class LogicPanel {
       );
       this.el.append(r);
     });
-    this.el.append(btn('+ Timer', () => this.commit('Add timer', (l) => l.timers.push({ id: newId('timer'), name: `Timer ${l.timers.length + 1}`, seconds: 30, loop: false, visible: true })), undefined, 'lg-add'));
+    this.el.append(...adder('+ Timer', () => this.commit('Add timer', (l) => l.timers.push({ id: newId('timer'), name: `Timer ${l.timers.length + 1}`, seconds: 30, loop: false, visible: true })), full(logic.timers.length, LOGIC_LIMITS.timers, 'timers')));
 
     // Rules
     this.el.append(section('Rules', 'WHEN something happens, IF every condition holds, DO the actions in order. "Wait" pauses the list.'));
-    logic.rules.forEach((rule, i) => this.el.append(this.ruleCard(doc, rule, i)));
-    this.el.append(btn('+ Rule', () => this.commit('Add rule', (l) => l.rules.push(newRule(`Rule ${l.rules.length + 1}`, { event: 'match_start', target: null }))), undefined, 'lg-add'));
+    const rulesFull = full(logic.rules.length, LOGIC_LIMITS.rules, 'rules');
+    logic.rules.forEach((rule, i) => this.el.append(this.ruleCard(doc, rule, i, rulesFull)));
+    this.el.append(...adder('+ Rule', () => this.commit('Add rule', (l) => l.rules.push(newRule(`Rule ${l.rules.length + 1}`, { event: 'match_start', target: null }))), rulesFull));
     this.el.scrollTop = scroll;
   }
 
-  private ruleCard(doc: MapDocument, rule: LogicRule, i: number): HTMLElement {
+  private ruleCard(doc: MapDocument, rule: LogicRule, i: number, rulesFull: string | null): HTMLElement {
     const card = div('lg-rule');
     card.dataset.rule = rule.id;
     if (rule.id === this.focusRule) card.classList.add('focus');
@@ -242,7 +257,7 @@ export class LogicPanel {
       check('', rule.enabled, (v) => edit(v ? 'Enable rule' : 'Disable rule', (r) => (r.enabled = v)), 'Enabled'),
       input(rule.name, (v) => edit('Rename rule', (r) => (r.name = v.slice(0, 80))), 'Rule name'),
       check('Once', rule.once, (v) => edit('Edit rule', (r) => (r.once = v)), 'Only fires once per round'),
-      btn('⧉', () => this.commit('Duplicate rule', (l) => l.rules.splice(i + 1, 0, { ...structuredClone(rule), id: newId('rule'), name: `${rule.name} copy` })), 'Duplicate'),
+      capped(btn('⧉', () => this.commit('Duplicate rule', (l) => l.rules.splice(i + 1, 0, { ...structuredClone(rule), id: newId('rule'), name: copyName(rule.name) })), 'Duplicate'), rulesFull && `Can't duplicate: ${rulesFull}`),
       btn('🗑', () => this.commit('Delete rule', (l) => l.rules.splice(i, 1)), 'Delete'),
     );
     card.append(head);
@@ -310,8 +325,8 @@ export class LogicPanel {
 
     const adders = div('lg-line');
     adders.append(
-      btn('+ IF', () => edit('Add condition', (r) => r.if.push({ type: 'variable', target: null, op: '==', value: 0, state: '' }))),
-      btn('+ DO', () => edit('Add action', (r) => r.do.push(action('message', { text: 'Something happened!', value: 4 })))),
+      ...adder('+ IF', () => edit('Add condition', (r) => r.if.push({ type: 'variable', target: null, op: '==', value: 0, state: '' })), full(rule.if.length, LOGIC_LIMITS.conditions, 'conditions', 'A rule'), ''),
+      ...adder('+ DO', () => edit('Add action', (r) => r.do.push(action('message', { text: 'Something happened!', value: 4 }))), full(rule.do.length, LOGIC_LIMITS.actions, 'actions', 'A rule'), ''),
     );
     card.append(adders);
     return card;
@@ -437,7 +452,38 @@ const TEMPLATES: { label: string; apply: (l: ScenarioLogic, doc: MapDocument) =>
   },
 ];
 
+/** What a template would take past a list's limit on this map ("32 timers"), or null when it fits. */
+function templateNoRoom(t: (typeof TEMPLATES)[number], logic: ScenarioLogic, doc: MapDocument): string | null {
+  const added = emptyLogic();
+  t.apply(added, doc);
+  for (const key of ['rules', 'variables', 'timers', 'objectives'] as const) {
+    if (added[key].length && logic[key].length + added[key].length > LOGIC_LIMITS[key]) return `a map has at most ${LOGIC_LIMITS[key]} ${key}`;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- DOM helpers
+
+/**
+ * An add button that stops at a limit (audit E01): `reason` set, it is disabled with the reason as its tooltip and,
+ * beside it, said in the panel (not a silent no-op).
+ */
+function adder(label: string, onClick: () => void, reason: string | null, cls = 'lg-add'): HTMLElement[] {
+  const b = capped(btn(label, onClick, undefined, cls || undefined), reason);
+  if (!reason) return [b];
+  const note = document.createElement('small');
+  note.className = 'lg-cap';
+  note.textContent = reason;
+  return [b, note];
+}
+
+/** Disable a button with why (its tooltip), or leave it as it is. */
+function capped(b: HTMLButtonElement, reason: string | null): HTMLButtonElement {
+  if (!reason) return b;
+  b.disabled = true;
+  b.title = reason;
+  return b;
+}
 
 function div(cls: string): HTMLDivElement {
   const d = document.createElement('div');

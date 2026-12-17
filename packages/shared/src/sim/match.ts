@@ -61,6 +61,7 @@ import {
   type MountSnapshot,
   type CoverSnapshot,
   type IceSnapshot,
+  type TeamState,
   RECAP_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
@@ -200,7 +201,13 @@ const PING_HEARD = 90;
 export const COUNTDOWN_SECONDS = 3;
 /** Switch team (pause menu, Tab board, O): the shortest time between two asks by one player. */
 export const TEAM_SWITCH_COOLDOWN_SECONDS = 10;
-/** Modes where the dead wait for the next round: a team switch waits for it too. */
+/**
+ * The team lock (docs/GAME_MODES.md, "Switching team"): voluntary switches close for the rest of a match at the earliest
+ * of this much live play, TEAM_LOCK_SHARE of its time limit, or any team reaching TEAM_LOCK_SHARE of the score limit.
+ */
+export const TEAM_LOCK_SECONDS = 120;
+export const TEAM_LOCK_SHARE = 0.25;
+/** Modes played in rounds (the dead wait for the next round): teams lock as the first round goes live. */
 const ROUND_MODES: ReadonlySet<string> = new Set(['core.elim', 'core.bomb', 'core.hostage']);
 /** Vehicle crashes: closing speed (m/s) below which nothing is hurt, and damage per m/s over it (split by weight). */
 /** Most ticks a driven rigid vehicle waits for its driver's next input before it goes on without (MountRt.driveWait): a lost packet's resend at 150 ms. */
@@ -233,6 +240,8 @@ export interface WeaponState {
   overheated?: boolean;
   /** A second trigger with its own cooldown (AltFire.cooldownTicks): the tick it is ready again. */
   altReadyAt?: number;
+  /** A weapon that recharges (WeaponDefinition.recharge): ticks toward its next round. */
+  recharging?: number;
   /** Mounted guns: the tick it last fired (they cool when idle, manned or not). */
   firedTick?: number;
   /**
@@ -406,6 +415,9 @@ export interface Spectator {
   assists: number;
   /** Tick they started watching. */
   since: number;
+  /** The team they were on (team modes) and the match it was in (Match.matchNo): they go back to it in that match. */
+  team?: string;
+  match?: number;
 }
 
 /** Lunar (MatchRules.lunar): the least knockback any blast has (the disc launcher's), so explosions throw players about. */
@@ -479,8 +491,6 @@ export interface Combatant {
    * hold runs out (null: idle but still connected).
    */
   away?: { name: string; key: string | null; why: 'afk' | 'dropped'; until: number | null; since?: number };
-  /** Switch team (Match.switchTeam): their kills when they joined the team they are on now; the team's score counts only those after it. */
-  teamBase?: number;
   /** A signed-in player playing under their username, checked by the host (account ticket): shown as a verified account. */
   account?: boolean;
   /**
@@ -1285,6 +1295,7 @@ export class Match {
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
           endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
+          scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           respawn: (c) => {
             this.leaveMount(c, false);
@@ -1653,13 +1664,24 @@ export class Match {
     return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde' ? PLAYERS_FACTION : null;
   }
 
-  /** Kills per team in Team Deathmatch; objective modes keep their own score. */
+  /**
+   * Team Deathmatch's score: each team's points (kills, Roulette's bonus kills, the Leader variant's bounties), credited
+   * to the team that earned them when they were earned. Roster changes never move them: a switch, a spectator, someone
+   * leaving or coming back, a bot taking a place (docs/GAME_MODES.md, "Switching team"). A new match clears them.
+   */
+  private readonly teamPoints = new Map<string, number>();
+
+  /** `team` earned `n` points (Team Deathmatch's ledger; objective modes keep their own score). */
+  private creditTeam(team: string | null | undefined, n: number): void {
+    if (!team || !n || !this.teams) return;
+    this.teamPoints.set(team, (this.teamPoints.get(team) ?? 0) + n);
+  }
+
+  /** Points per team in Team Deathmatch (the ledger, teamPoints); objective modes keep their own score. */
   teamScores(): Map<string, number> {
     if (this.mode) return this.mode.teamScores();
     const out = new Map<string, number>((this.teams ?? []).map((t) => [t.id, 0]));
-    for (const c of this.combatants()) if (c.faction && out.has(c.faction)) out.set(c.faction, out.get(c.faction)! + c.kills - (c.teamBase ?? 0));
-    for (const [team, n] of this.leaderBounty) if (out.has(team)) out.set(team, out.get(team)! + n);
-    for (const [team, n] of this.teamBank) if (out.has(team)) out.set(team, out.get(team)! + n);
+    for (const [team, n] of this.teamPoints) if (out.has(team)) out.set(team, out.get(team)! + n);
     return out;
   }
 
@@ -1983,7 +2005,7 @@ export class Match {
    * else, at a spawn point, never in the bot's place. Null when there is no bot
    * to remove or no free slot after.
    */
-  takeOverBot(name: string, look?: string, party?: string): Combatant | null {
+  takeOverBot(name: string, look?: string, party?: string, team?: string): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
     const bots = all.filter((c) => c.kind === 'bot' && !c.away);
@@ -1992,7 +2014,9 @@ export class Match {
     const people = (team: string | null) => all.filter((c) => c.kind === 'human' && c.faction === team).length / (team ? (targets.get(team) ?? 1) : 1);
     const score = (c: Combatant) => c.kills - c.deaths;
     // Random or fixed assignment: the team is chosen first and one of its bots makes room.
-    const want = this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined;
+    // `team`: someone back in the match they played on that team (keptTeam): a bot there makes room.
+    const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
+    const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
     // A party stays together: the team most of the joiner's party is on, while it has a bot to give way.
     const with_ = party ? this.partyTeam(party) : undefined;
@@ -2002,12 +2026,32 @@ export class Match {
     const from = out.name;
     this.botThought.delete(out.slot);
     this.remove(out.slot);
-    const c = this.addHuman(name, look, want !== undefined && out.faction === want ? want : out.faction);
+    const c = this.addHuman(name, look, forced ?? (want !== undefined && out.faction === want ? want : out.faction));
     if (c) {
       if (party) c.party = party;
       this.pendingEvents.push({ e: 'takeover', s: c.slot, from, to: name });
     }
     return c;
+  }
+
+  /**
+   * Team modes: the team each player whose held place ran out (BotFiller.release) was on in this match, by their
+   * reconnect key. Back in the same match they go back to it (HU08: a reconnect is no way to change side); a new match
+   * forgets them.
+   */
+  private readonly keptTeams = new Map<string, string>();
+
+  keepTeam(key: string, team: string): void {
+    if (this.teams) this.keptTeams.set(key, team);
+  }
+
+  /** The team kept for the first of `keys` that has one (keepTeam), in this match. */
+  keptTeam(keys: readonly string[]): string | undefined {
+    for (const k of keys) {
+      const t = this.keptTeams.get(k);
+      if (t !== undefined) return t;
+    }
+    return undefined;
   }
 
   /** Free-for-all: the living people (and kept places) of `c`'s party, besides `c` (none: an empty set). */
@@ -2259,14 +2303,18 @@ export class Match {
 
   /** Team switches waiting for the player's next spawn: slot -> the team they go to, and the bot moving the other way (if one keeps the teams even). */
   private readonly teamMoves = new Map<number, { to: string; bot?: number }>();
-  /** Bots moving the other way for a player's switch: bot slot -> the team they go to. */
+  /** Bots set aside to move the other way for a player's switch (they move with the player, never alone): bot slot -> the team. */
   private readonly botMoves = new Map<number, string>();
   /** When each player last asked to switch (tick). */
   private readonly teamAsked = new Map<number, number>();
   /** Counts team switches that took effect: hosts send everyone the roster again when it changes. */
   teamMoved = 0;
-  /** Kills each team keeps from players who left it for another (Team Deathmatch's score). */
-  private readonly teamBank = new Map<string, number>();
+  /** Teams are locked for the rest of this match (updateTeamLock); a new match opens them again. */
+  private teamLock = false;
+  /** The tick this match's live play began (the team lock's clock). */
+  private liveFrom = 0;
+  /** Counts matches on this instance (startRound): a spectator's team is kept for the match it was in. */
+  private matchNo = 0;
 
   /** The team a player moves to at their next spawn (an index into `teams`), or -1. */
   pendingTeam(slot: number): number {
@@ -2275,12 +2323,47 @@ export class Match {
   }
 
   /**
+   * Whether voluntary team switches are closed for the rest of this match (docs/GAME_MODES.md, "Switching team"): in a
+   * round mode once play is live; otherwise at the earliest of TEAM_LOCK_SECONDS of live play, TEAM_LOCK_SHARE of the
+   * time limit, or any team reaching TEAM_LOCK_SHARE of the score limit (Breakthrough: its first sector taken). Limits
+   * that are off don't count. Once locked it stays locked until a new match, whatever happens to the clock or scores.
+   */
+  teamsLocked(): boolean {
+    this.updateTeamLock();
+    return this.teamLock;
+  }
+
+  /** Latches the team lock when a threshold is reached (every tick in play, and when asked); switches still waiting expire then. */
+  private updateTeamLock(): void {
+    if (this.teamLock || !this.teams || this.phase !== 'playing') return;
+    const r = this.rules;
+    const live = this.tick - this.liveFrom;
+    let lock = ROUND_MODES.has(r.mode) || live >= TEAM_LOCK_SECONDS * TICK_RATE || (r.timeLimitSeconds > 0 && live >= TEAM_LOCK_SHARE * r.timeLimitSeconds * TICK_RATE);
+    if (!lock && !this.zombies) {
+      // (Fractions compared as they are, before any rounding: 10 of 40 locks, 9 doesn't.)
+      const top = Math.max(0, ...this.teamScores().values());
+      lock = r.mode === 'core.breakthrough' ? top > 0 : r.scoreLimit > 0 && top >= TEAM_LOCK_SHARE * r.scoreLimit;
+    }
+    if (!lock) return;
+    this.teamLock = true;
+    this.expireTeamMoves('Teams are locked for this match: your switch was called off');
+  }
+
+  /** Every switch still waiting is called off (the team lock, the match's end): nobody moves, the bots set aside included. */
+  private expireTeamMoves(text: string | null): void {
+    if (text) for (const slot of this.teamMoves.keys()) this.pendingEvents.push({ e: 'msg', text, secs: 4, s: slot });
+    this.teamMoves.clear();
+    this.botMoves.clear();
+  }
+
+  /**
    * Switch team (pause menu, Tab board, O; docs/MULTIPLAYER_PROTOCOL.md "Switch team"): the player moves to team `to`
-   * (an index; undefined: the next team round) at their next spawn, which doesn't count as a death; in round modes
-   * the next round. Asking again while a switch waits (or `to` -1, or their own team) cancels it. A short cooldown
-   * between asks. Refused when it would leave the teams uneven, unless a bot on the other team can move the other
-   * way (at its own next spawn) to keep them even. The player is told how it went (a `msg` event). Returns whether a
-   * switch now waits.
+   * (an index; undefined: the next team round) at their next spawn, which doesn't count as a death; before play begins
+   * (waiting, the countdown), at once. Asking again while a switch waits (or `to` -1, or their own team) cancels it. A
+   * short cooldown between asks. Refused when it would leave the teams uneven, unless a bot on the other team can move
+   * the other way (with the player, at the same moment) to keep them even; refused once the teams are locked for the
+   * match (teamsLocked). The player is told how it went (a `msg` event). Returns whether a switch now waits (or, before
+   * play, was made).
    */
   switchTeam(slot: number, to?: number): boolean {
     const c = this.slots[slot];
@@ -2297,6 +2380,12 @@ export class Match {
       return false;
     }
     if (target < 0 || target === from || !teams[target]) return false;
+    // The host decides, whatever a client's menu showed: nobody changes side once the teams are locked, or between matches.
+    if (this.phase === 'intermission' || this.teamsLocked()) {
+      if (waiting) this.dropTeamMove(slot);
+      tell('Teams are locked for this match');
+      return false;
+    }
     const last = this.teamAsked.get(slot);
     if (last !== undefined && this.tick - last < TEAM_SWITCH_COOLDOWN_SECONDS * TICK_RATE) {
       tell(`Wait ${Math.ceil((last + TEAM_SWITCH_COOLDOWN_SECONDS * TICK_RATE - this.tick) / TICK_RATE)} s to switch team again`);
@@ -2308,29 +2397,9 @@ export class Match {
     }
     const dest = teams[target]!.id;
     if (waiting) this.dropTeamMove(slot);
-    // Each team's size as it will be once the switches waiting now are done, against its target (uneven team sizes).
-    const targets = this.teamTargets();
-    const count = new Map(teams.map((t) => [t.id, 0]));
-    for (const o of this.combatants()) {
-      if (o.kind === 'npc' || !o.faction || !count.has(o.faction)) continue;
-      const t = this.teamMoves.get(o.slot)?.to ?? this.botMoves.get(o.slot) ?? o.faction;
-      count.set(t, (count.get(t) ?? 0) + 1);
-    }
-    const total = [...targets.values()].reduce((a, b) => a + b, 0) || 1;
-    const all = [...count.values()].reduce((a, b) => a + b, 0);
-    // A team's players over its share of everyone (even teams: over the average).
-    const over = (n: Map<string, number>, id: string) => n.get(id)! - (all * targets.get(id)!) / total;
-    const spread = (n: Map<string, number>) => Math.max(...teams.map((t) => over(n, t.id))) - Math.min(...teams.map((t) => over(n, t.id)));
-    const after = new Map(count);
-    after.set(c.faction, after.get(c.faction)! - 1);
-    after.set(dest, after.get(dest)! + 1);
     let bot: Combatant | undefined;
-    if (spread(after) > Math.max(1, spread(count)) + 1e-9) {
-      // A bot on the team they go to moves the other way (a random bot: the host's own set bots keep their teams):
-      // the dead first (they move sooner), then the lowest scorer.
-      bot = this.combatants()
-        .filter((o) => o.kind === 'bot' && !o.away && o.faction === dest && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet)
-        .sort((a, b) => Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
+    if (this.switchNeedsBot(c, dest)) {
+      bot = this.balancingBot(dest);
       if (!bot) {
         tell(`${name(dest)} has more players: switching would leave the teams uneven`);
         return false;
@@ -2339,33 +2408,100 @@ export class Match {
     this.teamAsked.set(slot, this.tick);
     this.teamMoves.set(slot, { to: dest, ...(bot ? { bot: bot.slot } : {}) });
     if (bot) this.botMoves.set(bot.slot, c.faction);
-    // The dead (and waiting for a respawn) move at it; in round modes the next round.
-    const when = ROUND_MODES.has(this.rules.mode) ? 'at the next round' : c.alive ? 'when you next respawn' : 'at your respawn';
-    tell(`Switching to ${name(dest)} ${when}`);
+    // Before play begins everyone stands at their spawn: the switch is made now (the player, and the bot with them).
+    if (this.phase !== 'playing') {
+      tell(`Switching to ${name(dest)}`);
+      if (c.alive) {
+        this.leaveMount(c, false);
+        this.spawn(c);
+      }
+      return true;
+    }
+    tell(`Switching to ${name(dest)} ${c.alive ? 'when you next respawn' : 'at your respawn'}`);
     return true;
   }
 
-  /** A player's waiting switch is called off (they cancelled, left or spectate): the bot moving for it stays. */
+  /** Whether `c` moving to `dest` leaves the teams more uneven than now (against their targets), so a bot must move the other way. */
+  private switchNeedsBot(c: Combatant, dest: string): boolean {
+    const teams = this.teams!;
+    // Each team's size as it will be once the switches waiting now are done, against its target (uneven team sizes).
+    const targets = this.teamTargets();
+    const count = new Map(teams.map((t) => [t.id, 0]));
+    for (const o of this.combatants()) {
+      if (o.kind === 'npc' || !o.faction || !count.has(o.faction)) continue;
+      const t = (o === c ? undefined : this.teamMoves.get(o.slot)?.to) ?? this.botMoves.get(o.slot) ?? o.faction;
+      count.set(t, (count.get(t) ?? 0) + 1);
+    }
+    const total = [...targets.values()].reduce((a, b) => a + b, 0) || 1;
+    const all = [...count.values()].reduce((a, b) => a + b, 0);
+    // A team's players over its share of everyone (even teams: over the average).
+    const over = (n: Map<string, number>, id: string) => n.get(id)! - (all * targets.get(id)!) / total;
+    const spread = (n: Map<string, number>) => Math.max(...teams.map((t) => over(n, t.id))) - Math.min(...teams.map((t) => over(n, t.id)));
+    const after = new Map(count);
+    after.set(c.faction!, after.get(c.faction!)! - 1);
+    after.set(dest, after.get(dest)! + 1);
+    return spread(after) > Math.max(1, spread(count)) + 1e-9;
+  }
+
+  /**
+   * A bot on `team` to move the other way for a switch (a random bot: the host's own set bots keep their teams): the
+   * dead first (nobody sees them go), then the lowest scorer.
+   */
+  private balancingBot(team: string): Combatant | undefined {
+    return this.combatants()
+      .filter((o) => this.canBalance(o, team))
+      .sort((a, b) => Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
+  }
+
+  private canBalance(o: Combatant | null | undefined, team: string): o is Combatant {
+    return !!o && o.kind === 'bot' && !o.away && o.faction === team && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet;
+  }
+
+  /** A player's waiting switch is called off (they cancelled, left or spectate; it expired): the bot set aside for it stays where it is. */
   private dropTeamMove(slot: number): void {
     const m = this.teamMoves.get(slot);
     if (m) {
       this.teamMoves.delete(slot);
       if (m.bot !== undefined) this.botMoves.delete(m.bot);
     }
+    // (A bot set aside for someone's switch leaving: that switch finds another at its spawn, or is called off.)
     this.botMoves.delete(slot);
   }
 
-  /** At a spawn: a player's (or a bot's) waiting switch takes effect. */
-  private applyTeamMove(c: Combatant): void {
+  /**
+   * At the player's spawn: their waiting switch takes effect, together with the bot moving the other way (one moment,
+   * both or neither: HU07). Checked again first: the teams not locked, the player still theirs to move, a bot still
+   * there to keep the teams even (another one if that one has gone); otherwise it is called off and nobody moves.
+   */
+  private commitTeamMove(c: Combatant): void {
     const m = this.teamMoves.get(c.slot);
-    const to = m?.to ?? this.botMoves.get(c.slot);
-    if (to === undefined) return;
-    this.teamMoves.delete(c.slot);
-    this.botMoves.delete(c.slot);
-    if (!c.faction || to === c.faction || !this.teams?.some((t) => t.id === to)) return;
-    // The team they leave keeps the kills they made for it.
-    this.teamBank.set(c.faction, (this.teamBank.get(c.faction) ?? 0) + c.kills - (c.teamBase ?? 0));
-    c.teamBase = c.kills;
+    if (!m) return;
+    this.dropTeamMove(c.slot);
+    const teams = this.teams;
+    const from = c.faction;
+    if (!teams || !from || c.kind !== 'human' || c.away || from === m.to || !teams.some((t) => t.id === m.to)) return;
+    const tell = (text: string): void => void this.pendingEvents.push({ e: 'msg', text, secs: 4, s: c.slot });
+    if (this.phase === 'intermission' || this.teamsLocked()) return tell('Teams are locked for this match: your switch was called off');
+    let bot: Combatant | undefined;
+    if (m.bot !== undefined || this.switchNeedsBot(c, m.to)) {
+      const kept = m.bot !== undefined ? this.slots[m.bot] : null;
+      bot = this.canBalance(kept, m.to) ? kept : this.balancingBot(m.to);
+      if (!bot) return tell(`Switch called off: ${teams.find((t) => t.id === m.to)!.name} has more players`);
+    }
+    this.joinTeam(c, m.to);
+    if (bot) {
+      this.joinTeam(bot, from);
+      // A bot alive in the fight goes to its new side's spawn now (no death counted), carrying nothing over.
+      if (bot.alive) {
+        if (this.phase === 'playing') this.mode?.onLeave(bot);
+        this.leaveMount(bot, false);
+        this.spawn(bot);
+      }
+    }
+  }
+
+  /** `c` plays for `to` from now on (a switch). Points they earned stay with the team that earned them (teamPoints). */
+  private joinTeam(c: Combatant, to: string): void {
     c.faction = to;
     this.teamMoved++;
     this.squadsDirty = true;
@@ -2374,7 +2510,7 @@ export class Match {
     this.squadLeads = null;
     this.fireteams?.scores.leave(c.slot);
     this.assistHits.leave(c.slot);
-    if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
+    if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams!.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
   }
 
   /**
@@ -2388,7 +2524,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.slots[slot];
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
+    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), ...(this.teams && c.faction ? { team: c.faction, match: this.matchNo } : {}) };
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
     this.remove(slot);
@@ -2399,12 +2535,25 @@ export class Match {
     return true;
   }
 
-  /** A spectator joins play again, in the slot kept for them, with the score they had (team: the rules' assignment). */
+  /**
+   * A spectator joins play again, in the slot kept for them, with the score they had. Team modes: the team they left in
+   * this match (HU08: never the other one, with their kills; the team's points stayed where they were earned), with a bot
+   * there making room (BotFiller.rejoin). Null when that team is full of people (they keep watching, told so). In a later
+   * match, or one they never played: the rules' assignment.
+   */
   joinFromSpectating(slot: number): Combatant | null {
     const s = this.spectators.get(slot);
     if (!s) return null;
+    const team = s.team !== undefined && s.match === this.matchNo && this.teams?.some((t) => t.id === s.team) ? s.team : undefined;
+    if (team !== undefined) {
+      const on = this.combatants().filter((c) => c.faction === team);
+      if (on.length >= (this.teamTargets().get(team) ?? Infinity) && !on.some((c) => c.kind === 'bot' && !c.away)) {
+        this.pendingEvents.push({ e: 'msg', text: `${this.teams!.find((t) => t.id === team)!.name} is full: you can join when a place opens`, secs: 4, s: slot });
+        return null;
+      }
+    }
     this.spectators.delete(slot);
-    const c = this.addCombatant('human', s.name, undefined, slot);
+    const c = this.addCombatant('human', s.name, team, slot);
     if (!c) return null;
     this.chooseLook(c, validLookId(s.look));
     c.kills = s.kills;
@@ -2572,6 +2721,9 @@ export class Match {
       else if (this.phase === 'countdown' && this.tick >= this.phaseEndTick) this.beginPlay();
     } else {
       const prof = simProfile.on;
+      // A score limit reached in this tick ends the round at its end (scoreLimitReached).
+      this.stepping = true;
+      this.limitReached = false;
       let t = prof ? performance.now() : 0;
       const lap = (key: string) => {
         const now = performance.now();
@@ -2612,8 +2764,16 @@ export class Match {
       if (this.phase === 'playing') this.zombies?.step();
       if (this.phase === 'playing') this.classes?.step();
       this.stepOutOfBounds();
+      // The team lock first: a switch still waiting at it expires before this tick's spawns could make it.
+      this.updateTeamLock();
       this.spawnDue();
       for (const c of this.npcs.values()) if (!c.alive && this.tick >= c.npc!.removeAt) this.removeNpc(c.slot);
+      // The whole tick has counted: a score limit reached in it ends the round now, on the scores as they stand.
+      this.stepping = false;
+      if (this.limitReached) {
+        this.limitReached = false;
+        this.endRound();
+      }
       // Time is up, unless the mode plays on in overtime (CTF with the captures level).
       if (this.tick >= this.phaseEndTick && !(this.phase === 'playing' && this.mode?.overtime?.())) this.endRound();
       if (prof) lap('scenario');
@@ -3498,8 +3658,6 @@ export class Match {
   /** Where a teammate told this bot to be ("Follow me!" / "Hold here!"), while the order lasts. */
   /** Team leaders (rules.leaders): team ID -> leader slot. */
   private readonly leaderOf = new Map<string, number>();
-  /** Leader variant: points each team earned by downing enemy leaders. */
-  private readonly leaderBounty = new Map<string, number>();
 
   /** Whether `c` leads their team (rules.leaders). */
   isLeader(c: Combatant): boolean {
@@ -3540,7 +3698,7 @@ export class Match {
     const team = victim.faction!;
     const scorer = killer && killer !== victim && killer.faction && this.hostile(killer, victim) ? killer.faction : null;
     const n = this.rules.leaders === 'vip' && scorer && !this.mode ? LEADER_BOUNTY : 0;
-    if (n && scorer) this.leaderBounty.set(scorer, (this.leaderBounty.get(scorer) ?? 0) + n);
+    if (n && scorer) this.creditTeam(scorer, n);
     this.pendingEvents.push({ e: 'leader', a: 'down', s: victim.slot, team, ...(n ? { n } : {}) });
   }
 
@@ -4198,6 +4356,16 @@ export class Match {
       if (fired && gun) gun.firedTick = this.tick;
       if (bottomless) fillMagazine(held);
       else if (!gun) feedMagazine(held, this.combat);
+      // Charges that come back by themselves (WeaponDefinition.recharge: the Repulsion Cannon), held or not.
+      for (const w of c.weapons.values()) {
+        const r = w.def.recharge;
+        if (!r) continue;
+        if (w.mag >= w.def.magazine) w.recharging = 0;
+        else if ((w.recharging = (w.recharging ?? 0) + 1) >= Math.round(r.every * TICK_RATE)) {
+          w.mag++;
+          w.recharging = 0;
+        }
+      }
       // Heat weapons cool when not firing (mounted guns cool in stepMounts); bloom settles.
       for (const w of c.weapons.values()) {
         if (!w.def.heat || (fired && w === held)) continue;
@@ -4462,9 +4630,55 @@ export class Match {
     }
   }
 
+  /**
+   * A cone of force (WeaponDefinition.cone: the Repulsion Cannon): everyone in the cone in sight from the eye is thrown
+   * away from the shooter and up, full at 2 m and a third at its far end, and takes the trigger's damage scaled the
+   * same; a shield held toward it braces (BRACED_PUSH). Thrown grenades and armed mines in it fly too (a planted mine
+   * comes loose). Sends a `wave` for the ripple the clients draw.
+   */
+  private coneBlast(shooter: Combatant, def: Trigger, cone: NonNullable<WeaponDefinition['cone']>, eye: Vec3, aim: Vec3): void {
+    const cosHalf = Math.cos(((cone.angle / 2) * Math.PI) / 180);
+    const reach = (to: Vec3): number | null => {
+      const d = Math.hypot(to.x, to.y, to.z);
+      if (d > cone.range || d < 0.05 || dot(to, aim) / d < cosHalf) return null;
+      return d <= 2 ? 1 : 1 - (2 / 3) * Math.min(1, (d - 2) / Math.max(0.01, cone.range - 2));
+    };
+    const away = (to: Vec3, k: number): Vec3 => {
+      // Out along the line from the shooter (sideways along the aim when right on top of them), and up.
+      const h = Math.hypot(to.x, to.z) > 0.2 ? to : aim;
+      const n = Math.hypot(h.x, h.z) || 1;
+      return { x: (h.x / n) * cone.push * k, y: cone.lift * k, z: (h.z / n) * cone.push * k };
+    };
+    for (const c of this.actors()) {
+      if (c === shooter || !c.alive || c.mount || this.sheltered(c)) continue;
+      const at = chest(c.move.pos);
+      const to = sub(at, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, at)) continue;
+      const braced = this.blastOnShield(c, eye);
+      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
+    }
+    for (const p of this.projectiles) {
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      const to = sub(p.pos, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;
+      const v = away(to, k);
+      p.vel = { x: (p.stuck ? 0 : p.vel.x) + v.x, y: (p.stuck ? 0 : p.vel.y) + v.y, z: (p.stuck ? 0 : p.vel.z) + v.z };
+      p.stuck = false;
+    }
+    // (The shot itself, for its sound and the gun's kick on every screen: no rounds.)
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'wave', s: shooter.slot, from: tuple(eye), d: tuple(aim), r: cone.range });
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
+    const cone = def.alt ? undefined : getWeapon(def.id).cone;
+    if (cone) return this.coneBlast(shooter, def, cone, eye, aim);
     const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
@@ -7804,7 +8018,11 @@ export class Match {
     this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}), ...(assisters.length ? { as: assisters } : {}) });
     if (victim.kind === 'human') this.recap(victim, killer, weapon);
     // Only players score; NPC kills of players count as the player's death.
-    if (killer && !killer.npc && !teamKill) killer.kills++;
+    if (killer && !killer.npc && !teamKill) {
+      killer.kills++;
+      this.creditTeam(killer.faction, 1);
+      this.mode?.creditKill?.(killer);
+    }
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
     victim.streak = 0;
     if (teamKill) {
@@ -7847,13 +8065,32 @@ export class Match {
     if (this.roulette) {
       const scorer = killer && !killer.npc && killer !== victim && !teamKill ? killer : null;
       const r = this.roulette.onKill(victim, scorer, !!scorer);
-      if (scorer && r.bonus) scorer.kills += r.bonus;
+      if (scorer && r.bonus) {
+        scorer.kills += r.bonus;
+        this.creditTeam(scorer.faction, r.bonus);
+      }
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
       if (victim.kind === 'bot') this.roulette.botChoose(victim, this.botBodyStyle(victim));
     }
     if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
-    if (score >= this.rules.scoreLimit) this.endRound();
+    if (score >= this.rules.scoreLimit) this.scoreLimitReached();
+  }
+
+  /** A score reached the limit during this tick's play: the round ends once the whole tick has counted (scoreLimitReached). */
+  private limitReached = false;
+  /** Inside step()'s play: a score limit reached now waits for the tick's end. */
+  private stepping = false;
+
+  /**
+   * A score reached the match's limit (owner, 2026-12-15; audit ME01, ME03). The whole tick counts before the result:
+   * during step(), every other credit of the same tick still applies (falls, burns, captures in any slot order), then
+   * the round ends at the tick's end and the scores decide it (higher wins, level is a draw); nothing scores after.
+   * Outside a step (a host command, a test), at once.
+   */
+  private scoreLimitReached(): void {
+    if (this.stepping) this.limitReached = true;
+    else this.endRound();
   }
 
   // ---------------------------------------------------------------- pickups
@@ -8165,7 +8402,7 @@ export class Match {
    * spawns beside a teammate out of the fight (squad spawn).
    */
   private spawn(c: Combatant): void {
-    if (this.teamMoves.size || this.botMoves.size) this.applyTeamMove(c);
+    if (this.teamMoves.size) this.commitTeamMove(c);
     this.ensureSpawnCapacity();
     const relook = this.relookOnSpawn(c);
     const enemies: Vec3[] = [];
@@ -8531,6 +8768,8 @@ export class Match {
     const tied = forced === undefined && top && ranked[1] && ranked[1].kills === top.kills;
     this.phase = 'intermission';
     this.phaseEndTick = this.tick + this.rules.intermissionTicks;
+    // Switches still waiting end with the match: nobody moves at the next one's start (HU07).
+    this.expireTeamMoves(null);
     // The match's awards (and Roulette's), with the round's end: the scoreboard shows them.
     const players = this.combatants().filter((c) => c.kind !== 'npc');
     // (Fireteams: the objective plays of this last tick counted first.)
@@ -8666,6 +8905,9 @@ export class Match {
       this.squadsDirty = true;
     }
     c.kills = p.k;
+    // Team Deathmatch's points, as a checkpoint from before the ledger (no `teams`) gives them: the members' kills.
+    // resume() puts the old host's own totals in their place when the checkpoint carries them.
+    this.creditTeam(c.faction, p.k);
     c.deaths = p.d;
     c.selfKills = p.x ?? 0;
     c.objective = p.o ?? 0;
@@ -8708,21 +8950,39 @@ export class Match {
   /**
    * Host handoff: carry on a match restored from a checkpoint in `phase`, with `timeLeft` seconds of it to
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
-   * from before the round began just starts as a new match does.
+   * from before the round began just starts as a new match does. `overtime` (the checkpoint's `ot`): the round was
+   * in overtime (CTF) and `timeLeft` is overtime's; the match's own time is up, and the mode carries overtime on.
+   * `sideKills` (the checkpoint's `kt`): CTF's kills per side, the tie-break.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][]): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean, overtime?: boolean, sideKills?: readonly [string, number][]): void {
     if (phase === 'playing') {
       this.phase = 'playing';
+      const ot = !!overtime && this.rules.timeLimitSeconds > 0 && !!this.mode?.resumeOvertime;
+      // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
+      this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
       this.zombies?.reset();
-      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? this.tick + Math.max(1, timeLeft) * TICK_RATE : Infinity;
+      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
+      if (ot) this.mode!.resumeOvertime!(timeLeft);
     } else if (phase === 'intermission') {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
-    if (teams?.length) this.mode?.restoreScores?.(new Map(teams));
+    if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
+    else if (teams?.length && this.teams && !this.zombies) {
+      // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
+      this.teamPoints.clear();
+      for (const [team, n] of teams) if (this.teams.some((t) => t.id === team)) this.teamPoints.set(team, n);
+    }
+    if (locked && this.teams) this.teamLock = true;
     if (carry?.length) this.mode?.restoreCarryTimes?.(carry);
+    // CTF's side kills (the tie-break): the checkpoint's (`kt`), else, from an older host, the restored players' own.
+    if (this.mode?.restoreSideKills) {
+      const sum = new Map<string, number>();
+      if (!sideKills) for (const c of this.combatants()) if (c.faction && !c.npc) sum.set(c.faction, (sum.get(c.faction) ?? 0) + c.kills);
+      this.mode.restoreSideKills(sideKills ?? [...sum]);
+    }
   }
 
   /** What `c` would carry into the next map of a chain. */
@@ -8748,6 +9008,7 @@ export class Match {
     // Drop routes start from their first point as play begins (off the map's edge, for a run-in).
     for (const m of this.mounts) if (m.route) m.routeT0 = this.tick;
     this.phase = 'playing';
+    this.liveFrom = this.tick;
     for (const c of this.combatants()) {
       c.spawnedAt = this.tick;
       // Play from here: from now on, lives start at the spawn points.
@@ -8772,7 +9033,7 @@ export class Match {
   private startRound(): void {
     this.beforeRound?.();
     this.phase = 'playing';
-    this.roundBegan = this.tick;
+    this.roundBegan = this.liveFrom = this.tick;
     for (const m of this.mounts) if (m.route) m.routeT0 = this.tick;
     this.phaseEndTick = this.roundEndTick();
     for (const p of this.pickups) p.availableAt = 0;
@@ -8784,7 +9045,16 @@ export class Match {
     for (const b of [...this.ices]) this.removeIce(b, false);
     this.uavUntil.clear();
     this.jamUntil.clear();
-    this.leaderBounty.clear();
+    // A new match: every per-match team credit and team switch state goes together (HU01: none of it may carry over).
+    this.teamPoints.clear();
+    this.teamMoves.clear();
+    this.botMoves.clear();
+    this.teamAsked.clear();
+    this.teamLock = false;
+    this.matchNo++;
+    this.keptTeams.clear();
+    // Spectators' kept scores were this match's.
+    for (const s of this.spectators.values()) s.kills = s.deaths = s.selfKills = s.objective = s.assists = 0;
     for (const c of this.combatants()) {
       c.kills = 0;
       c.selfKills = 0;
@@ -8809,6 +9079,11 @@ export class Match {
       return;
     }
     this.pendingEvents.push({ e: 'round_start' });
+  }
+
+  /** Host handoff: the round plays on in overtime (CTF), so the clock (timeLeftSeconds) is overtime's: the checkpoint's `ot`. */
+  inOvertime(): boolean {
+    return this.phase === 'playing' && !!this.mode?.inOvertime?.();
   }
 
   timeLeftSeconds(): number {
@@ -9355,8 +9630,16 @@ export class Match {
       ...(this.rules.leaders && this.teams ? { ld: this.teams.map((t) => this.leaderOf.get(t.id) ?? -1) } : {}),
       ...(this.fireteams && this.teams ? { fs: this.fireteams.squads.map((q) => squadSnapshot(q, this.teams!.findIndex((t) => t.id === q.team), this.fireteams!.scores.squad(q.id).points, q.human && q.ordered ? null : (this.mode?.squadRole?.(q.id) ?? null))) } : {}),
       ...(this.roulette?.snapshot() ? { rl: this.roulette.snapshot()! } : {}),
+      ...(this.teams && !this.zombies ? { tw: this.teamState() } : {}),
       ...(this.mode ? { md: this.mode.snapshot() } : this.zombies ? { md: { ts: [this.zombies.wave], zb: this.zombies.snapshot() } } : {}),
     };
+  }
+
+  /** Snapshot `tw`: whether teams are locked, and Team Deathmatch's points in team order (the ledger). */
+  teamState(): TeamState {
+    const teams = this.teams ?? [];
+    const scores = this.mode ? null : this.teamScores();
+    return { ...(this.teamsLocked() ? { tl: 1 as const } : {}), ...(scores ? { ts: teams.map((t) => scores.get(t.id) ?? 0) } : {}) };
   }
 
   roster(): RosterEntry[] {
@@ -9470,6 +9753,13 @@ const SQUAD_STRAY = 14;
 
 /** People in the match: players, and away players whose place a bot keeps for them. */
 const isPerson = (c: Combatant) => c.kind === 'human' || !!c.away;
+
+/**
+ * Places in the match that are someone's: players, places a bot keeps for an away player (idle, or dropped and held
+ * for their reconnect) and spectators. A host's player cap counts these, so a held place is never given to a newcomer
+ * (GPT audit BT02); the player it is held for takes it back (`reclaim`), and it is free again once the hold runs out.
+ */
+export const placesTaken = (m: Pick<Match, 'combatants' | 'spectatorCount'>): number => m.combatants().filter(isPerson).length + m.spectatorCount;
 
 /** Which bot gives way first (lowest first): random bots, then the host's set from its last entry back (the first ones stay longest). */
 const setRank = (c: Combatant): number => (c.botSet ? 1_000_000 - c.botSet.index : 0);
@@ -9678,10 +9968,12 @@ export class BotFiller {
    * to make room (Match.takeOverBot) and they spawn normally, or they get a slot
    * of their own when there is no bot. Then the fill is kept.
    */
-  join(name: string, look: string | undefined, fill: number, party?: string): Combatant | null {
-    let c = this.match.takeOverBot(name, look, party);
+  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = []): Combatant | null {
+    // Back in the same match after their held place ran out: the team they played on (Match.keptTeam).
+    const kept = this.match.keptTeam(keys);
+    let c = this.match.takeOverBot(name, look, party, kept);
     if (!c) {
-      c = this.match.addHuman(name, look, party ? this.match.partyTeam(party) : undefined);
+      c = this.match.addHuman(name, look, kept ?? (party ? this.match.partyTeam(party) : undefined));
       if (c && party) c.party = party;
     }
     this.rebalance(fill);
@@ -9737,7 +10029,11 @@ export class BotFiller {
    */
   hold(slot: number, why: 'afk' | 'dropped', key: string | null, fill: number, holdSeconds: number = AWAY.holdSeconds): boolean {
     const c = this.match.slots[slot];
-    if (!c) return false;
+    // A spectator has no body to keep: their link closing frees their place (GPT audit BT01; it used to stay listed for good).
+    if (!c) {
+      if (this.match.isSpectator(slot)) this.leave(slot, fill);
+      return false;
+    }
     if (why === 'dropped' && (!key || holdSeconds <= 0)) {
       this.leave(slot, fill);
       return false;
@@ -9864,6 +10160,7 @@ export class BotFiller {
   private release(slot: number): void {
     const c = this.match.slots[slot];
     if (!c?.away) return;
+    if (c.away.key && c.faction) this.match.keepTeam(c.away.key, c.faction);
     delete c.away;
     delete c.party;
     c.name = this.nameFor(c.look, c);
@@ -9945,6 +10242,9 @@ interface Trigger {
   /** A charge weapon's shot: how full the charge was (0-1; the shot event's `c`). (Not `charge`: a WeaponDefinition's field.) */
   charged?: number;
 }
+
+/** A shield held toward a Repulsion blast (Match.coneBlast): the share of the throw that still moves its holder. */
+const BRACED_PUSH = 0.4;
 
 /** Leader variant (rules.leaders 'vip'): extra points for downing an enemy team's leader. */
 export const LEADER_BOUNTY = 3;

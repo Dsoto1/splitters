@@ -188,14 +188,17 @@ describe('Capture the Flag', () => {
     place(a, 8, -2);
     let ev = steps(match, 2);
     expect(ev.some((e) => e.e === 'flag' && e.a === 'capture')).toBe(false);
-    // A's carrier dies; the flag drops, a B player returns it, and now B's carrier scores.
+    // A's carrier dies; the flag drops, a B player returns it, and B's carrier,
+    // waiting at base, scores in that same tick (returns come before captures: ME02).
     kill(match, a);
     steps(match, 1);
     place(b2, 8.3, -2);
     ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'flag', a: 'return', team: B.id, s: b2.slot });
-    ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'flag', a: 'capture', team: A.id, s: b.slot });
+    expect(ev.findIndex((e) => e.e === 'flag' && e.a === 'return')).toBeLessThan(
+      ev.findIndex((e) => e.e === 'flag' && e.a === 'capture'),
+    );
     expect(match.teamScores().get(B.id)).toBe(1);
     expect(ctf.flagOf(A.id)!.state).toBe(FLAG_HOME);
     expect(b.modeSpeed).toBeUndefined();
