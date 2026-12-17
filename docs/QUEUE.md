@@ -588,3 +588,4 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - **2026-12-06** train check/train-20261206-023424 (74e0cb9c, run 47598942774), landed by CI (autoland) for splitters lead: `wip/oil-fire` (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).; `wip/blast-pass` (blast pass: scorch, burning patches, drifting smoke, debris, dust ring, bending grass; contains `wip/oil-fire`, lands after it)..
 
 - `wip/fix-crashreport-slow` · 4b94230e06 · run 49982424603 (lane B, the core-feel session: CI02 crashreport root cause, e2e/run.mjs only; green on its one re-run after optics.test.mjs timed out)
+- `wip/fix-hc03-takeover` · 84a10d14be · run 49988073809 (lane B, a helper of lane B's lead: HC03, a successor takes over a dropped host only on proof it is gone; client only, no hub hold; green on the first attempt)
