@@ -140,7 +140,7 @@ describe('BT02: places held for dropped players count against the map cap (dedic
     expect(humans()).toBe(4);
   });
 
-  it.fails('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
+  it('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
     const [ann] = await full();
     ann!.close(1006, 'dropped');
     const eve = join('Eve', 'p_evekey12345');
@@ -149,6 +149,24 @@ describe('BT02: places held for dropped players count against the map cap (dedic
     // The loss: Eve and Ann both in, 3v2 on a 4-person map.
     expect(humans()).toBeLessThanOrEqual(4);
     expect(eve.reject()).toMatch(/full/);
+  });
+  it('the held place is free again once the hold runs out: a newcomer gets in', async () => {
+    const [ann] = await full();
+    ann!.close(1006, 'dropped');
+    expect(join('Eve', 'p_evekey12345').reject()).toMatch(/^match full/);
+    // The hold (60 s) runs out at the server's next once-a-second check.
+    server!.match.tick += 61 * 60;
+    const end = Date.now() + 5000;
+    while (server!.match.combatants().some((c) => c.away) && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    expect(server!.match.combatants().some((c) => c.away)).toBe(false);
+    expect(join('Fay', 'p_faykey12345').welcome()).toBeTruthy();
+    expect(humans()).toBe(4);
+  });
+
+  it('a connected spectator keeps their place: a newcomer is refused', async () => {
+    const [ann] = await full();
+    ann!.say({ t: 'spectate', on: true });
+    expect(join('Eve', 'p_evekey12345').reject()).toMatch(/^match full/);
   });
 });
 

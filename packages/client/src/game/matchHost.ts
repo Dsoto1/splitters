@@ -622,7 +622,7 @@ export class MatchHost {
     if (!Number.isInteger(i) || i < 1 || i >= MAX_SEATS) return refuse('No such seat');
     const had = this.seats.get(i);
     if (had) return this.sink.local({ t: 'seat', i, slot: had.slot });
-    const people = match.combatants().filter((c) => c.kind === 'human').length + match.spectatorCount;
+    const people = this.mod!.placesTaken(match);
     const most = Math.max(this.cap, control.fill);
     if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);
     // The screen's players start on one team (the owner's answer to question 6): a party of their own, unless the
@@ -969,7 +969,7 @@ export class MatchHost {
       const back = key ? (bots.reclaim(key, name) ?? bots.reclaim(handoffKey(key), name)) : null;
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
-      const people = match.combatants().filter((c) => c.kind === 'human').length + match.spectatorCount;
+      const people = this.mod!.placesTaken(match);
       const most = Math.max(this.cap, control.fill);
       if (!back && people >= most) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (${this.map.metadata.name} takes ${most} players in this mode)` } satisfies ServerMessage));

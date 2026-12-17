@@ -250,7 +250,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.humans()).toBe(4);
   });
 
-  it.fails('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
+  it('a dropped player returning within the hold after a newcomer took the room: never 5 humans', async () => {
     const { h, ids } = await full();
     h.drop(ids[0]!);
     const dee = h.join('Dee', 'p_deekey12345');
@@ -261,7 +261,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.reject(dee)).toMatch(/full/);
   });
 
-  it.fails('two drops, two newcomers, two returns before the next tick: never 6 humans', async () => {
+  it('two drops, two newcomers, two returns before the next tick: never 6 humans', async () => {
     const { h, ids } = await full();
     h.drop(ids[0]!);
     h.drop(ids[1]!);
@@ -275,7 +275,7 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.humans()).toBeLessThanOrEqual(4);
   });
 
-  it.fails('an idle friend covered by a bot, a local seat joining, the friend playing again: never 5 humans', async () => {
+  it('an idle friend covered by a bot, a local seat joining, the friend playing again: never 5 humans', async () => {
     const { h, ids } = await full();
     await h.playing(ids);
     h.say(ids[0]!, input(1));
@@ -286,6 +286,41 @@ describe('BT02: places held for dropped players count against the cap (browser h
     expect(h.match.combatants().some((c) => c.away)).toBe(false);
     // The loss: five humans (the seat took the idle friend's place in the count).
     expect(h.humans()).toBeLessThanOrEqual(4);
+  });
+  it('the held place is free again once the hold runs out: a newcomer gets in, and the original player is then refused', async () => {
+    const { h, ids } = await full();
+    await h.playing(ids);
+    h.drop(ids[0]!);
+    expect(h.reject(h.join('Dee', 'p_deekey12345'))).toMatch(/^match full/);
+    h.later(61);
+    expect(h.match.combatants().some((c) => c.away)).toBe(false);
+    const eve = h.join('Eve', 'p_evekey12345');
+    expect(h.welcome(eve)).toBeTruthy();
+    expect(h.humans()).toBe(4);
+    expect(h.reject(h.join('Ann', 'p_friendkey0'))).toMatch(/^match full/);
+  });
+
+  it('a connected spectator keeps their place: a newcomer is refused', async () => {
+    const { h, ids } = await full();
+    h.say(ids[0]!, { t: 'spectate', on: true });
+    expect(h.match.spectatorCount).toBe(1);
+    expect(h.reject(h.join('Dee', 'p_deekey12345'))).toMatch(/^match full/);
+    // …and they can play again in their own place.
+    h.say(ids[0]!, { t: 'spectate', on: false });
+    expect(h.humans()).toBe(4);
+  });
+
+  it('a second local seat is refused while a dropped friend\'s place is held, and the friend gets it back', async () => {
+    const h = await host();
+    const ids = ['Ann', 'Bo'].map((n, i) => h.join(n, `p_friendkey${i}`));
+    h.host.seatJoin(1, 'Couch');
+    expect(h.humans()).toBe(4);
+    h.drop(ids[0]!);
+    h.host.seatJoin(2, 'Couch 2');
+    const seat = h.local.filter((m): m is Extract<ServerMessage, { t: 'seat' }> => m.t === 'seat').at(-1);
+    expect(seat).toMatchObject({ i: 2, slot: null, reason: expect.stringMatching(/full/) });
+    expect(h.welcome(h.join('Ann', 'p_friendkey0'))).toBeTruthy();
+    expect(h.humans()).toBe(4);
   });
 });
 
