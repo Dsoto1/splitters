@@ -172,6 +172,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
+- `wip/fix-env-template-leak` · 589dfceaf · run 50186424568 (lane B, the core-feel session: environment model templates no longer leak after a dispose; F3's `pixels` line (drawn size and ratio); the arsenal flake root-caused (an earlier check's planted Gravity Inverter lifted the held bot on slow pages), FLAKES.md Root-caused; full suite, green on the first attempt)
 
 
 
