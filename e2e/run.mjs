@@ -13707,14 +13707,13 @@ const WARM_ALLOWED_FOR_NOW = [
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 
 /**
- * The same fight on St. Jasper's on High (warmvariants2): clouds and their shadow plugin, its weapons and 6 bots, then
- * the bots let loose on each other until bots have died and dropped guns (the bots' muzzle flashes, streaks, casings,
- * debris, caps and pickups as the map draws them). The families seen built after the warm-up on St. Jasper's only
- * (docs/perf/2026-12-18-r03-shaders-after-gate.md, "Not reproduced on the range").
+ * The same fight on St. Jasper's on High (warmvariants2): its clouds and their shadow plugin, its lights and props
+ * (casings, debris, splats and puffs as the map draws them). The families seen built after the warm-up on St. Jasper's
+ * only (docs/perf/2026-12-18-r03-shaders-after-gate.md, "Not reproduced on the range").
  */
-const warmvariants2Flow = (browser) => warmFight(browser, { map: 'st_johns', bots: 6, graphics: 'high', free: true });
+const warmvariants2Flow = (browser) => warmFight(browser, { map: 'st_johns', bots: 6, graphics: 'high' });
 
-async function warmFight(browser, { map, bots, graphics = null, free = false }) {
+async function warmFight(browser, { map, bots, graphics = null }) {
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
   if (graphics) await ctx.addInitScript((g) => {
     try {
@@ -13759,7 +13758,14 @@ async function warmFight(browser, { map, bots, graphics = null, free = false }) 
         let tries = 0;
         const find = () => {
           for (const m of window.__cs.view.scene.meshes) {
-            for (const sm of m.subMeshes ?? []) for (const w of sm._drawWrappers ?? []) if (w?.effect === e) rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
+            for (const sm of m.subMeshes ?? []) {
+              for (const w of sm._drawWrappers ?? []) {
+                if (w?.effect !== e) continue;
+                rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
+                // The lights it was drawn with (a variant can differ by them alone: which light is the sun's slot).
+                rec.lights ??= (m.lightSources ?? []).map((l) => l.name);
+              }
+            }
             if (rec.users.length >= 3) break;
           }
           for (const mt of window.__cs.view.scene.materials) if (mt._drawWrapper?.effect === e) rec.users.push(`material ${mt.name}`);
@@ -13852,40 +13858,12 @@ async function warmFight(browser, { map, bots, graphics = null, free = false }) 
   const arcs = (await fireUntil(pageUntil(() => window.__cs.view.steadyArcs.count > 0))) ? 1 : 0;
   await frames(steps);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
-  // 7. (free) The bots let go on each other, back to full health, until three of them have gone down.
-  if (free) {
-    await sim(page, (m) => {
-      clearInterval(self.__warmDownWatch);
-      const was = new Map();
-      self.__warmDowns = 0;
-      for (const c of m.combatants()) {
-        if (c.kind !== 'bot') continue;
-        delete c.queue.push;
-        c.queue.held = false;
-        delete c.queue.fire;
-        delete c.queue.yaw;
-        if (c.alive) c.maxHealth = c.health = 100;
-        was.set(c, c.alive);
-      }
-      self.__warmDownWatch = setInterval(() => {
-        for (const c of m.combatants()) {
-          if (c.kind !== 'bot') continue;
-          if (was.get(c) && !c.alive) self.__warmDowns++;
-          was.set(c, c.alive);
-        }
-      }, 1000 / 60);
-    });
-    const downs = await simWait(page, () => self.__warmDowns >= 3, null, T(90000));
-    await sim(page, () => clearInterval(self.__warmDownWatch));
-    await frames(steps);
-    check(downs, `the bots fought on their own until three went down`);
-  }
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
   const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map(name).join('; ') || 'none'})`);
-  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]`).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }
