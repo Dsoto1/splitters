@@ -173,6 +173,7 @@ Everything else keeps its place below these.
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 - `wip/diag-ping-splitscreen4` · 6db419747 · 50222185531 (lane B, the split-screen session: e2e only; splitscreen4's ping step names one of five causes on a failure (pingWhy) for lane A's CI02/CI04 investigation)
+- `wip/fix-mr06-save-overlap` · 447c1ea8b · 50221255334 (lane B, the core-feel session: MR06, a save during another tab's storage move is no longer lost; unlisted map files come back as drafts; no storage format change; green on the first attempt)
 
 
 
