@@ -33,7 +33,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -237,7 +237,7 @@ const RULES = [
   [/^packages\/client\/src\/campaign\//, ['story', 'offline'], ['client']],
   // The portrait renderer and the owner's framings (the Character Manager's Portrait tab draws with it; Character Select shows it).
   [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
-  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde', 'oneplay'], ['client']],
+  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
   [/^packages\/client\/src\/(crashReport|crashPanel|crashReportsUi)\.ts$/, ['crashreport'], ['client']],

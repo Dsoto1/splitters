@@ -6,14 +6,15 @@
 //   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
 //   flow may run that long, 0 for ever; by default six times its time in e2e/timings.json, 40 minutes at least),
 //   E2E_FLOW_IDLE=seconds (an attempt with no check for that long is ended, 0 never; by default 15 minutes),
-//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
+//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it),
+//   E2E_JOB_DEADLINE=epoch seconds (CI: when the e2e job must be done; a retry that can't fit isn't started).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
 // (tools/ci/lint-e2e-waits.mjs).
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,19 +97,22 @@ async function simWait(page, fn, arg, ms) {
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
  * (session.ts caps a frame's step), so your swings, reloads and pickups run several times slower than the
- * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. `ms`: a wall-clock cap.
- * True if it held in time.
+ * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. The other way round, a match
+ * that runs behind the page (MatchHost's catch-up cap) drops the oldest of a backlog (MAX_QUEUED_INPUTS) and
+ * `lastSeq` jumps over them: 4 s of inputs were 0.8 s of ticks in MapMaker's TEST on a slow page, and a resupply
+ * hold with 1 s to run was given up on (FLAKES.md, `classes`). So the time counts as had only once both the
+ * inputs taken and the match's ticks have covered it. `ms`: a wall-clock cap. True if it held in time.
  */
 async function meWait(page, fn, arg, seconds, ms = T(90000)) {
-  const seq = () => sim(page, (m, me) => me.lastSeq).catch(() => null);
-  let start = await seq();
+  const clock = () => sim(page, (m, me) => [me.lastSeq, m.tick]).catch(() => null);
+  let start = await clock();
   const until = Date.now() + ms;
   while (Date.now() < until) {
     if (await sim(page, fn, arg).catch(() => false)) return true;
-    const now = await seq();
+    const now = await clock();
     // (A map change or a respawn starts the count again.)
-    if (start === null || now === null || now < start) start = now;
-    else if (now - start > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
+    if (!start || !now || now[0] < start[0] || now[1] < start[1]) start = now;
+    else if (now[0] - start[0] > seconds * 60 && now[1] - start[1] > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
     await sleep(100);
   }
   return false;
@@ -17034,8 +17038,15 @@ async function classesFlow(browser) {
   check(await page.evaluate(() => /BULWARK/.test(document.getElementById('powerups')?.textContent ?? '')), 'the HUD names your class');
   const bots = await page.evaluate(() => window.__match.combatants().filter((c) => c.bot).map((c) => c.cls?.id));
   check(bots.length > 4 && bots.every(Boolean) && new Set(bots).size >= 4, `bots take a mix of classes (${bots.join(', ')})`);
-  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it.
-  await page.evaluate(() => {
+  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it. Only once it is in play: until
+  // the page has loaded (its `ready`) the match waits, and then counts down, with everyone held at their spawn and no
+  // bot thinking, so 20 s of steps taken while a slow page still loads build nothing (FLAKES.md, `classes`). The page's
+  // own view in play too: its frames are what draw the sentry once it is built.
+  // A timeout is its own failure, reported before any step (GPT CI02/CI04, sentry): never step a match that isn't in play.
+  const inPlay = await page.waitForFunction(() => window.__match.phase === 'playing' && window.__cs.phase() === 'playing', null, { timeout: T(60000) }).then(() => true, () => false);
+  const playWhy = inPlay ? '' : await page.evaluate(() => JSON.stringify({ match: window.__match.phase, page: window.__cs.phase(), tick: window.__match.tick }));
+  check(inPlay, `the match and the page are in play before the Mechanic's sentry run${playWhy ? ` (${playWhy})` : ''}`);
+  if (inPlay) await page.evaluate(() => {
     for (let i = 0; i < 60 * 20; i++) {
       window.__match.step();
       const c = window.__match.slots[window.__cs.slot];
@@ -26928,6 +26939,171 @@ async function hordeFlow(browser) {
 }
 
 /**
+ * Custom match's setup screens are let go (M01b, docs/audits/gpt/PHASE3.md §4 on wip/gpt-engine-audit): each visit's
+ * screen and setup panel carry a marker; after ten Custom match → Back visits and two match returns (one warming, one
+ * measured), at Home and after delayed collection none is left in the heap (the zero threshold), the front end holds no
+ * stale panel, the window's listeners are back to Home's, html.calm still follows Reduce flashing, and Custom match
+ * opens again. Two holders were found by a heap snapshot here (frontEnd.ts, 2026-12-18): the Reduce flashing listener
+ * made in the screen's builder held the first screen through the builder's closure context, and `setupPanel` the last.
+ * A screen still held fails with its retaining paths in the log (tools/perf/heap-retainers.mjs on a snapshot).
+ */
+async function setupscreensFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // A small, quick match for the returns: Sand Gate, three easy bots.
+  await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10 })));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
+  const cdp = await context.newCDPSession(page);
+  const winListeners = async () => {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+    await cdp.send('Runtime.releaseObject', { objectId: result.objectId });
+    return listeners.length;
+  };
+  /** The marked screens and panels still in the heap and not in the page: their visit numbers. */
+  const oldOnes = async () => {
+    // (The page's own frame callbacks (the list's scroll put back, the setup's picture drawn) hold a screen until the
+    // next frame: two frames first.)
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+    const proto = (await cdp.send('Runtime.evaluate', { expression: 'HTMLDivElement.prototype' })).result.objectId;
+    const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: proto });
+    const found = (await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function () { const o = this.filter((d) => d.__visit && !d.isConnected); const of = (k) => o.filter((d) => d.__visit.constructor.name === k).map((d) => d.__visit.n).sort((a, b) => a - b); return { screens: of("OldSetupScreen"), panels: of("OldSetupPanel") }; }', returnByValue: true })).result.value;
+    await cdp.send('Runtime.releaseObject', { objectId: objects.objectId });
+    await cdp.send('Runtime.releaseObject', { objectId: proto });
+    return found;
+  };
+  /** Collected with delays (a picture or map still loading may hold a screen a moment): zero, or what stays. */
+  const settle = async () => {
+    let left = await oldOnes();
+    for (let i = 0; i < 8 && left.screens.length + left.panels.length; i++) {
+      await sleep(1000);
+      left = await oldOnes();
+    }
+    return left;
+  };
+  /** What holds them: a heap snapshot's retaining paths (in the log, and in the artifacts). */
+  const holders = async () => {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const dir = mkdtempSync(join(tmpdir(), 'setupscreens-'));
+    const file = join(dir, 'setup.heapsnapshot');
+    const out = createWriteStream(file);
+    const onChunk = (p) => out.write(p.chunk);
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await new Promise((r) => out.end(r));
+    const tool = fileURLToPath(new URL('../tools/perf/heap-retainers.mjs', import.meta.url));
+    const paths = [];
+    for (const match of ['OldSetupScreen', 'OldSetupPanel']) {
+      const p = spawn(process.execPath, [tool, file, `--match=${match}`, '--paths=2'], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let text = '';
+      p.stdout.on('data', (d) => (text += d));
+      await new Promise((r) => p.on('close', r));
+      paths.push(text.split('\n').filter((l) => /×|path/.test(l)).join('\n'));
+    }
+    rmSync(dir, { recursive: true, force: true });
+    const report = paths.join('\n');
+    writeFileSync(`${ARTIFACTS}/setupscreens-retainers.txt`, report);
+    console.log(`setupscreens: what holds the old setup screens and panels:\n${report}`);
+  };
+  const front = () => page.evaluate(() => {
+    const p = window.__front.setupPanel;
+    return { screen: window.__front.screen, panel: !!p, live: !!p && p.isConnected && p === document.getElementById('match-setup') };
+  });
+  let n = 0;
+  /** Into Custom match: its screen and panel marked with this visit's number; what it shows. */
+  const enter = async () => {
+    await page.click('#nav-play');
+    await page.waitForSelector('.screen.play .map-card', { timeout: T(30000) }).then((h) => h.dispose());
+    await page.waitForSelector('#match-setup .setup-body', { timeout: T(30000) }).then((h) => h.dispose());
+    // (A property on an element keeps its JS wrapper while the element lives: the heap query finds it however held.)
+    return page.evaluate((n) => {
+      class OldSetupScreen { constructor(n) { this.n = n; } }
+      class OldSetupPanel { constructor(n) { this.n = n; } }
+      document.querySelector('.screen.play').__visit = new OldSetupScreen(n);
+      document.getElementById('match-setup').__visit = new OldSetupPanel(n);
+      const p = window.__front.setupPanel;
+      return { cards: document.querySelectorAll('.screen.play .map-card').length, setup: !!document.querySelector('#match-setup .setup-body'), back: !!document.getElementById('hint-back'), pad: [...document.querySelectorAll('#menu .hint-pad')].map((h) => h.id).join(), live: !!p && p.isConnected && p === document.getElementById('match-setup') };
+    }, ++n);
+  };
+  const home = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+  };
+  // (One visit first: what a first visit sets up for the page's whole life, such as html.calm's one listener.)
+  const visits = [await enter()];
+  await home();
+  const atHome = await winListeners();
+  for (let i = 0; i < 9; i++) {
+    visits.push(await enter());
+    await home();
+  }
+  const listeners = await winListeners();
+  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad.includes('hint-select'));
+  check(shown, `Custom match ten times: each visit shows the maps, the setup (the front end's panel the one in the page), Back and the controller's hints (${JSON.stringify(visits[9])})`);
+  check(listeners === atHome, `left with Back ten times, the window's listeners are back to Home's (${atHome} → ${listeners})`);
+  // Two match returns from Custom match: Start match, in play, Leave match, back to Home (the first warms the match's
+  // code and caches, the second is measured with the rest).
+  const returns = [];
+  for (let i = 0; i < 2; i++) {
+    await enter();
+    // (Clicked in the page, not with page.click: Playwright's injected script keeps the element its last action aimed at
+    // (InjectedScript._markedElements), and with it the whole old screen; found by this flow's own heap snapshot.)
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    const played = await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000) }).then(() => true, () => false);
+    await page.evaluate(() => document.getElementById('exitmatch').click());
+    const menu = await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+    // (Back where the match was started from, or Home: Home either way.)
+    if (await page.$('.screen.play').then((h) => (h ? (h.dispose(), true) : false))) await home();
+    await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+    returns.push(played && menu);
+  }
+  check(returns.every(Boolean), `Custom match → Start match → Leave match twice, back to Home each time (${returns.join()})`);
+  const left = await settle();
+  const pointer = await front();
+  const none = !left.screens.length && !left.panels.length;
+  if (!none) await holders().catch((e) => console.log(`setupscreens: no heap snapshot (${e.message})`));
+  check(none, `at Home after ${n} Custom match visits (ten left with Back, two through a match) and delayed collection, no old setup screen or panel is left in memory (screens ${JSON.stringify(left.screens)}, panels ${JSON.stringify(left.panels)})`);
+  check(pointer.screen === 'home' && !pointer.panel, `at Home the front end holds no setup panel (${JSON.stringify(pointer)})`);
+  // html.calm follows Reduce flashing switched in Options (off the screen) and while the screen is up (a switch
+  // elsewhere on the page: here Options' own switch, built apart).
+  const calmNow = () => page.evaluate(() => document.documentElement.classList.contains('calm'));
+  const flip = async (where) => {
+    if (where === 'options') {
+      await page.click('#nav-options');
+      await page.click('.opt-nav [data-tab="accessibility"]');
+      await page.click('.opt-row:has-text("Reduce flashing") .switch');
+      await home();
+    } else
+      await page.evaluate(() => {
+        const box = window.__front.options().querySelector('#opt-reduce-flashing');
+        box.checked = !box.checked;
+        box.dispatchEvent(new Event('change'));
+      });
+  };
+  const calm = [await calmNow()];
+  await flip('options');
+  calm.push(await calmNow());
+  // Coming back in works: the maps, the setup, its panel the live one.
+  const again = await enter();
+  calm.push(await calmNow());
+  await flip('screen');
+  calm.push(await calmNow());
+  await home();
+  const setting = await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing'));
+  check(calm.join() === 'true,false,false,true' && setting === '1', `html.calm follows Reduce flashing switched in Options and while Custom match is up (${calm.join()}; saved ${setting})`);
+  check(again.cards > 0 && again.setup && again.live, `Custom match opens again after all that (${JSON.stringify(again)})`);
+  await cdp.detach().catch(() => {});
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
  * One-tap Play (owner's request, 2026-11-29; frontEnd.ts playNow, main.ts prefetchPlay; docs/LOADING.md "One-tap
  * Play"): the main menu's first entry, Play, names the match it starts; while the menu sits idle the match is preloaded
  * (its map, a match worker with its navmesh built, its weapon files); one click goes straight into it (no panel), on
@@ -29993,6 +30169,19 @@ function flowLimit(name, timings) {
 }
 
 /**
+ * When the run must be done, in epoch seconds (E2E_JOB_DEADLINE; unset: never). CI sets it from the e2e job's start and
+ * its timeout-minutes, less a few minutes for the report and the artifacts. A job that reaches its limit is cancelled
+ * mid-check with nothing said: on check/fixes-20261217 run 50144063281 shard 1 the log stopped after "the scene has
+ * every moment asked of it (waterfall)" and the job was cancelled at 45 minutes. Nothing hung: flashing6 took 23 min,
+ * failed once (farblast) and its retry, another 23 min, could not fit (FLAKES.md). With the deadline the run says so:
+ * a retry that took longer than the time left isn't started (the flow fails with its first attempt's checks), an
+ * attempt's limit is the time left, and a flow with none left isn't run; either way the report and timings are written.
+ */
+const JOB_DEADLINE = Number(process.env.E2E_JOB_DEADLINE) || 0;
+/** Seconds left before E2E_JOB_DEADLINE (Infinity without one). */
+const jobLeft = () => (JOB_DEADLINE ? Math.floor(JOB_DEADLINE - Date.now() / 1000) : Infinity);
+
+/**
  * How long an attempt may go without a check, in seconds (E2E_FLOW_IDLE; 0: no limit). The longest gap between two
  * checks in a green run was 666 s (every character's hands on the long guns, third person; run 49055458849).
  */
@@ -30008,7 +30197,7 @@ const FLOW_IDLE = (() => {
  * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
  * naming the limit; the run's loop launches its browser again before the next attempt.
  */
-async function runBounded(flow, browser, limit, tag) {
+async function runBounded(flow, browser, limit, tag, limitWhy = '') {
   const started = Date.now();
   lastCheckAt = started;
   const run = attemptOf.run(tag, () => flow(browser));
@@ -30019,7 +30208,7 @@ async function runBounded(flow, browser, limit, tag) {
   const late = new Promise((r) => {
     timer = setInterval(() => {
       const now = Date.now();
-      if (limit && now - started > limit * 1000) why = `ran past its limit of ${limit} s`;
+      if (limit && now - started > limit * 1000) why = limitWhy || `ran past its limit of ${limit} s`;
       else if (FLOW_IDLE && now - lastCheckAt > FLOW_IDLE * 1000) why = `made no check for ${FLOW_IDLE} s`;
       if (why) r(LATE);
     }, 1000);
@@ -30094,7 +30283,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
@@ -30126,6 +30315,15 @@ try {
       // On GitHub, the retry is a warning at once (e2e/annotate.mjs): the first failed check, readable from the run's
       // page while the other shards still run. Provisional: the retry may pass.
       if (attempt && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('retry', name, tries, annotationEnv()));
+      // (The job's end: an attempt may run only the time left, less a minute to wind down; none left, it isn't run.)
+      const left = jobLeft() - 60;
+      if (left < 30) {
+        console.log(`FAIL ${name}: not run, the e2e job's time is up (E2E_JOB_DEADLINE: ${jobLeft()} s left)`);
+        failures++;
+        attemptFails.push(`not run: the e2e job's time is up (${jobLeft()} s left)`);
+        tries.push(attemptFails);
+        break;
+      }
       // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
       // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
       if (!browser.isConnected()) {
@@ -30134,8 +30332,11 @@ try {
         open = instrumentBrowser(browser);
       }
       attemptLive = { name, attempt };
+      const attemptAt = Date.now();
+      const ownLimit = flowLimit(name, timings);
+      const capped = left < (ownLimit || Infinity);
       try {
-        await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
+        await runBounded(flow, browser, capped ? left : ownLimit, attemptLive, capped ? `ran into the e2e job's end (${left} s were left when the attempt started: E2E_JOB_DEADLINE)` : '');
       } catch (e) {
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);
@@ -30148,6 +30349,15 @@ try {
       for (const ctx of [...open]) await ctx.close().catch(() => {});
       tries.push(attemptFails);
       if (failures === before) break;
+      // A retry that would run past the job's end isn't started (cancelled, the job would report nothing): the flow
+      // fails on its first attempt's checks, and the run goes on to write its report.
+      const took = Math.round((Date.now() - attemptAt) / 1000);
+      if (attempt < retries && took > jobLeft() - 60) {
+        const note = `retry not started: the attempt took ${took} s and the e2e job has ${jobLeft()} s left (E2E_JOB_DEADLINE)`;
+        console.log(`RETRY ${name}: ${note}`);
+        attemptFails.push(note);
+        break;
+      }
       // Before a retry, stop what this attempt started (a hub, a Host Service): left running, it keeps its port and the
       // retry's own copy can't bind, so the retry talks to the old one (CI: the Host Service's console said 401 to the
       // retry's pairing token).

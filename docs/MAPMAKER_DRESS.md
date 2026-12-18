@@ -78,8 +78,12 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     upper rule, the theme's; a copy's own style (old data) stays on top of the building's storey styles, as in 3.1.
   - **Left out:** My styles' `building` section (posts, the upper rule) needs a field in the map's `lookDefs`, a format
     change (v80), so it waits for the lead's call; My styles still hold roles only. A storey's post look (timber,
-    quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape).
-  - **Proved by** `packages/shared/test/storeyStyle.test.ts` and the `editordress` e2e flow (section 8). Pictures:
+    quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape). The
+    roof slab over the top storey stays the roof's (its edge shows as a band of the building's roof material between
+    a restyled top storey's walls and its parapet or gable ends, as it does under any style): a storey's style is its
+    walls, floor and posts (section 4), and that band is step 3b's cornice under roofs, like the band at each floor.
+  - **Proved by** `packages/shared/test/storeyStyle.test.ts`, `storeyStyleChecks.test.ts` (GPT's UX01 checks: linked copies
+    turned and mirrored, one Undo, paint kept, My styles saved before 3.3, the roof over a styled top storey) and the `editordress` e2e flow (section 8). Pictures:
     `docs/pictures/dress-33-*.jpg` (the storey mix in MapMaker from above and top-down, as played from the street near and far; the Styles tab with the scope on One storey; the workspace).
 
 ## 1. Where we are

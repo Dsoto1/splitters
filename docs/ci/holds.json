@@ -13,6 +13,14 @@
       "next": "its check on the latest main; the owner's backup and that day's go; deploy soon after landing (or disable the Drift workflow until then, else it reports unknown and opens one issue after 6 h)",
       "owner": "lane A lead",
       "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fixes-20261217",
+      "sha": "954200384",
+      "reason": "CI05: changes packages/server (test/hubProcess.test.ts, test/fixtures/fakeJwks.mjs; test only, no server runtime change), so the hub rule applies; also carries the match batch (in the train that failed the classes sentry check)",
+      "next": "the owner's backup and that day's go; the classes sentry investigation settled; its check on the latest main",
+      "owner": "lane A lead",
+      "since": "2026-12-18"
     }
   ]
 }
