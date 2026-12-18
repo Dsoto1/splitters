@@ -172,8 +172,6 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
-- `wip/diag-ping-splitscreen4` · 6db419747 · 50222185531 (lane B, the split-screen session: e2e only; splitscreen4's ping step names one of five causes on a failure (pingWhy) for lane A's CI02/CI04 investigation)
-- `wip/fix-mr06-save-overlap` · 447c1ea8b · 50221255334 (lane B, the core-feel session: MR06, a save during another tab's storage move is no longer lost; unlisted map files come back as drafts; no storage format change; green on the first attempt)
 
 
 
@@ -483,6 +481,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-18** train check/train-20261218-062101 (546674bc, run 50239306652), landed by CI (autoland) for splitters22 (lane B): `wip/diag-ping-splitscreen4` (lane B, the split-screen session: e2e only; splitscreen4's ping step names one of five causes on a failure (pingWhy) for lane A's CI02/CI04 investigation); `wip/fix-mr06-save-overlap` (lane B, the core-feel session: MR06, a save during another tab's storage move is no longer lost; unlisted map files come back as drafts; no storage format change; green on the first attempt).
 - **2026-12-18** `check/mapmaker-dress-33` (green e460c4c2, run 50229169202 on check/mapmaker-dress-33), landed alone by CI (autoland) for splitters lead.
 - **2026-12-18** train check/train-20261218-031055 (709d579c, run 50215484370), landed by CI (autoland) for splitters22 (lane B): `wip/fix-env-template-leak` (lane B, the core-feel session: environment model templates no longer leak after a dispose; F3's `pixels` line (drawn size and ratio); the arsenal flake root-caused (an earlier check's planted Gravity Inverter lifted the held bot on slow pages), FLAKES.md Root-caused; full suite, green on the first attempt).
 - **2026-12-17** train check/train-20261217-233500 (63040aa0, run 50184455945), landed by CI (autoland) for splitters22 (lane B): `wip/inverter-ring` (lane B, the weapons session; green 2026-12-17; the owner OKd the reworked pictures: "Looks good, land it": faint see-through Binbun lift `mine.inverter`, 22 bits of rising grit, softer ring; flashing6 passed).
