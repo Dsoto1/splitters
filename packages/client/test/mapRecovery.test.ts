@@ -800,6 +800,34 @@ describe('the localStorage fallback, leftovers', () => {
     const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: theirs.length }, maxFormat: MAP_FORMAT_VERSION });
     expect(r).toEqual({ ok: true });
   });
+
+  // (b) MR05's guard read the format from the file's first 4096 characters: a newer file whose top-level
+  // formatVersion comes later (a long description first, another writer's key order) read as no format, and an older
+  // tab's Save wrote over it.
+  it('a newer-format file whose formatVersion comes after 4096 characters is not saved over', async () => {
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const doc = await starter('map_x', 'Future');
+    const at = new Date().toISOString();
+    const { formatVersion: _f, ...rest } = doc as MapDocument & { formatVersion: number };
+    const future = JSON.stringify({ ...rest, metadata: { ...doc.metadata, description: 'x'.repeat(5000), updatedAt: at }, formatVersion: MAP_FORMAT_VERSION + 1 });
+    expect(future.indexOf('"formatVersion"')).toBeGreaterThan(4096);
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Future', updatedAt: at }, future)).toBe(true);
+    const mine = JSON.stringify(await starter('map_x', 'Old tab'));
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Old tab', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: future.length }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toMatchObject({ ok: false, reason: 'newer-format' });
+    expect(await lib.readLocalMap('map_x')).toBe(future);
+  });
+
+  // (b) The format is the top-level key's, not a nested one's that comes first.
+  it('the format read is the top-level one', async () => {
+    const { formatVersionOf } = await import('../src/localMaps.ts');
+    expect(formatVersionOf('{"metadata":{"name":"a \\"formatVersion\\": 1","formatVersion":1},"props":[{"formatVersion":2}],"formatVersion":9}')).toBe(9);
+    expect(formatVersionOf(`{"metadata":{"description":"${'y'.repeat(9000)}"},"formatVersion":12}`)).toBe(12);
+    expect(formatVersionOf('{"formatVersion": 3, "metadata": {}}')).toBe(3);
+    expect(formatVersionOf('{"metadata":{"formatVersion":4}}')).toBe(null);
+    expect(formatVersionOf('not json')).toBe(null);
+  });
 });
 
 // ---------------------------------------------------------------- the fix's own cases (docs/MAPMAKER_SAVE_RECOVERY.md)

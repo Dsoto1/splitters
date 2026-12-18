@@ -215,10 +215,30 @@ function legacyIndex(): LocalMapEntry[] {
 /** The localStorage key holding a fallback map's file. */
 const fileKey = (e: { id: string; key?: string }) => (typeof e.key === 'string' && e.key.startsWith(legacyKey(e.id)) ? e.key : legacyKey(e.id));
 
-/** A map file's format version, read from its JSON's start without parsing it (null: none found). */
+/**
+ * A map file's format version: its JSON's top-level `formatVersion`, found by a scan that skips strings and nested
+ * values without parsing the file (null: none found). Wherever it sits: MR05's guard once read only the first 4096
+ * characters, so a newer file with a long description first read as no format and was written over.
+ */
 export function formatVersionOf(text: string): number | null {
-  const m = /"formatVersion"\s*:\s*(\d+)/.exec(text.slice(0, 4096));
-  return m ? Number(m[1]) : null;
+  let depth = 0;
+  let key: string | null = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 34 /* " */) {
+      const start = i + 1;
+      for (i = start; i < text.length && text.charCodeAt(i) !== 34; i++) if (text.charCodeAt(i) === 92 /* \ */) i++;
+      // A top-level string is a key when a colon follows it.
+      if (depth === 1) key = text.slice(start, i);
+    } else if (c === 123 /* { */ || c === 91 /* [ */) depth++;
+    else if (c === 125 /* } */ || c === 93 /* ] */) {
+      if (--depth <= 0) return null;
+    } else if (c === 58 /* : */ && depth === 1 && key === 'formatVersion') {
+      const m = /^\s*(\d+)/.exec(text.slice(i + 1, i + 40));
+      return m ? Number(m[1]) : null;
+    } else if (c === 44 /* , */) key = null;
+  }
+  return null;
 }
 
 /** What a card needs, read from a map file's JSON without loading it (the move from localStorage). */
