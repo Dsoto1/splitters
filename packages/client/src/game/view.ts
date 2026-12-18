@@ -7778,7 +7778,7 @@ export class GameView {
     let characters = 0;
     for (const a of this.avatars.values()) if (a.anim && !a.culled) characters++;
     // (`meshes`: the last camera's active meshes, as ever; `cameras` has each one's.)
-    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length, cameras: this.camCounts.slice() };
+    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length + this.zoneVisuals.effectCount(), cameras: this.camCounts.slice() };
   }
 
   /** Beams laid from a gun's muzzle again each frame (addBeam with an anchor); each goes with its mesh. */
