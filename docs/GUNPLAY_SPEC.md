@@ -3331,7 +3331,10 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
 - **HUD:** three pips in the ammo counter, filled while ready.
 - **Sight:** none (valves and the tank on top: content/optics.json `none`, content/sight-fit.json excludes it).
 - **Bots** (bots/aim.ts): wind it up only with someone inside three quarters of its reach (6 m) and in front, and hold
-  through the wind-up (`packages/shared/test/botCharge.test.ts`); `botRange` 0-8 m.
+  through the wind-up (`packages/shared/test/botCharge.test.ts`); `botRange` 0-8 m. Since 2026-12-18 (docs/BOTS.md,
+  "The Repulsion Cannon"): out to 95 % of its reach when the shove would put them out of the world, into a hazard or a
+  killing fall (`bots/shove.ts`), never with a teammate in the cone, and an enemy's wail with a bot in front: it runs
+  sideways off the line.
 - **Flicker check:** the day scene's `repulsion` moment (flashing6, without uniform buffers): blasts at two bots 3 m off,
   0 transitions/s with the setting on and off, at Low and at High (with the haze). Pictures:
   docs/pictures/repulsion-wave.jpg; the pips in a normal match (3, 2 after a blast, 3 again after 4 s): docs/pictures/repulsion-pips.jpg.

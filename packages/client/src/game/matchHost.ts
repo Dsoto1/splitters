@@ -1218,6 +1218,7 @@ export class MatchHost {
       ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
+      ...((bt) => (bt ? { bt } : {}))(match.mode?.btState?.()),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),

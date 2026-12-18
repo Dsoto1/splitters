@@ -81,6 +81,10 @@ event's `as` (the assisters, latest hit first), the checkpoint player's `a` and 
 **Callouts** (the `callout` event): downing whoever downed you last is **revenge** ("Revenge on X!"; "X got their
 revenge" to them); the same player downing you `callouts.nemesis` times (3) in a row with none back becomes your
 **nemesis** ("X is your nemesis: 3 in a row"; "You're Y's nemesis" to them). Only the two players involved see them.
+Awards and callouts follow the person, not the slot: a player who leaves takes their tally with them (Match.remove →
+MatchAwards.forget), so someone who joins in a bot's place starts fresh (no Longest Streak or Nemesis for the bot's
+kills, no Revenge on them for the bot's); a person away whose place is held keeps theirs when they take it back
+(audit BT04).
 
 ## Player caps
 
