@@ -15269,8 +15269,9 @@ async function teamNamesFlow(browser) {
 
 /**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at
- * 900 × 415): the mode and what wins show without scrolling, nothing scrolls sideways, and Start stays in view with
- * the setup scrolled to the bottom and every section opened (a desktop keeps several open, a phone one at a time).
+ * 900 × 415 and 844 × 390): the mode and what wins show without scrolling, nothing scrolls sideways, and Start stays in
+ * view with the setup scrolled to the bottom and every section opened (a desktop keeps several open, a phone one at a
+ * time); on a phone, at least 16 px off the window's bottom edge in every tab.
  * Then, on the owner's setup: people apart from bots, Advanced rules in a line, the fit indicator and its fix, a
  * variant, a party preset, adding a bot past the limit.
  */
@@ -15281,8 +15282,13 @@ async function setupLayoutFlow(browser) {
     { name: '1920 × 1080', viewport: { width: 1920, height: 1080 } },
     { name: '2000 × 1100', viewport: { width: 2000, height: 1100 } },
     { name: 'phone 900 × 415', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+    { name: 'phone 844 × 390', viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, touch: true },
   ];
+  // A phone sideways: Start keeps a comfortable margin off the window's bottom edge in every tab (it rested 8 px off
+  // it, at a thumb's reach of the edge and the home indicator: lane B, 2026-12-18).
+  const START_MARGIN = 16;
   for (const { name, touch, ...opts } of sizes) {
+    const phone = !!touch;
     const page = await (await browser.newContext(opts)).newPage();
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     await page.addInitScript((s) => localStorage.setItem('cs.arcade', JSON.stringify(s)), OWNER_SETUP);
@@ -15307,7 +15313,7 @@ async function setupLayoutFlow(browser) {
       return seen('arcade-modes') && seen('setup-win');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
-    const state = { start: true, lost: [], sideways: false, past: [], scrolled: 0, shown: [] };
+    const state = { start: true, lost: [], margins: [], sideways: false, past: [], scrolled: 0, shown: [] };
     for (const tab of ['bots', 'rules', 'presets', 'match']) {
       await setupTab(page, tab);
       // The Match Setup tab: its Variants row opened.
@@ -15324,6 +15330,10 @@ async function setupLayoutFlow(browser) {
         return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
       });
       state.start &&= at.start;
+      // Start's margin to the window's bottom edge, each tab.
+      const margin = opts.viewport.height - at.startAt[1];
+      state.margins.push(`${tab}: ${margin}`);
+      if (phone && margin < START_MARGIN) state.lost.push(`${tab}: ${margin} px off the bottom edge, under ${START_MARGIN}`);
       // Which tab lost Start, and where it was (top, bottom, right, height) against the window.
       if (!at.start) state.lost.push(`${tab}: ${at.startAt.join(',')} in ${opts.viewport.width}×${opts.viewport.height}`);
       state.sideways ||= at.sideways;
@@ -15333,7 +15343,7 @@ async function setupLayoutFlow(browser) {
     }
     const open = await page.evaluate(() => [...document.querySelectorAll('#match-setup .fold-row.open')].map((x) => x.id));
     check(essentials, `${name}: the mode and what wins show without scrolling`);
-    check(state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
+    check(!state.lost.length && state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view${phone ? ` at least ${START_MARGIN} px off the bottom edge` : ''} in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
     check(open.join() === 'setup-variants-row', `${name}: Variants is the Match Setup tab's one row, open (${open.join(', ')})`);
     await page.context().close();
   }
