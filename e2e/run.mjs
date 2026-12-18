@@ -16705,7 +16705,11 @@ async function classesFlow(browser) {
   check(await page.evaluate(() => /BULWARK/.test(document.getElementById('powerups')?.textContent ?? '')), 'the HUD names your class');
   const bots = await page.evaluate(() => window.__match.combatants().filter((c) => c.bot).map((c) => c.cls?.id));
   check(bots.length > 4 && bots.every(Boolean) && new Set(bots).size >= 4, `bots take a mix of classes (${bots.join(', ')})`);
-  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it.
+  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it. Only once it is in play: until
+  // the page has loaded (its `ready`) the match waits, and then counts down, with everyone held at their spawn and no
+  // bot thinking, so 20 s of steps taken while a slow page still loads build nothing (FLAKES.md, `classes`). The page's
+  // own view in play too: its frames are what draw the sentry once it is built.
+  await page.waitForFunction(() => window.__match.phase === 'playing' && window.__cs.phase() === 'playing', null, { timeout: T(60000) }).catch(() => {});
   await page.evaluate(() => {
     for (let i = 0; i < 60 * 20; i++) {
       window.__match.step();
