@@ -1,6 +1,8 @@
 /**
  * Why bots fall out of the world (measuring only): a bot TDM, and for every fall-out the bot's last take-off (the tick
- * it left the ground): where, what it was doing, a dodge, a parkour link, a jump pad under it, a throw just before.
+ * it left the ground): where, what it was doing, a dodge, a parkour link, a jump pad under it, a throw just before,
+ * and a floor that gives way (crumble, trapdoor) under it: whether it had just gone. Also the bot-ticks spent standing on
+ * such floors, by what the bots were doing.
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/walkoffs.ts [map id, default void_yard] [--seeds=1,2,3,4] [--cap=minutes]
  */
@@ -37,6 +39,14 @@ for (const seed of seeds) {
   const wish = (i: Any) => { const sn = Math.sin(i.yaw), cs = Math.cos(i.yaw); return { x: sn * i.forward + cs * i.right, z: cs * i.forward - sn * i.right }; };
   const lastIn = new Map<number, Any>();
   for (const c of m.combatants()) if (c.bot) { const th = c.bot.think.bind(c.bot); c.bot.think = (v: Any) => { const i = th(v); if (i) lastIn.set(c.slot, i); return i; }; }
+  // Floors that give way (crumble, trapdoor): when each last went, to tell a fall through one from a walk off an edge.
+  const sc = m.scenario as Any;
+  const floors = [...sc.destructibles.values()].filter((d: Any) => d.block && (d.block.e.behaviour === 'crumble' || d.block.e.behaviour === 'trapdoor'));
+  const goneAt = new Map<Any, number>();
+  const wasAlive = new Map<Any, boolean>(floors.map((d: Any) => [d, d.alive]));
+  const under = (p: Any) => floors.find((d: Any) => { const b = d.b.box; return Math.abs(p.x - b.center.x) < b.half.x + 0.4 && Math.abs(p.z - b.center.z) < b.half.z + 0.4 && Math.abs(p.y - (b.center.y + b.half.y)) < 0.6; });
+  const onFloorSince = new Map<number, number>();
+  const floorTicks = { total: 0, byDoing: {} as Record<string, number> };
   const state = new Map<number, { grounded: boolean; takeoff: Any; spawnTick: number; padTick?: number; padLand?: Any }>();
   const falls: Any[] = [];
   const fallKill = m.fallKill.bind(m);
@@ -47,11 +57,17 @@ for (const seed of seeds) {
   };
   for (let t = 0; t < capMin * 60 * TICK_RATE; t++) {
     match.step();
+    for (const d of floors) { if (wasAlive.get(d) && !d.alive) goneAt.set(d, m.tick); wasAlive.set(d, d.alive); }
     for (const c of m.combatants()) {
       if (!c.bot) continue;
       let s = state.get(c.slot);
       if (!s || !c.alive) { state.set(c.slot, (s = { grounded: true, takeoff: null, spawnTick: m.tick })); if (!c.alive) continue; }
       const g = !!c.move.grounded;
+      if (floors.length && g) {
+        const f = under(c.move.pos);
+        if (f && f.alive) { if (!onFloorSince.has(c.slot)) onFloorSince.set(c.slot, m.tick); floorTicks.total++; const dn = (c.bot as Any).doing; floorTicks.byDoing[dn] = (floorTicks.byDoing[dn] ?? 0) + 1; }
+        else onFloorSince.delete(c.slot);
+      }
       if (s.grounded && !g) {
         const b = c.bot as Any;
         const p = c.move.pos;
@@ -62,6 +78,7 @@ for (const seed of seeds) {
           dodge: !!(b.dodge && b.dodge.until > m.tick), link: b.link?.l?.kind ?? null, escape: !!b.escape, pad,
           thrown: th && m.tick - th.tick <= TICK_RATE ? (th.cone ? 'cone' : 'blast') : null, tick0: m.tick,
           sincePad: s.padTick !== undefined ? r1((m.tick - s.padTick) / TICK_RATE) : null, padLand: s.padLand ?? null,
+          floor: (() => { if (!floors.length) return null; const f = floors.find((d: Any) => { const bx = d.b.box; return Math.abs(p.x - bx.center.x) < bx.half.x + 0.6 && Math.abs(p.z - bx.center.z) < bx.half.z + 0.6 && Math.abs(p.y - (bx.center.y + bx.half.y)) < 0.8; }); if (!f) return null; const ga = goneAt.get(f); return { kind: f.block.e.behaviour, gone: !f.alive, goneAgo: ga !== undefined ? m.tick - ga : null, speed: r1(Math.hypot(c.move.vx ?? 0, c.move.vz ?? 0)) }; })(),
           target: b.targetSlot ?? null, sprint: !!c.move.sprint,
           prev: b.pathIndex > 0 && b.path?.[b.pathIndex - 1] ? [r1(b.path[b.pathIndex - 1].x), r1(b.path[b.pathIndex - 1].y), r1(b.path[b.pathIndex - 1].z)] : null,
           padDist: r1(Math.min(...pads.map((q) => Math.hypot(p.x - q.pos.x, p.z - q.pos.z) + (Math.abs(p.y - q.pos.y) > 1.2 ? 99 : 0)))),
@@ -81,6 +98,7 @@ for (const seed of seeds) {
       s.grounded = g;
     }
   }
+  if (floors.length) console.error(`seed ${seed}: bot-ticks on floors that give way`, floorTicks.total, JSON.stringify(floorTicks.byDoing));
   for (const f of falls) f.air = r1((f.tick - (f.tick0 ?? f.tick)) / TICK_RATE);
   all.push(...falls);
   console.error(`seed ${seed}: ${falls.length} fall-outs`);
