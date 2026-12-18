@@ -787,6 +787,12 @@ export const FX_MAP = {
       "scale": 0.7,
       "fixture": true
     },
+    "mine.inverter": {
+      "pack": "magic_area_fx",
+      "effect": "lift_area_vfx_02",
+      "scale": 0.7,
+      "tint": "#e8a860"
+    },
     "area.light.glow": {
       "pack": "magic_area_fx",
       "effect": "basic_area_vfx_01",

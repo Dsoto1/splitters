@@ -3355,13 +3355,14 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   breaks and lifts no one (a `float` event with `pop`). Rounds go on through.
 - **Bots:** armed mines lie in the bots' hazards (the ones they step round), every mine for every bot; bots don't throw
   the Inverter (not yet: laying it at a choke point they hold is a later step) and leave its pickup.
-- **The look** (client `view.ts`): the cube on its base with a thin amber ring on the ground showing its reach once armed
-  (eased in, steady); going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+- **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
+  steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22
+  bits of grit and small stones (1-8 cm, mostly small) rising off the ground over its first second armed to hang in it, bobbing and drifting round; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
   few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
   lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
 - **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
-  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
   view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
   Reduce flashing on and off).
 
