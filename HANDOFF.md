@@ -102,6 +102,13 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Claim:** client `game/view.ts` (the Inverter's armed ring, lift and grit in thrownProjectile and updateProjectiles only), content/vfx.json's `mine.inverter` and the generated fxMap.generated.ts, its pictures under docs/pictures/, GUNPLAY_SPEC's look and picture lines, a CHANGELOG line. No sim or protocol.
 - **Status (2026-12-17):** reworked twice on the owner's notes (more character; smaller, more varied grit; fainter, see-through), owner OK "Looks good, land it". **Landed** at eb463fce9 (train 233500): 190cc89a8, check/inverter-ring run 50159198276 green (main 080e2285 merged; prepush passed; flashing6 passed at 7b4f37c5f: inverter moment 0 transitions/s, Reduce flashing on and off).
 
+## Bots on floors that give way, `wip/fix-bot-crumble-floor` (lane B, the weapons session; claimed 2026-12-18)
+- **What (lead approved as a bot fix, 2026-12-18):** floors that give way when stepped on (crumble, trapdoor) are ground bots cross without stopping: no fight, cover or hold spots on them; a bot standing on one keeps moving or steps off. No map change. Measured cause: QUEUE Bugs (Sky Islands, 848 of 973 fall-outs).
+- **Files:** packages/shared/src/bots/brain.ts, bots/cover.ts maybe, sim/match.ts (the floors in the bots' view), packages/shared/test/ (new botCrumbleFloor test), docs/BOTS.md, CHANGELOG.
+- **Stacked on `wip/fix-bot-pad-flight`** (fourth bot branch in line: bot-inverter, bot-repulsion, pad flight, this; each its own check, in order).
+- **Evidence:** failing test first (a fighting bot on a crumbling slab steps off before 0.9 s); Sky Islands 4 seeds before/after: falls, and kills and deaths per bot; byte-identical plain sims on maps without such floors.
+- **Status (2026-12-18):** claimed; starting.
+
 ## Bots on jump pads, `wip/fix-bot-pad-flight` (lane B, the weapons session; claimed 2026-12-18)
 - **What (lead approved as a bug fix, 2026-12-18):** bots fight their own jump pad. They follow a pad's navmesh link as plain corners, steer back against the push in flight and fall short (Void Yard: 223 of 342 fall-outs); some come back down on the platform with their route already past the island and walk off (most of the 112 walk-offs). Fix: once launched, the route moves past the link and the bot stops steering against the push; on landing off its route it plans again; no corner advancing in the air. Measured cause: QUEUE Bugs.
 - **Files:** packages/shared/src/bots/brain.ts (path following), packages/shared/test/ (new botPadFlight test), tools/bots/walkoffs.ts, docs/BOTS.md, CHANGELOG.
