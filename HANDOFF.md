@@ -12,6 +12,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Feature: bots lay the Gravity Inverter**: the weapons session, `wip/bot-inverter` (8b665c850): refresh on main, check with a real pickup, the mounted refresh, Proximity Mines unchanged; `check/bot-inverter` after the lock frees.
 - **Ping diagnostic (lane A's handoff, CI02/CI04 splitscreen4)**: the split-screen session, `wip/diag-ping-splitscreen4`: the client and HUD side only (splitPlay result, pointer lock, marker path in both views); no shared sim edits; a cooldown-rule question comes to the lead, then GPT. Lane A keeps reproduction and bisection.
 - **Helpers:** none running; the four lane B sessions carry the batch. Backlog beyond the landing batch: 0.
+## Safari on Mac: SAF01 rainbow dots in smoke, R03/R04 frame pacing, `wip/saf01-smoke` (lane B's perf session, 2026-12-18; owner direction via lane B's lead; GPT MASTER.md "Safari on Mac"); from origin/main eb463fce9
+- SAF01 (separate notes): reproduce or reason out the rainbow dots over grenade smoke in Safari only (puff texture, smoke material, smoke fog, effect counter missing smoke zones); a failing test where one can be made; pictures to the lead before any look change; no new flicker.
+- R03/R04 (separate notes): St. Jasper's single-seat frame pacing, where the 308 ms stalls and the draws come from; investigation only, no budget change.
+- Files likely: `packages/client/src/game/arsenalVisuals.ts`, `view.ts` (perfCounts' effect count), zone visuals, `tools/perf/fx-shots.mjs`; docs/perf notes. No map format, protocol, maps or content change.
 
 ## Lane A claims, 2026-12-16 18:30 UTC (rolling pipeline; helpers of lane A's lead; from origin/main 0f7188a57; no map format number, no protocol change)
 - `wip/fixes-20261216-match`: Breakthrough round and sector state in the host checkpoint (an optional field like CTF's `ot`/`kt`; older readers fall back) and BT04 (MatchAwards: a fresh tally for a slot's new occupant). Shared sim/host checkpoint and match awards code; no packages/server. Touches the same checkpoint code as `wip/match-endings` (HC01): whichever lands second merges.
