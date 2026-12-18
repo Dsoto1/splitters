@@ -5441,7 +5441,7 @@ export class BotBrain {
   /**
    * On with a mounted route's fit check (`allowance` physics calls): timed and counted on their own (simProfile
    * `mountFit`, `mountFitCalls`; `kind` counts the checks finished at entry and at a refresh), apart from route search
-   * (`nav`), and charged to the tick's fit allowance.
+   * (`nav`), and charged to the tick's fit allowance when it runs on one.
    */
   private runMountedFit(view: BotWorldView, check: FitCheck, allowance: number, kind: 'mountFitEntry' | 'mountFitRefresh'): boolean | undefined {
     const before = check.calls;
@@ -5453,7 +5453,8 @@ export class BotBrain {
       simProfile.count('mountFitCalls', spent);
       if (fits !== undefined) simProfile.count(kind);
     }
-    view.nav.spendFit(spent);
+    // (A check run to its end at once, at entry, is outside the tick's allowance, as it was: only the timer has it.)
+    if (allowance !== Infinity) view.nav.spendFit(spent);
     return fits;
   }
 
@@ -5539,8 +5540,8 @@ export class BotBrain {
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
         if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
         else if (this.path.length < 2) {
-          // No route to keep to meanwhile (just in, or none found last time): checked now, as before, timed and charged
-          // to the tick's fit allowance.
+          // No route to keep to meanwhile (just in, or none found last time): checked now, as before (timed, apart from
+          // the tick's fit allowance).
           const check = new FitCheck(view.physics, m, fitPath, FIT_AHEAD);
           const fits = this.runMountedFit(view, check, Infinity, 'mountFitEntry')!;
           this.settleRoute(next, fits, resupply, tick);
