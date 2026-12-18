@@ -14606,6 +14606,7 @@ async function teamsFlow(browser) {
   await teamNamesFlow(browser);
   await botCastFlow(browser);
   await setupLayoutFlow(browser);
+  await setupScrollEdgeFlow(browser);
   await setupLimitsFlow(browser);
   await spectateStartFlow(browser);
   await friendlyFireChecks(browser);
@@ -15269,6 +15270,65 @@ async function teamNamesFlow(browser) {
     await page.context().close();
   }
   check(errors.length === 0, `team names: no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * The settings sheet's scroll edge on a phone held sideways (900 × 415, 844 × 390): scrolled, the top of the settings
+ * is marked (a line under the tabs and a static fade), so a row cut off there reads as scrolled under, not as part of
+ * the tabs (the bot type cards' edges looked like the tabs' underlines). At the top of the scroll, nothing fades; a
+ * desktop (1280 × 720) keeps its look either way.
+ */
+async function setupScrollEdgeFlow(browser) {
+  const errors = [];
+  const sizes = [
+    { name: 'phone 900 × 415', phone: true, viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true },
+    { name: 'phone 844 × 390', phone: true, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+    { name: '1280 × 720', phone: false, viewport: { width: 1280, height: 720 } },
+  ];
+  for (const { name, phone, ...opts } of sizes) {
+    const page = await (await browser.newContext(opts)).newPage();
+    page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+    await page.addInitScript((s) => localStorage.setItem('cs.arcade', JSON.stringify(s)), OWNER_SETUP);
+    await page.goto(`${CLIENT}/?test=1${phone ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    if (phone) {
+      await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
+      await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
+      await setupSheetSettled(page);
+    }
+    await setupTab(page, 'bots');
+    // The edge as drawn: the settings' fade (mask) and the line under the tabs.
+    const edge = () => page.evaluate(() => {
+      const body = document.querySelector('#match-setup .setup-body');
+      const tabs = getComputedStyle(document.querySelector('#match-setup .setup-tabs'));
+      const mask = getComputedStyle(body).maskImage || getComputedStyle(body).webkitMaskImage || 'none';
+      return { scrollTop: body.scrollTop, fade: mask !== 'none', line: parseFloat(tabs.borderBottomWidth) >= 1 && tabs.borderBottomStyle !== 'none', anim: body.getAnimations().length };
+    });
+    const top = await edge();
+    await page.evaluate(() => { const b = document.querySelector('#match-setup .setup-body'); b.scrollTop = b.scrollHeight; });
+    // Marked once the scroll has been seen (a scroll event); give it a moment, then read it either way.
+    await page.waitForFunction(() => {
+      const b = document.querySelector('#match-setup .setup-body');
+      return b.scrollTop > 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') !== 'none';
+    }, null, { timeout: T(3000) }).catch(() => {});
+    const scrolled = await edge();
+    await page.evaluate(() => (document.querySelector('#match-setup .setup-body').scrollTop = 0));
+    await page.waitForFunction(() => {
+      const b = document.querySelector('#match-setup .setup-body');
+      return b.scrollTop === 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') === 'none';
+    }, null, { timeout: T(3000) }).catch(() => {});
+    const back = await edge();
+    const seen = JSON.stringify({ top, scrolled, back });
+    if (phone) {
+      check(scrolled.scrollTop > 0 && scrolled.fade && scrolled.line && !scrolled.anim, `${name}: scrolled, the settings' top edge is marked (a line under the tabs, a static fade) (${seen})`);
+      check(!top.fade && !back.fade && !top.anim, `${name}: at the top of the scroll nothing fades, and it clears when scrolled back (${seen})`);
+    } else {
+      check(!top.fade && !scrolled.fade && !back.fade && top.line === scrolled.line, `${name}: a desktop's setup keeps its look, no fade, scrolled or not (${seen})`);
+    }
+    await page.context().close();
+  }
+  check(errors.length === 0, `setup scroll edge: no page errors (${errors.join('; ')})`);
 }
 
 /**
