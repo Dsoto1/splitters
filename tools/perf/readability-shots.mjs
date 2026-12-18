@@ -34,6 +34,7 @@ const SEED = opt('seed', '1');
 const SETTLE = Number(opt('settle', '8'));
 const PORT = opt('port', '4339');
 const LABEL = opt('label', 'before');
+const MARKS = argv.includes('--marks');
 const CLIENT = `http://127.0.0.1:${PORT}`;
 const CONFIGS = [
   { id: 'desktop', w: 1280, h: 720, quality: 'medium', seats: 1, note: 'desktop 1280×720, Medium' },
@@ -127,6 +128,12 @@ async function pageStop([stop, settleS, targets]) {
   await new Promise((r) => setTimeout(r, settleS * 1000));
   await pose();
   await new Promise((r) => setTimeout(r, 2000));
+  // The flags where they stand now (a flag sits where the match put it, not always at its map position's height).
+  const live = await window.__sim.eval((m => (m.mode?.flags ?? []).map((f) => ({ team: f.team, pos: f.pos }))).toString()).catch(() => []);
+  for (const f of live ?? []) {
+    const t = targets.find((x) => x.name === `${f.team} flag`);
+    if (t && f.pos) t.at = [f.pos.x ?? f.pos[0], (f.pos.y ?? f.pos[1]) + 1.4, f.pos.z ?? f.pos[2]];
+  }
   const scene = window.__cs.view.scene;
   const engine = scene.getEngine();
   const canvas = engine.getRenderingCanvas();
@@ -138,10 +145,13 @@ async function pageStop([stop, settleS, targets]) {
     const vp = cam.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
     const M = cam.getViewMatrix().multiply(cam.getProjectionMatrix());
     const I = cam.getViewMatrix().constructor.Identity();
+    // Babylon's Project gives y from the top of the viewport it's handed, while a camera's viewport is placed from the
+    // bottom left: project into one at the top, then move it down to where the view sits (the top view of a split).
+    const vpTop = engine.getRenderHeight() - vp.y - vp.height;
+    const vp0 = vp.constructor ? new vp.constructor(vp.x, 0, vp.width, vp.height) : { ...vp, y: 0 };
     const proj = (p) => {
-      const s = V.Project(new V(p[0], p[1], p[2]), I, M, vp);
-      // Render pixels from the bottom (Babylon's viewport is from the bottom left) to CSS pixels from the top.
-      return { x: s.x * k, y: (engine.getRenderHeight() - s.y) * k, z: s.z };
+      const s = V.Project(new V(p[0], p[1], p[2]), I, M, vp0);
+      return { x: s.x * k, y: (s.y + vpTop) * k, z: s.z };
     };
     const camPos = cam.globalPosition;
     const fwd = cam.getForwardRay(1).direction;
@@ -198,11 +208,12 @@ async function run(browser, id, cfg, plan) {
       slots,
     );
   });
-  await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => {});
-  for (let calm = 0, t1 = Date.now(); calm < 2 && Date.now() - t1 < 10 * 60 * 1000; ) {
+  await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 300000, polling: 1000 }).catch(() => log('warm-up not done in 5 min: going on'));
+  // Settled once a call comes back quickly twice running (two views on software rendering never get quick: at most 4 min).
+  for (let calm = 0, t1 = Date.now(); calm < 2 && Date.now() - t1 < 4 * 60 * 1000; ) {
     const t = Date.now();
     await page.evaluate(() => 1);
-    calm = Date.now() - t < 3000 ? calm + 1 : 0;
+    calm = Date.now() - t < (cfg.seats > 1 ? 6000 : 3000) ? calm + 1 : 0;
     if (calm < 2) await sleep(3000);
   }
   log('settled');
@@ -213,6 +224,20 @@ async function run(browser, id, cfg, plan) {
     if (r.off > 4) log(`MOVED: ${stop.name}: the first camera is ${r.off} m from its stop`);
     const file = `${id}-${cfg.id}-${stop.name}.png`;
     await page.screenshot({ path: `${OUT}/${file}` });
+    if (MARKS) {
+      await page.evaluate((views) => {
+        for (const v of views)
+          for (const t of v.seen.filter((x) => x.onScreen)) {
+            const d = document.createElement('div');
+            const r = Math.max(4, t.px / 2);
+            d.className = 'rb-mark';
+            d.style.cssText = `position:fixed;z-index:99999;pointer-events:none;left:${t.x - r}px;top:${t.y - r}px;width:${2 * r}px;height:${2 * r}px;border:2px solid ${t.clear ? '#0f0' : '#f0f'};border-radius:50%`;
+            document.body.appendChild(d);
+          }
+      }, r.views);
+      await page.screenshot({ path: `${OUT}/${file.replace('.png', '-marks.png')}` });
+      await page.evaluate(() => document.querySelectorAll('.rb-mark').forEach((d) => d.remove()));
+    }
     log(`${stop.name}${r.views.some((v) => v.seen.some((s) => s.onScreen)) ? `: ${r.views[0].seen.filter((s) => s.onScreen).map((s) => `${s.name} ${s.clear ? 'clear' : 'blocked'} ${s.px}px`).join(', ')}` : ''}`);
     shots.push({ stop: stop.name, file, off: r.off, views: r.views });
   }
