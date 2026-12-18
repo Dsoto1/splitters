@@ -16713,8 +16713,11 @@ async function classesFlow(browser) {
   // the page has loaded (its `ready`) the match waits, and then counts down, with everyone held at their spawn and no
   // bot thinking, so 20 s of steps taken while a slow page still loads build nothing (FLAKES.md, `classes`). The page's
   // own view in play too: its frames are what draw the sentry once it is built.
-  await page.waitForFunction(() => window.__match.phase === 'playing' && window.__cs.phase() === 'playing', null, { timeout: T(60000) }).catch(() => {});
-  await page.evaluate(() => {
+  // A timeout is its own failure, reported before any step (GPT CI02/CI04, sentry): never step a match that isn't in play.
+  const inPlay = await page.waitForFunction(() => window.__match.phase === 'playing' && window.__cs.phase() === 'playing', null, { timeout: T(60000) }).then(() => true, () => false);
+  const playWhy = inPlay ? '' : await page.evaluate(() => JSON.stringify({ match: window.__match.phase, page: window.__cs.phase(), tick: window.__match.tick }));
+  check(inPlay, `the match and the page are in play before the Mechanic's sentry run${playWhy ? ` (${playWhy})` : ''}`);
+  if (inPlay) await page.evaluate(() => {
     for (let i = 0; i < 60 * 20; i++) {
       window.__match.step();
       const c = window.__match.slots[window.__cs.slot];
