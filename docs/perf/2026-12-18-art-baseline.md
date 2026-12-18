@@ -120,29 +120,21 @@ The level arrays are where ART01–ART03 surfaces land: `levelMerge.ts` puts eve
 of a 512 px colour array and one of a normal array, and every procedural pattern into the 128 or 256 px arrays
 (`patternSize`). **One scanned surface on a map costs 2.8 MB** (512² RGBA with mips, colour and normal: Sunken Kingdom's
 19 layers are 53.1 MB, 2.8 MB each); **a procedural pattern 87 KB at 128 px, 350 KB at 256 px** (colour only). Merged
-surfaces add no draw call and no sampler: the merged material already samples both arrays.
+surfaces add no draw call and no sampler: the merged material already samples both arrays. Three exceptions
+(docs/perf/2026-12-18-art-budget.md, section 1): a terrain ground with soft borders keeps its own 2D texture for the
+blend material and adds one blend draw (Medium and High); a surface alone at its texture size on a map isn't merged;
+and glowing surfaces never are.
 
-## Proposed per-surface budget for ART01–ART03
+## The per-surface budget
 
-For review by lane A and GPT; each batch is measured with this tool against these JSONs before it lands.
-
-1. **Texture bytes.** A new surface is procedural by default (≤ 0.35 MB on a map that uses it: one 256 px layer). A
-   scanned texture set only where a pattern can't reach the look: 512 px, colour + normal, ≤ 2.8 MB, never 1024 px.
-   Per map, a batch adds at most 10 % of its Medium texture total (≈ 28 MB on these two maps, so at most about 10 new
-   scanned surfaces, any number of patterns), and the `--diff` must show the growth in `levelColors_*` / `levelNormals_*`
-   alone, no new standalone texture among the top 25.
-2. **Samplers.** Reuse the level arrays: a surface goes through the merge, not a material of its own. No new
-   sampler on the level material; a surface that can't merge (emissive, animated) says why and counts as a new material.
-3. **Shaders.** A new material either shares an existing shader variant (the merged level material, or a material the
-   warm-up already builds) or is added to the warm-up in the same change. "Built on the path" stays 0 at Medium and High
-   (it is 0 today; 1 in one High repeat).
-4. **Draw calls.** Static wear (ART03: clean, chipped, damp, salt-stained, overgrown) adds no draw calls: it is a
-   variant of a surface's pattern, a vertex mask or the kit's shared weathering texture (`public/kit/weathering.webp`,
-   one material for all), never a decal mesh or an overlay layer. Median draws stay within the spread (±14 at Medium).
-5. **Frame time.** p95 within the spread on this machine at Medium and High, one and two views; the owner's real
-   hardware confirms before a collection grows past its first batch.
-6. **Meshes and materials.** Active materials on the path rise by at most the number of new surfaces the map uses
-   (merged surfaces add none); the scene's mesh count does not rise for a surface change.
+**The budget is docs/perf/2026-12-18-art-budget.md** (rules B1–B7, accepted by lane B's lead on 2026-12-18). This
+baseline is how it is measured: each ART batch runs this tool on the same path before and after (`--diff`), and the
+budget's probes (`samplers.mjs` for texture units, merged arrays and blend borders; `paint-times.test.ts` for a new
+pattern's paint time) cover what this tool doesn't record. In short: a new surface is a procedural pattern (128 px, or
+256 px where 128 repeats); a scanned set only with lane B's lead's yes; a map that adopts ART surfaces stays within
+its level texture memory **+ 2 MiB** (not a share of the whole texture total: the whole is mostly Meshy props and
+render targets, which art doesn't add); no new sampler on level programs (ART03's overlay: one shared texture); no new
+program that the warm-up misses ("built on the path" stays 0, and the `warmvariants` flows pass); no draws for wear.
 
 ## Readability checklist (each batch, with the comparison pictures)
 
@@ -171,7 +163,9 @@ greyscale, and on Low as well as Medium and High, clean and aged side by side, s
 - The per-material sums count a texture once for each material that uses it (the sky shows under the sky and the water).
   The totals count each texture once.
 - Nobody fights on the path (one bot, removed): effects, decals and their programs are not exercised (that is the R03
-  tool's job). Shader counts at the gate depend on how far the warm-up got; read "built on the path".
+  tool's and the `warmvariants` flows' job).
+- Low isn't in the baseline yet. Phones run Low, and Low keeps the same level arrays (art-budget section 1), so a Low,
+  one-view run per map is the next one to add (`--quality low --views 1`). Shader counts at the gate depend on how far the warm-up got; read "built on the path".
 - Step Temple at High with two views did not finish: the page stopped answering after the match started at 960×540 (over
   10 minutes without the warm-up finishing). Sunken Kingdom at High with two views, tried at 640×360, finished the
   warm-up after 5 minutes, then every call into the page took over 3 s for 10 minutes and the page closed. **High with
