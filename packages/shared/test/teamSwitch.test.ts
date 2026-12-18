@@ -105,7 +105,11 @@ describe('switch team during a match', () => {
     const { match, joined: [, ana], teams } = tdm(4, ['Host', 'Ana']);
     const from = ana!.faction!;
     const to = teams.find((t) => t !== from)!;
-    const kill = (v: Combatant) => (match as unknown as { kill(v: Combatant, k: Combatant, w: string): void }).kill(v, ana!, 'core.rifle');
+    // A victim already down stands up first (a death counts once: a body can't be killed again).
+    const kill = (v: Combatant) => {
+      if (!v.alive) Object.assign(v, { alive: true, health: v.maxHealth });
+      (match as unknown as { kill(v: Combatant, k: Combatant, w: string): void }).kill(v, ana!, 'core.rifle');
+    };
     const enemy = (t: string) => match.combatants().find((c) => c.faction !== t)!;
     for (let i = 0; i < 5; i++) kill(enemy(from));
     const before = match.teamScores();

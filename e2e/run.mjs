@@ -14463,7 +14463,19 @@ async function colourvisionFlow(browser) {
     // The board (a tap of Tab), and the minimap's next frame with its teammates.
     await tapTab(page);
     await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 6, null, { timeout: T(10500) }).catch(() => {});
-    await page.waitForFunction(() => (window.__cs.hud.minimap.last ?? '').split('|').slice(1).some((b) => /,\d+$/.test(b)), null, { timeout: T(10000), polling: 250 }).catch(() => {});
+    // A teammate beside you: the corner's minimap draws only what is inside its circle (about 28 m; HU06), so without
+    // one near it may show no teammate at all (CI runs 50285262234, 50295926429). Then its next frame with them.
+    const placed = await sim(page, (m, me) => {
+      const mate = m.combatants().find((c) => c !== me && c.alive && c.faction === me.faction);
+      if (!mate) return null;
+      mate.move = { ...mate.move, pos: { x: me.move.pos.x + 1.5, y: me.move.pos.y + 0.3, z: me.move.pos.z }, velY: 0, grounded: false };
+      return mate.slot;
+    }).catch((e) => String(e));
+    await page.waitForFunction(() => {
+      const h = window.__cs.hud;
+      const mine = h.teamIndex(window.__cs.slot);
+      return (h.minimap.last ?? '').split('|').slice(1).some((b) => b.endsWith(`,${mine}`));
+    }, null, { timeout: T(10000), polling: 250 }).catch(() => {});
     // Two kill lines (one each way) and a hit on an enemy, through the HUD as the match shows them (the feed's lines
     // go after 5 s: read and pictured straight away).
     const seen = await page.evaluate(() => {
@@ -14500,7 +14512,7 @@ async function colourvisionFlow(browser) {
     check(hud.groups.join() === '▲,●' && hud.marks.length >= 6 && hud.marks.every((x) => sym.includes(x) || x === '★' || x === '◆'), `${vision}: the scoreboard's teams and rows have their symbols (${hud.groups.join(' ')}; ${hud.marks.join('')})`);
     check(hud.bar.length === 2 && hud.target === sym[seen.foeTeam], `${vision}: the score bar and the name of whoever you hit have the symbols (${hud.bar.join(' ')}; ${hud.target})`);
     const blips = hud.minimap.split('|').slice(1).filter((b) => b.includes(want[seen.mine]));
-    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')})`);
+    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')}; teammate placed beside you: ${placed})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
