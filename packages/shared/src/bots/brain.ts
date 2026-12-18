@@ -8,7 +8,7 @@ import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, type PlayerInput } from '../sim/movement.ts';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
 import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
@@ -234,6 +234,8 @@ export interface BotWorldView {
   wails?: readonly WailView[];
   /** How a fall ends here (a shove's worth: shoveOutcome). */
   fall?: FallView;
+  /** The map's jump pads (none: absent): a bot one throws lets it carry it (docs/BOTS.md, "Jump pads"). */
+  pads?: readonly { pos: Vec3 }[];
   /**
    * Gravity Inverters planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an
    * enemy's once it has seen it (noteMines); an enemy's in its way, it pops. (Proximity Mines stay in `hazards`, every
@@ -603,6 +605,17 @@ const DODGE_SPRINT_ETA = 1.2;
  * flags are picked up from about a metre away.
  */
 const STEP_OFF = 2.2;
+/**
+ * Jump pads (docs/BOTS.md, "Jump pads"). Off the ground this soon (s) after standing this close to a pad's middle (m,
+ * past its PAD_RADIUS: the step that put it on the pad), the pad threw it: no steering until it lands (air control
+ * moves a pad's landing about 6 m, and its route's corner behind it pulled Void Yard's bots back into the void).
+ */
+const PAD_TAKEOFF_S = 0.5;
+const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
+/** A flight this long (s) is over, landed or not (knocked about, under a canopy). */
+const PAD_FLIGHT_MAX_S = 6;
+/** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
+const PAD_ROUTE_REACH = 3;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
@@ -986,6 +999,13 @@ export class BotBrain {
   }
   /** Last hop on a crossing. */
   private hopAt = -Infinity;
+  /** Where and when it last stood on the ground (a jump pad's takeoff: watchPadFlight). */
+  private lastGround: { pos: Vec3; tick: number } | null = null;
+  /** Thrown by a jump pad, since this tick: no steering till it lands. */
+  private padFlight: { tick: number } | null = null;
+  /** Pad flights, and landings off its route that it planned again from (bot-report). */
+  padFlights = 0;
+  padReplans = 0;
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
@@ -2925,6 +2945,7 @@ export class BotBrain {
   private act(view: BotWorldView, seq: number, target: CombatantView | undefined, ctx: AimContext): PlayerInput {
     const me = view.self;
     const tick = view.tick;
+    if (view.pads) this.watchPadFlight(view);
     this.holdStill = false;
     this.pathPace = 1;
     if (this.pressPlan && tick >= this.pressPlan.until) this.pressPlan = null;
@@ -3752,6 +3773,16 @@ export class BotBrain {
       this.moveX = Math.sin(pk.yaw) * forward;
       this.moveZ = Math.cos(pk.yaw) * forward;
       doing = 'parkour';
+      strafe = false;
+    }
+    // Thrown by a jump pad: the pad carries it, its input let go (its route, a fight or a retreat behind it would pull
+    // it back short of the landing).
+    if (this.padFlight) {
+      forward = 0;
+      right = 0;
+      this.moveX = 0;
+      this.moveZ = 0;
+      sprint = false;
       strafe = false;
     }
 
@@ -6843,6 +6874,44 @@ export class BotBrain {
   // ------------------------------------------------------------------ navigation
 
   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
+  /**
+   * Jump pads (docs/BOTS.md, "Jump pads"): off the ground just after standing on one, the pad threw it (padFlight: act()
+   * lets its input go and its route's corners wait). Down again, on along its route from the corner ahead it came down
+   * by; none (short, long, or knocked off its way): it plans again, rather than walk on toward a corner across a gap
+   * (on Void Yard most walk-offs came 2 s after a flight steered back onto the platform, the route past the island).
+   */
+  private watchPadFlight(view: BotWorldView): void {
+    const me = view.self;
+    const tick = view.tick;
+    const down = me.grounded !== false || !!me.climbing || !!me.riding;
+    const f = this.padFlight;
+    if (f) {
+      if (!down && !me.chute && tick - f.tick <= TICK_RATE * PAD_FLIGHT_MAX_S) return;
+      this.padFlight = null;
+      let j = -1;
+      for (let i = this.pathIndex; i < this.path.length; i++) {
+        const c = this.path[i]!;
+        if (horizontalDistance(c, me.pos) < PAD_ROUTE_REACH && Math.abs(c.y - me.pos.y) < 1.6) j = i;
+      }
+      if (j >= 0) this.pathIndex = j;
+      else if (this.path.length) {
+        this.path = [];
+        this.goal = null;
+        this.lastPathTick = -Infinity;
+        this.padReplans++;
+      }
+    } else if (!down) {
+      const g = this.lastGround;
+      if (g && !me.chute && !this.link && tick - g.tick <= TICK_RATE * PAD_TAKEOFF_S && view.pads!.some((p) => horizontalDistance(p.pos, g.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - g.pos.y) < 1)) {
+        this.padFlight = { tick };
+        this.padFlights++;
+      }
+      this.lastGround = null;
+      return;
+    }
+    if (down) this.lastGround = { pos: { ...me.pos }, tick };
+  }
+
   private followPathTo(view: BotWorldView, goal: Vec3, movingGoal: boolean): number | null {
     if (!simProfile.on) return this.followPathNow(view, goal, movingGoal);
     const t0 = performance.now();
@@ -7032,7 +7101,8 @@ export class BotBrain {
       const corner = this.path[this.pathIndex];
       if (corner && view.portals?.length && this.portalFace(view, corner, this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null)) this.pathIndex++;
     }
-    while (this.pathIndex < this.path.length) {
+    // (Not in a pad's flight: passing over its corners on the way isn't walking them; watchPadFlight picks up on landing.)
+    while (this.pathIndex < this.path.length && !this.padFlight) {
       const c = this.path[this.pathIndex]!;
       const d = horizontalDistance(me.pos, c);
       if (Math.abs(me.pos.y - c.y) >= 1.6) break;

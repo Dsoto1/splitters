@@ -1,0 +1,94 @@
+/**
+ * Why bots fall out of the world (measuring only): a bot TDM, and for every fall-out the bot's last take-off (the tick
+ * it left the ground): where, what it was doing, a dodge, a parkour link, a jump pad under it, a throw just before.
+ *
+ *   packages/server/node_modules/.bin/tsx tools/bots/walkoffs.ts [map id, default void_yard] [--seeds=1,2,3,4] [--cap=minutes]
+ */
+import { readFileSync } from 'node:fs';
+import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, loadMap, normalizeSetup, playableModes, rulesFromSetup } from '../../packages/shared/src/index.ts';
+import { Match, initNavigation } from '../../packages/shared/src/match.ts';
+import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
+
+await Promise.all([initPhysics(), initNavigation()]);
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const opt = (k: string, d: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+const seeds = opt('seeds', '1,2,3,4').split(',').map(Number);
+const capMin = Number(opt('cap', '8'));
+const mapId = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'void_yard';
+const loaded = loadMap(readFileSync(new URL(`../../maps/${mapId}.json`, import.meta.url), 'utf8')) as Any;
+const map = loaded.map;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const all: Any[] = [];
+for (const seed of seeds) {
+  const setup = normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map))!;
+  const { rules, fill } = rulesFromSetup(setup, map);
+  const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
+  const dealer = new ProfileDealer();
+  for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+  const m = match as Any;
+  const pads = m.pads as Any[];
+  const lastThrow = new Map<number, { tick: number; cone: boolean }>();
+  let cone = false;
+  const coneBlast = m.coneBlast.bind(m);
+  m.coneBlast = (...a: Any[]) => { cone = true; coneBlast(...a); cone = false; };
+  const throwBy = m.throwBy.bind(m);
+  m.throwBy = (c: Any, v: Any) => { lastThrow.set(c.slot, { tick: m.tick, cone }); throwBy(c, v); };
+  // Each bot's last input (its move in world terms), and during a flight the sum of its moves along and against the push.
+  const wish = (i: Any) => { const sn = Math.sin(i.yaw), cs = Math.cos(i.yaw); return { x: sn * i.forward + cs * i.right, z: cs * i.forward - sn * i.right }; };
+  const lastIn = new Map<number, Any>();
+  for (const c of m.combatants()) if (c.bot) { const th = c.bot.think.bind(c.bot); c.bot.think = (v: Any) => { const i = th(v); if (i) lastIn.set(c.slot, i); return i; }; }
+  const state = new Map<number, { grounded: boolean; takeoff: Any; spawnTick: number; padTick?: number; padLand?: Any }>();
+  const falls: Any[] = [];
+  const fallKill = m.fallKill.bind(m);
+  m.fallKill = (c: Any) => {
+    const s = state.get(c.slot);
+    falls.push({ seed, tick: m.tick, slot: c.slot, sinceSpawn: s ? (m.tick - s.spawnTick) / TICK_RATE : null, ...(s?.takeoff ?? { takeoff: 'none' }) });
+    fallKill(c);
+  };
+  for (let t = 0; t < capMin * 60 * TICK_RATE; t++) {
+    match.step();
+    for (const c of m.combatants()) {
+      if (!c.bot) continue;
+      let s = state.get(c.slot);
+      if (!s || !c.alive) { state.set(c.slot, (s = { grounded: true, takeoff: null, spawnTick: m.tick })); if (!c.alive) continue; }
+      const g = !!c.move.grounded;
+      if (s.grounded && !g) {
+        const b = c.bot as Any;
+        const p = c.move.pos;
+        const pad = pads.findIndex((q) => Math.hypot(p.x - q.pos.x, p.z - q.pos.z) < 1.6 && Math.abs(p.y - q.pos.y) < 1.2);
+        const th = lastThrow.get(c.slot);
+        s.takeoff = {
+          at: [r1(p.x), r1(p.y), r1(p.z)], doing: b.doing, velY: r1(c.move.velY), push: r1(Math.hypot(c.move.vx ?? 0, c.move.vz ?? 0)),
+          dodge: !!(b.dodge && b.dodge.until > m.tick), link: b.link?.l?.kind ?? null, escape: !!b.escape, pad,
+          thrown: th && m.tick - th.tick <= TICK_RATE ? (th.cone ? 'cone' : 'blast') : null, tick0: m.tick,
+          sincePad: s.padTick !== undefined ? r1((m.tick - s.padTick) / TICK_RATE) : null, padLand: s.padLand ?? null,
+          target: b.targetSlot ?? null, sprint: !!c.move.sprint,
+          prev: b.pathIndex > 0 && b.path?.[b.pathIndex - 1] ? [r1(b.path[b.pathIndex - 1].x), r1(b.path[b.pathIndex - 1].y), r1(b.path[b.pathIndex - 1].z)] : null,
+          padDist: r1(Math.min(...pads.map((q) => Math.hypot(p.x - q.pos.x, p.z - q.pos.z) + (Math.abs(p.y - q.pos.y) > 1.2 ? 99 : 0)))),
+          path: b.path?.length ?? 0, pathIndex: b.pathIndex,
+          next: b.path?.[b.pathIndex] ? [r1(b.path[b.pathIndex].x), r1(b.path[b.pathIndex].y), r1(b.path[b.pathIndex].z)] : null,
+          onMesh: (() => { const q = m.nav.closestPoint({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.3, y: 1.2, z: 0.3 }); return q ? r1(Math.hypot(q.x - p.x, q.z - p.z)) : null; })(),
+          lastWish: (() => { const i = lastIn.get(c.slot); if (!i) return null; const w = wish(i); return [r1(w.x), r1(w.z)]; })(),
+          dir: (() => { const h = Math.hypot(c.move.vx ?? 0, c.move.vz ?? 0); if (h > 1) return { x: (c.move.vx ?? 0) / h, z: (c.move.vz ?? 0) / h }; const i = lastIn.get(c.slot); const w = i ? wish(i) : { x: 0, z: 0 }; const l = Math.hypot(w.x, w.z) || 1; return { x: w.x / l, z: w.z / l }; })(),
+        };
+      }
+      if (!g && s.takeoff && s.takeoff.tick0 !== undefined && m.tick - s.takeoff.tick0 < 3 * TICK_RATE) {
+        const i = lastIn.get(c.slot);
+        if (i) { const w = wish(i); const d = s.takeoff.dir; s.takeoff.along = (s.takeoff.along ?? 0) + (w.x * d.x + w.z * d.z) / TICK_RATE; s.takeoff.moved = (s.takeoff.moved ?? 0) + Math.hypot(w.x, w.z) / TICK_RATE; }
+      }
+      if (!s.grounded && g && s.takeoff && s.takeoff.pad >= 0 && s.takeoff.tick0 === s.padTick) s.padLand = [r1(c.move.pos.x), r1(c.move.pos.y), r1(c.move.pos.z)];
+      if (s.grounded && !g && s.takeoff?.pad >= 0) { s.padTick = m.tick; s.padLand = null; s.takeoff.tick0 = m.tick; }
+      s.grounded = g;
+    }
+  }
+  for (const f of falls) f.air = r1((f.tick - (f.tick0 ?? f.tick)) / TICK_RATE);
+  all.push(...falls);
+  console.error(`seed ${seed}: ${falls.length} fall-outs`);
+}
+const count = (k: (f: Any) => string) => { const o: Record<string, number> = {}; for (const f of all) o[k(f)] = (o[k(f)] ?? 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+console.log('total', all.length);
+console.log('cause', count((f) => f.thrown ? `thrown:${f.thrown}` : f.pad >= 0 ? `pad:${f.pad}` : f.link ? `link:${f.link}` : f.dodge ? 'dodge' : f.velY > 2 ? 'jump' : 'walked off'));
+console.log('doing', count((f) => f.doing));
+console.log('pad', count((f) => String(f.pad)));
+console.log('takeoff cell (5 m)', count((f) => f.at ? `${Math.round(f.at[0] / 5) * 5},${Math.round(f.at[1])},${Math.round(f.at[2] / 5) * 5}` : 'none').slice(0, 15));
+if (process.argv.includes('--dump')) for (const f of all) console.log(JSON.stringify(f));
