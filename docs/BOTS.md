@@ -861,6 +861,43 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
   smoke between itself and the enemy; a Tactical bot bounding toward the enemy's flag across open ground sends smoke
   ahead, an Arena bot, which never bounds, doesn't).
 
+## Mines (December 2026)
+Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
+as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
+sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
+- **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
+  still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
+  (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight
+  is noticed only after `MINE_NOTICE`, 1.2 / 0.8 / 0.5 s by difficulty, its eyes being on its target; forgotten once the
+  mine is gone). Every step is checked, not only its route: a strafe, backing off or a teammate's nudge onto one stops
+  it that tick, and a strafe turns the other way (until 2026-12-18 only the route was, and with Inverter pickups on a
+  map teammates were lifted about as often as enemies). An enemy's Inverter it hasn't noticed it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
+  laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
+  Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
+  how bots fare against it on every map, a balance change for its own item.
+- **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
+  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
+- **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
+  closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
+  arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)
+  with nobody in sight but an enemy seen in the last 20 s or heard in the last 10 s off that way, it lays one 4-6.5 m out
+  toward them, in the first doorway the line crosses. Never within 2.9 m of a teammate, by one of its side's mines, or
+  within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
+  grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
+- **Measuring:** `BotBrain.invertersLaid` (throws planned; about a quarter are overtaken before the throw) and
+  `minesPopped` (times it opened fire on one). `tools/bots/inverters.ts --place` plays a bot team deathmatch on a map
+  with its grenade, mine, sandbag and small-armour pickups and one weapon pickup swapped, in memory, for the Inverter
+  pickup, and counts pickups, Inverters laid, whom they lifted and how many were shot. On Iron Compound (16 bots,
+  8 minutes, seeds 1-4, 2026-12-18): 25-34 pickups and 12-17 Inverters laid a match; 3 enemies and 2 teammates lifted
+  in all (before every step was checked: 17 and 14), 44 shot out of the way. Bots that see one land mostly go round or
+  shoot it: against bots it is an obstacle that costs time more than a trap.
+- **Nothing else moved:** bots never plant Proximity Mines and no map places the Inverter pickup, so a bot-only match
+  plays exactly as before: `tools/bots/modes.ts --mode=core.tdm iron_compound --seeds=1,2 --cap=4` writes byte-identical
+  results on main (eb463fce9) and on this change.
+- **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
+  list; the view's sides; an enemy rushing it is lifted; laying one
+  while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
+
 ## Scored choices (Bot AI Phase B)
 
 With nobody in sight, a bot chooses what to do next by score (`bots/choices.ts`, a pure function the brain feeds about
