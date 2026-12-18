@@ -13689,6 +13689,143 @@ async function physicsfxFlow(browser) {
 const BLASTVIEW_SEED = 1;
 
 /**
+ * The loading gate's warm-up builds the shader variants a fight draws (docs/perf/2026-12-18-r03-shaders-after-gate.md):
+ * once the warm-up has finished, a scripted fight on the training range (your rifle on a wall and on a bot, the bot's
+ * blood and its dropped gun, another bot firing back, a launcher's blast, a smoke cloud, an Arc Caster with Reduce
+ * flashing on) builds no new shader program. A program built mid-match is a stall on a browser that compiles on the
+ * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
+ */
+const WARM_ALLOWED_FOR_NOW = [
+  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
+  { family: 'glass cracks', test: /glassCrackMat/ },
+  { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
+];
+async function warmvariantsFlow(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=3&sim=main`);
+  await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(180000) });
+  // The warm-up done (on a slow page it finishes after the match shows), and the scene's own late programs in (none
+  // new for 3 s): what is built from here on is the fight's.
+  const warmed = await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: T(240000), polling: 500 }).then(() => true, () => false);
+  check(warmed, 'the loading gate\'s warm-up finished');
+  await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    const fx = engine._compiledEffects;
+    const st = (window.__warmTap = { last: performance.now(), made: [] });
+    const orig = engine.createEffect.bind(engine);
+    engine.createEffect = function (base, opts, ...rest) {
+      const had = Object.keys(fx).length;
+      const e = orig(base, opts, ...rest);
+      if (Object.keys(fx).length > had) {
+        st.last = performance.now();
+        const rec = { shaders: typeof base === 'string' ? base : `${base?.vertex ?? base?.vertexElement ?? '?'}+${base?.fragment ?? base?.fragmentElement ?? '?'}`, users: [], key: (e?._key ?? '').split('@')[1]?.replace(/#define /g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) ?? '' };
+        st.made.push(rec);
+        // Who draws with it: the meshes whose sub-meshes hold it (any pass), or a material that does.
+        let tries = 0;
+        const find = () => {
+          for (const m of window.__cs.view.scene.meshes) {
+            for (const sm of m.subMeshes ?? []) for (const w of sm._drawWrappers ?? []) if (w?.effect === e) rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
+            if (rec.users.length >= 3) break;
+          }
+          for (const mt of window.__cs.view.scene.materials) if (mt._drawWrapper?.effect === e) rec.users.push(`material ${mt.name}`);
+          if (!rec.users.length && ++tries < 60) requestAnimationFrame(find);
+        };
+        requestAnimationFrame(find);
+      }
+      return e;
+    };
+  });
+  await page.waitForFunction(() => performance.now() - window.__warmTap.last > 3000, null, { timeout: T(60000), polling: 500 }).catch(() => {});
+  const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
+  await holdBots(page);
+  await playWithoutMouse(page);
+  const steps = T(120);
+  const frames = (n) => page.waitForFunction((n) => (window.__warmFrames = (window.__warmFrames ?? 0) + 1) > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}).then(() => page.evaluate(() => (window.__warmFrames = 0)));
+  const fire = async (ms) => {
+    await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 2 }));
+    await sleep(ms);
+    await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+  };
+  const give = async (id) => {
+    await page.evaluate((w) => window.__give(w), id);
+    await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
+  };
+  // The nearest wall at eye height, 4 to 40 m off: face it.
+  const aim = await page.evaluate(() => {
+    const cs = window.__cs;
+    const eye = cs.local.eye;
+    let best = null;
+    for (let k = 0; k < 72; k++) {
+      const yaw = (k / 72) * Math.PI * 2;
+      const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+      const hit = cs.view.raycastLevel(eye, dir, 40);
+      if (hit && hit.dist > 4 && Math.abs(hit.normal.y) < 0.2 && (!best || hit.dist < best.dist)) best = { yaw, dist: hit.dist };
+    }
+    if (!best) return null;
+    cs.input.yaw = best.yaw;
+    cs.input.pitch = 0;
+    return { yaw: best.yaw, dist: Math.round(best.dist * 100) / 100, eye: { x: eye.x, y: eye.y, z: eye.z } };
+  });
+  check(!!aim, `a wall to shoot at near the spawn (${JSON.stringify(aim)})`);
+  if (!aim) return void (await ctx.close());
+  const ahead = (d, y = 0) => [aim.eye.x + Math.sin(aim.yaw) * d, y, aim.eye.z + Math.cos(aim.yaw) * d];
+  // 1. Your rifle on the wall: holes, streaks, cases, the muzzle flash.
+  await give('core.rifle');
+  const holes0 = await page.evaluate(() => window.__cs.view.impacts.holesInLevel);
+  await fire(T(1500));
+  await frames(30);
+  const holes = (await page.evaluate(() => window.__cs.view.impacts.holesInLevel)) - holes0;
+  // 2. A bot 3 m in front, near death: hit, its blood, its fall and the gun it drops.
+  const near = Math.min(3, aim.dist - 1);
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[0];
+    b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+    b.health = 5;
+  }, { at: ahead(near) });
+  await frames(10);
+  await fire(T(800));
+  await frames(30);
+  const down = await sim(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive);
+  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash.
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
+    b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    b.queue.fire = 2;
+  }, { at: ahead(6), yaw: aim.yaw });
+  await frames(45);
+  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
+  // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
+  await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
+  await frames(30);
+  await page.evaluate((c) => window.__match.spawnZone({ kind: 'smoke', radius: 4, seconds: 12 }, { x: c[0], y: c[1], z: c[2] }, window.__cs.slot, 'smoke'), ahead(Math.min(10, aim.dist - 0.5), 0.3));
+  await frames(30);
+  const smoke = await page.evaluate(() => [...window.__cs.view.zoneVisuals.zones.values()].some((z) => z.kind === 'smoke'));
+  // 6. An Arc Caster on the second bot (the range has two), Reduce flashing on (the default): the steady beam.
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+    b.maxHealth = b.health = 100000;
+  }, { at: ahead(Math.min(4, aim.dist - 1)) });
+  await give('core.arc_caster');
+  await fire(T(1500));
+  const arcs = await page.evaluate(() => window.__cs.view.steadyArcs.count);
+  await frames(steps);
+  check(holes > 0 && down && smoke, `the fight happened: holes in the wall, the bot down, a smoke cloud (${JSON.stringify({ holes, down, smoke, arcs })})`);
+  const made = await page.evaluate(() => window.__warmTap.made);
+  const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
+  const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
+  const missed = made.filter((r) => !allowed.includes(r));
+  console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map(name).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 120)}]`).join('; ') || 'none'})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
+}
+
+/**
  * Inside a blast (owner, 2026-11-27: a first-person screenshot, haze and gaps where the room's walls and floor should
  * be while the camera was inside an explosion; QUEUE "Bugs"). A room of light walls made in MapMaker; you stand in it
  * facing a wall 6 m off and a launcher's blast goes off at your feet, Reduce flashing on and then off. Frame by frame
@@ -30094,7 +30231,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
