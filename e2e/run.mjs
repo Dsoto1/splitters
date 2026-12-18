@@ -23462,6 +23462,11 @@ async function splitscreen2Flow(browser) {
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=fort_meadow&gamemode=core.ctf&seats=2`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(240000) }).catch(() => {});
     const second = await page.evaluate(() => window.__couch?.seats?.[0]?.slot ?? -1);
+    // The bots held and both flags sent home first: a bot that has run off with our flag heads for its own base, where
+    // its flag is, so the two markers line up and the farther one's label (or the whole marker) gives way to the nearer
+    // (markerLayout.ts), which this check would read as a marker without its distance (CI run 50331142426).
+    await holdBots(page);
+    await sim(page, (m) => { for (const f of m.mode.flags) m.mode.sendHome(f); }).catch(() => {});
     // Each view: its own minimap, the flags' state, and a marker on the flag to take, all inside the view.
     const views = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => {
       const box = h.getBoundingClientRect();
@@ -23469,7 +23474,7 @@ async function splitscreen2Flow(browser) {
       const low = h.querySelector(':scope > #low-health');
       return { minimap: inside(h.querySelector('#minimap')), status: h.querySelector('#mode-status')?.textContent ?? '', markers: [...h.querySelectorAll('#mode-markers > *')].map((m) => [m.textContent.trim(), inside(m)]), low: low ? Number(getComputedStyle(low).opacity) : 0, nums: [...h.querySelectorAll('.dmg-num')].filter((n) => n.style.visibility !== 'hidden' && inside(n)).map((n) => n.textContent) };
     }));
-    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && h.querySelector('#mode-status')?.textContent), null, { timeout: T(20000) }).catch(() => {});
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && (h.querySelector('#mode-status')?.textContent.match(/: Home/g) ?? []).length === 2), null, { timeout: T(20000) }).catch(() => {});
     const hud = await views();
     check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
     // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
