@@ -181,6 +181,7 @@ Everything else keeps its place below these.
 - `wip/fixes-20261217` · 954200384 · 50144063281 (**held: CI05**, docs/ci/holds.json, owner 2026-12-18: its hub process test is under packages/server, so the hub rule applies: the owner's backup and that day's go first; HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 - `wip/fix-warmup-variants` · 1f5406b8e · 50309743160 (R03 suspect 1, lane B's warm-up families; e2e warmvariants 6 programs → 0; owner: lane B's perf session)
+- `wip/art-b-baseline` · d986dd6ef · 50359388898 (ART-B1 tooling batch: tools/perf/art-baseline.mjs and docs/perf/2026-12-18-art-baseline.md, Medium/High/Low on Jade Empire and Sunken Dynasty; budget docs/perf/2026-12-18-art-budget.md; no e2e flows; owner: lane B's perf session)
 
 
 
