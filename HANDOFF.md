@@ -27,6 +27,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Safari on Mac: SAF01 rainbow dots in smoke, R03/R04 frame pacing, `wip/saf01-smoke` (lane B's perf session, 2026-12-18; owner direction via lane B's lead; GPT MASTER.md "Safari on Mac"); from origin/main eb463fce9
 - SAF01 (separate notes): reproduce or reason out the rainbow dots over grenade smoke in Safari only (puff texture, smoke material, smoke fog, effect counter missing smoke zones); a failing test where one can be made; pictures to the lead before any look change; no new flicker.
 - R03/R04 (separate notes): St. Jasper's single-seat frame pacing, where the 308 ms stalls and the draws come from; investigation only, no budget change.
+- SAF01 landed (train 081545, main dba6f4c16); open until the owner runs the Safari line in docs/perf/2026-12-18-saf01-smoke.md.
+- R03/R04 suspect 1 in Chromium (2026-12-18, measurement and a docs/perf note; no fix before the report, then failing test first): shaders and materials first compiled after the loading gate in a full 16-bot match on St. Jasper's and Maple Court, per second and by family (weapon effects, characters, smoke, explosions); what the gate's warm-up misses and what a fix would cost. Scratch tools only; no game code.
 - Files likely: `packages/client/src/game/arsenalVisuals.ts`, `view.ts` (perfCounts' effect count), zone visuals, `tools/perf/fx-shots.mjs`; docs/perf notes. No map format, protocol, maps or content change.
 
 ## Lane A claims, 2026-12-16 18:30 UTC (rolling pipeline; helpers of lane A's lead; from origin/main 0f7188a57; no map format number, no protocol change)
