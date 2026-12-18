@@ -49,6 +49,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - the baseline above;
   - a budget proposal per new surface: texture bytes, at most one new sampler set, a shader-variant rule (a new material shares an existing variant or is added to the warm-up and to the `warmvariants` flow), and no added draw calls for wear (baked or tinted, static);
   - a readability check list (step edges, openings, breakable cues and team markings at phone and split-screen size, in greyscale, on Low).
+  - **Budget proposal written (perf session, 2026-12-18):** docs/perf/2026-12-18-art-budget.md, rules B1-B7, with probes. Measured: level texture memory is almost all scans (Jade Empire 22.9 MiB, Sunken Dynasty 51.7 MiB, the same on Low); level programs use at most 6 of 16 texture units; a new 128/256 px pattern adds no program, sampler or merged draw. ART01-a fits. Not yet reviewed: the baseline helper's method, since `wip/art-b-baseline` isn't pushed yet.
   The script is the only code. It lands as a tooling batch.
 - **Dependencies:**
   - lane A's ART01-a samples (clay, river silt, rippled sand as tints against a new pattern), through their catalog, so B can compare them on the same path;
