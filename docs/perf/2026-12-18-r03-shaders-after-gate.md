@@ -91,6 +91,48 @@ It needs the capture's `shadersNew` for that second.
   two until its program is ready (`isReady` before the first draw) trades a missing frame of effect for no stall: a
   look change, so pictures first.
 
+## The fix for lane B's families (`wip/fix-warmup-variants`, fe7546b36)
+
+**Test first.** The e2e flow `warmvariants` plays a scripted fight on the training range once the warm-up has
+finished: rifle shots on a wall, a bot shot down (blood, its dropped gun), a bot firing back, a launcher's blast (a
+scorch), a smoke cloud, an Arc Caster with Reduce flashing on. It fails on any program built in the fight, naming its
+mesh and material and the defines it differs by. Lane A's glass cracks and sun shafts are allowed by name for now.
+On main (dba6f4c16) it failed on 6:
+
+| Program built in the fight | Differs from the warm-up's by |
+|---|---|
+| bullet holes (`bulletHoleMat`) | + thin instances (the level's mesh had only been drawn with none) |
+| blood splat | + the sky's reflection, Fresnel, alpha from the texture |
+| scorch splat | + alpha from the texture (scorch wasn't warmed) |
+| smoke cloud (`arsenal_smoke`) | never built (no warm hook) |
+| arc beam (`steadyArcCore`) | + non-uniform scaling |
+| a sight's glass (`ttOpticGlass`, the rifle's holo) | never built |
+
+**Fix.** In the warm-up's stage (view.prewarm), each family draws its real mesh and material once, invisibly, until
+the warm-up's `ready`: one zero-size thin instance of the level's holes and of a prop look's holes
+(`ImpactVisuals.warmDraw`), a patch of every splat look at 1 % visibility with a fresh splat's gloss
+(`Splats.warmDraw`), one zero-size puff of a smoke cloud (`ZoneVisuals.warmDraw`), a stretched beam segment at a
+thousandth of its additive strength (`SteadyArcs.warmDraw`), and a 2 mm speck of sight glass (`warmOpticGlass`). The
+flow passes: 0 programs in the fight. A unit test (`warmDraws.test.ts`) checks each piece draws nothing visible and
+leaves nothing behind. The flicker check's `flashing` and `flashing4` pass.
+
+**The gate's time** (1280×720, High, 8 bots; 4 runs each, software rendering: this machine has no GPU, so a "normal"
+Chromium launch also draws in software):
+
+| | Load to play, main → branch | The warm-up's own time, main → branch |
+|---|---|---|
+| Training range | 52.5 → 54.1 s (spread ±4 s) | 79.1 → 85.2 s (+8 %) |
+| St. Jasper's | 78.6 → 80.2 s (spread ±7 s) | 127.1 → 130.3 s (+2.5 %) |
+
+The gate's caps are unchanged (files 20 s, everything 25 s, then the spawn gate), so the start can't move past them.
+On a software renderer the warm-up already runs past Go and finishes out of sight, and the few extra programs do too.
+On a GPU that finishes the warm-up inside its 8 s, they are part of that wait: about 20 more programs, built in
+parallel where the browser can.
+
+**Not reproduced on the range:** the bots' and our muzzle flash variants and bullet streaks seen on St. Jasper's (the
+range's rifle and bots drew the warmed variants). Prop holes with the cloud plugin, casings and debris likewise. Left
+for a St. Jasper's version of the flow if the owner's capture points at them.
+
 ## Left open
 
 - The 308 ms frame on St. Jasper's in Safari: the owner's capture (the procedure in the R03/R04 note).
