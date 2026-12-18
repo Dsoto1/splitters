@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: a map saved in a tab without browser storage while another tab was moving the library into it could vanish from the library after a reload; it's kept now, and maps left unlisted that way come back as drafts.
+- The performance overlay (F3) and its copied report show the pixels the game draws and their ratio to the screen's (the `pixels` line).
 - An armed Gravity Inverter now shows its reach as a faint, see-through lift, with grit and small stones rising off the ground and hanging in it, inside a softer ring.
 - **Mode HUD text no longer overlaps:** Breakthrough's status line wraps beside the minimap instead of running off the screen, a target's marker no longer covers the Use hint, and Hostage Rescue's labels stop piling up: the nearest hostage keeps its label.
 - Fixed: a quick message sent on the match's end screen (the menu or the quick-chat wheel) now reaches everyone; it was dropped.
