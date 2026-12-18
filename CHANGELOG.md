@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
 - Fixed: a map saved in a tab without browser storage while another tab was moving the library into it could vanish from the library after a reload; it's kept now, and maps left unlisted that way come back as drafts.
