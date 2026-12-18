@@ -1,5 +1,8 @@
 # R03/R04 suspect 1 in Chromium: shader programs built after the loading gate (2026-12-18)
 
+**Status: Chromium-confirmed for missing variants; Safari's cost unmeasured.** Lane B's families are being fixed on
+`wip/fix-warmup-variants` (test first); glass cracks and sun shafts are asked of lane A in HANDOFF.
+
 Lane B's perf session, for the Safari frame-pacing triage (docs/perf/2026-12-18-r03-r04-safari-pacing.md, suspect 1:
 synchronous shader builds in play). Measured without Safari: which programs the game first builds after the loading
 gate in a full match, when, and for what. Main at dba6f4c16, High, 16 bots, team deathmatch, our player kept alive,
