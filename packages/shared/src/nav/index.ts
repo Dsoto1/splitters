@@ -3,7 +3,7 @@ import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.t
 import type { MapDocument } from '../map/schema.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { Vec3 } from '../math.ts';
-import { BODY_SIZES, GONE_FLAG, LIFT_FLAG, OPENING_BITS, PLAYER } from '../sim/constants.ts';
+import { BODY_SIZES, LIFT_FLAG, OPENING_BITS, PLAYER } from '../sim/constants.ts';
 import { trackGeometry } from '../map/track.ts';
 import { mapPortals, portalEntry, PORTAL_EXIT } from '../sim/portals.ts';
 import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/zipline.ts';
@@ -667,7 +667,7 @@ export class NavWorld {
     // (Off the polygons of surfaces that are gone, whatever else the route keeps out of; not when it starts or ends on
     // one: a bot riding a button-called lift, or going for someone on one, stands on ground that's "gone" from where it
     // was. The bit is shared, so then no gone ground is kept off on that search; before, only that surface's.)
-    if (this.goneOn && !((this.navMesh.getPolyFlags(s.nearestRef).flags | this.navMesh.getPolyFlags(e.nearestRef).flags) & GONE_FLAG)) shut |= GONE_FLAG;
+    if (this.goneOn && !((this.navMesh.getPolyFlags(s.nearestRef).flags | this.navMesh.getPolyFlags(e.nearestRef).flags) & this.goneFlag)) shut |= this.goneFlag;
     const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}`;
     // A tall body, with low headroom on the map: round it, unless the route starts or ends under it (getting out from
     // under, or a goal there: crouching is the only way), or this start and end went under it before (crouching won:
@@ -750,7 +750,7 @@ export class NavWorld {
     const s = this.query.findNearestPoly(from, { halfExtents: ext });
     const e = this.query.findNearestPoly(to, { halfExtents: ext });
     if (!s.success || !s.nearestRef || !e.success || !e.nearestRef || e.nearestRef - g.base !== polys[polys.length - 1]) return null;
-    const mask = shut | (this.goneOn ? GONE_FLAG : 0);
+    const mask = shut | (this.goneOn ? this.goneFlag : 0);
     // The corridor polygon nearest `from` (later ones win ties: ahead, not back the way it came).
     const { centre } = polyShapes(g);
     let k = -1;
@@ -772,7 +772,7 @@ export class NavWorld {
     if (s.nearestRef - g.base !== polys[k]) {
       const target = this.query.closestPointOnPoly(g.base + polys[k]!, from);
       if (!target.success) return null;
-      const r = this.query.findPath(s.nearestRef, g.base + polys[k]!, s.nearestPoint, target.closestPoint, { maxPathPolys: MAX_PATH_POLYS, filter: this.filterFor(shut | (this.goneOn ? GONE_FLAG : 0), 0) });
+      const r = this.query.findPath(s.nearestRef, g.base + polys[k]!, s.nearestPoint, target.closestPoint, { maxPathPolys: MAX_PATH_POLYS, filter: this.filterFor(shut | (this.goneOn ? this.goneFlag : 0), 0) });
       const n = r.polys.size;
       const whole = r.success && n > 0 && r.polys.get(n - 1) === g.base + polys[k]!;
       for (let i = 0; whole && i < n - 1; i++) head.push(r.polys.get(i));
@@ -893,8 +893,8 @@ export class NavWorld {
 
   /** The nearest polygon that hasn't gone, within OFF_GONE, for one that has (else that one: a lift rider's). */
   private offGone<T extends { success: boolean; nearestRef: number; nearestPoint: Vec3 }>(p: Vec3, r: T): T {
-    if (!(this.navMesh.getPolyFlags(r.nearestRef).flags & GONE_FLAG)) return r;
-    const o = this.query.findNearestPoly(p, { halfExtents: NavWorld.OFF_GONE, filter: this.filterFor(GONE_FLAG) });
+    if (!(this.navMesh.getPolyFlags(r.nearestRef).flags & this.goneFlag)) return r;
+    const o = this.query.findNearestPoly(p, { halfExtents: NavWorld.OFF_GONE, filter: this.filterFor(this.goneFlag) });
     return o.success && o.nearestRef ? (o as unknown as T) : r;
   }
 
@@ -923,13 +923,16 @@ export class NavWorld {
    * ones shut to a bot. Sampled every 0.25 m over each opening's footprint, keeping only polygons the samples
    * stand over (not ones that merely come near). Once, at match start (and when the navmesh is rebuilt).
    * Surfaces (boxes from `surfacesFrom` on: Scenario.surfaces), every one of them: their polygons are kept, for
-   * setGone to flag GONE_FLAG while they are gone (docs/BOTS.md, "Ground that goes").
+   * setGone to flag goneFlag (the first bit the openings leave free) while they are gone (docs/BOTS.md, "Ground that
+   * goes"). With no bit free (OPENING_BITS openings or more) they aren't tracked, as before.
    */
   markOpenings(boxes: readonly Aabb[], surfacesFrom = Infinity): void {
     const half = { x: 0.15, y: 0.9, z: 0.15 };
     const g = this.graph();
     const { centre } = polyShapes(g);
-    const surfaceBoxes = boxes.slice(Math.min(surfacesFrom, boxes.length));
+    // (Gone ground's bit: the first one the openings leave free; none on a map with every bit a door's.)
+    this.goneFlag = surfacesFrom < OPENING_BITS ? 1 << (surfacesFrom + 1) : 0;
+    const surfaceBoxes = this.goneFlag ? boxes.slice(Math.min(surfacesFrom, boxes.length)) : [];
     this.surfacePolys = surfaceBoxes.map(() => []);
     this.goneNow = surfaceBoxes.map(() => false);
     // Over a surface's top, within a little (m): a corner of a polygon made only of surfaces (a bridge's slabs, which
@@ -942,7 +945,7 @@ export class NavWorld {
     };
     boxes.forEach((b, k) => {
       const surface = k >= surfacesFrom;
-      if (!surface && k >= OPENING_BITS) return;
+      if (surface ? !this.goneFlag : k >= OPENING_BITS) return;
       const bit = surface ? 0 : 1 << (k + 1);
       const marked = new Set<number>();
       // A surface (Scenario.surfaces: a bridge, a trapdoor): the polygons on its top, whose middles are over it (not the
@@ -1059,13 +1062,18 @@ export class NavWorld {
   private surfacePolys: number[][] = [];
   private goneNow: boolean[] = [];
   private readonly goneUnder = new Map<number, number>();
-  /** Some polygon is flagged GONE_FLAG now (routes keep off it); and a count of changes to what's gone. */
+  /**
+   * The navmesh flag of ground that has gone (a crumbled slab, an open trapdoor, a broken floor, a mover's block away):
+   * one bit shared by all of a map's surfaces, the first its openings leave free (markOpenings); 0 when they leave none.
+   */
+  goneFlag = 0;
+  /** Some polygon is flagged goneFlag now (routes keep off it); and a count of changes to what's gone. */
   private goneOn = false;
   goneVersion = 0;
 
   /**
    * The match, when what's gone changes (Scenario.surfacesGone, in surfaces' order): the polygons of a surface gone
-   * now get GONE_FLAG (one bit shared by all of them: no limit on how many a map has), back when it is back; every
+   * now get goneFlag (one bit shared by all of them: no limit on how many a map has), back when it is back; every
    * route search from then on keeps off them. A polygon under two surfaces (a bridge strip over several slabs) is gone
    * while either is.
    */
@@ -1085,7 +1093,7 @@ export class NavWorld {
         const f = this.navMesh.getPolyFlags(ref).flags;
         // (Never one left out as inside something solid or a failed link: flags 0 stays 0.)
         if (f === 0) continue;
-        const next = n > 0 ? f | GONE_FLAG : f & ~GONE_FLAG;
+        const next = n > 0 ? f | this.goneFlag : f & ~this.goneFlag;
         if (next === f) continue;
         this.navMesh.setPolyFlags(ref, next);
         const gi = ref - g.base;

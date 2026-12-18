@@ -1561,17 +1561,18 @@ search keeps off gone ground, and a bot whose route was planned before plans aga
 the routes.
 
 **One bit for all of it (December 2026).** The navmesh's polygon flags are 16 bits (Detour): bit 0 walkable, bits
-1–13 the first 13 openings (one each, since each is shut or open per team: `Scenario.openingsShut`), bit 14
-`GONE_FLAG`, bit 15 `LIFT_FLAG` (pinned by `navGone.test.ts`). Before, surfaces took one bit each after the openings,
-14 in all, and the rest went untracked: Sky Islands has 28 (its west bridge got none) and its bots' routes went on over
-the fallen slabs. Now gone ground is one bit shared by every surface, whatever their number: `setGone` counts, per
-polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if its middle is over the
-surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into polygons longer than one
-slab, whose middles may be over none: such a polygon goes when any slab under it does). The cost: openings past the
-13th (was 14th) aren't routed round (ten maps have 14 or more; QUEUE). A route that starts or ends on a gone polygon
-starts from the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its
-foot, so a bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does
-that search let gone ground in.
+1–14 openings (one each, since each is shut or open per team: `Scenario.openingsShut`), bit 15 `LIFT_FLAG`. Before,
+surfaces took one bit each after the openings, 14 in all with them, and the rest went untracked: Sky Islands has 28
+surfaces (its west bridge got none) and its bots' routes went on over the fallen slabs. Now gone ground is one bit
+shared by every surface, whatever their number: the first bit the map's openings leave free (`NavWorld.goneFlag`).
+`setGone` counts, per polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if
+its middle is over the surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into
+polygons longer than one slab, whose middles may be over none: such a polygon goes when any slab under it does). A map
+with 14 or more openings has no bit free: its doors keep all 14 and its gone ground stays untracked, exactly as before
+(ten maps; QUEUE GR-B2; `navGone.test.ts` pins Iron Coast). A route that starts or ends on a gone polygon starts from
+the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
+bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
+let gone ground in.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see

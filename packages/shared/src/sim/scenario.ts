@@ -1335,7 +1335,7 @@ export class Scenario {
    * that crumble, break, hide or show (bridges, trapdoors, floors), and of movers' blocks that aren't lifts (drawbridges,
    * sliding floors), as the navmesh has them (in their idle state, a mover's at its first point). In a fixed order, after
    * openings(): NavWorld.markOpenings keeps the polygons on top of each, and surfacesGone says which are gone now
-   * (NavWorld.setGone flags their polygons GONE_FLAG), so no route goes over a bridge that has fallen.
+   * (NavWorld.setGone flags their polygons goneFlag), so no route goes over a bridge that has fallen.
    */
   surfaces(): Aabb[] {
     return this.surfaceList().map((s) => s.box);
@@ -1368,7 +1368,7 @@ export class Scenario {
 
   /**
    * Which of surfaces() are gone now (broken, crumbled, hidden; a mover away from its first point), in surfaces()'
-   * order, every one of them (NavWorld.setGone: one shared GONE_FLAG on their polygons). The same array each call.
+   * order, every one of them (NavWorld.setGone: one shared goneFlag on their polygons). The same array each call.
    */
   surfacesGone(): readonly boolean[] {
     const list = this.surfaceList();
