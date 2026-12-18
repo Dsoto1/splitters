@@ -111,6 +111,18 @@ export class MatchAwards {
     return out;
   }
 
+  /**
+   * A player left the match (Match.remove): their tally, their kills and deaths against each other player, their runs and
+   * anyone's revenge owed on them go with them, so whoever takes the slot next (a person in a bot's place) starts
+   * fresh and inherits no award or callout (audit BT04). A person away whose place is held keeps their slot, and so
+   * their tally, for when they take it back.
+   */
+  forget(slot: number): void {
+    this.tally.delete(slot);
+    for (const t of this.tally.values()) if (t.lastKiller === slot) t.lastKiller = -1;
+    for (const m of [this.pair, this.run]) for (const key of [...m.keys()]) if (Math.floor(key / 4096) === slot || key % 4096 === slot) m.delete(key);
+  }
+
   /** A team kill: it ends the killer's streak (Longest Streak) and earns nothing (no pair, no revenge, no nemesis run). */
   endStreak(slot: number): void {
     const t = this.tally.get(slot);
