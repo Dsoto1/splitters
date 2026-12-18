@@ -138,8 +138,11 @@ open on an older build, and a blocked open falls back to localStorage today, whi
 - **localStorage fallback** (`cs.maps.index`, `cs.map.<id>`): a list entry may name its file's key
   (`cs.map.<id>.<n>`); entries without one read `cs.map.<id>` as today.
 - **localStorage fallback deletes** (`cs.maps.deleted`, fix batch 2026-12-18): a list of `{ id, updatedAt, bytes?, at }`
-  written by a delete in a tab without IndexedDB, kept 10 minutes (at most 50), read by IndexedDB pages as they open.
-  Older builds don't read it; it isn't a map file (`cs.map.` is their prefix).
+  written by a delete in a tab without IndexedDB, kept 10 minutes and at most 50 (so a bulk delete can't fill
+  localStorage), read by IndexedDB pages as they open. A row is deleted only on an exact id, `updatedAt` and bytes
+  match; a corrupt or unparsable note is ignored, never thrown.
+  Compatibility: an additive key; older builds ignore it, and the index and file formats are unchanged. It isn't a map
+  file to the unlisted-file scan (`cs.map.` is their prefix).
 
 ## Migration: nothing a player has is lost
 

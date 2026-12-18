@@ -687,7 +687,8 @@ async function removeMap(id: string): Promise<void> {
 async function honourFallbackDeletes(): Promise<void> {
   for (const d of fallbackDeletes()) {
     const e = index.get(d.id);
-    if (!e || e.updatedAt !== d.updatedAt || (d.bytes !== undefined && e.bytes !== undefined && e.bytes !== d.bytes)) continue;
+    // Only that very copy (id, updatedAt and bytes): a note or a row without bytes deletes nothing.
+    if (!e || e.updatedAt !== d.updatedAt || d.bytes === undefined || e.bytes !== d.bytes) continue;
     const vs = listVersions(d.id);
     const older = vs.filter((v) => v.savedAt < d.updatedAt).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
     let text: string | null = null;

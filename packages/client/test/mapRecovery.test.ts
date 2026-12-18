@@ -836,6 +836,27 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 2');
   });
 
+  // The note: a corrupt one is ignored, and a bulk delete keeps at most 50.
+  it('the fallback delete note ignores a corrupt value and stays capped', async () => {
+    localStorage.setItem('cs.maps.deleted', '{not json');
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    for (let i = 0; i < 60; i++) {
+      const at = new Date(Date.now() + i).toISOString();
+      expect(await lib.writeLocalMap({ id: `map_${i}`, name: `M${i}`, updatedAt: at }, JSON.stringify(await starter(`map_${i}`, `M${i}`)))).toBe(true);
+      await lib.deleteLocalMap(`map_${i}`);
+    }
+    const notes = JSON.parse(localStorage.getItem('cs.maps.deleted')!) as { id: string }[];
+    expect(notes.length).toBe(50);
+    expect(notes.at(-1)!.id).toBe('map_59');
+    localStorage.setItem('cs.maps.deleted', '[null, 3, {"id": 1}]');
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    await expect(b.initLocalMaps()).resolves.toBeUndefined();
+  });
+
   // Bytes an earlier overlap left under a key no list names (QA48 found them there): a fresh page offers them back.
   it('a map file left in localStorage under no list is recovered as a draft', async () => {
     const doc = await starter('map_o', 'Orphaned');
