@@ -1,7 +1,7 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
 import { STEPS, SHOT_HEARD, gunLoudness } from '../bots/notice.ts';
 import { LightField } from '../bots/light.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
@@ -2957,10 +2957,10 @@ export class Match {
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
       // A physics barrel with its fuse lit: its blast's reach.
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
-      // Armed mines lying about (a Gravity Inverter lifts anyone; a teammate's Proximity Mine is stepped round as well:
-      // one list for every bot): the reach that sets them off.
-      ...this.armedMines(),
     ];
+    // Mines lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has seen it
+    // (BotBrain.noteMines; docs/BOTS.md, "Mines").
+    const planted = this.plantedMines();
     // Physics barrels moved off their place (the navmesh has them where they were placed): stepped round like ice.
     const iceAndBarrels = this.scenario.barrels.size ? [...this.ices, ...this.scenario.barrels.obstacles()] : this.ices;
     const spawnPoints = this.spawnPoints.map((s) => s.pos);
@@ -3081,6 +3081,7 @@ export class Match {
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         hazards,
+        mines: planted.length ? this.minesFor(c, planted) : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
@@ -5978,14 +5979,31 @@ export class Match {
    * blast credited to whoever laid it), a Gravity Inverter just breaks: on the next step of the projectiles.
    */
   /** Planted mines once armed, as hazard boxes for the bots (runBots): the reach that sets each off. */
-  private armedMines(): { min: Vec3; max: Vec3 }[] {
-    const out: { min: Vec3; max: Vec3 }[] = [];
-    for (const p of this.projectiles) {
-      const r = p.spec.mine?.triggerRadius;
-      if (!p.stuck || r === undefined || p.popped || this.tick < (p.armAt ?? 0)) continue;
-      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
-    }
+  /** Mines planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
+  private plantedMines(): Projectile[] {
+    const out: Projectile[] = [];
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine) out.push(p);
     return out;
+  }
+
+  /**
+   * Bot `c`'s view of the planted mines: where, how near sets each off, whether it's armed, and whether it is its own
+   * side's (its own, or a teammate's: not someone it fights). The brain steps round its side's armed ones and an
+   * enemy's once it has seen it; an enemy's that can be shot it may pop (BotBrain.mineAhead).
+   */
+  private minesFor(c: Combatant, planted: readonly Projectile[]): MineView[] {
+    return planted.map((p) => {
+      const owner = this.actor(p.owner);
+      return {
+        id: p.id,
+        pos: p.pos,
+        reach: p.spec.mine!.triggerRadius,
+        armed: this.tick >= (p.armAt ?? 0),
+        ours: p.owner === c.slot || (!!owner && !this.hostile(owner, c)),
+        shootable: !!p.spec.shootable,
+        lifts: !!p.spec.float,
+      };
+    });
   }
 
   /**

@@ -164,6 +164,21 @@ export interface NoiseView {
   loud?: number;
 }
 
+/** A planted mine, as one bot sees it (Match.minesFor). */
+export interface MineView {
+  id: number;
+  pos: Vec3;
+  /** How near (m) sets it off. */
+  reach: number;
+  armed: boolean;
+  /** Its own or a teammate's. */
+  ours: boolean;
+  /** One shot pops it (the Gravity Inverter, the Proximity Mine). */
+  shootable: boolean;
+  /** A Gravity Inverter (it lifts whoever steps on it, its layer too). */
+  lifts: boolean;
+}
+
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
   tick: number;
@@ -194,6 +209,11 @@ export interface BotWorldView {
   shut?: number;
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
+  /**
+   * Mines planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an enemy's
+   * once it has seen it (noteMines); an enemy's that can be shot, in its way, it pops.
+   */
+  mines?: readonly MineView[];
   /**
    * Buttons that open closed doors (the door's box is one of `blockers`):
    * where to stand and the button face to aim at. A bot whose path a door
@@ -655,6 +675,18 @@ const GAVE_HEARD = 1;
 const GAVE_AWAY = 2;
 /** A glance at a partly noticed enemy only this far (rad) off the way it goes (or watches). */
 const GLIMPSE_LOOK_RAD = (100 * Math.PI) / 180;
+/** Mines (docs/BOTS.md, "Mines"): how near (m) an enemy's is seen, and how long (s) it waits at its own side's before shooting it. */
+const MINE_SPOT = 15;
+const OWN_MINE_WAIT = 4;
+/**
+ * Gravity Inverters: an enemy closing in this near (m) gets one dropped in its way, INVERTER_DROP m out (it flies about
+ * half a second and arms 1.2 s after it lands: a runner 7 m off is about there by then); holding a spot, one laid this far
+ * out on the way they'd come.
+ */
+const INVERTER_CHASED: readonly [number, number] = [7, 14];
+const INVERTER_LAY: readonly [number, number] = [4, 6.5];
+const INVERTER_DROP = 2.6;
+
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
 /** A remembered firing spot this far off (m) or more is gone round (flankVia), by up to FLANK_SIDE m to one side. */
@@ -1167,6 +1199,18 @@ export class BotBrain {
   // Grenades.
   private throwPlan: ThrowPlan | null = null;
   private nextThrow = 0;
+  // Mines (docs/BOTS.md, "Mines").
+  /** Enemy mines it has seen (by id): stepped round like its own side's. */
+  private readonly knownMines = new Set<number>();
+  /** A mine in its way it means to shoot (popMine), and since when it has waited at one of its own side's. */
+  private popPlan: { id: number; pos: Vec3; until: number } | null = null;
+  private blockedSince = -1;
+  /** The enemy it fights: how far off last time it decided (closing in: considerInverter). */
+  private chase: { slot: number; dist: number; tick: number } | null = null;
+  /** Gravity Inverters laid, and mines shot out of its way (measuring). */
+  invertersLaid = 0;
+  minesPopped = 0;
+  private popFired = false;
   // Turrets and vehicles.
   /** The mount it is going for; `spot`: where it walks to board (just off the hull), worked out where the mount stood at `spotOf`. */
   private mountPlan: { index: number; until: number; drive: boolean; ride?: boolean; spot?: Vec3; spotOf?: Vec3 } | null = null;
@@ -1526,6 +1570,9 @@ export class BotBrain {
     this.clearing = null;
     this.checked.clear();
     this.throwPlan = null;
+    this.popPlan = null;
+    this.blockedSince = -1;
+    this.chase = null;
     this.mountPlan = null;
     this.fitCheck = null;
     this.memory.clear();
@@ -2416,6 +2463,8 @@ export class BotBrain {
   private decideNow(view: BotWorldView, target: CombatantView | undefined): void {
     const me = view.self;
     const tick = view.tick;
+    if (view.mines) this.noteMines(view);
+    else if (this.knownMines.size) this.knownMines.clear();
     this.updateJob(view);
     // Its side's claim on the pickup it goes for, renewed while it still does (fix 4).
     this.keepClaim(view, !!this.pickupAt && this.roamGoal === this.pickupAt);
@@ -2508,6 +2557,7 @@ export class BotBrain {
 
     this.considerGrenade(view, target);
     this.considerSmoke(view, target);
+    this.considerInverter(view, target, underFire, holding || !!goal?.stand);
     this.considerMount(view, target);
   }
 
@@ -3555,9 +3605,15 @@ export class BotBrain {
     }
 
     if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
+      // A mine in the way that one shot pops: an enemy's at once, its own side's after a wait (nobody in sight).
+      const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
+      if (m) {
+        if (this.blockedSince < 0) this.blockedSince = tick;
+        if (m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
+      }
       moveYaw = null;
       doing = 'hazard';
-    }
+    } else this.blockedSince = -1;
     // Going somewhere (or fighting on the move), as opposed to only being nudged aside by a teammate: what stuck checks judge.
     const meaning = moveYaw !== null || backOff || strafe;
     moveYaw = this.separate(view, moveYaw, !target && !strafe && !backOff);
@@ -3666,6 +3722,25 @@ export class BotBrain {
     const sDist = (sol as AimSolution | null)?.dist ?? 0;
     if ((wantFire || sniping) && def?.view.zoomFov && !def.alt && sDist > 7) buttons |= BUTTON_ZOOM;
     if (throwNow) buttons |= BUTTON_THROW;
+    // A mine in its way to shoot (popPlan): nobody to fight, it stops, aims at it and fires (a pull every other tick,
+    // so a semi-automatic fires again).
+    const pop = this.popPlan;
+    if (pop && (tick > pop.until || !!target || !view.mines?.some((m) => m.id === pop.id) || !this.canPop(view))) this.popPlan = null;
+    else if (pop) {
+      forward = 0;
+      right = 0;
+      sprint = false;
+      doing = 'hazard';
+      const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
+      this.yaw = yaw0;
+      this.pitch = pitch0;
+      this.turnToward(a.yaw, a.pitch);
+      if (Math.abs(angleDelta(this.yaw, a.yaw)) < 0.02 && Math.abs(this.pitch - a.pitch) < 0.02 && tick % 2 === 0) {
+        buttons |= BUTTON_FIRE;
+        if (!this.popFired) this.minesPopped++;
+        this.popFired = true;
+      }
+    } else this.popFired = false;
 
     // Reload: when empty; topping up only when nobody is in sight, or from behind cover.
     const held = this.heldWeapon(view);
@@ -5107,6 +5182,69 @@ export class BotBrain {
     }
     this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: view.tick + TICK_RATE };
     return true;
+  }
+
+  /**
+   * Gravity Inverters (docs/BOTS.md, "Mines"): whoever steps on one floats up helpless for 2 s, an easy shot. Chased (an
+   * enemy in sight 7-14 m off and closer than at its last decision), it drops one on the line between them, just out of
+   * its own reach, and backs off; holding a spot (an objective to stand on, a post, cover) with nobody in sight but an
+   * enemy seen or heard lately off that way, it lays one 4-6.5 m out toward them, in a doorway where the line crosses
+   * one. Never by a teammate, nor on its own way out (one under its feet would lift it).
+   */
+  private considerInverter(view: BotWorldView, target: CombatantView | undefined, underFire: boolean, holding: boolean): void {
+    const tick = view.tick;
+    const me = view.self;
+    const was = this.chase;
+    this.chase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
+    if (view.throwable !== 'inverter' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
+    const spec = THROWABLE_DEFS.inverter.projectile;
+    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    let at: Vec3 | null = null;
+    let backOff = false;
+    if (target && was && was.slot === target.slot && tick - was.tick < TICK_RATE) {
+      const d = this.chase!.dist;
+      const closing = was.dist - d > 0.25;
+      if (closing && d >= INVERTER_CHASED[0] && d <= INVERTER_CHASED[1] && !target.mounted && Math.abs(target.pos.y - me.pos.y) < 1.2 && this.rng() < 0.35 + this.tactical * 0.5) {
+        // Just out of its own reach on the line to them: they arrive after it arms.
+        const k = INVERTER_DROP / d;
+        at = { x: me.pos.x + (target.pos.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (target.pos.z - me.pos.z) * k };
+        backOff = true;
+      }
+    } else if (!target && !underFire && holding && this.rng() < 0.2 + this.tactical * 0.4) {
+      const seen = this.lastKnown && tick - this.lastKnown.tick < TICK_RATE * 20 ? this.lastKnown.pos : this.heard && tick - this.heard.tick < TICK_RATE * 10 ? this.heard.pos : null;
+      const d = seen ? horizontalDistance(me.pos, seen) : 0;
+      if (seen && d > INVERTER_LAY[1] + 2 && d < 40) {
+        const dx = (seen.x - me.pos.x) / d;
+        const dz = (seen.z - me.pos.z) / d;
+        // Along the line toward them, the first doorway it crosses; else the far end of the reach. (A wall short of it: no.)
+        const wall = view.physics.raycastWorld({ x: eye.x, y: me.pos.y + 0.5, z: eye.z }, { x: dx, y: 0, z: dz }, INVERTER_LAY[1] + 1);
+        const reach = Math.min(INVERTER_LAY[1], (wall ?? Infinity) - 1);
+        if (reach >= INVERTER_LAY[0]) {
+          let pick = reach;
+          for (let r = INVERTER_LAY[0]; r <= reach; r += 0.5) {
+            if (isDoorway(view.physics, { x: me.pos.x + dx * r, y: me.pos.y, z: me.pos.z + dz * r }, dx, dz)) {
+              pick = r;
+              break;
+            }
+          }
+          at = { x: me.pos.x + dx * pick, y: me.pos.y, z: me.pos.z + dz * pick };
+        }
+      }
+    }
+    if (!at) return;
+    // Not by a teammate, nor one of its side's mines already there.
+    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3)) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    const sol = solveThrow(view.physics, eye, at, spec, 1.2);
+    if (!sol || horizontalDistance(sol.impact, me.pos) < spec.mine!.triggerRadius + 0.8) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    // Chased: it backs off the way it came while the mine arms (the dodge runs it clear of where it landed).
+    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, ...(backOff ? { clear: sol.impact, fuse: 1.2 } : {}) };
+    this.invertersLaid++;
   }
 
   // ------------------------------------------------------------------ turrets and vehicles
@@ -7330,14 +7468,57 @@ export class BotBrain {
   private readonly legB = { x: 0, y: 0, z: 0 };
   private readonly legCorner = { x: 0, y: 0, z: 0 };
 
-  /** Would the next couple of metres along `moveYaw` enter an active trap we are not already standing in? */
+  /** Would the next couple of metres along `moveYaw` enter an active trap (or a mine it knows of) we are not already standing in? */
   private hazardAhead(view: BotWorldView, moveYaw: number): boolean {
+    if (view.mines && this.mineAhead(view, moveYaw)) return true;
     if (!view.hazards?.length) return false;
     const me = view.self.pos;
     const here = { x: me.x, y: me.y + 0.5, z: me.z };
     const ahead = { x: me.x + Math.sin(moveYaw) * 2, y: me.y + 0.5, z: me.z + Math.cos(moveYaw) * 2 };
     const inside = view.hazards.some((h) => segmentHitsAabb(here, here, h, PLAYER.radius));
     return !inside && view.hazards.some((h) => segmentHitsAabb(here, ahead, h, PLAYER.radius));
+  }
+
+  /**
+   * The armed mine it knows of (its side's, or an enemy's it has seen) that the next couple of metres along `moveYaw`
+   * would set off; not one it already stands in the reach of (it walks on out).
+   */
+  mineAhead(view: BotWorldView, moveYaw: number): MineView | null {
+    const me = view.self.pos;
+    const dx = Math.sin(moveYaw) * 2;
+    const dz = Math.cos(moveYaw) * 2;
+    for (const m of view.mines ?? []) {
+      if (!m.armed || !(m.ours || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
+      const r = m.reach + PLAYER.radius;
+      const ox = m.pos.x - me.x;
+      const oz = m.pos.z - me.z;
+      if (ox * ox + oz * oz < m.reach * m.reach) continue;
+      const t = clamp((ox * dx + oz * dz) / 4, 0, 1);
+      const ex = ox - dx * t;
+      const ez = oz - dz * t;
+      if (ex * ex + ez * ez < r * r) return m;
+    }
+    return null;
+  }
+
+  /** Enemy mines it sees now (within MINE_SPOT m, a clear line to it) go on the list it steps round (knownMines). */
+  private noteMines(view: BotWorldView): void {
+    const mines = view.mines!;
+    if (this.knownMines.size) for (const id of this.knownMines) if (!mines.some((m) => m.id === id)) this.knownMines.delete(id);
+    const me = view.self.pos;
+    const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
+    for (const m of mines) {
+      if (m.ours || this.knownMines.has(m.id)) continue;
+      const d = horizontalDistance(me, m.pos);
+      if (d > MINE_SPOT || Math.abs(m.pos.y - me.y) > 4) continue;
+      if (d < 2.5 || view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) this.knownMines.add(m.id);
+    }
+  }
+
+  /** Holding a gun with rounds in it that pops a mine (a hitscan or projectile weapon, not a melee one or a launcher). */
+  private canPop(view: BotWorldView): boolean {
+    const held = this.heldWeapon(view);
+    return !!held && held.def.kind === 'hitscan' && held.mag > 0 && !view.reloading;
   }
 
   /** Detect lack of progress while trying to move; repath and hop when stuck. */
