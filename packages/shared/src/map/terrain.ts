@@ -146,7 +146,7 @@ export function cellGround(t: Pick<TerrainData, 'materials' | 'groundTheme' | 'g
 export const cellPainted = (t: Pick<TerrainData, 'materials' | 'grounds'>, i: number): boolean => (t.materials[i] ?? 0) > 0 && !!t.grounds?.[(t.materials[i] ?? 0) - 1];
 
 /** Grounds drawn with a tint of their own: Gravel's photo is near white in daylight, so it is darkened to read as ground, not snow. */
-export const GROUND_TINTS: Readonly<Record<string, string>> = { 'core.pbr_gravel': '#8f877b' };
+export const GROUND_TINTS: Readonly<Record<string, string>> = { 'core.pbr_gravel': '#8f877b', 'core.study_silt_tint': '#997891', 'core.study_sand_tint': '#fff4e0' };
 
 /** How a ground material is drawn on the terrain (and past the border): the material and its ground tint. */
 export function groundStyle(id: string): ResolvedStyle {

@@ -179,6 +179,12 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.study_clay_tint', displayName: 'STUDY Red Clay (Packed Dirt recoloured)', category: 'Ground', pattern: 'noise', base: '#ad5738', accent: '#8c4630', scale: 3, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_silt_tint', displayName: 'STUDY River Silt (Desert Sand tinted)', category: 'Ground', pattern: 'plain', base: '#604139', accent: '#604139', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'dirt' },
+  { id: 'core.study_sand_tint', displayName: 'STUDY Rippled Sand (Desert Sand tinted)', category: 'Ground', pattern: 'plain', base: '#d9ae70', accent: '#d9ae70', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'sand' },
+  { id: 'core.study_clay', displayName: 'STUDY Red Clay (pattern)', category: 'Ground', pattern: 'study_clay', base: '#ad5738', accent: '#5e2a1a', scale: 4, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_silt', displayName: 'STUDY River Silt (pattern)', category: 'Ground', pattern: 'study_silt', base: '#604139', accent: '#4a3029', scale: 4, shine: 0.12, surface: 'dirt' },
+  { id: 'core.study_ripples', displayName: 'STUDY Rippled Sand (pattern)', category: 'Ground', pattern: 'study_ripples', base: '#d9ae70', accent: '#a8814e', scale: 3, shine: 0.05, surface: 'sand' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

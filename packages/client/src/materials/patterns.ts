@@ -594,6 +594,56 @@ function inlayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
 }
 
 /** Root cover (Style Pack 06): dark earth and leaf litter crossed by knotted roots, each lit along its top. */
+
+// ---- PROTO art01 study painters (throwaway; never merged) ----
+/** Tileable cellular (Worley) distances: nearest and second-nearest feature point, on an n×n lattice that wraps. */
+function worley(u: number, v: number, n: number, seed: number): [number, number, number] {
+  const x = u * n, y = v * n;
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let d1 = 9, d2 = 9, id = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const cx = xi + dx, cy = yi + dy;
+    const wx = ((cx % n) + n) % n, wy = ((cy % n) + n) % n;
+    const px = cx + 0.15 + hash(wx, wy, seed) * 0.7, py = cy + 0.15 + hash(wx, wy, seed + 1) * 0.7;
+    const d = Math.hypot(x - px, y - py);
+    if (d < d1) { d2 = d1; d1 = d; id = wx * 131 + wy; } else if (d < d2) d2 = d;
+  }
+  return [d1, d2, id];
+}
+/** Red clay: dried plates (each its own shade) parted by thin dark cracks, mottled, a few pale grains. */
+function studyClayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const wu = u + (noise(u, v, 4, 701) - 0.5) * 0.04, wv = v + (noise(u, v, 4, 703) - 0.5) * 0.04;
+  const [d1, d2, id] = worley(wu, wv, 6, 705);
+  const plate = shade(b, 0.9 + hash(id, 1, 707) * 0.14 + (fbm(u, v, 709) - 0.5) * 0.18);
+  const crack = d2 - d1;
+  let c = plate;
+  if (crack < 0.05) c = mix(shade(a, 0.75), plate, clamp01(crack / 0.05));
+  else if (crack < 0.1) c = shade(plate, 1.04); // the lifted rim along each crack
+  if (hash(Math.floor(u * 160), Math.floor(v * 160), 711) > 0.985) c = mix(c, [220, 200, 170], 0.4);
+  return c;
+}
+/** River silt: fine flow laminae across the repeat, damp darker blotches, scattered pebbles. */
+function studySiltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const flow = v * 14 + noise(u, v, 4, 721) * 1.6 + noise(u, v, 8, 723) * 0.4;
+  const lam = 0.5 + 0.5 * Math.sin(flow * Math.PI * 2);
+  let c = mix(b, a, clamp01(lam * 0.35 + (fbm(u, v, 725) - 0.4) * 0.6));
+  const damp = clamp01((noise(u, v, 4, 727) - 0.55) * 4);
+  c = shade(c, 1 - damp * 0.18);
+  const [d1, , id] = worley(u, v, 10, 729);
+  if (hash(id, 2, 731) > 0.82 && d1 < 0.16) c = shade(mix(b, [150, 140, 128], 0.55), 0.85 + hash(id, 3, 733) * 0.3 + (0.16 - d1) * 1.2);
+  return c;
+}
+/** Wind-rippled sand: asymmetric ripples (gentle windward face, steep lee shadow), crests wandering, fine grain. */
+function studyRipplesPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const w = v * 9 + noise(u, v, 4, 741) * 0.9 + Math.sin(u * Math.PI * 4 + noise(u, v, 2, 743) * 2) * 0.12;
+  const f = fract(w);
+  const ramp = f < 0.72 ? f / 0.72 : 1 - (f - 0.72) / 0.28; // windward rise, lee fall
+  const light = f < 0.72 ? 0.94 + ramp * 0.14 : 0.86 + ramp * 0.1;
+  let c = shade(mix(b, a, clamp01(1 - ramp) * 0.55), light + (fbm(u, v, 745) - 0.5) * 0.08);
+  if (hash(Math.floor(u * 200), Math.floor(v * 200), 747) > 0.97) c = shade(c, 0.9);
+  return c;
+}
+
 function rootPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const earth = shade(b, 0.8 + fbm(u, v, 171) * 0.35);
   // Leaf litter: scattered small leaves in greens and browns.
@@ -1022,6 +1072,9 @@ const PAINTERS: Record<PatternId, Painter> = {
   relief: reliefPaint,
   inlay: inlayPaint,
   roots: rootPaint,
+  study_clay: studyClayPaint,
+  study_silt: studySiltPaint,
+  study_ripples: studyRipplesPaint,
   thatch: thatchPaint,
   weave: (u, v, b, a) => {
     const n = 24;
@@ -1036,7 +1089,7 @@ const PAINTERS: Record<PatternId, Painter> = {
 const cache = new Map<string, Uint8Array>();
 
 /** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster) are painted at twice the usual size so their shapes read. */
-const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
+const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster', 'study_clay', 'study_silt', 'study_ripples']);
 export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
