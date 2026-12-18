@@ -108,6 +108,8 @@ export class EnvironmentVisuals {
   /** Batches by `<file>|<level>|<square>`, made on first use. */
   private batches = new Map<string, Batch>();
   private build = 0;
+  /** Set by dispose: a model load that finishes afterwards builds nothing (its templates and materials would leak). */
+  private disposed = false;
   private lastX = Infinity;
   private lastZ = Infinity;
   private lastY = Infinity;
@@ -251,6 +253,8 @@ export class EnvironmentVisuals {
     if (!p) {
       p = loadEnvModel(this.scene, file).then(
         (m) => {
+          // Not the build counter: setPlacements moves it too, and a newer build waits on this same load.
+          if (this.disposed) return null;
           this.loaded.set(file, m);
           // One hidden template per level and part, cloned per batch.
           this.templates.set(
@@ -441,6 +445,7 @@ export class EnvironmentVisuals {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.build++;
     this.clearBatches();
     for (const list of this.templates.values()) for (const l of list) for (const m of l) m.dispose();
