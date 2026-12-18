@@ -347,18 +347,68 @@ export async function refreshLocalMaps(): Promise<boolean> {
   return JSON.stringify([listLocalMaps(), listDraftEntries()]) !== before;
 }
 
+/** An unlisted map file younger than this (by its key's time) may be another tab's write not listed yet: left alone. */
+const UNLISTED_GRACE_MS = 60_000;
+
+/**
+ * Map files in localStorage that no list names (MR06: left by a move that cleared the list while another tab saved):
+ * each with the map id from its file (else its key) and whether it is old enough to take (UNLISTED_GRACE_MS).
+ */
+function unlistedFiles(listed: readonly LocalMapEntry[]): { key: string; id: string; text: string; old: boolean }[] {
+  const named = new Set(listed.flatMap((e) => [fileKey(e), legacyKey(e.id)]));
+  const out: { key: string; id: string; text: string; old: boolean }[] = [];
+  let n = 0;
+  try {
+    n = localStorage.length;
+  } catch {
+    return out;
+  }
+  for (let i = 0; i < n; i++) {
+    let key: string | null = null;
+    try {
+      key = localStorage.key(i);
+    } catch {
+      key = null;
+    }
+    if (!key || !key.startsWith(legacyKey('')) || named.has(key)) continue;
+    const text = lsGet(key);
+    if (!text) continue;
+    let id: string | null = null;
+    try {
+      const m = (JSON.parse(text) as { metadata?: { id?: unknown } }).metadata?.id;
+      id = typeof m === 'string' ? m : null;
+    } catch {
+      continue;
+    }
+    // A fallback write's key: `cs.map.<id>.<time base 36><4 random>`; the plain `cs.map.<id>` has no time (an old build's).
+    const rest = key.slice(legacyKey('').length);
+    const dot = rest.lastIndexOf('.');
+    id ??= dot > 0 ? rest.slice(0, dot) : rest;
+    const time = dot > 0 ? parseInt(rest.slice(dot + 1, -4), 36) : NaN;
+    out.push({ key, id, text, old: !Number.isFinite(time) || Date.now() - time > UNLISTED_GRACE_MS });
+  }
+  return out;
+}
+
 /**
  * The move from localStorage (the old library, or saves made while IndexedDB was unavailable): maps the database
- * doesn't have go in; one it has with other contents comes in as a draft of that map (MR06: never dropped), for the
- * maker to keep or discard. localStorage is cleared only once the database has them.
+ * doesn't have go in; one it has with other contents goes in as the map when it is the newer save (the database's
+ * copy kept as a version), else as a draft of that map (MR06: never dropped), for the maker to keep or discard. Map
+ * files no list names come in as drafts. localStorage keeps whatever another tab saved meanwhile (MR06): only entries
+ * still listed as they were read, with the bytes the database now has, are cleared, and the move runs again for the rest.
  */
-async function moveLegacyLibrary(): Promise<void> {
+async function moveLegacyLibrary(pass = 0): Promise<void> {
   const legacy = legacyIndex();
-  if (!legacy.length) return;
+  const unlisted = unlistedFiles(legacy);
+  if (!legacy.length && !unlisted.length) return;
   const moved: Row[] = [];
+  const newer: { row: Row; old: VersionEntry; oldText: string; v: VersionEntry }[] = [];
   const recovered: { entry: DraftEntry; text: string }[] = [];
+  /** What was read of each listed file: retired at the end only if still the same. */
+  const read = new Map<string, string | null>();
   for (const e of legacy) {
     const text = lsGet(fileKey(e));
+    read.set(fileKey(e), text);
     if (!text) continue;
     if (!index.has(e.id)) {
       moved.push({ ...entryFromText(e.id, text, e), text });
@@ -372,22 +422,44 @@ async function moveLegacyLibrary(): Promise<void> {
     }
     if (stored === text) continue;
     const m = entryFromText(e.id, text, e);
+    const mine = index.get(e.id)!;
+    if (stored !== null && m.updatedAt > mine.updatedAt) {
+      const old: VersionEntry = { key: `${e.id} ${mine.updatedAt}`, id: e.id, name: mine.name, savedAt: mine.updatedAt, bytes: stored.length };
+      newer.push({ row: { ...m, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
+      continue;
+    }
     recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
   }
+  for (const u of unlisted) {
+    const m = entryFromText(u.id, u.text);
+    const key = draftKey(u.id, `unlisted ${m.updatedAt}`);
+    if (drafts.has(key)) continue;
+    recovered.push({ entry: { key, id: u.id, name: m.name, savedAt: m.updatedAt, bytes: u.text.length, note: 'found in browser storage, on no list' }, text: u.text });
+  }
   try {
-    if (moved.length || recovered.length)
+    if (moved.length || newer.length || recovered.length)
       await tx(
         'readwrite',
         (meta, files, all) => {
           for (const { text, key: _k, ...e } of moved) (meta.put(e), files.put({ id: e.id, text }));
+          for (const { row, old, oldText, v } of newer) {
+            const { text, key: _k, ...e } = row;
+            meta.put(e);
+            files.put({ id: e.id, text });
+            for (const [ver, t] of [[old, oldText], [v, text]] as const) (all[VERSION_META]!.put(ver), all[VERSION_FILES]!.put({ key: ver.key, text: t }));
+          }
           for (const r of recovered) (all[DRAFT_META]!.put(draftRow(r.entry)), all[DRAFT_FILES]!.put({ id: r.entry.key, text: r.text }));
         },
-        [META, FILES, DRAFT_META, DRAFT_FILES],
+        [META, FILES, VERSION_META, VERSION_FILES, DRAFT_META, DRAFT_FILES],
       );
     for (const { text: _t, key: _k, ...e } of moved) index.set(e.id, e);
+    for (const { row, old, v } of newer) {
+      const { text: _t, key: _k, ...e } = row;
+      index.set(e.id, e);
+      versions.set(old.key, old);
+      versions.set(v.key, v);
+    }
     for (const r of recovered) drafts.set(r.entry.key, r.entry);
-    for (const e of legacy) (lsRemove(fileKey(e)), lsRemove(legacyKey(e.id)));
-    lsRemove(LEGACY_INDEX);
   } catch {
     // Not moved (quota, a refused write): they stay in localStorage, listed from there, and the move is tried next time.
     for (const r of moved) {
@@ -395,7 +467,27 @@ async function moveLegacyLibrary(): Promise<void> {
       index.set(e.id, e);
       pending.set(e.id, r.text);
     }
+    return;
   }
+  // Cleared from localStorage: only what is still listed as it was read, with the same bytes (now in the database).
+  // Anything another tab saved meanwhile (a new key, a new map) stays listed there for the next move.
+  const now = legacyIndex();
+  const same = (e: LocalMapEntry) => {
+    const was = legacy.find((x) => x.id === e.id);
+    return !!was && fileKey(was) === fileKey(e) && read.has(fileKey(e)) && lsGet(fileKey(e)) === read.get(fileKey(e));
+  };
+  const left = now.filter((e) => !same(e));
+  for (const e of now.filter(same)) {
+    lsRemove(fileKey(e));
+    if (!left.some((x) => fileKey(x) === legacyKey(e.id))) lsRemove(legacyKey(e.id));
+  }
+  // A listed file is never removed here: one another tab listed after the scan is no longer unlisted.
+  const listedNow = new Set(left.flatMap((e) => [fileKey(e), legacyKey(e.id)]));
+  for (const u of unlisted) if (u.old && !listedNow.has(u.key) && lsGet(u.key) === u.text) lsRemove(u.key);
+  if (left.length) lsSet(LEGACY_INDEX, JSON.stringify(left));
+  else lsRemove(LEGACY_INDEX);
+  // Saved meanwhile in another tab: moved in now too (a few passes at most; the rest wait for the next page).
+  if (left.length && pass < 2) await moveLegacyLibrary(pass + 1);
 }
 
 /** Whether the maps are in IndexedDB (false: localStorage, with its few MB). */

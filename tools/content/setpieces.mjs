@@ -84,7 +84,7 @@ export function build(content, root = ROOT, opts = {}) {
   const packShape = obj({
     id: str, displayName: str, 'stylePack?': str, themes: arr(str),
     roles: obj({ ...Object.fromEntries(MATERIAL_ROLES.map((r) => [`${r}?`, surface])), 'facade?': str, 'door?': str, 'glass?': str }),
-    'building?': obj({ 'posts?': str }),
+    'building?': obj({ 'posts?': str, 'upper?': obj(Object.fromEntries(MATERIAL_ROLES.map((r) => [`${r}?`, surface]))) }),
     'notes?': notes,
   });
   const packs = [];
@@ -114,6 +114,11 @@ export function build(content, root = ROOT, opts = {}) {
       } else if (role === 'facade' && !facades.includes(v)) problems.push(`${where}: roles.facade: ${v} is not a facade (map/tileOptions.ts FACADES)`);
       else if (role === 'door' && !doors.includes(v)) problems.push(`${where}: roles.door: ${v} is not a door style (map/schema.ts DOOR_STYLES)`);
       else if (role === 'glass' && !['breakable', 'reinforced', 'none'].includes(v)) problems.push(`${where}: roles.glass is breakable, reinforced or none`);
+    }
+    // (MapMaker 3.3) The upper rule: materials for the storeys above the ground storey.
+    for (const [role, v] of Object.entries(p.building?.upper ?? {})) {
+      if (!materials.has(v.material)) problems.push(`${where}: building.upper.${role}: ${v.material} is not a material (content/materials.json)`);
+      if (v.tint !== undefined && !COLOUR.test(v.tint)) problems.push(`${where}: building.upper.${role}.tint is a #rrggbb colour (lower case)`);
     }
     const { notes: n, $comment: _c, ...pack } = p;
     packs.push({ pack: { ...pack, themes: [...pack.themes] }, notes: n });
