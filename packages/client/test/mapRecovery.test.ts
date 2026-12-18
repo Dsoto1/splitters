@@ -704,6 +704,227 @@ describe('MR06: the localStorage fallback', () => {
   });
 });
 
+// MR06 (P1, QA48 on cdbfd0d0e; docs/audits/gpt/FINDINGS.md on wip/gpt-engine-audit): a tab without IndexedDB saves
+// (localStorage) while another tab's move from localStorage into IndexedDB is under way. The Save says it worked, but
+// the move then clears localStorage's whole list: a fresh page opens the older revision (overwrite) or doesn't list the
+// map (a new id); the new bytes stay in localStorage under a key no list names. Saved before the move, both come through.
+describe('MR06: a fallback save during another tab\'s move into IndexedDB', () => {
+  /**
+   * Tab A without IndexedDB saves `map_x` (Rev 1); then `during` (A, with B's move held open) or before B opens, A does
+   * `save`; B opens with IndexedDB and moves localStorage in. Returns what a fresh page then finds.
+   */
+  async function overlap(when: 'during' | 'before', save: (a: Tabs) => Promise<boolean>) {
+    vi.stubGlobal('indexedDB', undefined);
+    // (Both of tab A's documents open before B: tab() imports the modules, and after the reset they would be B's.)
+    const a = { x: await tab(await starter('map_x', 'Rev 1')), n: await tab(await starter('map_n', 'New map')) };
+    expect(await a.x.s.save()).toBe(true);
+    if (when === 'before') expect(await save(a)).toBe(true);
+    // Tab B, with IndexedDB: its move's write held open after it read localStorage's list.
+    const release = holdWrites(LIBRARY);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    let opened = false;
+    const opening = b.initLocalMaps().then(() => void (opened = true));
+    await settle();
+    expect(opened, 'the move waits for its write').toBe(false);
+    if (when === 'during') expect(await save(a)).toBe(true);
+    release();
+    await opening;
+    return a;
+  }
+  type Tabs = { x: Awaited<ReturnType<typeof tab>>; n: Awaited<ReturnType<typeof tab>> };
+  const overwrite = async (a: Tabs) => (a.x.rename('Rev 2'), a.x.s.save());
+  /** A second map, new to both stores. */
+  const newMap = async (a: Tabs) => a.n.s.save();
+
+  it('an overwrite saved during the move is what a fresh page opens', async () => {
+    await overlap('during', overwrite);
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev 2');
+    expect(found.all).toContain('Rev 1');
+  });
+
+  it('a new map saved during the move is listed on a fresh page', async () => {
+    await overlap('during', newMap);
+    expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 1');
+  });
+
+  // Controls: the same saves before the move.
+  it('an overwrite saved before the move comes through it', async () => {
+    await overlap('before', overwrite);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 2');
+  });
+
+  it('a new map saved before the move comes through it', async () => {
+    await overlap('before', newMap);
+    expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
+  });
+
+  // (c) Lane B fix batch 2026-12-18: tab A deletes the map (fallback) while B's move is writing it into IndexedDB:
+  // the move had read it, writes it in, and the deleted map is back on a fresh page.
+  const remove = async (a: Tabs) => (await a.x.lib.deleteLocalMap('map_x'), true);
+
+  it('a map deleted during the move stays deleted', async () => {
+    await overlap('during', remove);
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe(null);
+  });
+
+  // Control: deleted before the move.
+  it('a map deleted before the move stays deleted', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'Rev 1'));
+    expect(await a.s.save()).toBe(true);
+    await a.lib.deleteLocalMap('map_x');
+    vi.stubGlobal('indexedDB', idb);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe(null);
+  });
+
+  // A fallback copy the move puts over an older one in IndexedDB, deleted during the move: the older one is the map
+  // again, as when the delete comes first (the move then has nothing to bring in).
+  it('a fallback copy deleted during the move leaves the older IndexedDB copy', async () => {
+    const t = await tab(await starter('map_x', 'Rev 1'));
+    expect(await t.s.save()).toBe(true);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'Rev 2'));
+    expect(await a.s.save()).toBe(true);
+    const release = holdWrites(LIBRARY);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    const opening = b.initLocalMaps();
+    await settle();
+    await a.lib.deleteLocalMap('map_x');
+    release();
+    await opening;
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev 1');
+    expect(found.versions).not.toContain('Rev 2');
+  });
+
+  // Tab A's list was read before B's move finished: A deletes the map it still shows, now in IndexedDB.
+  it('a map deleted just after the move, from the list read before it, stays deleted', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'Rev 1'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    await b.initLocalMaps();
+    expect(b.hasLocalMap('map_x')).toBe(true);
+    await a.lib.deleteLocalMap('map_x');
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe(null);
+  });
+
+  // ...but a later save of the same id, in IndexedDB, isn't what was deleted: it stays.
+  it('a fallback delete does not remove a later save of the same id', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'Rev 1'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await tab(await starter('map_x', 'Rev 1'));
+    expect(b.lib.hasLocalMap('map_x')).toBe(true);
+    await a.lib.deleteLocalMap('map_x');
+    b.rename('Rev 2');
+    const at = new Date(Date.now() + 1000).toISOString();
+    const text = JSON.stringify({ ...b.history.doc, metadata: { ...b.history.doc.metadata, updatedAt: at } });
+    expect(await b.lib.writeLocalMap({ id: 'map_x', name: 'Rev 2', updatedAt: at }, text)).toBe(true);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 2');
+  });
+
+  // The note: a corrupt one is ignored, and a bulk delete keeps at most 50.
+  it('the fallback delete note ignores a corrupt value and stays capped', async () => {
+    localStorage.setItem('cs.maps.deleted', '{not json');
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    for (let i = 0; i < 60; i++) {
+      const at = new Date(Date.now() + i).toISOString();
+      expect(await lib.writeLocalMap({ id: `map_${i}`, name: `M${i}`, updatedAt: at }, JSON.stringify(await starter(`map_${i}`, `M${i}`)))).toBe(true);
+      await lib.deleteLocalMap(`map_${i}`);
+    }
+    const notes = JSON.parse(localStorage.getItem('cs.maps.deleted')!) as { id: string }[];
+    expect(notes.length).toBe(50);
+    expect(notes.at(-1)!.id).toBe('map_59');
+    localStorage.setItem('cs.maps.deleted', '[null, 3, {"id": 1}]');
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    await expect(b.initLocalMaps()).resolves.toBeUndefined();
+  });
+
+  // Bytes an earlier overlap left under a key no list names (QA48 found them there): a fresh page offers them back.
+  it('a map file left in localStorage under no list is recovered as a draft', async () => {
+    const doc = await starter('map_o', 'Orphaned');
+    localStorage.setItem(`cs.map.map_o.${(Date.now() - 3_600_000).toString(36)}ab12`, JSON.stringify(doc));
+    const found = await whatAFreshPageFinds('map_o');
+    expect(found.all).toContain('Orphaned');
+  });
+});
+
+// Lane B fix batch 2026-12-18, the fallback's leftovers (docs/MAPMAKER_SAVE_RECOVERY.md, "Fallback leftovers").
+describe('the localStorage fallback, leftovers', () => {
+  // (a) Two saves with the same updatedAt (one clock tick, or a clock set back) but different bytes: IndexedDB's check
+  // compares the bytes too, the fallback's only the time, so a stale Save there writes over the other tab's.
+  it('a fallback Save whose base has the stored time but other bytes is refused', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const at = new Date().toISOString();
+    const mine = JSON.stringify(await starter('map_x', 'Mine'));
+    const theirs = JSON.stringify(await starter('map_x', 'Theirs, longer'));
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Theirs, longer', updatedAt: at }, theirs)).toBe(true);
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: theirs.length + 7 }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toMatchObject({ ok: false, reason: 'conflict' });
+    expect(JSON.parse((await lib.readLocalMap('map_x'))!).metadata.name).toBe('Theirs, longer');
+  });
+
+  // Control: the same base with the stored bytes saves.
+  it('a fallback Save whose base matches time and bytes saves', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const at = new Date().toISOString();
+    const theirs = JSON.stringify(await starter('map_x', 'Theirs'));
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Theirs', updatedAt: at }, theirs)).toBe(true);
+    const mine = JSON.stringify(await starter('map_x', 'Mine'));
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: theirs.length }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toEqual({ ok: true });
+  });
+
+  // (b) MR05's guard read the format from the file's first 4096 characters: a newer file whose top-level
+  // formatVersion comes later (a long description first, another writer's key order) read as no format, and an older
+  // tab's Save wrote over it.
+  it('a newer-format file whose formatVersion comes after 4096 characters is not saved over', async () => {
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const doc = await starter('map_x', 'Future');
+    const at = new Date().toISOString();
+    const { formatVersion: _f, ...rest } = doc as MapDocument & { formatVersion: number };
+    const future = JSON.stringify({ ...rest, metadata: { ...doc.metadata, description: 'x'.repeat(5000), updatedAt: at }, formatVersion: MAP_FORMAT_VERSION + 1 });
+    expect(future.indexOf('"formatVersion"')).toBeGreaterThan(4096);
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Future', updatedAt: at }, future)).toBe(true);
+    const mine = JSON.stringify(await starter('map_x', 'Old tab'));
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Old tab', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: future.length }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toMatchObject({ ok: false, reason: 'newer-format' });
+    expect(await lib.readLocalMap('map_x')).toBe(future);
+  });
+
+  // (b) The format is the top-level key's, not a nested one's that comes first.
+  it('the format read is the top-level one', async () => {
+    const { formatVersionOf } = await import('../src/localMaps.ts');
+    expect(formatVersionOf('{"metadata":{"name":"a \\"formatVersion\\": 1","formatVersion":1},"props":[{"formatVersion":2}],"formatVersion":9}')).toBe(9);
+    expect(formatVersionOf(`{"metadata":{"description":"${'y'.repeat(9000)}"},"formatVersion":12}`)).toBe(12);
+    expect(formatVersionOf('{"formatVersion": 3, "metadata": {}}')).toBe(3);
+    expect(formatVersionOf('{"metadata":{"formatVersion":4}}')).toBe(null);
+    expect(formatVersionOf('not json')).toBe(null);
+  });
+});
+
 // ---------------------------------------------------------------- the fix's own cases (docs/MAPMAKER_SAVE_RECOVERY.md)
 
 describe('since the fix', () => {
