@@ -5,7 +5,7 @@
  */
 import { SET_PIECE_DEFS, SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SetPieceDefinition, SetPieceRoleValues } from './schema.ts';
-import type { SetPieceLibrary } from './setPieces.ts';
+import type { SetPieceLibrary, SetPieceRolePack } from './setPieces.ts';
 
 let library: SetPieceLibrary | undefined;
 
@@ -16,6 +16,13 @@ export function builtInSetPieces(): SetPieceLibrary {
       const def = SetPieceDefinition.parse(d);
       return [def.id, def] as const;
     })),
-    packs: new Map(SET_PIECE_PACKS.map((p) => [p.id, { ...p, roles: SetPieceRoleValues.parse(p.roles) }] as const)),
+    packs: new Map(
+      SET_PIECE_PACKS.map((p): [string, SetPieceRolePack] => {
+        const { building, ...rest } = p;
+        // (MapMaker 3.3) A style's upper rule, its tints filled in as its roles' are.
+        const { upper, ...b } = building ?? {};
+        return [p.id, { ...rest, roles: SetPieceRoleValues.parse(p.roles), ...(building ? { building: { ...b, ...(upper ? { upper: SetPieceRoleValues.parse(upper) } : {}) } } : {}) }];
+      }),
+    ),
   });
 }

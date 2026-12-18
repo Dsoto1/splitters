@@ -15,7 +15,8 @@ import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { segmentHitsAabb, type Aabb } from '../sim/scenarioDefs.ts';
-import { AimModel, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
+import { shoveOutcome } from './shove.ts';
+import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
 import type { SightCache } from './sight.ts';
 import type { ViewGrid } from './grid.ts';
@@ -163,6 +164,26 @@ export interface NoiseView {
   loud?: number;
 }
 
+/**
+ * An enemy winding up a blast of force (the Repulsion Cannon's rising wail), as one bot hears it (Match.wailsFor): who,
+ * from where, the way they face, when it began, and the cone it will throw (reach m, half-angle rad).
+ */
+export interface WailView {
+  by: number;
+  pos: Vec3;
+  yaw: number;
+  tick: number;
+  reach: number;
+  half: number;
+}
+
+/** How a fall ends on this map (what bots weigh before shoving someone): below `killY` is out of the world; gravity's scale; fall damage on or off. */
+export interface FallView {
+  killY: number;
+  gravity: number;
+  damage: boolean;
+}
+
 /** A planted mine, as one bot sees it (Match.minesFor). */
 export interface MineView {
   id: number;
@@ -208,6 +229,10 @@ export interface BotWorldView {
   shut?: number;
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
+  /** Enemies close by winding up a blast of force: it steps out of the cone (docs/BOTS.md, "The Repulsion Cannon"). */
+  wails?: readonly WailView[];
+  /** How a fall ends here (a shove's worth: shoveOutcome). */
+  fall?: FallView;
   /**
    * Gravity Inverters planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an
    * enemy's once it has seen it (noteMines); an enemy's in its way, it pops. (Proximity Mines stay in `hazards`, every
@@ -677,6 +702,16 @@ const GAVE_AWAY = 2;
 const GLIMPSE_LOOK_RAD = (100 * Math.PI) / 180;
 /** Mines (docs/BOTS.md, "Mines"): how near (m) an enemy's is seen, and how long (s) it waits at its own side's before shooting it. */
 const MINE_SPOT = 15;
+/** How likely it is to step out of the cone on hearing an enemy's wail in front of it (hearWails), by difficulty. */
+const WAIL_REACT = { easy: 0.3, normal: 0.6, hard: 0.9 } as const;
+/** Its reaction to a wail, at most (ticks): the wind-up is only 15. */
+const WAIL_DELAY_MAX = 6;
+/** Which way out of the cone (rad off the blast's line): sideways, a little away. */
+const WAIL_ESCAPE = (65 * Math.PI) / 180;
+/** How long it runs out of the cone (s). */
+const WAIL_DODGE = 0.7;
+/** How often (ticks) it works out again where a shove would leave its target (shoveKills). */
+const SHOVE_EVERY = 4;
 /** In a fight (someone to shoot at), an enemy's mine in sight takes this long (s) to notice, by difficulty: eyes on the target. */
 const MINE_NOTICE = { easy: 1.2, normal: 0.8, hard: 0.5 } as const;
 const OWN_MINE_WAIT = 4;
@@ -3555,6 +3590,8 @@ export class BotBrain {
       this.clearing = null;
     }
 
+    // An enemy winding up a blast of force with it in front: out of the cone (docs/BOTS.md, "The Repulsion Cannon").
+    if (view.wails || this.wailDodge) this.hearWails(view);
     // An enemy vehicle bearing down: out of its path, whatever else was going on (still shooting unless it is close).
     const dodge = this.dodge && tick < this.dodge.until ? this.dodge : null;
     if (dodge) {
@@ -4024,11 +4061,40 @@ export class BotBrain {
 
   /** The clear-shot check for this tick's trigger pull (asked by the aim model only when a round would go). */
   private shotCheck(view: BotWorldView, ctx: AimContext, sol: AimSolution, target: CombatantView | undefined): () => boolean {
+    // A blast of force in hand: would it put them over an edge or into a hazard? (Then it fires from further out.)
+    if (ctx.weapon?.cone) ctx.shove = !!target && this.shoveKills(view, ctx.eye, target, ctx.weapon);
     this.shotView = view;
     this.shotCtx = ctx;
     this.shotSol = sol;
     this.shotTarget = target;
     return this.clearCheck;
+  }
+
+  /** Where a shove now would leave `target` (shoveOutcome), worked out at most every SHOVE_EVERY ticks per target. */
+  private shoveKills(view: BotWorldView, eye: Vec3, target: CombatantView, def: WeaponDefinition): boolean {
+    const c = this.shoveSeen;
+    if (c.slot === target.slot && view.tick - c.tick < SHOVE_EVERY) return c.kills;
+    c.slot = target.slot;
+    c.tick = view.tick;
+    c.kills = shoveOutcome(view, eye, target, def.cone!, def.damage) !== null;
+    if (c.kills) this.shovesSeen++;
+    return c.kills;
+  }
+  private readonly shoveSeen = { slot: -1, tick: -Infinity, kills: false };
+  /** Times it saw a shove that kills (measuring: tools/bots/repulsion.ts). */
+  shovesSeen = 0;
+
+  /** A teammate the blast would throw: in the cone (a little wider and longer than it reaches), in sight of the eye. */
+  private allyInCone(view: BotWorldView, eye: Vec3, cone: NonNullable<WeaponDefinition['cone']>): boolean {
+    const half = ((cone.angle / 2 + 8) * Math.PI) / 180;
+    for (const a of view.allies!) {
+      if (a.slot === view.self.slot || !a.alive) continue;
+      const d = horizontalDistance(eye, a.pos);
+      if (d > cone.range + 1 || d < 0.05) continue;
+      if (Math.abs(angleDelta(this.yaw, Math.atan2(a.pos.x - eye.x, a.pos.z - eye.z))) > half) continue;
+      if (view.physics.lineOfSight(eye, { x: a.pos.x, y: a.pos.y + 1.1, z: a.pos.z })) return true;
+    }
+    return false;
   }
 
   /**
@@ -4052,6 +4118,13 @@ export class BotBrain {
     if (!def || def.kind === 'melee') return true;
     const tick = view.tick;
     if (tick < this.holdFireUntil) return false;
+    // A blast of force throws teammates too, friendly fire or not: one in the cone, and it holds its fire.
+    if (def.cone && view.allies && view.allies.length > 1 && this.allyInCone(view, ctx.eye, def.cone)) {
+      this.blockedShots++;
+      this.allyHeld++;
+      this.holdFireUntil = tick + BLOCKED_HOLD;
+      return false;
+    }
     // Friendly fire on: a teammate on the line, or by where a blast goes off, and it holds fire and steps aside.
     if (view.friendlyFire && view.allies && view.allies.length > 1 && this.allyInFire(view, ctx.eye, sol, proj)) {
       this.blockedShots++;
@@ -5397,6 +5470,39 @@ export class BotBrain {
   }
 
   /**
+   * An enemy's wail (a blast of force winding up, a quarter second) with it in the cone: once its reaction time has
+   * run, if it reacts at all (WAIL_REACT by difficulty), it runs out of the cone, sideways and a little away
+   * (WAIL_ESCAPE off the line of the blast), for WAIL_DODGE seconds (`dodge`, as from a vehicle).
+   */
+  private hearWails(view: BotWorldView): void {
+    const tick = view.tick;
+    const me = view.self.pos;
+    for (const w of view.wails ?? []) {
+      const key = w.by * 100000 + w.tick;
+      if (this.wailsHeard.includes(key)) continue;
+      this.wailsHeard.push(key);
+      if (this.wailsHeard.length > 8) this.wailsHeard.shift();
+      const d = horizontalDistance(w.pos, me);
+      const bearing = Math.atan2(me.x - w.pos.x, me.z - w.pos.z);
+      const off = angleDelta(w.yaw, bearing);
+      if (d > w.reach + 1.5 || Math.abs(off) > w.half + 0.25) continue;
+      if (this.rng() >= WAIL_REACT[this.difficulty.id]) continue;
+      const side = Math.abs(off) > 0.05 ? Math.sign(off) : this.rng() < 0.5 ? -1 : 1;
+      this.wailDodge = { start: w.tick + Math.min(WAIL_DELAY_MAX, Math.round(this.reactionTicks())), yaw: w.yaw + side * WAIL_ESCAPE };
+      this.wailsDodged++;
+    }
+    const wd = this.wailDodge;
+    if (wd && tick >= wd.start) {
+      this.dodge = { yaw: wd.yaw, until: tick + Math.round(TICK_RATE * WAIL_DODGE), sprint: true };
+      this.wailDodge = null;
+    }
+  }
+  private readonly wailsHeard: number[] = [];
+  private wailDodge: { start: number; yaw: number } | null = null;
+  /** Times it heard a wail in front of it and stepped out (measuring: tools/bots/repulsion.ts). */
+  wailsDodged = 0;
+
+  /**
    * Worth a shell (limited mounted ammunition, the Tank's cannon): a vehicle, a turret or a sentry always; someone on
    * foot only far enough off that the blast spares the tank, and then while there are shells to spare (over
    * SHELL_RESERVE of the load) or with another enemy beside them. Never with none left.
@@ -5912,7 +6018,9 @@ export class BotBrain {
     let best = view.held;
     let bestScore = -Infinity;
     for (const w of view.inventory) {
-      const score = weaponScore(w, { dist, target, held: weaponCode(w.def) === view.held, loadedElsewhere: others - (w.def.magazine === 0 || w.mag > 0 ? 1 : 0) > 0, profile: this.profile, vehicle });
+      // A blast of force that would put them over an edge or into a hazard: worth drawing.
+      const shove = !!w.def.cone && !!target && dist <= w.def.cone.range * SHOVE_REACH && (w.mag > 0 || w.def.magazine === 0) && this.shoveKills(view, this.aimContext(view).eye, target, w.def);
+      const score = weaponScore(w, { dist, target, held: weaponCode(w.def) === view.held, loadedElsewhere: others - (w.def.magazine === 0 || w.mag > 0 ? 1 : 0) > 0, profile: this.profile, vehicle, shove });
       if (score > bestScore) {
         bestScore = score;
         best = weaponCode(w.def);
@@ -7656,6 +7764,8 @@ export interface WeaponChoiceContext {
   profile: BotProfile;
   /** The target is in a vehicle: launchers first, knives last. */
   vehicle?: boolean;
+  /** This weapon's blast of force would put the target over an edge or into a hazard (shoveOutcome). */
+  shove?: boolean;
 }
 
 /**
@@ -7671,6 +7781,9 @@ export function barrelReach(alt: AltFire): number {
 
 /** How far a bot throws its spear (m): the throw drops 9 m/s², so past this it mostly misses. */
 const SPEAR_THROW_REACH = 22;
+/** weaponScore's bonus for a blast of force that would put the target over an edge or into a hazard. */
+const SHOVE_BONUS = 1.5;
+
 /** weaponScore's weight on how much faster than the benchmark guns a gun kills at the distance (weaponBands.ts ttkEdge). */
 const EDGE_WEIGHT = 0.4;
 
@@ -7698,6 +7811,7 @@ export function weaponScore(w: InventoryView, c: WeaponChoiceContext): number {
     else if (def.kind === 'melee') score -= 1;
   }
   if (profile.weaponPreferences.includes(def.id)) score += 0.25;
+  if (c.shove) score += SHOVE_BONUS;
   if (def.magazine > 0) {
     // Scarce ammo (under two magazines', or a third of a full load's, worth left): worth less, and wasted on a target that's nearly dead anyway.
     const scarcity = Math.max(0, 1 - rounds / Math.max(def.magazine * 2, def.reserveMax / 3));
