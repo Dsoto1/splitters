@@ -25,6 +25,9 @@ import type { BotDifficulty, BotProfile } from './profile.ts';
  */
 
 /** What a bot can see of its own situation when shooting. */
+/** A shove that kills (AimContext.shove): the Repulsion Cannon is fired out to this share of its reach (else 0.75). */
+export const SHOVE_REACH = 0.95;
+
 export interface AimContext {
   tick: number;
   /** Shooter's eye. */
@@ -42,6 +45,11 @@ export interface AimContext {
    */
   reach?: readonly [number, number] | null;
   pressed?: boolean;
+  /**
+   * A blast of force (the Repulsion Cannon) now would put the target over an edge or into a hazard (shoveOutcome): it
+   * fires from further out (docs/BOTS.md, "The Repulsion Cannon").
+   */
+  shove?: boolean;
 }
 
 /** A target as the bot perceives it. */
@@ -423,7 +431,7 @@ export class AimModel {
     if (def?.cone) {
       // A blast of force (the Repulsion Cannon): wind it up only with them close (three quarters of its reach) and
       // in front, and keep the trigger down through the wind-up (letting go starts it again).
-      const near = sol.dist < def.cone.range * 0.75;
+      const near = sol.dist < def.cone.range * (ctx.shove ? SHOVE_REACH : 0.75);
       pull = reacted && near && (this.held || (Math.abs(angleDelta(yaw, sol.yaw)) < 0.3 && (!clear || clear())));
       this.held = pull;
       return pull;
