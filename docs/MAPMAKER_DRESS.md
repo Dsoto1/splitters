@@ -115,6 +115,12 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     welcome round trip and a bad field ignored). Pictures: `docs/pictures/mapmaker-trim-*.jpg` (each opted-in style
     from the street, Suburban Chaos without trim beside them, inside three of them, the row from afar, MapMaker's view
     and top-down, Low and High graphics near and far).
+  - **Cost:** the first check (run 50344306001) was red on perf (mapmaker) "Save with 10 copies" (878 and 782 ms of
+    600; main 561). Not the trim's own working-out (a few ms) but the faces: the copies' trim took the Save's redo to
+    1,144 of 4,563 drawn boxes to clip again, just past the quarter where `updateVisibleFaces` (map/facesUpdate.ts) fell
+    back to a full pass (about 200 ms against 65 for the partial one). It now falls back past 40 % (partial stays
+    cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
+    (CI-like) 564 against 549 ms (before: 374 against 206 ms).
   - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
     building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
     style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
