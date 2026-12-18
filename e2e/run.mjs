@@ -24015,6 +24015,10 @@ async function splitscreen4Flow(browser) {
     }));
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
+    // HU06: the score is shown once, in the first view's scorebar; the second view's is hidden, and left unfilled (its
+    // team totals aren't worked out each frame).
+    const bars = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#sb-left')?.innerHTML ?? null));
+    check(bars.length === 2 && !!bars[0] && bars[1] === '', `with two seats, only the first view's scorebar is filled (${JSON.stringify(bars.map((b) => b && b.length))})`);
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
     const inPlay = await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
