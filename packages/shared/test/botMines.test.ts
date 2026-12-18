@@ -36,6 +36,14 @@ describe('which mines a bot steps round', () => {
     expect(b.mineAhead(view([mine(1, 0, 0.8, { ours: true })]), 0)).toBeNull();
   });
 
+  it('an enemy\'s Proximity Mine it steps round unseen, as before (seen-only is the Inverter\'s)', () => {
+    const b = brain();
+    const v = view([mine(1, 0, 2.5, { lifts: false, reach: 2.2 })], false);
+    b.noteMines(v);
+    expect(b.mineAhead(v, 0)?.id).toBe(1);
+    expect(b.knownMines.size).toBe(0);
+  });
+
   it('an enemy\'s only once it has seen it: in sight within 15 m, or right by it', () => {
     const b = brain();
     const v = view([mine(1, 0, 2.5)], false);

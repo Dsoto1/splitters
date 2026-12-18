@@ -3353,8 +3353,8 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
   projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter
   breaks and lifts no one (a `float` event with `pop`). Rounds go on through.
-- **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round its own side's armed mines, and an enemy's once it
-  has seen it; one in its way that a shot pops, it shoots. A bot with no grenades picks the Inverter up (`botValue`
+- **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round every armed Proximity Mine and its own side's
+  Inverters, an enemy's Inverter once it has seen it, and shoots one in its way. A bot with no grenades picks the Inverter up (`botValue`
   0.45) and drops one in the way of an enemy running at it, or lays one toward the enemy while it holds a spot.
 - **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
   steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22

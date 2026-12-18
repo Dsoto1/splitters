@@ -865,12 +865,14 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
 Planted mines (the Proximity Mine, the Gravity Inverter) reach each bot as its own list (`BotWorldView.mines`,
 `Match.minesFor`): where, how near sets it off, armed or not, its own side's or not, whether a shot pops it, whether it
 lifts.
-- **Stepping round:** a bot stops short of an armed mine on its way (`mineAhead`, part of `hazardAhead`) when it is its
-  own side's, or an enemy's it has seen (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the
-  sight line; forgotten once the mine is gone). An enemy's mine it hasn't seen it walks onto. (Until 2026-12-17 every
-  armed mine lay in every bot's `hazards`, so a mine laid against bots did nothing.) Already standing in one's reach
-  (an Inverter arming under it), it walks on out.
-- **Popping one:** stopped by an enemy's mine that one shot pops (`shootable`), with nobody in sight and a hitscan gun
+- **Stepping round:** a bot stops short of an armed mine on its way (`mineAhead`, part of `hazardAhead`): any Proximity
+  Mine, as before; a Gravity Inverter when it is its own side's, or an enemy's it has seen (`noteMines` at each
+  decision: in sight within 15 m, or within 2.5 m whatever the sight line; forgotten once the mine is gone). An enemy's
+  Inverter it hasn't seen it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
+  laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
+  Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
+  how bots fare against it on every map, a balance change for its own item.
+- **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
   with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
@@ -880,7 +882,7 @@ lifts.
   within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
   grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
 - **Measuring:** `BotBrain.invertersLaid` and `minesPopped`.
-- **Tests:** `botMines.test.ts` (which mines it steps round; the view's sides; an enemy rushing it is lifted; laying one
+- **Tests:** `botMines.test.ts` (which mines it steps round, a Proximity Mine unseen too; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
 
 ## Scored choices (Bot AI Phase B)

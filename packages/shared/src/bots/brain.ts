@@ -210,8 +210,8 @@ export interface BotWorldView {
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
   /**
-   * Mines planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an enemy's
-   * once it has seen it (noteMines); an enemy's that can be shot, in its way, it pops.
+   * Mines planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones and every Proximity
+   * Mine, and an enemy's Gravity Inverter once it has seen it (noteMines); an enemy's Inverter in its way, it pops.
    */
   mines?: readonly MineView[];
   /**
@@ -3609,7 +3609,7 @@ export class BotBrain {
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
       if (m) {
         if (this.blockedSince < 0) this.blockedSince = tick;
-        if (m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
+        if (m.lifts && m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
       }
       moveYaw = null;
       doing = 'hazard';
@@ -7480,7 +7480,7 @@ export class BotBrain {
   }
 
   /**
-   * The armed mine it knows of (its side's, or an enemy's it has seen) that the next couple of metres along `moveYaw`
+   * The armed mine it knows of (its side's, an enemy's Gravity Inverter it has seen, any Proximity Mine) that the next couple of metres along `moveYaw`
    * would set off; not one it already stands in the reach of (it walks on out).
    */
   mineAhead(view: BotWorldView, moveYaw: number): MineView | null {
@@ -7488,7 +7488,8 @@ export class BotBrain {
     const dx = Math.sin(moveYaw) * 2;
     const dz = Math.cos(moveYaw) * 2;
     for (const m of view.mines ?? []) {
-      if (!m.armed || !(m.ours || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
+      // (Seen-only is the Gravity Inverter's: every bot steps round every armed Proximity Mine, as before; lead, 2026-12-17.)
+      if (!m.armed || !(m.ours || !m.lifts || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
       const r = m.reach + PLAYER.radius;
       const ox = m.pos.x - me.x;
       const oz = m.pos.z - me.z;
@@ -7501,14 +7502,14 @@ export class BotBrain {
     return null;
   }
 
-  /** Enemy mines it sees now (within MINE_SPOT m, a clear line to it) go on the list it steps round (knownMines). */
+  /** Enemy Gravity Inverters it sees now (within MINE_SPOT m, a clear line to it) go on the list it steps round (knownMines). */
   private noteMines(view: BotWorldView): void {
     const mines = view.mines!;
     if (this.knownMines.size) for (const id of this.knownMines) if (!mines.some((m) => m.id === id)) this.knownMines.delete(id);
     const me = view.self.pos;
     const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
     for (const m of mines) {
-      if (m.ours || this.knownMines.has(m.id)) continue;
+      if (m.ours || !m.lifts || this.knownMines.has(m.id)) continue;
       const d = horizontalDistance(me, m.pos);
       if (d > MINE_SPOT || Math.abs(m.pos.y - me.y) > 4) continue;
       if (d < 2.5 || view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) this.knownMines.add(m.id);
