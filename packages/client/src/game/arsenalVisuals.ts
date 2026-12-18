@@ -17,12 +17,15 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
+import { SMOKE_PUFF_PX, smokePuffPixels } from './smokePuff.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
@@ -543,34 +546,23 @@ export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, tur
 /** How many puffs a smoke cloud is. */
 export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
-/** A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. */
-function smokeTexture(scene: Scene): DynamicTexture {
+/**
+ * A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. Made
+ * in code, white in every pixel with only its alpha shaped (smokePuff.ts; SAF01: Safari's canvas left rainbow dots in
+ * the faint edge).
+ */
+function smokeTexture(scene: Scene): RawTexture {
   const cached = puffTextures.get(scene);
   if (cached) return cached;
-  const tex = new DynamicTexture('smokePuff', { width: 64, height: 64 }, scene, true);
-  const ctx = tex.getContext();
-  ctx.clearRect(0, 0, 64, 64);
-  // Overlapping soft blobs: lumps on the edge, a dense middle.
-  let seed = 3;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 14; i++) {
-    const r = i === 0 ? 30 : 10 + rnd() * 12;
-    const a = rnd() * Math.PI * 2;
-    const d = i === 0 ? 0 : 6 + rnd() * 14;
-    const x = 32 + Math.cos(a) * d;
-    const y = 32 + Math.sin(a) * d;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(255,255,255,${i === 0 ? 0.8 : 0.45})`);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-  }
+  const tex = RawTexture.CreateRGBATexture(smokePuffPixels(), SMOKE_PUFF_PX, SMOKE_PUFF_PX, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+  tex.name = 'smokePuff';
   tex.hasAlpha = true;
-  tex.update();
+  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
+  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   puffTextures.set(scene, tex);
   return tex;
 }
-const puffTextures = new WeakMap<Scene, DynamicTexture>();
+const puffTextures = new WeakMap<Scene, RawTexture>();
 
 /**
  * The smoke's material: soft puffs in a steady mid grey (never white: no bright full-screen look when one fills the
@@ -899,6 +891,11 @@ export class ZoneVisuals {
       mesh.thinInstanceBufferUpdated('matrix');
       mesh.thinInstanceRefreshBoundingInfo(false);
     }
+  }
+
+  /** Ground hazards and fields drawn now, for the performance overlay's effect count (smoke clouds were left out: SAF01). */
+  effectCount(): number {
+    return this.zones.size;
   }
 
   /** The smoke clouds drawn now (their middles and radii), for what smoke hides on this screen (enemy markers). */

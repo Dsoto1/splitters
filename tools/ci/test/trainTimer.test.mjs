@@ -44,6 +44,42 @@ describe('the timer decision', () => {
     expect(timerDecision({ lock: { ...mine, note: "check/train-1 is green, but autoland isn't set up" }, run: { ...red, conclusion: 'success' }, now })).toMatchObject({ act: 'giveup', fail: true });
   });
 
+  describe('recovery on Autoland\'s word (CI07)', () => {
+    const tip = 't'.repeat(40);
+    const note = 'the latest CI run on check/train-1 ended failure (u)';
+    const red = { id: 7, head_sha: tip, status: 'completed', conclusion: 'failure', run_attempt: 1, run_started_at: '2026-12-12T11:20:00Z', updated_at: '2026-12-12T11:40:00Z' };
+    const noted = { ...mine, note };
+    const noteAt = new Date('2026-12-12T11:41:00Z');
+
+    it('an unchanged failure reason seen twice re-runs only once', () => {
+      expect(timerDecision({ lock: noted, run: red, tip, noteAt, recover: true, now }).act).toBe('rerun');
+      // The same note again (Autoland writes a reason once): attempt 2 going, then red; no second re-run.
+      const second = { ...red, run_attempt: 2, run_started_at: '2026-12-12T11:45:00Z' };
+      expect(timerDecision({ lock: noted, run: { ...second, status: 'in_progress', conclusion: null }, tip, noteAt, recover: true, now }).act).toBe('wait');
+      expect(timerDecision({ lock: noted, run: { ...second, updated_at: '2026-12-12T11:58:00Z' }, tip, noteAt, recover: true, now })).toMatchObject({ act: 'giveup', fail: true });
+      expect(timerDecision({ lock: noted, run: second, tip, noteAt, now, blame: { act: 'drop', branch: 'wip/a', why: 'only wip/a' } })).toMatchObject({ act: 'drop', branch: 'wip/a' });
+    });
+
+    it('a missed event: the scheduled look recovers the same way', () => {
+      expect(timerDecision({ lock: noted, run: red, tip, noteAt, now }).act).toBe('rerun');
+    });
+
+    it('ignores an event for an older train sha, a session lock, and a free lock', () => {
+      expect(timerDecision({ lock: noted, run: { ...red, head_sha: 'o'.repeat(40) }, tip, noteAt, recover: true, now })).toMatchObject({ act: 'wait', why: expect.stringMatching(/is for oooooooo, the train is at tttttttt/) });
+      expect(timerDecision({ lock: { held: true, holder: 'lane B lead', train: 'check/train-2', at: ago(5), note }, run: red, recover: true, now })).toMatchObject({ act: 'none', why: expect.stringMatching(/theirs goes first/) });
+      expect(timerDecision({ lock: free, landable: [a, b], recover: true, now })).toMatchObject({ act: 'none', why: expect.stringMatching(/starts no train/) });
+    });
+
+    it("a green re-run waits for Autoland's word on it; a hold Autoland names still frees the lock, never lands", () => {
+      const green = { ...red, conclusion: 'success', run_attempt: 2, run_started_at: '2026-12-12T11:45:00Z', updated_at: '2026-12-12T11:58:00Z' };
+      expect(timerDecision({ lock: noted, run: green, tip, noteAt, recover: true, now })).toMatchObject({ act: 'wait', why: expect.stringMatching(/after Autoland's last word/) });
+      // Autoland's word never came (30 min on): act on the word there is, as before.
+      expect(timerDecision({ lock: noted, run: green, tip, noteAt, now: new Date('2026-12-12T12:30:00Z') })).toMatchObject({ act: 'giveup', fail: true });
+      const held = { ...mine, note: 'check/train-1 holds held wip/x (abc12345): reason. Drop it from the train and run the train again' };
+      expect(timerDecision({ lock: held, run: green, tip, noteAt: new Date('2026-12-12T11:59:00Z'), recover: true, now })).toMatchObject({ act: 'giveup', why: expect.stringMatching(/holds held wip\/x/) });
+    });
+  });
+
   it("doesn't start the set it gave up on until the set changes", () => {
     const gaveUp = redSets(['free', `Was: x; freed by the train timer: red twice`, `Timer set: ${setKey([a, b])}`, ', 2026.']);
     expect(gaveUp).toEqual([`wip/a@aaaaaaaa wip/b@bbbbbbbb`]);
