@@ -56,3 +56,48 @@ lead. Options:
 3. Leave it: about 1 % of tick time, with rare 10–20 ms ticks on vehicle maps.
 
 Recommended: 1, on a branch off main after `wip/bot-inverter` lands (same file).
+
+## The fix, and what it did (lead chose option 1, 2026-12-18)
+
+`wip/fix-driver-fit-budget`, for now on `wip/bot-inverter`'s tip 81ff3a847 (it moves to main once bot-inverter lands):
+
+- 445e2220b, the test first (`botHeavyBudget.test.ts`): a 16-bot Iron Maw CTF match for 60 s, counting the hull sweeps
+  (`boxClear` with a heading: only fit checks make them) in each tick. No tick may go over the allowance plus one sample
+  (600). It failed before the fix with 1,012 in one tick.
+- 1bb516140, the fix (`brain.ts`): the refresh starts a `FitCheck` (`driveFit`), which runs on `nav.fitAllowance` /
+  `spendFit` each tick until it answers. The route the driver has stays in use meanwhile. With no route (just got in),
+  it takes the new one at once and learns whether it fits when the check ends. A new refresh replaces the check;
+  getting in afresh drops it.
+
+**Worst ticks, before and after.** The same harness with no timers in the brain, 16 bots, 180 s, back to back on a
+quiet box:
+
+| Map, mode | Tick avg / p99 / p99.9 ms | Worst tick ms | Ticks over 8 / 10 / 12 ms |
+|---|---|---|---|
+| Iron Maw CTF, before | 2.30 / 4.84 / 13.29 | 17.8 | 28 / 19 / 15 |
+| Iron Maw CTF, after | 2.26 / 4.70 / 6.77 | 10.7 | 4 / 4 / 0 |
+| Capitol Mall TDM, before | 2.08 / 4.75 / 9.49 | 13.1 | 22 / 6 / 1 |
+| Capitol Mall TDM, after | 2.12 / 4.49 / 6.17 | 8.6 | 1 / 0 / 0 |
+
+(A 120 s pass showed the same: the refresh spikes go; what is left at the top is other work, 8–12 ms ticks no bigger
+than before.)
+
+**Driving, before and after** (`pnpm bot-report`, 240 s matches; seeds 1–4 on each map, and 5–12 more on Iron Maw).
+A change to a bot's timing sends every match its own way within seconds, so these differ by seed noise as well:
+
+| Map, mode, seeds | Wedged (times) | Stalls (times / ticks) | Boarding tries (gave up) | Tank drives, back-outs, stuck, bails | Kills from vehicles (of all) |
+|---|---|---|---|---|---|
+| Iron Maw CTF, 1–12, before | 1 | 24 / 2,615 | 148 (6) | 0, 0, 0, 0 (1–4) | 4 of 238 (1–4) |
+| Iron Maw CTF, 1–12, after | 0 | 38 / 4,019 | 189 (16) | 2, 2, 1, 0 (1–4) | 7 of 269 (1–4) |
+| Capitol Mall TDM, 1–4, before | 1 | 28 / 2,960 | 104 (33) | none | 9 of 453 |
+| Capitol Mall TDM, 1–4, after | 0 | 31 / 3,251 | 121 (38) | none | 6 of 538 |
+| Iron Tide TDM, 1–4, before | 0 | 4 / 391 | 77 (13) | 4, 0, 0, 0 | 23 of 319 |
+| Iron Tide TDM, 1–4, after | 0 | 3 / 314 | 86 (11) | 6, 0, 0, 0 | 20 of 279 |
+
+- Wedged: none after (2 before). Capitol Mall and Iron Tide are level on stalls, bail-outs and kills from vehicles.
+- Iron Maw's stalls rose with its driving: after, bots got in 28 % more (189 tries against 148). Per boarding try, 0.16
+  before against 0.20 after; the seeds swing far more than that (seed 5: 2 → 9, seed 7: 2 → 0). One suspect was tested
+  and ruled out. A driver with no route (just got in) now drives the new route before its check answers. A variant
+  that kept the old one-go check for that case measured 33 stalls in 187 tries (0.18), the same as the fix.
+- The overall measures in `--compare` (stuck a match, idle, kills a minute, think ms) moved both ways, map by map,
+  within what seeds do.
