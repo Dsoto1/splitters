@@ -107,7 +107,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Files:** packages/shared/src/bots/brain.ts (path following), packages/shared/test/ (new botPadFlight test), tools/bots/walkoffs.ts, docs/BOTS.md, CHANGELOG.
 - **Stacked on `wip/bot-repulsion`** (brain.ts). Merges main as bot-inverter and bot-repulsion land. Check order (lead): bot-repulsion, then pad flight, then core-feel's `wip/fix-driver-fit-budget`.
 - **Evidence:** failing tests first (a bot on Void Yard's floor pad lands on the island; after a landing off the route it plans again); walkoffs.ts on Void Yard and one more jump-pad map, 4 seeds before/after; plain TDM sims on maps without pads byte-identical.
-- **Status (2026-12-18):** claimed; starting.
+- **Status (2026-12-18):** built at 94fa7ada5 (pushed). Void Yard fall-outs 342 -> 16 (65-104 -> 3-5 a match; pad flights 220 -> 4, walk-offs after a pad 102 -> 0); Sky Islands pad-flight deaths 2 -> 0 (a bot's canopy opens on a long pad drop: the flight goes on under it); Iron Compound plain TDM byte-identical; botPadFlight tests fail without each part, pass with it; pad, path, nav and bot movement tests pass; typecheck clean. Check after bot-repulsion's.
 
 ## Bots and the Repulsion Cannon, `wip/bot-repulsion` (lane B, the weapons session; claimed 2026-12-18)
 - **What (lead, 2026-12-18; group 1 plan's approved bots line):** bots fire the Repulsion Cannon more readily when the enemy stands near a ledge or a hazard (a shove that kills), and back off when they hear an enemy's wind-up wail close by. Second commit: measured bot bands for Stormvolt, Hyper Lumen and Repulsion from `pnpm gun-report --json=docs/gunplay-audit.json --bands` (weaponBands.generated.ts regenerated, not hand-edited).
