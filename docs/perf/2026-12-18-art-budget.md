@@ -58,7 +58,18 @@ Each rule names what is measured and where. "The baseline" is the ART-B baseline
 
 ## 3. What the baseline must record, so the budget can be checked
 
-`wip/art-b-baseline` isn't pushed yet, so I haven't reviewed its method; I'll review it against this list once it is.
+The baseline is `tools/perf/art-baseline.mjs` and docs/perf/2026-12-18-art-baseline.md (`wip/art-b-baseline`), reviewed against this list on 2026-12-18:
+
+| Need | In the baseline tool | Status |
+|---|---|---|
+| 1. Level array memory by side; 2D textures alive after the merge | every texture's bytes from size, format and mips, put down to materials; top 25 | yes. Blend borders' 2D copies appear in the per-material sums, but aren't named as such: samplers.mjs names them |
+| 2. Programs at the gate, built on the path; level programs' texture units | gate, after warm-up, built on the path (0 in 17 of 18 repeats) | yes, except units: samplers.mjs |
+| 3. Draws per view, merged / blend / other, reflection pass apart | draws per stop (engine counter), active meshes and materials per view | yes, as totals; the split is samplers.mjs's mesh lists |
+| 4. Frame-time p50/p95/p99 with spread, ≥ 3 runs, Medium and High, 1 and 2 views | 3 repeats, per-repeat and pooled tails | yes, except High with two views (software rendering can't finish it: GPU only) |
+| 5. Paint time of a new pattern | — | paint-times.test.ts |
+| 6. Low | — | next run to add (`--quality low --views 1`) |
+
+Fit for its job: a batch runs `--diff` on the same path, and the probes here cover the rest.
 
 1. Level array memory by side: layers × side² × 4 × 4/3, colour and normal. Also the 2D textures still alive after the merge (blend borders, glowing surfaces, lone sides), each named with its material.
 2. Programs at the gate, and programs built after it on the path (must be 0). Texture units of the level programs.
