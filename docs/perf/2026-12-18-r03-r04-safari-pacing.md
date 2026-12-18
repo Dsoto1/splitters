@@ -44,6 +44,9 @@ kind.
    (`KHR_parallel_shader_compile`) and hides most of it; where Safari can't, each new variant blocks a frame for tens
    to hundreds of ms. The recorder already counts this: `shadersNew` per second. A stall in the same second as
    `shadersNew > 0` points here.
+   Measured in Chromium (docs/perf/2026-12-18-r03-shaders-after-gate.md): once the warm-up has finished, about 10–15
+   programs are still first built in a match's first fights (bullet holes, flashes, splats, smoke, pickups, streaks),
+   and 5 at once when the sun shafts first draw; the warm-up builds a different variant of most of them.
 2. **Draw-call cost through Safari's WebGL (the steady 20 FPS).** About 520 draws, with High's extra passes (depth
    renderer, sun shafts, water mirror, cascades), cost more per draw through Safari's WebGL-on-Metal than in Chrome.
    This is the most likely cause of the low mean, not of the worst stalls. The test: Medium (fewer passes) raises

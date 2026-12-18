@@ -535,26 +535,7 @@ export class Hud {
   }
 
   private drawMarkers(layer: HTMLElement, list: ScreenMarker[]): void {
-    const seen = new Set<string>();
-    for (const m of list) {
-      seen.add(m.id);
-      let el = layer.querySelector<HTMLElement>(`[data-id="${m.id}"]`);
-      if (!el) {
-        el = document.createElement('div');
-        el.dataset.id = m.id;
-        el.className = 'mode-marker';
-        el.innerHTML = '<i></i><b></b><span></span>';
-        layer.append(el);
-      }
-      el.style.left = `${m.x}px`;
-      el.style.top = `${m.y}px`;
-      el.style.color = m.color;
-      el.classList.toggle('edge', m.edge !== undefined);
-      (el.firstElementChild as HTMLElement).style.transform = m.edge !== undefined ? `rotate(${m.edge}rad)` : '';
-      el.querySelector('b')!.textContent = m.icon;
-      el.querySelector('span')!.textContent = m.label;
-    }
-    for (const el of [...layer.children] as HTMLElement[]) if (!seen.has(el.dataset.id ?? '')) el.remove();
+    drawMarkers(layer, list);
   }
 
   /** Team scores: the objective mode's, else the host's Team Deathmatch ledger, else kills per team (teamTotals.ts). */
@@ -1774,6 +1755,65 @@ export class Hud {
 }
 
 /** A marker on screen at a world point, or an arrow at the edge pointing the way (`edge`: bearing, radians). */
+/** A drawn marker's parts and what was last written to them (drawMarkers: only what changed is written again, HU06). */
+interface MarkerShown {
+  el: HTMLElement;
+  arrow: HTMLElement;
+  icon: HTMLElement;
+  label: HTMLElement;
+  x?: number;
+  y?: number;
+  color?: string;
+  edge?: number | null;
+  iconText?: string;
+  labelText?: string;
+}
+const markersOf = new WeakMap<HTMLElement, Map<string, MarkerShown>>();
+
+/**
+ * A layer of screen markers (objectives, pings, hints) drawn from `list`: one element per marker id, made once, its
+ * place, colour, edge arrow and text written only when they change (HU06: an unchanged marker writes nothing each
+ * frame), and the elements of markers no longer listed removed.
+ */
+export function drawMarkers(layer: HTMLElement, list: readonly ScreenMarker[]): void {
+  let shown = markersOf.get(layer);
+  if (!shown) markersOf.set(layer, (shown = new Map()));
+  const seen = new Set<string>();
+  for (const m of list) {
+    seen.add(m.id);
+    let s = shown.get(m.id);
+    // (One taken out of the layer some other way is made again.)
+    if (s && s.el.parentElement !== layer) s = undefined;
+    if (!s) {
+      const el = document.createElement('div');
+      el.dataset.id = m.id;
+      el.className = 'mode-marker';
+      el.innerHTML = '<i></i><b></b><span></span>';
+      layer.append(el);
+      s = { el, arrow: el.firstElementChild as HTMLElement, icon: el.querySelector('b')!, label: el.querySelector('span')! };
+      shown.set(m.id, s);
+    }
+    if (s.x !== m.x) s.el.style.left = `${(s.x = m.x)}px`;
+    if (s.y !== m.y) s.el.style.top = `${(s.y = m.y)}px`;
+    if (s.color !== m.color) s.el.style.color = s.color = m.color;
+    const edge = m.edge ?? null;
+    if (s.edge !== edge) {
+      s.edge = edge;
+      s.el.classList.toggle('edge', edge !== null);
+      s.arrow.style.transform = edge !== null ? `rotate(${edge}rad)` : '';
+    }
+    if (s.iconText !== m.icon) s.icon.textContent = s.iconText = m.icon;
+    if (s.labelText !== m.label) s.label.textContent = s.labelText = m.label;
+  }
+  for (const [id, s] of shown) {
+    if (seen.has(id)) continue;
+    s.el.remove();
+    shown.delete(id);
+  }
+  // (Anything else in the layer that no listed marker owns.)
+  if (layer.children.length !== shown.size) for (const el of [...layer.children] as HTMLElement[]) if (!seen.has(el.dataset.id ?? '')) el.remove();
+}
+
 export interface ScreenMarker {
   id: string;
   x: number;
