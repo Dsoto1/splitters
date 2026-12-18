@@ -8,7 +8,10 @@ import {
   isMyLook,
   lookUses,
   mapStyleLine,
+  setPiecePartOf,
   STYLE_SCOPE_LABELS,
+  storeyName,
+  storeyOfPart,
   styleGroups,
   styleName,
   styleOf,
@@ -196,7 +199,7 @@ export class StyleTools {
     const scope = document.createElement('select');
     scope.id = 'ed-style-scope';
     for (const s of Object.keys(STYLE_SCOPE_LABELS) as StyleScope[]) scope.append(new Option(STYLE_SCOPE_LABELS[s], s, false, s === this.scope));
-    scope.title = "On a set piece: this copy, or every copy of it on this map. A building's style is the building's: every linked copy wears it either way";
+    scope.title = "On a set piece: this copy, or every copy of it on this map. A building's style is the building's: every linked copy wears it either way. One storey of a building: the storey you click (the map theme's card puts it back in the building's style)";
     scope.addEventListener('change', () => {
       this.scope = scope.value as StyleScope;
       this.app.hover.updateHover();
@@ -204,7 +207,7 @@ export class StyleTools {
     });
     const scopeRow = document.createElement('label');
     scopeRow.className = 'stack';
-    scopeRow.append('On a set piece', scope);
+    scopeRow.append('Scope', scope);
     panel.append(now, scopeRow);
     if (sel.length) {
       const apply = button(`Put the ${sel.length === 1 ? 'selected piece' : `${sel.length} selected`} in ${name}`, () => this.applyTo(sel));
@@ -231,14 +234,33 @@ export class StyleTools {
     for (const b of this.root?.querySelectorAll<HTMLElement>('.style-btn') ?? []) b.classList.toggle('active', b.dataset.tool === key);
   }
 
+  /**
+   * (MapMaker 3.3) The storey of a building under the pointer, for the One storey scope: the part the pointer is on,
+   * else the level being edited. Undefined: not a building, or the scope is not One storey.
+   */
+  storeyAt(placementId: string): number | undefined {
+    if (this.scope !== 'storey') return undefined;
+    const doc = this.app.doc;
+    const part = this.app.hover.pickedPart();
+    const of = part ? setPiecePartOf(part) : null;
+    const z = of?.placement === placementId && of.index !== null ? storeyOfPart(doc, placementId, of.index, this.app.setPieceLib) : null;
+    if (z !== null) return z;
+    const p = doc.setPieces?.find((x) => x.id === placementId);
+    const b = p && this.app.pieceDef(p.piece)?.building;
+    if (!b) return undefined;
+    const want = this.app.level - p.z;
+    const zs = b.storeys.filter((s) => s.bays.length).map((s) => s.z);
+    return zs.includes(want) ? want : zs.length ? Math.max(Math.min(want, Math.max(...zs)), Math.min(...zs)) : undefined;
+  }
+
   /** What a click on `placementId` would do (the status line and the hover card). */
   hoverLine(placementId: string): { text: string; same: boolean } | null {
-    return changeStyleHover(this.app.doc, placementId, this.armed, this.scope, this.lib);
+    return changeStyleHover(this.app.doc, placementId, this.armed, this.scope, this.lib, this.storeyAt(placementId));
   }
 
   /** Change style's click: dress the copies it takes (one undo step). */
   applyAt(placementId: string): boolean {
-    return this.change([placementId]);
+    return this.change([placementId], this.storeyAt(placementId));
   }
 
   /** Put the selected set pieces in the style in hand (Apply to the selection). */
@@ -246,13 +268,13 @@ export class StyleTools {
     return this.change(ids);
   }
 
-  private change(ids: readonly string[]): boolean {
+  private change(ids: readonly string[], storey?: number): boolean {
     const look = isMyLook(this.armed) ? this.app.pieces.myLook(this.armed) : undefined;
     const name = styleName(this.armed, this.app.doc, this.lib);
     // One click: its copies by the scope; a selection: each piece as it is (one undo step either way).
     const r =
       ids.length === 1
-        ? changeStyleCommand(this.app.doc, ids[0]!, this.armed, { scope: this.scope, look, library: this.app.setPieceLib })
+        ? changeStyleCommand(this.app.doc, ids[0]!, this.armed, { scope: this.scope, storey, look, library: this.app.setPieceLib })
         : ((): ReturnType<typeof changeStyleCommand> => {
             const all: string[] = [];
             const commands: EditCommand[] = [];
@@ -270,8 +292,9 @@ export class StyleTools {
       this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
-    const hover = ids.length === 1 ? this.hoverLine(ids[0]!) : null;
-    if (!this.app.run(ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`, r.command)) return false;
+    const hover = ids.length === 1 ? changeStyleHover(this.app.doc, ids[0]!, this.armed, this.scope, this.lib, storey) : null;
+    const label = storey !== undefined && this.scope === 'storey' && this.app.pieceDef(this.app.placementOf(ids[0]!)?.piece ?? '')?.building ? `Change style (${storeyName(storey)})` : ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`;
+    if (!this.app.run(label, r.command)) return false;
     const what = hover?.text.replace(/^Change style: /, '').replace(/ \(now .*\)$/, '') ?? `${ids.length} set pieces → ${name}`;
     this.last = { ids: r.ids, text: `Changed: ${what}${hasPaint(this.app.doc, r.ids, this.app.setPieceLib) ? '. Its paint stays on top' : ''}` };
     this.render();
@@ -289,7 +312,7 @@ export class StyleTools {
 
   /** Alt-click (or I) with Change style: the style under the pointer goes in hand. */
   pickUp(placementId: string | null): void {
-    const s = placementId ? styleOf(this.app.doc, placementId, this.app.setPieceLib) : null;
+    const s = placementId ? styleOf(this.app.doc, placementId, this.app.setPieceLib, this.storeyAt(placementId)) : null;
     if (s === null) return this.app.toast('Alt-click a building or set piece to pick its style up', true);
     this.styleTool(s);
     this.app.toast(`Picked up ${styleName(s, this.app.doc, this.lib)}`);

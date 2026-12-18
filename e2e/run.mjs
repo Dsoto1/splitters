@@ -4385,6 +4385,326 @@ async function editorbuildFlow(browser) {
 }
 
 /**
+ * MapMaker step 3, Dress (docs/MAPMAKER_DRESS.md section 8; 3.2 the workspace, 3.3 storey styles): the Dress
+ * workspace and its tabs (Props, Lights, Styles); B opens it with Paint in hand and C is Change style; a two-storey
+ * house drawn with the Build tool put in Medieval Village with a click (its upper storey timber and plaster: the style's
+ * upper rule); the scope on One storey and Frontier Dust on its upper storey (the status says which storey; one undo
+ * step); the storey's row on the building's card; paint on one wall that stays on it through an edit (a window put in);
+ * the house saved in the Structure Designer and a copy placed from My structures, standing in its styles. Pictures with
+ * E2E_SHOTS (`editordress-*`): the storey mix from above and from the street, the Styles tab with the scope on One storey.
+ */
+async function editordressFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(1300, 300);
+    await page.evaluate(() => {
+      window.__editor.hoverPoint = null;
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] });
+    });
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editordress-${name}.png` }).catch(() => {});
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+  });
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
+  const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const status = () => page.evaluate(() => document.getElementById('ed-target').textContent ?? '');
+  const undoLabel = () => page.evaluate(() => window.__editor.history.undoLabel ?? '');
+  // The pointer held over a point until MapMaker's hover is there (see editorstructure).
+  const pointAt = async (p, q) => {
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const near = await page.evaluate(([x, z]) => {
+        const h = window.__editor.hoverPoint;
+        return !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1;
+      }, [p[0], p[2]]);
+      if (near) return;
+    }
+  };
+  const drag = async (from, to, label) => {
+    const a = await at(...from);
+    const b = await at(...to);
+    await pointAt(from, a);
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await pointAt(to, b);
+    const card = await status();
+    await page.mouse.up();
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+  };
+  const house = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces?.[0];
+      const def = p && ed.pieceDef(p.piece);
+      return p ? JSON.parse(JSON.stringify({ id: p.id, piece: p.piece, pack: p.pack ?? null, building: def?.building ?? null })) : null;
+    });
+  // The materials a copy's walls and posts are drawn in, storey by storey (blocks taller than 2.5 m).
+  const storeyMats = (id) =>
+    page.evaluate((id) => {
+      const ed = window.__editor;
+      const p = (ed.doc.setPieces ?? []).find((x) => x.id === id) ?? ed.doc.setPieces[0];
+      const out = {};
+      for (const e of ed.viewDoc.entities) {
+        if (e.kind !== 'block' || !e.id.startsWith(`sp_${p.id}_`) || e.size[1] < 2.5) continue;
+        const z = Math.floor((e.position[1] + 0.5) / 4) - p.z;
+        (out[z] ??= new Set()).add(e.material);
+      }
+      return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
+    }, id);
+  // The screen points of a copy's blocks on one storey, nearest the view's middle first.
+  const spots = (id, storey, pick = () => true) =>
+    page.evaluate(([id, storey, pick]) => {
+      const ed = window.__editor;
+      const p = (ed.doc.setPieces ?? []).find((x) => x.id === id);
+      const test = new Function('e', `return (${pick})(e)`);
+      const r = document.getElementById('view').getBoundingClientRect();
+      return ed.viewDoc.entities
+        .filter((e) => e.kind === 'block' && e.id.startsWith(`sp_${p.id}_`) && e.size[1] > 2.5 && Math.floor((e.position[1] + 0.5) / 4) - p.z === storey && test(e))
+        .map((e) => ed.view.project({ x: e.position[0], y: e.position[1] + 0.3, z: e.position[2] }))
+        .filter((q) => q && q.x > r.left + 20 && q.x < r.right - 20 && q.y > r.top + 20 && q.y < r.bottom - 20)
+        .sort((a, b) => Math.hypot(a.x - (r.left + r.right) / 2, a.y - (r.top + r.bottom) / 2) - Math.hypot(b.x - (r.left + r.right) / 2, b.y - (r.top + r.bottom) / 2));
+    }, [id, storey, String(pick)]);
+  // Hover each spot until the status line matches, then click there (checked to change the map).
+  const clickWhere = async (list, want, label) => {
+    let line = '';
+    let spot = null;
+    for (const s of list.slice(0, 24)) {
+      await page.mouse.move(s.x, s.y);
+      await settle();
+      line = await status();
+      if (want.test(line)) {
+        spot = s;
+        break;
+      }
+    }
+    if (!spot) {
+      check(false, `${label}: no point over it says so (last: ${line}; ${list.length} points)`);
+      return line;
+    }
+    const r0 = await rev();
+    await page.mouse.click(spot.x, spot.y);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${line})`);
+    return line;
+  };
+
+  // ---- A house: 3 × 2 bays (x 0..12, z 0..8), two storeys, drawn with the Build tool.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([6, 34, -10], [6, 0, 4]);
+  await tool('room');
+  await drag([2, 0, 2], [10, 0, 6], 'Room: the ground storey');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([6, 38, -10], [6, 4, 4]);
+  await drag([2, 4, 2], [10, 4, 6], 'Room on Level 1: the upper storey');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  let h = await house();
+  check(h && h.building.storeys.filter((s) => s.bays.length === 6).length === 2, `one building of two storeys (${JSON.stringify(h?.building?.storeys.map((s) => [s.z, s.bays.length]))})`);
+  const hid = h.id;
+
+  // ---- Dress and its tabs; B opens it with Paint in hand, C is Change style.
+  await page.click('#ed-modes [data-ws="props"]');
+  await settle();
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab[data-ws="props"]')].filter((t) => !t.hidden).map((t) => `${t.dataset.pane}:${t.textContent}`));
+  check(tabs.join() === 'props:Props,lights:Lights,paint:Styles', `Dress holds Props, Lights and Styles (${tabs})`);
+  await page.click('#ed-modes [data-ws="build"]');
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('KeyB');
+  await settle();
+  const b = await page.evaluate(() => ({ ws: document.querySelector('#ed-modes .tab.on')?.dataset.ws, pane: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, tool: window.__editor.tool.kind }));
+  check(b.ws === 'props' && b.pane === 'paint' && b.tool === 'paint', `B opens Dress → Styles with Paint in hand (${JSON.stringify(b)})`);
+  await page.keyboard.press('KeyC');
+  await settle();
+  const c = await page.evaluate(() => ({ tool: window.__editor.tool.kind, scopes: [...document.querySelectorAll('#ed-style-scope option')].map((o) => o.value) }));
+  check(c.tool === 'style' && c.scopes.join() === 'copy,every,storey', `C is Change style; its scope offers One storey of a building (${JSON.stringify(c)})`);
+
+  // ---- Change style: Medieval Village on the house, one click. Its upper storey is timber and plaster (the upper rule).
+  await page.click('#ed-styles .style-btn[data-look="medieval"]');
+  await look([6, 14, -16], [6, 3, 4]);
+  await clickWhere(await spots(hid, 0), /^Change style: .*→ Medieval Village/, 'a click puts the house in Medieval Village');
+  h = await house();
+  let mats = await storeyMats(hid);
+  check(h.building.style === 'medieval' && mats[0]?.includes('core.pbr_castle_stone') && mats[1]?.includes('core.timber_frame') && !mats[1]?.includes('core.pbr_castle_stone'), `the house wears Medieval Village: stone below, timber and plaster above (${JSON.stringify({ style: h.building.style, mats })})`);
+
+  // ---- One storey: the scope on One storey, Frontier Dust on the upper storey (the status names it), one undo step.
+  await page.selectOption('#ed-style-scope', 'storey');
+  await page.click('#ed-styles .style-btn[data-look="frontier"]');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([6, 16, -16], [6, 5, 4]);
+  const line = await clickWhere(await spots(hid, 1), /^Change style: .*, storey 2 → Frontier Dust \(now Medieval Village\)/, 'a click on the upper storey puts it in Frontier Dust');
+  h = await house();
+  mats = await storeyMats(hid);
+  const frontier = await page.evaluate(() => window.__editor.pieces.pickLib.packs.get('frontier').roles.stone.material);
+  check(h.building.style === 'medieval' && h.building.storeys.find((s) => s.z === 1)?.style === 'frontier' && !h.building.storeys.find((s) => s.z === 0)?.style && (await undoLabel()) === 'Change style (storey 2)', `the upper storey is stored in Frontier Dust, the building stays Medieval Village; one undo step (${JSON.stringify({ line, storeys: h.building.storeys.map((s) => [s.z, s.style ?? null]), undo: await undoLabel() })})`);
+  check(mats[1]?.includes(frontier) && !mats[1]?.includes('core.timber_frame') && mats[0]?.includes('core.pbr_castle_stone'), `drawn: Frontier Dust above, Medieval stone below (${JSON.stringify(mats)})`);
+  if (shots) {
+    // (The panel with the scope in view; the cards' pictures given time to draw.)
+    await page.mouse.move(1300, 300);
+    await page.evaluate(() => (document.getElementById('ed-palette').scrollTop = 0));
+    await frames(page, 40);
+    await page.locator('#ed-palette').screenshot({ path: `${shots}/editordress-storey-scope.png` }).catch(() => {});
+    await page.screenshot({ path: `${shots}/editordress-workspace.png` }).catch(() => {});
+  }
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- The storey's row on the building's card: the ground storey in Collegiate Gothic, then back to the building's.
+  await page.keyboard.press('KeyV');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hid);
+  await settle();
+  const rows = await page.evaluate(() => ({ up: document.getElementById('ed-sp-storey-style-1')?.value, ground: document.getElementById('ed-sp-storey-style-0')?.value, first: document.querySelector('#ed-sp-storey-style-0 option[value=""]')?.textContent }));
+  check(rows.up === 'frontier' && rows.ground === '' && /^The building's \(Medieval Village\)/.test(rows.first ?? ''), `the building's card has a Style row a storey (${JSON.stringify(rows)})`);
+  let r0 = await rev();
+  await page.selectOption('#ed-sp-storey-style-0', 'collegiate');
+  check(await changed(r0), 'the ground storey row changes the map');
+  await settle();
+  h = await house();
+  check(h.building.storeys.find((s) => s.z === 0)?.style === 'collegiate', `the ground storey in Collegiate Gothic from its row (${JSON.stringify(h.building.storeys.map((s) => [s.z, s.style ?? null]))})`);
+  r0 = await rev();
+  await page.selectOption('#ed-sp-storey-style-0', '');
+  check(await changed(r0), "and back to the building's");
+  await settle();
+
+  // ---- Paint on one wall (This surface only) stays on that wall through an edit: a window put in the opposite wall.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setSelection({ tiles: [], entities: [], setPieces: [] });
+    ed.setTool({ kind: 'paint' });
+    ed.paint.pieceScope = 'part';
+    ed.paint.paintStyle = { material: 'core.pbr_steel', tint: '#aa2233' };
+  });
+  await look([6, 6, -14], [6, 2, 4]);
+  await clickWhere(await spots(hid, 0, (e) => Math.abs(e.position[2]) < 0.6 && e.size[0] > 2), /surface only/, 'paint on one wall of the ground storey');
+  h = await house();
+  const painted = Object.keys(h.building.paint ?? {});
+  const paintedAt = () => page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233').map((e) => [...e.position, ...e.size].map((v) => v.toFixed(2)).join()), hid);
+  const before = await paintedAt();
+  check(painted.length === 1 && before.length === 1, `one wall painted, stored by its address (${JSON.stringify({ painted, before })})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'build', part: 'opening', style: 'window', stair: 'straight' }));
+  await look([6, 14, 22], [6, 1, 4]);
+  const w = await at(6, 1.5, 8);
+  await pointAt([6, 0, 8], w);
+  r0 = await rev();
+  await page.mouse.click(w.x, w.y);
+  check(await changed(r0), `a window put in the north wall (${await status()})`);
+  await settle();
+  h = await house();
+  const after = await paintedAt();
+  const windows = h.building.storeys.find((s) => s.z === 0)?.edges ? Object.values(h.building.storeys.find((s) => s.z === 0).edges).filter((v) => (typeof v === 'string' ? v : v.style) === 'window').length : 0;
+  check(windows === 1 && JSON.stringify(Object.keys(h.building.paint ?? {})) === JSON.stringify(painted) && JSON.stringify(after) === JSON.stringify(before), `the paint stays on its wall through the edit (${JSON.stringify({ windows, paint: Object.keys(h.building.paint ?? {}), before, after })})`);
+
+  // ---- Pictures of the storey mix: MapMaker's view from above (the upper storey edited, so drawn solid; the ground
+  // storey half see-through under it) and top-down, then as played (Test from here, both storeys solid) from the street.
+  if (shots) {
+    await page.evaluate(() => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setLevel(1, true);
+    });
+    await look([-12, 26, -20], [6, 3, 4]);
+    await shot('mix-above');
+    await look([6, 30, 4.01], [6, 0, 4]);
+    await shot('mix-top');
+    const played = async (name, [x, y, z], [tx, ty, tz]) => {
+      await page.evaluate(([x, y, z, tx, ty, tz]) => {
+        const ed = window.__editor;
+        ed.setLevel(0, true);
+        const v = ed.view;
+        v.camera.position.set(x, y, z);
+        v.yaw = Math.atan2(tx - x, tz - z);
+        v.pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z));
+        v.applyCamera();
+      }, [x, y, z, tx, ty, tz]);
+      await settle();
+      await page.keyboard.press('Shift+F5');
+      const ok = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
+      if (!ok) return;
+      await page.waitForFunction(() => document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).catch(() => {});
+      await frames(page, 20);
+      await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((el) => page.screenshot({ path: `${shots}/editordress-${name}.png` }).catch(() => {}).then(() => el.evaluate((n) => n.remove())));
+      await escapeTest(page);
+      await frames(page, 2);
+    };
+    await played('mix-street', [-5, 1.8, -9], [6, 4, 4]);
+    await played('mix-street-far', [-14, 1.8, -20], [6, 3.5, 4]);
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await settle();
+  }
+
+  // ---- Saved in the Structure Designer, a copy placed from My structures: it stands in its styles.
+  await page.keyboard.press('KeyV');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hid);
+  await settle();
+  const tap = (sel) => page.$eval(sel, (el) => el.click());
+  await tap('#ed-struct-designer');
+  await page.waitForFunction(() => window.__editor.designer.on, null, { timeout: T(10000) });
+  await settle();
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-design-name-input', 'Storey Mix');
+  await tap('#ed-design-name-ok');
+  await settle();
+  const lib = await page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.pieces.myPieces.get('local.storey_mix')?.building ?? null)));
+  check(lib?.style === 'medieval' && lib.storeys.find((s) => s.z === 1)?.style === 'frontier' && Object.keys(lib.paint ?? {}).length === 1, `Save keeps its style, its storey's style and its paint (${JSON.stringify({ style: lib?.style, storeys: lib?.storeys.map((s) => [s.z, s.style ?? null]) })})`);
+  await tap('#ed-design-back');
+  await page.waitForFunction(() => !window.__editor.designer.on, null, { timeout: T(10000) });
+  await settle();
+  await page.evaluate(() => window.__editor.setTool({ kind: 'setpiece', piece: 'local.storey_mix' }));
+  await look([30, 40, -20], [30, 0, 4]);
+  const q = await at(30, 0, 4);
+  await pointAt([30, 0, 4], q);
+  r0 = await rev();
+  await page.mouse.click(q.x, q.y);
+  check(await changed(r0), `a copy placed from My structures (${await status()})`);
+  await settle();
+  const copy = await page.evaluate(() => {
+    const ps = window.__editor.doc.setPieces ?? [];
+    return { n: ps.length, last: ps[ps.length - 1]?.id, pieces: ps.map((p) => p.piece) };
+  });
+  const cmats = await storeyMats(copy.last);
+  check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
  * MapMaker step 1.5 part A, structures on a map (docs/STRUCTURE_DESIGNER.md sections 4 to 9, section 13's
  * `editorstructure` placing and linking parts): a building drawn with the Build tool (a 3 × 2-bay ground storey and a
  * 2 × 2-bay basement) is a structure (⛓ Linked · 1 copy); on a hillside its copy Snaps (average, lowest) and its
@@ -23685,7 +24005,7 @@ async function splitscreen4Flow(browser) {
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    await splitPlay(page);
+    const inPlay = await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
     // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
     // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
@@ -23730,9 +24050,36 @@ async function splitscreen4Flow(browser) {
     const theirs = await pinged(slots[1], T(15000), 12);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
     // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
-    await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
+    // CI02/CI04 (docs/coordination/2026-12-18-splitscreen4-ping-diag.patch): the first player's ping has, now and then on
+    // a slow shard, drawn no marker in either view. The host's side of that player before the key, and the page's input
+    // as the key goes, so a failure names where the ping stopped (pingWhy below).
+    const hostOf = (m, _me, sl) => { const c = m.slots[sl]; return c && { tick: m.tick, phase: m.phase, alive: c.alive, pingAt: c.pingAt ?? 0, lastPing: c.lastPing?.tick ?? null, yaw: +c.yaw.toFixed(2), pitch: +c.pitch.toFixed(2), aim: (() => { try { const a = m.aimAt(c); return a && { at: [+a.at.x.toFixed(1), +a.at.y.toFixed(1), +a.at.z.toFixed(1)], target: a.target?.slot ?? null }; } catch (e) { return String(e); } })() }; };
+    const hostBefore = await sim(page, hostOf, slots[0]).catch((e) => String(e));
+    const key = await page.evaluate(() => {
+      const i = window.__cs.input;
+      const state = () => ({ locked: i.locked, blocked: i.blocked, touch: i.touchEngaged, typing: i.typing, wheelOpen: i.wheelOpen, say: i.sayQueued, pingKeyAt: i.pingKeyAt });
+      const before = { ...state(), pause: document.getElementById('pause').hidden ? 'hidden' : 'shown', pointerLock: !!document.pointerLockElement, active: document.activeElement?.id || document.activeElement?.tagName };
+      for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true }));
+      return { before, after: state() };
+    });
     const ours = await pinged(slots[0], T(15000));
-    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs })})`);
+    let pingWhy = null;
+    // (PING_DIAG=1 prints it on a pass too.)
+    if (!ours.ok || process.env.PING_DIAG) {
+      const hostAfter = await sim(page, hostOf, slots[0]).catch((e) => String(e));
+      const left = await page.evaluate(() => ({ say: window.__cs.input.sayQueued, locked: window.__cs.input.locked, pause: document.getElementById('pause').hidden ? 'hidden' : 'shown' }));
+      const h0 = typeof hostBefore === 'object' ? hostBefore : null;
+      const h1 = typeof hostAfter === 'object' ? hostAfter : null;
+      // Where it stopped: the key never queued a ping (keys not read: the chat box, a held key); queued but never sent (the
+      // page not in play); sent but the host took no ping (its cooldown not reset, so it never came); the host read it
+      // and found nothing to mark (aimAt null: match.ts ping(), its cooldown spent: the rule question goes to lane B's lead);
+      // or the host marked it and neither view showed it (the event or the HUD).
+      const PING = 101;
+      const cause = ours.ok ? 'none (passed)' : key.after.say !== PING ? 'no ping queued by the key' : left.say === PING ? 'queued, never sent (not in play)' : !h0 || !h1 ? 'host not read' : h1.pingAt === h0.pingAt ? 'sent, the host took none' : h1.lastPing === h0.lastPing ? 'the host found nothing to mark (aimAt null, cooldown spent)' : 'the host marked it, neither view showed it';
+      pingWhy = { cause, inPlay, key, left, hostBefore, hostAfter };
+      console.log('PINGDIAG', JSON.stringify(pingWhy));
+    }
+    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs, ...(pingWhy ? { pingWhy } : {}) })})`);
     // The order wheel: the second player leads their own fireteam. D-pad up held opens the wheel in their view (the
     // first player's stays shut), the right stick points at Hold here, letting go gives the order: their squad's
     // panel says so, and the first player's squad keeps its own.
@@ -29747,7 +30094,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
