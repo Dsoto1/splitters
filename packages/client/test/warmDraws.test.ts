@@ -1,0 +1,141 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Meshes/instancedMesh';
+import { ImpactVisuals } from '../src/game/impactVisuals.ts';
+import { Splats } from '../src/game/splatDecals.ts';
+import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
+import { SteadyArcs } from '../src/game/steadyArcs.ts';
+import { warmOpticGlass } from '../src/game/opticHousing.ts';
+
+// The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
+// the e2e flow warmvariants checks the programs): here, that each draws nothing to see and leaves nothing behind.
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+// The holes' and smoke's textures are drawn on a canvas: a do-nothing one under Node.
+const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : noop2d()), set: () => true });
+(globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class {
+  constructor(
+    public width: number,
+    public height: number,
+  ) {}
+  getContext(): unknown {
+    return noop2d();
+  }
+};
+
+function scene(): Scene {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const s = new Scene(engine);
+  new FreeCamera('cam', new Vector3(0, 2, -6), s);
+  return s;
+}
+
+const names = (s: Scene): string[] => s.meshes.map((m) => m.name).sort();
+/** A thin-instanced mesh's instances' matrices, all zero (each draws to a point: nothing on screen). */
+const allZero = (m: Mesh): boolean => {
+  const n = m.thinInstanceCount;
+  const buf = (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData;
+  return n > 0 && !!buf && Array.from(buf.subarray(0, n * 16)).every((v) => v === 0);
+};
+
+describe('the warm-up draws of a fight\'s pieces', () => {
+  it('bullet holes: one zero-size hole on the level\'s mesh and a prop look\'s, back to none at the end', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const before = names(s);
+    const end = fx.warmDraw();
+    const level = s.getMeshByName('bulletHoles') as Mesh;
+    const prop = s.getMeshByName('bulletHolesWarm') as Mesh;
+    expect(allZero(level)).toBe(true);
+    expect(allZero(prop)).toBe(true);
+    expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
+    end();
+    expect(level.thinInstanceCount).toBe(0);
+    expect(names(s)).toEqual(before);
+    expect(fx.holesInLevel).toBe(0);
+  });
+
+  it('bullet holes: a hole made during the warm-up stays', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const end = fx.warmDraw();
+    const level = s.getMeshByName('bulletHoles') as Mesh;
+    (fx as unknown as { holeCount: number }).holeCount = 1;
+    level.thinInstanceCount = 1;
+    end();
+    expect(level.thinInstanceCount).toBe(1);
+  });
+
+  it('splats: a patch of every look on the stage, near invisible, with its own material, gone at the end', () => {
+    const s = scene();
+    const splats = new Splats(s, () => null);
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = splats.warmDraw(stage);
+    const made = s.meshes.filter((m) => m.parent === stage);
+    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch']);
+    for (const m of made) {
+      expect(m.visibility).toBeLessThanOrEqual(0.01);
+      expect(m.receiveShadows).toBe(true);
+      expect(m.material?.name).toBe(m.name);
+    }
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it('smoke: one zero-size puff of the cloud\'s material, gone at the end', () => {
+    const s = scene();
+    const zones = new ZoneVisuals(s);
+    const before = names(s);
+    const end = zones.warmDraw();
+    const puffs = s.getMeshByName('zone_smoke') as Mesh;
+    expect(puffs.material?.name).toBe('arsenal_smoke');
+    expect(allZero(puffs)).toBe(true);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(zones.effectCount()).toBe(0);
+  });
+
+  it('an arc beam: stretched as a beam is, additive at a thousandth, gone at the end', () => {
+    const s = scene();
+    const arcs = new SteadyArcs(s);
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const end = arcs.warmDraw(stage);
+    const beam = s.getMeshByName('steadyArc_warm') as Mesh;
+    expect(beam.scaling.x).toBeCloseTo(0.035);
+    expect(beam.scaling.y).toBeGreaterThan(1);
+    expect((beam.material as unknown as { alpha: number }).alpha).toBeLessThanOrEqual(0.001);
+    expect(arcs.count).toBe(0);
+    end();
+    expect(names(s)).toEqual(before);
+  });
+
+  it('a sight\'s glass: a speck on the stage, gone at the end', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = warmOpticGlass(s, stage);
+    const glass = s.getMeshByName('opticGlass_warm') as Mesh;
+    expect(glass.parent).toBe(stage);
+    glass.computeWorldMatrix(true);
+    const size = glass.getBoundingInfo().boundingBox.extendSize;
+    expect(Math.max(size.x, size.y)).toBeLessThanOrEqual(0.001);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+});
