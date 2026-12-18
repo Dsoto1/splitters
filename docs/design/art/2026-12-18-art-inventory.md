@@ -169,10 +169,30 @@ The cheaper alternative is more baked variants (×5 per finish), which grows the
 
 **What the pictures show** (I looked at each one):
 
-RESULTS_PLACEHOLDER
+- **Red clay.**
+  - *Tint:* Packed Dirt recoloured is right in colour but reads as flat velvet near the camera (jade-near, jade-approach). From above, its 3 m blotch repeat shows as a grid (jade-overhead).
+  - *Pattern:* the hairline cracks give it scale and the dry-clay read at every distance. But near the path they close into polygons that can read as crazy paving beside the limestone (jade-near, right). That conflicts with "keep the walkable strip light and quiet".
+  - *Verdict:* pattern, with about half the crack density and softer cracks (cracks only in patches, nothing within ~2 m of a laid surface; that is a map choice, but the default should be sparse).
+- **River silt.**
+  - *Tint:* Desert Sand × `#997891` comes out salmon pink, nowhere near `#604139`, because the scan's lit colour stays light. A multiply tint cannot reach a dark target from a light scan. This is the clearest case against the tint route.
+  - *Pattern:* reads as dark, damp, laminated silt, and parts the clay from the water cleanly in colour and greyscale. At far and overhead distances it is close to shadow-dark: lift it about 10 % so a bank in shade doesn't read as a hole. Its pebble dots repeat visibly from above: fewer, smaller and less regular.
+  - *Verdict:* pattern, lifted.
+- **Rippled sand.**
+  - *Tint:* Desert Sand cannot be lightened, so the tinted quadrant is today's Desert ground unchanged. It even merges with the ground past the border (sunken-far).
+  - *Pattern:* the ripples read at once at every distance and on Low, and give direction (sunken-near). Up close they are strong; about 30 % less relief would be calmer.
+  - *Verdict:* pattern, toned down.
+- **The walking strip.**
+  - *Jade:* in greyscale, Dressed Limestone stays clearly lighter than clay in both versions (jade-grey).
+  - *Sunken:* the rippled sand's luminance is close to the path's (sunken-grey, right). The path reads by texture, not by value. Either darken the sand base a step (toward `#c99e62`) or use a paler strip (Travertine or a lighter limestone).
+  - Recommendation: darken the sand, since GPT asks for the walkable strip to be the lightest thing.
+- **Phone split-screen size** (jade-phone, sunken-phone): the path, the bank and the water all stay legible in both versions; the patterns' texture mostly disappears and their colour carries. **Low** (jade-low, sunken-low): the patterns draw as on High; the water turns flat cyan on Low.
+- **Study artefacts:**
+  - The quadrants sit side by side, so a neighbouring courtyard shows at the edge of some overhead and far frames.
+  - The ground past the terrain's border is the map's default ground, not a study surface.
+  - The swatch sheet's clay is the revised (softer) painter used in the renders.
 
 **The batch I propose (lane A, once the Trim pass has landed and readiness allows):**
-1. **Three patterns.** `PATTERN_IDS` gets `clay`, `silt` and `ripples`. The painters come from the study, cleaned up, plus `FINE_PATTERNS` and `BY_PATTERN` lines.
+1. **Three patterns.** `PATTERN_IDS` gets `clay`, `silt` and `ripples`. The painters come from the study, with the tuning above: sparser clay cracks, lifted silt with irregular pebbles, gentler ripples and a darker sand base. Add `FINE_PATTERNS` and `BY_PATTERN` lines, and one more round of these pictures before landing.
 2. **Three Ground materials.** `core.red_clay` (dirt), `core.river_silt` (dirt, shine about 0.12) and `core.rippled_sand` (sand).
 3. **Ground themes.** Add them to the `grounds` lists of Moorland and Desert (and Woodland for clay). No `base` changes and no new tint code.
 4. **The path.** Dressed Limestone stays the walking strip (existing paving), so the batch adds no new material for the path.
