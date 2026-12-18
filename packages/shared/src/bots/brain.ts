@@ -612,7 +612,7 @@ const STEP_OFF = 2.2;
  */
 const PAD_TAKEOFF_S = 0.5;
 const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
-/** A flight this long (s) is over, landed or not (knocked about, under a canopy). */
+/** A flight this long (s) is over, landed or not (knocked about, a long way down under a canopy). */
 const PAD_FLIGHT_MAX_S = 6;
 /** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
 const PAD_ROUTE_REACH = 3;
@@ -6886,7 +6886,9 @@ export class BotBrain {
     const down = me.grounded !== false || !!me.climbing || !!me.riding;
     const f = this.padFlight;
     if (f) {
-      if (!down && !me.chute && tick - f.tick <= TICK_RATE * PAD_FLIGHT_MAX_S) return;
+      // (Under a canopy too: a bot's opens by itself on a long drop, and steered for its goal it glided past the
+      // landing, off Sky Islands' tower pad into the void.)
+      if (!down && tick - f.tick <= TICK_RATE * PAD_FLIGHT_MAX_S) return;
       this.padFlight = null;
       let j = -1;
       for (let i = this.pathIndex; i < this.path.length; i++) {

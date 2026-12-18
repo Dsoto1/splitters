@@ -86,7 +86,7 @@ for (const seed of seeds) {
   console.error(`seed ${seed}: ${falls.length} fall-outs`);
 }
 const count = (k: (f: Any) => string) => { const o: Record<string, number> = {}; for (const f of all) o[k(f)] = (o[k(f)] ?? 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]); };
-console.log('total', all.length);
+console.log('total', all.length, 'per match', (all.length / seeds.length).toFixed(1));
 console.log('cause', count((f) => f.thrown ? `thrown:${f.thrown}` : f.pad >= 0 ? `pad:${f.pad}` : f.link ? `link:${f.link}` : f.dodge ? 'dodge' : f.velY > 2 ? 'jump' : 'walked off'));
 console.log('doing', count((f) => f.doing));
 console.log('pad', count((f) => String(f.pad)));
