@@ -111,7 +111,7 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -2299,6 +2299,8 @@ export class Match {
     this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
     this.roulette?.forget(slot);
+    // Awards and callouts follow the person: the next to take this slot starts fresh (audit BT04).
+    this.awards.forget(slot);
     this.readySlots.delete(slot);
     this.leaveMount(c, false);
     this.physics.removeCollider(c.collider);
@@ -8168,6 +8170,9 @@ export class Match {
   }
 
   private kill(victim: Combatant, killer: Combatant | null, weapon: string, head = false): void {
+    // A death counts once (match integrity): a body already down (or waiting for its spawn wave) is no kill, death,
+    // score, award or feed line again, whichever path reached it (a hit, a fall, a wreck, the respawn key).
+    if (!victim.alive) return;
     victim.hold = undefined;
     this.leaveMount(victim, false);
     victim.alive = false;
@@ -8980,6 +8985,12 @@ export class Match {
   }
 
   /**
+   * Host handoff: the mode's own state from a checkpoint (Breakthrough's `bt`), set by BotFiller.restore and put back
+   * by resume() after its reset of the mode (then cleared).
+   */
+  handedMode: BreakthroughCheckpoint | null = null;
+
+  /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
    * successor host to restore (MatchCheckpoint). `keyOf`: a person's hashed key (handoffKey), when known.
    */
@@ -9131,6 +9142,8 @@ export class Match {
       this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -9138,6 +9151,8 @@ export class Match {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
+    // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    this.handedMode = null;
     if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
     else if (teams?.length && this.teams && !this.zombies) {
       // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
@@ -10266,6 +10281,8 @@ export class BotFiller {
     mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
+    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
+    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
     return mine;
   }
