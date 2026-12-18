@@ -61,9 +61,11 @@ function stopsFor(id) {
     return { pos: p.map(r2), yaw: r2(look(p, t)) };
   };
   const flag = map.entities.find((e) => e.kind === 'flag' && e.team === 'embers') ?? map.entities.find((e) => e.kind === 'flag');
-  if (flag) stops.push({ name: 'flag', ...away(flag.position, 10), pitch: -0.08, note: `10 m from the ${flag.team} flag, looking at it` });
+  // These two find their spot in the page: the first place 6–12 m from the target, on the nav mesh, with a clear line of
+  // sight from eye height (tried toward the spawns' middle first, then round), looking at it.
+  if (flag) stops.push({ name: 'flag', ...away(flag.position, 10), pitch: -0.08, aim: [flag.position[0], flag.position[1] + 1.2, flag.position[2]], note: `6–12 m from the ${flag.team} flag with a clear view of it` });
   const brk = BREAKABLE[id];
-  if (brk) stops.push({ name: 'breakable', ...away(brk, 9), pitch: -0.12, note: '9 m from the nearest cluster of breakable props' });
+  if (brk) stops.push({ name: 'breakable', ...away(brk, 9), pitch: -0.12, aim: [brk[0], brk[1] + 0.5, brk[2]], note: '6–12 m from the nearest cluster of breakable props with a clear view of it' });
   return { stops, targets: targetsFor(map, id) };
 }
 
@@ -97,6 +99,28 @@ function targetsFor(map, id) {
 /** In the page: seat(s) at a stop (a second seat at the same place, same way), then which targets each view shows. */
 async function pageStop([stop, settleS, targets]) {
   const slots = window.__couch?.seats?.length ? [window.__cs.slot, window.__couch.seats[0].slot] : [window.__cs.slot];
+  if (stop.aim) {
+    const scene0 = window.__cs.view.scene;
+    const cam0 = scene0.activeCamera ?? window.__cs.view.seats[0].camera;
+    const V0 = cam0.position.constructor;
+    const R0 = cam0.getForwardRay(1).constructor;
+    const t = stop.aim;
+    const toMid = Math.atan2(stop.pos[0] - t[0], stop.pos[2] - t[2]);
+    const cands = [];
+    for (const rad of [10, 8, 12, 6]) for (let k = 0; k < 24; k++) { const a = toMid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12); cands.push([t[0] + Math.sin(a) * rad, t[1], t[2] + Math.cos(a) * rad]); }
+    const pts = await window.__sim.eval(((m, _me, cs) => cs.map((q) => m.nav?.closestPoint?.({ x: q[0], y: q[1], z: q[2] }, { x: 1.5, y: 4, z: 1.5 }) ?? null)).toString(), cands);
+    for (let i = 0; i < cands.length; i++) {
+      const p = pts?.[i];
+      if (!p || Math.hypot(p.x - cands[i][0], p.z - cands[i][2]) > 1.5) continue;
+      const eye = new V0(p.x, p.y + 1.6, p.z);
+      const d = new V0(t[0], t[1], t[2]).subtract(eye);
+      const len = d.length();
+      const hit = scene0.pickWithRay(new R0(eye, d.normalizeToNew(), len), (m) => m.isEnabled() && m.isVisible && m.getTotalVertices() > 0 && !/avatar|char_|sky|backdrop|ground_?fog|cloud|weapon|vm_|flag/i.test(m.name));
+      if (hit?.hit && hit.distance < len - 1.2) continue;
+      stop = { ...stop, pos: [p.x, p.y, p.z], yaw: Math.atan2(t[0] - p.x, t[2] - p.z), pitch: -Math.atan2(eye.y - t[1], Math.hypot(d.x, d.z)), found: Math.round(Math.hypot(d.x, d.z)) };
+      break;
+    }
+  }
   const place = () =>
     window.__sim.eval(
       ((m, _me, a) => {
@@ -175,7 +199,7 @@ async function pageStop([stop, settleS, targets]) {
   });
   const pos = window.__cs.view.seats.map((x) => x.camera.globalPosition);
   if (holding) clearInterval(holding);
-  return { views, off: Math.round(Math.hypot(pos[0].x - stop.pos[0], pos[0].z - stop.pos[2]) * 10) / 10 };
+  return { views, found: stop.found ?? null, off: Math.round(Math.hypot(pos[0].x - stop.pos[0], pos[0].z - stop.pos[2]) * 10) / 10 };
 }
 
 // ---------- one map at one config ----------
@@ -239,7 +263,8 @@ async function run(browser, id, cfg, plan) {
       await page.evaluate(() => document.querySelectorAll('.rb-mark').forEach((d) => d.remove()));
     }
     log(`${stop.name}${r.views.some((v) => v.seen.some((s) => s.onScreen)) ? `: ${r.views[0].seen.filter((s) => s.onScreen).map((s) => `${s.name} ${s.clear ? 'clear' : 'blocked'} ${s.px}px`).join(', ')}` : ''}`);
-    shots.push({ stop: stop.name, file, off: r.off, views: r.views });
+    if (stop.aim) log(`${stop.name}: ${r.found ? `a clear view from ${r.found} m` : 'no clear view 6–12 m round it: the fixed spot'}`);
+    shots.push({ stop: stop.name, file, off: r.off, found: r.found, views: r.views });
   }
   await ctx.close();
   return shots;
