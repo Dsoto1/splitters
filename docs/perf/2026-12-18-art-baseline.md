@@ -68,10 +68,12 @@ its "covered" stop is only half under cover. They are kept as they are: the poin
 
 | Run | Texture MB (all) | of which not render targets | Draws, median | Draws, max | Active materials on the path | Active meshes (5 stops, all views) | Programs at the gate | Built after the gate | Built on the path | Frame p50 ms | p95 | p99 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Step Temple · Low · 1 view (main 095740268) | 201.2 | 201.2 | 261 | 288 (286–288) | 74 | 1235 (1231–1237) | 132 (132–154) | 0 | 0 | 261 (259–273) | 330 (303–376) | 390 (315–439) |
 | Step Temple · Medium · 1 view | 285.3 | 226.4 | 347 (334–348) | 499 (498–501) | 84 | 1569 (1564–1582) | 184 (183–203) | 0 (0–3) | 0 | 529 (524–567) | 720 (717–771) | 834 (764–858) |
 | Step Temple · Medium · 2 views | 291.0 | 240.4 | 552 | 601 (601–605) | 82 | 2692 (2690–2695) | 190 (189–194) | 2 (0–2) | 0 | 642 (624–650) | 758 (712–793) | 818 (735–868) |
 | Step Temple · High · 1 view | 382.3 | 270.5 | 427 (426–430) | 737 (678–739) | 84 | 1708 (1703–1720) | 193 (187–220) | 8 (6–16) | 0 (0–1) | 1303 (1222–1436) | 1761 (1668–1915) | 1904 (1686–2021) |
 | Step Temple · High · 2 views | not measured: the page stopped answering (below) | | | | | | | | | | | |
+| Sunken Kingdom · Low · 1 view (main 095740268) | 211.9 | 211.9 | 184 | 193 | 82 | 835 (834–835) | 149 (139–154) | 0 | 0 | 231 (227–231) | 259 (240–267) | 299 (250–317) |
 | Sunken Kingdom · Medium · 1 view | 298.6 | 239.7 | 223 | 305 (304–305) | 93 | 942 | 188 (184–205) | 0 (0–4) | 0 | 503 (471–522) | 643 (637–702) | 703 (669–878) |
 | Sunken Kingdom · Medium · 2 views | 304.3 | 253.7 | 318 | 461 (356–468) | 95 | 1485 (1468–1485) | 201 (187–204) | 0 (0–13) | 0 | 525 (521–531) | 574 (571–577) | 586 (582–608) |
 | Sunken Kingdom · High · 1 view | 400.8 | 283.9 | 404 | 417 (417–577) | 93 | 970 | 242 (241–249) | 5 (1–7) | 0 | 1097 (1096–1125) | 1216 (1198–1222) | 1218 (1212–1324) |
@@ -164,8 +166,9 @@ greyscale, and on Low as well as Medium and High, clean and aged side by side, s
   The totals count each texture once.
 - Nobody fights on the path (one bot, removed): effects, decals and their programs are not exercised (that is the R03
   tool's and the `warmvariants` flows' job).
-- Low isn't in the baseline yet. Phones run Low, and Low keeps the same level arrays (art-budget section 1), so a Low,
-  one-view run per map is the next one to add (`--quality low --views 1`). Shader counts at the gate depend on how far the warm-up got; read "built on the path".
+- Low (what phones run) was measured later, on main 095740268 (one view, 3 repeats). It keeps the same level arrays
+  (Step Temple 23.8 MB, Sunken Kingdom 53.1 MB among its top textures) and has no render targets, so the level's share
+  of texture memory is larger on Low than on Medium: about 12 % and 25 %. High with two views stays GPU-only. Shader counts at the gate depend on how far the warm-up got; read "built on the path".
 - Step Temple at High with two views did not finish: the page stopped answering after the match started at 960×540 (over
   10 minutes without the warm-up finishing). Sunken Kingdom at High with two views, tried at 640×360, finished the
   warm-up after 5 minutes, then every call into the page took over 3 s for 10 minutes and the page closed. **High with
