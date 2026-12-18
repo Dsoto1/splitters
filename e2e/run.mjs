@@ -13715,9 +13715,11 @@ const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range'
  * (casings, debris, splats and puffs as the map draws them). The families seen built after the warm-up on St. Jasper's
  * only (docs/perf/2026-12-18-r03-shaders-after-gate.md, "Not reproduced on the range").
  */
-const warmvariants2Flow = (browser) => warmFight(browser, { map: 'st_johns', bots: 6, graphics: 'high' });
+// (A third of the range's frame waits after each step: a program is built on the first frame a piece draws, and High
+// on St. Jasper's draws a frame a second or slower on CI's software renderer.)
+const warmvariants2Flow = (browser) => warmFight(browser, { map: 'st_johns', bots: 6, graphics: 'high', pace: 1 / 3 });
 
-async function warmFight(browser, { map, bots, graphics = null }) {
+async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
   if (graphics) await ctx.addInitScript((g) => {
     try {
@@ -13785,7 +13787,7 @@ async function warmFight(browser, { map, bots, graphics = null }) {
   await holdBots(page);
   await playWithoutMouse(page);
   const steps = T(120);
-  const frames = (n) => page.waitForFunction((n) => (window.__warmFrames = (window.__warmFrames ?? 0) + 1) > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}).then(() => page.evaluate(() => (window.__warmFrames = 0)));
+  const frames = (n) => page.waitForFunction((n) => (window.__warmFrames = (window.__warmFrames ?? 0) + 1) > n, Math.max(3, Math.ceil(n * pace)), { timeout: T(60000), polling: 'raf' }).catch(() => {}).then(() => page.evaluate(() => (window.__warmFrames = 0)));
   /** Hold the trigger until `done()` (a promise of true once it holds), then let go. */
   const fireUntil = async (done) => {
     await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 2 }));
