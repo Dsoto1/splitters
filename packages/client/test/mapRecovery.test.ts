@@ -71,14 +71,17 @@ let idb: ReturnType<typeof memoryIndexedDb>;
 let abortStores: string[] = [];
 /** Write transactions on these stores wait for this while set (a slow write, another tab's transaction); `only`: those on no other store. */
 let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = null;
+/** Read-only transactions wait this long first (ms; 0: none): a loaded runner, where getting anywhere takes longer. */
+let slowReads = 0;
 
 beforeEach(() => {
   abortStores = [];
   hold = null;
+  slowReads = 0;
   page.clear();
   idb = memoryIndexedDb({
     abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
-    gate: (names, mode) => (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? hold.until : undefined),
+    gate: (names, mode) => slowReads && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? hold.until : undefined),
   });
   freshBrowser(idb);
   vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {} });
@@ -749,6 +752,15 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     await overlap('during', newMap);
     expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 1');
+  });
+
+  // The same on a loaded runner (CI run 50285262234: the move got to reading localStorage only after A's save).
+  it('an overwrite saved during the move is what a fresh page opens, on a slow runner', async () => {
+    slowReads = 40;
+    await overlap('during', overwrite);
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev 2');
+    expect(found.all).toContain('Rev 1');
   });
 
   // Controls: the same saves before the move.
