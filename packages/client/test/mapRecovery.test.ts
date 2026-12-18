@@ -71,14 +71,19 @@ let idb: ReturnType<typeof memoryIndexedDb>;
 let abortStores: string[] = [];
 /** Write transactions on these stores wait for this while set (a slow write, another tab's transaction); `only`: those on no other store. */
 let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = null;
+/** A write transaction is waiting on the hold (holdWrites): the code under test got as far as that write. */
+let holdReached = false;
+/** Read-only transactions wait this long first (ms; 0: none): a loaded runner, where getting anywhere takes longer. */
+let slowReads = 0;
 
 beforeEach(() => {
   abortStores = [];
   hold = null;
+  slowReads = 0;
   page.clear();
   idb = memoryIndexedDb({
     abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
-    gate: (names, mode) => (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? hold.until : undefined),
+    gate: (names, mode) => slowReads && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? ((holdReached = true), hold.until) : undefined),
   });
   freshBrowser(idb);
   vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {} });
@@ -90,6 +95,7 @@ beforeEach(() => {
 function holdWrites(stores: string[], only = false): () => void {
   let release!: () => void;
   hold = { stores, only, until: new Promise<void>((r) => (release = r)) };
+  holdReached = false;
   return () => {
     hold = null;
     release();
@@ -726,7 +732,9 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     const b = await import('../src/localMaps.ts');
     let opened = false;
     const opening = b.initLocalMaps().then(() => void (opened = true));
-    await settle();
+    // Until the move has read localStorage and waits on its write: not a fixed time (a loaded runner took longer than
+    // 30 ms to get there, and A's save came before the move read the list: CI run 50285262234).
+    await until(() => holdReached || opened);
     expect(opened, 'the move waits for its write').toBe(false);
     if (when === 'during') expect(await save(a)).toBe(true);
     release();
@@ -749,6 +757,15 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     await overlap('during', newMap);
     expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 1');
+  });
+
+  // The same on a loaded runner (CI run 50285262234: the move got to reading localStorage only after A's save).
+  it('an overwrite saved during the move is what a fresh page opens, on a slow runner', async () => {
+    slowReads = 40;
+    await overlap('during', overwrite);
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev 2');
+    expect(found.all).toContain('Rev 1');
   });
 
   // Controls: the same saves before the move.
@@ -795,8 +812,11 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     vi.resetModules();
     vi.stubGlobal('indexedDB', idb);
     const b = await import('../src/localMaps.ts');
-    const opening = b.initLocalMaps();
-    await settle();
+    let opened = false;
+    const opening = b.initLocalMaps().then(() => void (opened = true));
+    // (As overlap(): until the move waits on its write, having read localStorage.)
+    await until(() => holdReached || opened);
+    expect(opened, 'the move waits for its write').toBe(false);
     await a.lib.deleteLocalMap('map_x');
     release();
     await opening;
