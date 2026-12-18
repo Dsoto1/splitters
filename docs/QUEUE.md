@@ -181,6 +181,7 @@ Everything else keeps its place below these.
 - `wip/fixes-20261217` · 954200384 · 50144063281 (**held: CI05**, docs/ci/holds.json, owner 2026-12-18: its hub process test is under packages/server, so the hub rule applies: the owner's backup and that day's go first; HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 - `wip/fix-phone-start-margin` · 4cb7fac03 · 50387424256 (lane B: the phone setup sheet's Start button keeps 16 px off the bottom edge, safe area included; green on the first attempt)
+- `wip/fix-bot-pad-flight` · 67e8e034f · 50389526979 (lane B: bots aim their jump-pad flights and steer in the air so they land on the pad's target instead of overshooting; built on bot-repulsion, landed; green on the fresh check after main 3930f828b, the first run's red being the MR06 test race fixed on main)
 - `wip/fix-phone-tab-peek` · efd94bd58 · 50388060650 (lane B: a line and fade under the setup tabs once the list scrolls, so ALL/NONE don't peek under them; green on the first attempt)
 
 
