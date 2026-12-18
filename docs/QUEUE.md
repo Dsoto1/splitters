@@ -172,6 +172,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
+- `wip/saf01-smoke` · 2fb7089f4 · 50226719968 (lane B, the perf session: SAF01, the smoke puff is built white with only its alpha shaped, so Safari can't turn its edges into rainbow dots; ground zones in the effect count; look unchanged, pictures looked at by the lead and sent to the owner; green on its one re-run of flashing6's known farblast flake, same numbers on main and branch. SAF01 stays open until the owner confirms in Safari)
 
 
 
