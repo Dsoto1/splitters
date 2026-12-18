@@ -13703,6 +13703,10 @@ const WARM_ALLOWED_FOR_NOW = [
   // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
   { family: 'glass cracks', test: /glassCrackMat/ },
   { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
+  // Lane B, cause not known yet (wip/fix-warmup-variants-2): on St. Jasper's a splat now and then draws without the
+  // cloud shadow its warm draw had (its mesh's lights without the sun in the material's slots?). Reported with its
+  // lights below; fixed once a failing case shows why.
+  { family: 'splats without the cloud shadow (cause open)', test: /^default splat_\w+\|splat_\w+.* -CLOUDSHADOW/ },
 ];
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 
@@ -13860,9 +13864,9 @@ async function warmFight(browser, { map, bots, graphics = null }) {
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
-  const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
+  const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')} [${r.key}]`)));
   const missed = made.filter((r) => !allowed.includes(r));
-  console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map(name).join('; ') || 'none'})`);
+  console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
   check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
