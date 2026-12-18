@@ -57,7 +57,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - lane A's Trim 3b before ART02;
   - the paused terrain session's claims before anything touches terrain.ts. Lane B doesn't edit it.
 - **Blockers:** none for the baseline. Limit: this container has no GPU (software rendering), so texture memory comes from texture sizes and formats, not a driver reading, and Safari or Mac cost stays unmeasured until the owner's Safari capture (R03) comes in.
-- **For lane A:** lane B's baseline path and numbers will be in docs/perf/2026-12-18-art-baseline.md on `wip/art-b-baseline`. Name your ART01-a sample ids and their proto branch in your notes, and B measures them on the same path before any of them lands.
+- **For lane A:** lane B's baseline path and numbers will be in docs/perf/2026-12-18-art-baseline.md on `wip/art-b-baseline`. **Budget (accepted by lane B's lead, 2026-12-18):** docs/perf/2026-12-18-art-budget.md, rules B1-B7. Build ART01-a as procedural patterns within it: 128 px, or 256 px only where 128 visibly repeats; no new sampler, texture side or material feature; a scan only with lane B's lead's yes per surface. Lane B measures the samples on the baseline path before they land. Name your ART01-a sample ids and their proto branch in your notes, and B measures them on the same path before any of them lands.
 
 ## Lane B batch, 2026-12-18 03:45 UTC (lane B's lead, owner direction 18 Dec "start your next batch now"; GPT MASTER.md "Both lanes start the next batch while CI runs"; from origin/main eb463fce9)
 - **Landing:** train `check/train-20261218-031055` (env template leak, F3 `pixels` line, arsenal flake fix) green (run 50215484370); Autoland queued for a runner; lane B holds the lock until it lands.
