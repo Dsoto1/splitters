@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNT, SYS, frameStats, perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
-import { frameCounts, frameSplit } from '../src/game/perfOverlay.ts';
+import { drawnLine, frameCounts, frameSplit } from '../src/game/perfOverlay.ts';
 import { isSmallProp } from '../src/game/propVisuals.ts';
 // @ts-expect-error a plain .mjs tool
 import { histQuantile } from '../../../tools/perf/compare.mjs';
@@ -120,5 +120,12 @@ describe("a hitch's main-thread record (2026-12-03: every hitch said longTasks 0
       perfProbe.use('record', false);
       perfProbe.reset();
     }
+  });
+});
+
+describe('the overlay\'s drawn size (docs/PERF_TOOLS.md, "Owner hardware checks")', () => {
+  it('shows the drawn pixels and their ratio (1 / hardware scaling) beside the screen and the window', () => {
+    expect(drawnLine({ width: 1600, height: 1000, scaling: 0.8 }, 2, { width: 1280, height: 800 })).toBe('drawn 1600×1000 at 1.25× (screen 2×, window 1280×800)');
+    expect(drawnLine({ width: 960, height: 600, scaling: 1 / 0.75 }, 1, { width: 1280, height: 800 })).toBe('drawn 960×600 at 0.75× (screen 1×, window 1280×800)');
   });
 });
