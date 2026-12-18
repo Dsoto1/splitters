@@ -5,6 +5,13 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Lane A, 2026-12-18 (owner directive CI05; MASTER.md "Lane A · Hold the server tests and land Dress 3.3 separately")
+- **Hold in place:** `wip/fixes-20261217` at 954200384 in docs/ci/holds.json on `wip/notes-lead` (c6fd482a3), beside the two hub holds (kept). Verified: the holds reader lists all three; `train.mjs --ready` and the timer read them; Autoland's carried-hold check names `wip/fixes-20261217` in timer train 234845 (c4363df36), so that train can't land even if its re-run goes green.
+- **Match batch** `wip/fixes-20261216-match` is out of Ready to land while the classes sentry failure is settled: `wip/fixes-20261218-flakes` (ecab725c4 + main merge 34f1e3f04; the flow stepped before play on a slow page, failing on main alone 3/3; a Use press kept through a trimmed input backlog; meWait; a retry that can't fit the e2e job isn't started) checks when the lock frees.
+- **Ping failure** (timer train 234845, run 50186602907, e2e 2/16): `splitscreen4` "pings with two players", both attempts, the first player's ping drew no marker in either view (`ours.lists [0,0]`); the second player's did. A lane A helper reproduces and bisects it from c4363df36 (`wip/fix-ping-splitscreen4` if lane A's; reported to lane B first if in its flow or HUD code).
+- **Dress 3.3 alone:** `wip/mapmaker-dress-33` refreshed on the latest main, prepush, then its own check when the lock is free; lands as the only code branch. Its run and landing sha go here and in QUEUE.
+- Checking (lane A): flakes batch, Dress 3.3 (both waiting for the timer's lock to clear).
+
 ## Lane A claims, 2026-12-16 18:30 UTC (rolling pipeline; helpers of lane A's lead; from origin/main 0f7188a57; no map format number, no protocol change)
 - `wip/fixes-20261216-match`: Breakthrough round and sector state in the host checkpoint (an optional field like CTF's `ot`/`kt`; older readers fall back) and BT04 (MatchAwards: a fresh tally for a slot's new occupant). Shared sim/host checkpoint and match awards code; no packages/server. Touches the same checkpoint code as `wip/match-endings` (HC01): whichever lands second merges.
 - `wip/fix-retained-builds`: LD01, LD04: the site/static handler and infra/ update scripts (retained builds' hashed files addressable; versioned model URLs get their own build's file). A hosting change: hub hold in docs/ci/holds.json when ready; the owner deploys.
