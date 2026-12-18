@@ -641,9 +641,16 @@ export class NavWorld {
   private findPathNow(a: Vec3, b: Vec3, shut = 0, partial = false, open = 0, agile = false, tall = false): Vec3[] | null {
     this.lastLow = false;
     const ext = { x: 2, y: 3, z: 2 };
-    const s = this.query.findNearestPoly(a, { halfExtents: ext });
-    const e = this.query.findNearestPoly(b, { halfExtents: ext });
+    let s = this.query.findNearestPoly(a, { halfExtents: ext });
+    let e = this.query.findNearestPoly(b, { halfExtents: ext });
     if (!s.success || !e.success || !s.nearestRef || !e.nearestRef) return null;
+    // On (or ending on) ground that has gone, beside ground that hasn't: from that instead. Recast merges a bridge's
+    // end slab with the strip of island at its foot, so a bot at the island's edge stood on the gone slab's polygon,
+    // and its search let gone ground in and went on over the gap (Sky Islands: 300 falls in 4 matches).
+    if (this.goneOn) {
+      s = this.offGone(a, s);
+      e = this.offGone(b, e);
+    }
     const start = s.nearestPoint;
     const end = e.nearestPoint;
     // On parts of the navmesh nothing joins: no route, and no search of everything reachable to find that out.
@@ -879,6 +886,16 @@ export class NavWorld {
       size.push(count);
     }
     return (this.parts = { of, size, base });
+  }
+
+  /** How near (m) a polygon of ground that hasn't gone may be to stand in for one that has, at a route's end. */
+  private static readonly OFF_GONE = { x: 0.6, y: 0.5, z: 0.6 };
+
+  /** The nearest polygon that hasn't gone, within OFF_GONE, for one that has (else that one: a lift rider's). */
+  private offGone<T extends { success: boolean; nearestRef: number; nearestPoint: Vec3 }>(p: Vec3, r: T): T {
+    if (!(this.navMesh.getPolyFlags(r.nearestRef).flags & GONE_FLAG)) return r;
+    const o = this.query.findNearestPoly(p, { halfExtents: NavWorld.OFF_GONE, filter: this.filterFor(GONE_FLAG) });
+    return o.success && o.nearestRef ? (o as unknown as T) : r;
   }
 
   /** Route filters that keep out of shut openings, by mask (a few per match: doors open and shut). */

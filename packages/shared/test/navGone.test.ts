@@ -62,6 +62,17 @@ describe('a floor that has gone', () => {
     const slab = knockOut(match, 0, 19.333);
     expect(crosses(match.nav.findPath({ x: 0, y: 3, z: 5 }, { x: 0, y: 4, z: 36 }), slab)).toBe(false);
   });
+
+  it('nor from the island edge beside a fallen end slab (its polygon takes in the strip of island at its foot)', () => {
+    // Recast merged the end slab with the island's last 0.3 m: a bot standing there stood on gone ground, its search
+    // let gone ground in, and the route went over the gap (most of Sky Islands' remaining bridge falls).
+    const match = new Match(skyIslands(), undefined, 1, {});
+    const slab = knockOut(match, -29.333, 0);
+    const edge = { x: -31.05, y: 3, z: 0 };
+    const east = { x: -10.95, y: 3, z: 0 };
+    expect(crosses(match.nav.findPath(edge, east), slab)).toBe(false);
+    expect(crosses(match.nav.findPath(east, edge), slab)).toBe(false);
+  });
 });
 
 describe('the navmesh flag bits', () => {
