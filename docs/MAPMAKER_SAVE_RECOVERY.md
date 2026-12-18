@@ -58,6 +58,18 @@ way reported success, but the move then cleared localStorage's whole list: a fre
 (the same map) or didn't list the map (a new id), with the bytes left under a key no list named. Fixed in
 `wip/fix-mr06-save-overlap` (design point 7); `mapRecovery.test.ts`, "MR06: a fallback save during another tab's move".
 
+Fallback leftovers (lane B fix batch `wip/fixes-b-20261218`; `mapRecovery.test.ts`, "the localStorage fallback,
+leftovers" and the deletes in the MR06 overlap tests):
+- (a) The fallback's Save check compared only `updatedAt`; two saves in one clock tick (or a clock set back) share it,
+  so a stale Save wrote over the other tab's. It compares the bytes too now, as IndexedDB's check does.
+- (b) MR05's guard read `formatVersion` from the file's first 4096 characters and took the first one it met, nested or
+  not: a newer file with a long description first read as no format and was written over. `formatVersionOf` scans the
+  JSON's top level now (strings and nested values skipped, no parse).
+- (c) A map deleted in a tab without IndexedDB while another tab's move was writing it in (or just after, from the
+  list read before it) came back. The fallback delete leaves a note (`cs.maps.deleted`, below); an IndexedDB page's
+  opening, after its move, deletes the copy if it is still the one deleted (id, `updatedAt`, bytes), or puts back the
+  older copy the move had replaced. A later save of the same id is left alone.
+
 One more, not in the audit: the draft list keeps `MAX_DRAFTS` (10) and silently drops the oldest when an 11th map gets
 a draft. That is also unsaved work going without a word; the design below stops it.
 
@@ -125,6 +137,9 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   the 10 kept.
 - **localStorage fallback** (`cs.maps.index`, `cs.map.<id>`): a list entry may name its file's key
   (`cs.map.<id>.<n>`); entries without one read `cs.map.<id>` as today.
+- **localStorage fallback deletes** (`cs.maps.deleted`, fix batch 2026-12-18): a list of `{ id, updatedAt, bytes?, at }`
+  written by a delete in a tab without IndexedDB, kept 10 minutes (at most 50), read by IndexedDB pages as they open.
+  Older builds don't read it; it isn't a map file (`cs.map.` is their prefix).
 
 ## Migration: nothing a player has is lost
 
