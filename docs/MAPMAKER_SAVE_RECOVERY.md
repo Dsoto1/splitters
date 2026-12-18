@@ -53,6 +53,23 @@ transaction open or abort one, ordered as a browser orders them. "Main" is 3a2b2
 | MR05 | An open tab saves over a file in a newer format (from a newer build) that it can't read. | reproduced | reproduced |
 | MR06 | A save made while IndexedDB was unavailable is deleted by the next move into IndexedDB when that map is already there. A fallback Save that reports failure (the list write failed) has already replaced the file. | reproduced | reproduced |
 
+MR06 again (QA48, 2026-12-17, on cdbfd0d0e): a fallback Save made while another tab's move into IndexedDB was under
+way reported success, but the move then cleared localStorage's whole list: a fresh page opened the older revision
+(the same map) or didn't list the map (a new id), with the bytes left under a key no list named. Fixed in
+`wip/fix-mr06-save-overlap` (design point 7); `mapRecovery.test.ts`, "MR06: a fallback save during another tab's move".
+
+Fallback leftovers (lane B fix batch `wip/fixes-b-20261218`; `mapRecovery.test.ts`, "the localStorage fallback,
+leftovers" and the deletes in the MR06 overlap tests):
+- (a) The fallback's Save check compared only `updatedAt`; two saves in one clock tick (or a clock set back) share it,
+  so a stale Save wrote over the other tab's. It compares the bytes too now, as IndexedDB's check does.
+- (b) MR05's guard read `formatVersion` from the file's first 4096 characters and took the first one it met, nested or
+  not: a newer file with a long description first read as no format and was written over. `formatVersionOf` scans the
+  JSON's top level now (strings and nested values skipped, no parse).
+- (c) A map deleted in a tab without IndexedDB while another tab's move was writing it in (or just after, from the
+  list read before it) came back. The fallback delete leaves a note (`cs.maps.deleted`, below); an IndexedDB page's
+  opening, after its move, deletes the copy if it is still the one deleted (id, `updatedAt`, bytes), or puts back the
+  older copy the move had replaced. A later save of the same id is left alone.
+
 One more, not in the audit: the draft list keeps `MAX_DRAFTS` (10) and silently drops the oldest when an 11th map gets
 a draft. That is also unsaved work going without a word; the design below stops it.
 
@@ -93,9 +110,14 @@ Rules:
    opened", so Export can still take them. (MR04)
 7. **The localStorage fallback keeps both copies.** A fallback save writes its file under a new key and the list
    last; the old file is removed only after the list write succeeded, so a failure leaves the old save whole. The move
-   back into IndexedDB never drops a copy that differs from the database's: it comes in as a draft of that map ("saved
-   while browser storage was unavailable") for the maker to keep or discard, and leaves localStorage only after the
-   database write has committed. (MR06)
+   back into IndexedDB never drops a copy that differs from the database's: the newer save goes in as the map (the
+   database's copy kept as a version), an older one as a draft of that map ("saved while browser storage was
+   unavailable") for the maker to keep or discard, and it leaves localStorage only after the database write has
+   committed. A save another tab makes while the move is under way is kept (QA48, 2026-12-17): when its write is
+   done the move reads localStorage's list again and clears only entries still listed as it read them, with the same
+   bytes; the rest stay listed and the move runs again for them. Map files no list names (left by that overlap
+   before the fix) are offered back as drafts ("found in browser storage, on no list"), and leave localStorage once
+   over a minute old, so another tab's write that isn't listed yet is left alone. (MR06)
 8. **No silent draft drops.** The draft cap no longer deletes; past it, MapMaker says how many drafts are kept and
    offers to clear old ones.
 9. **Cards stay fresh.** Open… re-reads the list rows (cards only, no files) each time it opens; a BroadcastChannel
@@ -115,6 +137,12 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   the 10 kept.
 - **localStorage fallback** (`cs.maps.index`, `cs.map.<id>`): a list entry may name its file's key
   (`cs.map.<id>.<n>`); entries without one read `cs.map.<id>` as today.
+- **localStorage fallback deletes** (`cs.maps.deleted`, fix batch 2026-12-18): a list of `{ id, updatedAt, bytes?, at }`
+  written by a delete in a tab without IndexedDB, kept 10 minutes and at most 50 (so a bulk delete can't fill
+  localStorage), read by IndexedDB pages as they open. A row is deleted only on an exact id, `updatedAt` and bytes
+  match; a corrupt or unparsable note is ignored, never thrown.
+  Compatibility: an additive key; older builds ignore it, and the index and file formats are unchanged. It isn't a map
+  file to the unlisted-file scan (`cs.map.` is their prefix).
 
 ## Migration: nothing a player has is lost
 

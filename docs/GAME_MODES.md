@@ -885,6 +885,20 @@ Co-op maps can be played back to back:
   prints flag takes, drops, returns and captures. In 5 simulated minutes of
   4v4 on Bunker Cross the bots score about 5 captures.
 
+## On the HUD
+
+The mode's status line sits under the scorebar, centred, and keeps clear of
+the minimap on both sides: when it has more to say than fits (Breakthrough at
+a target: the sector strip, reinforcements, three targets, the Use hint and
+"2 of 3"), it wraps into rows instead of running off the screen
+(`hud.ts` `fitModeStatus`, again when the view changes size).
+
+Objective markers stay below the status line, so a target you stand beside
+(its point above the view: an arrow at the top edge) never sits on the line or
+its Use hint. Where labels would land on each other (Hostage Rescue's hostages
+in one room), the nearest keeps its label ("Rescue (F) · 45 m") and the others
+show their icon alone (`game/markerLayout.ts`).
+
 ## Code
 
 - `sim/classes.ts` (class data, `ClassPlay`: spawn loadouts, abilities, damage

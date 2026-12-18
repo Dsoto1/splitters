@@ -2697,6 +2697,12 @@ export class Match {
       if (say && !c.queue[0]!.say) c.queue[0]!.say = say;
       // Nor a press of Dodge (sent once per press): the oldest input kept takes it.
       if (dropped.some((i) => i.buttons & BUTTON_DODGE)) c.queue[0]!.buttons |= BUTTON_DODGE;
+      // Nor a press of quick melee (a tap: often in one input alone): the player's own screen threw that punch at once,
+      // so dropped it was a blow they saw land and the match never struck (e2e arsenal on a slow runner, 2026-12-16).
+      if (dropped.some((i) => i.buttons & BUTTON_MELEE)) c.queue[0]!.buttons |= BUTTON_MELEE;
+      // Nor a press of Use (E: one input per press; holding sends BUTTON_USE_HOLD after it): at an ammo box, a door or
+      // a seat the press did nothing, and the hold that followed had no use to hold (e2e classes on a slow page).
+      if (dropped.some((i) => i.buttons & BUTTON_USE)) c.queue[0]!.buttons |= BUTTON_USE;
     }
   }
 
