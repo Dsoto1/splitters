@@ -26,14 +26,35 @@ function view(mines: MineView[], clear = true): Any {
 }
 
 describe('which mines a bot steps round', () => {
-  it('its own side\'s armed mine always; not one still arming, nor one it stands in the reach of', () => {
+  it('its own side\'s mine always, armed or still arming; not one off its way, nor one it stands in the reach of', () => {
     const b = brain();
     expect(b.mineAhead(view([mine(1, 0, 2.5, { ours: true })]), 0)?.id).toBe(1);
-    expect(b.mineAhead(view([mine(1, 0, 2.5, { ours: true, armed: false })]), 0)).toBeNull();
+    expect(b.mineAhead(view([mine(1, 0, 2.5, { ours: true, armed: false })]), 0)?.id).toBe(1);
     // Off to the side of its way.
     expect(b.mineAhead(view([mine(1, 4, 2.5, { ours: true })]), 0)).toBeNull();
     // Already on it (it walks on out rather than freeze).
     expect(b.mineAhead(view([mine(1, 0, 0.8, { ours: true })]), 0)).toBeNull();
+  });
+});
+
+describe('noticing an enemy\'s Gravity Inverter', () => {
+  it('at once with nobody to fight; in a fight, a moment after it comes into sight (normal: 0.8 s)', () => {
+    const calm = brain();
+    calm.noteMines({ ...view([mine(1, 0, 8)]), tick: 100 });
+    expect(calm.knownMines.has(1)).toBe(true);
+    const busy = brain();
+    busy.targetSlot = 2;
+    busy.noteMines({ ...view([mine(1, 0, 8)]), tick: 100 });
+    expect(busy.knownMines.has(1)).toBe(false);
+    busy.noteMines({ ...view([mine(1, 0, 8)]), tick: 100 + Math.round(0.8 * TICK_RATE) - 1 });
+    expect(busy.knownMines.has(1)).toBe(false);
+    busy.noteMines({ ...view([mine(1, 0, 8)]), tick: 100 + Math.round(0.8 * TICK_RATE) });
+    expect(busy.knownMines.has(1)).toBe(true);
+    // Not in sight, nor close: not noticed, however long.
+    const blind = brain();
+    blind.noteMines({ ...view([mine(1, 0, 8)], false), tick: 100 });
+    blind.noteMines({ ...view([mine(1, 0, 8)], false), tick: 400 });
+    expect(blind.knownMines.has(1)).toBe(false);
   });
 });
 

@@ -678,6 +678,8 @@ const GAVE_AWAY = 2;
 const GLIMPSE_LOOK_RAD = (100 * Math.PI) / 180;
 /** Mines (docs/BOTS.md, "Mines"): how near (m) an enemy's is seen, and how long (s) it waits at its own side's before shooting it. */
 const MINE_SPOT = 15;
+/** In a fight (someone to shoot at), an enemy's mine in sight takes this long (s) to notice, by difficulty: eyes on the target. */
+const MINE_NOTICE = { easy: 1.2, normal: 0.8, hard: 0.5 } as const;
 const OWN_MINE_WAIT = 4;
 /**
  * Gravity Inverters: an enemy closing in this near (m) gets one dropped in its way, INVERTER_DROP m out (it flies about
@@ -1203,6 +1205,8 @@ export class BotBrain {
   // Mines (docs/BOTS.md, "Mines").
   /** Enemy mines it has seen (by id): stepped round like its own side's. */
   private readonly knownMines = new Set<number>();
+  /** Enemy mines in sight during a fight, not noticed yet: the tick each came into sight (MINE_NOTICE). */
+  private readonly sightedMines = new Map<number, number>();
   /** A mine in its way it means to shoot (popMine), and since when it has waited at one of its own side's. */
   private popPlan: { id: number; pos: Vec3; until: number } | null = null;
   private blockedSince = -1;
@@ -2465,7 +2469,10 @@ export class BotBrain {
     const me = view.self;
     const tick = view.tick;
     if (view.mines) this.noteMines(view);
-    else if (this.knownMines.size) this.knownMines.clear();
+    else if (this.knownMines.size || this.sightedMines.size) {
+      this.knownMines.clear();
+      this.sightedMines.clear();
+    }
     this.updateJob(view);
     // Its side's claim on the pickup it goes for, renewed while it still does (fix 4).
     this.keepClaim(view, !!this.pickupAt && this.roamGoal === this.pickupAt);
@@ -3684,6 +3691,18 @@ export class BotBrain {
     if (strafe) {
       this.updateStrafe(tick);
       right = clamp(right + this.strafeDir * 0.7, -1, 1);
+    }
+    // Any step (a strafe, backing off, a teammate's nudge, not only its route) that would take it onto a Gravity Inverter it
+    // knows of: it holds still this tick, and a strafe turns the other way.
+    if (view.mines && (forward !== 0 || right !== 0)) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      if (this.mineAhead(view, Math.atan2(wx, wz))) {
+        forward = 0;
+        right = 0;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+      }
     }
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
     [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
@@ -7481,15 +7500,16 @@ export class BotBrain {
   }
 
   /**
-   * The armed Gravity Inverter it knows of (its side's, or an enemy's it has seen) that the next couple of metres along `moveYaw`
-   * would set off; not one it already stands in the reach of (it walks on out).
+   * The Gravity Inverter it knows of (its side's, or an enemy's it has seen), armed or still arming (standing on one as it
+   * arms lifts it too), that the next couple of metres along `moveYaw` would take it onto; not one it already stands in
+   * the reach of (it walks on out).
    */
   mineAhead(view: BotWorldView, moveYaw: number): MineView | null {
     const me = view.self.pos;
     const dx = Math.sin(moveYaw) * 2;
     const dz = Math.cos(moveYaw) * 2;
     for (const m of view.mines ?? []) {
-      if (!m.armed || !(m.ours || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
+      if (!(m.ours || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
       const r = m.reach + PLAYER.radius;
       const ox = m.pos.x - me.x;
       const oz = m.pos.z - me.z;
@@ -7506,13 +7526,21 @@ export class BotBrain {
   private noteMines(view: BotWorldView): void {
     const mines = view.mines!;
     if (this.knownMines.size) for (const id of this.knownMines) if (!mines.some((m) => m.id === id)) this.knownMines.delete(id);
+    if (this.sightedMines.size) for (const id of this.sightedMines.keys()) if (this.knownMines.has(id) || !mines.some((m) => m.id === id)) this.sightedMines.delete(id);
     const me = view.self.pos;
     const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
     for (const m of mines) {
       if (m.ours || !m.lifts || this.knownMines.has(m.id)) continue;
       const d = horizontalDistance(me, m.pos);
       if (d > MINE_SPOT || Math.abs(m.pos.y - me.y) > 4) continue;
-      if (d < 2.5 || view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) this.knownMines.add(m.id);
+      if (d < 2.5) this.knownMines.add(m.id);
+      else if (view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) {
+        // Fighting, it notices one a moment after it comes into sight (its eyes are on its target); otherwise at once.
+        const since = this.sightedMines.get(m.id) ?? view.tick;
+        this.sightedMines.set(m.id, since);
+        const wait = this.targetSlot !== null ? MINE_NOTICE[this.difficulty.id] * TICK_RATE : 0;
+        if (view.tick - since >= wait) this.knownMines.add(m.id);
+      } else this.sightedMines.delete(m.id);
     }
   }
 

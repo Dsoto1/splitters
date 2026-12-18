@@ -865,10 +865,13 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
-- **Stepping round:** a bot stops short of an armed Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`)
-  when it is its own side's, or an enemy's it has seen (`noteMines` at each
-  decision: in sight within 15 m, or within 2.5 m whatever the sight line; forgotten once the mine is gone). An enemy's
-  Inverter it hasn't seen it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
+- **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
+  still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
+  (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight
+  is noticed only after `MINE_NOTICE`, 1.2 / 0.8 / 0.5 s by difficulty, its eyes being on its target; forgotten once the
+  mine is gone). Every step is checked, not only its route: a strafe, backing off or a teammate's nudge onto one stops
+  it that tick, and a strafe turns the other way (until 2026-12-18 only the route was, and with Inverter pickups on a
+  map teammates were lifted about as often as enemies). An enemy's Inverter it hasn't noticed it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
   laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
   Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
   how bots fare against it on every map, a balance change for its own item.
@@ -881,11 +884,17 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   toward them, in the first doorway the line crosses. Never within 2.9 m of a teammate, by one of its side's mines, or
   within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
   grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
-- **Measuring:** `BotBrain.invertersLaid` and `minesPopped`.
+- **Measuring:** `BotBrain.invertersLaid` (throws planned; about a quarter are overtaken before the throw) and
+  `minesPopped` (times it opened fire on one). `tools/bots/inverters.ts --place` plays a bot team deathmatch on a map
+  with its grenade, mine, sandbag and small-armour pickups and one weapon pickup swapped, in memory, for the Inverter
+  pickup, and counts pickups, Inverters laid, whom they lifted and how many were shot. On Iron Compound (16 bots,
+  8 minutes, seeds 1-4, 2026-12-18): 25-34 pickups and 12-17 Inverters laid a match; 3 enemies and 2 teammates lifted
+  in all (before every step was checked: 17 and 14), 44 shot out of the way. Bots that see one land mostly go round or
+  shoot it: against bots it is an obstacle that costs time more than a trap.
 - **Nothing else moved:** bots never plant Proximity Mines and no map places the Inverter pickup, so a bot-only match
   plays exactly as before: `tools/bots/modes.ts --mode=core.tdm iron_compound --seeds=1,2 --cap=4` writes byte-identical
   results on main (eb463fce9) and on this change.
-- **Tests:** `botMines.test.ts` (which Inverters it steps round; an armed Proximity Mine still in the hazards, not on the
+- **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
   list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
 
