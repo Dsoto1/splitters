@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - The performance overlay (F3) and its copied report show the pixels the game draws and their ratio to the screen's (the `pixels` line).
 - An armed Gravity Inverter now shows its reach as a faint, see-through lift, with grit and small stones rising off the ground and hanging in it, inside a softer ring.
