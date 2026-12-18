@@ -56,7 +56,6 @@ import {
   steer,
   turretFor,
   vehicleFor,
-  vehicleRouteFits,
   FitCheck,
   type DriveState,
   type Headway,
@@ -1225,6 +1224,12 @@ export class BotBrain {
    * Meanwhile it carries on as it was.
    */
   private fitCheck: { check: FitCheck; index: number; at: Vec3; goal: Vec3; until: number } | null = null;
+  /**
+   * At the wheel, the refreshed route's fit check under way (docs/perf/2026-12-18-driver-route-fit.md: on the tick's
+   * allowance, as fitCheck, not 1,000-4,800 physics calls in one tick): the route, the ammo pickup it heads for, and
+   * the vehicle. The route it has stays in use meanwhile.
+   */
+  private driveFit: { check: FitCheck; next: Vec3[]; resupply: Vec3 | null; mount: number } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -5547,6 +5552,25 @@ export class BotBrain {
    * doesn't: that vehicle is left alone NO_FIT_SECONDS, as before. Dropped when it no longer makes sense (a fight, a
    * plan of its own, the vehicle gone or moved, taken too long).
    */
+  /**
+   * At the wheel, a refreshed route checked: taken if it fits, or if there is none to keep (then too narrow: it gets
+   * out). An ammo pickup it can't drive to (on a gallery, through a door) is left alone a while; it isn't a reason to
+   * get out. Next time round the goal is the next one, or where it was going.
+   */
+  private takeDriveRoute(tick: number, next: Vec3[], resupply: Vec3 | null, fits: boolean): void {
+    // (Already driving it: taken while checked, for want of another.)
+    const taken = this.path === next;
+    if (!fits && resupply) {
+      this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
+      if (taken) this.path = [];
+    } else if (taken) this.routeTooNarrow = !fits;
+    else if (fits || this.path.length < 2) {
+      this.path = next;
+      this.pathIndex = 1;
+      this.routeTooNarrow = !fits;
+    }
+  }
+
   private carryOnFit(view: BotWorldView): void {
     const f = this.fitCheck;
     if (!f) return;
@@ -5587,6 +5611,7 @@ export class BotBrain {
       this.useLatch = true;
       this.path = [];
       this.goal = null;
+      this.driveFit = null;
       this.moveX = this.moveZ = 0;
       this.rideIdleSince = this.noDriverSince = -Infinity;
       this.bailDelay = Math.round(TICK_RATE * (0.35 + this.rng() * 0.5));
@@ -5630,14 +5655,31 @@ export class BotBrain {
         // (An ammo box is a solid crate, sim/resupply.ts: the vehicle refills pulled up beside it, so the route only has to
         // fit up to a stop short of it.)
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
-        const fits = fitPath.length < 2 || vehicleRouteFits(view.physics, m, fitPath, FIT_AHEAD);
-        // An ammo pickup it can't drive to (on a gallery, through a door): left alone a while; it isn't a reason to
-        // get out. Next time round the goal is the next one, or where it was going.
-        if (!fits && resupply) this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
-        else if (fits || this.path.length < 2) {
-          this.path = next;
-          this.pathIndex = 1;
-          this.routeTooNarrow = !fits;
+        // Checked over as many ticks as it takes (the tick's share of physics calls, as considerMount's), the route
+        // it has kept meanwhile; with none, it takes the new one at once and learns whether it fits when the check ends.
+        this.driveFit = null;
+        if (fitPath.length < 2) this.takeDriveRoute(tick, next, resupply, true);
+        else {
+          this.driveFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), next, resupply: resupply ? { ...resupply } : null, mount: m.index };
+          if (this.path.length < 2) {
+            this.path = next;
+            this.pathIndex = 1;
+            this.routeTooNarrow = false;
+          }
+        }
+      }
+      const fit = this.driveFit;
+      if (fit && fit.mount !== m.index) this.driveFit = null;
+      else if (fit) {
+        const allowance = view.nav.fitAllowance;
+        if (allowance > 0) {
+          const before = fit.check.calls;
+          const fits = fit.check.run(allowance);
+          view.nav.spendFit(fit.check.calls - before);
+          if (fits !== undefined) {
+            this.driveFit = null;
+            this.takeDriveRoute(tick, fit.next, fit.resupply, fits);
+          }
         }
       }
       // Look ahead along the route.
