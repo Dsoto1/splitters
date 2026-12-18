@@ -563,6 +563,9 @@ jobs:
     # A shard is planned at about 5 minutes; a failed flow runs twice.
     timeout-minutes: 45
     steps:
+      # When run.mjs must be done (E2E_JOB_DEADLINE): the job's 45 minutes from now, less 3 for the report and the
+      # artifacts. A retry that can't fit isn't started, so the job ends with its report instead of being cancelled.
+      - run: echo "E2E_JOB_DEADLINE=$(( $(date +%s) + (45 - 3) * 60 ))" >> "$GITHUB_ENV"
       # The site comes built (client-dist): no need for the client's models or the raw asset sources.
       - uses: actions/checkout@v4
         with:
