@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, BUTTON_FIRE, BUTTON_MELEE, CORE_BOT_PROFILES, getWeapon, DEFAULT_DEATHMATCH_RULES, MAX_PLAYER_SLOTS, PLAYER, initPhysics, lookAngles, type GameEvent } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BUTTON_FIRE, BUTTON_MELEE, BUTTON_USE, CORE_BOT_PROFILES, getWeapon, DEFAULT_DEATHMATCH_RULES, MAX_PLAYER_SLOTS, PLAYER, initPhysics, lookAngles, type GameEvent } from '../src/index.ts';
 import { MAX_QUEUED_INPUTS, Match, initNavigation } from '../src/match.ts';
 import { loadArena, makeMap } from './helpers.ts';
 
@@ -157,6 +157,21 @@ describe('Match', () => {
     const events = runTicks(match, 30);
     expect(events.some((e) => e.e === 'melee' && e.s === a.slot && e.hit === b.slot)).toBe(true);
     expect(b.health).toBeLessThan(hp);
+  });
+
+  it('keeps a press of Use that a backlog drops: E at an ammo box starts its hold (e2e classes, 2026-12-18)', () => {
+    // E is sent once per press (BUTTON_USE in one input; BUTTON_USE_HOLD only while held). Past MAX_QUEUED_INPUTS the
+    // oldest inputs go, and a press among them went too: the classes flow's E at the ammo box, four presses on a
+    // slow page, never reached the match (no useTick, no hold, no note).
+    const match = new Match(makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]));
+    const a = match.addHuman('a')!;
+    runTicks(match, 30);
+    const inp = (seq: number, buttons = 0) => ({ seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons });
+    match.queueInputs(a.slot, [inp(1, BUTTON_USE), ...Array.from({ length: MAX_QUEUED_INPUTS + 10 }, (_, i) => inp(i + 2))]);
+    expect(a.queue.length).toBe(MAX_QUEUED_INPUTS);
+    const from = match.tick;
+    runTicks(match, 1);
+    expect(a.useTick).toBe(from + 1);
   });
 });
 
