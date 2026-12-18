@@ -16047,7 +16047,10 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
     bot.armor = 0;
     bot.speedMul = 0;
     return { at: bot.move.pos, tick: m.tick };
-  }, { slot: target.slot, dist }).then(({ at, tick }) => seenAt(page, target.slot, at, T(15000), tick + 1));
+  }, { slot: target.slot, dist })
+    .then(({ at, tick }) => seenAt(page, target.slot, at, T(15000), tick + 1))
+    // Aimed at only once it stands there: on its feet, not floated (a Gravity Inverter) or falling.
+    .then(() => simWait(page, (m, _me, s) => { const b = m.actor(s); return b.move.grounded && !b.float; }, target.slot, T(10000)));
   await page.evaluate(() => {
     window.__autoInput = { buttons: 0 };
     window.__give('core.pistol');
@@ -16165,6 +16168,12 @@ async function arsenalFlow(browser) {
   const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
   check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
+  // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
+  await sim(page, (m) => {
+    for (const p of m.projectiles) if (p.spec.float) p.popped = true;
+  });
+  await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
