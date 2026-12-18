@@ -1,0 +1,2323 @@
+{
+ "tool": "art-baseline",
+ "version": 1,
+ "when": "2026-12-18T16:32:55.248Z",
+ "commit": "095740268c",
+ "map": "sunken_kingdom",
+ "quality": "low",
+ "views": 1,
+ "seed": 1,
+ "size": "960x540",
+ "settleS": 8,
+ "measureS": 8,
+ "renderer": "SwiftShader (software)",
+ "path": [
+  {
+   "name": "approach",
+   "pos": [
+    24,
+    0,
+    24
+   ],
+   "yaw": -2.511,
+   "pitch": -0.05,
+   "note": "32 m from the covered spot, looking at it"
+  },
+  {
+   "name": "covered",
+   "pos": [
+    5,
+    0.03,
+    -2
+   ],
+   "yaw": 0.785,
+   "pitch": -0.05,
+   "note": "under a roof 2.4–12 m up, nearest the spawns' middle, its most open direction"
+  },
+  {
+   "name": "overhead",
+   "pos": [
+    -3.42,
+    30,
+    -0.25
+   ],
+   "yaw": 0,
+   "pitch": -1.35,
+   "hold": true,
+   "note": "30 m over the spawns' middle, looking down"
+  },
+  {
+   "name": "near",
+   "pos": [
+    24,
+    0,
+    24
+   ],
+   "yaw": 3.927,
+   "pitch": -0.1,
+   "note": "the middle spawn, facing a surface 5.5 m away"
+  },
+  {
+   "name": "far",
+   "pos": [
+    80,
+    4,
+    72
+   ],
+   "yaw": -2.275,
+   "pitch": -0.03,
+   "note": "the longest sightline between spawns, 210 m"
+  }
+ ],
+ "headline": {
+  "texture MB": {
+   "median": 211.94,
+   "min": 211.94,
+   "max": 211.94
+  },
+  "texture MB (no render targets)": {
+   "median": 211.92,
+   "min": 211.92,
+   "max": 211.92
+  },
+  "textures": {
+   "median": 275,
+   "min": 275,
+   "max": 275
+  },
+  "draws median": {
+   "median": 184,
+   "min": 184,
+   "max": 184
+  },
+  "draws max": {
+   "median": 193,
+   "min": 193,
+   "max": 193
+  },
+  "active meshes (sum of stops, all views)": {
+   "median": 835,
+   "min": 834,
+   "max": 835
+  },
+  "active materials (union over the path)": {
+   "median": 82,
+   "min": 82,
+   "max": 82
+  },
+  "scene materials": {
+   "median": 515,
+   "min": 515,
+   "max": 515
+  },
+  "scene meshes": {
+   "median": 901,
+   "min": 901,
+   "max": 901
+  },
+  "shaders at gate": {
+   "median": 149,
+   "min": 139,
+   "max": 154
+  },
+  "shaders built after gate": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  },
+  "shaders built on the path (after warm-up)": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  },
+  "frame p50 ms": {
+   "median": 230.9,
+   "min": 226.5,
+   "max": 231.1
+  },
+  "frame p95 ms": {
+   "median": 258.9,
+   "min": 240.1,
+   "max": 267
+  },
+  "frame p99 ms": {
+   "median": 299.1,
+   "min": 250.2,
+   "max": 317.3
+  }
+ },
+ "pooledFrames": {
+  "n": 540,
+  "p50": 229.8,
+  "p95": 251.4,
+  "p99": 295.4
+ },
+ "runs": [
+  {
+   "loadS": 28,
+   "warmS": 0,
+   "shaders": {
+    "atGate": 139,
+    "prewarmedAtGate": true,
+    "afterWarmUp": 139,
+    "atEnd": 139,
+    "builtAfterGate": 0,
+    "builtOnPath": 0,
+    "warmUp": {
+     "ms": 19276,
+     "shaders": 139,
+     "characters": 1,
+     "effects": 69,
+     "guns": 42
+    }
+   },
+   "scene": {
+    "materials": 515,
+    "meshes": 901
+   },
+   "textures": {
+    "count": 275,
+    "bytes": 211940903,
+    "bytesNoTargets": 211924391,
+    "bySource": {
+     "url": 128062785,
+     "renderTarget": 16512,
+     "dynamic": 196608,
+     "raw": 29488572,
+     "raw2DArray": 54176426
+    },
+    "top": [
+     {
+      "name": "levelColors_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "levelNormals_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 22369621,
+      "size": "2048x2048",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "characterAtlas",
+      "bytes": 16777216,
+      "size": "2048x1536",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/leaves.webp",
+      "bytes": 6990507,
+      "size": "1024x1280",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.leaf_fade",
+       "env_env.leaf"
+      ]
+     },
+     {
+      "name": "/skies/sunset.jpg",
+      "bytes": 6291456,
+      "size": "2048x1024",
+      "format": 4,
+      "type": 0,
+      "compressed": false,
+      "mips": false,
+      "users": [
+       "backdrop_skyMat"
+      ]
+     },
+     {
+      "name": "/vfx/muzzle_flash.webp",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "muzzleFlashWarm_m2_0",
+       "muzzleFlashWarm_m1_3",
+       "muzzleFlashWarm_m0_0",
+       "muzzleFlashWarm_m0_1",
+       "muzzleFlashWarm_m0_2",
+       "muzzleFlashWarm_m1_0",
+       "muzzleFlashWarm_m1_1",
+       "muzzleFlashWarm_m1_2"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/bark.webp",
+      "bytes": 2796203,
+      "size": "1024x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.bark"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Base Color)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Normal)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "embedded in colormap_stone",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "colormap_stone"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     }
+    ],
+    "byMaterial": {
+     "meshy": {
+      "bytes": 80084976,
+      "textures": 50
+     },
+     "mat_level_512": {
+      "bytes": 53127858,
+      "textures": 4
+     },
+     "env_env.leaf_fade": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "env_env.leaf": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "backdrop_skyMat": {
+      "bytes": 6291456,
+      "textures": 1
+     },
+     "muzzleFlashWarm_m2_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_3": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "MI_Meshy_meshy_dale": {
+      "bytes": 4194304,
+      "textures": 2
+     },
+     "env_env.bark": {
+      "bytes": 2812587,
+      "textures": 2
+     },
+     "colormap_stone": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "colormap": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "mat_core.pbr_sand|-": {
+      "bytes": 2097152,
+      "textures": 2
+     },
+     "env_env.rock_fade": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.rock": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.impostor.palm.leaning.green": {
+      "bytes": 715435,
+      "textures": 2
+     },
+     "mat_level_256": {
+      "bytes": 699055,
+      "textures": 2
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_01": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_02": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "env_env.impostor.palm.coconut.green": {
+      "bytes": 518827,
+      "textures": 2
+     }
+    }
+   },
+   "intervals": [
+    260.8,
+    255,
+    249,
+    246.1,
+    229.5,
+    247.5,
+    240.7,
+    239.8,
+    251.4,
+    227.8,
+    230,
+    228.5,
+    237.3,
+    245.4,
+    243.2,
+    235.8,
+    236.3,
+    234.2,
+    234.6,
+    238.2,
+    234.5,
+    229.8,
+    231.4,
+    234.3,
+    232.8,
+    232.8,
+    230.8,
+    228.4,
+    228.2,
+    229.1,
+    229.7,
+    229.5,
+    231.4,
+    230.9,
+    184,
+    188.1,
+    197.3,
+    190.1,
+    192,
+    207.1,
+    186,
+    201,
+    190.5,
+    192.9,
+    191.5,
+    193.1,
+    191.8,
+    180.6,
+    183.3,
+    194.9,
+    196.4,
+    188.5,
+    187.7,
+    197.6,
+    196.8,
+    193.5,
+    206.5,
+    202.5,
+    197,
+    194.7,
+    222.8,
+    201.8,
+    204.9,
+    200.4,
+    212.7,
+    186.9,
+    188.3,
+    193.1,
+    191.4,
+    188.9,
+    205.5,
+    199.6,
+    223.4,
+    193.4,
+    203,
+    239.7,
+    222.2,
+    225.1,
+    217.6,
+    234.1,
+    224.9,
+    222.7,
+    214.8,
+    220.5,
+    216,
+    210.5,
+    217.2,
+    231.8,
+    216.6,
+    218.2,
+    216.6,
+    217.3,
+    212.8,
+    217.7,
+    213.3,
+    229.3,
+    230,
+    218.9,
+    214.7,
+    222.8,
+    219.5,
+    229.3,
+    211.7,
+    238.7,
+    234.4,
+    241.3,
+    237,
+    247.8,
+    216.6,
+    232.6,
+    213.6,
+    241.9,
+    236.9,
+    231.1,
+    233.5,
+    236.6,
+    234.4,
+    236.2,
+    239.9,
+    238.9,
+    252.3,
+    258.9,
+    233.4,
+    235.3,
+    305.5,
+    245.5,
+    261.1,
+    254.8,
+    262.1,
+    243.7,
+    229,
+    235.1,
+    239.5,
+    228.1,
+    234.5,
+    229.9,
+    230.5,
+    235.9,
+    229.9,
+    230.5,
+    229.1,
+    236,
+    231.7,
+    242.2,
+    239.9,
+    391.7,
+    317.3,
+    274.6,
+    237.9,
+    236,
+    247,
+    239.7,
+    243.5,
+    232.9,
+    245.1,
+    243.1,
+    236.9,
+    238.9,
+    250.4,
+    246.1,
+    248,
+    233.8,
+    245.2,
+    236.9,
+    231.2,
+    236.4,
+    237.6,
+    233,
+    235.1,
+    264.1,
+    243.9,
+    249.3,
+    248.1,
+    237.6,
+    234,
+    232,
+    229.3,
+    234.3
+   ],
+   "frames": {
+    "n": 178,
+    "p50": 231.1,
+    "p95": 258.9,
+    "p99": 317.3,
+    "renderP50": 4.1
+   },
+   "draws": {
+    "median": 184,
+    "max": 193
+   },
+   "stops": [
+    {
+     "name": "approach",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 34,
+     "p50": 234.2,
+     "p95": 255,
+     "drawsMedian": 184,
+     "drawsMax": 184,
+     "meshes": [
+      187
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "covered",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 41,
+     "p50": 193.5,
+     "p95": 212.7,
+     "drawsMedian": 114,
+     "drawsMax": 114,
+     "meshes": [
+      113
+     ],
+     "materials": [
+      52
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "overhead",
+     "off": 0,
+     "camY": 29.7,
+     "frames": 36,
+     "p50": 219.5,
+     "p95": 241.3,
+     "drawsMedian": 146,
+     "drawsMax": 146,
+     "meshes": [
+      143
+     ],
+     "materials": [
+      51
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "near",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 34,
+     "p50": 236,
+     "p95": 262.1,
+     "drawsMedian": 185,
+     "drawsMax": 185,
+     "meshes": [
+      188
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "far",
+     "off": 0,
+     "camY": 5.6,
+     "frames": 33,
+     "p50": 238.9,
+     "p95": 317.3,
+     "drawsMedian": 193,
+     "drawsMax": 193,
+     "meshes": [
+      203
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    }
+   ],
+   "activeMaterials": 82
+  },
+  {
+   "loadS": 26,
+   "warmS": 0,
+   "shaders": {
+    "atGate": 149,
+    "prewarmedAtGate": true,
+    "afterWarmUp": 149,
+    "atEnd": 149,
+    "builtAfterGate": 0,
+    "builtOnPath": 0,
+    "warmUp": {
+     "ms": 17453,
+     "shaders": 149,
+     "characters": 1,
+     "effects": 69,
+     "guns": 42
+    }
+   },
+   "scene": {
+    "materials": 515,
+    "meshes": 901
+   },
+   "textures": {
+    "count": 275,
+    "bytes": 211940903,
+    "bytesNoTargets": 211924391,
+    "bySource": {
+     "url": 128062785,
+     "renderTarget": 16512,
+     "dynamic": 196608,
+     "raw": 29488572,
+     "raw2DArray": 54176426
+    },
+    "top": [
+     {
+      "name": "levelColors_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "levelNormals_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 22369621,
+      "size": "2048x2048",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "characterAtlas",
+      "bytes": 16777216,
+      "size": "2048x1536",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/leaves.webp",
+      "bytes": 6990507,
+      "size": "1024x1280",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.leaf_fade",
+       "env_env.leaf"
+      ]
+     },
+     {
+      "name": "/skies/sunset.jpg",
+      "bytes": 6291456,
+      "size": "2048x1024",
+      "format": 4,
+      "type": 0,
+      "compressed": false,
+      "mips": false,
+      "users": [
+       "backdrop_skyMat"
+      ]
+     },
+     {
+      "name": "/vfx/muzzle_flash.webp",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "muzzleFlashWarm_m2_0",
+       "muzzleFlashWarm_m1_3",
+       "muzzleFlashWarm_m0_0",
+       "muzzleFlashWarm_m0_1",
+       "muzzleFlashWarm_m0_2",
+       "muzzleFlashWarm_m1_0",
+       "muzzleFlashWarm_m1_1",
+       "muzzleFlashWarm_m1_2"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/bark.webp",
+      "bytes": 2796203,
+      "size": "1024x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.bark"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Base Color)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Normal)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "embedded in colormap_stone",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "colormap_stone"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     }
+    ],
+    "byMaterial": {
+     "meshy": {
+      "bytes": 80084976,
+      "textures": 50
+     },
+     "mat_level_512": {
+      "bytes": 53127858,
+      "textures": 4
+     },
+     "env_env.leaf_fade": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "env_env.leaf": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "backdrop_skyMat": {
+      "bytes": 6291456,
+      "textures": 1
+     },
+     "muzzleFlashWarm_m2_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_3": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "MI_Meshy_meshy_dale": {
+      "bytes": 4194304,
+      "textures": 2
+     },
+     "env_env.bark": {
+      "bytes": 2812587,
+      "textures": 2
+     },
+     "colormap_stone": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "colormap": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "mat_core.pbr_sand|-": {
+      "bytes": 2097152,
+      "textures": 2
+     },
+     "env_env.rock_fade": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.rock": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.impostor.palm.leaning.green": {
+      "bytes": 715435,
+      "textures": 2
+     },
+     "mat_level_256": {
+      "bytes": 699055,
+      "textures": 2
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_01": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_02": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "env_env.impostor.palm.coconut.green": {
+      "bytes": 518827,
+      "textures": 2
+     }
+    }
+   },
+   "intervals": [
+    226.5,
+    225.3,
+    224.5,
+    230.6,
+    227,
+    227.3,
+    231.2,
+    232.3,
+    233.9,
+    237.3,
+    233.6,
+    242.7,
+    236,
+    241.1,
+    236.1,
+    233.1,
+    232.7,
+    240.7,
+    246.1,
+    231.6,
+    229,
+    230.7,
+    231.9,
+    231,
+    235.9,
+    241.4,
+    234.7,
+    233.1,
+    226.5,
+    224.8,
+    224.8,
+    223.8,
+    224.4,
+    227.6,
+    224.5,
+    191,
+    187.9,
+    186.6,
+    187.8,
+    186.5,
+    185.7,
+    184.1,
+    186,
+    184.7,
+    187.4,
+    200.4,
+    189.2,
+    190.2,
+    191.7,
+    191.6,
+    189.4,
+    190.7,
+    189,
+    189.4,
+    190.4,
+    192.1,
+    200.9,
+    191.1,
+    193.4,
+    192.5,
+    195.1,
+    198.2,
+    192.6,
+    189.6,
+    190.6,
+    189.2,
+    189.6,
+    191.4,
+    188.9,
+    186.2,
+    188.2,
+    189.1,
+    187.4,
+    188.4,
+    189.3,
+    188.3,
+    189.5,
+    192.7,
+    210.5,
+    220.9,
+    208.9,
+    209.7,
+    206.7,
+    219.2,
+    208.9,
+    209.4,
+    217.1,
+    205.9,
+    219.6,
+    220.4,
+    213.6,
+    221.7,
+    239.9,
+    209.6,
+    221.8,
+    216.4,
+    223,
+    211.9,
+    233.8,
+    234.9,
+    229.4,
+    214.3,
+    226.6,
+    226.1,
+    214.3,
+    217.7,
+    214.3,
+    221.3,
+    214.3,
+    218,
+    212.5,
+    216.1,
+    214,
+    216.7,
+    213.8,
+    229.1,
+    227.4,
+    229,
+    225.3,
+    227.3,
+    226.9,
+    226.5,
+    227.6,
+    225.7,
+    224.7,
+    236.7,
+    233.8,
+    228.6,
+    225.3,
+    228.5,
+    239.9,
+    228.7,
+    228.1,
+    237.8,
+    233.4,
+    246.6,
+    233.5,
+    238.2,
+    236.5,
+    240,
+    234.3,
+    231.7,
+    235.7,
+    235,
+    232,
+    235.6,
+    233.4,
+    233.2,
+    234.7,
+    230.8,
+    226.1,
+    276.3,
+    231.1,
+    227.1,
+    225.5,
+    224,
+    224.4,
+    235.1,
+    232.3,
+    238.7,
+    241.8,
+    237.1,
+    235.1,
+    231.3,
+    230.5,
+    232.4,
+    230.3,
+    228.2,
+    237.7,
+    231.3,
+    232.1,
+    232.8,
+    232.8,
+    233.2,
+    235.2,
+    228.5,
+    227.6,
+    250.2,
+    238.7,
+    240.1,
+    235.2,
+    233.3,
+    231.4,
+    231.4
+   ],
+   "frames": {
+    "n": 184,
+    "p50": 226.5,
+    "p95": 240.1,
+    "p99": 250.2,
+    "renderP50": 3.9
+   },
+   "draws": {
+    "median": 184,
+    "max": 193
+   },
+   "stops": [
+    {
+     "name": "approach",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 35,
+     "p50": 231.6,
+     "p95": 242.7,
+     "drawsMedian": 184,
+     "drawsMax": 184,
+     "meshes": [
+      187
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "covered",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 43,
+     "p50": 189.4,
+     "p95": 198.2,
+     "drawsMedian": 114,
+     "drawsMax": 114,
+     "meshes": [
+      113
+     ],
+     "materials": [
+      52
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "overhead",
+     "off": 0,
+     "camY": 29.7,
+     "frames": 37,
+     "p50": 216.4,
+     "p95": 234.9,
+     "drawsMedian": 146,
+     "drawsMax": 146,
+     "meshes": [
+      144
+     ],
+     "materials": [
+      51
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "near",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 35,
+     "p50": 232,
+     "p95": 240,
+     "drawsMedian": 185,
+     "drawsMax": 185,
+     "meshes": [
+      188
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "far",
+     "off": 0,
+     "camY": 5.6,
+     "frames": 34,
+     "p50": 232.3,
+     "p95": 250.2,
+     "drawsMedian": 193,
+     "drawsMax": 193,
+     "meshes": [
+      203
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    }
+   ],
+   "activeMaterials": 82
+  },
+  {
+   "loadS": 26,
+   "warmS": 0,
+   "shaders": {
+    "atGate": 154,
+    "prewarmedAtGate": true,
+    "afterWarmUp": 154,
+    "atEnd": 154,
+    "builtAfterGate": 0,
+    "builtOnPath": 0,
+    "warmUp": {
+     "ms": 17597,
+     "shaders": 154,
+     "characters": 1,
+     "effects": 69,
+     "guns": 42
+    }
+   },
+   "scene": {
+    "materials": 515,
+    "meshes": 901
+   },
+   "textures": {
+    "count": 275,
+    "bytes": 211940903,
+    "bytesNoTargets": 211924391,
+    "bySource": {
+     "url": 128062785,
+     "renderTarget": 16512,
+     "dynamic": 196608,
+     "raw": 29488572,
+     "raw2DArray": 54176426
+    },
+    "top": [
+     {
+      "name": "levelColors_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "levelNormals_512",
+      "bytes": 26563925,
+      "size": "512x512x19",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "mat_level_512"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 22369621,
+      "size": "2048x2048",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "characterAtlas",
+      "bytes": 16777216,
+      "size": "2048x1536",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/leaves.webp",
+      "bytes": 6990507,
+      "size": "1024x1280",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.leaf_fade",
+       "env_env.leaf"
+      ]
+     },
+     {
+      "name": "/skies/sunset.jpg",
+      "bytes": 6291456,
+      "size": "2048x1024",
+      "format": 4,
+      "type": 0,
+      "compressed": false,
+      "mips": false,
+      "users": [
+       "backdrop_skyMat"
+      ]
+     },
+     {
+      "name": "/vfx/muzzle_flash.webp",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "muzzleFlashWarm_m2_0",
+       "muzzleFlashWarm_m1_3",
+       "muzzleFlashWarm_m0_0",
+       "muzzleFlashWarm_m0_1",
+       "muzzleFlashWarm_m0_2",
+       "muzzleFlashWarm_m1_0",
+       "muzzleFlashWarm_m1_1",
+       "muzzleFlashWarm_m1_2"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 5592405,
+      "size": "1024x1024",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "/env/bark.webp",
+      "bytes": 2796203,
+      "size": "1024x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "env_env.bark"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Base Color)",
+      "bytes": 2796203,
+      "size": "2048x2048",
+      "format": 37492,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "(url)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": []
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "MI_Meshy_meshy_dale (Normal)",
+      "bytes": 1398101,
+      "size": "1024x1024",
+      "format": 37808,
+      "type": 0,
+      "compressed": true,
+      "mips": true,
+      "users": [
+       "MI_Meshy_meshy_dale"
+      ]
+     },
+     {
+      "name": "embedded in colormap_stone",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "colormap_stone"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     },
+     {
+      "name": "embedded in meshy",
+      "bytes": 1398101,
+      "size": "512x512",
+      "format": 5,
+      "type": 0,
+      "compressed": false,
+      "mips": true,
+      "users": [
+       "meshy"
+      ]
+     }
+    ],
+    "byMaterial": {
+     "meshy": {
+      "bytes": 80084976,
+      "textures": 50
+     },
+     "mat_level_512": {
+      "bytes": 53127858,
+      "textures": 4
+     },
+     "env_env.leaf_fade": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "env_env.leaf": {
+      "bytes": 7006891,
+      "textures": 2
+     },
+     "backdrop_skyMat": {
+      "bytes": 6291456,
+      "textures": 1
+     },
+     "muzzleFlashWarm_m2_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_3": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m0_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_0": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_1": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "muzzleFlashWarm_m1_2": {
+      "bytes": 5608789,
+      "textures": 2
+     },
+     "MI_Meshy_meshy_dale": {
+      "bytes": 4194304,
+      "textures": 2
+     },
+     "env_env.bark": {
+      "bytes": 2812587,
+      "textures": 2
+     },
+     "colormap_stone": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "colormap": {
+      "bytes": 2796202,
+      "textures": 2
+     },
+     "mat_core.pbr_sand|-": {
+      "bytes": 2097152,
+      "textures": 2
+     },
+     "env_env.rock_fade": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.rock": {
+      "bytes": 1398101,
+      "textures": 1
+     },
+     "env_env.impostor.palm.leaning.green": {
+      "bytes": 715435,
+      "textures": 2
+     },
+     "mat_level_256": {
+      "bytes": 699055,
+      "textures": 2
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_01": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "gv_magic_area_fx/basic_area_vfx_01/Flare_02": {
+      "bytes": 524287,
+      "textures": 3
+     },
+     "env_env.impostor.palm.coconut.green": {
+      "bytes": 518827,
+      "textures": 2
+     }
+    }
+   },
+   "intervals": [
+    283.7,
+    278.1,
+    267,
+    247.2,
+    276.7,
+    241.9,
+    239.7,
+    230.3,
+    230.4,
+    232.7,
+    235,
+    231.1,
+    238.6,
+    235,
+    234.9,
+    234.6,
+    234.9,
+    248.3,
+    249.6,
+    295.4,
+    240.3,
+    262.6,
+    249.6,
+    246.2,
+    238.2,
+    238.6,
+    235.1,
+    226.8,
+    237.7,
+    236.4,
+    233.8,
+    230.6,
+    232.7,
+    192.2,
+    190.4,
+    192.2,
+    192.5,
+    192.5,
+    196.7,
+    197.9,
+    192.7,
+    192.9,
+    200.1,
+    191,
+    199.4,
+    198.6,
+    199.5,
+    190.3,
+    199.1,
+    193.6,
+    196.7,
+    187.7,
+    206.9,
+    203.8,
+    202.8,
+    191.7,
+    190.9,
+    196.3,
+    192.8,
+    185.1,
+    193.4,
+    203.2,
+    194.1,
+    197.6,
+    201,
+    193.1,
+    197,
+    185.4,
+    199.3,
+    198.7,
+    195.2,
+    192.5,
+    200.7,
+    208.9,
+    227.2,
+    209.7,
+    222.4,
+    218.4,
+    220.9,
+    213.5,
+    224.1,
+    217.1,
+    224.8,
+    215.6,
+    222.3,
+    217.5,
+    227,
+    210.1,
+    218.4,
+    236.2,
+    222.7,
+    215.1,
+    227.2,
+    220.1,
+    233.7,
+    220.4,
+    223.4,
+    222.9,
+    253.3,
+    259.6,
+    234.8,
+    227.8,
+    257.3,
+    230.8,
+    235.1,
+    230,
+    231.6,
+    243.1,
+    218,
+    215,
+    228.6,
+    231.6,
+    241.7,
+    241.2,
+    243.5,
+    241.9,
+    299.1,
+    231,
+    242.8,
+    241.7,
+    239,
+    235.9,
+    317.3,
+    270,
+    285.6,
+    258.7,
+    235.9,
+    236.9,
+    241.7,
+    231,
+    230.3,
+    230.2,
+    237.6,
+    230.5,
+    227.1,
+    229.1,
+    237.1,
+    232.7,
+    230.9,
+    234.4,
+    226.1,
+    242.8,
+    242.1,
+    226,
+    238.2,
+    236.4,
+    232.3,
+    237.2,
+    230.8,
+    235.5,
+    233.4,
+    234.6,
+    234.6,
+    236.6,
+    234.5,
+    232.7,
+    238.9,
+    240.6,
+    232,
+    236.2,
+    229,
+    226.6,
+    224.9,
+    229.8,
+    225.1,
+    236.1,
+    236.7,
+    238.3,
+    233.6,
+    230.1,
+    229.1,
+    231.6,
+    240.5,
+    234.1,
+    238,
+    238.8,
+    235,
+    233.3
+   ],
+   "frames": {
+    "n": 178,
+    "p50": 230.9,
+    "p95": 267,
+    "p99": 299.1,
+    "renderP50": 4.1
+   },
+   "draws": {
+    "median": 184,
+    "max": 193
+   },
+   "stops": [
+    {
+     "name": "approach",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 33,
+     "p50": 238.2,
+     "p95": 283.7,
+     "drawsMedian": 184,
+     "drawsMax": 184,
+     "meshes": [
+      187
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "covered",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 41,
+     "p50": 195.2,
+     "p95": 203.8,
+     "drawsMedian": 114,
+     "drawsMax": 114,
+     "meshes": [
+      113
+     ],
+     "materials": [
+      52
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "overhead",
+     "off": 0,
+     "camY": 29.8,
+     "frames": 36,
+     "p50": 222.9,
+     "p95": 257.3,
+     "drawsMedian": 146,
+     "drawsMax": 146,
+     "meshes": [
+      144
+     ],
+     "materials": [
+      51
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "near",
+     "off": 0,
+     "camY": 1.6,
+     "frames": 33,
+     "p50": 237.1,
+     "p95": 299.1,
+     "drawsMedian": 185,
+     "drawsMax": 185,
+     "meshes": [
+      188
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    },
+    {
+     "name": "far",
+     "off": 0,
+     "camY": 5.6,
+     "frames": 35,
+     "p50": 234.5,
+     "p95": 240.5,
+     "drawsMedian": 193,
+     "drawsMax": 193,
+     "meshes": [
+      203
+     ],
+     "materials": [
+      72
+     ],
+     "shadersDuring": 0
+    }
+   ],
+   "activeMaterials": 82
+  }
+ ]
+}

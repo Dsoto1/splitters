@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
+- Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
 - Fixed: in MapMaker without browser storage, a map deleted while another tab was moving the library came back; a stale Save made in the same instant as another tab's could replace it; and a map file from a newer version could be saved over when its version came late in the file.
 - Fixed: leaving Custom match (Back, or a match started from it) no longer keeps its old screen in memory.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
