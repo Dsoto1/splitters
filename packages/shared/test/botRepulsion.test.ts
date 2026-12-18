@@ -153,7 +153,6 @@ describe('an enemy winding up the Repulsion Cannon close by', () => {
       // (The gun raised first: 24 ticks.)
       run(match, enemy, getWeapon('core.repulsion').raiseTicks + 2);
       place(bot, at(13, 8), -Math.PI / 2);
-      bot.move = { ...bot.move, vel: { x: 0, y: 0, z: 0 } };
       const start = { ...bot.move.pos };
       // The wind-up (a quarter second) before the blast: too short to clear the cone from its middle at 5 m (it is
       // 3.6 m wide there), so what's checked is that it reacts, and the right way.
