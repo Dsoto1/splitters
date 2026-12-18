@@ -96,19 +96,22 @@ async function simWait(page, fn, arg, ms) {
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
  * (session.ts caps a frame's step), so your swings, reloads and pickups run several times slower than the
- * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. `ms`: a wall-clock cap.
- * True if it held in time.
+ * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. The other way round, a match
+ * that runs behind the page (MatchHost's catch-up cap) drops the oldest of a backlog (MAX_QUEUED_INPUTS) and
+ * `lastSeq` jumps over them: 4 s of inputs were 0.8 s of ticks in MapMaker's TEST on a slow page, and a resupply
+ * hold with 1 s to run was given up on (FLAKES.md, `classes`). So the time counts as had only once both the
+ * inputs taken and the match's ticks have covered it. `ms`: a wall-clock cap. True if it held in time.
  */
 async function meWait(page, fn, arg, seconds, ms = T(90000)) {
-  const seq = () => sim(page, (m, me) => me.lastSeq).catch(() => null);
-  let start = await seq();
+  const clock = () => sim(page, (m, me) => [me.lastSeq, m.tick]).catch(() => null);
+  let start = await clock();
   const until = Date.now() + ms;
   while (Date.now() < until) {
     if (await sim(page, fn, arg).catch(() => false)) return true;
-    const now = await seq();
+    const now = await clock();
     // (A map change or a respawn starts the count again.)
-    if (start === null || now === null || now < start) start = now;
-    else if (now - start > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
+    if (!start || !now || now[0] < start[0] || now[1] < start[1]) start = now;
+    else if (now[0] - start[0] > seconds * 60 && now[1] - start[1] > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
     await sleep(100);
   }
   return false;
