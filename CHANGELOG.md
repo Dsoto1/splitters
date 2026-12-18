@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - Fixed: in MapMaker without browser storage, a map deleted while another tab was moving the library came back; a stale Save made in the same instant as another tab's could replace it; and a map file from a newer version could be saved over when its version came late in the file.

@@ -5,6 +5,9 @@ import { inHand, type WeaponDefinition } from '../sim/weapons.ts';
 import { BULLET_GRAVITY, NEAR_INSTANT_M, gunplayOf } from '../sim/gunplay.ts';
 import type { BotDifficulty, BotProfile } from './profile.ts';
 
+/** How long (ticks) a bot holds a charged shot past what it wanted for its aim to come back on (the Hyper Lumen). */
+const CHARGE_HOLD_TICKS = TICK_RATE;
+
 /**
  * Human-like aiming for Player Bots and NPCs. Nobody gets a perfect shot:
  *
@@ -416,12 +419,20 @@ export class AimModel {
     if (def?.charge) {
       // Charge on release (the Hyper Lumen): hold while lined up (or while bringing the aim back to them, once
       // started), and let go once charged enough: a quick shot up close, more further out, a full charge far off.
+      // Charged enough, it lets go only lined up with a clear line to them (letting go fires: before, the line was
+      // asked only as it started, and most charged shots went into cover they had stepped behind: bots hit 4 of 113),
+      // holding on at most a second past that for the aim or the line to come back.
       const max = def.charge.maxTicks;
       const want = Math.round(sol.dist < 20 ? max * 0.2 : sol.dist < 45 ? max * 0.6 : max);
-      if (this.charged > 0 && this.charged >= want) {
+      if (this.charged > 0 && this.charged >= want && ((lined && (!clear || clear())) || this.charged >= want + CHARGE_HOLD_TICKS)) {
         this.charged = 0;
         this.nextTap = ctx.tick + def.fireIntervalTicks + 1;
       } else if (reacted && (this.charged > 0 || (lined && ctx.tick >= this.nextTap && (!clear || clear())))) {
+        pull = true;
+        this.charged++;
+      } else if (this.charged > 0 && this.charged < max + CHARGE_HOLD_TICKS) {
+        // Lost them a moment (behind cover, its fire held): the charge is kept for when they come back, not let go
+        // into the wall (a third of its charged shots, before).
         pull = true;
         this.charged++;
       } else this.charged = 0;
