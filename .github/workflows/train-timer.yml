@@ -7,6 +7,12 @@ name: Train timer
 # Its own red train is re-run once; red twice, the lock is freed and this run fails (the signal). A session's lock
 # always goes first, and a line "Trains: hold" in docs/QUEUE.md stops it.
 #
+# Recovery on Autoland's word (CI07, owner 2026-12-18): GitHub ran the schedule hours late (17 Dec: 5 looks of 48), so
+# a red timer train waited 3 h for its re-run. When an Autoland run on main finishes, this also takes a recovery-only
+# look (--recover): it acts on the timer's own train once Autoland has written why it didn't land it (re-run once,
+# drop the implicated branch, or free the lock), and otherwise changes nothing. Not on CI's own completion: CI can
+# finish before Autoland writes its note. Queue pickup stays on the schedule (and Run workflow).
+#
 # It never touches main. It pushes only the landing lock and a new check/train-* branch.
 #
 # Tokens: those pushes use the AUTOLAND_TOKEN secret (docs/PROCESS.md, "Tokens and settings"), because a push with
@@ -15,6 +21,10 @@ name: Train timer
 on:
   schedule:
     - cron: '7,37 * * * *'
+  workflow_run:
+    workflows: [Autoland]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,13 +36,16 @@ permissions:
   contents: read
   actions: write
 
-# One look at a time.
+# One look at a time, whatever started it (schedule, Run workflow, Autoland's event): each reads the lock, the run's
+# latest attempt and the holds afresh, so a second look right after the first finds nothing left to do.
 concurrency:
   group: train-timer
   cancel-in-progress: false
 
 jobs:
   look:
+    # An Autoland run that was skipped or cancelled said nothing.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -49,6 +62,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && 'yes' || 'no' }}
+          RECOVER: ${{ github.event_name == 'workflow_run' && 'yes' || 'no' }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -63,4 +77,8 @@ jobs:
             exit 1
           fi
           git remote set-url origin "https://x-access-token:${AUTOLAND_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          node tools/ci/trainTimer.mjs
+          if [ "$RECOVER" = yes ]; then
+            node tools/ci/trainTimer.mjs --recover
+          else
+            node tools/ci/trainTimer.mjs
+          fi
