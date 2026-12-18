@@ -6,7 +6,8 @@
 //   (per-flow seconds), E2E_UPDATE_BASELINES=1 (visual flow: new pictures), E2E_FLOW_LIMIT=seconds (one attempt of a
 //   flow may run that long, 0 for ever; by default six times its time in e2e/timings.json, 40 minutes at least),
 //   E2E_FLOW_IDLE=seconds (an attempt with no check for that long is ended, 0 never; by default 15 minutes),
-//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it).
+//   E2E_THROTTLE=2 (every page's CPU slowed that many times: a flow as a slow CI runner has it),
+//   E2E_JOB_DEADLINE=epoch seconds (CI: when the e2e job must be done; a retry that can't fit isn't started).
 // Flows that need determinism open pages with ?test=1 (fixed sim seed, seeded MapMaker ids; &god=1 an
 // invulnerable player): see packages/client/src/testMode.ts. Wait on conditions, not fixed sleeps
 // (tools/ci/lint-e2e-waits.mjs).
@@ -96,19 +97,22 @@ async function simWait(page, fn, arg, ms) {
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
  * (session.ts caps a frame's step), so your swings, reloads and pickups run several times slower than the
- * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. `ms`: a wall-clock cap.
- * True if it held in time.
+ * clock: a wall-clock wait ran out before a 1.6 s reload had had its 96 ticks. The other way round, a match
+ * that runs behind the page (MatchHost's catch-up cap) drops the oldest of a backlog (MAX_QUEUED_INPUTS) and
+ * `lastSeq` jumps over them: 4 s of inputs were 0.8 s of ticks in MapMaker's TEST on a slow page, and a resupply
+ * hold with 1 s to run was given up on (FLAKES.md, `classes`). So the time counts as had only once both the
+ * inputs taken and the match's ticks have covered it. `ms`: a wall-clock cap. True if it held in time.
  */
 async function meWait(page, fn, arg, seconds, ms = T(90000)) {
-  const seq = () => sim(page, (m, me) => me.lastSeq).catch(() => null);
-  let start = await seq();
+  const clock = () => sim(page, (m, me) => [me.lastSeq, m.tick]).catch(() => null);
+  let start = await clock();
   const until = Date.now() + ms;
   while (Date.now() < until) {
     if (await sim(page, fn, arg).catch(() => false)) return true;
-    const now = await seq();
+    const now = await clock();
     // (A map change or a respawn starts the count again.)
-    if (start === null || now === null || now < start) start = now;
-    else if (now - start > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
+    if (!start || !now || now[0] < start[0] || now[1] < start[1]) start = now;
+    else if (now[0] - start[0] > seconds * 60 && now[1] - start[1] > seconds * 60) return !!(await sim(page, fn, arg).catch(() => false));
     await sleep(100);
   }
   return false;
@@ -17034,8 +17038,15 @@ async function classesFlow(browser) {
   check(await page.evaluate(() => /BULWARK/.test(document.getElementById('powerups')?.textContent ?? '')), 'the HUD names your class');
   const bots = await page.evaluate(() => window.__match.combatants().filter((c) => c.bot).map((c) => c.cls?.id));
   check(bots.length > 4 && bots.every(Boolean) && new Set(bots).size >= 4, `bots take a mix of classes (${bots.join(', ')})`);
-  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it.
-  await page.evaluate(() => {
+  // Run the match on a while: a Mechanic bot builds its sentry, and the client draws it. Only once it is in play: until
+  // the page has loaded (its `ready`) the match waits, and then counts down, with everyone held at their spawn and no
+  // bot thinking, so 20 s of steps taken while a slow page still loads build nothing (FLAKES.md, `classes`). The page's
+  // own view in play too: its frames are what draw the sentry once it is built.
+  // A timeout is its own failure, reported before any step (GPT CI02/CI04, sentry): never step a match that isn't in play.
+  const inPlay = await page.waitForFunction(() => window.__match.phase === 'playing' && window.__cs.phase() === 'playing', null, { timeout: T(60000) }).then(() => true, () => false);
+  const playWhy = inPlay ? '' : await page.evaluate(() => JSON.stringify({ match: window.__match.phase, page: window.__cs.phase(), tick: window.__match.tick }));
+  check(inPlay, `the match and the page are in play before the Mechanic's sentry run${playWhy ? ` (${playWhy})` : ''}`);
+  if (inPlay) await page.evaluate(() => {
     for (let i = 0; i < 60 * 20; i++) {
       window.__match.step();
       const c = window.__match.slots[window.__cs.slot];
@@ -29993,6 +30004,19 @@ function flowLimit(name, timings) {
 }
 
 /**
+ * When the run must be done, in epoch seconds (E2E_JOB_DEADLINE; unset: never). CI sets it from the e2e job's start and
+ * its timeout-minutes, less a few minutes for the report and the artifacts. A job that reaches its limit is cancelled
+ * mid-check with nothing said: on check/fixes-20261217 run 50144063281 shard 1 the log stopped after "the scene has
+ * every moment asked of it (waterfall)" and the job was cancelled at 45 minutes. Nothing hung: flashing6 took 23 min,
+ * failed once (farblast) and its retry, another 23 min, could not fit (FLAKES.md). With the deadline the run says so:
+ * a retry that took longer than the time left isn't started (the flow fails with its first attempt's checks), an
+ * attempt's limit is the time left, and a flow with none left isn't run; either way the report and timings are written.
+ */
+const JOB_DEADLINE = Number(process.env.E2E_JOB_DEADLINE) || 0;
+/** Seconds left before E2E_JOB_DEADLINE (Infinity without one). */
+const jobLeft = () => (JOB_DEADLINE ? Math.floor(JOB_DEADLINE - Date.now() / 1000) : Infinity);
+
+/**
  * How long an attempt may go without a check, in seconds (E2E_FLOW_IDLE; 0: no limit). The longest gap between two
  * checks in a green run was 666 s (every character's hands on the long guns, third person; run 49055458849).
  */
@@ -30008,7 +30032,7 @@ const FLOW_IDLE = (() => {
  * beside the next flow with nothing to act on (check, start and newContext refuse it). Either way this throws,
  * naming the limit; the run's loop launches its browser again before the next attempt.
  */
-async function runBounded(flow, browser, limit, tag) {
+async function runBounded(flow, browser, limit, tag, limitWhy = '') {
   const started = Date.now();
   lastCheckAt = started;
   const run = attemptOf.run(tag, () => flow(browser));
@@ -30019,7 +30043,7 @@ async function runBounded(flow, browser, limit, tag) {
   const late = new Promise((r) => {
     timer = setInterval(() => {
       const now = Date.now();
-      if (limit && now - started > limit * 1000) why = `ran past its limit of ${limit} s`;
+      if (limit && now - started > limit * 1000) why = limitWhy || `ran past its limit of ${limit} s`;
       else if (FLOW_IDLE && now - lastCheckAt > FLOW_IDLE * 1000) why = `made no check for ${FLOW_IDLE} s`;
       if (why) r(LATE);
     }, 1000);
@@ -30126,6 +30150,15 @@ try {
       // On GitHub, the retry is a warning at once (e2e/annotate.mjs): the first failed check, readable from the run's
       // page while the other shards still run. Provisional: the retry may pass.
       if (attempt && process.env.GITHUB_ACTIONS) console.log(flowAnnotation('retry', name, tries, annotationEnv()));
+      // (The job's end: an attempt may run only the time left, less a minute to wind down; none left, it isn't run.)
+      const left = jobLeft() - 60;
+      if (left < 30) {
+        console.log(`FAIL ${name}: not run, the e2e job's time is up (E2E_JOB_DEADLINE: ${jobLeft()} s left)`);
+        failures++;
+        attemptFails.push(`not run: the e2e job's time is up (${jobLeft()} s left)`);
+        tries.push(attemptFails);
+        break;
+      }
       // The run's browser, launched again if it has gone: closed to end a flow past its limit (runBounded), or down
       // under the last flow (killed for memory, crashed). Without one every flow after it would fail at its first page.
       if (!browser.isConnected()) {
@@ -30134,8 +30167,11 @@ try {
         open = instrumentBrowser(browser);
       }
       attemptLive = { name, attempt };
+      const attemptAt = Date.now();
+      const ownLimit = flowLimit(name, timings);
+      const capped = left < (ownLimit || Infinity);
       try {
-        await runBounded(flow, browser, flowLimit(name, timings), attemptLive);
+        await runBounded(flow, browser, capped ? left : ownLimit, attemptLive, capped ? `ran into the e2e job's end (${left} s were left when the attempt started: E2E_JOB_DEADLINE)` : '');
       } catch (e) {
         // A flow that throws fails as a whole (where in it: the run.mjs frames); the run goes on to the next flow.
         console.log(`FAIL ${name}: ${e.message}`);
@@ -30148,6 +30184,15 @@ try {
       for (const ctx of [...open]) await ctx.close().catch(() => {});
       tries.push(attemptFails);
       if (failures === before) break;
+      // A retry that would run past the job's end isn't started (cancelled, the job would report nothing): the flow
+      // fails on its first attempt's checks, and the run goes on to write its report.
+      const took = Math.round((Date.now() - attemptAt) / 1000);
+      if (attempt < retries && took > jobLeft() - 60) {
+        const note = `retry not started: the attempt took ${took} s and the e2e job has ${jobLeft()} s left (E2E_JOB_DEADLINE)`;
+        console.log(`RETRY ${name}: ${note}`);
+        attemptFails.push(note);
+        break;
+      }
       // Before a retry, stop what this attempt started (a hub, a Host Service): left running, it keeps its port and the
       // retry's own copy can't bind, so the retry talks to the old one (CI: the Host Service's console said 401 to the
       // retry's pairing token).
