@@ -78,7 +78,11 @@ describe('team totals from a real Team Deathmatch snapshot (HU02)', () => {
   };
   type Inner = { kill(v: Combatant, k: Combatant | null, w: string): void };
   const kill = (m: Match, killer: Combatant, victim: Combatant, n: number) => {
-    for (let i = 0; i < n; i++) (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+    for (let i = 0; i < n; i++) {
+      // A victim already down stands up first (a death counts once: a body can't be killed again).
+      if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+      (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+    }
   };
   /** What a client reads: the snapshot through the wire's binary codec, and the roster. */
   const wire = (m: Match) => {
