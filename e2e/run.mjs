@@ -13761,11 +13761,14 @@ async function warmvariantsFlow(browser) {
   await playWithoutMouse(page);
   const steps = T(120);
   const frames = (n) => page.waitForFunction((n) => (window.__warmFrames = (window.__warmFrames ?? 0) + 1) > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}).then(() => page.evaluate(() => (window.__warmFrames = 0)));
-  const fire = async (ms) => {
+  /** Hold the trigger until `done()` (a promise of true once it holds), then let go. */
+  const fireUntil = async (done) => {
     await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 2 }));
-    await sleep(ms);
+    const ok = await done();
     await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+    return ok;
   };
+  const pageUntil = (fn, arg) => () => page.waitForFunction(fn, arg, { timeout: T(60000), polling: 250 }).then(() => true, () => false);
   const give = async (id) => {
     await page.evaluate((w) => window.__give(w), id);
     await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
@@ -13792,20 +13795,23 @@ async function warmvariantsFlow(browser) {
   // 1. Your rifle on the wall: holes, streaks, cases, the muzzle flash.
   await give('core.rifle');
   const holes0 = await page.evaluate(() => window.__cs.view.impacts.holesInLevel);
-  await fire(T(1500));
+  await fireUntil(pageUntil((n) => window.__cs.view.impacts.holesInLevel >= n + 3, holes0));
   await frames(30);
   const holes = (await page.evaluate(() => window.__cs.view.impacts.holesInLevel)) - holes0;
-  // 2. A bot 3 m in front, near death: hit, its blood, its fall and the gun it drops.
+  // 2. A bot 3 m in front, near death (held there each tick until it falls): hit, its blood, its fall and the gun it drops.
   const near = Math.min(3, aim.dist - 1);
   await sim(page, (m, me, a) => {
     const b = m.combatants().filter((c) => c.kind === 'bot')[0];
-    b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
     b.health = 5;
+    clearInterval(self.__warmPin);
+    self.__warmPin = setInterval(() => {
+      if (b.alive) b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+    }, 1000 / 60);
   }, { at: ahead(near) });
   await frames(10);
-  await fire(T(800));
+  const down = await fireUntil(() => simWait(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive, null, T(60000)));
+  await sim(page, () => clearInterval(self.__warmPin));
   await frames(30);
-  const down = await sim(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive);
   // 3. Another bot 6 m off to the side, firing at you: its muzzle flash.
   await sim(page, (m, me, a) => {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
@@ -13818,9 +13824,9 @@ async function warmvariantsFlow(browser) {
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
   await frames(30);
-  await page.evaluate((c) => window.__match.spawnZone({ kind: 'smoke', radius: 4, seconds: 12 }, { x: c[0], y: c[1], z: c[2] }, window.__cs.slot, 'smoke'), ahead(Math.min(10, aim.dist - 0.5), 0.3));
+  await page.evaluate((c) => window.__match.spawnZone({ kind: 'smoke', radius: 4, seconds: 30 }, { x: c[0], y: c[1], z: c[2] }, window.__cs.slot, 'smoke'), ahead(Math.min(10, aim.dist - 0.5), 0.3));
+  const smoke = await pageUntil(() => [...window.__cs.view.zoneVisuals.zones.values()].some((z) => z.kind === 'smoke'))();
   await frames(30);
-  const smoke = await page.evaluate(() => [...window.__cs.view.zoneVisuals.zones.values()].some((z) => z.kind === 'smoke'));
   // 6. An Arc Caster on the second bot (the range has two), Reduce flashing on (the default): the steady beam.
   await sim(page, (m, me, a) => {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
@@ -13828,10 +13834,9 @@ async function warmvariantsFlow(browser) {
     b.maxHealth = b.health = 100000;
   }, { at: ahead(Math.min(4, aim.dist - 1)) });
   await give('core.arc_caster');
-  await fire(T(1500));
-  const arcs = await page.evaluate(() => window.__cs.view.steadyArcs.count);
+  const arcs = (await fireUntil(pageUntil(() => window.__cs.view.steadyArcs.count > 0))) ? 1 : 0;
   await frames(steps);
-  check(holes > 0 && down && smoke, `the fight happened: holes in the wall, the bot down, a smoke cloud (${JSON.stringify({ holes, down, smoke, arcs })})`);
+  check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
   const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
