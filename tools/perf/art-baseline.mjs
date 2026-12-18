@@ -323,6 +323,8 @@ async function oneRun(browser, o, path, mapJson) {
   await page.goto(`${o.client}/?test=1&seed=${o.seed}&god=1&offline=${o.map}&gamemode=core.tdm&bots=1&seats=${o.views}`);
   await page.waitForFunction((two) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (!two || window.__couch?.seats?.[0]?.slot >= 0), o.views > 1, { timeout: 1500000, polling: 1000 });
   const loadS = Math.round((Date.now() - t0) / 1000);
+  const log = (m) => console.log(`  [${Math.round((Date.now() - t0) / 1000)} s] ${m}`);
+  log('in play');
   const gate = await page.evaluate(pageInstall);
   // Nobody else (as split-shots): the bot out for good, our seats unhurt.
   await page.evaluate(async () => {
@@ -340,12 +342,14 @@ async function oneRun(browser, o, path, mapJson) {
   const tw = Date.now();
   await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => {});
   const warmS = Math.round((Date.now() - tw) / 1000);
+  log('warm-up done');
   for (let calm = 0, t1 = Date.now(); calm < 2 && Date.now() - t1 < 10 * 60 * 1000; ) {
     const t = Date.now();
     await page.evaluate(() => 1);
     calm = Date.now() - t < 3000 ? calm + 1 : 0;
     if (calm < 2) await sleep(3000);
   }
+  log('settled');
   const afterWarm = await page.evaluate(() => Object.keys(window.__cs.view.scene.getEngine()._compiledEffects).length);
   if (!path) {
     const spawns = mapJson.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
@@ -355,6 +359,7 @@ async function oneRun(browser, o, path, mapJson) {
   const stops = [];
   for (const stop of path) {
     const r = await page.evaluate(pageStop, [stop, o.settle, o.measure]);
+    log(`${stop.name}: ${r.frames.length} frames`);
     if (r.off > 4) console.log(`  MOVED: ${stop.name}: the first camera is ${r.off} m from its stop`);
     if (o.shots) await page.screenshot({ path: `${o.shots}/${o.map}-${o.quality}-${o.views}v-${stop.name}.jpg`, quality: 80 });
     stops.push({ name: stop.name, ...r });
