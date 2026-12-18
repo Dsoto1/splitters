@@ -875,6 +875,11 @@ html.touch .team-random { width: 36px; height: 36px; }
   .screen.play .setup { height: calc(100vh - 8px); height: calc(100dvh - 8px); --peek: 54px; }
   .map-coll > summary small { display: none; }
   .map-coll .coll-pop { max-height: calc(100vh - 70px); overflow-y: auto; }
+  /* Start off the window's edge (16 px, more over a home indicator's safe area), paid for by a slimmer strip on top
+     while the sheet is up (its Start hides then); the settings keep their height (900 × 415, 844 × 390). */
+  .screen.play .setup-foot { padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); }
+  .screen.play.sheet-open .sheet-peek { height: 44px; padding-top: 4px; padding-bottom: 2px; }
+  .screen.play.sheet-open .sheet-grip { top: 2px; }
 }
 /* Little room (down to 640 × 360, a phone sideways): tighter screen, header, tabs and sections, small mode tiles; the setup body scrolls and the foot stays. */
 @media (max-height: 600px), (max-width: 700px) {
