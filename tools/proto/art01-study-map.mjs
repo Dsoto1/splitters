@@ -19,7 +19,7 @@ const depth = (lx) => (lx < -18 || lx > -11 ? 0 : lx < -17 ? -(lx + 18) * 0.9 : 
 const heights = [];
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   const x = OX + c * SP, z = OZ + r * SP, q = quad(x, z);
-  heights.push(+depth(x - q.c[0]).toFixed(3));
+  heights.push(Math.round((depth(x - q.c[0]) + 1) * 100));
 }
 const materials = [];
 for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS - 1; c++) {
@@ -29,11 +29,11 @@ for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS - 1; c++) {
   let g;
   if (q.theme === 'jade') {
     // Silt on the banks and bed, clay above; moss in the gallery's shade.
-    g = lx < -10 + wob ? q.silt : q.clay;
+    g = lx < -6 + wob * 1.2 ? q.silt : q.clay;
     if (lx > 8.5 && lx < 14 && lz > -16 && lz < 6 && Math.sin(lx * 1.7) * Math.cos(lz * 0.9) > 0.1) g = 'core.pbr_moss';
   } else {
-    // Rippled sand everywhere, narrowing to a thin silt strip along the water (2.5 m at the back, 1 m by the gate).
-    const edge = -11 - ((30 - lz) / 60) * 1.5 + wob * 0.4;
+    // Rippled sand everywhere, narrowing to a thin silt strip along the water.
+    const edge = -10.2 + ((30 - lz) / 60) * 1.8 + wob * 0.4; // about 2.8 m wide at the back, 1 m by the gate
     g = lx < edge ? q.silt : q.sand;
   }
   materials.push(gi(g));
@@ -48,7 +48,7 @@ for (const q of Q) {
   const wall = jade ? 'core.temple_sandstone' : 'core.ashlar';
   const roof = jade ? 'core.palm_thatch' : 'core.cedar';
   const post = jade ? 'core.temple_sandstone' : 'core.stucco';
-  entities.push({ id: id('water'), position: [q.c[0] - 14.5, -0.9, q.c[1]], kind: 'water', size: [7, 0.72, 60], liquid: 'water' });
+  entities.push({ id: id('water'), position: [q.c[0] - 14.5, -0.9, q.c[1]], kind: 'water', size: [5, 0.72, 60], liquid: 'water' });
   // The pale limestone walking strip (existing paving: Dressed Limestone), 3 m wide, up to the steps.
   block(q, 0, 0, -11, [3, 0.1, 38], 'core.pbr_limestone');
   // Three broad steps and the platform.
@@ -65,16 +65,16 @@ for (const q of Q) {
   block(q, 13.6, 0, -5, [0.6, 3.3, 22], wall);
   block(q, 11.5, 3, -5, [5, 0.3, 22], roof);
 }
-entities.push({ id: 'spawn_a', position: [-30, 0, -55], kind: 'spawn', yaw: 0, faction: null });
-entities.push({ id: 'spawn_b', position: [30, 0, -55], kind: 'spawn', yaw: 0, faction: null });
+entities.push({ id: 'spawn_a', position: [-59, 0, -59], kind: 'spawn', yaw: 0, faction: null });
+entities.push({ id: 'spawn_b', position: [59, 0, -59], kind: 'spawn', yaw: 0, faction: null });
 const now = '2026-12-18T00:00:00.000Z';
 const doc = {
   format: 'tiletrigger.map', formatVersion: 50,
   metadata: { id: 'art01_study', name: 'ART01 study (proto)', author: '', description: 'Throwaway study map, proto/art01-study only.', createdAt: now, updatedAt: now, parentId: null, recommendedPlayers: { min: 1, max: 4 }, supportedModes: ['core.tdm'], testOnly: true },
   classicStructure: { cellSize: 8, levelHeight: 4, theme: 'core.prototype', tiles: [] },
   entities, factions: [], logic: { variables: [], timers: [], objectives: [], rules: [] },
-  terrain: { origin: [OX, OZ], spacing: SP, cols: COLS, rows: ROWS, baseY: -0.15, heights, materials, groundTheme: 'ground.desert', grounds, boundary: true, foliage: [] },
-  bounds: null, backdrop: null, physics: null, blood: null, teamSetup: null, dependencies: [],
+  terrain: { origin: [OX, OZ], spacing: SP, cols: COLS, rows: ROWS, baseY: -1, heights, materials, groundTheme: 'ground.desert', grounds, boundary: true, foliage: [] },
+  bounds: null, backdrop: { sky: 'clear', scenery: 'none', ground: 'sand', haze: 0.2 }, physics: null, blood: null, teamSetup: null, dependencies: [],
 };
 writeFileSync(new URL('../../maps/art01_study.json', import.meta.url), JSON.stringify(doc) + '\n');
 console.log('wrote maps/art01_study.json', entities.length, 'entities');

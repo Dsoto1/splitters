@@ -610,16 +610,16 @@ function worley(u: number, v: number, n: number, seed: number): [number, number,
   }
   return [d1, d2, id];
 }
-/** Red clay: dried plates (each its own shade) parted by thin dark cracks, mottled, a few pale grains. */
+/** Red clay: smooth worked clay, mottled, with a few fine hairline drying cracks (irregular, never a grid) and grit. */
 function studyClayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
-  const wu = u + (noise(u, v, 4, 701) - 0.5) * 0.04, wv = v + (noise(u, v, 4, 703) - 0.5) * 0.04;
-  const [d1, d2, id] = worley(wu, wv, 6, 705);
-  const plate = shade(b, 0.9 + hash(id, 1, 707) * 0.14 + (fbm(u, v, 709) - 0.5) * 0.18);
+  const wu = u + (noise(u, v, 4, 701) - 0.5) * 0.12, wv = v + (noise(u, v, 4, 703) - 0.5) * 0.12;
+  const [d1, d2, id] = worley(wu, wv, 9, 705);
+  let c = shade(mix(b, a, clamp01((fbm(u, v, 709) - 0.35) * 0.9)), 0.95 + hash(id, 1, 707) * 0.05);
+  // Hairline cracks only where a second noise allows, so the plates never close into tiles.
+  const allow = clamp01((noise(u, v, 4, 713) - 0.45) * 5);
   const crack = d2 - d1;
-  let c = plate;
-  if (crack < 0.05) c = mix(shade(a, 0.75), plate, clamp01(crack / 0.05));
-  else if (crack < 0.1) c = shade(plate, 1.04); // the lifted rim along each crack
-  if (hash(Math.floor(u * 160), Math.floor(v * 160), 711) > 0.985) c = mix(c, [220, 200, 170], 0.4);
+  if (crack < 0.035) c = mix(shade(a, 0.7), c, 1 - allow * (1 - crack / 0.035) * 0.8);
+  if (hash(Math.floor(u * 160), Math.floor(v * 160), 711) > 0.985) c = mix(c, [220, 200, 170], 0.35);
   return c;
 }
 /** River silt: fine flow laminae across the repeat, damp darker blotches, scattered pebbles. */
@@ -630,7 +630,7 @@ function studySiltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const damp = clamp01((noise(u, v, 4, 727) - 0.55) * 4);
   c = shade(c, 1 - damp * 0.18);
   const [d1, , id] = worley(u, v, 10, 729);
-  if (hash(id, 2, 731) > 0.82 && d1 < 0.16) c = shade(mix(b, [150, 140, 128], 0.55), 0.85 + hash(id, 3, 733) * 0.3 + (0.16 - d1) * 1.2);
+  if (hash(id, 2, 731) > 0.9 && d1 < 0.09) c = shade(mix(b, [128, 118, 106], 0.4), 0.85 + hash(id, 3, 733) * 0.2 + (0.09 - d1) * 1.5);
   return c;
 }
 /** Wind-rippled sand: asymmetric ripples (gentle windward face, steep lee shadow), crests wandering, fine grain. */
