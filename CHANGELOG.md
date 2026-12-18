@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
+- Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam, sight glass, spent cases, debris and smoke puffs could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
 - Fixed: in MapMaker without browser storage, a map deleted while another tab was moving the library came back; a stale Save made in the same instant as another tab's could replace it; and a map file from a newer version could be saved over when its version came late in the file.
 - Fixed: leaving Custom match (Back, or a match started from it) no longer keeps its old screen in memory.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.

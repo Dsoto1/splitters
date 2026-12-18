@@ -61,8 +61,25 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
     end();
     expect(level.thinInstanceCount).toBe(0);
-    expect(names(s)).toEqual(before);
+    // (The puff's mesh goes back to its pool, kept for the first puffs in play.)
+    expect(names(s).filter((n) => n !== 'puff')).toEqual(before);
     expect(fx.holesInLevel).toBe(0);
+  });
+
+  it('puffs: one in a puff\'s own material (not the dust\'s), a speck, uniform; back to its pool, material gone at the end', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const end = fx.warmDraw();
+    const puff = s.meshes.find((m) => m.name === 'puff' && m.isEnabled()) as Mesh;
+    expect(puff.material?.name).toBe('puff_warm');
+    expect(puff.alwaysSelectAsActiveMesh).toBe(true);
+    expect(puff.scaling.x).toBeLessThan(0.01);
+    expect(puff.scaling.x).toBe(puff.scaling.y);
+    expect(puff.scaling.y).toBe(puff.scaling.z);
+    end();
+    expect(puff.isEnabled()).toBe(false);
+    expect(puff.alwaysSelectAsActiveMesh).toBe(false);
+    expect(s.materials.some((m) => m.name === 'puff_warm')).toBe(false);
   });
 
   it('bullet holes: a hole made during the warm-up stays', () => {
