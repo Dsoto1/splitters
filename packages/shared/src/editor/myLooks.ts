@@ -118,6 +118,23 @@ export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack:
 }
 
 /**
+ * (MapMaker 3.3) Put one storey of a building in a style (`style`: a shipped one, one of your own, or '' for the
+ * building's own style again). Stored with the building on that storey, so every linked copy wears it; a style of your
+ * own goes into the map with it (`look`), and looks nothing wears any more leave. Paint stays on top. One undo step.
+ */
+export function applyStoreyStyleCommand(doc: MapDocument, id: string, storey: number, style: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary }): EditCommand | { error: string } {
+  if (isMyLook(style) && !opts.look && !doc.lookDefs?.some((l) => l.id === style)) return { error: `the style ${style} is not in your library or this map` };
+  if (style && !isMyLook(style) && !opts.library.packs.has(style)) return { error: `unknown style ${style}` };
+  const r = dressBuildingCommand(doc, id, { storeys: { [storey]: style || null } }, opts.library);
+  if ('error' in r) return r;
+  const cur = applyCommand(doc, r.command);
+  const looks = placementsAndLooks(cur, [], [], opts.look?.id === style ? opts.look : undefined);
+  if ('error' in looks) return looks;
+  const rest = looks.kind === 'batch' ? looks.commands : [looks];
+  return rest.length ? { kind: 'batch', commands: [r.command, ...rest] } : r.command;
+}
+
+/**
  * Save as my look: placement `id`'s look as it shows (placementLookRoles) under `name`, as look `lookId` (a new one, or
  * one of yours to update: every placement wearing it changes with it). The placement then wears it, its paint across
  * the piece folded into the look (so it shows the same); paint on single parts stays. Returns the look (for your
