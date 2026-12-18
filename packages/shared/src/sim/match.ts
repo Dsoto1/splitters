@@ -1,7 +1,7 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type WailView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
 import { STEPS, SHOT_HEARD, gunLoudness } from '../bots/notice.ts';
 import { LightField } from '../bots/light.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
@@ -1060,6 +1060,8 @@ export class Match {
   private readonly ambient: { mount: number; driver: TrackDriver; stuck: number }[] = [];
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
+  /** Blasts of force being wound up (the Repulsion Cannon's wail), kept half a second: what bots in front of them hear (wailsFor). */
+  private wails: WailView[] = [];
   /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
   private steps: StepView[] = [];
   private readonly stepX = new Float64Array(MAX_PLAYER_SLOTS).fill(NaN);
@@ -3088,6 +3090,8 @@ export class Match {
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         hazards,
         mines: planted.length ? this.minesFor(c, planted) : undefined,
+        wails: this.wails.length ? this.wailsFor(c) : undefined,
+        fall: this.fallView,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
@@ -3589,6 +3593,7 @@ export class Match {
    */
   private noteCombat(events: readonly GameEvent[]): void {
     this.noises = this.noises.filter((n) => this.tick - n.tick < TICK_RATE);
+    if (this.wails.length) this.wails = this.wails.filter((w) => this.tick - w.tick < TICK_RATE / 2);
     let actors: Combatant[] | undefined;
     for (const ev of events) {
       if (ev.e === 'explode') this.noises.push({ pos: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, tick: this.tick, by: ev.s, range: 60 });
@@ -4285,7 +4290,11 @@ export class Match {
       // Spin-up and charge: the trigger has to be held this long first.
       if (def.windupTicks) {
         const able = fireDown && c.raiseTicks === 0 && c.reloadTicks === 0 && !frozen && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0);
+        const was = c.windup;
         c.windup = able ? Math.min(def.windupTicks, c.windup + 1) : Math.max(0, c.windup - 2);
+        // A blast of force starting to wind up: its wail, which bots in front of it hear (wailsFor).
+        const cone = was === 0 && c.windup > 0 && !def.alt ? getWeapon(def.id).cone : undefined;
+        if (cone) this.wails.push({ by: c.slot, pos: { ...c.move.pos }, yaw: c.yaw, tick: this.tick, reach: cone.range, half: ((cone.angle / 2) * Math.PI) / 180 });
       }
       // No dropped clicks: a person's press of a semi or burst trigger while the gun cycles is kept (133 ms) and fires
       // the moment the gun is ready, held or not (gunplay.ts triggerBuffer; the prediction runs the same step).
@@ -5985,6 +5994,23 @@ export class Match {
    * blast credited to whoever laid it), a Gravity Inverter just breaks: on the next step of the projectiles.
    */
   /** Planted mines once armed, as hazard boxes for the bots (runBots): the reach that sets each off. */
+  /** How a fall ends on this map, for the bots (BotWorldView.fall). */
+  private get fallView(): { killY: number; gravity: number; damage: boolean } {
+    return (this.fallViewCache ??= { killY: this.killY, gravity: this.phys.gravity, damage: this.phys.fallDamage });
+  }
+  private fallViewCache: { killY: number; gravity: number; damage: boolean } | undefined;
+
+  /** The wails (blasts of force winding up) bot `c` hears: an enemy's, within 15 m. */
+  private wailsFor(c: Combatant): WailView[] | undefined {
+    let out: WailView[] | undefined;
+    for (const w of this.wails) {
+      const by = this.actor(w.by);
+      if (!by || by === c || !this.hostile(by, c) || horizontalDistance(w.pos, c.move.pos) > 15) continue;
+      (out ??= []).push(w);
+    }
+    return out;
+  }
+
   /** Armed mines that don't lift (the Proximity Mine), in every bot's hazards as boxes (Gravity Inverters: minesFor). */
   private armedMines(): { min: Vec3; max: Vec3 }[] {
     const out: { min: Vec3; max: Vec3 }[] = [];
