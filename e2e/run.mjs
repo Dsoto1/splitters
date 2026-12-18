@@ -13,7 +13,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26572,6 +26572,171 @@ async function hordeFlow(browser) {
 }
 
 /**
+ * Custom match's setup screens are let go (M01b, docs/audits/gpt/PHASE3.md §4 on wip/gpt-engine-audit): each visit's
+ * screen and setup panel carry a marker; after ten Custom match → Back visits and two match returns (one warming, one
+ * measured), at Home and after delayed collection none is left in the heap (the zero threshold), the front end holds no
+ * stale panel, the window's listeners are back to Home's, html.calm still follows Reduce flashing, and Custom match
+ * opens again. Two holders were found by a heap snapshot here (frontEnd.ts, 2026-12-18): the Reduce flashing listener
+ * made in the screen's builder held the first screen through the builder's closure context, and `setupPanel` the last.
+ * A screen still held fails with its retaining paths in the log (tools/perf/heap-retainers.mjs on a snapshot).
+ */
+async function setupscreensFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  // A small, quick match for the returns: Sand Gate, three easy bots.
+  await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10 })));
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
+  const cdp = await context.newCDPSession(page);
+  const winListeners = async () => {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+    await cdp.send('Runtime.releaseObject', { objectId: result.objectId });
+    return listeners.length;
+  };
+  /** The marked screens and panels still in the heap and not in the page: their visit numbers. */
+  const oldOnes = async () => {
+    // (The page's own frame callbacks (the list's scroll put back, the setup's picture drawn) hold a screen until the
+    // next frame: two frames first.)
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+    const proto = (await cdp.send('Runtime.evaluate', { expression: 'HTMLDivElement.prototype' })).result.objectId;
+    const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: proto });
+    const found = (await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function () { const o = this.filter((d) => d.__visit && !d.isConnected); const of = (k) => o.filter((d) => d.__visit.constructor.name === k).map((d) => d.__visit.n).sort((a, b) => a - b); return { screens: of("OldSetupScreen"), panels: of("OldSetupPanel") }; }', returnByValue: true })).result.value;
+    await cdp.send('Runtime.releaseObject', { objectId: objects.objectId });
+    await cdp.send('Runtime.releaseObject', { objectId: proto });
+    return found;
+  };
+  /** Collected with delays (a picture or map still loading may hold a screen a moment): zero, or what stays. */
+  const settle = async () => {
+    let left = await oldOnes();
+    for (let i = 0; i < 8 && left.screens.length + left.panels.length; i++) {
+      await sleep(1000);
+      left = await oldOnes();
+    }
+    return left;
+  };
+  /** What holds them: a heap snapshot's retaining paths (in the log, and in the artifacts). */
+  const holders = async () => {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const dir = mkdtempSync(join(tmpdir(), 'setupscreens-'));
+    const file = join(dir, 'setup.heapsnapshot');
+    const out = createWriteStream(file);
+    const onChunk = (p) => out.write(p.chunk);
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await new Promise((r) => out.end(r));
+    const tool = fileURLToPath(new URL('../tools/perf/heap-retainers.mjs', import.meta.url));
+    const paths = [];
+    for (const match of ['OldSetupScreen', 'OldSetupPanel']) {
+      const p = spawn(process.execPath, [tool, file, `--match=${match}`, '--paths=2'], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let text = '';
+      p.stdout.on('data', (d) => (text += d));
+      await new Promise((r) => p.on('close', r));
+      paths.push(text.split('\n').filter((l) => /×|path/.test(l)).join('\n'));
+    }
+    rmSync(dir, { recursive: true, force: true });
+    const report = paths.join('\n');
+    writeFileSync(`${ARTIFACTS}/setupscreens-retainers.txt`, report);
+    console.log(`setupscreens: what holds the old setup screens and panels:\n${report}`);
+  };
+  const front = () => page.evaluate(() => {
+    const p = window.__front.setupPanel;
+    return { screen: window.__front.screen, panel: !!p, live: !!p && p.isConnected && p === document.getElementById('match-setup') };
+  });
+  let n = 0;
+  /** Into Custom match: its screen and panel marked with this visit's number; what it shows. */
+  const enter = async () => {
+    await page.click('#nav-play');
+    await page.waitForSelector('.screen.play .map-card', { timeout: T(30000) }).then((h) => h.dispose());
+    await page.waitForSelector('#match-setup .setup-body', { timeout: T(30000) }).then((h) => h.dispose());
+    // (A property on an element keeps its JS wrapper while the element lives: the heap query finds it however held.)
+    return page.evaluate((n) => {
+      class OldSetupScreen { constructor(n) { this.n = n; } }
+      class OldSetupPanel { constructor(n) { this.n = n; } }
+      document.querySelector('.screen.play').__visit = new OldSetupScreen(n);
+      document.getElementById('match-setup').__visit = new OldSetupPanel(n);
+      const p = window.__front.setupPanel;
+      return { cards: document.querySelectorAll('.screen.play .map-card').length, setup: !!document.querySelector('#match-setup .setup-body'), back: !!document.getElementById('hint-back'), pad: [...document.querySelectorAll('#menu .hint-pad')].map((h) => h.id).join(), live: !!p && p.isConnected && p === document.getElementById('match-setup') };
+    }, ++n);
+  };
+  const home = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+  };
+  // (One visit first: what a first visit sets up for the page's whole life, such as html.calm's one listener.)
+  const visits = [await enter()];
+  await home();
+  const atHome = await winListeners();
+  for (let i = 0; i < 9; i++) {
+    visits.push(await enter());
+    await home();
+  }
+  const listeners = await winListeners();
+  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad.includes('hint-select'));
+  check(shown, `Custom match ten times: each visit shows the maps, the setup (the front end's panel the one in the page), Back and the controller's hints (${JSON.stringify(visits[9])})`);
+  check(listeners === atHome, `left with Back ten times, the window's listeners are back to Home's (${atHome} → ${listeners})`);
+  // Two match returns from Custom match: Start match, in play, Leave match, back to Home (the first warms the match's
+  // code and caches, the second is measured with the rest).
+  const returns = [];
+  for (let i = 0; i < 2; i++) {
+    await enter();
+    // (Clicked in the page, not with page.click: Playwright's injected script keeps the element its last action aimed at
+    // (InjectedScript._markedElements), and with it the whole old screen; found by this flow's own heap snapshot.)
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    const played = await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000) }).then(() => true, () => false);
+    await page.evaluate(() => document.getElementById('exitmatch').click());
+    const menu = await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+    // (Back where the match was started from, or Home: Home either way.)
+    if (await page.$('.screen.play').then((h) => (h ? (h.dispose(), true) : false))) await home();
+    await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+    returns.push(played && menu);
+  }
+  check(returns.every(Boolean), `Custom match → Start match → Leave match twice, back to Home each time (${returns.join()})`);
+  const left = await settle();
+  const pointer = await front();
+  const none = !left.screens.length && !left.panels.length;
+  if (!none) await holders().catch((e) => console.log(`setupscreens: no heap snapshot (${e.message})`));
+  check(none, `at Home after ${n} Custom match visits (ten left with Back, two through a match) and delayed collection, no old setup screen or panel is left in memory (screens ${JSON.stringify(left.screens)}, panels ${JSON.stringify(left.panels)})`);
+  check(pointer.screen === 'home' && !pointer.panel, `at Home the front end holds no setup panel (${JSON.stringify(pointer)})`);
+  // html.calm follows Reduce flashing switched in Options (off the screen) and while the screen is up (a switch
+  // elsewhere on the page: here Options' own switch, built apart).
+  const calmNow = () => page.evaluate(() => document.documentElement.classList.contains('calm'));
+  const flip = async (where) => {
+    if (where === 'options') {
+      await page.click('#nav-options');
+      await page.click('.opt-nav [data-tab="accessibility"]');
+      await page.click('.opt-row:has-text("Reduce flashing") .switch');
+      await home();
+    } else
+      await page.evaluate(() => {
+        const box = window.__front.options().querySelector('#opt-reduce-flashing');
+        box.checked = !box.checked;
+        box.dispatchEvent(new Event('change'));
+      });
+  };
+  const calm = [await calmNow()];
+  await flip('options');
+  calm.push(await calmNow());
+  // Coming back in works: the maps, the setup, its panel the live one.
+  const again = await enter();
+  calm.push(await calmNow());
+  await flip('screen');
+  calm.push(await calmNow());
+  await home();
+  const setting = await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing'));
+  check(calm.join() === 'true,false,false,true' && setting === '1', `html.calm follows Reduce flashing switched in Options and while Custom match is up (${calm.join()}; saved ${setting})`);
+  check(again.cards > 0 && again.setup && again.live, `Custom match opens again after all that (${JSON.stringify(again)})`);
+  await cdp.detach().catch(() => {});
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
  * One-tap Play (owner's request, 2026-11-29; frontEnd.ts playNow, main.ts prefetchPlay; docs/LOADING.md "One-tap
  * Play"): the main menu's first entry, Play, names the match it starts; while the menu sits idle the match is preloaded
  * (its map, a match worker with its navmesh built, its weapon files); one click goes straight into it (no panel), on
@@ -29738,7 +29903,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
