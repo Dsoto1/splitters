@@ -210,8 +210,9 @@ export interface BotWorldView {
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
   /**
-   * Mines planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones and every Proximity
-   * Mine, and an enemy's Gravity Inverter once it has seen it (noteMines); an enemy's Inverter in its way, it pops.
+   * Gravity Inverters planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an
+   * enemy's once it has seen it (noteMines); an enemy's in its way, it pops. (Proximity Mines stay in `hazards`, every
+   * armed one for every bot, as before: lane B's lead, 2026-12-17.)
    */
   mines?: readonly MineView[];
   /**
@@ -7480,7 +7481,7 @@ export class BotBrain {
   }
 
   /**
-   * The armed mine it knows of (its side's, an enemy's Gravity Inverter it has seen, any Proximity Mine) that the next couple of metres along `moveYaw`
+   * The armed Gravity Inverter it knows of (its side's, or an enemy's it has seen) that the next couple of metres along `moveYaw`
    * would set off; not one it already stands in the reach of (it walks on out).
    */
   mineAhead(view: BotWorldView, moveYaw: number): MineView | null {
@@ -7488,8 +7489,7 @@ export class BotBrain {
     const dx = Math.sin(moveYaw) * 2;
     const dz = Math.cos(moveYaw) * 2;
     for (const m of view.mines ?? []) {
-      // (Seen-only is the Gravity Inverter's: every bot steps round every armed Proximity Mine, as before; lead, 2026-12-17.)
-      if (!m.armed || !(m.ours || !m.lifts || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
+      if (!m.armed || !(m.ours || this.knownMines.has(m.id)) || Math.abs(m.pos.y - me.y) > 1.5) continue;
       const r = m.reach + PLAYER.radius;
       const ox = m.pos.x - me.x;
       const oz = m.pos.z - me.z;

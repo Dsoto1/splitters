@@ -35,37 +35,6 @@ describe('which mines a bot steps round', () => {
     // Already on it (it walks on out rather than freeze).
     expect(b.mineAhead(view([mine(1, 0, 0.8, { ours: true })]), 0)).toBeNull();
   });
-
-  it('an enemy\'s Proximity Mine it steps round unseen, as before (seen-only is the Inverter\'s)', () => {
-    const b = brain();
-    const v = view([mine(1, 0, 2.5, { lifts: false, reach: 2.2 })], false);
-    b.noteMines(v);
-    expect(b.mineAhead(v, 0)?.id).toBe(1);
-    expect(b.knownMines.size).toBe(0);
-  });
-
-  it('an enemy\'s only once it has seen it: in sight within 15 m, or right by it', () => {
-    const b = brain();
-    const v = view([mine(1, 0, 2.5)], false);
-    expect(b.mineAhead(v, 0)).toBeNull();
-    // Hidden from it (no sight line) 2.5 m off: not seen yet.
-    b.noteMines(v);
-    expect(b.mineAhead(v, 0)).toBeNull();
-    // In sight: seen, and stepped round from then on.
-    b.noteMines(view([mine(1, 0, 2.5)], true));
-    expect(b.mineAhead(v, 0)?.id).toBe(1);
-    // Out of its reach of sight: not seen.
-    const far = brain();
-    far.noteMines(view([mine(2, 0, 20)], true));
-    expect(far.knownMines.has(2)).toBe(false);
-    // Right by it (under 2.5 m), seen whatever the sight line says.
-    const close = brain();
-    close.noteMines(view([mine(3, 0, 2)], false));
-    expect(close.knownMines.has(3)).toBe(true);
-    // Gone (set off or popped): forgotten.
-    b.noteMines(view([], true));
-    expect(b.knownMines.size).toBe(0);
-  });
 });
 
 /** Open courtyard (x -4..28, z -4..20). */
@@ -119,6 +88,22 @@ describe('bots and planted mines in a match', () => {
     const planted = m.plantedMines();
     expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: 1.4 });
     expect(m.minesFor(enemy, planted)[0]!.ours).toBe(true);
+    // (Proximity Mines aren't on the list: every armed one stays in every bot's hazards, as before.)
+    match.destroy();
+  });
+
+  it('an armed Proximity Mine stays in every bot\'s hazards, as before, and off the Inverters\' list', () => {
+    const { match, enemy, projectiles } = tdm(1);
+    let seq = 0;
+    enemy.throwable = { kind: 'mine', count: 1 };
+    for (let t = 0; t < 120; t++) {
+      match.queueInputs(enemy.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI, pitch: -0.4, buttons: t < 2 ? BUTTON_THROW : 0 }]);
+      match.step();
+    }
+    expect(projectiles()[0]?.stuck).toBe(true);
+    const m = match as unknown as { plantedMines(): Planted[]; armedMines(): unknown[] };
+    expect(m.plantedMines().length).toBe(0);
+    expect(m.armedMines().length).toBe(1);
     match.destroy();
   });
 

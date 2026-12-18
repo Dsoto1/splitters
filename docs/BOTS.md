@@ -862,11 +862,11 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
   ahead, an Arena bot, which never bounds, doesn't).
 
 ## Mines (December 2026)
-Planted mines (the Proximity Mine, the Gravity Inverter) reach each bot as its own list (`BotWorldView.mines`,
-`Match.minesFor`): where, how near sets it off, armed or not, its own side's or not, whether a shot pops it, whether it
-lifts.
-- **Stepping round:** a bot stops short of an armed mine on its way (`mineAhead`, part of `hazardAhead`): any Proximity
-  Mine, as before; a Gravity Inverter when it is its own side's, or an enemy's it has seen (`noteMines` at each
+Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
+as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
+sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
+- **Stepping round:** a bot stops short of an armed Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`)
+  when it is its own side's, or an enemy's it has seen (`noteMines` at each
   decision: in sight within 15 m, or within 2.5 m whatever the sight line; forgotten once the mine is gone). An enemy's
   Inverter it hasn't seen it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
   laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
@@ -882,7 +882,11 @@ lifts.
   within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
   grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
 - **Measuring:** `BotBrain.invertersLaid` and `minesPopped`.
-- **Tests:** `botMines.test.ts` (which mines it steps round, a Proximity Mine unseen too; the view's sides; an enemy rushing it is lifted; laying one
+- **Nothing else moved:** bots never plant Proximity Mines and no map places the Inverter pickup, so a bot-only match
+  plays exactly as before: `tools/bots/modes.ts --mode=core.tdm iron_compound --seeds=1,2 --cap=4` writes byte-identical
+  results on main (eb463fce9) and on this change.
+- **Tests:** `botMines.test.ts` (which Inverters it steps round; an armed Proximity Mine still in the hazards, not on the
+  list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
 
 ## Scored choices (Bot AI Phase B)
