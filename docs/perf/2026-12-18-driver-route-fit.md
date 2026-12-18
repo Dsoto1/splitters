@@ -59,7 +59,7 @@ Recommended: 1, on a branch off main after `wip/bot-inverter` lands (same file).
 
 ## The fix, and what it did (lead chose option 1, 2026-12-18)
 
-`wip/fix-driver-fit-budget`, for now on `wip/bot-inverter`'s tip 81ff3a847 (it moves to main once bot-inverter lands):
+`wip/fix-driver-fit-budget`, for now on `wip/bot-inverter`'s tip 81ff3a847 (origin/main is merged into it once bot-inverter lands; it is pushed, so not rebased):
 
 - 445e2220b, the test first (`botHeavyBudget.test.ts`): a 16-bot Iron Maw CTF match for 60 s, counting the hull sweeps
   (`boxClear` with a heading: only fit checks make them) in each tick. No tick may go over the allowance plus one sample
@@ -99,5 +99,6 @@ A change to a bot's timing sends every match its own way within seconds, so thes
   before against 0.20 after; the seeds swing far more than that (seed 5: 2 → 9, seed 7: 2 → 0). One suspect was tested
   and ruled out. A driver with no route (just got in) now drives the new route before its check answers. A variant
   that kept the old one-go check for that case measured 33 stalls in 187 tries (0.18), the same as the fix.
+- **Accepted by the lead as seed noise** (2026-12-18): stalls per boarding try, 24/148 against 38/189, is z ≈ 0.9 (not significant); wedged went 2 → 0, and the worst ticks dropped clearly.
 - The overall measures in `--compare` (stuck a match, idle, kills a minute, think ms) moved both ways, map by map,
   within what seeds do.
