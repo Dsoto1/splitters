@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
+- The performance overlay (F3) and its copied report show the pixels the game draws and their ratio to the screen's (the `pixels` line).
 - An armed Gravity Inverter now shows its reach as a faint, see-through lift, with grit and small stones rising off the ground and hanging in it, inside a softer ring.
 - **Mode HUD text no longer overlaps:** Breakthrough's status line wraps beside the minimap instead of running off the screen, a target's marker no longer covers the Use hint, and Hostage Rescue's labels stop piling up: the nearest hostage keeps its label.
 - Fixed: a quick message sent on the match's end screen (the menu or the quick-chat wheel) now reaches everyone; it was dropped.

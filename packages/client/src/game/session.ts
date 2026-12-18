@@ -5913,6 +5913,8 @@ export class GameSession {
     // (The probe closes this frame when the next one starts: the recorder gets the frame before, with its own counts.)
     perfProbe.endFrame(end, counts);
     this.perf.noteFrame(counts);
+    const engine = this.view.scene.getEngine();
+    this.perf.noteDrawn({ width: engine.getRenderWidth(), height: engine.getRenderHeight(), scaling: engine.getHardwareScalingLevel() });
     this.recorder?.noteFrame(counts);
   }
 }
