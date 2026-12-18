@@ -87,7 +87,7 @@ A change to a bot's timing sends every match its own way within seconds, so thes
 
 | Map, mode, seeds | Wedged (times) | Stalls (times / ticks) | Boarding tries (gave up) | Tank drives, back-outs, stuck, bails | Kills from vehicles (of all) |
 |---|---|---|---|---|---|
-| Iron Maw CTF, 1–12, before | 1 | 24 / 2,615 | 148 (6) | 0, 0, 0, 0 (1–4) | 4 of 238 (1–4) |
+| Iron Maw CTF, 1–12, before | 1 | 24 / 2,615 | 148 (7) | 0, 0, 0, 0 (1–4) | 4 of 238 (1–4) |
 | Iron Maw CTF, 1–12, after | 0 | 38 / 4,019 | 189 (16) | 2, 2, 1, 0 (1–4) | 7 of 269 (1–4) |
 | Capitol Mall TDM, 1–4, before | 1 | 28 / 2,960 | 104 (33) | none | 9 of 453 |
 | Capitol Mall TDM, 1–4, after | 0 | 31 / 3,251 | 121 (38) | none | 6 of 538 |
