@@ -107,6 +107,24 @@ export interface ReportContext {
   ping: string;
 }
 
+/** The engine's drawn size and hardware scaling level (GameView's engine), noted each frame. */
+export interface DrawnSize {
+  width: number;
+  height: number;
+  /** Babylon's hardware scaling level: the drawn ratio is its inverse. */
+  scaling: number;
+}
+
+/**
+ * "drawn W×H at R×": the pixels the engine draws and their ratio to CSS pixels (1/hardware scaling), beside the
+ * screen's ratio and the window, so the owner's display-scale check (docs/PERF_TOOLS.md, "Owner hardware checks")
+ * reads it off the overlay.
+ */
+export function drawnLine(d: DrawnSize, screenRatio: number, window: { width: number; height: number }): string {
+  const ratio = (x: number) => `${+x.toFixed(3)}×`;
+  return `drawn ${d.width}×${d.height} at ${ratio(1 / d.scaling)} (screen ${ratio(screenRatio)}, window ${window.width}×${window.height})`;
+}
+
 let gpu: string | null = null;
 
 /** The graphics card, as the browser names it (WebGL's unmasked renderer, else the plain one). */
@@ -156,6 +174,7 @@ export class PerfOverlay {
   /** The memory readout (fix 3a), read once a second while shown. */
   private memoryAt = 0;
   private memoryText = '';
+  private drawn: DrawnSize | null = null;
 
   private memory(): string {
     const now = performance.now();
@@ -186,6 +205,15 @@ export class PerfOverlay {
   noteFrame(c: DrawCounts): void {
     this.counts.push(c);
     if (this.counts.length > KEEP) this.counts.splice(0, this.counts.length - KEEP);
+  }
+
+  /** The engine's drawn size this frame. */
+  noteDrawn(d: DrawnSize): void {
+    this.drawn = d;
+  }
+
+  private drawnText(): string {
+    return this.drawn ? drawnLine(this.drawn, devicePixelRatio, { width: innerWidth, height: innerHeight }) : 'not yet drawn';
   }
 
   /** The newest frames covering the last `seconds`. */
@@ -222,6 +250,7 @@ export class PerfOverlay {
       systems: `characters ${sp('characters')} (clips ${sp('charAnim')}, of which hands ${sp('charHands')}, skinning ${sp('charSkin')}) · effects ${sp('effects')} · ragdolls ${sp('ragdolls')} · flames ${sp('flames')} · hud ${sp('hud')} · other game ${sp('game')} ms`,
       drawn: `${c('draws')} draws · ${c('meshes')} meshes · ${c('casters')} shadow casters`,
       '': `${c('characters')} characters (${cn('animated')} animated, ${cn('skinned')} skinned a frame) · ${c('effects')} effects · ${cn('lasting')} lasting · ${cn('ragdolls')} ragdolls awake`,
+      pixels: this.drawnText(),
       memory: this.memory(),
       gpu: gpuName(),
       report: 'Pause → Settings → Copy performance report',
@@ -253,6 +282,7 @@ export class PerfOverlay {
       `Machine   ${navigator.hardwareConcurrency ?? '?'} cores${nav.deviceMemory ? `, ${nav.deviceMemory} GB` : ''}; screen ${screen.width}×${screen.height} at ${devicePixelRatio}×; window ${innerWidth}×${innerHeight}`,
       `GPU       ${gpuName()}`,
       `Renderer  ${ctx.renderer}; graphics ${loadGraphicsQuality()}, render scale ${loadRenderScale()}, frame cap ${currentFrameCap() || 'none'}; governor ${governor.level.toFixed(2)} (${governor.ups} up, ${governor.downs} down)`,
+      `Pixels    ${this.drawnText()}`,
       `Match     ${ctx.map}, ${ctx.mode}, ${ctx.players} players; ${ctx.match}; ping ${ctx.ping}`,
       '',
       `Frames    ${frames.length} over ${seconds.toFixed(0)} s: ${seconds ? (frames.length / seconds).toFixed(1) : 0} fps`,
