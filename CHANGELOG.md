@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: in MapMaker without browser storage, a map deleted while another tab was moving the library came back; a stale Save made in the same instant as another tab's could replace it; and a map file from a newer version could be saved over when its version came late in the file.
 - Fixed: leaving Custom match (Back, or a match started from it) no longer keeps its old screen in memory.
+- **MapMaker: trim from the style.** A building made of parts takes its style's trim, drawn only: string courses at each floor, a plinth, skirting inside, sills and lintels, a cornice under the roof and pilasters on long walls (Collegiate Gothic, Imperial Arena, Urban & Civilian and Medieval Village, each with its own set); a style file chooses its kinds.
 - **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
 - Fixed: a map saved in a tab without browser storage while another tab was moving the library into it could vanish from the library after a reload; it's kept now, and maps left unlisted that way come back as drafts.
 - Fixed: grenade smoke in Safari could show grids of coloured dots; the smoke's puff now looks the same in every browser, and the performance overlay's effect count includes smoke clouds.
