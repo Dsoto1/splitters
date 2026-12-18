@@ -27,7 +27,11 @@ function arm(c: Combatant, id: string, mag: number, reserve: number, alt = 0, ho
   if (hold) c.current = weaponCode(def);
 }
 
-const kill = (m: Match, victim: Combatant, killer: Combatant | null) => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.rifle');
+/** The match's own kill; a victim already down stands up first (a death counts once, so a body can't be killed again). */
+const kill = (m: Match, victim: Combatant, killer: Combatant | null) => {
+  if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+  (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.rifle');
+};
 
 /** Step the match with an idle input for `who` each tick. */
 function run(m: Match, who: Combatant, ticks: number) {

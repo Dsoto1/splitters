@@ -21,6 +21,14 @@
       "next": "the owner's backup and that day's go; the classes sentry investigation settled; its check on the latest main",
       "owner": "lane A lead",
       "since": "2026-12-18"
+    },
+    {
+      "branch": "wip/s04-replay-tool",
+      "sha": "ba1713143",
+      "reason": "S04's replay tool and server bench line (packages/server/src/bench.ts, tools/mount-fit-replay.ts, package.json), split off wip/fix-s04-entry so the fix carries no hub hold; changes packages/server, so the hub rule applies",
+      "next": "decide whether it lands at all (measurement tooling only); if so, its check on the latest main, then the owner's backup and that day's go",
+      "owner": "lane A lead",
+      "since": "2026-12-18"
     }
   ]
 }
