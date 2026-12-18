@@ -893,6 +893,21 @@ export class ZoneVisuals {
     }
   }
 
+  /**
+   * The loading gate's warm-up (GameView.prewarm): a smoke cloud's puff mesh as a cloud draws it (its material, a thin
+   * instance a puff), so a fight's first smoke grenade doesn't build its program (docs/perf/2026-12-18-r03-shaders-
+   * after-gate.md). One puff of zero size (an all-zero matrix: nothing on screen), gone at the returned end.
+   */
+  warmDraw(): () => void {
+    const puffs = CreatePlane('zone_smoke', { size: 1 }, this.scene);
+    puffs.material = smokeMaterial(this.scene);
+    puffs.isPickable = false;
+    puffs.alwaysSelectAsActiveMesh = true;
+    puffs.freezeWorldMatrix();
+    puffs.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    return () => puffs.dispose();
+  }
+
   /** Ground hazards and fields drawn now, for the performance overlay's effect count (smoke clouds were left out: SAF01). */
   effectCount(): number {
     return this.zones.size;
