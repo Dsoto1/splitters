@@ -1910,7 +1910,7 @@
      "count": 2
     },
     "respawnSeconds": 30,
-    "botValue": 0,
+    "botValue": 0.45,
     "rolls": false
    },
    "category": null,
