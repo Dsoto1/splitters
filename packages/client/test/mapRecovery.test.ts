@@ -771,6 +771,37 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
   });
 });
 
+// Lane B fix batch 2026-12-18, the fallback's leftovers (docs/MAPMAKER_SAVE_RECOVERY.md, "Fallback leftovers").
+describe('the localStorage fallback, leftovers', () => {
+  // (a) Two saves with the same updatedAt (one clock tick, or a clock set back) but different bytes: IndexedDB's check
+  // compares the bytes too, the fallback's only the time, so a stale Save there writes over the other tab's.
+  it('a fallback Save whose base has the stored time but other bytes is refused', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const at = new Date().toISOString();
+    const mine = JSON.stringify(await starter('map_x', 'Mine'));
+    const theirs = JSON.stringify(await starter('map_x', 'Theirs, longer'));
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Theirs, longer', updatedAt: at }, theirs)).toBe(true);
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: theirs.length + 7 }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toMatchObject({ ok: false, reason: 'conflict' });
+    expect(JSON.parse((await lib.readLocalMap('map_x'))!).metadata.name).toBe('Theirs, longer');
+  });
+
+  // Control: the same base with the stored bytes saves.
+  it('a fallback Save whose base matches time and bytes saves', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const at = new Date().toISOString();
+    const theirs = JSON.stringify(await starter('map_x', 'Theirs'));
+    expect(await lib.writeLocalMap({ id: 'map_x', name: 'Theirs', updatedAt: at }, theirs)).toBe(true);
+    const mine = JSON.stringify(await starter('map_x', 'Mine'));
+    const r = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine', updatedAt: new Date(Date.now() + 1000).toISOString() }, mine, { base: { updatedAt: at, bytes: theirs.length }, maxFormat: MAP_FORMAT_VERSION });
+    expect(r).toEqual({ ok: true });
+  });
+});
+
 // ---------------------------------------------------------------- the fix's own cases (docs/MAPMAKER_SAVE_RECOVERY.md)
 
 describe('since the fix', () => {

@@ -557,7 +557,10 @@ function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): S
     const oldText = lsGet(fileKey(old));
     const format = old.formatVersion ?? (oldText ? formatVersionOf(oldText) : null);
     if (format !== null && format > check.maxFormat) return { ok: false, reason: 'newer-format', stored: old };
-    if (!check.replace && (!check.base || old.updatedAt !== check.base.updatedAt)) return { ok: false, reason: 'conflict', stored: old };
+    // (The bytes too, as IndexedDB's check does: two saves in one clock tick, or a clock set back, share a time.)
+    const bytes = old.bytes ?? oldText?.length;
+    const moved = !check.base || old.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && bytes !== undefined && bytes !== check.base.bytes);
+    if (moved && !check.replace) return { ok: false, reason: 'conflict', stored: old };
   }
   const key = `${legacyKey(entry.id)}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   if (!lsSet(key, text)) return { ok: false, reason: 'storage' };
