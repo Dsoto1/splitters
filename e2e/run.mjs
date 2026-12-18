@@ -13714,14 +13714,27 @@ async function warmvariantsFlow(browser) {
   await page.evaluate(() => {
     const engine = window.__cs.view.scene.getEngine();
     const fx = engine._compiledEffects;
-    const st = (window.__warmTap = { last: performance.now(), made: [] });
+    const st = (window.__warmTap = { last: performance.now(), made: [], gate: Object.keys(fx) });
     const orig = engine.createEffect.bind(engine);
     engine.createEffect = function (base, opts, ...rest) {
       const had = Object.keys(fx).length;
       const e = orig(base, opts, ...rest);
       if (Object.keys(fx).length > had) {
         st.last = performance.now();
-        const rec = { shaders: typeof base === 'string' ? base : `${base?.vertex ?? base?.vertexElement ?? '?'}+${base?.fragment ?? base?.fragmentElement ?? '?'}`, users: [], key: (e?._key ?? '').split('@')[1]?.replace(/#define /g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) ?? '' };
+        const rec = { shaders: typeof base === 'string' ? base : `${base?.vertex ?? base?.vertexElement ?? '?'}+${base?.fragment ?? base?.fragmentElement ?? '?'}`, users: [], key: '' };
+        // The defines it has and lacks against the nearest program of the same shaders built before the fight.
+        const defs = (k) => new Set((k.split('@')[1] ?? '').split('\n').map((x) => x.replace('#define ', '').trim()).filter(Boolean));
+        const key = e?._key ?? '';
+        const mine = defs(key);
+        let best = null;
+        for (const k of st.gate) {
+          if (k.split('@')[0] !== key.split('@')[0]) continue;
+          const theirs = defs(k);
+          const plus = [...mine].filter((x) => !theirs.has(x));
+          const minus = [...theirs].filter((x) => !mine.has(x));
+          if (!best || plus.length + minus.length < best.length) best = Object.assign([...plus.map((x) => `+${x}`), ...minus.map((x) => `-${x}`)], { length: plus.length + minus.length });
+        }
+        rec.key = best ? best.join(' ') : 'no program of these shaders before the fight';
         st.made.push(rec);
         // Who draws with it: the meshes whose sub-meshes hold it (any pass), or a material that does.
         let tries = 0;
@@ -13820,7 +13833,7 @@ async function warmvariantsFlow(browser) {
   const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map(name).join('; ') || 'none'})`);
-  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 120)}]`).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]`).join('; ') || 'none'})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }

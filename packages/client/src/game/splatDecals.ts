@@ -4,6 +4,7 @@ import type { Geometry } from '@babylonjs/core/Meshes/geometry';
 import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateDecal } from '@babylonjs/core/Meshes/Builders/decalBuilder';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -384,6 +385,41 @@ export class Splats {
     void glow.forceCompilationAsync(plane).finally(() => glow.dispose());
     plane.dispose();
     this.prepare();
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): a patch of every look drawn as a fight lays it, so its program is
+   * the one play asks for (docs/perf/2026-12-18-r03-shaders-after-gate.md: `warm`'s compile on a bare mesh built
+   * another variant, without the sky's reflection or the texture's alpha, and scorch was never built). A real piece's
+   * vertex data (position, normal, texture coordinates, updatable as a spreading splat's), its material, shadows and
+   * order, wet (a fresh splat's gloss), at near-zero visibility on `parent` (the warm-up's stage, under the loading
+   * screen). Gone at the returned end.
+   */
+  warmDraw(parent: Node): () => void {
+    const made: Mesh[] = [];
+    for (const look of Object.keys(SPLATS.looks) as SplatLook[]) {
+      const data = SPLATS.looks[look];
+      const mesh = CreateGround(`splat_${look}`, { width: 0.2, height: 0.2 }, this.scene);
+      const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
+      mesh.setVerticesData(VertexBuffer.UVKind, uv, true);
+      const mat = freshMaterials(() => this.material(look, hexColor(data.color ?? '#6a0a0a'), data, 'pool', 0, BIAS));
+      mat.specularColor.set(data.gloss * 0.3, data.gloss * 0.3, data.gloss * 0.3);
+      mesh.material = mat;
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      mesh.metadata = { splat: true, castsNoShadow: true };
+      mesh.alphaIndex = 0;
+      mesh.visibility = 0.01;
+      mesh.alwaysSelectAsActiveMesh = true;
+      mesh.parent = parent;
+      made.push(mesh);
+    }
+    return () => {
+      for (const m of made) {
+        m.material?.dispose();
+        m.dispose();
+      }
+    };
   }
 
   /**
