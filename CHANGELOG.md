@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The HUD does less each frame**: the corner minimap stops redrawing for players off its edge, a split-screen seat's hidden scorebar isn't worked out, and unchanged objective, ping and hint markers aren't rewritten.
 - **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
 - Fixed: a map saved in a tab without browser storage while another tab was moving the library into it could vanish from the library after a reload; it's kept now, and maps left unlisted that way come back as drafts.
 - The performance overlay (F3) and its copied report show the pixels the game draws and their ratio to the screen's (the `pixels` line).
