@@ -202,8 +202,9 @@ window moves to another screen or the browser zooms. Before the fix (2026-12-17)
 ours: after a move the game drew at a size nobody asked for. Run this after the fix lands; on an older build the same
 steps show the bug.
 
-The overlay shows the pixel ratio, the window and the setting, but not the pixels drawn: read those in the browser
-console (F12 → Console) during a match:
+The overlay (F3) shows it on its `pixels` line, `drawn W×H at R× (screen S×, window W×H)`: the pixels drawn, the
+drawn ratio, the screen's ratio and the window (the copied report has the same line). Without the overlay, the
+browser console (F12 → Console) during a match gives the same:
 
 ```
 const e=__cs.view.scene.getEngine(); [devicePixelRatio, +(1/e.getHardwareScalingLevel()).toFixed(3), e.getRenderWidth()+'x'+e.getRenderHeight(), innerWidth+'x'+innerHeight]
@@ -214,8 +215,8 @@ It prints the screen's ratio, the drawn ratio, the drawn size and the window's s
 1. Two screens, one 1× (an ordinary 1080p monitor) and one 2× (a Retina or HiDPI laptop panel); Chrome; a
    **one-player** match (split screen's floor cap can rightly hold a slow machine at 0.75 or below); the window not
    fullscreen. Options → Display → render scale **Auto**.
-2. On the 2× screen, run the line. Drag the window wholly onto the 1× screen, wait 2 s, run it again; drag it back,
-   wait 2 s, run it again.
+2. On the 2× screen, read the line (F3). Drag the window wholly onto the 1× screen, wait 2 s, read it again; drag it
+   back, wait 2 s, read it again.
 3. The same with **Performance**, then **Standard**. (Ctrl + / Ctrl − zoom changes the ratio too, without a move.)
 
 Right (the drawn ratio; the drawn size is the window's times it, to a pixel):
