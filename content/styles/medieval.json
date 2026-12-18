@@ -35,6 +35,11 @@
     "glass": "none"
   },
   "building": {
-    "posts": "timber"
+    "posts": "timber",
+    "upper": {
+      "stone": {
+        "material": "core.timber_frame"
+      }
+    }
   }
 }
