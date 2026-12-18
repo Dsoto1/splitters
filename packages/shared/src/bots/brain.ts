@@ -56,7 +56,6 @@ import {
   steer,
   turretFor,
   vehicleFor,
-  vehicleRouteFits,
   FitCheck,
   type DriveState,
   type Headway,
@@ -486,6 +485,8 @@ const LONG_SEARCH = 150;
 const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
+/** At the wheel, a refreshed route's check (mountedFit) is dropped, and the route planned again, once the vehicle is this far (m) from where it was planned. */
+const MOUNTED_FIT_DRIFT = 12;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
 const EXIT_GROUND_WAIT = 8;
 /** A pickup a bot got stuck going for is left alone this long (s). */
@@ -1176,6 +1177,13 @@ export class BotBrain {
    * Meanwhile it carries on as it was.
    */
   private fitCheck: { check: FitCheck; index: number; at: Vec3; goal: Vec3; until: number } | null = null;
+  /**
+   * At the wheel, a refreshed route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
+   * boarding's fitCheck, instead of thousands of rays and boxes in the refresh's tick). It keeps to the route it has
+   * meanwhile and takes `next` only once it is known to fit. Dropped on a new route search (a new goal, the next
+   * refresh), another vehicle or seat, ground gone (`gone`: NavWorld.goneVersion), having moved far from `at`, or `until`.
+   */
+  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -1528,6 +1536,7 @@ export class BotBrain {
     this.throwPlan = null;
     this.mountPlan = null;
     this.fitCheck = null;
+    this.mountedFit = null;
     this.memory.clear();
     this.aim.reset();
     this.lastPos = null;
@@ -1687,6 +1696,7 @@ export class BotBrain {
       this.meantToMove = false;
       return this.thinkMounted(view, seq, target, ctx);
     }
+    this.mountedFit = null;
     this.useLatch = false;
     // Pressed use beside it and still not in: a failed boarding (no seat after all, out of reach, the mode won't let
     // it). Twice at one mount and it gives up on that one for a while and looks for something else, rather than
@@ -5413,6 +5423,58 @@ export class BotBrain {
     this.boardToDrive(tick, f.index, f.goal);
   }
 
+  /**
+   * A new route for the vehicle at the wheel, its fit known (thinkMounted): an ammo pickup it can't drive to (on a
+   * gallery, through a door) is left alone a while (it isn't a reason to get out: next time round the goal is the next
+   * one, or where it was going); otherwise it takes the route if it fits, or if it has none to keep to (then, not
+   * fitting, it gets out: routeTooNarrow).
+   */
+  private settleRoute(next: Vec3[], fits: boolean, resupply: Vec3 | null, tick: number): void {
+    if (!fits && resupply) this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
+    else if (fits || this.path.length < 2) {
+      this.path = next;
+      this.pathIndex = 1;
+      this.routeTooNarrow = !fits;
+    }
+  }
+
+  /**
+   * On with a mounted route's fit check (`allowance` physics calls): timed and counted on their own (simProfile
+   * `mountFit`, `mountFitCalls`; `kind` counts the checks finished at entry and at a refresh), apart from route search
+   * (`nav`), and charged to the tick's fit allowance.
+   */
+  private runMountedFit(view: BotWorldView, check: FitCheck, allowance: number, kind: 'mountFitEntry' | 'mountFitRefresh'): boolean | undefined {
+    const before = check.calls;
+    const t0 = simProfile.on ? performance.now() : 0;
+    const fits = check.run(allowance);
+    const spent = check.calls - before;
+    if (simProfile.on) {
+      simProfile.add('mountFit', performance.now() - t0);
+      simProfile.count('mountFitCalls', spent);
+      if (fits !== undefined) simProfile.count(kind);
+    }
+    view.nav.spendFit(spent);
+    return fits;
+  }
+
+  /** At the wheel, a refreshed route's check under way (mountedFit): on with it, or dropped when it no longer makes sense. */
+  private carryOnMountedFit(view: BotWorldView, m: MountView, tick: number): void {
+    const f = this.mountedFit!;
+    if (f.mount !== m.index || view.nav.goneVersion !== f.gone || tick > f.until || horizontalDistance(m.pos, f.at) > MOUNTED_FIT_DRIFT) {
+      this.mountedFit = null;
+      // (Ground gone, or far along: planned again next tick rather than at the next refresh.)
+      if (f.mount === m.index && tick <= f.until) this.lastPathTick = -Infinity;
+      if (simProfile.on) simProfile.count('mountFitDropped');
+      return;
+    }
+    const left = view.nav.fitAllowance;
+    if (left <= 0) return;
+    const fits = this.runMountedFit(view, f.check, left, 'mountFitRefresh');
+    if (fits === undefined) return;
+    this.mountedFit = null;
+    this.settleRoute(f.next, fits, f.resupply, tick);
+  }
+
   /** In a turret or vehicle. */
   private thinkMounted(view: BotWorldView, seq: number, target: CombatantView | undefined, ctx: AimContext): PlayerInput {
     const tick = view.tick;
@@ -5438,6 +5500,7 @@ export class BotBrain {
       this.roadkill = null;
       // (A trip for shells belongs to the tank it was made in: not carried into the next seat.)
       this.tankResupply = false;
+      this.mountedFit = null;
     }
     this.mountPlan = null;
     let forward = 0;
@@ -5461,6 +5524,8 @@ export class BotBrain {
       const left = horizontalDistance(m.pos, goal);
       if (!this.goal || horizontalDistance(this.goal, goal) > 3 || tick - this.lastPathTick > TICK_RATE * 2) {
         this.goal = { ...goal };
+        // (A new search supersedes a check under way: GPT audit S04.)
+        this.mountedFit = null;
         let next = view.nav.findPath(m.pos, goal) ?? [];
         // On water the navmesh has no route (or only the long way round the shore): straight across, then up the bank.
         if (m.floats && (next.length < 2 || pathLength(next) > left * 1.5)) next = [];
@@ -5472,16 +5537,19 @@ export class BotBrain {
         // (An ammo box is a solid crate, sim/resupply.ts: the vehicle refills pulled up beside it, so the route only has to
         // fit up to a stop short of it.)
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
-        const fits = fitPath.length < 2 || vehicleRouteFits(view.physics, m, fitPath, FIT_AHEAD);
-        // An ammo pickup it can't drive to (on a gallery, through a door): left alone a while; it isn't a reason to
-        // get out. Next time round the goal is the next one, or where it was going.
-        if (!fits && resupply) this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
-        else if (fits || this.path.length < 2) {
-          this.path = next;
-          this.pathIndex = 1;
-          this.routeTooNarrow = !fits;
+        if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
+        else if (this.path.length < 2) {
+          // No route to keep to meanwhile (just in, or none found last time): checked now, as before, timed and charged
+          // to the tick's fit allowance.
+          const check = new FitCheck(view.physics, m, fitPath, FIT_AHEAD);
+          const fits = this.runMountedFit(view, check, Infinity, 'mountFitEntry')!;
+          this.settleRoute(next, fits, resupply, tick);
+        } else {
+          // A refresh with a route to keep to: the new one is checked over ticks (GPT audit S04), and taken once it fits.
+          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
         }
       }
+      if (this.mountedFit) this.carryOnMountedFit(view, m, tick);
       // Look ahead along the route.
       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
