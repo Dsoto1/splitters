@@ -968,7 +968,8 @@ export class SeatPlayer {
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
     hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
-    hud.setTeamScore(host.scores(), this.slot, host.rules()?.scoreLimit ?? 0, host.allied());
+    // (No scorebar: a further seat's is hidden in every layout, the first view's shows the score for everyone, so its
+    // team totals aren't worked out each frame: HU06. style.css `#hud.hud-seat #scorebar`.)
     hud.tickHurt();
     const classes = host.classesOn();
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);

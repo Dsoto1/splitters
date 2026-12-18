@@ -6,6 +6,22 @@ import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../fr
 const PX_PER_M = 5;
 /** Metres from the centre to the minimap's edge. */
 const RANGE_M = 26;
+/**
+ * Screen pixels a dot or team symbol reaches from its point, with a margin (the ringed squadmate dot is 5.5 px plus its
+ * ring, a team symbol 5.5 px): a dot further than this outside the corner's circle draws nothing there (HU06).
+ */
+const DOT_REACH_PX = 8;
+
+/**
+ * Whether a blip can show in the corner view of `size` pixels centred on (x, z): an objective always (held at the rim
+ * when far), any other dot unless it lies wholly outside the circle (HU06: such dots neither key a redraw nor draw).
+ */
+export function inCorner(b: MinimapBlip, x: number, z: number, size: number): boolean {
+  if (b.label !== undefined) return true;
+  const r = size / 2;
+  const pxPerM = r / RANGE_M;
+  return Math.hypot(b.x - x, b.z - z) * pxPerM <= r - 1 + DOT_REACH_PX;
+}
 
 /** A player drawn as an arrow on the whole map: you, or each player on this screen (split screen's shared panel). */
 export interface MapArrow {
@@ -225,11 +241,13 @@ export class Minimap {
     const g = this.g;
     if (!g || !this.plan || this.canvas.hidden) return;
     // Nothing moved by a pixel (you stood still, so did the dots): the canvas already shows it.
+    // (Dots wholly outside the circle draw nothing: left out of the key and the drawing, HU06.)
+    const size = this.canvas.width;
+    const shown = blips.filter((b) => inCorner(b, x, z, size));
     let key = `${Math.round(x * PX_PER_M)},${Math.round(z * PX_PER_M)},${Math.round(yaw * 200)}`;
-    for (const b of blips) key += `|${Math.round(b.x * 2)},${Math.round(b.z * 2)},${b.color},${b.label ?? ''},${b.ring ? 1 : 0},${b.sym ?? ''}`;
+    for (const b of shown) key += `|${Math.round(b.x * 2)},${Math.round(b.z * 2)},${b.color},${b.label ?? ''},${b.ring ? 1 : 0},${b.sym ?? ''}`;
     if (key === this.last) return;
     this.last = key;
-    const size = this.canvas.width;
     const r = size / 2;
     const scale = r / (RANGE_M * PX_PER_M);
     const toPlan = (wx: number, wz: number) => [(wx - this.origin.x) * PX_PER_M, this.origin.h - (wz - this.origin.z) * PX_PER_M] as const;
@@ -253,7 +271,7 @@ export class Minimap {
     const sw = Math.min(src.width, Math.ceil(px + reach)) - sx;
     const sh = Math.min(src.height, Math.ceil(py + reach)) - sy;
     if (sw > 0 && sh > 0) g.drawImage(src, sx, sy, sw, sh, sx, sy, sw, sh);
-    for (const b of blips) {
+    for (const b of shown) {
       if (b.label !== undefined) continue;
       const [bx, by] = toPlan(b.x, b.z);
       g.fillStyle = b.color;
@@ -277,7 +295,7 @@ export class Minimap {
     }
     g.restore();
     // Objectives: a labelled square where they are, or on the rim the way they lie when further off.
-    for (const b of blips) {
+    for (const b of shown) {
       if (b.label === undefined) continue;
       const dx = b.x - x;
       const dz = b.z - z;
