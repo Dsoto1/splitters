@@ -24005,7 +24005,7 @@ async function splitscreen4Flow(browser) {
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
-    await splitPlay(page);
+    const inPlay = await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
     // (A ping lasts six seconds and a frame here can take one: each ping's markers are read in the page, the frame they are up.
     // `tap`: a controller button tapped for it. A tap is told from a hold by the clock, and a frame here can outlast a
@@ -24050,9 +24050,36 @@ async function splitscreen4Flow(browser) {
     const theirs = await pinged(slots[1], T(15000), 12);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
     // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
-    await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
+    // CI02/CI04 (docs/coordination/2026-12-18-splitscreen4-ping-diag.patch): the first player's ping has, now and then on
+    // a slow shard, drawn no marker in either view. The host's side of that player before the key, and the page's input
+    // as the key goes, so a failure names where the ping stopped (pingWhy below).
+    const hostOf = (m, _me, sl) => { const c = m.slots[sl]; return c && { tick: m.tick, phase: m.phase, alive: c.alive, pingAt: c.pingAt ?? 0, lastPing: c.lastPing?.tick ?? null, yaw: +c.yaw.toFixed(2), pitch: +c.pitch.toFixed(2), aim: (() => { try { const a = m.aimAt(c); return a && { at: [+a.at.x.toFixed(1), +a.at.y.toFixed(1), +a.at.z.toFixed(1)], target: a.target?.slot ?? null }; } catch (e) { return String(e); } })() }; };
+    const hostBefore = await sim(page, hostOf, slots[0]).catch((e) => String(e));
+    const key = await page.evaluate(() => {
+      const i = window.__cs.input;
+      const state = () => ({ locked: i.locked, blocked: i.blocked, touch: i.touchEngaged, typing: i.typing, wheelOpen: i.wheelOpen, say: i.sayQueued, pingKeyAt: i.pingKeyAt });
+      const before = { ...state(), pause: document.getElementById('pause').hidden ? 'hidden' : 'shown', pointerLock: !!document.pointerLockElement, active: document.activeElement?.id || document.activeElement?.tagName };
+      for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true }));
+      return { before, after: state() };
+    });
     const ours = await pinged(slots[0], T(15000));
-    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs })})`);
+    let pingWhy = null;
+    // (PING_DIAG=1 prints it on a pass too.)
+    if (!ours.ok || process.env.PING_DIAG) {
+      const hostAfter = await sim(page, hostOf, slots[0]).catch((e) => String(e));
+      const left = await page.evaluate(() => ({ say: window.__cs.input.sayQueued, locked: window.__cs.input.locked, pause: document.getElementById('pause').hidden ? 'hidden' : 'shown' }));
+      const h0 = typeof hostBefore === 'object' ? hostBefore : null;
+      const h1 = typeof hostAfter === 'object' ? hostAfter : null;
+      // Where it stopped: the key never queued a ping (keys not read: the chat box, a held key); queued but never sent (the
+      // page not in play); sent but the host took no ping (its cooldown not reset, so it never came); the host read it
+      // and found nothing to mark (aimAt null: match.ts ping(), its cooldown spent: the rule question goes to lane B's lead);
+      // or the host marked it and neither view showed it (the event or the HUD).
+      const PING = 101;
+      const cause = ours.ok ? 'none (passed)' : key.after.say !== PING ? 'no ping queued by the key' : left.say === PING ? 'queued, never sent (not in play)' : !h0 || !h1 ? 'host not read' : h1.pingAt === h0.pingAt ? 'sent, the host took none' : h1.lastPing === h0.lastPing ? 'the host found nothing to mark (aimAt null, cooldown spent)' : 'the host marked it, neither view showed it';
+      pingWhy = { cause, inPlay, key, left, hostBefore, hostAfter };
+      console.log('PINGDIAG', JSON.stringify(pingWhy));
+    }
+    check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs, ...(pingWhy ? { pingWhy } : {}) })})`);
     // The order wheel: the second player leads their own fireteam. D-pad up held opens the wheel in their view (the
     // first player's stays shut), the right stick points at Hold here, letting go gives the order: their squad's
     // panel says so, and the first player's squad keeps its own.

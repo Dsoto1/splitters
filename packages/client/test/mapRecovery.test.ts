@@ -704,6 +704,73 @@ describe('MR06: the localStorage fallback', () => {
   });
 });
 
+// MR06 (P1, QA48 on cdbfd0d0e; docs/audits/gpt/FINDINGS.md on wip/gpt-engine-audit): a tab without IndexedDB saves
+// (localStorage) while another tab's move from localStorage into IndexedDB is under way. The Save says it worked, but
+// the move then clears localStorage's whole list: a fresh page opens the older revision (overwrite) or doesn't list the
+// map (a new id); the new bytes stay in localStorage under a key no list names. Saved before the move, both come through.
+describe('MR06: a fallback save during another tab\'s move into IndexedDB', () => {
+  /**
+   * Tab A without IndexedDB saves `map_x` (Rev 1); then `during` (A, with B's move held open) or before B opens, A does
+   * `save`; B opens with IndexedDB and moves localStorage in. Returns what a fresh page then finds.
+   */
+  async function overlap(when: 'during' | 'before', save: (a: Tabs) => Promise<boolean>) {
+    vi.stubGlobal('indexedDB', undefined);
+    // (Both of tab A's documents open before B: tab() imports the modules, and after the reset they would be B's.)
+    const a = { x: await tab(await starter('map_x', 'Rev 1')), n: await tab(await starter('map_n', 'New map')) };
+    expect(await a.x.s.save()).toBe(true);
+    if (when === 'before') expect(await save(a)).toBe(true);
+    // Tab B, with IndexedDB: its move's write held open after it read localStorage's list.
+    const release = holdWrites(LIBRARY);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await import('../src/localMaps.ts');
+    let opened = false;
+    const opening = b.initLocalMaps().then(() => void (opened = true));
+    await settle();
+    expect(opened, 'the move waits for its write').toBe(false);
+    if (when === 'during') expect(await save(a)).toBe(true);
+    release();
+    await opening;
+    return a;
+  }
+  type Tabs = { x: Awaited<ReturnType<typeof tab>>; n: Awaited<ReturnType<typeof tab>> };
+  const overwrite = async (a: Tabs) => (a.x.rename('Rev 2'), a.x.s.save());
+  /** A second map, new to both stores. */
+  const newMap = async (a: Tabs) => a.n.s.save();
+
+  it('an overwrite saved during the move is what a fresh page opens', async () => {
+    await overlap('during', overwrite);
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev 2');
+    expect(found.all).toContain('Rev 1');
+  });
+
+  it('a new map saved during the move is listed on a fresh page', async () => {
+    await overlap('during', newMap);
+    expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 1');
+  });
+
+  // Controls: the same saves before the move.
+  it('an overwrite saved before the move comes through it', async () => {
+    await overlap('before', overwrite);
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 2');
+  });
+
+  it('a new map saved before the move comes through it', async () => {
+    await overlap('before', newMap);
+    expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
+  });
+
+  // Bytes an earlier overlap left under a key no list names (QA48 found them there): a fresh page offers them back.
+  it('a map file left in localStorage under no list is recovered as a draft', async () => {
+    const doc = await starter('map_o', 'Orphaned');
+    localStorage.setItem(`cs.map.map_o.${(Date.now() - 3_600_000).toString(36)}ab12`, JSON.stringify(doc));
+    const found = await whatAFreshPageFinds('map_o');
+    expect(found.all).toContain('Orphaned');
+  });
+});
+
 // ---------------------------------------------------------------- the fix's own cases (docs/MAPMAKER_SAVE_RECOVERY.md)
 
 describe('since the fix', () => {
