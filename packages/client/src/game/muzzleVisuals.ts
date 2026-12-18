@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -65,6 +66,25 @@ export function createStarFlash(scene: Scene, name: string, size: number): Mesh 
   plane.isPickable = false;
   plane.setEnabled(false);
   return plane;
+}
+
+/**
+ * The loading gate's warm-up of a star flash (createStarFlash: a far player's flash past the pack's range or in a
+ * crowd): a speck on the stage, kicked as a fired flash is. A kick turns the shared texture, so Babylon reads its UVs
+ * through the texture's matrix, a program of its own; an unturned warm star built the other one (e2e warmvariants2).
+ * The end takes it away; the texture is every flash's and stays.
+ */
+export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number): () => void {
+  const star = createStarFlash(scene, name, size);
+  star.parent = stage;
+  kickFlash(star, 1);
+  star.scaling.setAll(0.002);
+  star.alwaysSelectAsActiveMesh = true;
+  star.setEnabled(true);
+  return () => {
+    star.material?.dispose(false, false);
+    star.dispose();
+  };
 }
 
 /** A new random look for the next flash; `opacity` scales how strongly it shows (Reduce flashing: dimmer). */

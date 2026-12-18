@@ -11,6 +11,8 @@ import { Splats } from '../src/game/splatDecals.ts';
 import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
 import { SteadyArcs } from '../src/game/steadyArcs.ts';
 import { warmOpticGlass } from '../src/game/opticHousing.ts';
+import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 
 // The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
 // the e2e flow warmvariants checks the programs): here, that each draws nothing to see and leaves nothing behind.
@@ -154,5 +156,32 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
+  });
+  it('a far player\'s star flash: a speck on the stage, its texture turned as a fired flash\'s is (the same program), gone at the end', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    // A fired flash's texture is turned (kickFlash): Babylon then reads its UVs through the texture's matrix, another program.
+    const fired = createStarFlash(s, 'fired', 0.55);
+    kickFlash(fired, 1);
+    const firedTex = (fired.material as StandardMaterial).diffuseTexture!;
+    (firedTex as unknown as { wAng: number }).wAng = 0;
+    expect(firedTex.getTextureMatrix().isIdentityAs3x2()).toBe(true);
+    fired.material!.dispose(false, false);
+    fired.dispose();
+    const end = warmStarFlash(s, stage, 'prewarm_star_flash', 0.55);
+    const star = s.getMeshByName('prewarm_star_flash') as Mesh;
+    expect(star.parent).toBe(stage);
+    expect(star.isEnabled()).toBe(true);
+    expect(star.alwaysSelectAsActiveMesh).toBe(true);
+    expect(Math.max(star.scaling.x, star.scaling.y)).toBeLessThan(0.01);
+    const tex = (star.material as StandardMaterial).diffuseTexture!;
+    expect(tex.getTextureMatrix().isIdentityAs3x2()).toBe(false);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+    // The texture is every flash's: it stays.
+    expect(s.textures.includes(tex)).toBe(true);
   });
 });

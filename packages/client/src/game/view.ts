@@ -159,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -6849,7 +6849,7 @@ export class GameView {
    * debris coloured per piece), one piece of zero size each (nothing on screen) until the returned end. Their first
    * pieces in a fight built these programs (e2e warmvariants2). And a far player's star flash (createStarFlash: the
    * flash a bot's gun shows past the pack's flash range or in a crowd), a speck on the stage, so the first far bot
-   * firing doesn't build it.
+   * firing doesn't build it (warmStarFlash: kicked, as a fired one is).
    */
   private warmBatches(stage: TransformNode): () => void {
     const casings = this.casingBatch();
@@ -6860,15 +6860,9 @@ export class GameView {
       b.flush();
       b.mesh.alwaysSelectAsActiveMesh = true;
     }
-    const star = this.createFlash('prewarm_star');
-    star.parent = stage;
-    star.scaling.setAll(0.002);
-    star.alwaysSelectAsActiveMesh = true;
-    star.setEnabled(true);
+    const endStar = warmStarFlash(this.scene, stage, 'prewarm_star_flash', 0.55);
     return () => {
-      // (The flash texture is shared with every flash: the material goes, the texture stays.)
-      star.material?.dispose(false, false);
-      star.dispose();
+      endStar();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {
