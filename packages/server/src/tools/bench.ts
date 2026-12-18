@@ -295,8 +295,6 @@ function benchMap(mapPath: string, clump: boolean): { row: string; cpuRow: strin
   const perViewer = (b: number) => b / Math.max(1, Math.min(viewers, bots)) / seconds / 1024;
   if (wireOn) console.log(`snapshots a viewer: ${perViewer(wire.raw).toFixed(1)} KB/s raw, ${perViewer(wire.zipped).toFixed(1)} KB/s deflated (${((perViewer(wire.zipped) * 8) / 1024).toFixed(2)} Mbit/s; ${(wire.raw / Math.max(1, wire.snaps * Math.min(viewers, bots)) / 1024).toFixed(1)} KB a snapshot raw)`);
   console.log(`nav: ${n('nav')} path queries (${(n('nav') / seconds).toFixed(0)}/s), ${n('navFail')} failed | line-of-sight rays ${(n('los') / ticks).toFixed(0)}/tick (+ ${(n('losShared') / ticks).toFixed(0)}/tick answered from the shared sight cache)`);
-  // Mounted route clearance (GPT audit S04): bots at the wheel checking a route's fit, timed apart from route search (nav).
-  console.log(`mounted route fit: ${per('mountFit').toFixed(3)} ms/tick, ${(n('mountFitCalls') / ticks).toFixed(0)} physics calls/tick | checks done at entry ${n('mountFitEntry')}, on refresh ${n('mountFitRefresh')}, dropped ${n('mountFitDropped')}`);
   console.log(`accuracy (rounds that hit / fired): ${[...aim].sort(([a], [b]) => SKILLS.indexOf(a as never) - SKILLS.indexOf(b as never)).map(([k, a]) => `${k} ${((a.hits / Math.max(1, a.rounds)) * 100).toFixed(1)}% of ${a.rounds}`).join(' | ')}`);
   console.log(`kills ${kills} | bot stuck recoveries ${stuck} (goals given up after getting stuck in a loop: ${loops}) | idle (moved < 2 m in 5 s) ${idlePct.toFixed(1)}% of samples, ${idleNow} at the end`);
   console.log(behaviour.report(match, seconds, kills));
