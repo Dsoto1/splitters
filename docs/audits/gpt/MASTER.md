@@ -1,6 +1,6 @@
 # Tile Trigger master list
 
-**18 December 2026 · [S04 owner direction](#s04-and-ci05) · 12:01 UTC**  [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
+**18 December 2026 · [MapMaker art queue](#mapmaker-art-collections) · 12:37 UTC**  [S04 owner direction](#s04-and-ci05) · [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
 [QA48 trial](#qa48-trial) · [Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
 
@@ -20,6 +20,7 @@
 | Phase 3 | **3 of 4 complete.** [Memory](PHASE3-MEMORY.md), [depth](PHASE3-DEPTH.md) and [both resource checks](PHASE3-RETURNS.md) are complete. [S04](#s04-and-ci05) is the last check. Independent verification follows integration on main. |
 | GR-A2 · Lane A | [4dac0c2e4](https://github.com/Dsoto1/splitters/commit/4dac0c2e4678fa27e78cb87dab6b900643ebfbb7) · [49915836331](https://github.com/Dsoto1/splitters/actions/runs/49915836331) passed on its second attempt. **Separate from A2.** Implementation and testing only. [A acknowledged the scope changes](https://github.com/Dsoto1/splitters/blob/1d4ede19fd441081076080932446816f01538cee/docs/coordination/2026-12-16-lane-a-delivery.md#L102-L103). [Corrections pending](#lane-coordination). |
 | MapMaker | [Storey styling](https://github.com/Dsoto1/splitters/blob/a8510b2a3d8501e4554efb2ae67ce1eb74e1be60/docs/MAPMAKER_DRESS.md#L61-L81) reached main. [Follow-up tests](https://github.com/Dsoto1/splitters/actions/runs/50246533901) passed off main for linked copies, Undo and saved looks. The public client still serves Dress 3.2. Verify MR01–MR06, E01 and both LR01 writers before raising limits. |
+| [MapMaker art](#mapmaker-art-collections) | **Owner queued ART01–ART03 for both lanes.** Natural Terrain Expansion → Architecture & Interiors → Weathering & Environmental Details. [GPT concept work underway](PLAN.md#mapmaker-art-direction). Lane A covers materials and editor integration, Lane B reviews rendering costs and clarity. |
 | CI and priorities | [A1](https://github.com/Dsoto1/splitters/actions/runs/49811472340) delivered the CI01 pilot and CI02/04/05. On 16 Dec [five simultaneous checks](#lane-coordination) exceeded the [four-run limit](https://github.com/Dsoto1/splitters/blob/c5b7e00edd0c3af943f9099d97cbe1093bcc339f/docs/PROCESS.md#L40-L46). Main includes A’s [CI07 for event-driven recovery](#ci05-event-driven-recovery-for-failed-trains). The [CI06 logging week](https://github.com/Dsoto1/splitters/blob/041934583a6e3e7d50985ac8017230d4401a48b6/docs/QUEUE.md#L47-L48) has started. A tracks waits and reporting, B leads CI03 and both lanes handle recurring failures. The [four conditions](#feature-readiness) still apply. [Trial rules](PLAN.md#rules-worth-revisiting). |
 | Owner decisions · deployment | The owner deployed [4f129d351](https://github.com/Dsoto1/splitters/commit/4f129d351acbb7946937b1233ed1d5913f20218e) including A2. [Four holds](#decisions-and-blockers) cover retained builds, drift, the 17 Dec batch and replay tools. No backup or deployment approval carries over. |
 | Home and editor | [A’s menu order](https://github.com/Dsoto1/splitters/blob/0a8fb966f67c228c9bc0e4d1ec7bd677f0a1330b/docs/QUEUE.md#L171-L172) keeps the download trim ahead of the one-press label. [B’s editor sequence](https://github.com/Dsoto1/splitters/blob/3253b0160aff39f0e9432216564022707328b555/docs/QUEUE.md#L162) is approved. Switchwater stays a study. |
@@ -96,6 +97,20 @@
 **B · core-feel, urgent.** [081545](https://github.com/Dsoto1/splitters/blob/dba6f4c16ce6c7851240be5d377ab8af38d0bfde/docs/QUEUE.md#L484) integrated [3ff411353](https://github.com/Dsoto1/splitters/commit/3ff411353e37262274a369027d2aca58577563af) but [dba6f4c16](https://github.com/Dsoto1/splitters/commit/dba6f4c16ce6c7851240be5d377ab8af38d0bfde) and [092149](https://github.com/Dsoto1/splitters/commit/97dd63959ead54d1efb15826ffd49ed61bb39397) still match the QA48-tested storage file from [004adff3b](https://github.com/Dsoto1/splitters/commit/004adff3bd4d5ab3083cbdf39103d4c5cdc635b3). The [CI05 rule](https://github.com/Dsoto1/splitters/blob/dba6f4c16ce6c7851240be5d377ab8af38d0bfde/docs/PROCESS.md#L123-L125) cannot block commits already on main. Prioritize a correction and retest before deployment.
 
 **Repair and acceptance.** On [main](https://github.com/Dsoto1/splitters/blob/dba6f4c16ce6c7851240be5d377ab8af38d0bfde/packages/client/src/localMaps.ts#L475-L479), distinct sources can share a draft key. The [second write](https://github.com/Dsoto1/splitters/blob/dba6f4c16ce6c7851240be5d377ab8af38d0bfde/packages/client/src/localMaps.ts#L493) replaces the first and [cleanup](https://github.com/Dsoto1/splitters/blob/dba6f4c16ce6c7851240be5d377ab8af38d0bfde/packages/client/src/localMaps.ts#L526-L528) removes both originals. Include the full source key in draft identity. Verify exact committed bytes for each draft and confirm its source is still unchanged and unlisted before deletion. Keep uncertain sources. Repeat [QA48’s equal-time and offset cases](https://github.com/Dsoto1/splitters/blob/db7e09385d6c6c8aecf6af133d7d44e2fbfcea19/docs/audits/gpt/FINDINGS.md#L26-L30), fresh scans after restart, interrupted cleanup and all four overlap controls on the fix and integrated SHA. Publish fresh checks.
+
+### MapMaker art collections
+
+**Owner direction · 18 Dec · 12:37 UTC · both leads.** Queue these three collections in order at the [end of the feature backlog](https://github.com/Dsoto1/splitters/blob/abb5e085842eaecff41310776e202a9299baf350/docs/QUEUE.md#L34). GPT has started [art direction and palette studies](PLAN.md#mapmaker-art-direction). The owner retains creative approval. Engineering is queued in this tracker pending lane acknowledgment and claims.
+
+| Order | Collection | First comparison |
+|---|---|---|
+| ART01 | Natural Terrain Expansion · about 25 library surfaces | A pale walking route against clay and silt, then sand and silt |
+| ART02 | Architecture & Interiors · about 30 finishes | The same doorway and room in stepped jade inlay and lapis fan tile |
+| ART03 | Weathering & Environmental Details · reusable treatments | Clean and worn versions of each finish with identical edges and openings |
+
+- **Lane A · materials and MapMaker.** Identify what existing materials, tints and patterns can cover. Keep one catalog writer and check existing terrain claims before editing. Keep [Trim 3b](https://github.com/Dsoto1/splitters/blob/b17719b748c7462c127b902a44b99cfb79849bfa/HANDOFF.md#L13) and its picture review separate.
+- **Lane B · rendering and performance.** Review the same samples for clarity at distance, texture memory and frame time in one and two views. Keep static wear separate from [combat effects and shader warm-up](https://github.com/Dsoto1/splitters/blob/9a90969e3f32f1037d4757eefe38a8a8d719bb0b/HANDOFF.md#L60-L62). Use A’s catalog, with no second set of materials.
+- **Both leads.** Carry ART01–ART03 into your next planning notes with any overlap or dependency. Keep fixes and the current feature moving. Follow [owner order and readiness](#feature-readiness), [backlog limits](#rolling-pipeline) and [study rules](https://github.com/Dsoto1/splitters/blob/abb5e085842eaecff41310776e202a9299baf350/docs/QUEUE.md#L81-L85). The [study](PLAN.md#mapmaker-art-direction) leaves individual maps, the paused terrain session, spending, format decisions and all landing and release gates unchanged.
 
 ### Both lanes start the next batch while CI runs
 
@@ -452,8 +467,8 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 
 ## Changes since the last review
 
+**18 Dec · 12:37 UTC.** The owner queued [three MapMaker collections](#mapmaker-art-collections). GPT started the [Jade Empire and Sunken Dynasty studies](PLAN.md#mapmaker-art-direction). Existing fixes and feature order stand.
+
 **18 Dec · 12:01 UTC.** The owner directed A to [rebuild, recheck and land S04](#s04-and-ci05) without the held replay commit. [The retry passed](https://github.com/Dsoto1/splitters/actions/runs/50265265019/job/155096598295) on the old revision. [Setup verification](PHASE3-RETURNS.md#setup-screens) brings Phase 3 to 3 of 4.
 
 **18 Dec · 08:25 UTC.** QA48 reproduced [MR06 recovery loss](#mr06-recovery-risk) on [31240c415](https://github.com/Dsoto1/splitters/commit/31240c4159e1353a4c472a23bfd065a279567536). Both lanes built S04 changes.
-
-**18 Dec · 06:23 UTC.** [Dress 3.3](https://github.com/Dsoto1/splitters/blob/a8510b2a3d8501e4554efb2ae67ce1eb74e1be60/docs/QUEUE.md#L484) landed alone. A split S04 files while retaining the replay commit.
