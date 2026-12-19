@@ -29,9 +29,30 @@ All three seats delivered the dead state. Each recorded exactly one spawn before
 
 The corresponding raw death and spawn messages arrived after release with no scene end between them. Each seat had one raw and one delivered spawn, the right life ID and zero heading error. All three accepted cases delivered the dead state. They do not certify a transition where the dead state disappears entirely during merging.
 
-**Full-render timing · 19 December 2026 · 17:57:32 UTC.** Solo A started on the same Low build after rechecking all six N03 and N04 control archives. The readiness allowance rose from 15 minutes to 30 for solo and 50 for split. The observer counts native WebGL submissions per camera and forwards each call. This adds overhead and cannot confirm displayed pixels. Timing is pending.
+### Full-render solo A · 19 December 2026
 
-**Next checks.** Run A, AB, BA and B serially. Require the exact live roster, culling, complete prewarm and recorder fields for each. Restore the seat positions and headings for separate windows. Collect at least 20 complete T01 intervals spanning at least 20 seconds of ordinary pacing before cycling 0/100/250 ms holds 20 times. Require cumulative acknowledgment and a later scene for each seat, then allow at least 200 ms before another request. Keep the same seed and document bot-state differences. No three- or four-seat measurements.
+**One human and 62 bots · [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4).** Same Jasper worker, seed 42, Low, Sharp, 480 × 270 and SwiftShader as above. The host and recorder agreed on the roster. All six N03/N04 archives passed before launch. Prewarm finished with 32 characters, 135 guns, 69 effects and 180 shaders. The two windows used the same session, with position and heading reset separately. Horizontal eye drift stayed below 0.001 m in ordinary play and 0.085 m with injected input. Yaw held at zero. No hidden page, missing resource or observed connection change.
+
+| Window, UTC | T01 intervals | Median / p95 / max ms | Median draws / meshes | Body box tests / outside / meshes skipped |
+|---|---:|---:|---:|---:|
+| Ordinary 19:49:33–19:51:05 | 21 | 4006.4 / 4698.0 / 4984.7 | 291 / 304 | 395 / 0 / 0 |
+| Separate holds 19:52:08–20:00:47 | 121 | 4137.7 / 5404.0 / 6804.3 | 299 / 316 | 2654 / 5 / 10 |
+
+Every interval matched its own prior scene, including camera counts, and exceeded 50 ms. The ordinary window lasted 91.519 s. Time from frame end to the next start accounted for 90.2% of the summed ordinary intervals. That gap includes other work and waiting. It cannot identify the bottleneck. No ordinary intervals remain after the 50 ms exclusion. These results cannot estimate Mac frame rate or physical latency.
+
+**Synthetic input · 20 repetitions per hold.** All 60 requests had a sample, post, cumulative acknowledgment and later scene. Each acknowledgment advanced 14 sequences beyond the requested input. This does not prove each command was applied. At least 200 ms separated completion from the next marker. Times below are medians in ms from the software request. The renderer’s multi-second variation obscures differences between holds.
+
+| Hold ms | Sample | Posted | First scene | Acknowledged | Later scene |
+|---|---:|---:|---:|---:|---:|
+| 0 | 3623.9 | 3625.1 | 3788.1 | 3969.7 | 7947.2 |
+| 100 | 3835.9 | 3836.7 | 4100.4 | 4304.0 | 8183.8 |
+| 250 | 3723.5 | 3726.0 | 3905.1 | 4139.7 | 7957.4 |
+
+**Controls and exclusions.** Three earlier attempts were excluded for 3.85 m movement before entry, a probe conflict with the [WebGL state cache](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/glStateCache.ts#L198-L202), and missing evidence to validate zero exclusions. The observer installs before the cache binds the native methods and forwards every call. A synthetic two-camera control reproduced the old rejection, counted 2 and 3 draws, and detected a changed method. The full captures counted 7,217 and 37,600 native calls including drain. Instrumentation adds work and cannot verify pixels.
+
+[All-view filtering](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/view.ts#L4815-L4829) runs before [per-camera selection](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/meshSelection.ts#L61-L74). A solo camera can keep every remaining box. The revised test requires a disposable in/out control and populated live checks for each measured frame. Independent eight-corner tests agreed on all 3,049 box decisions. Split views still require actual omissions on each camera.
+
+**Next checks.** AB began at 20:04:43 UTC on the same pinned build. Confirm two humans and 61 bots, then reverse to BA and finish solo B. Check both cameras, placement, differences in bot state and all timing guards before comparing. No three- or four-seat measurements.
 
 ### Original offline controls · 15 December
 
