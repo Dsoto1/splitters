@@ -1,0 +1,58 @@
+[
+ {
+  "name": "approach",
+  "pos": [
+   33.5,
+   0,
+   25
+  ],
+  "yaw": -2.184,
+  "pitch": -0.05,
+  "note": "23 m from the covered spot, looking at it"
+ },
+ {
+  "name": "covered",
+  "pos": [
+   14.95,
+   0.05,
+   11.95
+  ],
+  "yaw": 0,
+  "pitch": -0.05,
+  "note": "under a roof 2.4–12 m up, nearest the spawns' middle, its most open direction"
+ },
+ {
+  "name": "overhead",
+  "pos": [
+   15.96,
+   30.05,
+   15.7
+  ],
+  "yaw": 0,
+  "pitch": -1.35,
+  "hold": true,
+  "note": "30 m over the spawns' middle, looking down"
+ },
+ {
+  "name": "near",
+  "pos": [
+   32.6,
+   4.05,
+   17.87
+  ],
+  "yaw": 1.571,
+  "pitch": -0.1,
+  "note": "the middle spawn, facing a surface 2.9 m away"
+ },
+ {
+  "name": "far",
+  "pos": [
+   40.19,
+   0,
+   43.06
+  ],
+  "yaw": -2.413,
+  "pitch": -0.03,
+  "note": "the longest sightline between spawns, 72 m"
+ }
+]

@@ -861,6 +861,39 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
   smoke between itself and the enemy; a Tactical bot bounding toward the enemy's flag across open ground sends smoke
   ahead, an Arena bot, which never bounds, doesn't).
 
+## The Repulsion Cannon (December 2026)
+The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
+- **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
+  stands, as `Match.coneBlast` throws (out along the line from the shooter and up, full at 2 m, a third at the cone's
+  far end; a wall stops the sideways part; gravity by the map's): `'void'` below the map's kill height, `'hazard'`
+  landing in one of the bot's `hazards`, `'fall'` a drop that kills with the blast's damage (fall damage on), else
+  null. It doesn't steer in the air as a person can, so a near thing is a guess. The bots' view carries the map's
+  `fall` (kill height, gravity, fall damage) for it.
+- **Shoving:** holding the cannon, a bot fires it out to 95 % of its reach (`SHOVE_REACH`) when the shove would kill,
+  else at 75 % as before; worked out at most every 4 ticks per target (`shoveKills`). Carrying it, it draws it for
+  such a shove (`weaponScore` `shove`, +1.5).
+- **Teammates:** the push throws teammates too, friendly fire on or off, so with one in the cone (8° wider, 1 m
+  longer, in sight) it holds its fire (`allyInCone`, in `clearShot`).
+- **The wail:** an enemy starting to wind one up (`Match.wails`, kept half a second; the view's `wails`, enemies within
+  15 m) with the bot in front of it (within its reach + 1.5 m and its half-angle + 0.25 rad): after its reaction time
+  (at most 6 ticks of the 15-tick wind-up), if it reacts at all (hard 90 %, normal 60 %, easy 30 %), it runs out
+  sideways and a little away (65° off the blast's line) for 0.7 s (`dodge`, as from a vehicle). A quarter second only
+  takes it about half a metre: it clears the cone from its edge, not from the middle at 5 m (3.6 m wide there).
+- **Measuring:** `tools/bots/repulsion.ts` plays a bot team deathmatch on a map (default Void Yard, a platform over
+  nothing) with its shotgun, SMG, plasma, rocket and railgun pickups swapped, in memory, for the Repulsion Cannon's (kept
+  fixed, and no weapon set: Void Yard's sci-fi set would swap it out), and counts blasts, enemies and teammates thrown,
+  throws followed by a death within 4 s (out of the world or shot), plain hits, wails run from. Void Yard, 16 bots,
+  8 minutes, seeds 1-4 (2026-12-18), before → after: 140 → 146 blasts; enemies thrown out of the world 2 → 20;
+  teammates thrown 7 → 0; deaths within 4 s of a throw 48 → 54; plain hits 48 → 56; wails run from 216. (Bots fall
+  off Void Yard 70-89 times a match either way, mostly not from the cannon.) `BotBrain.shovesSeen` and
+  `wailsDodged` count the bot side.
+- **Nothing else moved:** without the cannon in a match nothing reads the new view fields: `tools/bots/modes.ts
+  --mode=core.tdm` on Iron Compound and on Void Yard (seeds 1-2, 4 minutes) writes byte-identical results before and
+  after.
+- **Tests:** `botRepulsion.test.ts` (where a shove ends on Void Yard's edge and in the middle, into a hazard; a bot
+  shoves an enemy at the edge from 7 m and they fall out; in the open it still waits; a teammate in the cone holds its
+  fire; the wail and it runs sideways).
+
 ## Mines (December 2026)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { MATCH_PLAY, MatchAwards, awardText, type GameEvent } from '../src/index.ts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_RULES, MATCH_PLAY, MatchAwards, awardText, initPhysics, type GameEvent } from '../src/index.ts';
+import { BotFiller, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
 
 const A = MATCH_PLAY.awards;
 const all = () => true;
@@ -83,5 +85,75 @@ describe('end-of-match awards (sim/awards.ts)', () => {
     expect(awardText(['nemesis', 2, 5, 4], name).line).toBe('P2: downed P4 5 times');
     expect(awardText(['revenge', 3, 2], name).line).toBe('P3: 2 paybacks');
     expect(awardText(['shapeshifter', 1, 4], name).title).toBe('Shapeshifter');
+  });
+});
+
+/**
+ * GPT audit BT04 (docs/audits/gpt/BOT-TRANSITIONS.md): the awards and callouts follow the person, not the slot. A bot
+ * downs Ann five times in one life; Cid joins in the bot's place (BotFiller.join: the bot gives way, Cid gets its slot).
+ * Cid starts with a fresh tally: no Longest Streak or Nemesis for the bot's kills, and Ann downing Cid is no revenge.
+ * A person taking back their own held body keeps theirs.
+ */
+describe('awards follow the person, not the slot (BT04)', () => {
+  beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+  const yard = () => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    return makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 10], [20, 0, 10]]);
+  };
+  type Inner = { kill(v: Combatant, k: Combatant | null, w: string): Combatant };
+  /** A kill as the match scores one (its own kill path), with the events it makes. */
+  const kill = (m: Match, victim: Combatant, killer: Combatant): GameEvent[] => {
+    (m as unknown as Inner).kill(victim, killer, 'core.rifle');
+    victim.respawnTick = m.tick;
+    const out: GameEvent[] = [];
+    for (let i = 0; i < 2; i++) out.push(...m.step());
+    return out;
+  };
+  const awardsAtEnd = (m: Match) => {
+    m.endMatch();
+    // (No awards event when nobody earned one.)
+    const ev = m.step().find((e) => e.e === 'awards');
+    return ev && ev.e === 'awards' ? ev.aw : [];
+  };
+
+  it("a newcomer in a bot's place has none of the bot's streak, nemesis or revenge", () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 0 }, 5);
+    const filler = new BotFiller(m);
+    const ann = filler.join('Ann', undefined, 2)!;
+    const bot = m.combatants().find((c) => c.kind === 'bot')!;
+    m.step();
+    for (let i = 0; i < 5; i++) kill(m, ann, bot);
+    expect(m.awards.stats(bot.slot)?.best).toBe(5);
+    const cid = filler.join('Cid', undefined, 2)!;
+    expect(cid.slot).toBe(bot.slot);
+    expect(cid.kills).toBe(0);
+    expect(m.awards.stats(cid.slot)).toBeNull();
+    // Ann downs Cid: Cid never downed her, so no revenge.
+    const calls = kill(m, cid, ann).filter((e) => e.e === 'callout');
+    expect(calls).toEqual([]);
+    const aw = awardsAtEnd(m);
+    expect(aw.filter((a) => a[1] === cid.slot)).toEqual([]);
+    expect(aw.some((a) => a[0] === 'nemesis' && a[3] === cid.slot)).toBe(false);
+  });
+
+  it('a person taking back their own held body keeps their streak, nemesis and revenge', () => {
+    const m = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 0 }, 5);
+    const filler = new BotFiller(m);
+    const ann = filler.join('Ann', undefined, 2)!;
+    const bot = m.combatants().find((c) => c.kind === 'bot')!;
+    m.step();
+    kill(m, ann, bot);
+    for (let i = 0; i < 4; i++) kill(m, bot, ann);
+    expect(filler.hold(ann.slot, 'dropped', 'pk:ann', 2)).toBe(true);
+    m.step();
+    const back = filler.reclaim('pk:ann', 'Ann')!;
+    expect(back.slot).toBe(ann.slot);
+    expect(m.awards.stats(ann.slot)).toMatchObject({ best: 4, revenge: 1 });
+    const aw = awardsAtEnd(m);
+    expect(aw).toContainEqual(['streak', ann.slot, 4]);
+    expect(aw).toContainEqual(['nemesis', ann.slot, 4, bot.slot]);
+    expect(aw).toContainEqual(['revenge', ann.slot, 1]);
   });
 });

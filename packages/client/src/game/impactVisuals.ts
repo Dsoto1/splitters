@@ -709,6 +709,29 @@ export class ImpactVisuals {
   }
 
   /**
+   * The loading gate's warm-up (GameView.prewarm): the holes' programs as a fight draws them, thin-instanced, the
+   * level's material and a prop look's (docs/perf/2026-12-18-r03-shaders-after-gate.md: with no hole yet the level's
+   * mesh had only been drawn without its instances, and a prop's holes not at all, so the first shots built both). Each
+   * draws one hole of zero size (an all-zero matrix: nothing on screen) until the returned end.
+   */
+  warmDraw(): () => void {
+    if (this.holes.isDisposed()) return () => undefined;
+    // (Slot 0 of the level's matrices is all zeros while there is no hole.)
+    if (this.holeCount === 0) this.holes.thinInstanceCount = 1;
+    const prop = CreateDisc('bulletHolesWarm', { radius: 0.05, tessellation: 10 }, this.scene);
+    const wood = holeLook('wood');
+    prop.material = this.holeMaterial(wood.key, wood.tint);
+    prop.isPickable = false;
+    prop.alwaysSelectAsActiveMesh = true;
+    prop.metadata = { castsNoShadow: true };
+    prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    return () => {
+      if (!this.holes.isDisposed() && this.holeCount === 0) this.holes.thinInstanceCount = 0;
+      prop.dispose();
+    };
+  }
+
+  /**
    * A lost WebGL context came back (GameView): Babylon rebuilds each buffer from the last data it was handed, and
    * for a partial update (the level's holes: update) that is only the part updated (a buffer two holes long, which
    * the next hole overflowed) or nothing at all. The holes' buffers are set again, whole.

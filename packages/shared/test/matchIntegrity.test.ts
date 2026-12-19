@@ -27,9 +27,12 @@ const run = (m: Match, n: number): GameEvent[] => {
 type Inner = { kill(v: Combatant, k: Combatant | null, w: string): void; phaseEndTick: number };
 const inner = (m: Match) => m as unknown as Inner;
 
-/** `killer` downs `victim` `n` times (a scoring kill each time). */
+/** `killer` downs `victim` `n` times (a scoring kill each time); a victim already down stands up first (a death counts once). */
 const kills = (m: Match, killer: Combatant, victim: Combatant, n: number) => {
-  for (let i = 0; i < n; i++) inner(m).kill(victim, killer, 'core.rifle');
+  for (let i = 0; i < n; i++) {
+    if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+    inner(m).kill(victim, killer, 'core.rifle');
+  }
 };
 
 /** Down for a respawn at `at` (default now), as a death would leave them, without counting one. */

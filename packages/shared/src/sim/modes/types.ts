@@ -3,6 +3,7 @@ import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { WorldBox } from '../../map/geometry.ts';
 import type { Faction, MapDocument } from '../../map/schema.ts';
 import type { Vec3 } from '../../math.ts';
+import type { BreakthroughCheckpoint } from '../../net/handoff.ts';
 import type { GameEvent, ModeSnapshot, RoundWinWhy } from '../../protocol.ts';
 import type { Combatant } from '../match.ts';
 import type { PlayerInput } from '../movement.ts';
@@ -184,4 +185,11 @@ export interface ModeLogic {
   restoreSideKills?(kills: readonly (readonly [string, number])[]): void;
   /** Host handoff (CTF): the carry times a checkpoint carried. */
   restoreCarryTimes?(times: readonly (readonly [string, number])[]): void;
+  /** Host handoff (Breakthrough): the round and sector as they stand, for the checkpoint (`bt`). */
+  btState?(): BreakthroughCheckpoint;
+  /**
+   * Host handoff (Breakthrough): carry the round on from a checkpoint's `bt` (after the reset that resuming starts
+   * with), `timeLeft` the checkpoint's clock moved on by its age.
+   */
+  restoreBtState?(bt: BreakthroughCheckpoint, timeLeft: number): void;
 }
