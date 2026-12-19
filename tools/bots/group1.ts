@@ -2,7 +2,7 @@
  * Bots with the group 1 weapons in random spawns (HANDOFF, "group-1 weapons join random spawns"): a team deathmatch of
  * bots with the host's mix-up on (Standard set), so a map's placed special pickups roll among the specials, the
  * Stormvolt, Hyper Lumen and Repulsion Cannon included. Per seed and weapon: pickups bots took, shots they fired and
- * kills; and every special's kills, for comparison.
+ * kills (and hits, and a charge gun's summed charge at release); and every special's kills, for comparison.
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/group1.ts [map id, default cinder_foundry] [--seeds=1,2,3,4] [--cap=minutes] [--set=standard]
  */
@@ -26,7 +26,7 @@ for (const seed of seeds) {
   const match = new Match(map, { ...rules, mixPickups: true, weaponSet }, seed, { propMeshes: readPropMesh });
   const dealer = new ProfileDealer();
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
-  const per: Record<string, { lay: number; took: number; shots: number; kills: number }> = {};
+  const per: Record<string, { lay: number; took: number; shots: number; kills: number; hits?: number; charge?: number }> = {};
   const row = (w: string) => (per[w] ??= { lay: 0, took: 0, shots: 0, kills: 0 });
   let kills = 0;
   const lying = new Map<string, string>();
@@ -38,7 +38,13 @@ for (const seed of seeds) {
     }
     for (const e of ev) {
       if (e.e === 'pickup') { const w = /^core\.weapon_(.+)$/.exec(e.item)?.[1]; if (w && special(`core.${w}`)) row(`core.${w}`).took++; }
-      if (e.e === 'shot' && special(e.w)) row(e.w).shots++;
+      if (e.e === 'shot' && special(e.w)) {
+        const r = row(e.w);
+        r.shots++;
+        // Shots that struck someone, and (a charge gun) the charge it was let go at: QA48 P2's measure.
+        if ((e.hit ?? []).some((h: unknown) => typeof h === 'number')) r.hits = (r.hits ?? 0) + 1;
+        if (e.c !== undefined) r.charge = Math.round(((r.charge ?? 0) + e.c) * 100) / 100;
+      }
       if (e.e === 'kill' && e.killer !== null && e.killer !== e.victim) { kills++; if (special(e.weapon)) row(e.weapon).kills++; }
     }
     if ((match as Any).phase === 'ended') break;

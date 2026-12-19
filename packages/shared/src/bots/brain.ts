@@ -1646,15 +1646,18 @@ export class BotBrain {
   /** Reset per-life memory when the bot respawns. */
   /** Under spawn protection and holding fire (until SHIELD_FIRE_BEFORE s before it runs out), unless an unshielded enemy is right on top of it. */
   /**
-   * A tick the bot isn't firing on purpose (no target in sight, a sniper waiting on its shot, sprinting, its fire
-   * held): the trigger model is told so, and for most guns the trigger stays up. A charge-on-release gun (the Hyper
+   * A tick the bot isn't firing on purpose (no target in sight, a sniper waiting on its shot, its fire held): the
+   * trigger model is told so, and for most guns the trigger stays up. A charge-on-release gun (the Hyper
    * Lumen) is the exception: letting go fires it, so a charge under way stays held, the model's way (AimModel.trigger:
    * kept for when they come back, at most a second past a full charge). Before (QA48 P2), the button came up here and
    * every charge went off into the cover or smoke that had come between them, at a fifth of its power.
    */
-  private keepCharge(ctx: AimContext): boolean {
+  private keepCharge(ctx: AimContext, sprint = false): boolean {
     const keep = this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
-    return !!ctx.weapon?.charge && keep;
+    // A sprint wins: the trigger held stops it (movement.ts), and a bot that means to run (to cover, away, to a
+    // pickup) and can't is shot. Letting go there fires, as before (in bot matches, holding through sprints halved the
+    // Lumen's kills).
+    return !!ctx.weapon?.charge && keep && !sprint;
   }
 
   private holdingForShield(me: CombatantView, target: CombatantView | null | undefined, tick: number): boolean {
@@ -3908,7 +3911,7 @@ export class BotBrain {
       if (tick % TICK_RATE === 0) this.heldShots++;
       pull = this.keepCharge(ctx);
     } else if (wantFire && sol && !sprint) pull = this.aim.trigger(ctx, sol, this.yaw, this.pitch, reacted, this.shotCheck(view, ctx, sol, target));
-    else pull = this.keepCharge(ctx);
+    else pull = this.keepCharge(ctx, sprint);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
     if (pull) buttons |= BUTTON_FIRE;
     // A sniper moves on after a shot or two (the shot told them where it is), and when it's spotted.

@@ -882,6 +882,13 @@ keeps the charge it wanted from the target's distance when last seen (those tick
 which cut the hold short to the up-close fifth). `botChargeCover.test.ts` runs the whole match: no shot while the line is
 blocked, box or smoke, seeds 1-3; the first shot after at 60 %; the same after the target stepped 4 m aside; behind cover
 for good, one full-charge shot about 1.5 s in; the rifle's trigger still comes up.
+A sprint wins over the hold: a held trigger stops a sprint (movement.ts), and the first version, which held through
+sprints, halved the Lumen's kills in bot matches (bots that meant to run to cover couldn't). In `tools/bots/group1.ts`
+(Cinder Foundry, Standard set, mix-up on, seeds 1-8; the tool now also counts hits and the charge let go at), main
+51e6ad355 against this: Lumen shots 407 → 397, hits 67 (16.5 %) → 69 (17.4 %), kills 21 → 22, mean charge let go at
+0.44 → 0.58 (each hit does more). The held-through-sprints version: 195 shots, 27 hits (13.8 %), 9 kills. So the fix stops
+the weak shots into cover without costing kills; it doesn't by itself make the bots better with the gun (seed 3 alone
+holds half the shots: the counts are small).
 
 ## Jump pads (December 2026)
 
