@@ -70,3 +70,39 @@ first, then 23 as a separate run.
 recorder (per second: capsules standing and on screen, the oldest capsule's age, uploads waiting, and whether the
 warm-up finished before play) would make step 2 a measurement instead of an impression. That is game code (perf
 tooling in the client): proposed to the lead, not built.
+
+## Correction (later the same day): the upload queue wasn't what held most bodies
+
+The new reading (`wip/perf-body-readiness`) sampled St. Jasper's with 63 bots every 2 s for 40 s of play, headless.
+Each sample gives seconds into the sampling, capsules standing, capsules on screen, the oldest capsule's age (s) and
+uploads waiting:
+
+```
+[0,46,46,51,0] [6,56,55,57,0] [11,57,57,62,0] [17,55,55,68,0] [21,54,54,72,1] [24,53,53,75,4]
+[27,53,53,78,4] [30,51,51,81,7] [33,51,51,84,10] [36,48,48,87,11] [39,48,48,90,14]
+```
+
+46–57 capsules stood while uploads waiting were 0 for the first ~20 s and 1–14 after. So the one-a-frame upload
+spreader was not what held most bodies back here. Their files' wait is upstream:
+- the downloads and KTX2 decoding;
+- the GLB parsing;
+- the build turns.
+
+All of these crawl when the main thread runs at about 1 FPS.
+
+"Time to body ≈ uploads queued ÷ FPS" in (a) above overstated it. What stands is:
+- bodies wait on their files, and follow them within a frame or two;
+- the warm-up didn't finish before play in any headless run.
+
+Which stage the files wait on, on the owner's Mac, is what the recorder fields measure.
+
+## The recorder fields (`wip/perf-body-readiness` 7307b985)
+
+- **Each second's row ends with:** `capsules`, `capsulesInView` (in any seat's view), `capsuleOldestMs`,
+  `uploadsWaiting`; -1 where not read.
+- **The file's header:** `warmUp` gives `ms`, `beforePlay` (null: not yet known) and `afterPlayMs`.
+- **compare.mjs** prints a capsules line.
+- **Cost:** the reading is 8 µs with 63 avatars (2,000 calls timed in a block; the context's existing shader count is
+  5 µs), once a second while recording. When the recorder is off, nothing new runs but one stand time per avatar.
+- **Readers both ways:** main's compare.mjs reads a new recording and ignores the fields; the new one reads an old
+  recording (bodies null). The format version stays 1.
