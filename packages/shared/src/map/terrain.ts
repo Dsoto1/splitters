@@ -147,7 +147,7 @@ export const cellPainted = (t: Pick<TerrainData, 'materials' | 'grounds'>, i: nu
 
 /** Grounds drawn with a tint of their own: Gravel's photo is near white in daylight, so it is darkened to read as ground, not snow. */
 // PROTO art01-a (never merged): the study's tinted controls; `globalThis.__art01Tints` lets the picture tool try a tint without a rebuild.
-export const GROUND_TINTS: Readonly<Record<string, string>> = { 'core.pbr_gravel': '#8f877b', 'core.study_silt_sand': '#ad8594', 'core.study_silt_moss': '#ffb5ff', 'core.study_sand_sand': '#ffffe3', ...((globalThis as { __art01Tints?: Record<string, string> }).__art01Tints ?? {}) };
+export const GROUND_TINTS: Readonly<Record<string, string>> = { 'core.pbr_gravel': '#8f877b', 'core.study_silt_sand': '#785f6f', 'core.study_silt_moss': '#ffb5ff', 'core.study_sand_sand': '#ffde99', ...((globalThis as { __art01Tints?: Record<string, string> }).__art01Tints ?? {}) };
 
 /** How a ground material is drawn on the terrain (and past the border): the material and its ground tint. */
 export function groundStyle(id: string): ResolvedStyle {
