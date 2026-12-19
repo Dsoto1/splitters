@@ -121,6 +121,12 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - **Why I misread it:** the earlier reads came at 20 s, and one at 120 s, while a prepush or a build ran beside them, so software rendering was slower still. Reading `__cs.view` from outside may also land on whichever seat View.seat was left on (the split-screen session's point). No bug to pass on.
 - **Memory, from the same runs, still stands:** two views share one set of held textures (glock19's six textures with one or two views; held nodes 3 → 6, one per seat).
 
+## Far muzzle stars dropped when a frame is longer than 55 ms, `wip/fix-far-star-frame` (lane B, the weapons session; claimed 2026-12-20 00:00 UTC; the lead 23:40; QUEUE Bugs "Far muzzle stars dropped…", found by the perf session)
+- Checked first: origin/main ee2c2e276, notes-lead, notes-b, GPT MASTER/FINDINGS. No other claim on the remote star flash. The perf session's warmvariants far-star step holds the star 1 s in the test only, and stays as it is.
+- Files: packages/client/src/game/view.ts (`GunFx`, the remote flash in the shot handler ~3370, `followFlash` ~7891 only), packages/client/src/game/muzzleVisuals.ts (a small pure `starFlashOn` helper, for the test), a new unit test, CHANGELOG. Your own first-person flash is untouched. No server, protocol or map change.
+- Design (to the lead before building): a `flashShown` flag that `kickFlash`'s caller clears. `followFlash` draws the star while `now < flashUntil`, or once if it has not yet been drawn, and sets the flag. At frames under 55 ms nothing changes; a longer frame draws it once instead of never. Same size and opacity (Reduce flashing's calmer star as now). Failing test first; the flashing flows that hold a muzzle moment run before the check.
+- (Item 1 of the lead's list: `wip/fix-bot-pad-flight` 67e8e034f and `wip/fix-bot-crumble-floor` 971239100 are already on main, train 015650. Their two stale Bugs lines were removed from QUEUE in this commit.)
+
 ## CL01 verification on integrated main (lane B, the weapons session; claimed 2026-12-19 23:10 UTC; verification only, no code; the lead 23:05, GPT MASTER 22:22 "Check CL01 at the 64-item limit" / "Verify capacity and reload next")
 - Checked first: origin/main ee2c2e276, notes-lead, notes-b, GPT af0a686b2+ MASTER and FINDINGS: no other claim on CL01 or on the editor libraries. Nothing is edited. A failing case goes to the lead with a test before any fix.
 - What: a build of main ee2c2e276 in a real browser page (MapMaker). Fill My set pieces and My styles to 64, then:
