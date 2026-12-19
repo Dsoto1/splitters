@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker keeps a change you make while Open, Import or Restore is switching maps (it was lost), and a Restore you close before it finishes no longer replaces your map. A saved map whose file is missing opens from its newest kept version instead of saying none opens.
 - **Weapon Manager:** the owner can choose a gun's round (its family's, another family's profile, or hitscan) and how its rounds land (the surface's own, or one of the projectiles' looks, like the Blaster X-42's energy scorch).
 - Bots now know how well every gun kills at each distance (43 of 77 had never been measured, the Hyper Lumen among them), so they pick and switch guns better, the newer ones included.
 - Fixed: bots no longer stand on crumbling floors and trapdoors until they give way: they cross them at a run or step off (on Sky Islands, falls through a bridge's slabs down by 85%).
