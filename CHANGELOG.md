@@ -8,6 +8,11 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
+- Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
+- Fixed: a match's first spent cases, debris, smoke puffs and far players' muzzle flashes could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
+- Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
@@ -44,6 +49,7 @@ made only on a commit that passed CI on a check branch.
 - **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
 - **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **Match endings are fair to the last tick:** everything scored in a match's final moment counts before the winner is named (a draw when it ends level), so the scoreboard, the winner and your career always agree and player order never decides it; in Capture the Flag, a flag returned or taken in that same moment counts before a capture.
+- **Bots no longer stand stuck pushing against an edge:** a bot held where it stands (on the side edge of a sloped slab, such as Fernwood Moon's walkway ramp) backs off the way it can move after 2 s and finds its way again, instead of pushing there for the rest of the match.
 - **A player joining in a bot's place no longer changes who wins:** the bot's kills stay with its team, in Team Deathmatch's score and in Capture the Flag's overtime tie-break on kills.
 - **A capture just before the host leaves still counts:** the friend standing by to take over hears of every score change, overtime and the match's end at once, not up to 3 s later.
 - **Capture the Flag overtime survives the host leaving:** a match handed on to a friend in overtime stays in overtime, so the next capture still wins and the flag-time tie-break still decides when it runs out (before, the new host played on as if it were normal time).
@@ -102,6 +108,7 @@ made only on a commit that passed CI on a check branch.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** to the nearest colour every team can tell apart.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's (the cards fit six and eight teams on a desktop and a phone); in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** that turns its hue to the nearest colour every team can tell apart, as bright as it was.
+- On a phone, the match setup marks the top of its settings while they are scrolled (a line under the tabs and a short fade), so a row passing under the tabs no longer looks like part of them.
 
 ## 0.11.0 (2026-12-15)
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.

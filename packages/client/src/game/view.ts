@@ -159,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -2403,7 +2403,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage)];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((list) => Promise.all(
@@ -6842,6 +6842,35 @@ export class GameView {
     chunk.color[2] = c.b;
     chunk.scaling.setAll(size);
     return chunk;
+  }
+
+  /**
+   * The loading gate's warm-up (prewarm): the spent cases' and debris' batches as play draws them (thin instances, the
+   * debris coloured per piece), one piece of zero size each (nothing on screen) until the returned end. Their first
+   * pieces in a fight built these programs (e2e warmvariants2). And a far player's star flash (createStarFlash: the
+   * flash a bot's gun shows past the pack's flash range or in a crowd), a speck on the stage, so the first far bot
+   * firing doesn't build it (warmStarFlash: kicked, as a fired one is).
+   */
+  private warmBatches(stage: TransformNode): () => void {
+    const casings = this.casingBatch();
+    const shell = casings.add(new Vector3(0, 0, 0));
+    const chunk = this.debrisChunk('#ffffff', 0);
+    const batches = [casings, this.debrisBatch].filter((b): b is ThinBatch => !!b);
+    for (const b of batches) {
+      b.flush();
+      b.mesh.alwaysSelectAsActiveMesh = true;
+    }
+    const endStar = warmStarFlash(this.scene, stage, 'prewarm_star_flash', 0.55);
+    return () => {
+      endStar();
+      casings.remove(shell);
+      this.debrisBatch?.remove(chunk);
+      for (const b of batches) {
+        if (b.mesh.isDisposed()) continue;
+        b.mesh.alwaysSelectAsActiveMesh = false;
+        b.flush();
+      }
+    };
   }
 
   /** Spent cases: thin instances of one brass case (throwCasing). */
