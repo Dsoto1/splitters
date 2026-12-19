@@ -910,7 +910,7 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
    * note). Page C opens; `when` B saves `Later edit` over First as MapMaker's Save does (checked against First): before C
    * opens, as C reads its drafts list (it has read its cards), or not at all. Returns what a fresh page finds.
    */
-  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta', same = false) {
+  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta', same = false, note?: (n: { rev?: string }) => void) {
     let b: typeof import('../src/localMaps.ts') | null = null;
     if (older) {
       b = await import('../src/localMaps.ts');
@@ -930,6 +930,12 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
     const first = b.localMapEntry('map_x')!;
     expect(first.name).toBe('First');
     await a.lib.deleteLocalMap('map_x');
+    if (note) {
+      const notes = JSON.parse(localStorage.getItem('cs.maps.deleted')!) as { rev?: string }[];
+      expect(notes.at(-1)!.rev, 'the note names the copy by its write token').toBe(first.rev);
+      note(notes.at(-1)!);
+      localStorage.setItem('cs.maps.deleted', JSON.stringify(notes));
+    }
     // `same`: B's Save has First's very time and length, only its content (`Later` for `First`) and write token differ.
     const firstText = (await b.readLocalMap('map_x'))!;
     let laterText = '';
@@ -998,15 +1004,15 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
   describe('B\'s Save of the very same time and length', () => {
     for (const older of [false, true]) {
       const history = older ? ', with an older version' : '';
-      it(`made while the page acts on the delete, is what a fresh page opens${history}`, async () => {
-        for (const at of ['draftMeta', 'versionMeta'] as const) {
+      for (const at of ['draftMeta', 'versionMeta'] as const) {
+        it(`made as the page acting on the delete reads its ${at === 'draftMeta' ? 'drafts' : 'versions'} list, is what a fresh page opens${history}`, async () => {
           const found = await staleDelete('during', older, at, true);
-          expect(found.saved, at).toBe('Later');
-          expect(found.text, at).toBe(found.laterText);
-          expect(found.versions, at).toContain('Later');
-          if (older) expect(found.versions, at).toContain('Older');
-        }
-      });
+          expect(found.saved).toBe('Later');
+          expect(found.text).toBe(found.laterText);
+          expect(found.versions).toContain('Later');
+          if (older) expect(found.versions).toContain('Older');
+        });
+      }
 
       it(`made before the page opens, stays${history}`, async () => {
         const found = await staleDelete('before', older, 'draftMeta', true);
@@ -1015,6 +1021,22 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
         if (older) expect(found.versions).toContain('Older');
       });
     }
+
+    // Controls. The deleted copy left as it was: done, as before. A note from a build before write tokens (none on it):
+    // time and length decide, as before. A note whose token is not the row's: the row stays.
+    it('with no Save, the delete is done (the note\'s token is the moved copy\'s)', async () => {
+      expect((await staleDelete('none', false, 'draftMeta', false, () => {})).saved).toBe(null);
+      expect((await staleDelete('none', true, 'draftMeta', false, () => {})).saved).toBe('Older');
+    });
+
+    it('a note without a token (an older build\'s) deletes by time and length, as before', async () => {
+      expect((await staleDelete('none', false, 'draftMeta', false, (n) => void delete n.rev)).saved).toBe(null);
+    });
+
+    it('a note whose token is not the copy\'s leaves the copy', async () => {
+      const found = await staleDelete('none', false, 'draftMeta', false, (n) => void (n.rev = 'another'));
+      expect(found.saved).toBe('First');
+    });
   });
 });
 
