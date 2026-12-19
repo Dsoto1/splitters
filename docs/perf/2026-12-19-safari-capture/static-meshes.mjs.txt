@@ -1,0 +1,121 @@
+// St. Jasper's, 63 bots, High, one view: how many of the live meshes are static, what Babylon's per-frame evaluation
+// costs, and what skipping static meshes outside the view (a coarse grid, built once) would save, with the same drawn set.
+//   node static.mjs <repo dir> [x z yaw]
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, PX, PZ, YAW] = process.argv.slice(2);
+const PORT = String(4900 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&test=1&god=1&bots=63&sim=main&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
+if (PX !== undefined) {
+  await page.evaluate(([x, z, yaw]) => window.__sim.eval(`(m, me, a) => { clearInterval(self.__stPin); self.__stPin = setInterval(() => { me.move = { ...me.move, pos: { x: a[0], y: me.move.pos.y, z: a[1] }, vx: 0, vz: 0 }; }, 16); }`, [x, z]), [+PX, +PZ, +YAW]);
+  await page.evaluate((yaw) => { window.__cs.input.yaw = yaw; window.__cs.input.pitch = 0; }, +YAW);
+}
+await sleep(20000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
+const out = await page.evaluate(async () => {
+  const scene = window.__cs.view.scene;
+  const nextFrame = () => new Promise((r) => scene.onAfterRenderObservable.addOnce(() => r()));
+  // Classify.
+  const all = scene.meshes;
+  const enabled = all.filter((m) => m.isEnabled());
+  const isStatic = (m) => m.isWorldMatrixFrozen && !m.skeleton && !m.alwaysSelectAsActiveMesh && m.getClassName() !== 'InstancedMesh' ? true : m.isWorldMatrixFrozen && !m.skeleton && !m.alwaysSelectAsActiveMesh;
+  const candidates = () => { const c = scene.getActiveMeshCandidates(); return Array.from({ length: c.length }, (_, i) => c.data[i]); };
+  await nextFrame();
+  const cand = candidates();
+  const stat = cand.filter(isStatic);
+  const counts = { meshes: all.length, enabled: enabled.length, candidates: cand.length, staticCandidates: stat.length, instancesAmongStatic: stat.filter((m) => m.getClassName() === 'InstancedMesh').length, skinned: cand.filter((m) => m.skeleton).length, alwaysSelect: cand.filter((m) => m.alwaysSelectAsActiveMesh).length, frozenMatrix: cand.filter((m) => m.isWorldMatrixFrozen).length };
+  // Time Babylon's evaluation.
+  const orig = scene._evaluateActiveMeshes.bind(scene);
+  let evalMs = 0;
+  scene._evaluateActiveMeshes = function () { const t = performance.now(); orig(); evalMs += performance.now() - t; };
+  // The grid: static candidates by 16 m cells (their world boxes), each cell's box the union.
+  const CELL = 16;
+  const cells = new Map();
+  for (const m of stat) {
+    const bb = m.getBoundingInfo().boundingBox;
+    const c = bb.centerWorld;
+    const k = `${Math.floor(c.x / CELL)},${Math.floor(c.z / CELL)}`;
+    let cell = cells.get(k);
+    if (!cell) cells.set(k, (cell = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], meshes: [] }));
+    cell.meshes.push(m);
+    for (let i = 0; i < 3; i++) { cell.min[i] = Math.min(cell.min[i], ['x', 'y', 'z'].map((a) => bb.minimumWorld[a])[i]); cell.max[i] = Math.max(cell.max[i], ['x', 'y', 'z'].map((a) => bb.maximumWorld[a])[i]); }
+  }
+  const cellList = [...cells.values()];
+  const boxIn = (planes, mn, mx) => { for (const p of planes) { const n = p.normal; const x = n.x >= 0 ? mx[0] : mn[0], y = n.y >= 0 ? mx[1] : mn[1], z = n.z >= 0 ? mx[2] : mn[2]; if (n.x * x + n.y * y + n.z * z + p.d < 0) return false; } return true; };
+  const hidden = new Set();
+  const inner = scene.getActiveMeshCandidates.bind(scene);
+  let skipping = false; let mode = 'off';
+  let gridMs = 0;
+  let skipped = 0;
+  scene.getActiveMeshCandidates = function () {
+    const c = inner();
+    if (mode === 'nostatic' || mode === 'nomoving') {
+      const data = [];
+      for (let i = 0; i < c.length; i++) { const m = c.data[i]; if ((mode === 'nostatic') !== isStatic(m)) data.push(m); }
+      return { data, length: data.length };
+    }
+    if (!skipping) return c;
+    const t = performance.now();
+    const planes = scene.frustumPlanes;
+    hidden.clear();
+    for (const cell of cellList) if (!boxIn(planes, cell.min, cell.max)) for (const m of cell.meshes) hidden.add(m);
+    const data = [];
+    for (let i = 0; i < c.length; i++) { const m = c.data[i]; if (!hidden.has(m)) data.push(m); }
+    skipped = c.length - data.length;
+    gridMs += performance.now() - t;
+    return { data, length: data.length };
+  };
+  // Blocks of frames, alternating, and the drawn static set compared frame to frame across a switch.
+  const activeStatic = () => { const a = scene.getActiveMeshes(); const s = new Set(); for (let i = 0; i < a.length; i++) if (isStatic(a.data[i])) s.add(a.data[i].uniqueId); return s; };
+  const res = { off: [], on: [], grid: [], skipped: [], mismatches: 0, compared: 0, activeStaticOff: 0, activeTotal: 0 };
+  for (let b = 0; b < 12; b++) {
+    for (const on of b % 2 ? [true, false] : [false, true]) {
+      skipping = on; evalMs = 0; gridMs = 0;
+      const N = 8;
+      let before = null;
+      for (let f = 0; f < N; f++) {
+        await nextFrame();
+        if (f === 0) before = activeStatic();
+      }
+      (on ? res.on : res.off).push(evalMs / N);
+      if (on) { res.grid.push(gridMs / N); res.skipped.push(skipped); }
+      else { res.activeStaticOff = activeStatic().size; res.activeTotal = scene.getActiveMeshes().length; }
+      // Same static set drawn with and without (camera still): compare the last frame of this block with the next block's first.
+      res[on ? 'lastOn' : 'lastOff'] = [...activeStatic()].sort().join(',');
+    }
+    res.compared++;
+    if (res.lastOn !== res.lastOff) res.mismatches++;
+  }
+  delete res.lastOn; delete res.lastOff;
+  skipping = false;
+  const ub = { off: [], nostatic: [], nomoving: [] };
+  for (let b = 0; b < 8; b++) for (const md of b % 2 ? ['nomoving', 'nostatic', 'off'] : ['off', 'nostatic', 'nomoving']) {
+    mode = md; evalMs = 0;
+    for (let f = 0; f < 8; f++) await nextFrame();
+    ub[md].push(evalMs / 8);
+  }
+  mode = 'off';
+  res.upper = ub;
+  // Merge potential: the drawn static meshes by material.
+  const byMat = {};
+  const a = scene.getActiveMeshes();
+  for (let i = 0; i < a.length; i++) { const m = a.data[i]; if (!isStatic(m)) continue; const k = m.material?.name ?? '-'; byMat[k] = (byMat[k] ?? 0) + 1; }
+  const groups = Object.entries(byMat).sort((x, y) => y[1] - x[1]);
+  const med = (v) => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
+  return { upperBound: Object.fromEntries(Object.entries(res.upper).map(([k, v]) => [k, med(v)])), counts, cells: cellList.length, evalOffMs: med(res.off), evalOnMs: med(res.on), gridMs: med(res.grid), skipped: med(res.skipped), mismatches: res.mismatches, compared: res.compared, activeStatic: res.activeStaticOff, activeTotal: res.activeTotal, staticMaterials: groups.length, topMaterials: groups.slice(0, 15), pos: window.__cs.view.cameraPosition() };
+});
+console.log(JSON.stringify(out, null, 1));
+await browser.close();
+process.exit(0);

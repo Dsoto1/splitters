@@ -1,0 +1,30 @@
+total 627.9 [['main', 511], ['sun_CSMShadowMap', 87.2], ['volumetricLightScatteringMap', 29.7]]
+{'bodiesOutOfView': 8, 'theirNonSkinnedCandidates': 0, 'theirSkinnedCandidates': 0, 'candidates': 746}
+ 227.3 main               effects                            meshes  361 mats 345 plain    7.1 inst   0.0 thin 220.2 | gv_Glow_# 15.8; gv_Ring_#_# 14.8; gv_Impact#_# 11.6
+  72.5 main               other                              meshes   98 mats  49 plain   46.0 inst   0.6 thin  26.0 | mount_#_wheel#_node# 16.0; env_rock.boulder_angular.bare+moss_l#_p# 5.0; env_rock.boulder_round.moss+bare_l#_p#_- 4.0
+  72.0 main               grass and flowers                  meshes   72 mats   7 plain    2.0 inst   0.0 thin  70.0 | foliage_env.flower.meadow##_#_env.flower 16.0; foliage_env.flower.meadow_#_env.flower.m 8.0; env_flower.meadow.red+yellow_l#_p#_#:-# 6.0
+  41.6 sun_CSMShadowMap   other                              meshes   31 mats  19 plain   33.3 inst   1.4 thin   7.0 | mount_#_wheel#_node# 16.0; mount_#_model_node# 6.7; sc_destructibles_# 6.0
+  36.0 main               trees and shrubs                   meshes   36 mats   7 plain    0.0 inst   0.0 thin  36.0 | foliage_env.shrub.broadleaf_#_env.shrub. 6.0; env_broadleaf.maple.summer_l#_p#_#:# 4.0; foliage_env.shrub.broadleaf##_#_env.shru 4.0
+  28.6 main               bodies: guns, gear, attachments    meshes   39 mats  39 plain   28.6 inst   0.0 thin   0.0 | avatarcap_# 28.6
+  26.2 sun_CSMShadowMap   pickups                            meshes   15 mats  14 plain    2.1 inst   0.0 thin  24.1 | pickupBatch_#_pickupShape_# 8.4; pickupBatch_#_static_pickups/ammo_rifle_ 3.0; pickupBatch_#_static_pickups/ammo_sniper 3.0
+  22.5 main               pickups                            meshes   26 mats  24 plain    2.2 inst   0.0 thin  20.3 | pickupBatch_#_pickupShape_# 5.0; ammobox_#_model_node# 1.8; pickupBatch_#_static_pickups/ammo_rifle_ 1.0
+  18.0 main               level (kit, city, merged)          meshes   18 mats   3 plain   18.0 inst   0.0 thin   0.0 | map_merged_#_#:-# 4.0; map_merged_#_-#:-# 4.0; map_merged_#_#:# 2.0
+  13.0 main               (no mesh: post, sprites, layers)   meshes    0 mats   0 plain   13.0 inst   0.0 thin   0.0 | 
+   9.6 sun_CSMShadowMap   bodies: guns, gear, attachments    meshes   14 mats  14 plain    9.6 inst   0.0 thin   0.0 | avatarcap_# 9.6
+   9.0 volumetricLightSca other                              meshes    9 mats   9 plain    5.0 inst   0.0 thin   4.0 | backdrop_ridge 2.0; sunDisc 1.0; map_core.hazard|- 1.0
+   7.7 main               skinned, not a body (own arms, rag meshes   16 mats  16 plain    7.7 inst   0.0 thin   0.0 | meshy_trex_lod 1.0; meshy_oldtimer_lod 1.0; meshy_croakley_lod 1.0
+   6.7 volumetricLightSca pickups                            meshes   10 mats  10 plain    0.0 inst   0.0 thin   6.7 | pickupBatch_#_pickupShape_# 2.0; pickupBatch_#_static_pickups/ammo_sniper 1.0; pickupBatch_#_static_guns/medkit.glb_# 0.8
+   6.0 main               sky, water, terrain                meshes    6 mats   6 plain    6.0 inst   0.0 thin   0.0 | backdrop_sky 1.0; map_terrainblend_dirt 1.0; map_terrainblend_stone 1.0
+   5.0 volumetricLightSca level (kit, city, merged)          meshes    5 mats   1 plain    5.0 inst   0.0 thin   0.0 | map_merged_#_#:# 2.0; map_merged_#_#:-# 2.0; map_merged_#_-#:# 1.0
+   4.5 main               bodies (skinned parts)             meshes   12 mats  10 plain    4.5 inst   0.0 thin   0.0 | meshy_oldtimer_lod 0.6; meshy_trex_lod 0.5; meshy_croakley_lod 0.5
+   4.0 volumetricLightSca sky, water, terrain                meshes    4 mats   4 plain    4.0 inst   0.0 thin   0.0 | backdrop_sky 1.0; map_terrainblend_dirt 1.0; map_terrainblend_stone 1.0
+   3.0 sun_CSMShadowMap   level (kit, city, merged)          meshes    1 mats   1 plain    0.0 inst   3.0 thin   0.0 | static_kit/crate.wood_long.pine.glb_# 3.0
+   3.0 sun_CSMShadowMap   props                              meshes    1 mats   1 plain    0.0 inst   3.0 thin   0.0 | static_props/barrier.glb_# 3.0
+   3.0 volumetricLightSca effects                            meshes    3 mats   3 plain    0.0 inst   0.0 thin   3.0 | bulletHoles 1.0; bulletHolesWarm 1.0; zone_smoke 1.0
+   2.0 sun_CSMShadowMap   effects                            meshes    2 mats   2 plain    0.0 inst   0.0 thin   2.0 | casing 1.0; debris 1.0
+   2.0 volumetricLightSca grass and flowers                  meshes    2 mats   2 plain    2.0 inst   0.0 thin   0.0 | backdrop_ground 1.0; map_terrainblend_grass 1.0
+   1.9 main               glass                              meshes    3 mats   2 plain    1.9 inst   0.0 thin   0.0 | opticGlass_warm 1.0; opticGlass 0.9
+   1.8 sun_CSMShadowMap   bodies (skinned parts)             meshes    3 mats   2 plain    1.8 inst   0.0 thin   0.0 | meshy_trex_lod 1.1; meshy_dale_fpBody 0.6; meshy_trex 0.1
+   1.0 main               props                              meshes    1 mats   1 plain    0.0 inst   1.0 thin   0.0 | static_props/barrier.glb_# 1.0
+
+[exited with code 0]

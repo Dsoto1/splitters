@@ -1,0 +1,94 @@
+{
+ "upperBound": {
+  "off": 5.312499999767169,
+  "nostatic": 4.400000000023283,
+  "nomoving": 2.0999999997438863
+ },
+ "counts": {
+  "meshes": 2810,
+  "enabled": 1562,
+  "candidates": 582,
+  "staticCandidates": 387,
+  "instancesAmongStatic": 22,
+  "skinned": 63,
+  "alwaysSelect": 81,
+  "frozenMatrix": 389
+ },
+ "cells": 190,
+ "evalOffMs": 5.749999999883585,
+ "evalOnMs": 5.73749999969732,
+ "gridMs": 0.09999999974388629,
+ "skipped": 74,
+ "mismatches": 12,
+ "compared": 12,
+ "activeStatic": 305,
+ "activeTotal": 448,
+ "staticMaterials": 67,
+ "topMaterials": [
+  [
+   "env_env.grass_fade",
+   29
+  ],
+  [
+   "kit_wood",
+   21
+  ],
+  [
+   "env_env.leaf_fade",
+   17
+  ],
+  [
+   "meshy",
+   17
+  ],
+  [
+   "mat_level_512",
+   13
+  ],
+  [
+   "env_env.impostor.broadleaf.oak.summer",
+   12
+  ],
+  [
+   "env_env.leaf",
+   12
+  ],
+  [
+   "env_env.bark",
+   11
+  ],
+  [
+   "env_env.impostor.broadleaf.maple.summer",
+   9
+  ],
+  [
+   "mat_level_128",
+   9
+  ],
+  [
+   "kit_painted_metal",
+   8
+  ],
+  [
+   "kit_stone",
+   8
+  ],
+  [
+   "env_env.impostor.conifer.spruce.summer",
+   8
+  ],
+  [
+   "env_env.impostor.conifer.pine_tall.summer",
+   8
+  ],
+  [
+   "path_paint",
+   7
+  ]
+ ],
+ "pos": {
+  "x": -143.084,
+  "y": 0.17700000000000005,
+  "z": 70.879
+ }
+}
