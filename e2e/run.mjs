@@ -214,6 +214,64 @@ async function fileItem(page, id) {
   await page.click(`#${id}`);
 }
 
+/** What a joining page said on its way in (its warnings, errors and failed requests): joinWatch, read by joinOutcome. */
+const joinLogs = new WeakMap();
+
+/** Keep a page's warnings, errors and failed requests for joinOutcome's message (call it before the page loads). */
+function joinWatch(page) {
+  if (joinLogs.has(page)) return page;
+  const lines = [];
+  const began = Date.now();
+  const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.slice(0, 160)}`) > 40 && lines.shift();
+  joinLogs.set(page, lines);
+  page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && add(m.text()));
+  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`));
+  return page;
+}
+
+/**
+ * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
+ * It waits on what ends the wait. In play: a weapon in hand, the match past its countdown. Over: the menu's last word
+ * on a join, "Disconnected: …" (main.ts afterOnline shows it when a first join has failed, and when a lost link's
+ * 60 s of reconnecting have run out; nothing is tried after it), or "Couldn't rejoin…". Before this the flows waited
+ * for play alone: a join that had failed in its first minute still cost the whole wait (CI=1: 3 to 7.5 minutes), and
+ * the check said only that nobody arrived. CI, 16 to 19 Dec 2026: 12 such failures in lobby, party, community,
+ * handoff, hostcontrols and chathost (runs 50387424256, 50442712725, 50305204569, 50345715017, 50363025749,
+ * 50161519810 among them), each 4.5 to 9 minutes of its shard, none with a reason, every one passing on the retry;
+ * hostgame, which read the screen afterwards, had "Disconnected: lost the connection to the host" (run 49974808840).
+ * `why` is the menu's line, or on a timeout where the page stood (its phase, the menu's status, the reconnect banner,
+ * whether the host had linked and let it in), with the page's last warnings and, given `host`, the host page's since
+ * the wait began (joinWatch). The time allowed is unchanged.
+ */
+async function joinOutcome(page, timeout, { polling, host = null } = {}) {
+  joinWatch(page);
+  // (The host's page from here on: it warns when it closes a friend's link, "closing Friend's link: silent 21 s (loading)".)
+  if (host) joinWatch(host);
+  const t0 = Date.now();
+  const said = () => {
+    const lines = joinLogs.get(page) ?? [];
+    const hosts = (host && joinLogs.get(host)) || [];
+    return `${lines.length ? `; the page said: ${lines.slice(-6).join(' / ')}` : ''}${hosts.length ? `; the host said: ${hosts.slice(-6).join(' / ')}` : ''}`;
+  };
+  const out = await page
+    .waitForFunction(() => {
+      if (window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown') return { ok: true, why: '' };
+      const status = document.getElementById('menu-status')?.textContent ?? '';
+      return /^(Disconnected:|Couldn't rejoin)/.test(status) ? { ok: false, why: status } : null;
+    }, null, { timeout, ...(polling ? { polling } : {}) })
+    .then((h) => h.jsonValue(), () => null);
+  if (out?.ok) return out;
+  const after = `after ${Math.round((Date.now() - t0) / 1000)} s`;
+  if (out) return { ok: false, why: `${out.why}, ${after}${said()}` };
+  const stood = await page
+    .evaluate(() => {
+      const t = window.__cs?.transport;
+      return JSON.stringify({ phase: window.__cs?.phase?.() ?? null, inventory: window.__cs?.local?.inventory?.size ?? null, status: document.getElementById('menu-status')?.textContent ?? null, banner: document.getElementById('reconnect')?.textContent ?? null, linked: t?.linked ?? null, welcomed: t?.welcomed ?? null, hidden: document.hidden });
+    })
+    .catch((e) => `the page didn't answer: ${String(e.message ?? e).slice(0, 120)}`);
+  return { ok: false, why: `not in play ${after}: ${stood}${said()}` };
+}
+
 async function until(pred, ms) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -16117,9 +16175,16 @@ async function matchDefaultsChecks(browser) {
   await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.minutes === 7 && document.querySelector('#ed-md-skill [data-value="hard"]'), null, { timeout: T(15000) });
   await ed.click('#ed-md-skill [data-value="hard"]');
   await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.skill === 'hard' && /Hard bots/.test(document.getElementById('ed-md-sum')?.textContent ?? ''), null, { timeout: T(15000) });
-  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent }));
+  // (`shown`: the names on the two cards. A Random team named as the map's own team in its place is saved as '' (the
+  // name follows the map's: matchDefaultsPanel's onChange), and a list ends at its last set entry (tidyDefaults): when
+  // Random draws Tide, the map's second team, for the second card, `teamNames` is saved as one name, one draw in 20.
+  // The check asked for two saved names and failed on that draw (CI runs 49835685790, 50251814921, 50490018633).
+  // What it means: each card shows its identity's name (an identity's id is its name in lower case), and each saved
+  // name is that name, or '' where it is the map's own.)
+  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent, shown: [0, 1].map((i) => document.getElementById(`ed-md-team-name-${i}`)?.value ?? '') }));
   const d = set.d;
-  check(d.mode === 'core.tdm' && d.teamNames?.length === 2 && d.teamNames.every(Boolean) && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
+  const namesSet = set.shown.every((n, i) => !!n && n.toLowerCase() === d.teamEmblems?.[i] && [n, ''].includes(d.teamNames?.[i] ?? '')) && !!d.teamNames?.[0];
+  check(d.mode === 'core.tdm' && namesSet && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
   await ed.evaluate(() => {
     document.getElementById('ed-md')?.scrollIntoView({ block: 'start' });
     document.getElementById('ed-right').scrollTop -= 48;
@@ -17731,7 +17796,7 @@ async function vehiclesFlow(browser) {
     const q = { w: a.w * q0.w - a.x * q0.x - a.y * q0.y - a.z * q0.z, x: a.w * q0.x + a.x * q0.w + a.y * q0.z - a.z * q0.y, y: a.w * q0.y - a.x * q0.z + a.y * q0.w + a.z * q0.x, z: a.w * q0.z + a.x * q0.y - a.y * q0.x + a.z * q0.w };
     m.rigid = { ...m.rigid, pos: { ...m.pos }, q, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, air: 0, rest: 0, righting: 0, tipped: 0 };
     m.rigidSeen = { pos: m.pos, yaw: m.yaw, speed: 0 };
-    const log = (window.__dropLog = { air: 0, roll: 0, drawnRoll: 0, ticks: 0 });
+    const log = (window.__dropLog = { air: 0, roll: 0, drawnRoll: 0, ticks: 0, airFrames: 0, snapRoll: 0, predicted: 0, notDrawn: 0 });
     const step = match.step;
     window.__dropStep = step;
     match.step = function () {
@@ -17750,6 +17815,15 @@ async function vehiclesFlow(browser) {
       const log = window.__dropLog;
       const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
       if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
+      // (For a failure's message: frames this wait saw with the buggy in the air, the most roll the client's copy of
+      // it had from the snapshots on those frames, and on how many your prediction still held it or it wasn't drawn.)
+      if (m.airborne) {
+        const mine = window.__cs.mounts?.mounts?.get(m.index);
+        log.airFrames++;
+        log.snapRoll = Math.max(log.snapRoll, Math.abs(mine?.susp?.r ?? 0));
+        if (window.__cs.local?.vehicle) log.predicted++;
+        if (!node?.isEnabled()) log.notDrawn++;
+      }
       const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
       return log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3 ? { ...log, up: +up.toFixed(3) } : null;
     }, dropIdx, { timeout: T(20000), polling: 'raf' })
@@ -28432,8 +28506,8 @@ async function lobbyFlow(browser) {
   check(!!row && row.includes('1/') && row.includes('Hosty') && row.includes('Relay'), `the game browser lists it, with the relay badge (${row})`);
   await player.evaluate(() => [...document.querySelectorAll('.gb-row:not(.gb-head)')].find((r) => r.textContent.includes('E2E Friday Night')).querySelector('button').click());
   // Joining loads Sandgate (heavy since its rework): on a loaded machine that alone can take a minute or more.
-  const joined = await player.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(150000) }).then(() => true, () => false);
-  check(joined, 'joining from the game browser puts the player in the match');
+  const { ok: joined, why: notJoined } = await joinOutcome(player, T(150000), { host });
+  check(joined, `joining from the game browser puts the player in the match${notJoined ? ` (${notJoined})` : ''}`);
   const lobbyGames = () => player.evaluate(() => fetch(`http://${new URLSearchParams(location.search).get('hub')}/lobby/games`).then((r) => r.json()).then((d) => JSON.stringify(d.games?.map((g) => [g.name, g.code, g.players]) ?? d))).catch((e) => e.message);
   if (joined) {
     // The host's next check-in reports two players. Its timer runs on the host's page, which on a heavy map and a
@@ -28628,8 +28702,8 @@ async function communityFlow(browser) {
   await player.selectOption('#gb-filter', 'community');
   await player.waitForFunction(() => [...document.querySelectorAll('.gb-row:not(.gb-head)')].some((r) => r.textContent.includes('E2E Dune Run')), null, { timeout: T(15000) }).catch(() => {});
   await player.evaluate(() => [...document.querySelectorAll('.gb-row:not(.gb-head)')].find((r) => r.textContent.includes('E2E Dune Run'))?.querySelector('button.primary')?.click());
-  const joined = await player.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(120000) }).then(() => true, () => false);
-  check(joined, 'joining from the game browser puts the stranger in the match on the community map (sent by the host)');
+  const { ok: joined, why: notJoined } = await joinOutcome(player, T(120000), { host });
+  check(joined, `joining from the game browser puts the stranger in the match on the community map (sent by the host)${notJoined ? ` (${notJoined})` : ''}`);
   // The hub's numbers: the version is known (its plays count only for signed-in players: none here).
   const kept = await hubUntil(() => Promise.resolve(existsSync(join(dir, 'community.json')) && readFileSync(join(dir, 'community.json'), 'utf8').includes('E2E Dune Run')), T(15000));
   check(kept, 'the hub keeps the community map version (by its content hash)');
@@ -29539,10 +29613,11 @@ async function chathostFlow(browser) {
   const code = await host.evaluate(() => document.querySelector('#host-info .host-code b')?.textContent ?? '');
   const friend = await (await browser.newContext({ viewport: { width: 800, height: 450 } })).newPage();
   friend.on('pageerror', (e) => errors.push(`friend: ${e.message}`));
+  joinWatch(friend);
   await friend.addInitScript(() => localStorage.setItem('cs.name', 'Friend'));
   await friend.goto(`${CLIENT}/?join=${code}${hub}`, { waitUntil: 'domcontentloaded', timeout: T(60000) });
-  const joined = await friend.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { polling: 200, timeout: T(90000) }).then(() => true, () => false);
-  check(joined, `chat: a friend joins the hosted match (${code})`);
+  const { ok: joined, why: notJoined } = await joinOutcome(friend, T(90000), { polling: 200, host });
+  check(joined, `chat: a friend joins the hosted match (${code}${notJoined ? `; ${notJoined}` : ''})`);
   if (joined) {
     await friend.evaluate(() => window.__cs.transport.sendChat('hi host', false));
     check(await sees(host, 'Friend: hi host'), `chat: the browser host relays a friend's line to itself (${await lines(host)})`);
@@ -29604,10 +29679,10 @@ async function hostgameFlow(browser) {
   check(/^[A-Z0-9]{6}$/.test(code), `hosting opens a join code (${code})`);
   const friend = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   friend.on('pageerror', (e) => errors.push(`friend: ${e.message}`));
+  joinWatch(friend);
   await friend.addInitScript(() => localStorage.setItem('cs.name', 'Friend'));
   await friend.goto(`${CLIENT}/?join=${code}${peer}`, { waitUntil: 'domcontentloaded', timeout: T(60000) });
-  const joined = await friend.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) }).then(() => true, () => false);
-  const screen = joined ? '' : await friend.evaluate(() => (document.body.innerText.match(/Disconnected[^\n]*/) ?? [''])[0]).catch(() => '');
+  const { ok: joined, why: screen } = await joinOutcome(friend, T(60000), { host });
   check(joined, `a friend joins the hosted match by its link${screen ? ` (${screen})` : ''}`);
   if (joined) {
     await simWait(host, (m) => m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(10000));
@@ -30067,10 +30142,11 @@ async function hostcontrolsFlow(browser) {
   const code = await host.evaluate(() => document.querySelector('#host-info .host-code b')?.textContent ?? '');
   const friend = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   friend.on('pageerror', (e) => errors.push(`friend: ${e.message}`));
+  joinWatch(friend);
   await friend.addInitScript(() => localStorage.setItem('cs.name', 'Friend'));
   await friend.goto(`${CLIENT}/?join=${code}${peer}`, { waitUntil: 'domcontentloaded' });
-  const joined = await friend.waitForFunction(playing, null, { timeout: T(60000) }).then(() => true, () => false);
-  check(joined, `a friend joins the hosted match (${code})`);
+  const { ok: joined, why: notJoined } = await joinOutcome(friend, T(60000), { host });
+  check(joined, `a friend joins the hosted match (${code}${notJoined ? `; ${notJoined}` : ''})`);
   if (joined) {
     const guest = await friend.evaluate(() => ({ panel: document.getElementById('host-controls')?.hidden ?? true, tab: document.querySelector('#pause .pause-tabs [data-tab="host"]').hidden, fits: document.querySelector('#pause .pause-card').getBoundingClientRect().bottom <= innerHeight + 1 }));
     check(guest.panel && guest.tab, 'the friend gets no Host tab or host controls');
@@ -30283,10 +30359,11 @@ async function partyFlow(browser) {
   check(/[?&]join=[A-Z0-9]{6}&party=[A-Za-z0-9]{6,12}/.test(link), `the host's invite link carries the join code and the party (${link})`);
   const friend = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   friend.on('pageerror', (e) => errors.push(`friend: ${e.message}`));
+  joinWatch(friend);
   await friend.addInitScript(() => localStorage.setItem('cs.name', 'Friend'));
   await friend.goto(link, { waitUntil: 'domcontentloaded', timeout: T(60000) });
-  const joined = await friend.waitForFunction(playing, null, { timeout: T(90000) }).then(() => true, () => false);
-  check(joined, 'a friend joins by the invite link');
+  const { ok: joined, why: notJoined } = await joinOutcome(friend, T(90000), { host });
+  check(joined, `a friend joins by the invite link${notJoined ? ` (${notJoined})` : ''}`);
   if (joined) {
     await simWait(host, (m) => m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(10000));
     const sides = () => sim(host, (m) => Object.fromEntries(m.combatants().filter((c) => c.kind === 'human').map((c) => [c.name, { team: c.faction, party: c.party ?? null }])));
@@ -30417,9 +30494,10 @@ async function handoffPages(separate) {
   // tendSuccessor), so the successor, its checkpoints and the takeover went with it. (Turning counts as playing:
   // Match.noteActivity.)
   const lookAbout = (p) => p.evaluate(() => setInterval(() => window.__cs?.input && (window.__cs.input.yaw += (window.__lookAbout = -(window.__lookAbout ?? -0.1))), 3000));
-  const joins = (p) => p.waitForFunction(playing, null, { timeout: T(120000) }).then(() => lookAbout(p).then(() => true), () => false);
-  const inBoth = (await Promise.all([joins(ann), joins(bo)])).every(Boolean);
-  check(inBoth, 'two friends join the hosted match');
+  const joins = (p, who) => joinOutcome(p, T(120000), { host }).then((o) => (o.ok ? lookAbout(p).then(() => '') : `${who}: ${o.why}`));
+  const notIn = (await Promise.all([joins(ann, 'Ann'), joins(bo, 'Bo')])).filter(Boolean);
+  const inBoth = notIn.length === 0;
+  check(inBoth, `two friends join the hosted match${inBoth ? '' : ` (${notIn.join('; ')})`}`);
   if (!inBoth) return void dump();
   // What each friend's link knows: its standby code (asked to stand by), the successor named, a checkpoint.
   const known = (p) => p.evaluate(() => {
