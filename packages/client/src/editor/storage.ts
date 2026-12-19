@@ -267,7 +267,7 @@ export async function importMapFile(file: File): Promise<{ map: MapDocument; iss
  * Export and Import move them between browsers as JSON files; nothing is uploaded (docs/MULTIPLAYER_DIRECTION.md).
  */
 const SET_PIECES_KEY = 'cs.setpieces';
-/** The library holds at most this many pieces (saving another drops the oldest). */
+/** The library holds at most this many pieces (CL01: a new one past it is refused; nothing in it is dropped). */
 export const SET_PIECE_LIBRARY_MAX = 64;
 
 interface StoredSetPiece {
@@ -296,11 +296,26 @@ export function listSetPieces(): { def: SetPieceDefinition; savedAt: string }[] 
   return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-/** Keep a piece in the library (replacing one with the same id). False when browser storage refused it. */
-export function saveSetPiece(def: SetPieceDefinition): boolean {
-  const rest = storedSetPieces().filter((s) => storedId(s) !== def.id);
-  return set(SET_PIECES_KEY, JSON.stringify([{ def, savedAt: new Date().toISOString() }, ...rest].slice(0, SET_PIECE_LIBRARY_MAX)));
+/** Whether the library can take this piece: one already there (an update) always can, a new one while it has room. */
+export function setPieceLibraryHasRoom(id: string): boolean {
+  const list = storedSetPieces();
+  return list.some((s) => storedId(s) === id) || list.length < SET_PIECE_LIBRARY_MAX;
 }
+
+/**
+ * Keep a piece in the library (replacing one with the same id). False when browser storage refused it, or when the
+ * library is full and the piece is new (CL01: a full library never drops one to make room; setPieceLibraryHasRoom
+ * tells the two apart).
+ */
+export function saveSetPiece(def: SetPieceDefinition): boolean {
+  const list = storedSetPieces();
+  const rest = list.filter((s) => storedId(s) !== def.id);
+  if (rest.length === list.length && list.length >= SET_PIECE_LIBRARY_MAX) return false;
+  return set(SET_PIECES_KEY, JSON.stringify([{ def, savedAt: new Date().toISOString() }, ...rest]));
+}
+
+/** What to say when a new piece won't fit. */
+export const SET_PIECES_FULL = `My set pieces is full (${SET_PIECE_LIBRARY_MAX}): delete one to make room, or Export it to keep a copy`;
 
 export function deleteSetPiece(id: string): void {
   set(SET_PIECES_KEY, JSON.stringify(storedSetPieces().filter((s) => storedId(s) !== id)));
@@ -332,19 +347,21 @@ export function exportSetPiece(def: SetPieceDefinition, official?: { family: str
  * Read set pieces from a file: one definition, a list of them, or a family file ({ family, pieces }, as in
  * content/setpieces/). Each is checked as untrusted data (parseSetPiece); a shipped id (setpiece.*) comes in as local.*.
  */
-export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; problems: string[] }> {
-  if (file.size > 2 * 1024 * 1024) return { defs: [], problems: ['the file is larger than 2 MB'] };
+export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; problems: string[]; total: number }> {
+  if (file.size > 2 * 1024 * 1024) return { defs: [], problems: ['the file is larger than 2 MB'], total: 0 };
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
   } catch (e) {
-    return { defs: [], problems: [`not a JSON file: ${(e as Error).message}`] };
+    return { defs: [], problems: [`not a JSON file: ${(e as Error).message}`], total: 0 };
   }
   const family = raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as { family?: unknown }).family === 'string' ? (raw as { family: string }).family : undefined;
   const pieces = (raw as { pieces?: unknown } | null)?.pieces;
   const list: unknown[] = Array.isArray(raw) ? raw : Array.isArray(pieces) ? pieces : [raw];
   const defs: SetPieceDefinition[] = [];
   const problems: string[] = [];
+  // CL01: a file holds at most a full library's worth; the rest is named, not dropped quietly.
+  if (list.length > SET_PIECE_LIBRARY_MAX) problems.push(`pieces ${SET_PIECE_LIBRARY_MAX + 1}–${list.length} left out: one file brings in at most ${SET_PIECE_LIBRARY_MAX}`);
   list.slice(0, SET_PIECE_LIBRARY_MAX).forEach((item, i) => {
     const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
     const local = o && typeof o.id === 'string' ? { ...o, id: o.id.replace(/^setpiece\./, 'local.'), family: o.family ?? family ?? 'custom' } : item;
@@ -352,7 +369,41 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
     if (r.ok) defs.push(r.def);
     else problems.push(`piece ${i + 1}: ${r.problems.slice(0, 3).join('; ')}`);
   });
-  return { defs, problems };
+  return { defs, problems, total: list.length };
+}
+
+/**
+ * Import's saving (CL01): each piece `check` lets through goes into the library while it has room; a full library
+ * takes no more and drops nothing. `saved` is what was really written; the note says it out of the file's `total`.
+ */
+export function saveImportedSetPieces(
+  defs: readonly SetPieceDefinition[],
+  total: number,
+  problems: readonly string[] = [],
+  check: (def: SetPieceDefinition) => string | null = () => null,
+): { saved: number; full: number; problems: string[]; note: string; ok: boolean } {
+  const out = [...problems];
+  let saved = 0;
+  let full = 0;
+  for (const def of defs) {
+    const wrong = check(def);
+    if (wrong) {
+      out.push(`${def.displayName}: ${wrong}`);
+      continue;
+    }
+    if (!setPieceLibraryHasRoom(def.id)) {
+      full++;
+      continue;
+    }
+    if (saveSetPiece(def)) saved++;
+    else out.push(`${def.displayName}: browser storage refused it`);
+  }
+  if (full) out.unshift(`${full} didn't fit: ${SET_PIECES_FULL}`);
+  const more = out.length > 1 ? `; ${out.length - 1} more problem${out.length === 2 ? '' : 's'}` : '';
+  const note = saved
+    ? `Imported ${saved} of ${total} set piece${total === 1 ? '' : 's'} into My set pieces${out.length ? ` (${out[0]}${more})` : ''}`
+    : `Import failed: ${out[0] ?? 'no set pieces in the file'}`;
+  return { saved, full, problems: out, note, ok: saved > 0 && !full };
 }
 
 // ---------------------------------------------------------------- looks of your own (painting Phase 5)
@@ -363,7 +414,7 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
  * uploaded.
  */
 const LOOKS_KEY = 'cs.looks';
-/** The library holds at most this many looks (saving another drops the oldest). */
+/** The library holds at most this many looks (CL01: a new one past it is refused; nothing in it is dropped). */
 export const LOOK_LIBRARY_MAX = 64;
 
 interface StoredLook {
@@ -392,11 +443,25 @@ export function listLooks(): { look: SetPieceLookDef; savedAt: string }[] {
   return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-/** Keep a look in your library (replacing one with the same id). False when browser storage refused it. */
-export function saveLook(look: SetPieceLookDef): boolean {
-  const rest = storedLooks().filter((s) => storedLookId(s) !== look.id);
-  return set(LOOKS_KEY, JSON.stringify([{ look, savedAt: new Date().toISOString() }, ...rest].slice(0, LOOK_LIBRARY_MAX)));
+/** Whether your styles can take this one: one already there (an update) always can, a new one while there is room. */
+export function lookLibraryHasRoom(id: string): boolean {
+  const list = storedLooks();
+  return list.some((s) => storedLookId(s) === id) || list.length < LOOK_LIBRARY_MAX;
 }
+
+/**
+ * Keep a look in your library (replacing one with the same id). False when browser storage refused it, or when the
+ * library is full and the look is new (CL01: nothing is dropped to make room; lookLibraryHasRoom tells them apart).
+ */
+export function saveLook(look: SetPieceLookDef): boolean {
+  const list = storedLooks();
+  const rest = list.filter((s) => storedLookId(s) !== look.id);
+  if (rest.length === list.length && list.length >= LOOK_LIBRARY_MAX) return false;
+  return set(LOOKS_KEY, JSON.stringify([{ look, savedAt: new Date().toISOString() }, ...rest]));
+}
+
+/** What to say when a new style won't fit. */
+export const LOOKS_FULL = `My styles is full (${LOOK_LIBRARY_MAX}): delete one to make room`;
 
 /** Rename a look in your library (its id and place in the list stay). */
 export function renameLook(id: string, displayName: string): boolean {

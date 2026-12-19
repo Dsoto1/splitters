@@ -9,6 +9,7 @@ import { TOLL_MS, TOLL_SECONDS, tabSlowingTold } from './tabToll.ts';
 import { snapshotTotals } from './snapshotMerge.ts';
 import { poseReportCount, poseReports } from './poseCheck.ts';
 import { takeDeliveryAge } from './deliveryAge.ts';
+import type { BodyReadiness } from './bodyReadiness.ts';
 
 /**
  * Level 2 of the performance tools (docs/PERF_TOOLS.md): a whole match recorded while "Record performance" is
@@ -59,6 +60,13 @@ export interface RecorderContext {
   teamSizes?: number[] | null;
   /** High's multisampling: what was chosen and what the pipeline holds now (atmosphere.ts; 1: none, FXAA). */
   samples?: { chosen: number; pipeline: number } | null;
+  /** Characters standing as a capsule, those on screen, the oldest one's age and the uploads waiting (bodyReadiness.ts). */
+  bodies?: BodyReadiness | null;
+  /**
+   * The loading gate's warm-up: how long it took (ms), whether it finished before play started (null: not yet known)
+   * and how long after play it finished (ms; 0 before).
+   */
+  warmUp?: { ms: number | null; beforePlay: boolean | null; afterPlayMs: number | null } | null;
 }
 
 /** The memory readout's figures in each second's row (fix 3a), in order. */
@@ -127,6 +135,12 @@ const SECOND_FIELDS = [
   'msgAgeMaxKind',
   'msgAgeMaxTick',
   'msgAgeMaxSeat',
+  // From 2026-12-19 (GPT MASTER.md "Safari on Mac"): characters standing as a capsule at the second's end, those on
+  // screen, the oldest one's age (ms) and the uploads waiting for a frame (bodyReadiness.ts; -1: not read).
+  'capsules',
+  'capsulesInView',
+  'capsuleOldestMs',
+  'uploadsWaiting',
 ];
 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -445,6 +459,7 @@ export class PerfRecorder {
       msgs.maxKind,
       msgs.maxTick,
       msgs.maxSeat,
+      ...(x.bodies ? [x.bodies.standing, x.bodies.inView, Math.round(x.bodies.oldestMs), x.bodies.uploadsWaiting] : [-1, -1, -1, -1]),
     ]);
     this.hiddenMs = 0;
     this.visChanges = 0;
@@ -496,6 +511,8 @@ export class PerfRecorder {
         samples: x.samples ?? null,
         samplesAtEnd: last.samples ?? null,
       },
+      // The loading gate's warm-up against the start of play (at the recording's end: null where not known).
+      warmUp: last.warmUp ?? null,
       // The pose check's reports written while recording (poseCheck.ts: a body drawn in its bind pose or never posed).
       poseReports: poseReports.filter((r) => r.at >= this.started.toISOString()),
       buckets: BUCKETS,
