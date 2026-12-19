@@ -3034,6 +3034,8 @@ export class Match {
     const cap = every > 1 ? Math.ceil(thinkers / every) + BOT_THINK_SLACK : Infinity;
     let thoughts = 0;
     const deferredBefore = this.botDeferred;
+    // Floors that give way when stood on (crumbling floors, trapdoors): bots don't stand on them.
+    const giveWay = this.scenario.giveWayFloors();
     const deferred = new Set<number>();
     const n = actors.length;
     const from = every > 1 && n ? (this.tick * 7) % n : 0;
@@ -3095,6 +3097,7 @@ export class Match {
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
         pads: this.pads.length ? this.pads : undefined,
+        giveWay: giveWay.length ? giveWay : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.

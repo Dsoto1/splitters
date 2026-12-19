@@ -38,6 +38,7 @@ import {
   zoneBox,
   targetZoneAt,
   type Aabb,
+  type GiveWayFloor,
 } from './scenarioDefs.ts';
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
@@ -1380,6 +1381,24 @@ export class Scenario {
   }
 
   private goneOut: boolean[] | null = null;
+
+  /**
+   * The floors that give way when stood on (crumbling floors and trapdoors with a step trigger) that stand now, with
+   * when each goes once stepped on (stepBlocks). Bots keep from standing on them (BotWorldView.giveWay). The same array
+   * each call.
+   */
+  giveWayFloors(): readonly GiveWayFloor[] {
+    const out = (this.giveWayOut ??= []);
+    out.length = 0;
+    for (const d of this.destructibles.values()) {
+      const k = d.block;
+      if (!k || !d.alive || k.e.trigger !== 'step' || (k.e.behaviour !== 'crumble' && k.e.behaviour !== 'trapdoor')) continue;
+      out.push({ box: d.b.box, goesAt: k.triggeredAt === null ? null : k.triggeredAt + Math.round(k.e.delaySeconds * TICK_RATE) });
+    }
+    return out;
+  }
+
+  private giveWayOut: GiveWayFloor[] | null = null;
 
   /** Whether mover k is parked at its first point (where the navmesh has its blocks). */
   private moverParked(k: number): boolean {
