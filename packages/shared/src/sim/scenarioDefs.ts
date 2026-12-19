@@ -26,6 +26,16 @@ export interface OBox {
   rot?: Rot;
 }
 
+/**
+ * A floor that gives way when stood on (a crumbling floor, a trapdoor with a step trigger), standing now: its box, and
+ * the tick it goes, once someone has stepped on it (null: nobody has yet). Scenario.giveWayFloors; bots keep from
+ * standing on one (BotWorldView.giveWay).
+ */
+export interface GiveWayFloor {
+  box: OBox;
+  goesAt: number | null;
+}
+
 export interface Aabb {
   min: Vec3;
   max: Vec3;
