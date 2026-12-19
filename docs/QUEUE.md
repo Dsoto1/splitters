@@ -186,6 +186,7 @@ Everything else keeps its place below these.
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 - `wip/fix-warm-rows` · cbaecf872 · 50477295650 (lane B perf: the warm-up draws every kind of body near and far, the encounter mannequins too; warmvariants' red in train 054246 fixed, its new rows check fails on main's placement; green on the first attempt; no hub files; lane B's perf session)
 - `wip/clumpperf-paired` · ee7aeeac4 · 50484733989 (lane B perf: clumpPerf paired and interleaved, main-thread CPU, the limit ×1.13 by the old gate's headroom; CI read ×0.995 in 64 s, shard 9.2 min; green on the first attempt; one test file, no hub files; lane B's perf session)
+- `wip/perf-body-readiness` · 7307b985 · 50490018633 (lane B perf: recorder fields for body readiness: per-second capsules standing, in view, oldest wait, uploads waiting, and the warm-up times in the summary; compare.mjs reads them and old recordings alike; client only, no hub files; prepush passes with main 51e6ad355 merged; lane B's perf session)
 
 
 
