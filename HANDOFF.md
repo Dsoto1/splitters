@@ -131,7 +131,26 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   - delete one and save again;
   - an old tab (a second page open before the fill);
   - the browser's quota refusing a write.
-- Results here, for GPT.
+- **Results (2026-12-19 ~23:55 UTC): 17 of 17 pass on main ee2c2e276.** Build of main, Chromium, MapMaker at `?mode=editor&test=1`; script `docs/verify/2026-12-19-cl01-browser.mjs`. Items 1 and 14 were saved through the UI; the other 63 of each were copies of that entry, in the shape the app writes.
+  - **Set pieces:**
+    - Save as set piece works. 64 survive a reload (64 stored, 64 cards).
+    - A 65th is refused ("My set pieces is full (64): delete one to make room, or Export it to keep a copy"), and storage stays byte-identical.
+    - Save as set piece under an existing name makes a new id (`freeLocalId`), so at 64 it is refused too. That is by design: it never overwrites.
+    - An update of a piece already there (Import of a file carrying its id, renamed) saves at 64: same 64 ids, the updated one moved first (newest first, as before), "Imported 1 of 1".
+    - An old tab, open since before the fill and showing none, is refused on save; storage unchanged.
+    - Import of one new piece into a full library: "Import failed: 1 didn't fit: …", storage unchanged.
+    - A fresh page reads the same 64, byte for byte, and lists 64.
+    - Delete (the card's Delete, confirmed) removes exactly that piece; the other 63 are unchanged.
+    - Import of a 3-piece file into 63 saves 1 and says "Imported 1 of 3 … (2 didn't fit: …)".
+    - Delete one, Save as set piece again: saved, and a reload reads the same bytes.
+    - At the browser's quota (storage filled until even one character was refused), Save is refused ("Could not save to browser storage: free some space, or Export your maps") and the library is unchanged.
+  - **Styles:**
+    - Save as my style works.
+    - A 65th is refused ("My styles is full (64): delete one to make room"), storage byte-identical.
+    - A fresh page reads the same 64.
+    - Delete (`deleteMyLook`, the card's Delete handler) frees a place, a new style saves, and a reload reads it all.
+  - **Seen, not a fault:** after a refusal the Save dialog stays open with the name typed, so the user can export or delete first without losing it.
+  - **Not covered:** other browsers (Safari's quota differs; the code path is the same `set()` returning false); two tabs saving at the same instant (localStorage is synchronous per origin; not raced here).
 
 ## Held tiers for the Medkit and the Medi-Beam, `wip/medkit-held` (lane B, the weapons session; claimed 2026-12-19 16:00 UTC; the lead's order after CL01 and the group1 counters; QUEUE "Sharper guns in your hands, the part still open", audit 2026-12-13: the last two handhelds without held tiers)
 - Files: content/guns.json (the `guns/medkit.glb` entry: `held`, `heldTriangles`, `heldMaxError`, `heldBudget`), content/weapons/medkit.json and medi_beam.json (`view.held` only), the built `public/guns/medkit.medium.glb` and `.high.glb` (and `medkit.glb` only if the held build changes the world copy), the tables, locks and provenance `pnpm content:rebuild` writes, ARSENAL.md, CHANGELOG, pictures. The same model is the small health pickup: its world copy must stay as it is (lane A's `closeup-hero` put the walk-over pickups back as they were, owner 2026-12-13). No gameplay numbers, hold or offset change; packages/server and infra untouched.
