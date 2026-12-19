@@ -182,7 +182,7 @@ Maple B recorded 299 valid intervals over 50 ms and Jasper B recorded 61. Sustai
 
 [Run order and validation](PHASE4.md) · [Split-screen](PHASE4-SPLIT.md) · Multiplayer [recovery](PHASE4-RECOVERY.md) and [traffic](PHASE4-NETWORK.md) · [Endurance](PHASE4-ENDURANCE.md) · [Loading](PHASE4-LOADING.md)
 
-**Phase 4 checkpoint · 2026-12-19 12:01 UTC.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4). [Recovery](PHASE4-RECOVERY.md) passed 229 peer checks. Retest N09 after integration. [Host and network](PHASE4-NETWORK.md) reproduced the N05 undercount in four of seven windows and a six-command trim in N10. All 16 N06 load cases completed. [Split](PHASE4-SPLIT.md) needs fresh controls after an excluded warm-up. Endurance and loading remain open.
+**Phase 4 checkpoint · 2026-12-19 12:44 UTC.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4). [Network](PHASE4-NETWORK.md) measured N05, N06 and N10. [Recovery](PHASE4-RECOVERY.md) needs the N09 retest after integration. [Endurance](PHASE4-ENDURANCE.md) reached 32 min 21 s. The worker exited but one scene remained reachable after one return. Check repeated and alternating visits. Software pacing was inconclusive. [Character Select](PHASE4-LOADING.md) completed three matched pairs. Match startup and [split controls](PHASE4-SPLIT.md) remain open.
 
 ## Three parallel investigations · Completed independently of Phase 3
 

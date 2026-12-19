@@ -1,10 +1,21 @@
 # Phase 4 · Long play and repeated map changes
 
-[Phase 4](PHASE4.md) · M01 follow-up · Offline validation only
+[Phase 4](PHASE4.md) · M01 follow-up · Partial integrated evidence
 
-**The detector passed its controls. The current game’s endurance is unmeasured.** No browser, game, live preflight or network request ran for this check. The kit includes a future collector, raw-window validator, synthetic controls and an eight-row excerpt from Phase 2. It changes no game files.
+**M01 · The match ran uninterrupted for 32 min 21.117 s. Pacing is inconclusive.** One old match scene remained reachable after the return to Home. The worker exited. This is a retention signal from one return. Growth across returns still needs a test.
 
-## Evidence available now
+### Maple Court · 19 December 2026
+
+[Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), local production build, Chromium 156.0.8078.79, WebGL 2 via ANGLE SwiftShader. The Linux VM had a two-CPU quota on a Xeon Platinum 8573C and 8 GiB of memory. No GPU device or power-state reading was available. The foreground page was headless because this runtime had no display. Normal draws remained enabled. Low, Sharp, 960 × 540 at DPR 1, governor off. Unlimited TDM, normal bots, default offline seed unrecorded, no scripted travel. No external traffic.
+
+- The run launched at 12:01:29 UTC. [Prewarm](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/view.ts#L2482-L2487) finished with zero pending resources by 12:05:33. Four warm-up windows preceded the **60 contiguous measured windows** from 12:07:38 to 12:40:00. Match ticks advanced from 21,107 to 137,478 without a pause or hidden window. All samples showed one human plus 15 bots, teams of eight. No forced collection occurred during play.
+- The reader found 452 scene intervals, all at least one second, with a 10.223 s maximum. Each measured window had just 5–10 intervals against a minimum of 100. Two spanned 35.003 and 35.104 s, just over the 35 s limit. No page errors, context losses or visibility events were recorded. The same protocol needs a faster renderer for the pacing comparison. These software timings cannot establish device performance.
+- First and last 20-window medians rose from 2,264 to 2,488 meshes and 1,029 to 1,143 materials. Both triggered the trend rule. Page heap rose from 338.30 to 349.09 MiB and backing storage from 177.99 to 182.31 MiB without meeting the full trend rule. Estimated GPU texture memory stayed at 276.2 MB. Counts in an active match cannot establish a leak.
+- [Worker accounting](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/memoryReadout.ts#L43-L63) showed one worker at 59 of 60 checkpoints and two once. Playwright saw one worker target throughout. Home returned at 12:40:01. Two forced collections per check left **zero workers, zero worker targets and one reachable retired scene** at both +8.26 and +32.47 s. The observer was removed before exit and only a weak reference was kept by the scene probe. At the late check, three scenes remained registered, with five meshes, four materials, no unwrapped raw textures, 247.08 MiB of heap and 46.11 MiB of backing storage.
+
+**Next checks.** Keep the single-return evidence separate from the earlier setup-screen fix. In the repeated and alternating visits, track each scene by identity and distinguish a persistent last reference from accumulation. Check for instrumentation retention before assigning a cause. Keep worker counts at the late checkpoint and compare each map separately.
+
+## Offline controls · 15 December
 
 Run `node selftest.mjs` in the kit’s `soak` directory with Node 24. The test uses no project dependencies.
 
@@ -18,7 +29,7 @@ The page collector was exercised on stand-ins to check interval continuity acros
 
 **Historical sensitivity check.** For the [Phase 2 revision](https://github.com/Dsoto1/splitters/tree/066948e49c04dbc02879c09ba0fcf03947039b7f), `archive.json` records the SHA-256 of `returns.csv` and the settled Maple Court readings for visits 3–10. The detector flagged the script heap (105.65 to 119.34 MiB) and engine texture entries (15 to 21), comparing lower medians of the first and last two readings. Listeners stayed at 1,067, workers at zero and backing storage at 21.33 MiB. These earlier readings followed two requested collections near 4.5 seconds with draws suppressed. They exercise the trend rule only. They cannot diagnose a leak, test a subsequent fix or substitute for the future 30-second checks.
 
-## Integrated protocol for later
+## Integrated protocol
 
 Use the kit outside the checkout. After integration, prepare a clean detached build and loopback production preview of the selected current main. Set `MAIN_TREE`, `MAIN_SHA`, `CHECK_URL` and `VERIFY_LANDED=1`. Set `CHROMIUM` if needed. From `soak`, run `node collect.mjs play`, `node collect.mjs returns` and `node collect.mjs alternate` separately. The shared preflight checks remote main and source markers. The launcher requires matching asset tags, blocks off-origin page requests and closes WebSockets. Each case writes a timestamped JSON file beside the script. Run `node analysis.mjs <file>` for per-window p50, p95, p99, maximum, counts at 50/250/1,000 ms, resource trends, incidents and gaps. Exit codes are 0 for CLEAR, 1 for ALERT and 2 for INCONCLUSIVE.
 

@@ -2,7 +2,25 @@
 
 [Phase 4](PHASE4.md) · [Loading audit](ARCH-LOADING.md) · [Source reviewed](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Prepared and tested offline.** Four simulated routes passed and 18 negative controls were rejected. No game, browser, server or network ran. There are no startup timings or transfer results yet.
+**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. No match timings are included in this result.
+
+### Character Select · 19 December 2026 · 12:40:42–12:43:32 UTC
+
+The live adapter passed the four simulated routes and 18 negative controls. These three pairs ran together, outside the planned rotation with game routes. Each cold run used a new Chromium 156.0.8078.79 process and context. The warm page reused that context and its HTTP cache with matched settings. Linux, two-CPU quota, 8 GiB, headless SwiftShader, 1280 × 720 at DPR 1, default Medium and Auto. No test mode. The local server sent uncompressed responses, revalidated HTML and cached static assets for an hour.
+
+| Median across three pairs | Cold | Warm |
+|---|---:|---:|
+| Navigation to uncovered menu | 8.295 s | 5.294 s |
+| Character Select click to ready grid | 7.369 s | 4.312 s |
+| Portrait click to accepted preview | 0.319 s | 0.524 s |
+| Choose click to confirmation at Home | 0.652 s | 0.700 s |
+| Whole scripted visit including interaction waits | 27.638 s | 23.804 s |
+| Completed page-target bytes at confirmation | 34,212,455 | 113 |
+| Cache hits through confirmation | 196 | 778 |
+
+Warm visits reached the grid sooner in all three pairs. The later preview and confirmation steps showed no consistent overall speedup. Each visit observed 12 visible portraits before the scroll and six afterwards. All six ended with one request in flight and zero failed requests or HTTP errors at the cutoff. Page-target bytes omit unfinished portions and can miss worker traffic. Resource Timing independently reported median transfers of 34,202,459 and 0 bytes. These automated loopback results do not describe a player’s network, a Mac’s rendering speed or the time to an in-match character model.
+
+**Remaining routes.** Quick Play, Custom and direct Jasper still require matched cold and warm input evidence through a later scene frame. Keep the selection result separate.
 
 ## What counts as ready
 
@@ -23,7 +41,7 @@ The same serialized observer and route driver ran against a synthetic DOM, clock
 
 At one synthetic cutoff, five requests had started, four ended and one remained open. Completed responses accounted for 130 bytes, rising to 580 after the late completion. Cache hits, HTTP errors, failed loads, misaligned clocks and four invalid local requests were checked separately. Synthetic bytes only.
 
-## Later execution
+## Execution protocol
 
 The executable adapter remains local under the documentation-only audit claim. From the loading fixture directory with the audit environment loaded, run `node selftest.mjs`. After integrated-main eligibility and a fresh full production build, set `MAIN_TREE` to its clean detached checkout, `MAIN_SHA` to its full commit, `DIST` to that build and `CHROMIUM` to the browser executable. Run `RUNS=3 node run.mjs --live > loading.jsonl`. The runner checks main and the integration markers, checks the asset version and required public files, records entry hashes and serves only the local build with the [hub handler](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/src/site.ts#L55-L72).
 
