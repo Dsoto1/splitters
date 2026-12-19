@@ -180,6 +180,19 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   Compatibility: an additive key; older builds ignore it, and the index and file formats are unchanged. It isn't a map
   file to the unlisted-file scan (`cs.map.` is their prefix).
 
+- **Map rows and fallback list entries: a write token** (`rev`, MR05, 2026-12-19; `wip/fix-mr06-delete`): an optional
+  random string, new with every write of the file (the `meta` row, a `cs.maps.index` entry; the move from localStorage
+  keeps the file's). The editor's base for a Save (`SaveBase`) carries it too. A checked Save is refused as before on
+  another time or size, and now also where the base and the stored copy both have a token and they differ: it only adds
+  refusals. Not in the map file, so not in Exports or published maps. Compatibility: no database version, store or
+  index change (an older build opens the database without an upgrade, tested); an older build ignores the field, and
+  its own write leaves the row without one, so the next check falls back to time and size. What that still misses
+  (unchanged from before, not wider): two saves in one second of the same size where one of them came from an older
+  build.
+- **Recovered drafts' keys** (2026-12-19): a map file found under no list, or a fallback copy kept as a draft, is keyed
+  `<map id>~unlisted <time> <its localStorage key> <hash>` (`fallback …` for the second) instead of by map id and time
+  alone. Draft keys are opaque to readers; drafts already recovered keep their keys.
+
 ## Migration: nothing a player has is lost
 
 There is no migration step that rewrites data. Old drafts, maps and versions are read as they are. The only move is
@@ -245,3 +258,31 @@ No map format change and no IndexedDB version bump. Lane B owns it.
 3. Switching maps waits for the draft (Open, New, Import, Restore, Quit become asynchronous).
 4. MapMaker opens saved maps that don't validate yet (play and publish unchanged).
 5. The localStorage fallback writes each save under a new key.
+
+## MR06 delete, MR05 write token and recovery keys (2026-12-19, lane B, the core-feel session)
+
+GPT QA48 (FINDINGS.md 18 Dec 13:18 and 17:24 UTC; MASTER.md "MR06 · B, urgent", "MR05 · P1 remains open", "Repair and
+acceptance"), on `wip/fix-mr06-delete`. Each failing test was committed before its fix (packages/client/test/
+mapRecovery.test.ts and localMaps.test.ts; the counts fail on main d6d5677b5).
+
+- **A fallback delete acted on while another tab saves (MR06).** A page opening while a fallback delete note is kept
+  (`honourFallbackDeletes`) went by the card it read as it opened, then deleted the map with all its versions, or put
+  the version before it back. Another tab's Save in between (a checked Save over that very copy) was erased: a fresh
+  page found nothing, or the older version over it. Now the stored row, the version list and the older version's file
+  are read in the one readwrite transaction that deletes or restores, which acts only while the row is still the deleted
+  copy (id, time, size); a version saved after it is never dropped. Tests: the Save as the page reads its drafts list and
+  as it reads its versions list, on the delete and the restore paths (3 fail on main), and the controls: Save before
+  the page opens, and no Save, where the delete or the restore is done.
+- **A stale edit of the same time and size (MR05).** Two saves in one clock second of the same length passed the
+  check by time and size, so a stale edit went over the save in between without a word (the fallback kept no copy).
+  Now each write has a token (above). Tests: two MapMaker tabs in one second, equal lengths: the stale Save asks and
+  the save in between stays, in IndexedDB and the fallback (2 fail on main); the token's mixed cases (same token
+  saves, another refused, Replace writes, no token on either side leaves time and size, the token never lets through
+  what they refuse), no database change, no token in the file.
+- **Recovered files with the same map and time (recovery keys).** Map files under no list became drafts keyed by map id
+  and time: two of one map saved in one second came back as one draft (one scan), or the second was skipped as already
+  recovered (a later scan), and cleanup deleted both files. Now each file is its own draft (its key and bytes), one
+  already recovered is compared with the stored draft's bytes in the move's write, and only files written or found
+  there, still unlisted and unchanged, are cleared. Tests: one scan, across scans, a failed write keeps both files
+  and the next page brings both back (3 fail on main); control a second apart (passes on both).
+
