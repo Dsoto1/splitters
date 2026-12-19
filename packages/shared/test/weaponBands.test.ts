@@ -82,3 +82,30 @@ describe("bots' weapon bands (G4: from gun-report's measured TTK)", () => {
     expect(botBand(knife)).toEqual(knife.botRange);
   });
 });
+
+/** The guns gun-report sweeps for bots (its ARSENAL): everything a player carries and fires. */
+const ARSENAL = Object.values(CORE_WEAPONS).filter((w) => w.category && w.category !== 'melee' && !w.heal && !w.grapple);
+
+describe('measured bands for every gun (lead, 2026-12-19)', () => {
+  it('has a measured curve for every gun a player fires, or names it as measured with no kill', async () => {
+    const generated: { BOT_TTK_UNMEASURED?: readonly string[] } = await import('../src/bots/weaponBands.generated.ts');
+    const unmeasured = new Set(generated.BOT_TTK_UNMEASURED ?? []);
+    const missing = ARSENAL.map((w) => w.id).filter((id) => !BOT_TTK[id] && !unmeasured.has(id));
+    expect(missing, `${missing.length} of ${ARSENAL.length} guns have no bot curve`).toEqual([]);
+    // A gun is one or the other, never both.
+    for (const id of unmeasured) expect(BOT_TTK[id], id).toBeUndefined();
+  });
+
+  it('leaves no curve that kills nowhere (ttkEdge would be -1 at every distance for want of a measurement)', () => {
+    // A gun that kills, slowly, can still score -1 everywhere (the Bubble Blaster): that is its measurement, not a gap.
+    for (const [id, curve] of Object.entries(BOT_TTK)) expect(curve.some((t) => t !== null), `${id} kills at no measured distance`).toBe(true);
+  });
+
+  it('gives a gun with no measured kill no edge either way: its hand-set range decides', async () => {
+    const generated: { BOT_TTK_UNMEASURED?: readonly string[] } = await import('../src/bots/weaponBands.generated.ts');
+    for (const id of generated.BOT_TTK_UNMEASURED ?? []) {
+      for (const d of D) expect(ttkEdge(id, d), `${id} at ${d} m`).toBe(0);
+      expect(botBand(getWeapon(id)), id).toEqual(getWeapon(id).botRange);
+    }
+  });
+});
