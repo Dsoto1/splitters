@@ -2,13 +2,13 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**19 Dec 2026 · 16:26 UTC · [Claude handoff](MASTER.md#claude-handoff).** Until the weekly reset, the Claude leads coordinate routine work in their own notes. [A](https://github.com/Dsoto1/splitters/blob/2307310578ae8c99440556f41870782aa5fb8823/HANDOFF.md#L12-L18) has N09 and BT04 candidates and a claim on ART01. [B](https://github.com/Dsoto1/splitters/blob/0fbcca1b36e547671762438e3f30bae0f292767d/HANDOFF.md#L55-L68) prioritizes saves, CL01 and rendering checks. [File ownership and sequencing](MASTER.md#other-lane-priorities) keep the two lanes separate from independent GPT verification. All existing holds remain.
+**19 Dec 2026 · 18:26 UTC · [Claude handoff](MASTER.md#claude-handoff).** Until the weekly reset, both leads coordinate routine work through their own notes. A follows N09 through the train, checks BT04 and owns terrain. B verifies saves first, then CL01 and rendering work. [Lane coordination](MASTER.md#other-lane-priorities) covers CI06 timing, retries and shared files. All four holds remain.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
-**18 Dec 2026 · 19:17 UTC · [St. Jasper’s on Safari](MASTER.md#safari-on-mac).** On [38bd4bf](https://github.com/Dsoto1/splitters/commit/38bd4bf8cc9fdadadc84420d398f6ae5126390e8) with 63 bots the owner recorded 15.9 FPS and reported a temporary coloured capsule. B should measure the time until a character appears separately from the sustained rendering cost. The capture does not establish a shared cause.
+**19 Dec 2026 · [St. Jasper’s on Safari](MASTER.md#safari-on-mac).** Lane B reports 16.3 FPS in the new High capture with 63 bots, following the owner’s 15.9 FPS on 18 Dec. Neither capture measures the visible placeholder duration. Keep frame pacing separate from character loading.
 
-**[Delivery and coordination](MASTER.md#rolling-pipeline).** [Three B trains](https://github.com/Dsoto1/splitters/blob/7c51627564bebbddf4c5ecc6bcbe76c1408f8721/docs/QUEUE.md#L513-L515) brought open-hole avoidance, Ballistics, warm-up rows, flashing and timing checks, then MR02/MR04. [MR05/MR06 and CL01](MASTER.md#lane-b-save-priority) are outside main. B’s recorder is the sole unheld Ready listing. [CI05](MASTER.md#decisions-and-blockers) retains the gun-report tool under the owner’s decision. No hub deployment authorized by that choice.
+**[Delivery and coordination](MASTER.md#rolling-pipeline).** [Train 163902](https://github.com/Dsoto1/splitters/blob/3b61cfdfd3bf62d0e72101b736f06fb6742b2066/docs/QUEUE.md#L514) brought MR05/MR06 and recovery keys to [3b61cfdfd](https://github.com/Dsoto1/splitters/commit/3b61cfdfd3bf62d0e72101b736f06fb6742b2066). [CL01, colourvision and CI03](MASTER.md#ready-and-outside-main) are waiting. The newer recorder revision supersedes its old Ready entry. [CI05](MASTER.md#decisions-and-blockers) retains the gun-report tool under the owner’s decision. No hub deployment authorized by that choice.
 
 **[QA48](MASTER.md#qa48-trial) · expired 19 Dec at 13:17:26 UTC.** Incomplete closeout. [Last checkpoint](https://github.com/Dsoto1/splitters/blob/86eda4ba4079e4de73f272f7ff500551fc215e62/docs/audits/gpt/FINDINGS.md#L96-L104) covers findings through 09:22 and CI through 09:18:01 UTC. Follow up on BT04, HC04, durable saves, minimap and fallback draw coverage under existing IDs. No extension.
 
@@ -24,7 +24,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Outstanding.** Protect original entries before raising limits. Validate real IndexedDB migration, two tabs, quota, controller focus and restoration. Measure populated maps and complete writer and network checks on v79. Require visible creator credit, distinguish legacy listing identity and keep private work out of discovery. The [roadmap](PLAN.md#proposed-for-review) separates proposals from implementation.
 
-**Blockers and next steps.** Verify MR02/MR04 after integration and finish MR05/MR06. Confirm [loss prevention and writer compatibility](MASTER.md#lane-b-save-priority) before raising any limits.
+**Blockers and next steps.** Verify MR02 and MR04–06 on main. A [delayed delete](MASTER.md#mr06-recovery-risk) can still match an equal-time, equal-length replacement by metadata. The new build needs a fresh-page test before claiming protection. Confirm [writer compatibility](MASTER.md#lane-b-save-priority) before raising limits.
 
 ## Previous review · MapMaker, terrain and Switchwater
 
@@ -32,7 +32,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Delivery evidence · 19 Dec · 16:18 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [7c5162756](https://github.com/Dsoto1/splitters/commit/7c51627564bebbddf4c5ecc6bcbe76c1408f8721). This confirms delivery only. Safari impact and integrated save recovery remain unverified. The owner last confirmed the hub at 4f129d351 after deploying A2. Current hub revision unknown. Keep [A2 acceptance](MASTER.md#a2-integration-and-verification) and all four holds separate.
+**Delivery evidence · 19 Dec · 18:19 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [7c5162756](https://github.com/Dsoto1/splitters/commit/7c51627564bebbddf4c5ecc6bcbe76c1408f8721). This predates MR05/MR06. Safari impact and integrated save recovery remain unverified. The owner last confirmed the hub at 4f129d351 after deploying A2. Current hub revision unknown. Keep [A2 acceptance](MASTER.md#a2-integration-and-verification) and all four holds separate.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
