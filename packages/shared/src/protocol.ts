@@ -478,6 +478,7 @@ export type GameEvent =
    */
   | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
+  // (`s` -1: its shooter has left the match since firing it; the round lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
   /**
    * A projectile with no blast of its own landed (sim/match.ts landEvent): on a player (`hit`) or a surface, flying from
