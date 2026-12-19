@@ -256,10 +256,10 @@ report in that case. By run:
 
 | Run | Warm-up | Its numbers |
 |---|---|---|
-| Texture memory (`texmem-640.json`) | finished | **stand** |
-| Static meshes, grid and upper bound (`static-grid.json`, `static-upper.json`) | finished | **stand** |
+| Texture memory (`texmem-640.json`) | finished | stand as an order of magnitude; **the map wasn't checked at the read** (see below) |
+| Static meshes, grid and upper bound (`static-grid.json`, `static-upper.json`) | finished | the conclusion stands (the settled run below also shows no kind worth more than noise); **the map wasn't checked at the read** |
 | Medium against High (`client-perf` still views) | effects left out by the tool | **stand** |
-| Draws by kind (`draws-live.txt`: 227 effect draws of 511) | finished | **stand** as a count of the fight's own effects |
+| Draws by kind (`draws-live.txt`: 227 effect draws of 511) | finished at the wait | **unproven**: 30 s passed after the wait and the map wasn't checked, so a new match's warm-up may have been in it (see below) |
 | Hide a kind, render time (`draws-upper.json`: effects −12.8 ms) | **not finished** | **withdrawn** (includes the warm-up's effects) |
 | One frame's effect meshes and materials (263 meshes, 251 materials) | **not finished** | **withdrawn** (every effect type once: says nothing about duplicates in a fight) |
 | Time to visible body (2026-12-19-time-to-body.md) | not finished (stated there) | the body counts and the mechanism stand; its times were already marked invalid for Safari, and the warm-up's effects slowed those frames too |
@@ -268,6 +268,60 @@ So effects may be a real share of St. Jasper's draws in a busy fight (227 of 511
 12 effects in view, which at 2–8 draws each is 25–90). What batching would save is open until a settled run measures
 duplicates and timing. **The effects batching prototype is dropped** unless that run shows a real share of
 duplicates. The settled run (no time limit on the warm-up; it refuses to report otherwise) is below once it's in.
+
+### The settled run (the one to go by)
+
+Probe `2026-12-19-safari-capture/settled.mjs.txt`, results `settled.json`.
+
+**Two more traps found on the way:**
+- Without `?test=1`, a match ends and the next map loads: a run was on Saltmarsh Harbor by the time its warm-up
+  finished. The earlier runs didn't check the map when they read, so they may have read a later map.
+- At about 1 FPS the warm-up can outlast a match.
+
+**How this run avoids them:**
+- St. Jasper's with `?test=1` (a match replays its own map) and `&sim=main`, with the match's time and score limits
+  lifted through the sim.
+- `&govern=1`: Safari's governor was at 1 the whole capture.
+- 63 bots, High, 640 × 368.
+- It waits for the warm-up without a limit, reads only while the same match is playing on St. Jasper's, and refuses
+  to report otherwise.
+
+**Draws a frame:** 501 (Safari's capture: about 530). Main pass 413, depth renderer 36, sun cascades 25, sun shafts'
+map 26, 1 other.
+
+| Main-pass kind | Draws | How drawn |
+|---|---:|---|
+| Other (rocks, small pieces) | 78 | mostly plain |
+| Trees and shrubs | 73 | thin instances, one draw per patch |
+| Level | 72 | mostly plain (merged pieces) |
+| Grass and flowers | 51 | thin instances |
+| Bodies (skinned) | 44 | plain |
+| Glass | 27 | mostly thin instances |
+| Pickups | 22 | thin instances |
+| Props | 14 | thin instances and instances |
+| Post, sprites | 13 | |
+| Sky, water, terrain | 9 | |
+| Vehicles | 8 | plain |
+| Effects | **0**: no fight in this run (test mode's bots didn't fight here) | |
+
+**Render time with one kind hidden** (headless ms a frame, 4 alternating rounds):
+
+| Hidden | ms |
+|---|---:|
+| Nothing | 18.4 |
+| Grass and flowers | 17.9 |
+| Trees and shrubs | 18.7 |
+| Vehicles | 20.0 |
+| Effects (none present) | 21.1 |
+
+All within about 2 ms of each other: noise.
+
+**Conclusion, as the lead set it:**
+- **No kind is worth more than a couple of ms here, so this line of work stops.** Where Safari's ~17 ms of draw
+  submission goes waits for the owner's Timelines recording.
+- **Effects in a real fight remain unmeasured headless** (this run had none). Safari's capture had about 12 in view,
+  at 2–8 draws each.
+- No merge or instancing of any one kind is proposed.
 
 ### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission)
 
