@@ -2,7 +2,7 @@
 
 [Phase 4](PHASE4.md) · [Loading audit](ARCH-LOADING.md) · [Source reviewed](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. No match timings are included in this result.
+**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. A first Quick Play pair is reported separately below.
 
 ### Character Select · 19 December 2026 · 12:40:42–12:43:32 UTC
 
@@ -20,7 +20,25 @@ The live adapter passed the four simulated routes and 18 negative controls. Thes
 
 Warm visits reached the grid sooner in all three pairs. The later preview and confirmation steps showed no consistent overall speedup. Each visit observed 12 visible portraits before the scroll and six afterwards. All six ended with one request in flight and zero failed requests or HTTP errors at the cutoff. Page-target bytes omit unfinished portions and can miss worker traffic. Resource Timing independently reported median transfers of 34,202,459 and 0 bytes. These automated loopback results do not describe a player’s network, a Mac’s rendering speed or the time to an in-match character model.
 
-**Remaining routes.** Quick Play, Custom and direct Jasper still require matched cold and warm input evidence through a later scene frame. Keep the selection result separate.
+### Quick Play · first matched pair
+
+**19 December 2026 · 13:18:10–13:25:11 UTC.** Same detached build, browser, 1280 × 720 canvas, DPR 1, default Medium and Auto and local cache setup as Character Select. The WebGL 2 worker reported Sandgate TDM, teams of eight, one human and 15 Easy bots on both visits. Live offline seeds were uncontrolled and spawn locations differed. Both routes used real clicks, pointer lock and keyboard events. The probe required a positive forward command, unchanged life, movement in both local state and the draw position and a scene frame after command observation.
+
+| Marker | Cold | Warm |
+|---|---:|---:|
+| Start click to session | 10.628 s | 8.739 s |
+| Navigation to playable candidate | 99.205 s | 82.437 s |
+| Navigation to pointer lock | 186.559 s | 159.094 s |
+| Key down to later control frame | 23.118 s | 15.363 s |
+| Command observed to later scene | 8.430 s | 0.175 s |
+| Start click to later control frame | 201.737 s | 168.185 s |
+| Completed page-target bytes at that frame | 104,944,266 | 95,849,946 |
+
+The cold page observed sequence 807 on scene 56 and movement through 57. The warm page observed sequence 742 on 52 and movement through 53. Zero failed requests or HTTP errors at either cutoff, with one request still in flight each time. The warm page recorded 19 cache hits versus 12 cold. Of the warm bytes, 62,814,077 were on request paths also seen with nonzero transfers in the cold visit. A matching path does not guarantee identical content. Check cache residency on the other pairs before attributing this to client behavior.
+
+These are **one pair of software observations**. The full path includes automation waiting for an actionable canvas. The command marker can lag production of the input. No server acknowledgment, displayed pixel latency or hardware speed follows from this observer.
+
+**Remaining routes.** Complete two more Quick Play pairs, three Custom pairs and three direct Jasper pairs. Keep the rotation and matched-cohort checks. Preserve failed visits separately.
 
 ## What counts as ready
 

@@ -2,11 +2,34 @@
 
 [Phase 4](PHASE4.md) · [Earlier investigation](ARCH-SPLIT.md) · [Source inspected at 6842bdc8](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Correctness checks pending · 19 December 2026.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) has [primary life facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3450-L3456), [additional seat facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L425-L430) and [all-seat intermission handling](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3324-L3329). Their presence does not establish the runtime result.
+**Roster confirmed · N03 and N04 logic controls passed · Timing open · 19 December 2026.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) has [primary life facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3450-L3456), [additional seat facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L425-L430) and [all-seat intermission handling](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3324-L3329). Their presence does not establish the runtime result.
 
 **Excluded setup · 11:49:37–11:57:44 UTC.** Solo A, Jasper TDM, seed 42, 63 requested total, governor off, Medium and Sharp requested, 480 × 270 viewport at DPR 1, Chromium 156.0.8078.79 headless with SwiftShader on a Linux VM limited to two CPUs and 8 GiB. The real worker progressed into intermission before the collector set unlimited play. At the last sample (468 s), 121 scene resources were pending, 15 body candidates were registered and prewarm was incomplete. The eight-minute readiness deadline expired. This is a setup failure. It yields no timing, confirmed roster or N03/N04 verdict.
 
-**Next check.** Apply the same unlimited settings at the first available host state. For the fully drawn Low series, confirm the human and bot counts on the host before accepting any sample. Run all controls on both solo and split, then collect ordinary pacing separately from induced stalls. Exclude this Medium attempt from all pairs.
+### Jasper roster and correctness · 19 December 2026
+
+**Full rendering · 12:43:37–13:13:53 UTC.** The original pinned build was retained for the series. The new Low runs kept Sharp at 480 × 270, DPR 1, seed 42, test mode, governor off, unlimited TDM and invulnerable human seats. The host confirmed **one human and 62 bots** in A and **two humans (slots 0 and 62) and 61 bots** in AB. Both remained in play. All material below uses the same 63-combatant settings. Latest checked [main 51e6ad355](https://github.com/Dsoto1/splitters/commit/51e6ad355f953da28697a30749398a1f389efc87) descends from the tested build and includes later bot and ballistics changes. No data from that newer revision were pooled here.
+
+Neither fully rendered case passed the 15-minute readiness check. At the last solo sample (889 s), prewarm reported 32 characters, 69 effects and 135 guns, with 52 scene resources still pending. Split had 132 resources pending and no completed prewarm at 894 s. The worker delivered 25,881 and 26,006 binary messages respectively. This establishes the roster and a renderer limitation. It offers no matched performance result.
+
+**Isolated logic controls · 13:13:57–13:18:04 UTC.** A separate Chromium harness suppressed WebGL draw calls for these controls only. The local production client, simulation worker, messages, input handling, scene callbacks and recorder remained active. The collector counted skipped calls and required completed prewarm, zero pending scene resources, active culling candidates and per-camera recorder counts. These synthetic controls cannot verify pixels, GPU costs or pacing.
+
+| N03 ordinary respawn | Raw dead tick | New life ID | Scene ends across death | Old facing delta | First input yaw error |
+|---|---:|---:|---:|---:|---:|
+| Solo A | 4470 | 4618 | 19 | 2.356 rad | 0 |
+| Split A | 5560 | 5709 | 58 | 2.356 rad | 0 |
+| Split B | 5560 | 5709 | 58 | 2.339 rad | 0 |
+
+All three seats delivered the dead state. Each recorded exactly one spawn before and after merging. The first posted command after reconciliation echoed the new life and heading under neutral look. N04 also passed in the same sessions. The solo predictor stopped at tick 5196 and resumed at 5396. Both split predictors stopped at 6380 and resumed at 6582. Queues stayed empty for three intermission scene ends and 17 solo or 19 inputs per split seat. After restart, pending counts reached seven solo and 12 on each split seat.
+
+**N03 induced bursts · 13:25:16–13:28:39 UTC.** The first A and AB captures each completed a scene between the end of the page stall and the first dead message. Both were excluded from the strict burst test. Only those two cases were repeated. The second probe aligned the trigger with a scene boundary and independently timestamped worker death and revival against the page’s 2.2 s hold. It used a 110 ms delayed kill and an 18-tick respawn.
+
+- Solo died 111.6 ms into the hold at tick 3949 and was alive by 414.8 ms at tick 3967.
+- Both split seats died 114.4 ms in at tick 5433 and were alive by 416.0 ms at tick 5451.
+
+The corresponding raw death and spawn messages arrived after release with no scene end between them. Each seat had one raw and one delivered spawn, the right life ID and zero heading error. All three accepted cases delivered the dead state. They do not certify a transition where the dead state disappears entirely during merging.
+
+**Next checks.** Keep these controls separate from timing. Full rendering on this software host exhausted the readiness window. Use a rendering environment that can sustain the workload or allow more time for resources to settle. Confirm the same live roster, culling and recorder fields before comparing A, AB, BA and B, with ordinary pacing separate from 0/100/250 ms stalls. No three- or four-seat measurements.
 
 ### Original offline controls · 15 December
 
