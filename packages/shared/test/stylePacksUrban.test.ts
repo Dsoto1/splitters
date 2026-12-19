@@ -85,8 +85,11 @@ describe('Style Pack 14 Urban & Civilian', () => {
       expect(m.surface, id).toBeDefined();
     }
     expect(made.map((id) => coreMaterials.get(id)!.pattern)).toEqual(['parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
-    // They come last in the library, so MapMaker's palette order is unchanged before them.
-    expect(CORE_MATERIALS.slice(-4).map((m) => m.id)).toEqual(made);
+    // They were appended to the library together, so MapMaker's palette order is unchanged before them; what came
+    // later (ART01's Rippled Sand) is appended after them.
+    const at = CORE_MATERIALS.findIndex((m) => m.id === made[0]);
+    expect(CORE_MATERIALS.slice(at, at + 4).map((m) => m.id)).toEqual(made);
+    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand']);
     // What a round does to them: asphalt as the game's other asphalt, paving as stone, brick, plaster.
     expect(made.map((id) => surfaceMaterial(id))).toEqual([surfaceMaterial('core.pbr_asphalt'), 'stone', 'brick', 'drywall']);
   });
