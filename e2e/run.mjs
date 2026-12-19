@@ -20046,7 +20046,10 @@ const FLASHING_PARTS = {
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
   // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
   // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'] },
+  // (The night moments, their own flow since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 664 s on CI after the
+  // water split, farblast 173 s with the night scene's warm-up, stormvolt 54, lumen 53.)
+  flashing9: { night: ['farblast', 'stormvolt', 'lumen'] },
   // (The water moments on High, a flow each since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 1,124-1,326 s
   // on CI, water 222-265 s and the waterfall 171-195 s of it, and a retry could never fit in its shard.)
   flashing7: { dayHigh: ['water'] },
