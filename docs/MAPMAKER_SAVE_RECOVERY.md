@@ -106,7 +106,33 @@ Rules:
    being left (its document and revision) no longer changes in the wait; a failed write asks about the map as it is
    now. Open… and Restore of another map read the next map first, then leave, then switch with no wait between the
    last check and the switch (`swapTo()`); Import switches straight after `leaveCurrent()`. A Restore whose Versions…
-   dialog was closed before it finished is dropped. `packages/client/test/mapSwap.test.ts`.
+   dialog was closed before it finished is dropped. A map still changing after `LEAVE_ROUNDS` (4) more writes stays
+   open with a toast, its newest draft stored (the switch is called off rather than looping). `packages/client/test/mapSwap.test.ts`.
+
+### MR02 and MR04 retest (2026-12-19, `wip/fix-mr02-swap`; GPT's list, MASTER.md "MR02 · B, urgent" and "MR04 · B", and the lead's adversarial pass)
+
+On the fix over main d6d5677b5, in `packages/client/test/mapSwap.test.ts` (failing first on main: 46f1e6924, 2759f2c54)
+and `mapRecovery.test.ts`, on the real MapSaving, storage.ts and localMaps.ts over the in-memory IndexedDB.
+
+| Case | Result |
+| --- | --- |
+| Delayed write: edit while Open's draft write is held | kept: a fresh page finds the edit as the left map's draft |
+| Delayed reads: edit while the next map's card and file are read (from a dirty map, from a clean one) | kept (both) |
+| Import: edit while its draft write is held | kept |
+| Restore of another map: edit during the draft write; during the next map's card read | kept (both) |
+| Escape during Restore (both dialogs closed while it waits) | dropped: the map being edited stays, with its Undo |
+| Failed write of the late edit | asked; Stay keeps the map, the edit and its Undo |
+| Storage full at Open | asked; Stay keeps the map, Discard switches |
+| Fresh page after a switch with a late edit | the left map: saved copy, versions and its draft (which resumes, dirty, with the edit); the opened map: its saved copy |
+| No edit in the wait (control) | as before: one draft, the next map clean |
+| Edits that never stop during the leave | switch called off after 4 more writes; map stays with its Undo, newest draft stored |
+| Two Opens in a row, edit in the wait | the second map open, clean; the first not left with a draft; the edit kept |
+| Undo during the wait | the draft is the map as undone |
+| MR04: only the current file missing | Open opens the newest kept version as unsaved changes, writes nothing; both versions restore dirty; the file stays missing |
+| MR04: no kept version opens either | says so, with how many it tried |
+| MR04: truncated (corrupt) file; truncated draft; unfinished map (no spawn) | unchanged and passing (`mapRecovery.test.ts`, "MR04: recovering when the current file does not open") |
+| MR04: healthy file | opens as saved (the controls above) |
+| e2e on the built fix: `mapmakerRecovery` (Stay, drafts, save-as-copy through the real page), `editor` | pass (37 s, 302 s) |
 5. **A newer format is never written over.** Its bytes stay as they are; MapMaker offers Save a copy (a new id). The
    map's list row records `formatVersion`, so the check needs no file read; a row from before this reads it from
    the file once, inside the same transaction. (MR05)
