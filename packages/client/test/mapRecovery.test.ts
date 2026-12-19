@@ -1024,6 +1024,37 @@ describe('MR05: a stale edit of the same time and length', () => {
   });
 });
 
+// GPT QA48 18 Dec 13:18 UTC (MASTER.md "Repair and acceptance"): map files under no list, recovered as drafts, were
+// keyed by map id and time: two of one map saved in the same second came back as one draft (within a scan), or the
+// second was skipped as already recovered (across scans); either way cleanup then deleted both files.
+describe('MR06: map files under no list with the same map and time', () => {
+  const file = (name: string) => JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name, updatedAt: '2026-12-17T12:00:01.000Z' } });
+  const key = (suffix: string) => `cs.map.map_x.${(Date.now() - 120_000).toString(36)}${suffix}`;
+
+  it('two found in one scan both come back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.drafts.sort()).toEqual(['AAA', 'BBB']);
+    // And again on the next page (nothing lost to a second scan).
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+
+  it('one found after the other was recovered comes back too', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    expect((await whatAFreshPageFinds('map_x')).drafts).toEqual(['AAA']);
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+
+  // Control (QA48: both kept): a second apart.
+  it('a second apart, both come back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name: 'BBB', updatedAt: '2026-12-17T12:00:02.000Z' } }));
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+});
+
 // Lane B fix batch 2026-12-18, the fallback's leftovers (docs/MAPMAKER_SAVE_RECOVERY.md, "Fallback leftovers").
 describe('the localStorage fallback, leftovers', () => {
   // (a) Two saves with the same updatedAt (one clock tick, or a clock set back) but different bytes: IndexedDB's check
