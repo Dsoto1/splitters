@@ -209,6 +209,21 @@ A long section is fine for the release page: client-release.sh keeps the first 1
 
 Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
 
+## Check builds published side by side (CI06; not landed until GPT accepts the evidence)
+
+Every check run's `release` job publishes its site build to the one prerelease `check-builds`. With one concurrency group for all check branches, GitHub kept one waiting job and cancelled an older waiting one, so a third check's release cancelled the second's before it started and that run read "cancelled" with every test green (run 50503169004). On this branch the group for a check branch is its **commit** (`client-release-check-<sha>`); main and tags keep their one group each.
+
+What overlaps, and what the tests in `tools/ci/test/clientRelease.test.mjs` show against a stand-in release that remembers its files (`fixtures/fakeGhRelease.mjs`):
+
+- **Different commits at once: safe.** Each publish uploads only files named after its own commit and never prunes them. Two uploads in the same moment both arrive whole, each set matching its own checksums.
+- **The same commit at once: not safe, so they share a group.** Two check branches at one commit upload the same names; `--clobber` removes the other's files and GitHub refuses the second upload (`already_exists`), and the two runs' `build.json` differ, so a mix would fail its checksums. The test shows the collision, then the two in turn (what the group makes of them): the later run's set, whole.
+- **An upload cut off half-way** fails the publish before any prune; part of that commit's files stay on the release (the box checks the checksums before installing, infra/tiletrigger-update.sh). Running the job again completes the set; another commit's publish beside the half set is not disturbed.
+- **Two prunes of the same old commit at once**: the loser's delete fails, it looks at the release again, sees the file gone and says `note: … was already gone (another publish pruned it)`. Green.
+- **A prune GitHub refuses** (a 403, an outage): the file is still there after the failed delete, so it is a failure, with GitHub's words (`could not prune check-builds/<file>: HTTP 403: …`), and the job ends red, after the build is published and, on main, after a new version is released. A release that can't be listed for pruning fails the same way (before: read as "nothing to prune").
+- **The keep count covers the publishes at once.** A publish prunes every commit past the newest `KEEP_CHECK` (8) but its own; at most 4 check runs are in flight, so no run's prune can reach another's fresh build. Lowering it under the number of runs at once would.
+
+Not shown by these tests: GitHub's own behaviour under two real uploads (the stand-in follows gh's delete-then-upload for `--clobber` and the API's `already_exists`), and the release notes' edit (`gh release edit`, last writer wins: the same text from every check publish).
+
 ## A change to the e2e runner runs the flows it touches
 
 `e2e/run.mjs` is one file of about 250 functions and nearly every branch edits it (a new flow, a fixed wait). Any change to it used to run every flow. Now the plan compares the file before and after (`tools/ci/runFlows.mjs`; `tools/ci/select.mjs` calls it, so `pnpm ci:plan` and `pnpm e2e:changed` show and run the same):

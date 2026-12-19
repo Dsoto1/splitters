@@ -759,13 +759,15 @@ jobs:
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # One publisher at a time for main-latest and for tags; never cancelled half-way. Check branches get a group each:
+    # One publisher at a time for main-latest and for tags; never cancelled half-way. Check branches wait per commit:
     # GitHub keeps one waiting job per group and cancels an older waiting one, so with one group for every check
     # branch a third check's release cancelled the second's before it started, and that run read "cancelled" with
-    # every test green (run 50503169004). Their publishes to check-builds may overlap: each uploads its own commit's
-    # files, and client-release.sh's prune takes a file the other pruned first as done.
+    # every test green (run 50503169004). Publishes of different commits to check-builds may overlap: each uploads
+    # only its own commit's files and never prunes them. Two publishes of the same commit (two check branches at one
+    # commit) may not: their uploads replace each other's files, so they share a group and go one after the other
+    # (tools/ci/test/clientRelease.test.mjs shows both; docs/PROCESS.md, "Check builds published side by side").
     concurrency:
-      group: client-release-${{ startsWith(github.ref, 'refs/tags/') && 'tags' || github.ref == 'refs/heads/main' && 'main' || format('check-{0}', github.ref) }}
+      group: client-release-${{ startsWith(github.ref, 'refs/tags/') && 'tags' || github.ref == 'refs/heads/main' && 'main' || format('check-{0}', github.sha) }}
       cancel-in-progress: false
     permissions:
       contents: write # the release and its assets

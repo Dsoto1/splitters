@@ -64,18 +64,30 @@ commits_in() {
     | sed -n 's/^tiletrigger-client-\([0-9a-f]\{40\}\)\..*$/\1/p' | awk '!seen[$0]++'
 }
 
+asset_names() { gh release view "$1" --json assets --jq '.assets[].name'; }
+
+# Drops the per-commit files of all but the newest `keep` commits; never this publish's own commit (two publishes at
+# once each see the other's files as newer or older than theirs, and neither may take what the other just uploaded).
+# A file that is gone when its delete fails was taken by another publish's prune: a note. A file still there after a
+# failed delete is GitHub refusing (permissions, an outage): said with GitHub's words, and the prune fails.
 prune() { # release keep
-  local tag="$1" keep="$2" n=0 sha name
-  for sha in $(commits_in "$tag"); do
+  local tag="$1" keep="$2" n=0 bad=0 sha name commits all err
+  commits="$(commits_in "$tag")" || { echo "client-release: could not list $tag to prune it" >&2; return 1; }
+  for sha in $commits; do
     n=$((n + 1))
-    [ "$n" -le "$keep" ] && continue
-    for name in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -F "tiletrigger-client-$sha."); do
-      # Two check branches may publish at once (ci.yml: a concurrency group per check branch) and prune the same old
-      # commit; a file the other one took first is no failure (the publish itself is done by now).
-      if gh release delete-asset "$tag" "$name" --yes >/dev/null; then echo "pruned $tag/$name"
-      else echo "note: not pruned $tag/$name (already gone: another publish pruned it, or GitHub refused; the next publish prunes again)"; fi
+    if [ "$n" -le "$keep" ] || [ "$sha" = "${GITHUB_SHA:-}" ]; then continue; fi
+    all="$(asset_names "$tag")" || { echo "client-release: could not list $tag to prune it" >&2; return 1; }
+    for name in $(printf '%s\n' "$all" | grep -F "tiletrigger-client-$sha." || true); do
+      if err="$(gh release delete-asset "$tag" "$name" --yes 2>&1 >/dev/null)"; then echo "pruned $tag/$name"; continue; fi
+      if all="$(asset_names "$tag")" && ! printf '%s\n' "$all" | grep -qxF "$name"; then
+        echo "note: $tag/$name was already gone (another publish pruned it)"
+      else
+        bad=$((bad + 1))
+        printf 'client-release: could not prune %s/%s: %s\n' "$tag" "$name" "$(printf '%s' "$err" | head -n 1)" >&2
+      fi
     done
   done
+  [ "$bad" = 0 ]
 }
 
 publish() {
@@ -135,7 +147,8 @@ publish() {
     gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/main-latest" -f sha="$sha" -F force=true >/dev/null 2>&1 \
       || echo "note: could not move the main-latest tag (the release assets are up to date)"
   fi
-  [ "$keep" -gt 0 ] && prune "$tag" "$keep"
+  local unpruned=0
+  if [ "$keep" -gt 0 ] && ! prune "$tag" "$keep"; then unpruned=1; fi
   echo "published $name to $tag"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     local on_box='' deploy=''
@@ -152,6 +165,8 @@ publish() {
   if [ "$tag" = main-latest ] && [ -n "$(awk -v v="$version" '/^## /{p = ($2 == v)} p' CHANGELOG.md)" ] && ! gh release view "v$version" >/dev/null 2>&1; then
     GITHUB_REF="refs/tags/v$version" publish "$out"
   fi
+  # Said last, so a refused prune never holds back the build or the version's release; it still fails the job.
+  [ "$unpruned" = 0 ] || die "$name is published, but old builds could not be pruned from $tag (above)"
 }
 
 case "${1:-}" in
