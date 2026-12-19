@@ -1,12 +1,17 @@
 import { CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, WEAPON_CATEGORIES, WEAPON_CATEGORY_LABELS, firingOf, gunplayOf, TICK_RATE, type Ballistics, type WeaponDefinition } from '@tiletrigger/shared';
 import { AudioSystem, type SoundId } from '../audio/audio.ts';
 import { throwableIcon, weaponIcon } from '../frontend/weaponIcons.ts';
-import { LOADOUT_MAX, NO_SOUND, OPTIONAL_SOUND_SLOTS, TEXT_LIMITS, blowsUp, statField, type SoundSlot, type StatField, type ThrowableSoundSlot, type WeaponEdit } from '../../../../tools/content/weapon-edits-format.mjs';
+import { FAMILY_ROUND, HITSCAN, LOADOUT_MAX, NO_SOUND, SURFACE_IMPACT, OPTIONAL_SOUND_SLOTS, TEXT_LIMITS, blowsUp, statField, type SoundSlot, type StatField, type ThrowableSoundSlot, type WeaponEdit } from '../../../../tools/content/weapon-edits-format.mjs';
 import { SERIES, barsSection, conesSection, drawCharts, fmt, lineSection, recoilSection, type CompareCtx, type Pick } from './weaponCompare.ts';
 import type { WeaponStats } from './weaponTuningData.ts';
 import {
   applicableStats,
   changeSet,
+  IMPACT_LOOKS,
+  ROUND_PROFILES,
+  impactLabel,
+  roundLabel,
+  roundNow,
   currentSound,
   currentStat,
   descriptionOf,
@@ -474,7 +479,6 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     const base = CORE_WEAPONS[id]!;
     const { box, close } = overlay('sheet', 'wm-editor', `Edit ${base.displayName}`, () => renderList());
     const info = infoOf(base);
-    const fields = applicableStats(info).filter((f) => !f.list);
     const hasKick = applicableStats(info).some((f) => f.path === 'kick.pitch');
     let compareTimer = 0;
 
@@ -483,6 +487,8 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
       const def = editedDef(base, e);
       const blockers = hideBlockers(id);
       const scale = kickScale(e);
+      // The stats it has as edited (a round chosen for a hitscan gun brings its bullet speed; hitscan takes it away).
+      const fields = applicableStats(infoOf(def)).filter((f) => !f.list);
       box.innerHTML = `
         <div class="wm-head"><div class="wm-pic"></div><h2>${esc(def.displayName)}${def.hidden ? ' <span class="wm-badge hidden">Hidden</span>' : ''}</h2>
           <button type="button" class="wm-btn" id="wm-reset-one"${edits[id] ? '' : ' disabled'} title="Back to how it is in the game">Reset</button>
@@ -512,6 +518,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
             .map((slot) => soundRow(slot, currentSound(def, slot)!, currentSound(base, slot)!))
             .join('')}
         </section>
+        ${ballisticsSection(def)}
         <section class="wm-sets"><h2>Weapon sets</h2>
           ${setsOf(base, e)
             .map((m) => `<label><input type="checkbox" data-set="${m.id}"${m.member ? ' checked' : ''}${m.editable ? '' : ' disabled'}> ${esc(m.name)} ${m.locked ? `<small>(${esc(m.locked)}: stays)</small>` : m.note ? `<small>(${esc(m.note)})</small>` : !m.editable ? '<small>(can\'t join: no pickup or category)</small>' : ''}</label>`)
@@ -546,6 +553,27 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
       if (icon) pic.append(icon);
       else pic.textContent = 'no picture';
       drawCompare();
+    }
+
+    /**
+     * Ballistics (owner, 2026-11-27): its round (its family's, one of the families' profiles, or hitscan) and how its
+     * rounds land (the surface's own, or one of the projectiles' landing looks). Only the game's own profiles and looks.
+     */
+    function ballisticsSection(def: WeaponDefinition): string {
+      if (!info.firesRounds) return `<section class="wm-ballistics"><h2>Ballistics</h2><p class="note">${esc(base.displayName)} fires no rounds (${base.kind === 'melee' ? 'a melee weapon' : 'a projectile with its own look'}): nothing to choose here.</p></section>`;
+      const wasRound = roundNow(base);
+      const nowRound = roundNow(def);
+      const roundOpts = [...(wasRound === null ? [''] : []), FAMILY_ROUND, ...ROUND_PROFILES, HITSCAN];
+      const label = (r: string) => (r === '' ? `Its own (tuned: ${currentStat(base, 'ballistic.velocity') ?? '–'} m/s)` : roundLabel(r, base));
+      const round = info.beam
+        ? '<div class="wm-field"><span>Round</span><em class="note">A beam: it fires no round to fly.</em></div>'
+        : `<label class="wm-field"><span>Round</span><select id="wm-round" aria-label="Round">${roundOpts.map((r) => `<option value="${r}"${r === (nowRound ?? '') ? ' selected' : ''}>${esc(label(r))}</option>`).join('')}</select></label>
+          ${nowRound !== wasRound ? `<p class="note changed">In the game: ${esc(label(wasRound ?? ''))} <button type="button" class="wm-x" data-unball="round" title="Back to the game's" aria-label="Back to the game's round">↺</button></p>` : ''}`;
+      const wasLook = base.view.impact ?? SURFACE_IMPACT;
+      const nowLook = def.view.impact ?? SURFACE_IMPACT;
+      const impact = `<label class="wm-field"><span>Impact look</span><select id="wm-impact" aria-label="Impact look">${[SURFACE_IMPACT, ...IMPACT_LOOKS].map((l) => `<option value="${l}"${l === nowLook ? ' selected' : ''}>${esc(impactLabel(l))}</option>`).join('')}</select></label>
+          ${nowLook !== wasLook ? `<p class="note changed">In the game: ${esc(impactLabel(wasLook))} <button type="button" class="wm-x" data-unball="impact" title="Back to the game's" aria-label="Back to the game's impact look">↺</button></p>` : ''}`;
+      return `<section class="wm-ballistics"><h2>Ballistics</h2><p class="note">The game's own round profiles (speed, drop, drag, punch through cover, tracers) and the projectiles' own landing looks; each look stays calm under Reduce flashing. The comparison below flies the chosen round.</p>${round}${impact}</section>`;
     }
 
     /** The edited weapon beside the game's: stat bars, recoil path, spread cones, damage and time to kill. */
@@ -603,6 +631,13 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     box.addEventListener('change', (ev) => {
       const t = ev.target as HTMLInputElement;
       if (t.id === 'wm-category') change(id, (e) => ({ ...e, category: t.value }), false);
+      else if (t.id === 'wm-round') {
+        // A new round: a bullet speed typed for the old one goes (the profile brings its own).
+        change(id, (e) => {
+          const { 'ballistic.velocity': _v, ...stats } = e.stats ?? {};
+          return { ...e, stats, ballistics: { ...e.ballistics, round: t.value || undefined } };
+        }, false);
+      } else if (t.id === 'wm-impact') change(id, (e) => ({ ...e, ballistics: { ...e.ballistics, impact: t.value } }), false);
       else if (t.dataset.set) change(id, (e) => ({ ...e, sets: { ...e.sets, [t.dataset.set!]: t.checked } }), false);
       else if (t.dataset.stat) setStat(t.dataset.stat, t.value);
       else if (t.dataset.kick !== undefined) {
@@ -648,6 +683,14 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
       if (t.dataset.unstat) unset('stats', t.dataset.unstat);
       else if (t.dataset.unsound) unset('sounds', t.dataset.unsound);
       else if (t.dataset.unkick !== undefined) unset('stats', 'kick.pitch');
+      else if (t.dataset.unball) {
+        const key = t.dataset.unball as 'round' | 'impact';
+        change(id, (e) => {
+          const { [key]: _k, ...rest } = e.ballistics ?? {};
+          const { 'ballistic.velocity': _v, ...stats } = e.stats ?? {};
+          return { ...e, ...(key === 'round' ? { stats } : {}), ballistics: rest };
+        }, false);
+      }
       else return;
       draw();
     });
@@ -709,6 +752,8 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
       if (e.sounds) parts.push(`sounds (${Object.keys(e.sounds).join(', ')})`);
       if (e.sets) parts.push(`sets (${Object.entries(e.sets).map(([s, v]) => `${v ? '+' : '−'}${s}`).join(', ')})`);
       if (e.stats) parts.push(`${Object.keys(e.stats).length} stat${Object.keys(e.stats).length === 1 ? '' : 's'}`);
+      if (e.ballistics?.round) parts.push(`round ${e.ballistics.round.replace(/_/g, ' ')}`);
+      if (e.ballistics?.impact) parts.push(`impact look ${e.ballistics.impact === SURFACE_IMPACT ? "the surface's own" : e.ballistics.impact}`);
       if (e.note) parts.push('a note');
       return `<li><strong>${esc(CORE_WEAPONS[id]!.displayName)}</strong>: ${esc(parts.join(', '))}</li>`;
     });
