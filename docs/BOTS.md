@@ -861,6 +861,17 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
   smoke between itself and the enemy; a Tactical bot bounding toward the enemy's flag across open ground sends smoke
   ahead, an Arena bot, which never bounds, doesn't).
 
+## The Hyper Lumen in a match (December 2026)
+With the group 1 weapons in random spawns (2026-12-18), bots were measured with the Lumen in mixed-up matches
+(`tools/bots/group1.ts`: Cinder Foundry, Standard set, the host's mix-up on, 4 seeds, 8 min). They took it and fired
+it, but hit with 4 of 113 shots (the Gilded Pistol: about 30 %): letting go fires, and they let go into cover. The line of
+fire was asked only as a charge started, so a target that stepped behind something took the shot into the wall, and a
+target out of sight a tick (its fire held) let the charge go at once. Now a charged bot lets go only lined up with a
+clear line, holding at most a second past the charge it wanted for that, and keeps its charge through a moment out of
+sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kills 2 → 5 over the 4 seeds. The Lumen is
+the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
+Repulsion Cannon kills by shoving (above).
+
 ## Jump pads (December 2026)
 
 Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before

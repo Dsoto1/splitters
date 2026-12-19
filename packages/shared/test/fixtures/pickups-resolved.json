@@ -1864,8 +1864,7 @@
      "weapon": "core.stormvolt"
     },
     "respawnSeconds": 30,
-    "botValue": 0.8,
-    "rolls": false
+    "botValue": 0.8
    },
    "category": "special",
    "found": true
@@ -1879,8 +1878,7 @@
      "weapon": "core.lumen"
     },
     "respawnSeconds": 30,
-    "botValue": 0.8,
-    "rolls": false
+    "botValue": 0.8
    },
    "category": "special",
    "found": true
@@ -1894,8 +1892,7 @@
      "weapon": "core.repulsion"
     },
     "respawnSeconds": 30,
-    "botValue": 0.8,
-    "rolls": false
+    "botValue": 0.8
    },
    "category": "special",
    "found": true
@@ -1910,8 +1907,7 @@
      "count": 2
     },
     "respawnSeconds": 30,
-    "botValue": 0.45,
-    "rolls": false
+    "botValue": 0.45
    },
    "category": null,
    "found": true
@@ -2021,7 +2017,10 @@
    "core.weapon_arc_caster",
    "core.weapon_freeze_ray",
    "core.weapon_hornet",
-   "core.weapon_heart_taser"
+   "core.weapon_heart_taser",
+   "core.weapon_stormvolt",
+   "core.weapon_lumen",
+   "core.weapon_repulsion"
   ]
  }
 }

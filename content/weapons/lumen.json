@@ -38,7 +38,7 @@
   },
   "notes": {
     "description": "A marksman beam you charge: hold to charge, let go to fire. A full charge to the head kills; the trace gives you away.",
-    "design": "A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): charge on release (`charge`: up to 60 ticks, 1 s; let go to fire, damage from a quarter at a tap to all at a full charge). 95 at full to the body (no kill on 100 health), ×2.2 to the head (209: a kill through full armour); the owner: a full charge kills only with a headshot. A tap does about 24. The trace lingers, pale violet, its width and life scaled by the charge. Vents heat instead of reloading: five shots from cold. A map pickup only for now (rolls: false).",
+    "design": "A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): charge on release (`charge`: up to 60 ticks, 1 s; let go to fire, damage from a quarter at a tap to all at a full charge). 95 at full to the body (no kill on 100 health), ×2.2 to the head (209: a kill through full armour); the owner: a full charge kills only with a headshot. A tap does about 24. The trace lingers, pale violet, its width and life scaled by the charge. Vents heat instead of reloading: five shots from cold. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).",
     "model": "The owner's own Meshy Hyper Lumen Rifle X (Meshy, owned; owner's Drive, 2026-11-11); the kit railgun is the fallback.",
     "hold": "Measured on the model: the pistol grip at z -0.19, the handguard's underside about 0 from z 0.12 to 0.36, the butt at -0.475."
   }
