@@ -79,4 +79,35 @@ describe('heavy bot calls on a budget (fix 8)', () => {
     expect(done).toBeGreaterThan(0);
     expect(spentMost).toBeLessThanOrEqual(400 + 200);
   }, 120_000);
+
+  // docs/perf/2026-12-18-driver-route-fit.md: a driver's route refresh (on a new goal, or every 2 s) checked the new
+  // route in one go, 1,000-4,800 physics calls, up to 16 ms of one tick on Iron Maw (a 20.5 ms tick). Now on the same
+  // allowance as considerMount's checks (GPT audit S04: mountedFit, brain.ts). Counted: the hull sweeps (boxClear with
+  // a heading: only fit checks make them).
+  it('a driver refreshing its route checks the new one within the tick\'s allowance', () => {
+    const r = loadMap(readFileSync(new URL('../../../maps/iron_maw.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('iron_maw failed to load');
+    const match = new Match(r.map, { ...rulesForMode(r.map, 'core.ctf'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [8, 8] }, 42);
+    const physics = (match as Any).physics;
+    const boxClear = physics.boxClear.bind(physics);
+    let sweeps = 0;
+    physics.boxClear = (...a: Any[]) => {
+      if (a[4] !== undefined) sweeps++;
+      return boxClear(...a);
+    };
+    const dealer = new ProfileDealer();
+    for (let i = 0; i < 16; i++) match.addBot(`b${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+    let most = 0;
+    let driving = 0;
+    for (let t = 0; t < TICK_RATE * 60; t++) {
+      sweeps = 0;
+      match.step();
+      most = Math.max(most, sweeps);
+      if (match.combatants().some((c) => (c.bot as Any)?.state === 'mounted' && (match as Any).mounts.some((m: Any) => m.def.vehicle && m.seats[0] === c.slot))) driving++;
+    }
+    match.destroy();
+    // Someone drove (the refreshes happened), and no tick swept more than the allowance and one sample.
+    expect(driving).toBeGreaterThan(TICK_RATE * 5);
+    expect(most).toBeLessThanOrEqual(400 + 200);
+  }, 180_000);
 });
