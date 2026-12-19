@@ -20046,7 +20046,11 @@ const FLASHING_PARTS = {
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
   // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
   // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water'], fall: ['waterfall'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'] },
+  // (The water moments on High, a flow each since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 1,124-1,326 s
+  // on CI, water 222-265 s and the waterfall 171-195 s of it, and a retry could never fit in its shard.)
+  flashing7: { dayHigh: ['water'] },
+  flashing8: { fall: ['waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -21191,11 +21195,11 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
     },
     {
-      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 50 m off with the frame
-      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
-      // (frameGovernor.ts farBlastShare).
+      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 35-39 m off with the frame
+      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger
+      // particles (frameGovernor.ts farBlastShare: the far ramp runs 25-60 m).
       name: 'farblast',
-      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
+      label: 'three grenade blasts 35-39 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
       // (From the south-west, 49.5 m off, over open grass against the dark horizon. From [-40, 0, 40] the camera stood
       // 22.6 m from the scene's arc turret (range 22 m): a step nearer, its arc locked onto the player and its zaps filled
@@ -21207,9 +21211,12 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       // (The ground here is 0.13 m below the scene's floor: pinned at 0, you stood in the air, and your own prediction
       // fell one or two ticks between the pins, as many as it had unanswered, so your eye sat 1.41-1.59 m up and jolted
       // back a few frames into the recording, run to run. That jolt, not the blasts, carried "it happened" past 0.3 %
-      // on most runs (0.27-0.45 % over 16), and failed it when it didn't (CI runs 50419573504, 50442712725; FLAKES.md
-      // CI03). Stood on the ground the camera is still. The blasts' draws are seeded for the moment, with the effects'
-      // shader time and phases (GodotVfx.seedDraws; put back after), so every run draws the same pieces.)
+      // on most runs (0.27-0.45 % with the setting off over 16 runs, 4 under), and failed it when it didn't (CI runs
+      // 50419573504, 50442712725; FLAKES.md CI03). Stood on the ground the camera is still, and the blasts, then 49.5 m
+      // off and straight ahead (part of one behind the gun), moved 0.26-0.27 % every run: under the line. They are now
+      // 35-39 m off and a few metres left of the gun, still in the far ramp: about 1 % off, 0.7 % on (docs/FLAKES.md,
+      // CI03). The blasts' draws are seeded for the moment, with the effects' shader time and phases
+      // (GodotVfx.seedDraws; put back after), so every run draws the same pieces.)
       before: async () => {
         await step(90);
         await page.evaluate((seed) => {
@@ -21223,7 +21230,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
           window.__governor.held = window.__governor.level = window.__governor.target = 0;
           window.__cs.view.vfx.seedDraws(null);
         }),
-      at: { 6: () => blast([-4, 0.3, 6]), 20: () => blast([-1, 0.3, 9]), 34: () => blast([-6, 0.3, 3]) },
+      at: { 6: () => blast([-14.2, 0.3, -1.4]), 20: () => blast([-14.2, 0.3, 1.4]), 34: () => blast([-15, 0.3, -3.5]) },
       seen: () => page.evaluate(() => window.__cs.view.vfx.farBlasts),
       sees: (_on, n) => n === 3,
     },
