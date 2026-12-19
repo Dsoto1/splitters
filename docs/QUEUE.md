@@ -184,6 +184,7 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261219-flakes` · a911838d1 · 50520598241 (CI batch: weaponsets root-caused, the flake list's counting, hosted-join and vehicles diagnostics, FLAKES.md regenerated, the landing-delays note; green on the first attempt; no hub hold; lane A's lead; ready 2026-12-19; docs/FLAKES.md isn't auto-resolved: not in a train with another branch that edits it)
 - `wip/fix-n09-interp` · 6c46c0ed2 · 50512098841 (N09: a reused slot no longer shows the previous occupant's pose; client interpolation only; green on the first attempt; Phase 4 Recovery waits on it; lane A's lead; ready 2026-12-19)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - Out of Ready (owner, 2026-12-18): the match batch, `wip/fixes-20261216-match` at ae9179072 (green run 50121716915), stays off this list while the classes sentry failure is investigated (helper fix on `wip/fixes-20261218-flakes`: a test race on a slow page, failing on main alone 3 of 3; checking). It returns here with a fresh check on the latest main.
