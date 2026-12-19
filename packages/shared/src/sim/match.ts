@@ -687,8 +687,12 @@ interface Bullet {
   /**
    * Who fired it: the shooter themselves, not their slot (audit A3 / BT04). A round lands for them only while they
    * are still in their place (Match.here); once they have left the match it lands for nobody, whoever has their slot.
+   * It still flies by their rules (Match.firedBy): who it can hit, friendly fire, spawn protection and damage are as
+   * if they stood there.
    */
   by: Combatant;
+  /** The team they fired it for (their faction then): a round keeps its side whatever its shooter does next. */
+  side: string | null;
   trig: Trigger;
   /** Muzzle point (for falloff and the impact event). */
   origin: Vec3;
@@ -1746,6 +1750,18 @@ export class Match {
    */
   private here(c: Combatant): boolean {
     return this.actor(c.slot) === c;
+  }
+
+  /**
+   * Whose rules a round in flight goes by (audit A3 / BT04): its shooter's, on the team they fired it for. Usually
+   * the shooter themselves. One who has left the match still stands for their round (the combatant is kept by it:
+   * their team, stats and boosts as they left), so it passes their former teammates with friendly fire off, hurts
+   * them by the setting with it on, and hits their enemies, as it would have; it is credited to nobody (damage and
+   * kill ask `here`). One who has changed team since stands in as they were on the old team (a copy, so no credit either).
+   */
+  private firedBy(b: Bullet): Combatant {
+    if (b.by.faction !== b.side) b.by = { ...b.by, faction: b.side };
+    return b.by;
   }
 
   /** Recent NPC spawn ticks (the per-second and per-minute spawn budgets). */
@@ -5009,7 +5025,7 @@ export class Match {
       if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
       else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
-    c.statusBy = by?.slot ?? null;
+    c.statusBy = by && this.here(by) ? by.slot : null;
     c.statusWeapon = weapon;
   }
 
@@ -5666,7 +5682,7 @@ export class Match {
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
       const dir = this.roundDir(shooter, def, aim, spread, p);
-      const b: Bullet = { owner: shooter.slot, by: shooter, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
+      const b: Bullet = { owner: shooter.slot, by: shooter, side: shooter.faction, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5710,45 +5726,36 @@ export class Match {
     const keep: Bullet[] = [];
     // Who each bullet can hit, built once per side for the pass (nobody moves during it): in a
     // big fight hundreds of rounds are in the air from dozens of shooters on two sides.
-    const targets = new Map<number | string, ShotTargets>();
+    const targets = new Map<Combatant | string, ShotTargets>();
     for (const b of this.bullets) {
       if (b.born === this.tick) {
         keep.push(b);
         continue;
       }
-      const side = this.actor(b.owner)?.faction;
-      const key = side === null || side === undefined ? b.owner : side;
+      const by = this.firedBy(b);
+      const key = by.faction === null ? by : by.faction;
       let list = targets.get(key);
-      if (!list) targets.set(key, (list = this.liveTargets(b.owner)));
+      if (!list) targets.set(key, (list = this.targetsFor(by, 0)));
       const end = this.flyTick(b, list);
       if (!end) {
         keep.push(b);
         continue;
       }
-      // Its shooter, while they are still in their place. A round whose shooter has left lands for nobody (audit A3 /
-      // BT04): no kill, streak, hit or marker for whoever has their slot now, so the event names no shooter (-1, as a
-      // trap's shot does) and no input of theirs.
-      const owner = this.here(b.by) ? b.by : null;
+      // A round whose shooter has left (or changed team) lands for nobody (audit A3 / BT04): no kill, streak, hit or
+      // marker for whoever has their slot now, so the event names no shooter (-1, as a trap's shot does) and no input
+      // of theirs. What it does to whom it strikes is still by its shooter's rules (firedBy).
+      const owner = this.here(by) ? by : null;
       this.pendingEvents.push({
         e: 'impact', s: owner ? b.owner : -1, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
-        ...(end.victim && this.armouredFor(end.victim, owner) ? { ar: 1 as const } : {}),
+        ...(end.victim && this.armouredFor(end.victim, by) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
         ...(owner && b.q !== undefined ? { q: b.q } : {}),
       });
-      this.bulletHit(owner, b.trig, end);
+      this.bulletHit(by, b.trig, end);
     }
     this.bullets = keep;
-  }
-
-  /** Living actors a bullet of `owner`'s can hit, where they are now (allies are passed through unless friendly fire is on, as with every shot). */
-  private liveTargets(owner: number): ShotTargets {
-    const shooter = this.actor(owner);
-    if (shooter) return this.targetsFor(shooter, 0);
-    return this.actors()
-      .filter((o) => o.alive && o.slot !== owner && !this.sheltered(o))
-      .map((o) => this.shotBody(o));
   }
 
   /** One tick of flight (BULLET_SUBSTEPS segments). Returns where it ended, or null while it flies on. */
@@ -8082,6 +8089,10 @@ export class Match {
   /** Apply damage through armor and the attacker's damage boost. */
   private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
+    // Whoever gets the credit: the attacker while they are still in their place. A round in flight whose shooter has
+    // left (firedBy) is still theirs for every rule below (friendly fire, spawn protection, their damage), and
+    // nobody's for the rest: no marker, damage number, assist, heal or kill for whoever has their slot (A3 / BT04).
+    const credit = attacker && this.here(attacker) ? attacker : null;
     // Overdrive: nothing hurts them (a fall out of the map still kills).
     if (victim.power.overdrive > 0) return;
     // Shut inside a sealed vehicle (the Tank): nothing from outside reaches the crew; they die with it (destroyMount).
@@ -8132,10 +8143,10 @@ export class Match {
       }
     }
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
-    if (attacker && attacker !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: attacker.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
+    if (credit && credit !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: credit.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
     const armoured = dmg < hit || modeArmour < 1;
     // Vampire: a share of what the hit took off them (never more than they had) comes back to the attacker.
-    if (attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
+    if (credit && attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
       attacker.health = Math.min(attacker.maxHealth, attacker.health + took * VAMPIRE_SHARE);
     }
@@ -8143,11 +8154,11 @@ export class Match {
     if (victim.kind === 'human' && hit > 0) {
       const list = (victim.taken ??= []);
       while (list.length && (list[0]![0] < this.tick - RECAP_SECONDS * TICK_RATE || list.length >= 64)) list.shift();
-      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
+      list.push([this.tick, credit && credit !== victim ? credit.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
-    if (attacker && attacker !== victim) {
+    if (credit && attacker && attacker !== victim) {
       // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
       if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
       const k = victim.size;
@@ -8156,7 +8167,7 @@ export class Match {
     }
     // A hard hit knocks a zipline rider off the line (keeping the ride's momentum).
     if (victim.move.zip !== undefined && dmg >= ZIP.knockDamage) victim.move = leaveZipline(this.ziplines, victim.move);
-    if (victim.health <= 0) this.kill(victim, attacker === victim ? null : attacker, weapon, head);
+    if (victim.health <= 0) this.kill(victim, credit === victim ? null : credit, weapon, head);
   }
 
   /**
@@ -8196,6 +8207,9 @@ export class Match {
     // A death counts once (match integrity): a body already down (or waiting for its spawn wave) is no kill, death,
     // score, award or feed line again, whichever path reached it (a hit, a fall, a wreck, the respawn key).
     if (!victim.alive) return;
+    // A killer who has left the match (their round, blast or wreck landed after): the death counts, for nobody. Never
+    // whoever has their slot now (A3 / BT04).
+    if (killer && !this.here(killer)) killer = null;
     victim.hold = undefined;
     this.leaveMount(victim, false);
     victim.alive = false;

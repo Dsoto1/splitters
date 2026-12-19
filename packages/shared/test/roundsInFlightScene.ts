@@ -73,7 +73,7 @@ export function scene(rules: MatchRules, people: { name: string; team?: string; 
     c.health = people[i]!.hp ?? c.maxHealth;
     c.armor = 0;
     c.invulnerable = false;
-    c.spawnShield = 0;
+    c.shieldUntil = 0;
   });
   return { match, filler, who, aim, run, log, place, tallyOf: (slot: number) => inner(match).awards.tally.get(slot) };
 }

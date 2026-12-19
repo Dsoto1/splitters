@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_DEATHMATCH_RULES, getWeapon, initPhysics, lookAngles, type GameEvent } from '../src/index.ts';
+import { DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, getWeapon, initPhysics, lookAngles, type GameEvent, type MatchRules } from '../src/index.ts';
 import { initNavigation, type Combatant } from '../src/match.ts';
-import { FIRE, WATCH, ffa, give, impacts, inner, kills, scene } from './roundsInFlightScene.ts';
+import { E, FIRE, T, WATCH, ffa, give, head, impacts, inner, kills, scene, shots } from './roundsInFlightScene.ts';
 
 /**
  * GPT audit A3 / BT04, 18-19 Dec 2026 (docs/audits/gpt/FINDINGS.md on wip/gpt-engine-audit): a round in flight
@@ -113,5 +113,136 @@ describe('a round in flight is its shooter\'s, not their slot\'s (A3 / BT04)', (
     expect(tom.alive).toBe(false);
     expect(kills(ev)).toEqual([expect.objectContaining({ killer: bot.slot, victim: tom.slot })]);
     expect(bot.kills).toBe(1);
+  });
+});
+
+type FF = MatchRules['friendlyFire'];
+const tdm = (ff: FF): MatchRules => ({ ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], ...(ff ? { friendlyFire: ff } : {}) });
+
+describe('a round in flight keeps the side it was fired for (A3 / BT04: friendly fire with the setting off)', () => {
+  /**
+   * Team Deathmatch: Ann (Embers) fires on tick 61 at someone 100 m off with 1 HP (a teammate, or a Tide player), in
+   * either slot order. The round is in the air when Ann's place changes.
+   */
+  function fired(ff: FF, target: 'mate' | 'enemy', annFirst = true) {
+    const annP = { name: 'Ann', team: E.id, at: [0, 0] as [number, number] };
+    const tgtP = { name: 'Tia', team: target === 'mate' ? E.id : T.id, at: [100, 0] as [number, number], hp: 1 };
+    const s = scene(tdm(ff), annFirst ? [annP, tgtP] : [tgtP, annP]);
+    const ann = s.who[annFirst ? 0 : 1]!;
+    const tia = s.who[annFirst ? 1 : 0]!;
+    s.aim(ann, head(tia.move.pos));
+    s.run(FIRE - s.match.tick);
+    const shot = shots(s.run(1, (c) => c === ann)).filter((e) => e.s === ann.slot);
+    expect(shot).toHaveLength(1);
+    expect(shot[0]!.fl).toEqual([0]);
+    return { ...s, ann, tia };
+  }
+  const points = (m: { teamScores(): Map<string, number> }) => [...m.teamScores().values()].reduce((a, b) => a + b, 0);
+
+  for (const annFirst of [true, false]) {
+    for (const wait of [0, 17]) {
+      const order = `${annFirst ? 'shooter in the lower slot' : 'shooter in the higher slot'}, leaving ${wait} ticks after the shot`;
+      it(`friendly fire off, ${order}: the slot left empty, the round passes the former teammate`, () => {
+        const { match, filler, ann, tia, run } = fired(undefined, 'mate', annFirst);
+        run(wait);
+        filler.leave(ann.slot, 0);
+        expect(match.slots[ann.slot]).toBeNull();
+        const ev = run(WATCH);
+        expect({ alive: tia.alive, health: tia.health, deaths: tia.deaths }).toEqual({ alive: true, health: 1, deaths: 0 });
+        expect(kills(ev)).toEqual([]);
+        expect(impacts(ev).filter((e) => e.hit !== null)).toEqual([]);
+      });
+
+      it(`friendly fire off, ${order}: someone new in the slot on the other team, the round still passes the former teammate`, () => {
+        const { filler, ann, tia, run } = fired(undefined, 'mate', annFirst);
+        run(wait);
+        const slot = ann.slot;
+        filler.leave(slot, 0);
+        const cid = filler.join('Cid', undefined, 0)!;
+        expect({ slot: cid.slot, team: cid.faction }).toEqual({ slot, team: T.id });
+        const ev = run(WATCH);
+        expect({ alive: tia.alive, health: tia.health, deaths: tia.deaths }).toEqual({ alive: true, health: 1, deaths: 0 });
+        expect(kills(ev)).toEqual([]);
+        expect({ kills: cid.kills, streak: cid.streak ?? 0 }).toEqual({ kills: 0, streak: 0 });
+        expect(impacts(ev).filter((e) => e.s === slot || e.hit !== null)).toEqual([]);
+      });
+    }
+  }
+
+  it('control: friendly fire off, the shooter stays and the round passes the teammate; an enemy there is downed', () => {
+    const mate = fired(undefined, 'mate');
+    expect(kills(mate.run(WATCH))).toEqual([]);
+    expect(mate.tia.health).toBe(1);
+    const enemy = fired(undefined, 'enemy');
+    expect(kills(enemy.run(WATCH))).toEqual([expect.objectContaining({ killer: enemy.ann.slot, victim: enemy.tia.slot })]);
+    expect(enemy.match.teamScores().get(E.id)).toBe(1);
+  });
+
+  it('a round fired at an enemy still lands after its shooter left: a death with no killer, and no point for anyone', () => {
+    for (const join of [false, true]) {
+      const { match, filler, ann, tia, run } = fired(undefined, 'enemy');
+      const slot = ann.slot;
+      filler.leave(slot, 0);
+      // (Someone new, on the team that needs a player: Embers, the side the round was fired for.)
+      const cid = join ? filler.join('Cid', undefined, 0)! : null;
+      if (cid) expect({ slot: cid.slot, team: cid.faction }).toEqual({ slot, team: E.id });
+      const ev = run(WATCH);
+      expect(tia.alive).toBe(false);
+      expect(kills(ev)).toEqual([{ e: 'kill', killer: null, victim: tia.slot, weapon: 'core.pistol' }]);
+      expect(points(match)).toBe(0);
+      expect(cid?.kills ?? 0).toBe(0);
+      expect(impacts(ev).filter((e) => e.s === slot)).toEqual([]);
+    }
+  });
+
+  it('friendly fire on: a round whose shooter left still hurts a former teammate as the setting says, half as much on half', () => {
+    const hurt = (ff: FF) => {
+      const { filler, ann, tia, run } = fired(ff, 'mate');
+      tia.health = tia.maxHealth;
+      filler.leave(ann.slot, 0);
+      const ev = run(WATCH);
+      expect(kills(ev)).toEqual([]);
+      return tia.maxHealth - tia.health;
+    };
+    const stays = (ff: FF) => {
+      const { tia, run } = fired(ff, 'mate');
+      tia.health = tia.maxHealth;
+      run(WATCH);
+      return tia.maxHealth - tia.health;
+    };
+    const on = hurt('on');
+    expect(on).toBeGreaterThan(0);
+    // The same damage as if they had stayed: the round is no stronger or weaker for its shooter leaving.
+    expect(on).toBeCloseTo(stays('on'), 5);
+    expect(hurt('half')).toBeCloseTo(on / 2, 5);
+    expect(hurt('half')).toBeCloseTo(stays('half'), 5);
+  });
+
+  it('friendly fire on: a former teammate downed by such a round dies with no killer and no team kill marked', () => {
+    const { match, filler, ann, tia, run } = fired('on', 'mate');
+    filler.leave(ann.slot, 0);
+    const ev = run(WATCH);
+    expect(tia.alive).toBe(false);
+    expect(kills(ev)).toEqual([{ e: 'kill', killer: null, victim: tia.slot, weapon: 'core.pistol' }]);
+    expect(points(match)).toBe(0);
+  });
+
+  it('a shooter who changes team before it lands: the round stays on the side it was fired for', () => {
+    const { match, ann, tia, run } = fired(undefined, 'mate');
+    (match as unknown as { joinTeam(c: Combatant, to: string): void }).joinTeam(ann, T.id);
+    expect(ann.faction).toBe(T.id);
+    const ev = run(WATCH);
+    // Fired as an Ember at an Ember with friendly fire off: it passes them, and is no Tide kill.
+    expect({ alive: tia.alive, health: tia.health }).toEqual({ alive: true, health: 1 });
+    expect(kills(ev)).toEqual([]);
+    expect(ann.kills).toBe(0);
+  });
+
+  it('spawn protection still stops a round whose shooter left', () => {
+    const { filler, ann, tia, run } = fired(undefined, 'enemy');
+    filler.leave(ann.slot, 0);
+    tia.shieldUntil = 100_000;
+    run(WATCH);
+    expect({ alive: tia.alive, health: tia.health }).toEqual({ alive: true, health: 1 });
   });
 });
