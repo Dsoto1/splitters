@@ -29,7 +29,9 @@ All three seats delivered the dead state. Each recorded exactly one spawn before
 
 The corresponding raw death and spawn messages arrived after release with no scene end between them. Each seat had one raw and one delivered spawn, the right life ID and zero heading error. All three accepted cases delivered the dead state. They do not certify a transition where the dead state disappears entirely during merging.
 
-**Next checks.** Keep these controls separate from timing. Full rendering on this software host exhausted the readiness window. Use a rendering environment that can sustain the workload or allow more time for resources to settle. Confirm the same live roster, culling and recorder fields before comparing A, AB, BA and B, with ordinary pacing separate from 0/100/250 ms stalls. No three- or four-seat measurements.
+**Full-render timing · 19 December 2026 · 17:57:32 UTC.** Solo A started on the same Low build after rechecking all six N03 and N04 control archives. The readiness allowance rose from 15 minutes to 30 for solo and 50 for split. The observer counts native WebGL submissions per camera and forwards each call. This adds overhead and cannot confirm displayed pixels. Timing is pending.
+
+**Next checks.** Run A, AB, BA and B serially. Require the exact live roster, culling, complete prewarm and recorder fields for each. Restore the seat positions and headings for separate windows. Collect at least 20 complete T01 intervals spanning at least 20 seconds of ordinary pacing before cycling 0/100/250 ms holds 20 times. Require cumulative acknowledgment and a later scene for each seat, then allow at least 200 ms before another request. Keep the same seed and document bot-state differences. No three- or four-seat measurements.
 
 ### Original offline controls · 15 December
 
