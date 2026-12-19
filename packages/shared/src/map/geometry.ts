@@ -76,6 +76,16 @@ export interface WorldBox {
   breakWall?: number;
 }
 
+/**
+ * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths,
+ * skirting, sills, lintels, cornices, pilasters), worked out as its set pieces expand and never stored in a map file. It
+ * is drawn with the other trim (buildMapDecor) and never collides. A joining player's welcome brings it with the map
+ * (map/validate.ts reads it back), as it brings the structures' ground cuts.
+ */
+export interface PlayedTrim {
+  setPieceTrim?: WorldBox[];
+}
+
 /** The most breakable wall sections a map plays (sim/breakWalls.ts): walls marked past it stay solid (a validator warning). */
 export const MAX_BREAK_WALLS = 64;
 
@@ -1066,6 +1076,7 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   if (decor) {
     boxes.push(...part.a);
     boxes.push(...blockDoorwayTrim(map));
+    for (const b of (map as MapDocument & PlayedTrim).setPieceTrim ?? []) boxes.push(b);
     boxes.push(...part.b);
     boxes.push(...part.c);
     return boxes;
