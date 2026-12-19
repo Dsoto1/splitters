@@ -156,7 +156,10 @@ async function pageStop([stop, settleS, targets]) {
     }
   };
   await pose();
-  const holding = stop.hold ? setInterval(() => void place(), 120) : null;
+  // Held up there until the picture is taken (released by the caller after the screenshot: released here, the player
+  // falls while a slow screenshot is drawn).
+  if (window.__rbHold) clearInterval(window.__rbHold);
+  window.__rbHold = stop.hold ? setInterval(() => void place(), 120) : null;
   await new Promise((r) => setTimeout(r, settleS * 1000));
   await pose();
   await new Promise((r) => setTimeout(r, 2000));
@@ -206,8 +209,7 @@ async function pageStop([stop, settleS, targets]) {
     return { viewport: { x: Math.round(vp.x * k), y: Math.round((engine.getRenderHeight() - vp.y - vp.height) * k), w: Math.round(vp.width * k), h: Math.round(vp.height * k) }, seen: seen.filter((s) => s.onScreen || s.dist < 40) };
   });
   const pos = window.__cs.view.seats.map((x) => x.camera.globalPosition);
-  if (holding) clearInterval(holding);
-  return { views, found: stop.found ?? null, off: Math.round(Math.hypot(pos[0].x - stop.pos[0], pos[0].z - stop.pos[2]) * 10) / 10 };
+  return { views, camY: Math.round(pos[0].y * 10) / 10, found: stop.found ?? null, off: Math.round(Math.hypot(pos[0].x - stop.pos[0], pos[0].z - stop.pos[2]) * 10) / 10 };
 }
 
 // ---------- one map at one config ----------
@@ -260,7 +262,7 @@ async function run(browser, id, cfg, plan) {
   });
   await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf, .touch-controls, #touch { display: none !important; }' });
   const shots = [];
-  for (const stop of plan.stops) {
+  for (const stop of plan.stops.filter((x) => !opt('stops') || opt('stops').split(',').includes(x.name))) {
     const r = await page.evaluate(pageStop, [stop, SETTLE, plan.targets]);
     if (r.off > 4) log(`MOVED: ${stop.name}: the first camera is ${r.off} m from its stop`);
     const file = `${id}-${cfg.id}-${stop.name}.png`;
@@ -279,9 +281,16 @@ async function run(browser, id, cfg, plan) {
       await page.screenshot({ path: `${OUT}/${file.replace('.png', '-marks.png')}`, timeout: 300000 });
       await page.evaluate(() => document.querySelectorAll('.rb-mark').forEach((d) => d.remove()));
     }
+    const camY = await page.evaluate(() => {
+      const y = window.__cs.view.seats[0].camera.globalPosition.y;
+      if (window.__rbHold) clearInterval(window.__rbHold);
+      window.__rbHold = null;
+      return Math.round(y * 10) / 10;
+    });
+    if (stop.hold && Math.abs(camY - r.camY) > 1) log(`MOVED: ${stop.name}: the camera went from ${r.camY} to ${camY} m while the picture was taken`);
     log(`${stop.name}${r.views.some((v) => v.seen.some((s) => s.onScreen)) ? `: ${r.views[0].seen.filter((s) => s.onScreen).map((s) => `${s.name} ${s.clear ? 'clear' : 'blocked'} ${s.px}px`).join(', ')}` : ''}`);
     if (stop.aim) log(`${stop.name}: ${r.found ? `a clear view from ${r.found} m` : 'no clear view 6–12 m round it: the fixed spot'}`);
-    shots.push({ stop: stop.name, file, off: r.off, found: r.found, views: r.views });
+    shots.push({ stop: stop.name, file, off: r.off, camY, found: r.found, views: r.views });
   }
   await ctx.close();
   return shots;
@@ -362,7 +371,10 @@ for (const id of maps) {
   const results = readout[id]?.results ?? {};
   for (const cfg of SHEET_ONLY ? [] : CONFIGS) {
     try {
-      results[cfg.id] = await run(browser, id, cfg, plan);
+      const got = await run(browser, id, cfg, plan);
+      // --stops: only those stops redone, the rest kept, in the path's order.
+      const keep = (results[cfg.id] ?? []).filter((x) => !got.some((g) => g.stop === x.stop));
+      results[cfg.id] = plan.stops.map((st) => got.find((g) => g.stop === st.name) ?? keep.find((k) => k.stop === st.name)).filter(Boolean);
     } catch (e) {
       console.log(`  ${id} ${cfg.id} FAILED: ${e.message}`);
     }
