@@ -267,7 +267,7 @@ export async function importMapFile(file: File): Promise<{ map: MapDocument; iss
  * Export and Import move them between browsers as JSON files; nothing is uploaded (docs/MULTIPLAYER_DIRECTION.md).
  */
 const SET_PIECES_KEY = 'cs.setpieces';
-/** The library holds at most this many pieces (saving another drops the oldest). */
+/** The library holds at most this many pieces (CL01: a new one past it is refused; nothing in it is dropped). */
 export const SET_PIECE_LIBRARY_MAX = 64;
 
 interface StoredSetPiece {
@@ -296,11 +296,26 @@ export function listSetPieces(): { def: SetPieceDefinition; savedAt: string }[] 
   return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-/** Keep a piece in the library (replacing one with the same id). False when browser storage refused it. */
-export function saveSetPiece(def: SetPieceDefinition): boolean {
-  const rest = storedSetPieces().filter((s) => storedId(s) !== def.id);
-  return set(SET_PIECES_KEY, JSON.stringify([{ def, savedAt: new Date().toISOString() }, ...rest].slice(0, SET_PIECE_LIBRARY_MAX)));
+/** Whether the library can take this piece: one already there (an update) always can, a new one while it has room. */
+export function setPieceLibraryHasRoom(id: string): boolean {
+  const list = storedSetPieces();
+  return list.some((s) => storedId(s) === id) || list.length < SET_PIECE_LIBRARY_MAX;
 }
+
+/**
+ * Keep a piece in the library (replacing one with the same id). False when browser storage refused it, or when the
+ * library is full and the piece is new (CL01: a full library never drops one to make room; setPieceLibraryHasRoom
+ * tells the two apart).
+ */
+export function saveSetPiece(def: SetPieceDefinition): boolean {
+  const list = storedSetPieces();
+  const rest = list.filter((s) => storedId(s) !== def.id);
+  if (rest.length === list.length && list.length >= SET_PIECE_LIBRARY_MAX) return false;
+  return set(SET_PIECES_KEY, JSON.stringify([{ def, savedAt: new Date().toISOString() }, ...rest]));
+}
+
+/** What to say when a new piece won't fit. */
+export const SET_PIECES_FULL = `My set pieces is full (${SET_PIECE_LIBRARY_MAX}): delete one to make room, or Export it to keep a copy`;
 
 export function deleteSetPiece(id: string): void {
   set(SET_PIECES_KEY, JSON.stringify(storedSetPieces().filter((s) => storedId(s) !== id)));
@@ -345,6 +360,8 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
   const list: unknown[] = Array.isArray(raw) ? raw : Array.isArray(pieces) ? pieces : [raw];
   const defs: SetPieceDefinition[] = [];
   const problems: string[] = [];
+  // CL01: a file holds at most a full library's worth; the rest is named, not dropped quietly.
+  if (list.length > SET_PIECE_LIBRARY_MAX) problems.push(`pieces ${SET_PIECE_LIBRARY_MAX + 1}–${list.length} left out: one file brings in at most ${SET_PIECE_LIBRARY_MAX}`);
   list.slice(0, SET_PIECE_LIBRARY_MAX).forEach((item, i) => {
     const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
     const local = o && typeof o.id === 'string' ? { ...o, id: o.id.replace(/^setpiece\./, 'local.'), family: o.family ?? family ?? 'custom' } : item;
@@ -363,7 +380,7 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
  * uploaded.
  */
 const LOOKS_KEY = 'cs.looks';
-/** The library holds at most this many looks (saving another drops the oldest). */
+/** The library holds at most this many looks (CL01: a new one past it is refused; nothing in it is dropped). */
 export const LOOK_LIBRARY_MAX = 64;
 
 interface StoredLook {
@@ -392,11 +409,25 @@ export function listLooks(): { look: SetPieceLookDef; savedAt: string }[] {
   return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-/** Keep a look in your library (replacing one with the same id). False when browser storage refused it. */
-export function saveLook(look: SetPieceLookDef): boolean {
-  const rest = storedLooks().filter((s) => storedLookId(s) !== look.id);
-  return set(LOOKS_KEY, JSON.stringify([{ look, savedAt: new Date().toISOString() }, ...rest].slice(0, LOOK_LIBRARY_MAX)));
+/** Whether your styles can take this one: one already there (an update) always can, a new one while there is room. */
+export function lookLibraryHasRoom(id: string): boolean {
+  const list = storedLooks();
+  return list.some((s) => storedLookId(s) === id) || list.length < LOOK_LIBRARY_MAX;
 }
+
+/**
+ * Keep a look in your library (replacing one with the same id). False when browser storage refused it, or when the
+ * library is full and the look is new (CL01: nothing is dropped to make room; lookLibraryHasRoom tells them apart).
+ */
+export function saveLook(look: SetPieceLookDef): boolean {
+  const list = storedLooks();
+  const rest = list.filter((s) => storedLookId(s) !== look.id);
+  if (rest.length === list.length && list.length >= LOOK_LIBRARY_MAX) return false;
+  return set(LOOKS_KEY, JSON.stringify([{ look, savedAt: new Date().toISOString() }, ...rest]));
+}
+
+/** What to say when a new style won't fit. */
+export const LOOKS_FULL = `My styles is full (${LOOK_LIBRARY_MAX}): delete one to make room`;
 
 /** Rename a look in your library (its id and place in the list stay). */
 export function renameLook(id: string, displayName: string): boolean {
