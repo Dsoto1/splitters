@@ -72,7 +72,7 @@ const LEGACY_INDEX = 'cs.maps.index';
 const legacyKey = (id: string) => `cs.map.${id}`;
 /**
  * Maps a tab without IndexedDB deleted, for another tab's move (or an IndexedDB page soon after) to delete too:
- * `[{ id, updatedAt, bytes?, at }]`, untrusted. A delete during a move can't otherwise be told from a move that already
+ * `[{ id, updatedAt, bytes?, rev?, at }]`, untrusted. A delete during a move can't otherwise be told from a move that already
  * retired the file (both: no file, no entry). Kept 10 minutes (`DELETED_KEEP_MS`); `cs.maps.` is not a map file's prefix.
  */
 const LEGACY_DELETED = 'cs.maps.deleted';
@@ -242,7 +242,7 @@ function legacyIndex(): LocalMapEntry[] {
 /** The localStorage key holding a fallback map's file. */
 const fileKey = (e: { id: string; key?: string }) => (typeof e.key === 'string' && e.key.startsWith(legacyKey(e.id)) ? e.key : legacyKey(e.id));
 
-type FallbackDelete = { id: string; updatedAt: string; bytes?: number; at: number };
+type FallbackDelete = { id: string; updatedAt: string; bytes?: number; rev?: string; at: number };
 
 /** The fallback deletes still kept (younger than DELETED_KEEP_MS). */
 function fallbackDeletes(): FallbackDelete[] {
@@ -250,7 +250,7 @@ function fallbackDeletes(): FallbackDelete[] {
     const v = JSON.parse(lsGet(LEGACY_DELETED) ?? '[]') as unknown;
     if (!Array.isArray(v)) return [];
     const now = Date.now();
-    return v.filter((d): d is FallbackDelete => !!d && typeof d.id === 'string' && typeof d.updatedAt === 'string' && typeof d.at === 'number' && d.at <= now && now - d.at < DELETED_KEEP_MS && (d.bytes === undefined || typeof d.bytes === 'number'));
+    return v.filter((d): d is FallbackDelete => !!d && typeof d.id === 'string' && typeof d.updatedAt === 'string' && typeof d.at === 'number' && d.at <= now && now - d.at < DELETED_KEEP_MS && (d.bytes === undefined || typeof d.bytes === 'number') && (d.rev === undefined || typeof d.rev === 'string'));
   } catch {
     return [];
   }
@@ -703,7 +703,7 @@ async function removeMap(id: string): Promise<void> {
   if (!db) {
     // Noted for a move another tab may be making (or has just made) of this copy into IndexedDB (fix batch 2026-12-18).
     const copies = [...legacyIndex().filter((e) => e.id === id), ...(index.has(id) ? [index.get(id)!] : [])];
-    const notes = copies.map((e) => ({ id, updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}), at: Date.now() }));
+    const notes = copies.map((e) => ({ id, updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}), ...(e.rev !== undefined ? { rev: e.rev } : {}), at: Date.now() }));
     if (notes.length) lsSet(LEGACY_DELETED, JSON.stringify([...fallbackDeletes(), ...notes].slice(-50)));
   }
   index.delete(id);
@@ -726,8 +726,9 @@ async function removeMap(id: string): Promise<void> {
 
 /**
  * Deletes a tab without IndexedDB made of copies now here (another tab's move wrote them in during or just before the
- * delete): done here too when the copy here is still that one (id, updatedAt and bytes). A copy the move put over an
- * older one here goes back to that older one, as if the delete had come before the move; a later save stays.
+ * delete): done here too when the copy here is still that one (id, updatedAt and bytes, and its write token when the note
+ * has one). A copy the move put over an older one here goes back to that older one, as if the delete had come before the
+ * move; a later save stays.
  *
  * MR06 (GPT QA48, 18 Dec): the copy is checked in the write itself, as a Save's is (saveLocalMapChecked): the stored
  * row, the versions and the older version's file are read in the transaction that deletes or restores, which goes ahead
@@ -747,6 +748,10 @@ async function honourFallbackDeletes(): Promise<void> {
           rowReq.onsuccess = () => {
             const stored = rowReq.result as LocalMapEntry | undefined;
             if (!stored || stored.updatedAt !== d.updatedAt || stored.bytes !== d.bytes) return;
+            // (MR06, GPT MASTER 19 Dec 18:26 UTC: a Save of the very same time and length is told apart by its write token.
+            // A note with a token and a row without one can't be matched: the row stays. A note from before tokens goes by
+            // time and length, as before.)
+            if (d.rev !== undefined && stored.rev !== d.rev) return;
             const listReq = all[VERSION_META]!.getAll();
             listReq.onsuccess = () => {
               const vs = ((listReq.result as VersionEntry[] | undefined) ?? []).filter((v) => v.id === d.id);
