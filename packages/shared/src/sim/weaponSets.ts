@@ -133,8 +133,8 @@ function throwableItem(kind: ThrowableKind): ItemDefinition | undefined {
 }
 
 /**
- * A set's grenades (for "all", every one whose pickup random pickups may roll: not one marked `rolls: false`, the
- * Gravity Inverter until the owner has played it), in throwable order for "all", else the set's own; null: as placed.
+ * A set's grenades (for "all", every one whose pickup random pickups may roll: not one marked `rolls: false`), in
+ * throwable order for "all", else the set's own; null: as placed.
  */
 export function setThrowables(set: WeaponSetDef): readonly ThrowableKind[] | null {
   if (set.throwables === undefined) return null;
