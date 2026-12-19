@@ -1,0 +1,1186 @@
+{
+ "art01_study-jp": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "near",
+     "file": "art01_study-jp-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.306,
+       "rms": 0.119,
+       "edges": 0.033
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.226,
+       "sd": 0.032
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jp-desktop-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.299,
+       "rms": 0.198,
+       "edges": 0.022
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.165,
+       "sd": 0.01
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "near",
+     "file": "art01_study-jp-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.308,
+       "rms": 0.124,
+       "edges": 0.052
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.216,
+       "sd": 0.029
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jp-phone-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.288,
+       "rms": 0.189,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.158,
+       "sd": 0.012
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "near",
+     "file": "art01_study-jp-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.309,
+       "rms": 0.135,
+       "edges": 0.073
+      },
+      {
+       "mean": 0.317,
+       "rms": 0.143,
+       "edges": 0.074
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.221,
+       "sd": 0.033
+      },
+      {
+       "mean": 0.208,
+       "sd": 0.029
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jp-split-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.244,
+       "rms": 0.143,
+       "edges": 0.044
+      },
+      {
+       "mean": 0.25,
+       "rms": 0.159,
+       "edges": 0.046
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.166,
+       "sd": 0.009
+      },
+      {
+       "mean": 0.154,
+       "sd": 0.009
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "near",
+     "file": "art01_study-jp-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.333,
+       "rms": 0.116,
+       "edges": 0.031
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.267,
+       "sd": 0.037
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jp-low-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.341,
+       "rms": 0.187,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.213,
+       "sd": 0.014
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-jt": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "near",
+     "file": "art01_study-jt-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.3,
+       "rms": 0.127,
+       "edges": 0.031
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.221,
+       "sd": 0.024
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jt-desktop-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.316,
+       "rms": 0.196,
+       "edges": 0.024
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.195,
+       "sd": 0.027
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "near",
+     "file": "art01_study-jt-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.307,
+       "rms": 0.131,
+       "edges": 0.05
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.213,
+       "sd": 0.025
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jt-phone-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.304,
+       "rms": 0.187,
+       "edges": 0.037
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.188,
+       "sd": 0.029
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "near",
+     "file": "art01_study-jt-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.314,
+       "rms": 0.141,
+       "edges": 0.069
+      },
+      {
+       "mean": 0.323,
+       "rms": 0.15,
+       "edges": 0.071
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.227,
+       "sd": 0.022
+      },
+      {
+       "mean": 0.211,
+       "sd": 0.02
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jt-split-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.262,
+       "rms": 0.149,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.269,
+       "rms": 0.164,
+       "edges": 0.053
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.205,
+       "sd": 0.026
+      },
+      {
+       "mean": 0.185,
+       "sd": 0.014
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "near",
+     "file": "art01_study-jt-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.303,
+       "rms": 0.127,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.22,
+       "sd": 0.024
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-jt-low-silt.png",
+     "off": 0.1,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.324,
+       "rms": 0.197,
+       "edges": 0.025
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.195,
+       "sd": 0.027
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-sp": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "near",
+     "file": "art01_study-sp-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.404,
+       "rms": 0.11,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.428,
+       "sd": 0.041
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-sp-desktop-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.385,
+       "rms": 0.18,
+       "edges": 0.022
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.223,
+       "sd": 0.039
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "near",
+     "file": "art01_study-sp-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.402,
+       "rms": 0.11,
+       "edges": 0.051
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.418,
+       "sd": 0.044
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-sp-phone-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.373,
+       "rms": 0.175,
+       "edges": 0.035
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.213,
+       "sd": 0.036
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "near",
+     "file": "art01_study-sp-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.418,
+       "rms": 0.119,
+       "edges": 0.069
+      },
+      {
+       "mean": 0.421,
+       "rms": 0.118,
+       "edges": 0.07
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.439,
+       "sd": 0.041
+      },
+      {
+       "mean": 0.414,
+       "sd": 0.04
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-sp-split-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.354,
+       "rms": 0.153,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.37,
+       "rms": 0.16,
+       "edges": 0.053
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.264,
+       "sd": 0.063
+      },
+      {
+       "mean": 0.307,
+       "sd": 0.08
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "near",
+     "file": "art01_study-sp-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.402,
+       "rms": 0.111,
+       "edges": 0.03
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.428,
+       "sd": 0.041
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-sp-low-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.387,
+       "rms": 0.184,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.212,
+       "sd": 0.035
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-st": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "near",
+     "file": "art01_study-st-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.388,
+       "rms": 0.115,
+       "edges": 0.033
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.422,
+       "sd": 0.03
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-st-desktop-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.37,
+       "rms": 0.193,
+       "edges": 0.021
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.174,
+       "sd": 0.05
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "near",
+     "file": "art01_study-st-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.39,
+       "rms": 0.114,
+       "edges": 0.051
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.412,
+       "sd": 0.032
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-st-phone-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.355,
+       "rms": 0.188,
+       "edges": 0.036
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.164,
+       "sd": 0.045
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "near",
+     "file": "art01_study-st-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.406,
+       "rms": 0.125,
+       "edges": 0.066
+      },
+      {
+       "mean": 0.408,
+       "rms": 0.123,
+       "edges": 0.067
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.432,
+       "sd": 0.028
+      },
+      {
+       "mean": 0.408,
+       "sd": 0.026
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-st-split-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.332,
+       "rms": 0.164,
+       "edges": 0.053
+      },
+      {
+       "mean": 0.354,
+       "rms": 0.169,
+       "edges": 0.056
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.205,
+       "sd": 0.08
+      },
+      {
+       "mean": 0.264,
+       "sd": 0.1
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "near",
+     "file": "art01_study-st-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.396,
+       "rms": 0.113,
+       "edges": 0.029
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.426,
+       "sd": 0.028
+      }
+     ]
+    },
+    {
+     "stop": "silt",
+     "file": "art01_study-st-low-silt.png",
+     "off": 0.4,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.377,
+       "rms": 0.195,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.186,
+       "sd": 0.052
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

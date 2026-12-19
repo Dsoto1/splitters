@@ -293,3 +293,161 @@ Lane B's `paint-times.test.ts`, run as its header says, three runs after the cap
   right-hand or middle column) is the fixture as it stands, with no swap.
 - Round one's sheets (`art01a-*.jpg` without `r2`) were not re-made: they show round one's silt and sand.
 - Lane B's tool was still not run on the study map.
+
+## Round three (2026-12-19): red clay's value range and paint time, a silt stop, silt on the sand surface
+
+For lane B's verdict on round two (wip/notes-b HANDOFF, "For lane A: ART01-a round two, lane B's verdict", 10:50 UTC;
+evidence `proto/art-b-readability` 7e5f3eb0d). What it asked, in its words:
+
+- "**Rippled sand: passes, no objection to engineering it.**" Untouched this round (engineering: `wip/art01-terrain`).
+- "**Red clay: not yet.** Before engineering: more value range in the pattern. Now near-patch mean 0.190 against the
+  control's 0.221, sd 0.015 on desktop, phone and split (0.019 on Low): near one tone in greyscale. Target: near-patch
+  sd ≥ 0.02 on desktop, phone and split, the mean no further below the control's 0.22 than now; paint under B6's 5 ms
+  in 3 of 3 quiet runs (now 4.7 / 6.1 / 4.7 ms at load about 1 …)."
+- "**River silt: not measured yet.** No ground patch in the study paths falls on it. Please add a silt stop (a near
+  stop on the silt, the patch in the lower left of the view, 5–40 % across, 62–90 % down) to the study paths; lane B
+  measures it with round three. Its paint is fine: 2.4–3.5 ms."
+
+And GPT (MASTER.md, "Lane coordination" and "MapMaker art collections"): silt takes sand's impacts and footsteps
+(option 1a); the prototype had it on dirt. Same branch, fixture and light as before; a study, nothing lands. Rounds
+one and two above are left as written.
+
+### For lane B: what to measure
+
+- **Revision:** `proto/art01-study`, this commit (the note's own; the painter is 7439b2c7e). `pnpm build`, map
+  `art01_study`. Ids unchanged: `core.red_clay` (`clay`, dirt), `core.river_silt` (`silt`, **sand** now),
+  `core.rippled_sand` (`ripples`, sand; untouched). Round two's clay is kept as `core.study_clay_r2` (`clay_r2`).
+- **Paths:** the same four files, `docs/design/art/art01a-paths/path-art01_study-{jt,jp,st,sp}.json`, now six stops:
+  approach, covered, overhead, near, far (all unchanged) and **`silt`** (new, fifth in the file):
+
+  | Courtyard | `silt` stop: pos (feet) | yaw | pitch | Where |
+  |---|---|---|---|---|
+  | Jade control `jt` (−30, −30), Jade samples `jp` (30, −30) | (x − 10.5, 0.1, z − 14) | 1.2 | −0.3 | at the water's edge on the silt, looking across it to the clay and the path |
+  | Sunken control `st` (−30, 30), Sunken samples `sp` (30, 30) | (x − 10.8, 0.1, z − 27) | 1.3 | −0.3 | on the silt strip where it is widest (2.5 m), looking across it to the sand and the path |
+
+  On both, lane B's ground patch (5–40 % across, 62–90 % down) lies on dry silt at 1280 × 720, 844 × 390 and in each
+  960 × 270 half of a split (worked out from the fixture's ground rule, then checked on the pictures: the patch is
+  outlined in `art01a-r3-silt.jpg` and `-silt-phone.jpg`). On Sunken the strip is narrow: at the split's second seat
+  (half a metre to the side) the patch's far corner takes in a little sand, which shows in its numbers below.
+- **Command (lane B's own harness, as I ran it):**
+  `node tools/perf/readability-shots.mjs art01_study@docs/design/art/art01a-paths/path-art01_study-jp.json …-jt.json …-sp.json …-st.json --stops near,silt --split-size 960x540 --label after2`
+
+### What changed
+
+| Sample | Round two | Round three |
+|---|---|---|
+| `core.red_clay` (`clay`) | low mottle that only darkened (toward the accent), soft shallow cracks, sparse pale grit; nine-cell search with `Math.hypot` and two hashes a cell | **more value range:** the mottle swings lighter than the base as well as darker (bleached dusty patches against damper ones), the cracks are darker at the core with a pale curled lip beside them, cracked ground a touch paler, pale and dark grit. Same colours (`#ad5738` / `#7d3a24`), same crack layout (same cell points), 128 px over 4 m, cracks still only in about a third of the surface (never a closed net). **Faster:** the cell points come from a table worked out once, distances stay squared until the end (no hashing, no `hypot` in the loop) |
+| `core.river_silt` (`silt`) | surface `dirt` | surface **`sand`** (data only: `content/materials.json`). The painter and the look are round two's, untouched |
+| `core.rippled_sand` | | untouched |
+
+### Lane B's ground patch, measured with lane B's harness (greyscale mean / sd)
+
+`tools/perf/readability-shots.mjs` from `proto/art-b-readability` 7e5f3eb0d, run on this branch's build (the file is
+not committed here). It reproduces lane B's round-two numbers for the untouched grounds exactly (Jade control near
+0.221 / 0.024, Sunken sand near 0.428 / 0.041). Full readout and sheets: `docs/design/art/art01a-r3-readout/`.
+
+**Red clay, near stop** (Jade samples; round two's figures are lane B's own):
+
+| Config | Control (Packed Dirt recoloured) | Round two | **Round three** |
+|---|---|---|---|
+| desktop 1280 × 720, Medium | 0.221 / 0.024 | 0.190 / 0.015 | **0.226 / 0.032** |
+| phone 844 × 390 | 0.213 / 0.025 | 0.191 / 0.015 | **0.216 / 0.029** |
+| split 960 × 540, view 1 | 0.227 / 0.022 | 0.208 / 0.015 | **0.221 / 0.033** |
+| split, view 2 | 0.211 / 0.020 | 0.193 / 0.014 | **0.208 / 0.029** |
+| desktop, Low | 0.220 / 0.024 | 0.236 / 0.019 | **0.267 / 0.037** |
+
+Target met on every config: sd 0.029 to 0.037 (≥ 0.02), and the mean is now at the control's (within 0.005 on
+desktop, phone and split) instead of 0.02 to 0.03 under it. (Two earlier tries this round, for the record: the first
+had sd 0.031 but a mean of 0.19 to 0.20, under round two's on the split; the second sd 0.038, busier than needed. The
+kept one is between them.)
+
+**River silt, the new stop** (first numbers; lane B has none yet):
+
+| Config | Jade control (Packed Dirt recoloured) | Jade `core.river_silt` | Sunken control (Desert Sand tinted) | Sunken `core.river_silt` |
+|---|---|---|---|---|
+| desktop | 0.195 / 0.027 | 0.165 / 0.010 | 0.174 / 0.050 | 0.223 / 0.039 |
+| phone | 0.188 / 0.029 | 0.158 / 0.012 | 0.164 / 0.045 | 0.213 / 0.036 |
+| split, view 1 | 0.205 / 0.026 | 0.166 / 0.009 | 0.205 / 0.080 | 0.264 / 0.063 |
+| split, view 2 | 0.185 / 0.014 | 0.154 / 0.009 | 0.264 / 0.100 | 0.307 / 0.080 |
+| Low | 0.195 / 0.027 | 0.213 / 0.014 | 0.186 / 0.052 | 0.212 / 0.035 |
+
+- **On Jade (a clean patch, all silt) the silt reads as one tone: sd 0.009 to 0.014, under lane B's 0.02 line.** That
+  is round two's calm mud as asked for then (the stipple removed), now with a number on it. It is darker than its
+  control and than the clay beside it (0.165 against the clay's 0.226), so it separates by value and by its shine,
+  not by pattern.
+- **The Sunken figures are not a clean silt reading**: with lane B's harness (Medium, soft borders) the patch on that
+  2.5 m strip takes in the blend toward the sand, which is where the 0.04 to 0.08 comes from; the control's includes
+  the scan's relief. Jade is the number to judge the silt by. A wider Sunken silt strip would need the fixture
+  changed (not done: the fixture is the same one lane B measured).
+- If lane B wants silt over the 0.02 line, the safe direction is the one named in round two: a little more flow-line
+  strength (the lines are at 0.15 now), not more lines; that is a constant, and paint time would not move.
+
+### Paint time (budget B6), lane B's `paint-times.test.ts`
+
+The container was not quiet this round (two other sessions building and testing: load average 5 to 5.8 throughout),
+so six runs, in order; existing patterns and round two's clay measured in the same runs:
+
+| Pattern (128 px) | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| **`core.red_clay`, round three** | 3.8 | 5.9 | 2.1 | 2.2 | 2.3 | 2.7 |
+| round two's clay (`core.study_clay_r2`), same runs | 7.6 | 5.0 | 5.3 | 5.1 | 5.1 | 7.5 |
+| `core.river_silt` | 4.0 | 4.0 | 2.4 | 2.5 | 5.3 | 2.8 |
+| `core.rippled_sand` | 3.4 | 2.9 | 1.8 | 2.0 | 2.6 | 1.9 |
+| `core.marble` (existing) | 5.9 | 3.9 | 3.9 | 4.3 | 5.0 | 5.2 |
+| `core.hex_tiles` (existing) | 7.5 | 4.7 | 7.7 | 5.2 | 4.8 | 4.7 |
+| 128 px median | 2.23 | 1.79 | 2.02 | 1.77 | 2.09 | 1.52 |
+
+Earlier the same afternoon, with the load at 0.7 to 2.8 (the painter with slightly different constants, the same
+operations): red clay 2.2 / 2.1 / 2.2, round two's clay 5.1 / 5.0 / 5.0, silt 2.5 / 2.5 / 2.4, sand 1.7 / 2.0 / 1.9,
+marble 4.9 / 4.1 / 4.3, hex tiles 5.0 / 4.9 / 5.3.
+
+**Red clay now paints in about 2.2 ms, less than half of round two's 5.0 on the same machine and under silt's.** Run 2's
+5.9 came while the machine was at its busiest (every pattern moved that run or the next; silt read 5.3 in run 5), so
+I read it as load, not the painter; but it is one run of six over 5 ms on a loaded machine, and lane B's quiet
+three runs are the ones that count for "3 of 3".
+
+### Pictures (docs/pictures/; I opened every one)
+
+| Picture | Shows |
+|---|---|
+| art01a-r3-clay.jpg | red clay, round two (left) against round three: near, lane B's patch at 2.5×, far, overhead, approach; High, 960 × 540 |
+| art01a-r3-clay-grey.jpg | the same in greyscale: near, the patch, far, overhead |
+| art01a-r3-clay-low.jpg | on Low: near, overhead, approach |
+| art01a-r3-clay-phone.jpg, -phone-grey.jpg | phone landscape 844 × 390, Low, 1:1: near and approach, colour and greyscale |
+| art01a-r3-silt.jpg | the new silt stop, control (left) against `core.river_silt`, Jade then Sunken, lane B's patch outlined; then the old near stop for the bank beyond the clay |
+| art01a-r3-silt-grey.jpg | the same in greyscale |
+| art01a-r3-silt-low.jpg | the silt stop on Low, both themes |
+| art01a-r3-silt-phone.jpg, -phone-grey.jpg | the silt stop at phone size (patch outlined), colour and greyscale |
+| docs/design/art/art01a-r3-readout/sheet-art01_study-{jp,jt,sp,st}.jpg | lane B's harness's own sheets (near and silt; desktop, phone, split, Low, each beside its greyscale; the weapon shows, as in lane B's) |
+
+Taken as before (`tools/proto/art01-study-r3.sh`, sheets by `art01-study-sheets-r3.mjs`): clouds off, characters and
+weapon hidden, 960 × 540. Round two's clay is drawn through the `__art01Swap` hook; round three is the fixture as it
+stands.
+
+### My read
+
+- **Clay: it now has a near and a far.** In round two the near ground was a flat brick red with hairline cracks; in
+  greyscale (clay-grey, first two rows) the patch was close to one tone. Now there are paler and darker patches a
+  step or two across, the cracks read as cuts with a lit lip, and the grit has both signs. It still reads as dry
+  cracked clay, not paving: the cracks are the same open figure in the same third of the surface, and the mottle is
+  soft-edged. The limestone path stays far lighter in every view and in greyscale. The cost: from overhead the ground
+  is busier (clay-low and clay, overhead rows): a fine even dapple, no grid and no 4 m blotch I can pick out, but
+  round two's overhead was smoother. On the phone the dapple and the cracks both read in the near half of the view.
+- **Clay, what I would still watch:** the dapple is the pattern's own value noise, so on a large flat clay field at a
+  grazing angle it reads a little like cloud shadow (far, right column). I kept it under the second try's strength
+  for that reason. A real batch could trade a little mottle for more crack contrast and stay over the line.
+- **Silt:** the stop does its job: the foreground is silt, with the clay (or the rippled sand) and the limestone path
+  behind it for comparison. Against its controls the sample is the calm one: Packed Dirt recoloured is cloudy
+  blotches, tinted Desert Sand a pebbly maroon scan; the sample is smooth wet mud with faint streaks and a rare
+  pebble. Whether "calm" is under lane B's bar is lane B's call with the number above.
+- **Sunken at the silt stop** also shows the sand against the path at a new angle: the ripples carry to the path's
+  edge and the path is the lightest ground, in greyscale too.
+
+### Round three: not done, not verified
+
+- Software rendering again; no moving camera, no real phone. Paint times on a loaded container (above).
+- Lane B's harness was run by me, not by lane B; its file is not on this branch.
+- The Sunken silt strip is too narrow for a clean patch (above). The far courtyards' red ground at the edge of the
+  Sunken silt pictures is the neighbouring Jade courtyard, a fixture artefact.
+- Silt's surface change is data only; nothing in the study plays footsteps or impacts, so it was not heard.
+- Round one's and round two's sheets were not re-made.

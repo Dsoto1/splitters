@@ -32,7 +32,7 @@ const FORE = { left: 48, top: 335, width: 336, height: 151 }; // the near view's
 await sheet('art01a-r3-clay.jpg', 'Round three · core.red_clay on Jade Empire · round two (left), round three (right) · High, 960 x 540', [hi('near'), { ...hi('near', { crop: FORE }), sub: CL.map((n) => `near, lane B's ground patch at 2.5x · ${n}`) }, hi('far'), hi('overhead'), hi('approach')], 960, 540);
 await sheet('art01a-r3-clay-grey.jpg', 'Round three · core.red_clay, greyscale · round two (left), round three (right) · High', [hi('near'), { ...hi('near', { crop: FORE }), sub: CL.map((n) => `near, lane B's ground patch at 2.5x · ${n}`) }, hi('far'), hi('overhead')], 960, 540, { grey: true });
 await sheet('art01a-r3-clay-low.jpg', 'Round three · core.red_clay on Low graphics · round two (left), round three (right)', [lo('near'), lo('overhead'), lo('approach')], 960, 540);
-await sheet('art01a-r3-clay-phone.jpg', 'Round three · core.red_clay · phone, landscape 844 x 390, Low (1:1), colour then greyscale', [ph('near'), ph('approach')], 844, 390);
+await sheet('art01a-r3-clay-phone.jpg', 'Round three · core.red_clay · phone, landscape 844 x 390, Low (1:1)', [ph('near'), ph('approach')], 844, 390);
 await sheet('art01a-r3-clay-phone-grey.jpg', 'Round three · core.red_clay · phone, landscape 844 x 390, Low, greyscale', [ph('near'), ph('approach')], 844, 390, { grey: true });
 // 2. River silt: the new stop, control against sample, on both themes.
 const SJ = ['control: Packed Dirt recoloured', 'core.river_silt'], SS = ['control: Desert Sand tinted', 'core.river_silt'];
