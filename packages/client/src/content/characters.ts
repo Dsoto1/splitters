@@ -313,9 +313,11 @@ export class CharacterLibrary {
    * files alike, docs/perf/2026-12-10-char-warmup.md) is one kind; a mannequin body by its gear; an NPC its own.
    */
   surfaceKind(spec: CharacterSpec): string {
-    if (spec.npc || !spec.look) return 'npc';
+    // (The female mannequin is a mesh of its own, with its own low-detail copy: its own kind. create() makes a sniper's
+    // look a female one.)
+    if (spec.npc || !spec.look) return spec.npc?.female ? 'npc:f' : 'npc';
     const role = npcLookRole(spec.look);
-    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : 'npc';
+    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : role === 'sniper' ? 'npc:f' : 'npc';
     const l = getLook(spec.look);
     return l.whole ? 'whole' : `parts:${gearModels(l).join(',')}`;
   }

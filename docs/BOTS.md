@@ -872,6 +872,28 @@ sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kil
 the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
 Repulsion Cannon kills by shoving (above).
 
+**Bots still let go into cover, on purpose (QA48 P2, 2026-12-19; not changed).** GPT's whole-match check found that a
+bot whose target stepped behind a wall or into smoke let the Lumen go at 20-27 % charge into it: on every tick the bot
+isn't firing on purpose (target out of sight, waiting, sprinting) the brain sets the fire button up, and letting go
+fires. A fix that holds the charge through the loss was built and measured (`wip/fix-lumen-hold`, unlanded: a match test,
+`BotBrain.keepCharge`, a settle after reacquiring) and it costs the bots a third of their Lumen hits. Pharaoh's Reach,
+15 seeds with a Lumen taken, shots let go by kind (shots, hit rate, mean charge):
+
+| Version | Lined up | Let go (target lost) | Held, then timed out | All hits |
+|---|---|---|---|---|
+| main | 659, 29 %, 0.35 | 200, 12 %, 0.22 | 6, 0 % | 213 of 865 |
+| hold through the loss | 517, 24 %, 0.45 | 40, 0 % | 62, 6 %, 0.94 | 128 |
+| hold + settle, 2 s | 539, 24 %, 0.40 | 63, 3 % | 45, 0 %, 0.90 | 132 |
+| hold + settle, 0.5 s | 465, 28 %, 0.41 | 32, 3 % | 89, 6 %, 0.75 | 136 of 586 |
+
+The Lumen's rate of fire is its charge time. On main a bot that loses its line spends a cheap low charge (one in eight
+still lands: cover is often partial or brief) and is charging again at once; holding spends that time waiting for a
+target that often doesn't come back. The settle brought the lined-up hit rate back to main's, but no hold length kept the
+total. So the early let-go stays. A narrower version (hold only above half charge, at most about a quarter second, and only
+when what blocks the line is near the target) is possible if the look is wanted at a measured cost. `tools/bots/group1.ts`
+on that branch counts hits and charge per shot. Cinder Foundry (8 seeds) showed no difference
+(main 407 shots, 67 hits, 21 kills; hold 397, 69, 22), but its Lumen counts are small.
+
 ## Jump pads (December 2026)
 
 Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before
@@ -1595,7 +1617,20 @@ metres round, on the ground and walked to straight), or with a way it means to g
 bridge of them, never onto one that is already going. Off one, it doesn't step onto one that is going: it waits, and
 the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
 483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
-Still open: a bot fighting or backing off walks into a hole a slab left (about 120 of the 278).
+
+**Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
+bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
+a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
+there. The match now also hands bots the floors that give way that are gone (`Scenario.holeFloors`,
+`BotWorldView.holes`): a step toward one (0.6 and 1.1 m ahead, within 0.3 m of its edge for a body's width, with
+nothing a metre under it) is held that tick, a strafe turning round (`BotBrain.holeAhead`, after the move is smoothed,
+beside the Gravity Inverter check); backing off counts a hole as no ground; and a step off a slab that's going picks
+a spot whose straight way crosses no hole. Same four matches: falls onto ground already gone 121 -> 13, all falls
+278 -> 119, kills a bot up on each seed; the scorecard holds. Going along the hole's edge instead of holding was
+tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in a window) rose 266 -> 359, mostly at
+one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
+there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
+11 -> 1.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see

@@ -14,6 +14,11 @@ export const THROWABLE_SOUND_SLOTS: readonly ThrowableSoundSlot[];
 export const LOADOUT_MAX: number;
 export const THROWABLE_EDIT_KEYS: readonly string[];
 export const SOUND_KEYS: { explosion: 'explosionSound'; impact: 'impactSound'; active: 'activeSound' };
+export const BALLISTICS_KEYS: readonly ('round' | 'impact')[];
+export const FAMILY_ROUND: 'family';
+export const HITSCAN: 'hitscan';
+export const SURFACE_IMPACT: 'round';
+export function roundOf(def: { ballistic?: object | null }, families: Readonly<Record<string, { ballistic: object | null }>>): string | null;
 export function hasActive(p: object | null | undefined, alt?: object | null): boolean;
 export function blowsUp(p: { splashRadius?: number } | null | undefined): boolean;
 
@@ -32,6 +37,9 @@ export interface WeaponInfo {
   hasActive: boolean;
   category: string | null;
   hasGuard: boolean;
+  firesRounds: boolean;
+  beam: boolean;
+  familyRound: boolean;
 }
 
 export interface StatField {
@@ -60,6 +68,7 @@ export interface WeaponEdit {
   sounds?: Partial<Record<SoundSlot, string>>;
   sets?: Record<string, boolean>;
   stats?: Record<string, StatValue>;
+  ballistics?: { round?: string; impact?: string };
   note?: string;
   was?: Record<string, unknown>;
 }
@@ -87,6 +96,8 @@ export interface ValidationContext {
   sounds: Set<string>;
   sets: readonly { id: string; weapons?: readonly string[] | 'all'; spawn?: readonly string[]; sniper?: string }[];
   categories: readonly string[];
+  rounds?: readonly string[];
+  impactLooks?: readonly string[];
   blockers: (id: string) => string[];
   canJoinSet: (id: string) => string | null;
   throwables?: Map<string, { name: string; blowsUp: boolean; hasActive?: boolean }>;

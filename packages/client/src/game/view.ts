@@ -217,7 +217,7 @@ import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
-import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
+import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
@@ -2427,23 +2427,27 @@ export class GameView {
     const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
-    const making = chosen.then((list) => Promise.all(
-      list.map((spec, i) =>
-        this.characters.create(spec, `prewarm_${i}`).then(
-          (ch) => {
-            if (stage.isDisposed()) return void ch.dispose();
-            ch.root.parent = stage;
-            // (With the warm-up's choice, every other body stands past the distance where bodies draw their low-detail
-            // meshes, so those meshes' programs are built too: the first body to walk that far built them mid-fight.)
-            if (warmOn && i % 2 === 1) spot(ch.root, i, -WARM_FAR_ROW);
-            else spot(ch.root, i, 0);
-            for (const g of ch.clips.values()) g.stop();
-            return ch;
-          },
-          () => undefined,
+    const making = chosen.then((chosenList) => {
+      // (With the warm-up's choice, each kind of surface has a body near and one past the distance where bodies draw
+      // their low-detail meshes, so those meshes' programs are built too: the first body to walk that far built them
+      // mid-fight. game/charWarmup.ts warmupPlaces.)
+      const places = warmOn ? warmupPlaces(chosenList, (s) => this.characters.surfaceKind(s)) : chosenList.map((spec) => ({ spec, far: false }));
+      const list = places.map((p) => p.spec);
+      return Promise.all(
+        places.map(({ spec, far }, i) =>
+          this.characters.create(spec, `prewarm_${i}`).then(
+            (ch) => {
+              if (stage.isDisposed()) return void ch.dispose();
+              ch.root.parent = stage;
+              spot(ch.root, i, far ? -WARM_FAR_ROW : 0);
+              for (const g of ch.clips.values()) g.stop();
+              return ch;
+            },
+            () => undefined,
+          ),
         ),
-      ),
-    ).then((made) => ({ list, made })));
+      ).then((made) => ({ list, made, places }));
+    });
     // The effects meanwhile (they don't wait for the characters' files), ended as soon as their shaders are built.
     let effects = 0;
     try {
@@ -2466,7 +2470,7 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [{ list: warmed, made }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made, places }, held] = await Promise.all([making, Promise.all(gunCopies)]);
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
@@ -2503,12 +2507,20 @@ export class GameView {
     for (const ch of made) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
-    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length };
+    // Each kind of surface's rows (tests: e2e warmvariants checks every body in the match has its kind near and far).
+    const rows: Record<string, string[]> = {};
+    places.forEach(({ spec, far }, i) => {
+      if (!made[i]) return;
+      const k = this.characters.surfaceKind(spec);
+      const r = (rows[k] ??= []);
+      if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
+    });
+    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
     return this.prewarmed.shaders;
   }
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
-  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number } | null = null;
+  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
 
   /** After `n` rendered frames (or `ms` at most: a hidden tab renders none). */
   private afterFrames(n: number, ms: number): Promise<void> {
@@ -3050,14 +3062,23 @@ export class GameView {
    * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
    * went elsewhere, else its hole is kept with it for the match's word.
    */
-  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound; def?: WeaponDefinition }): void {
     if (o.round?.dropped) return;
     const hole = this.landRound(o);
     if (o.round) landed(o.round, hole);
   }
 
-  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
+  /**
+   * What happens where a round lands (see shotVisual): the hole it left, if any. A gun with an impact look of its own
+   * (`view.impact`, the Weapon Manager's Ballistics choice) lands as that projectile look does (projectileLand), calm
+   * under Reduce flashing as it is there; it leaves no hole for its round to keep.
+   */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
+    const look = o.def?.view.impact;
+    if (look) {
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      return null;
+    }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
