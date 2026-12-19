@@ -14,7 +14,7 @@ import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import { segmentHitsAabb, type Aabb, type GiveWayFloor } from '../sim/scenarioDefs.ts';
+import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
@@ -235,6 +235,11 @@ export interface BotWorldView {
    * on (BotBrain.offGiveWay).
    */
   giveWay?: readonly GiveWayFloor[];
+  /**
+   * The floors that give way that are gone now (Scenario.holeFloors): holes till they come back. A bot doesn't step
+   * into one (BotBrain.holeAhead).
+   */
+  holes?: readonly OBox[];
   /** Enemies close by winding up a blast of force: it steps out of the cone (docs/BOTS.md, "The Repulsion Cannon"). */
   wails?: readonly WailView[];
   /** How a fall ends here (a shove's worth: shoveOutcome). */
@@ -438,6 +443,10 @@ const UNWEDGE_CLEAR_M = 1.2;
  * longer than this left: then it steps off by the nearest way (offGiveWay). A 3.2 m slab takes 0.62 s at a run.
  */
 const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
+/** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
+const HOLE_AHEAD = [0.6, 1.1] as const;
+/** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
+const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
 /**
  * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
@@ -1007,6 +1016,8 @@ export class BotBrain {
   private hullFreeUntil = 0;
   /** Hulls walked round (bot-report). */
   hullDetours = 0;
+  /** Steps held back from a hole where a floor had given way (holeAhead), this match. */
+  holeStops = 0;
   /** Parkour moves it made, by kind, and gave up on (measuring: bot-report). */
   readonly parkourDone: Record<ParkourKind, number> = { drop: 0, gap: 0, up: 0 };
   parkourGaveUp = 0;
@@ -3834,6 +3845,22 @@ export class BotBrain {
     }
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
     [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
+    // A step (a fight's, backing off, a nudge, the way on with no route) into a hole where a floor that gives way was
+    // (a bridge's slab, a trapdoor) and with nothing under it: it holds still this tick, and a strafe turns the other
+    // way. (Going along the hole's edge instead was tried: on a bridge that took bots off its sides, 160 falls to 229.) (Its route keeps off ground that's gone; the hop of an escape and a parkour link jump on purpose.)
+    if (view.holes && (forward !== 0 || right !== 0) && !this.escape && !this.link && me.grounded !== false) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      if (this.holeAhead(view, Math.atan2(wx, wz))) {
+        forward = 0;
+        right = 0;
+        this.moveX = 0;
+        this.moveZ = 0;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+        this.holeStops++;
+      }
+    }
     // On a parkour link of its route: run it as the build played it (facing its way, full ahead, jump at the takeoff).
     const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
     if (pk) {
@@ -7417,7 +7444,8 @@ export class BotBrain {
     const x = me.x + Math.sin(yaw) * 1.6;
     const z = me.z + Math.cos(yaw) * 1.6;
     const p = view.nav.closestPoint({ x, y: me.y + 0.5, z }, GROUND_REACH);
-    return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5;
+    // (The navmesh still has ground where a floor has given way: a hole there is no ground.)
+    return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5 && !this.holeAt(view, x, z, me.y);
   }
 
   /**
@@ -7980,6 +8008,44 @@ export class BotBrain {
   }
 
   /** The floor that gives way (view.giveWay) under a body standing at `p`, as Scenario.stepBlocks finds one stepped on. */
+  /**
+   * A hole where a floor that gives way was (view.holes) within HOLE_AHEAD m along `yaw`, with no ground under it to
+   * stand on (another floor below, within a step down): a step that way would fall. A couple of rays, only beside one.
+   */
+  holeAhead(view: BotWorldView, yaw: number): boolean {
+    const me = view.self.pos;
+    for (const d of HOLE_AHEAD) if (this.holeAt(view, me.x + Math.sin(yaw) * d, me.z + Math.cos(yaw) * d, me.y)) return true;
+    return false;
+  }
+
+  /** Whether the straight way from `a` to `b` goes over a hole (holeAt), looked at every half metre. */
+  private holeOnWay(view: BotWorldView, a: Vec3, b: Vec3): boolean {
+    const n = Math.max(1, Math.ceil(horizontalDistance(a, b) / 0.5));
+    for (let i = 1; i <= n; i++) if (this.holeAt(view, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, a.y)) return true;
+    return false;
+  }
+
+
+  /**
+   * Whether (x, z) at the height of feet at `y` is over a hole (view.holes), or within HOLE_MARGIN of one (a body's
+   * width: its corner), with nothing to stand on within a metre under it.
+   */
+  private holeAt(view: BotWorldView, x: number, z: number, y: number): boolean {
+    const list = view.holes;
+    if (!list) return false;
+    for (const b of list) {
+      const top = b.center.y + b.half.y;
+      if (y < top - 0.6 || y > top + 0.8) continue;
+      const dx = x - b.center.x;
+      const dz = z - b.center.z;
+      const c = Math.cos(b.yaw);
+      const sn = Math.sin(b.yaw);
+      if (Math.abs(dx * c - dz * sn) > b.half.x + HOLE_MARGIN || Math.abs(dx * sn + dz * c) > b.half.z + HOLE_MARGIN) continue;
+      return view.physics.raycastHit({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 1.5) === null;
+    }
+    return false;
+  }
+
   private giveWayUnder(view: BotWorldView, p: Vec3): GiveWayFloor | undefined {
     const list = view.giveWay;
     if (!list) return undefined;
@@ -8056,6 +8122,8 @@ export class BotBrain {
         // Not this floor, nor one that is already going.
         if (f?.box === under.box || (f && f.goesAt !== null)) continue;
         if (!clear(me, at)) continue;
+        // Nor beyond a hole (a slab gone next to it): the way there is straight, half a metre at a time.
+        if (view.holes && this.holeOnWay(view, me, at)) continue;
         const turn = moveYaw === null ? 0 : Math.abs(angleDelta(moveYaw, a));
         // Sound ground first; with a way it means to go, the way on first (a bridge of such floors is crossed slab by slab).
         const score = r + (f ? (moveYaw === null ? 10 : 2) : 0) + turn * (moveYaw === null ? 0.5 : 2);

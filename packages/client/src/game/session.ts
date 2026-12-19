@@ -308,6 +308,7 @@ import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
+import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
@@ -3586,7 +3587,7 @@ export class GameSession {
               if (own) {
                 // Land the hit when your round gets there (it left the muzzle about one round trip ago).
                 const dist = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z);
-                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
+                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength, def }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
               this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
@@ -3595,7 +3596,7 @@ export class GameSession {
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const fresh = own ? own.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
-            for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength }), to, false);
+            for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength, def }), to, false);
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
@@ -3630,12 +3631,12 @@ export class GameSession {
             const fresh = own ? own.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
             const hit = ev.hit;
             if (fresh) {
-              for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
-              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
+              for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
+              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
             } else {
-              for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
+              for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
               // Your own misses already landed where your predicted round hit the level.
-              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
+              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
             }
             if (mine) this.hitFeedback([ev.hit], [zone], !!ev.ar);
           } else if (ev.e === 'land') {
@@ -4178,7 +4179,12 @@ export class GameSession {
     for (const m of models) jobs.push(this.view.models.load(m).catch(() => undefined));
     // Every shader the match will need (a character of each look, every effect), built before the start:
     // the first sight of a model or an effect mid-fight otherwise stalled on it (GameView.prewarm).
-    const looks = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    const looks: AvatarSpec[] = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    // The mannequin NPCs (an encounter's troopers, gunners, heavies; Hostage Rescue's hostages), both the male and the
+    // female (half of each squad): never anyone's look, so their bodies weren't warmed, and the first one seen past the
+    // low-detail distance built its program in the fight (e2e warmvariants, the training range's encounter).
+    const mannequins = rules.mode === 'core.hostage' || NPC_ROLES.some((role) => role !== 'zombie' && !isCreature(role) && !NPC_ROLE_SPECS[role].look && map.entities.some((e) => e.kind === 'encounter' && (e.roster?.[role] ?? 0) > 0));
+    if (mannequins) looks.push({ npc: { color: '#888888', scale: 1, female: false } }, { npc: { color: '#888888', scale: 1, female: true } });
     // (The gate waits for it 8 s at most: a slow machine finishes it in the background, out of sight.)
     // Every gun the match can put in a hand (starting weapons, pickups and what they may roll), as held and as yours.
     const allGuns = [...models].filter((m) => WEAPONS_BY_SLOT.some((w) => w.view.model === m) || thrown.has(m));

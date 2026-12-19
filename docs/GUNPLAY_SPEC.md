@@ -2662,6 +2662,11 @@ into the weapon content data in the repo; a session lands it. Hidden weapons (`"
 sets, class loadouts, Roulette and MapMaker's palette; placed on a map they still spawn. The flow for the owner, step
 by step: docs/FEATURES.md, "Weapon Manager".
 
+**Ballistics choice (owner, 2026-11-27).** The Manage tab also picks a gun's round (its family's, a family's §4
+profile from families.json, or hitscan) and its impact look (`view.impact`: one of `ROUND_IMPACT_LOOKS`, the landing
+looks of projectiles with no blast; absent, the surface's own). Only existing profiles and looks; a round from a gun
+with a look lands through client `projectileLand`, so Reduce flashing calms it as it does that projectile's.
+
 ---
 
 # 46. Feel Validation

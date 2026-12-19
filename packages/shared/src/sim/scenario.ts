@@ -39,6 +39,7 @@ import {
   targetZoneAt,
   type Aabb,
   type GiveWayFloor,
+  type OBox,
 } from './scenarioDefs.ts';
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
@@ -1399,6 +1400,24 @@ export class Scenario {
   }
 
   private giveWayOut: GiveWayFloor[] | null = null;
+
+  /**
+   * The floors that give way (as giveWayFloors) that are gone now: holes where a bridge's slab or a trapdoor was, till
+   * it comes back. A bot doesn't step into one (BotBrain.holeAhead): its route keeps off ground that's gone, but a
+   * fight's steps, backing off and a nudge don't follow a route.
+   */
+  holeFloors(): readonly OBox[] {
+    const out = (this.holeOut ??= []);
+    out.length = 0;
+    for (const d of this.destructibles.values()) {
+      const k = d.block;
+      if (!k || d.alive || k.e.trigger !== 'step' || (k.e.behaviour !== 'crumble' && k.e.behaviour !== 'trapdoor')) continue;
+      out.push(d.b.box);
+    }
+    return out;
+  }
+
+  private holeOut: OBox[] | null = null;
 
   /** Whether mover k is parked at its first point (where the navmesh has its blocks). */
   private moverParked(k: number): boolean {
