@@ -13936,10 +13936,19 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(55) });
   await page.evaluate((slot) => {
     const v = window.__cs.view;
-    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, nearest: null });
+    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, held: null, nearest: null });
     v.scene.onBeforeRenderObservable.add(() => {
       st.frames++;
-      const f = v.avatars.get(slot)?.flash;
+      // A shot shows the star for 55 ms (view.ts flashUntil): on a slow runner (CI's software GPU, ~2 frames a
+      // second) that falls between two frames and the star is never drawn (run 50541356970). Held a second here, so
+      // a shot is drawn on whatever frame comes next; no shot still enables nothing (the control).
+      const av = v.avatars.get(slot);
+      if (av && st.held !== av) {
+        st.held = av;
+        let until = av.flashUntil ?? 0;
+        Object.defineProperty(av, 'flashUntil', { configurable: true, get: () => until, set: (t) => (until = t > performance.now() ? Math.max(t, performance.now() + 1000) : t) });
+      }
+      const f = av?.flash;
       if (f && st.hooked !== f) {
         st.hooked = f;
         f.onBeforeDrawObservable.add(() => {
