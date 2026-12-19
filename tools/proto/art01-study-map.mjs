@@ -1,17 +1,19 @@
 // PROTO (proto/art01-study, never merged): writes maps/art01_study.json, a throwaway study map for ART01's
 // bank-to-path comparison. Four identical courtyards, one per variant, under one fixed light:
 //   J-tint (-30,-30)  J-pattern (30,-30)  S-tint (-30,30)  S-pattern (30,30)
+// The tint quadrants are the controls (existing grounds recoloured or tinted); the pattern quadrants hold the three
+// ART01-a samples core.red_clay, core.river_silt, core.rippled_sand.
 // Each: a watercourse on the left (−x), a pale limestone path up the middle toward +z, three broad steps and a square
 // gateway ahead, a shaded gallery on the right.
 import { writeFileSync } from 'node:fs';
 const COLS = 121, ROWS = 121, SP = 1, OX = -60, OZ = -60;
 const Q = [
-  { key: 'jt', c: [-30, -30], theme: 'jade', clay: 'core.study_clay_tint', silt: 'core.study_silt_tint' },
-  { key: 'jp', c: [30, -30], theme: 'jade', clay: 'core.study_clay', silt: 'core.study_silt' },
-  { key: 'st', c: [-30, 30], theme: 'sunken', sand: 'core.study_sand_tint', silt: 'core.study_silt_tint' },
-  { key: 'sp', c: [30, 30], theme: 'sunken', sand: 'core.study_ripples', silt: 'core.study_silt' },
+  { key: 'jt', c: [-30, -30], theme: 'jade', clay: 'core.study_clay_dirt', silt: 'core.study_silt_dirt' },
+  { key: 'jp', c: [30, -30], theme: 'jade', clay: 'core.red_clay', silt: 'core.river_silt' },
+  { key: 'st', c: [-30, 30], theme: 'sunken', sand: 'core.study_sand_sand', silt: 'core.study_silt_sand' },
+  { key: 'sp', c: [30, 30], theme: 'sunken', sand: 'core.rippled_sand', silt: 'core.river_silt' },
 ];
-const grounds = ['core.study_clay_tint', 'core.study_silt_tint', 'core.study_sand_tint', 'core.study_clay', 'core.study_silt', 'core.study_ripples', 'core.pbr_moss', 'core.root_cover', 'core.packed_dirt', 'core.pbr_sand'];
+const grounds = ['core.red_clay', 'core.river_silt', 'core.rippled_sand', 'core.study_clay_dirt', 'core.study_silt_dirt', 'core.study_sand_sand', 'core.study_silt_sand', 'core.pbr_moss', 'core.root_cover'];
 const gi = (id) => grounds.indexOf(id) + 1;
 const quad = (x, z) => Q.find((q) => Math.abs(x - q.c[0]) <= 30 && Math.abs(z - q.c[1]) <= 30) ?? Q[0];
 // Channel profile across local x: bed −0.9 between −17 and −12, sloping banks a metre each side.
@@ -31,6 +33,8 @@ for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS - 1; c++) {
     // Silt on the banks and bed, clay above; moss in the gallery's shade.
     g = lx < -6 + wob * 1.2 ? q.silt : q.clay;
     if (lx > 8.5 && lx < 14 && lz > -16 && lz < 6 && Math.sin(lx * 1.7) * Math.cos(lz * 0.9) > 0.1) g = 'core.pbr_moss';
+    // Root Cover (a control) as a strip along the gallery's outer posts.
+    if (lx > 6.5 && lx <= 8.5 && lz > -16 && lz < 6 && Math.sin(lz * 0.8 + 2) > -0.2) g = 'core.root_cover';
   } else {
     // Rippled sand everywhere, narrowing to a thin silt strip along the water.
     const edge = -10.2 + ((30 - lz) / 60) * 1.8 + wob * 0.4; // about 2.8 m wide at the back, 1 m by the gate

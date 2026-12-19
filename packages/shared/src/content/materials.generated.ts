@@ -179,12 +179,17 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
-  { id: 'core.study_clay_tint', displayName: 'STUDY Red Clay (Packed Dirt recoloured)', category: 'Ground', pattern: 'noise', base: '#ad5738', accent: '#8c4630', scale: 3, shine: 0.05, surface: 'dirt' },
-  { id: 'core.study_silt_tint', displayName: 'STUDY River Silt (Desert Sand tinted)', category: 'Ground', pattern: 'plain', base: '#604139', accent: '#604139', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'dirt' },
-  { id: 'core.study_sand_tint', displayName: 'STUDY Rippled Sand (Desert Sand tinted)', category: 'Ground', pattern: 'plain', base: '#d9ae70', accent: '#d9ae70', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'sand' },
-  { id: 'core.study_clay', displayName: 'STUDY Red Clay (pattern)', category: 'Ground', pattern: 'study_clay', base: '#ad5738', accent: '#5e2a1a', scale: 4, shine: 0.05, surface: 'dirt' },
-  { id: 'core.study_silt', displayName: 'STUDY River Silt (pattern)', category: 'Ground', pattern: 'study_silt', base: '#604139', accent: '#4a3029', scale: 4, shine: 0.12, surface: 'dirt' },
-  { id: 'core.study_ripples', displayName: 'STUDY Rippled Sand (pattern)', category: 'Ground', pattern: 'study_ripples', base: '#d9ae70', accent: '#a8814e', scale: 3, shine: 0.05, surface: 'sand' },
+  { id: 'core.red_clay', displayName: 'Red Clay', category: 'Ground', pattern: 'clay', base: '#ad5738', accent: '#7d3a24', scale: 4, shine: 0.05, surface: 'dirt' },
+  { id: 'core.river_silt', displayName: 'River Silt', category: 'Ground', pattern: 'silt', base: '#7d5a50', accent: '#5e4138', scale: 4, shine: 0.12, surface: 'dirt' },
+  { id: 'core.rippled_sand', displayName: 'Rippled Sand', category: 'Ground', pattern: 'ripples', base: '#c99e62', accent: '#a07a48', scale: 3, shine: 0.05, surface: 'sand' },
+  { id: 'core.study_clay_dirt', displayName: 'STUDY clay: Packed Dirt recoloured', category: 'Ground', pattern: 'noise', base: '#ad5738', accent: '#8c4630', scale: 3, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_clay_roots', displayName: 'STUDY clay: Root Cover recoloured', category: 'Ground', pattern: 'roots', base: '#ad5738', accent: '#8c4630', scale: 3, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_silt_dirt', displayName: 'STUDY silt: Packed Dirt recoloured', category: 'Ground', pattern: 'noise', base: '#7d5a50', accent: '#5e4138', scale: 3, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_silt_roots', displayName: 'STUDY silt: Root Cover recoloured', category: 'Ground', pattern: 'roots', base: '#7d5a50', accent: '#5e4138', scale: 3, shine: 0.05, surface: 'dirt' },
+  { id: 'core.study_silt_sand', displayName: 'STUDY silt: Desert Sand tinted', category: 'Ground', pattern: 'plain', base: '#6a4840', accent: '#6a4840', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'dirt' },
+  { id: 'core.study_silt_moss', displayName: 'STUDY silt: Moss tinted', category: 'Ground', pattern: 'plain', base: '#6a4840', accent: '#6a4840', scale: 3, shine: 0.08, texture: 'Moss002', surface: 'dirt' },
+  { id: 'core.study_sand_sand', displayName: 'STUDY sand: Desert Sand tinted', category: 'Ground', pattern: 'plain', base: '#c99e62', accent: '#c99e62', scale: 5, shine: 0.08, texture: 'Ground054', surface: 'sand' },
+  { id: 'core.study_sand_dirt', displayName: 'STUDY sand: Packed Dirt recoloured', category: 'Ground', pattern: 'noise', base: '#c99e62', accent: '#a8814e', scale: 3, shine: 0.05, surface: 'sand' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

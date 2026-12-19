@@ -131,12 +131,12 @@ export const PATTERN_IDS = [
   'graffiti',
   /** Style Pack 14: painted plaster fallen away in patches to the brick behind (the accent). */
   'spalled_plaster',
-  /** PROTO art01 study (never merged): cracked red clay. */
-  'study_clay',
-  /** PROTO art01 study: river silt, laminated and damp. */
-  'study_silt',
-  /** PROTO art01 study: wind-rippled sand. */
-  'study_ripples',
+  /** PROTO art01-a sample (never merged): red clay, soft drying cracks in patches. */
+  'clay',
+  /** PROTO art01-a sample: river silt, laminated and damp. */
+  'silt',
+  /** PROTO art01-a sample: wind-rippled sand. */
+  'ripples',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 
