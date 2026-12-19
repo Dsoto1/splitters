@@ -3036,6 +3036,7 @@ export class Match {
     const deferredBefore = this.botDeferred;
     // Floors that give way when stood on (crumbling floors, trapdoors): bots don't stand on them.
     const giveWay = this.scenario.giveWayFloors();
+    const holes = this.scenario.holeFloors();
     const deferred = new Set<number>();
     const n = actors.length;
     const from = every > 1 && n ? (this.tick * 7) % n : 0;
@@ -3098,6 +3099,7 @@ export class Match {
         fall: this.fallView,
         pads: this.pads.length ? this.pads : undefined,
         giveWay: giveWay.length ? giveWay : undefined,
+        holes: holes.length ? holes : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.

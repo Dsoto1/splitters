@@ -13785,6 +13785,17 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     };
   });
   await page.waitForFunction(() => performance.now() - window.__warmTap.last > 3000, null, { timeout: T(60000), polling: 500 }).catch(() => {});
+  // Every body in the match (players' looks, an encounter's mannequins) has its kind of surface among the warm-up's
+  // bodies, near and past the low-detail distance (view.prewarmed.rows): a kind left out of a row built its program the
+  // first time such a body came into view there, in the fight only when it happened to (the training range's NPC
+  // mannequin, far: CI run 50450340443).
+  const rows = await page.evaluate(() => {
+    const v = window.__cs.view;
+    const warmed = v.prewarmed.rows ?? {};
+    const kinds = [...new Set([...v.avatars.values()].map((a) => a.specKey).filter(Boolean).map((k) => v.characters.surfaceKind(JSON.parse(k))))];
+    return { kinds, missing: kinds.filter((k) => !warmed[k]?.includes('near') || !warmed[k]?.includes('far')).map((k) => `${k} (${(warmed[k] ?? []).join(',') || 'not warmed'})`) };
+  });
+  check(rows.kinds.length > 0 && rows.missing.length === 0, `every kind of body in the match was warmed near and far (${rows.kinds.join(', ')}; missing: ${rows.missing.join(', ') || 'none'})`);
   const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
   await holdBots(page);
   await playWithoutMouse(page);
@@ -20046,7 +20057,10 @@ const FLASHING_PARTS = {
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
   // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
   // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'] },
+  // (The night moments, their own flow since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 664 s on CI after the
+  // water split, farblast 173 s with the night scene's warm-up, stormvolt 54, lumen 53.)
+  flashing9: { night: ['farblast', 'stormvolt', 'lumen'] },
   // (The water moments on High, a flow each since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 1,124-1,326 s
   // on CI, water 222-265 s and the waterfall 171-195 s of it, and a retry could never fit in its shard.)
   flashing7: { dayHigh: ['water'] },
@@ -28842,6 +28856,15 @@ async function weaponmanagerFlow(browser) {
   await page.press('#wm-editor [data-stat="handling.move"]', 'Tab');
   const kept = await page.waitForFunction(() => window.__weaponManager.edits()['core.smg']?.stats?.['handling.move'] === 1.1, null, { timeout: T(5000) }).then(() => true, () => false);
   check(kept, 'a stat out of range is kept within it (move speed 150 % → 110 %)');
+  // Ballistics (owner, 2026-11-27): a round from the families' profiles and an impact look from the landing looks.
+  await page.selectOption('#wm-editor #wm-round', 'precision');
+  await page.selectOption('#wm-editor #wm-impact', 'blasterBolt');
+  const ballistics = await page.waitForFunction(() => {
+    const b = window.__weaponManager.edits()['core.smg']?.ballistics;
+    const sec = document.querySelector('#wm-editor .wm-ballistics')?.textContent ?? '';
+    return b?.round === 'precision' && b?.impact === 'blasterBolt' && /In the game: Its family's \(SMG: 400 m\/s\)/.test(sec) && /In the game: The surface's own/.test(sec) && /your edit/.test(document.getElementById('wm-compare')?.textContent ?? '');
+  }, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(ballistics, 'Ballistics picks a round profile and an impact look, with the game\'s beside them and the comparison redrawn');
   await page.fill('#wm-editor #wm-note', 'make this louder');
   await page.click('#wm-editor #wm-done');
   const card = await page.waitForFunction(() => {
@@ -28880,13 +28903,13 @@ async function weaponmanagerFlow(browser) {
   }
   const smg = cs?.weapons?.['core.smg'];
   check(
-    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
+    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.ballistics?.round === 'precision' && smg.ballistics?.impact === 'blasterBolt' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
     `Send → Copy gives the change set (${text.slice(0, 400)})`,
   );
   if (cs) {
     const { applyChangeSet } = await import('../tools/content/apply-weapon-edits.mjs');
     const r = applyChangeSet(cs, { write: false });
-    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*round smg's → precision.*impact look the surface's own → blasterBolt.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
   }
   await page.click('#wm-send-dialog #wm-send-close');
 
