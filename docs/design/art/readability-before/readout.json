@@ -1,0 +1,3131 @@
+{
+ "step_temple": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "step_temple-desktop-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 44.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 1076,
+         "y": 340,
+         "px": 17
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 18.3,
+         "onScreen": false,
+         "clear": false,
+         "x": -3942,
+         "y": 380,
+         "px": 311
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.339,
+       "rms": 0.169,
+       "edges": 0.104
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "step_temple-desktop-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 32.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 72,
+         "y": 341,
+         "px": 27
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 27.7,
+         "onScreen": false,
+         "clear": false,
+         "x": -3685,
+         "y": 311,
+         "px": 185
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.229,
+       "rms": 0.154,
+       "edges": 0.086
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "step_temple-desktop-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 39.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 214,
+         "y": 191,
+         "px": 12
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 36.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 1168,
+         "y": 596,
+         "px": 7
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.34,
+       "rms": 0.151,
+       "edges": 0.133
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "step_temple-desktop-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 13.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 1024,
+         "y": 498,
+         "px": 51
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.239,
+       "rms": 0.143,
+       "edges": 0.062
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "step_temple-desktop-far.png",
+     "off": 0.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 51.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 963,
+         "y": 351,
+         "px": 13
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 34.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 180,
+         "y": 354,
+         "px": 23
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.202,
+       "rms": 0.137,
+       "edges": 0.061
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "step_temple-desktop-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 640,
+         "y": 350,
+         "px": 52,
+         "grey": {
+          "mean": 0.32,
+          "ring": 0.255,
+          "contrast": 0.26
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.166,
+       "rms": 0.091,
+       "edges": 0.039
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "step_temple-phone-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 44.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 658,
+         "y": 184,
+         "px": 9
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 18.3,
+         "onScreen": false,
+         "clear": false,
+         "x": -2060,
+         "y": 206,
+         "px": 168
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.346,
+       "rms": 0.16,
+       "edges": 0.153
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "step_temple-phone-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 32.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 114,
+         "y": 185,
+         "px": 15
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 27.7,
+         "onScreen": false,
+         "clear": false,
+         "x": -1921,
+         "y": 168,
+         "px": 100
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.218,
+       "rms": 0.15,
+       "edges": 0.094
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "step_temple-phone-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 39.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 191,
+         "y": 104,
+         "px": 6
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 36.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 708,
+         "y": 323,
+         "px": 4
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.321,
+       "rms": 0.154,
+       "edges": 0.173
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "step_temple-phone-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 13.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 630,
+         "y": 270,
+         "px": 28
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.231,
+       "rms": 0.134,
+       "edges": 0.11
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "step_temple-phone-far.png",
+     "off": 0.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 51.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 597,
+         "y": 190,
+         "px": 7
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 34.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 173,
+         "y": 192,
+         "px": 12
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.19,
+       "rms": 0.135,
+       "edges": 0.092
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "step_temple-phone-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 422,
+         "y": 190,
+         "px": 28,
+         "grey": {
+          "mean": 0.33,
+          "ring": 0.266,
+          "contrast": 0.24
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.161,
+       "rms": 0.087,
+       "edges": 0.055
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "step_temple-split-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 44.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 972,
+         "y": 165,
+         "px": 13
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 18.3,
+         "onScreen": false,
+         "clear": false,
+         "x": -2851,
+         "y": 195,
+         "px": 237
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 44.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 971,
+         "y": 525,
+         "px": 13
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 18.1,
+         "onScreen": false,
+         "clear": false,
+         "x": -2157,
+         "y": 549,
+         "px": 192
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.359,
+       "rms": 0.163,
+       "edges": 0.146
+      },
+      {
+       "mean": 0.362,
+       "rms": 0.154,
+       "edges": 0.156
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "step_temple-split-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 32.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 207,
+         "y": 166,
+         "px": 21
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 27.7,
+         "onScreen": false,
+         "clear": false,
+         "x": -2655,
+         "y": 143,
+         "px": 141
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 32.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 198,
+         "y": 526,
+         "px": 21
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 27.2,
+         "onScreen": false,
+         "clear": false,
+         "x": -2596,
+         "y": 503,
+         "px": 141
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.214,
+       "rms": 0.134,
+       "edges": 0.126
+      },
+      {
+       "mean": 0.221,
+       "rms": 0.138,
+       "edges": 0.126
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "step_temple-split-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 41.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 348,
+         "y": 72,
+         "px": 7
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 39,
+         "onScreen": true,
+         "clear": false,
+         "x": 995,
+         "y": 348,
+         "px": 4
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 41.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 342,
+         "y": 432,
+         "px": 7
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 38.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 988,
+         "y": 708,
+         "px": 4
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.383,
+       "rms": 0.17,
+       "edges": 0.265
+      },
+      {
+       "mean": 0.385,
+       "rms": 0.168,
+       "edges": 0.267
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "step_temple-split-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 13.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 933,
+         "y": 285,
+         "px": 39
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 13.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 948,
+         "y": 652,
+         "px": 41
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.209,
+       "rms": 0.116,
+       "edges": 0.093
+      },
+      {
+       "mean": 0.198,
+       "rms": 0.097,
+       "edges": 0.075
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "step_temple-split-far.png",
+     "off": 0.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 51.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 886,
+         "y": 173,
+         "px": 10
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 34.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 289,
+         "y": 176,
+         "px": 17
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 52.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 887,
+         "y": 533,
+         "px": 10
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 34.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 299,
+         "y": 536,
+         "px": 17
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.162,
+       "rms": 0.118,
+       "edges": 0.061
+      },
+      {
+       "mean": 0.159,
+       "rms": 0.117,
+       "edges": 0.065
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "step_temple-split-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 640,
+         "y": 172,
+         "px": 40,
+         "grey": {
+          "mean": 0.314,
+          "ring": 0.245,
+          "contrast": 0.28
+         }
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 360,
+        "w": 1280,
+        "h": 360
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.6,
+         "onScreen": true,
+         "clear": true,
+         "x": 626,
+         "y": 532,
+         "px": 39,
+         "grey": {
+          "mean": 0.316,
+          "ring": 0.247,
+          "contrast": 0.28
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.178,
+       "rms": 0.088,
+       "edges": 0.061
+      },
+      {
+       "mean": 0.173,
+       "rms": 0.079,
+       "edges": 0.056
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "step_temple-low-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 44.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 1076,
+         "y": 340,
+         "px": 17
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 18.3,
+         "onScreen": false,
+         "clear": false,
+         "x": -3942,
+         "y": 380,
+         "px": 311
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.365,
+       "rms": 0.18,
+       "edges": 0.121
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "step_temple-low-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 32.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 72,
+         "y": 341,
+         "px": 27
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 27.7,
+         "onScreen": false,
+         "clear": false,
+         "x": -3685,
+         "y": 311,
+         "px": 185
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.319,
+       "rms": 0.21,
+       "edges": 0.115
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "step_temple-low-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 39.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 214,
+         "y": 191,
+         "px": 12
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 36.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 1168,
+         "y": 596,
+         "px": 7
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.367,
+       "rms": 0.145,
+       "edges": 0.151
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "step_temple-low-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 13.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 1024,
+         "y": 498,
+         "px": 51
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.293,
+       "rms": 0.205,
+       "edges": 0.091
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "step_temple-low-far.png",
+     "off": 0.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 51.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 963,
+         "y": 351,
+         "px": 13
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 34.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 180,
+         "y": 354,
+         "px": 23
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.229,
+       "rms": 0.156,
+       "edges": 0.075
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "step_temple-low-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 640,
+         "y": 350,
+         "px": 52,
+         "grey": {
+          "mean": 0.616,
+          "ring": 0.575,
+          "contrast": 0.07
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.327,
+       "rms": 0.216,
+       "edges": 0.086
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "sunken_kingdom": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "sunken_kingdom-desktop-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 1031,
+         "y": 316,
+         "px": 7
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 432,
+         "y": 370,
+         "px": 5
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.251,
+       "rms": 0.166,
+       "edges": 0.035
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "sunken_kingdom-desktop-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 71.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 1174,
+         "y": 340,
+         "px": 12
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.212,
+       "rms": 0.171,
+       "edges": 0.018
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "sunken_kingdom-desktop-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.198,
+       "rms": 0.12,
+       "edges": 0.019
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "sunken_kingdom-desktop-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 924,
+         "y": 296,
+         "px": 6
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 341,
+         "y": 351,
+         "px": 6
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.245,
+       "rms": 0.165,
+       "edges": 0.038
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "sunken_kingdom-desktop-far.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 175.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 770,
+         "y": 347,
+         "px": 3
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 80.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 162,
+         "y": 381,
+         "px": 10
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 153,
+         "onScreen": true,
+         "clear": true,
+         "x": 943,
+         "y": 351,
+         "px": 3,
+         "grey": {
+          "mean": 0.371,
+          "ring": 0.327,
+          "contrast": 0.13
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 134.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 963,
+         "y": 351,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 119.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 918,
+         "y": 352,
+         "px": 4
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 150.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 969,
+         "y": 351,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 129.3,
+         "onScreen": true,
+         "clear": true,
+         "x": 925,
+         "y": 351,
+         "px": 3,
+         "grey": {
+          "mean": 0.352,
+          "ring": 0.224,
+          "contrast": 0.57
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 142.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 480,
+         "y": 377,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.212,
+       "rms": 0.134,
+       "edges": 0.012
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "sunken_kingdom-desktop-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10,
+         "onScreen": true,
+         "clear": true,
+         "x": 640,
+         "y": 350,
+         "px": 54,
+         "grey": {
+          "mean": 0.271,
+          "ring": 0.222,
+          "contrast": 0.22
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.302,
+       "rms": 0.18,
+       "edges": 0.062
+      }
+     ]
+    },
+    {
+     "stop": "breakable",
+     "file": "sunken_kingdom-desktop-breakable.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 23.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 335,
+         "y": 339,
+         "px": 19,
+         "grey": {
+          "mean": 0.329,
+          "ring": 0.396,
+          "contrast": -0.17
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 12.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 801,
+         "y": 353,
+         "px": 31,
+         "grey": {
+          "mean": 0.102,
+          "ring": 0.121,
+          "contrast": -0.15
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 12.1,
+         "onScreen": false,
+         "clear": false,
+         "x": -553,
+         "y": 185,
+         "px": 86
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 23.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 487,
+         "y": 333,
+         "px": 16
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 4.7,
+         "onScreen": false,
+         "clear": false,
+         "x": 1337,
+         "y": 526,
+         "px": 143
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.264,
+       "rms": 0.17,
+       "edges": 0.055
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "sunken_kingdom-phone-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 634,
+         "y": 171,
+         "px": 4
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 310,
+         "y": 201,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.246,
+       "rms": 0.16,
+       "edges": 0.045
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "sunken_kingdom-phone-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 71.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 711,
+         "y": 184,
+         "px": 6
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.203,
+       "rms": 0.164,
+       "edges": 0.023
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "sunken_kingdom-phone-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.188,
+       "rms": 0.115,
+       "edges": 0.027
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "sunken_kingdom-phone-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 576,
+         "y": 160,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 260,
+         "y": 190,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.24,
+       "rms": 0.159,
+       "edges": 0.049
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "sunken_kingdom-phone-far.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 175.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 492,
+         "y": 188,
+         "px": 2
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 80.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 163,
+         "y": 206,
+         "px": 5
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 153,
+         "onScreen": true,
+         "clear": true,
+         "x": 586,
+         "y": 190,
+         "px": 2,
+         "grey": {
+          "mean": 0.34,
+          "ring": 0.377,
+          "contrast": -0.1
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 134.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 597,
+         "y": 190,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 119.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 572,
+         "y": 191,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 150.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 600,
+         "y": 190,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 129.3,
+         "onScreen": true,
+         "clear": true,
+         "x": 576,
+         "y": 190,
+         "px": 2,
+         "grey": {
+          "mean": 0.255,
+          "ring": 0.258,
+          "contrast": -0.01
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 142.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 335,
+         "y": 204,
+         "px": 1
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.205,
+       "rms": 0.13,
+       "edges": 0.019
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "sunken_kingdom-phone-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10,
+         "onScreen": true,
+         "clear": true,
+         "x": 422,
+         "y": 189,
+         "px": 29,
+         "grey": {
+          "mean": 0.3,
+          "ring": 0.221,
+          "contrast": 0.36
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.303,
+       "rms": 0.182,
+       "edges": 0.091
+      }
+     ]
+    },
+    {
+     "stop": "breakable",
+     "file": "sunken_kingdom-phone-breakable.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": [
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 23.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 257,
+         "y": 184,
+         "px": 10,
+         "grey": {
+          "mean": 0.319,
+          "ring": 0.391,
+          "contrast": -0.18
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 12.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 509,
+         "y": 191,
+         "px": 17,
+         "grey": {
+          "mean": 0.104,
+          "ring": 0.12,
+          "contrast": -0.13
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 12.1,
+         "onScreen": false,
+         "clear": false,
+         "x": -224,
+         "y": 100,
+         "px": 47
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 23.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 339,
+         "y": 181,
+         "px": 9
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 4.7,
+         "onScreen": true,
+         "clear": true,
+         "x": 800,
+         "y": 285,
+         "px": 77,
+         "grey": {
+          "mean": 0.091,
+          "ring": 0.103,
+          "contrast": -0.12
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.268,
+       "rms": 0.174,
+       "edges": 0.08
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "sunken_kingdom-low-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 1031,
+         "y": 316,
+         "px": 7
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 432,
+         "y": 370,
+         "px": 5
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.295,
+       "rms": 0.17,
+       "edges": 0.072
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "sunken_kingdom-low-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 71.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 1174,
+         "y": 340,
+         "px": 12
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.276,
+       "rms": 0.186,
+       "edges": 0.092
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "sunken_kingdom-low-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.275,
+       "rms": 0.134,
+       "edges": 0.212
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "sunken_kingdom-low-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 924,
+         "y": 296,
+         "px": 6
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 341,
+         "y": 351,
+         "px": 6
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.292,
+       "rms": 0.168,
+       "edges": 0.075
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "sunken_kingdom-low-far.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 175.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 770,
+         "y": 347,
+         "px": 3
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 80.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 162,
+         "y": 381,
+         "px": 10
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 153,
+         "onScreen": true,
+         "clear": true,
+         "x": 943,
+         "y": 351,
+         "px": 3,
+         "grey": {
+          "mean": 0.359,
+          "ring": 0.32,
+          "contrast": 0.12
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 134.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 963,
+         "y": 351,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 119.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 918,
+         "y": 352,
+         "px": 4
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 150.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 969,
+         "y": 351,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 129.3,
+         "onScreen": true,
+         "clear": true,
+         "x": 925,
+         "y": 351,
+         "px": 3,
+         "grey": {
+          "mean": 0.337,
+          "ring": 0.218,
+          "contrast": 0.54
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 142.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 480,
+         "y": 377,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.237,
+       "rms": 0.132,
+       "edges": 0.066
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "sunken_kingdom-low-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10,
+         "onScreen": true,
+         "clear": true,
+         "x": 640,
+         "y": 350,
+         "px": 54,
+         "grey": {
+          "mean": 0.647,
+          "ring": 0.642,
+          "contrast": 0.01
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.354,
+       "rms": 0.194,
+       "edges": 0.095
+      }
+     ]
+    },
+    {
+     "stop": "breakable",
+     "file": "sunken_kingdom-low-breakable.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": [
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 23.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 335,
+         "y": 339,
+         "px": 19,
+         "grey": {
+          "mean": 0.44,
+          "ring": 0.508,
+          "contrast": -0.13
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 12.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 801,
+         "y": 353,
+         "px": 31,
+         "grey": {
+          "mean": 0.277,
+          "ring": 0.286,
+          "contrast": -0.03
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 12.1,
+         "onScreen": false,
+         "clear": false,
+         "x": -553,
+         "y": 185,
+         "px": 86
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 23.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 487,
+         "y": 333,
+         "px": 16
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 4.7,
+         "onScreen": false,
+         "clear": false,
+         "x": 1337,
+         "y": 526,
+         "px": 143
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.317,
+       "rms": 0.158,
+       "edges": 0.108
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "sunken_kingdom-split-approach.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 703,
+         "y": 110,
+         "px": 4
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 361,
+         "y": 141,
+         "px": 3
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 107.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 704,
+         "y": 380,
+         "px": 4
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 363,
+         "y": 411,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.241,
+       "rms": 0.159,
+       "edges": 0.058
+      },
+      {
+       "mean": 0.245,
+       "rms": 0.173,
+       "edges": 0.058
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "sunken_kingdom-split-inside.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 71.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 785,
+         "y": 123,
+         "px": 7
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 70.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 785,
+         "y": 393,
+         "px": 7
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.185,
+       "rms": 0.142,
+       "edges": 0.029
+      },
+      {
+       "mean": 0.186,
+       "rms": 0.152,
+       "edges": 0.028
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "sunken_kingdom-split-overhead.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.188,
+       "rms": 0.114,
+       "edges": 0.025
+      },
+      {
+       "mean": 0.192,
+       "rms": 0.114,
+       "edges": 0.025
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "sunken_kingdom-split-near.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 106.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 642,
+         "y": 98,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 309,
+         "y": 130,
+         "px": 3
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 107.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 642,
+         "y": 368,
+         "px": 3
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 76.8,
+         "onScreen": true,
+         "clear": false,
+         "x": 312,
+         "y": 400,
+         "px": 3
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.232,
+       "rms": 0.156,
+       "edges": 0.065
+      },
+      {
+       "mean": 0.239,
+       "rms": 0.172,
+       "edges": 0.066
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "sunken_kingdom-split-far.png",
+     "off": 0,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 175.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 554,
+         "y": 128,
+         "px": 2
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 80.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 207,
+         "y": 147,
+         "px": 6
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 153,
+         "onScreen": true,
+         "clear": true,
+         "x": 653,
+         "y": 130,
+         "px": 2,
+         "grey": {
+          "mean": 0.313,
+          "ring": 0.328,
+          "contrast": -0.04
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 134.5,
+         "onScreen": true,
+         "clear": false,
+         "x": 664,
+         "y": 130,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 119.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 639,
+         "y": 130,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 150.4,
+         "onScreen": true,
+         "clear": false,
+         "x": 668,
+         "y": 130,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 129.3,
+         "onScreen": true,
+         "clear": true,
+         "x": 643,
+         "y": 130,
+         "px": 2,
+         "grey": {
+          "mean": 0.284,
+          "ring": 0.237,
+          "contrast": 0.2
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 142.3,
+         "onScreen": true,
+         "clear": false,
+         "x": 388,
+         "y": 145,
+         "px": 2
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 175.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 555,
+         "y": 398,
+         "px": 2
+        },
+        {
+         "kind": "team",
+         "name": "tide flag",
+         "dist": 80.2,
+         "onScreen": true,
+         "clear": false,
+         "x": 210,
+         "y": 417,
+         "px": 6
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 153.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 653,
+         "y": 400,
+         "px": 2,
+         "grey": {
+          "mean": 0.324,
+          "ring": 0.335,
+          "contrast": -0.03
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 135,
+         "onScreen": true,
+         "clear": false,
+         "x": 665,
+         "y": 400,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 119.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 639,
+         "y": 400,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 150.9,
+         "onScreen": true,
+         "clear": false,
+         "x": 668,
+         "y": 400,
+         "px": 2
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 129.8,
+         "onScreen": true,
+         "clear": true,
+         "x": 643,
+         "y": 400,
+         "px": 2,
+         "grey": {
+          "mean": 0.247,
+          "ring": 0.238,
+          "contrast": 0.04
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.rn_urn",
+         "dist": 142.6,
+         "onScreen": true,
+         "clear": false,
+         "x": 389,
+         "y": 415,
+         "px": 2
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.198,
+       "rms": 0.124,
+       "edges": 0.025
+      },
+      {
+       "mean": 0.201,
+       "rms": 0.134,
+       "edges": 0.024
+      }
+     ]
+    },
+    {
+     "stop": "flag",
+     "file": "sunken_kingdom-split-flag.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10,
+         "onScreen": true,
+         "clear": true,
+         "x": 480,
+         "y": 129,
+         "px": 31,
+         "grey": {
+          "mean": 0.239,
+          "ring": 0.21,
+          "contrast": 0.14
+         }
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "team",
+         "name": "embers flag",
+         "dist": 10.5,
+         "onScreen": true,
+         "clear": true,
+         "x": 480,
+         "y": 399,
+         "px": 30,
+         "grey": {
+          "mean": 0.243,
+          "ring": 0.215,
+          "contrast": 0.13
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.336,
+       "rms": 0.186,
+       "edges": 0.102
+      },
+      {
+       "mean": 0.344,
+       "rms": 0.196,
+       "edges": 0.113
+      }
+     ]
+    },
+    {
+     "stop": "breakable",
+     "file": "sunken_kingdom-split-breakable.png",
+     "off": 0,
+     "found": 10,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 23.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 306,
+         "y": 123,
+         "px": 11,
+         "grey": {
+          "mean": 0.317,
+          "ring": 0.389,
+          "contrast": -0.19
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 12.4,
+         "onScreen": true,
+         "clear": true,
+         "x": 572,
+         "y": 131,
+         "px": 18,
+         "grey": {
+          "mean": 0.101,
+          "ring": 0.118,
+          "contrast": -0.15
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 12.1,
+         "onScreen": false,
+         "clear": false,
+         "x": -202,
+         "y": 35,
+         "px": 49
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 23.7,
+         "onScreen": true,
+         "clear": false,
+         "x": 393,
+         "y": 120,
+         "px": 9
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 4.7,
+         "onScreen": true,
+         "clear": true,
+         "x": 878,
+         "y": 230,
+         "px": 82,
+         "grey": {
+          "mean": 0.104,
+          "ring": 0.125,
+          "contrast": -0.17
+         }
+        }
+       ]
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": [
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 23.9,
+         "onScreen": true,
+         "clear": true,
+         "x": 304,
+         "y": 393,
+         "px": 10,
+         "grey": {
+          "mean": 0.244,
+          "ring": 0.364,
+          "contrast": -0.33
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "prop.im_amphorae",
+         "dist": 12.6,
+         "onScreen": true,
+         "clear": true,
+         "x": 562,
+         "y": 401,
+         "px": 17,
+         "grey": {
+          "mean": 0.112,
+          "ring": 0.125,
+          "contrast": -0.11
+         }
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.crate.wood_long",
+         "dist": 11.6,
+         "onScreen": false,
+         "clear": false,
+         "x": -236,
+         "y": 299,
+         "px": 54
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 24.1,
+         "onScreen": true,
+         "clear": false,
+         "x": 390,
+         "y": 390,
+         "px": 9
+        },
+        {
+         "kind": "breakable",
+         "name": "kit.drum.steel",
+         "dist": 4.6,
+         "onScreen": true,
+         "clear": true,
+         "x": 797,
+         "y": 485,
+         "px": 72,
+         "grey": {
+          "mean": 0.111,
+          "ring": 0.12,
+          "contrast": -0.08
+         }
+        }
+       ]
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.271,
+       "rms": 0.183,
+       "edges": 0.11
+      },
+      {
+       "mean": 0.284,
+       "rms": 0.202,
+       "edges": 0.112
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
