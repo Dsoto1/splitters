@@ -183,6 +183,7 @@ Everything else keeps its place below these.
 - Out of Ready (owner, 2026-12-18): the match batch, `wip/fixes-20261216-match` at ae9179072 (green run 50121716915), stays off this list while the classes sentry failure is investigated (helper fix on `wip/fixes-20261218-flakes`: a test race on a slow page, failing on main alone 3 of 3; checking). It returns here with a fresh check on the latest main.
 - `wip/fixes-20261217` · 954200384 · 50144063281 (**held: CI05**, docs/ci/holds.json, owner 2026-12-18: its hub process test is under packages/server, so the hub rule applies: the owner's backup and that day's go first; HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
+- `wip/fix-farblast-flake` · 8b6994dff · 50460852984 (lane B, the split-screen session: CI03, flashing6's `farblast` flake root-caused, the player pinned 0.13 m above the ground so a prediction jolt carried the check; now stood on the ground, blasts 35-39 m off and clear of the gun (off ~0.95 %, 10/10 local), seeded effects time; water and waterfall split into `flashing7`/`flashing8`; thresholds unchanged; full plan green on the first attempt)
 
 
 
