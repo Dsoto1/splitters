@@ -675,15 +675,15 @@ function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const mott = n8 * 0.55 + n16 * 0.4;
   // Tone: over the accent on the damp side, bleached over the base on the dry side.
   const allow = clamp01((noise(u, v, 4, 713) - 0.52) * 5);
-  const tone = -0.04 + mott * 1.15 - allow * 0.1;
-  let c = tone > 0 ? mix(b, a, Math.min(1, tone)) : shade(b, 1 - tone * 0.6);
+  const tone = -0.03 + mott * 0.95 - allow * 0.1;
+  let c = tone > 0 ? mix(b, a, Math.min(1, tone)) : shade(b, 1 - tone * 0.55);
   if (allow > 0) {
     const crack = cellEdge(u + (mott - 0.1) * 0.08, v + (allow - 0.5) * 0.04, 5, 705);
     if (crack < 0.06) c = mix(c, shade(a, 0.62), allow * (1 - crack / 0.06) * 0.75);
     else if (crack < 0.16) c = shade(c, 1 + allow * (1 - (crack - 0.06) / 0.1) * 0.09);
   }
   const g = hash(Math.floor(u * 128), Math.floor(v * 128), 711);
-  if (g > 0.98) c = mix(c, [222, 184, 152], 0.38);
+  if (g > 0.985) c = mix(c, [222, 184, 152], 0.32);
   else if (g < 0.012) c = shade(c, 0.8);
   return c;
 }
