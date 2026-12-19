@@ -783,9 +783,17 @@ export class MapSaving {
         this.app.toast(said ?? `Opened "${r.map.metadata.name}"`);
       };
     const why = sayFormatIssue(r.issues[0]);
-    const kept = r.issues[0]?.code === 'storage.missing' ? null : await newestReadableVersion(id);
+    // (MR04, QA48) Its history is read before saying nothing opens: a missing file's versions are as good as an
+    // unreadable one's. Opening one writes nothing; Save keeps it.
+    const kept = await newestReadableVersion(id);
     if (!kept) {
-      this.app.toast(`"${name}" can't be opened (${why}), and none of its kept versions opens either. It stays in this browser`, true);
+      const versions = mapVersions(id).length;
+      this.app.toast(
+        versions
+          ? `"${name}" can't be opened (${why}), and none of its ${versions} kept version${versions === 1 ? '' : 's'} opens either. It stays in this browser`
+          : `"${name}" can't be opened (${why}), and it has no kept versions to open instead`,
+        true,
+      );
       return null;
     }
     return () => {

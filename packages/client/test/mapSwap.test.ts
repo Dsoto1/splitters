@@ -380,7 +380,7 @@ describe('MR04: Open when only the saved file is missing', () => {
     return t;
   }
 
-  it.fails('opens its newest kept version, as unsaved changes, and does not say none opens', async () => {
+  it('opens its newest kept version, as unsaved changes, and does not say none opens', async () => {
     const t = await twoSavesFileGone();
     expect(await t.s.openSaved('map_x', 'Beta')).toBe(true);
     expect(t.history.doc.metadata.id).toBe('map_x');
@@ -404,11 +404,11 @@ describe('MR04: Open when only the saved file is missing', () => {
     expect(idb.stores.get('files')!.has('map_x')).toBe(false);
   });
 
-  it.fails('with no kept version either, it says the saved file is missing and none is kept', async () => {
+  it('when no kept version opens either, it says so, with how many it tried', async () => {
     const t = await twoSavesFileGone();
     for (const v of t.lib.listVersions('map_x')) idb.stores.get('versionFiles')?.delete(v.key);
     expect(await t.s.openSaved('map_x', 'Beta')).toBe(false);
     expect(t.history.doc.metadata.id).toBe('map_o');
-    expect(t.toasts.at(-1)).not.toMatch(/none of its kept versions opens/);
+    expect(t.toasts.at(-1)).toMatch(/none of its 2 kept versions opens/);
   });
 });

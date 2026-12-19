@@ -114,6 +114,10 @@ Rules:
    a map that fits the format opens even with errors, which MapMaker lists. Play and publishing stay strict. A save
    that replaces a file that couldn't be opened first keeps that file's bytes as a version marked "couldn't be
    opened", so Export can still take them. (MR04)
+   **A missing file's versions open too** (QA48, MR04 again): Open read the versions only when the file was there but
+   unreadable, so with the file row gone it said none of its kept versions opens while both did. It now reads the
+   history first and opens the newest version that opens, as unsaved changes (nothing written until Save); when none
+   does, it says how many it tried.
 7. **The localStorage fallback keeps both copies.** A fallback save writes its file under a new key and the list
    last; the old file is removed only after the list write succeeded, so a failure leaves the old save whole. The move
    back into IndexedDB never drops a copy that differs from the database's: the newer save goes in as the map (the
