@@ -1018,6 +1018,33 @@ describe('MR05: a stale edit of the same time and length', () => {
     expect(found.versions).toContain('Rev BB');
   });
 
+  // Since MR02, Open… reads the next map's card (its Save's base) early, with the file, and only then leaves the map
+  // being edited (swapTo, readSaved). The weapons session's case: another tab saves (same second, same size) between
+  // that card read and the first Save after the switch; that Save asks.
+  it('Open…: a save by another tab after the card was read makes the first Save after the switch ask', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
+    const a = await tab(await starter('map_x', 'Rev AA'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_y', 'Other'));
+    b.rename('Other, edited');
+    a.rename('Rev BB');
+    // A's Save starts as B's first read of map_x (its card) is made: it is stored after that read.
+    let between: Promise<boolean> | undefined;
+    onRead = { store: 'meta', run: () => void (between = a.s.save()) };
+    const s = b.s as unknown as { swapTo(next: () => Promise<(() => void) | null>): Promise<boolean>; readSaved(id: string, name: string): Promise<(() => void) | null> };
+    expect(await s.swapTo(() => s.readSaved('map_x', 'Rev AA'))).toBe(true);
+    expect(between, 'the other tab saved after the card was read').toBeDefined();
+    expect(await between).toBe(true);
+    b.rename('Rev CC');
+    const saving = b.s.save();
+    await asked(saving);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    vi.useRealTimers();
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev BB');
+  });
+
   it('the localStorage fallback: the stale Save asks and the save in between stays', async () => {
     vi.stubGlobal('indexedDB', undefined);
     await sameSecond();
