@@ -17744,7 +17744,7 @@ async function vehiclesFlow(browser) {
     const q = { w: a.w * q0.w - a.x * q0.x - a.y * q0.y - a.z * q0.z, x: a.w * q0.x + a.x * q0.w + a.y * q0.z - a.z * q0.y, y: a.w * q0.y - a.x * q0.z + a.y * q0.w + a.z * q0.x, z: a.w * q0.z + a.x * q0.y - a.y * q0.x + a.z * q0.w };
     m.rigid = { ...m.rigid, pos: { ...m.pos }, q, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, air: 0, rest: 0, righting: 0, tipped: 0 };
     m.rigidSeen = { pos: m.pos, yaw: m.yaw, speed: 0 };
-    const log = (window.__dropLog = { air: 0, roll: 0, drawnRoll: 0, ticks: 0 });
+    const log = (window.__dropLog = { air: 0, roll: 0, drawnRoll: 0, ticks: 0, airFrames: 0, snapRoll: 0, predicted: 0, notDrawn: 0 });
     const step = match.step;
     window.__dropStep = step;
     match.step = function () {
@@ -17763,6 +17763,15 @@ async function vehiclesFlow(browser) {
       const log = window.__dropLog;
       const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
       if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
+      // (For a failure's message: frames this wait saw with the buggy in the air, the most roll the client's copy of
+      // it had from the snapshots on those frames, and on how many your prediction still held it or it wasn't drawn.)
+      if (m.airborne) {
+        const mine = window.__cs.mounts?.mounts?.get(m.index);
+        log.airFrames++;
+        log.snapRoll = Math.max(log.snapRoll, Math.abs(mine?.susp?.r ?? 0));
+        if (window.__cs.local?.vehicle) log.predicted++;
+        if (!node?.isEnabled()) log.notDrawn++;
+      }
       const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
       return log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3 ? { ...log, up: +up.toFixed(3) } : null;
     }, dropIdx, { timeout: T(20000), polling: 'raf' })
