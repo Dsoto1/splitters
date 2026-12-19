@@ -53,7 +53,7 @@ export function shadersOf(key: string): string {
 export function nameNewShaders(keys: readonly string[], seen: Set<string>, t: number, usersOf: (key: string) => string[], max = SHADERS_NAMED_MAX): ShaderBuilt[] {
   const out: ShaderBuilt[] = [];
   for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
+    const key = keys[i]!;
     if (seen.has(key)) continue;
     seen.add(key);
     if (out.length >= max) continue;
@@ -61,8 +61,9 @@ export function nameNewShaders(keys: readonly string[], seen: Set<string>, t: nu
     const mine = definesOf(key);
     let best: string[] | null = null;
     for (let j = 0; j < i; j++) {
-      if (shadersOf(keys[j]) !== shader) continue;
-      const theirs = definesOf(keys[j]);
+      const other = keys[j]!;
+      if (shadersOf(other) !== shader) continue;
+      const theirs = definesOf(other);
       const d = [...[...mine].filter((x) => !theirs.has(x)).map((x) => `+${x}`), ...[...theirs].filter((x) => !mine.has(x)).map((x) => `-${x}`)];
       if (!best || d.length < best.length) best = d;
     }
