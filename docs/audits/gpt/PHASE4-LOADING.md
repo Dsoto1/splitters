@@ -2,7 +2,7 @@
 
 [Phase 4](PHASE4.md) · [Loading audit](ARCH-LOADING.md) · [Source reviewed](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. A first Quick Play pair is reported separately below.
+**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. The matched game visits and excluded attempts are reported separately below.
 
 ### Character Select · 19 December 2026 · 12:40:42–12:43:32 UTC
 
@@ -38,7 +38,22 @@ The cold page observed sequence 807 on scene 56 and movement through 57. The war
 
 These are **one pair of software observations**. The full path includes automation waiting for an actionable canvas. The command marker can lag production of the input. No server acknowledgment, displayed pixel latency or hardware speed follows from this observer.
 
-**Remaining routes.** Complete two more Quick Play pairs, three Custom pairs and three direct Jasper pairs. Keep the rotation and matched-cohort checks. Preserve failed visits separately.
+### Matched visits through 16:02 UTC · 19 December 2026
+
+On the same [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) and machine, each of four Sandgate pairs reached a playable state earlier on the warm visit. **That advantage survived through confirmed movement in three pairs.** Waiting for the browser to click an actionable canvas took 66–100 s after the candidate marker. This is a substantial driver cost on SwiftShader. No player latency, GPU performance or cause can be inferred.
+
+| Pair and UTC window | Start click to later frame, cold / warm | W to later frame, cold / warm | Scene IDs at command → later frame, cold / warm |
+|---|---:|---:|---|
+| Quick 1 · 13:18–13:25 | 201.74 / 168.18 s | 23.12 / 15.36 s | 56 → 57 / 52 → 53 |
+| Custom 1 · 15:23–15:30 | 166.89 / 163.73 s | 13.43 / 9.87 s | 49 → 50 / 46 → 47 |
+| Custom 2 · 15:39–15:47 | 183.60 / 191.22 s | 9.64 / 13.30 s | 54 → 55 / 51 → 52 |
+| Quick 2 · 15:55–16:02 | 185.50 / 168.19 s | 14.42 / 16.77 s | 53 → 54 / 53 → 54 |
+
+All eight visits matched the first pair’s Sandgate roster and settings. The local player was Dale. Both Custom pairs confirmed offline selection. Each visit had zero failed requests and HTTP errors at the later frame and one or two pending requests. Cold pages had cache hits on repeat requests. Counting only each path’s first request through that frame gave zero cold hits and 3–7 warm hits per visit. Path matching omits query parameters. Varying spawn points and asset sets limit comparisons.
+
+**Direct Jasper · two unconfirmed cold attempts.** Both used the [default offline population](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/main.ts#L686-L711). The observed roster was one human plus 11 Normal bots despite team settings of 12 and 12. These are separate from the 63-combatant split tests. Both reached the match and accepted a trusted canvas click, pointer lock and W. Neither captured a positive forward command before losing continuity. At 15:30–15:38 the combined control check could not isolate the cause. At 15:47–15:55 the life ID changed from 22,280 to 27,717 while the player was alive and locked at the rejection sample. Neither has a warm comparison. Neither counts as successful or proves the game discarded input.
+
+**Remaining routes.** The third rotation began 16:02 UTC. For Jasper, an additional passive read of the same pending queue before rendering covers commands that may disappear before the next animation poll. The same life, positive input, movement and a later scene are still required. A synthetic command retired between observations passed that check and all 18 negative cases were rejected. Retain both failures and replace only unconfirmed pairs in fresh contexts.
 
 ## What counts as ready
 
