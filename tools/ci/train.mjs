@@ -39,6 +39,10 @@
 // shows them NOT YET with the hold's reason; a train by hand refuses them (the timer leaves them out); and a branch
 // whose merge would bring a held commit in is refused too (left out, for the timer). A holds file that doesn't read
 // stops every train.
+// The hub rule (tools/ci/hubRule.mjs): a branch whose change against main touches packages/server/ or infra/ enters a
+// train only with the owner's go recorded for it ("hubGo" in docs/ci/holds.json, written when its "deploys hub" hold is
+// taken off). With neither a hold nor a go that covers it, a train by hand refuses it, the timer leaves it out and
+// --ready shows it NOT YET.
 //   node tools/ci/train.mjs --after-red --holder X [--apply]
 //                                                  your red train, by the same policy as the timer's
 //                                                  (tools/ci/redTrain.mjs): a re-run of the failed jobs once, then the
@@ -58,6 +62,7 @@ import { E2E_CODE_FILES, E2E_FILES, checkE2e, resolveE2eConflict } from './e2eMe
 import { isDocPath } from '../../e2e/flowMap.mjs';
 import { checkVerdict, liveRuns, slugAt } from './canCheck.mjs';
 import { applyHolds, carriedHold, describeHold, heldCommits, holdOn, readHolds } from './holds.mjs';
+import { hubCheck, readHubGos } from './hubRule.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
 import { DROPPED_PREFIX, droppedKeys, redTrainStep, runFailures, trainBranches, trainNotes } from './redTrain.mjs';
 
@@ -212,8 +217,14 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   for (const x of heldNames) console.log(`  left out ${x.b}: ${x.on.why}`);
   names = names.filter((b) => !heldNames.some((x) => x.b === b));
   if (!names.length) die('every branch is held: no train');
+  // The hub rule: a branch that changes packages/server or infra rides only with the owner's go recorded for it.
+  const hubOut = hubRefusals(names, h.holds);
+  if (hubOut.length && !skipConflicts) die(`not merged (the hub rule):\n  ${hubOut.map((x) => x.held).join('\n  ')}\nTake it off the list until its hold and the owner's go are in docs/ci/holds.json.`);
+  for (const x of hubOut) console.log(`  left out ${x.held}`);
+  names = names.filter((b) => !hubOut.some((x) => x.branch === b));
+  if (!names.length) die('every branch is held or changes the hub without the owner\'s go: no train');
   const held = heldCommits(ROOT, h.holds);
-  if (!push) return candidate(names, { push, skipConflicts, held });
+  if (!push) return candidate(names, { push, skipConflicts, held, left: hubOut });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
   // Trains go first (CLAUDE.md, "Landing", item 7), so a full runner queue doesn't stop one; it is said, since the
@@ -227,7 +238,7 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
-    return candidate(names, { push, branch, autoland, skipConflicts, held });
+    return candidate(names, { push, branch, autoland, skipConflicts, held, left: hubOut });
   } catch (e) {
     // Stopped before pushing: the lock goes back.
     lockCall(() => freeLock(ROOT, { holder, now: now() }));
@@ -236,9 +247,27 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   }
 }
 
-function candidate(names, { push, branch, autoland = true, skipConflicts = false, held = [] }) {
+/**
+ * The branches the hub rule keeps out (tools/ci/hubRule.mjs): [{ branch, files: [], held: why }], as candidate()'s
+ * skipped entries. A branch that isn't on origin is left to the merge, which names it.
+ */
+function hubRefusals(names, holds, { say = true } = {}) {
+  gitOk(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/heads/wip/notes-*:refs/remotes/origin/wip/notes-*', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
+  const g = readHubGos(ROOT);
+  if (g.errors.length) die(`the holds file doesn't read, so no train (fix it first):\n  ${g.errors.join('\n  ')}`);
+  const out = [];
+  for (const b of names) {
+    if (!gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${b}^{commit}`])) continue;
+    const v = hubCheck(ROOT, { ref: `refs/remotes/origin/${b}`, names: [b], holds, gos: g.gos, now: now() });
+    if (!v.ok) out.push({ branch: b, files: [], held: v.why });
+    else if (v.hub && say) console.log(`  ${v.why}`);
+  }
+  return out;
+}
+
+function candidate(names, { push, branch, autoland = true, skipConflicts = false, held = [], left = [] }) {
   const merged = [];
-  const skipped = [];
+  const skipped = [...left];
   git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
   const dir = mkdtempSync(join(tmpdir(), 'train-'));
   try {
@@ -366,7 +395,7 @@ function ready() {
   const landable = [];
   const dropped = droppedFromLock();
   const equal = [];
-  for (const { entry, ok, why, green } of withDropped(applyHolds(checkReady(entries), holds.holds), dropped)) {
+  for (const { entry, ok, why, green } of withHubRule(withDropped(applyHolds(checkReady(entries), holds.holds), dropped), holds.holds)) {
     const extra = [];
     if (ok) {
       extra.push(entry.readyAt ? `ready ${lockAgeOf(entry.readyAt)} ago` : 'no ready time on its line');
@@ -408,6 +437,15 @@ export function droppedFromLock(root = ROOT) {
 /** Ready to land results with a branch dropped from a red train at the same commit turned NOT YET. */
 export function withDropped(results, dropped) {
   return results.map((r) => (r.ok && dropped.includes(`${r.entry.branch}@${String(r.tip ?? '').slice(0, 8)}`) ? { ...r, ok: false, why: `dropped from a red train at ${String(r.tip).slice(0, 8)}: fix it and push (a new commit rides again)` } : r));
+}
+
+/** Ready to land results with a branch the hub rule keeps out (tools/ci/hubRule.mjs) turned NOT YET. */
+function withHubRule(results, holds) {
+  const out = hubRefusals([...new Set(results.filter((r) => r.ok).map((r) => r.entry.branch))], holds, { say: false });
+  return results.map((r) => {
+    const x = r.ok && out.find((o) => o.branch === r.entry.branch);
+    return x ? { ...r, ok: false, why: x.held } : r;
+  });
 }
 
 /**

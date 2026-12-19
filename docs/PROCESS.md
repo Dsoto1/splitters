@@ -43,7 +43,7 @@ GPT's CI audit (CI04, 2026-12-15) measured branch green → main at a median 122
 node tools/ci/canCheck.mjs --branch check/<name>   # GO (exit 0), WAIT (1, with why), CAN'T TELL (2)
 ```
 
-Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
+Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. It says WAIT first of all when the checkout changes `packages/server` or `infra` and holds.json has neither a hold nor the owner's go for the branch (below, "The hub rule"). A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
 
 ## Green trains land themselves: the Autoland workflow
 
@@ -122,10 +122,36 @@ GPT's CI audit (CI05, 2026-12-15): the v77 hold on `wip/terrain-waterfalls` was 
 
 - **Who reads it.** `train.mjs --ready` (a held entry is `NOT YET` with the hold's reason), every train (`train.mjs` by hand refuses a held branch or a listed dependent; the timer leaves them out), and Autoland (a green train that holds a held commit doesn't land: a hold added while it was checked). Not only by name: a train refuses a branch whose merge brings a held commit in (a dependent nobody listed), and Autoland refuses a train that merged a held branch by name.
 - **Where.** main's copy, plus any hold a `wip/notes-*` branch added since it left main: a hold is notes, rides the next train, and counts at once. A hold a notes branch only still carries (main has taken it off) doesn't count. It is under `docs/`, so adding or clearing a hold runs no CI.
-- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more.
+- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more. A "deploys hub" hold comes off with the owner's go written in its place (`hubGo`; below, "The hub rule"): without it the train refuses the branch.
 - **A file that doesn't read** (bad JSON; a hold with no branch or sha, or no reason) stops every train, `--ready` and Autoland until it is fixed: a typo never drops a hold.
 
 Tested in tools/ci/test/holds.test.mjs (a held branch in the ready list, a dependent listed and not, a hold removed, a notes branch's hold, main moving, Autoland and a late hold).
+
+## The hub rule, checked by the tools (`tools/ci/hubRule.mjs`)
+
+Lane B's request (2026-12-19; GPT's MASTER.md, "CI05 · A owns tooling"): train 091309 landed `wip/bot-weapon-bands`, which changes `packages/server/src/tools/gun-report.ts`, with no "deploys hub" hold and no go. Nothing but the leads' own look at the file list applied the rule (CLAUDE.md, "Hub changes"). Now a branch whose change against main (since their merge base) touches `packages/server/` or `infra/`, tools and tests included, needs one of two records in `docs/ci/holds.json`:
+
+- **A hold on it** (above). It may be checked (`canCheck.mjs` says so and goes on to the lock and the runners); no train takes it.
+- **The owner's go for it**, written by the lead in the same docs commit that takes the hold off:
+
+```json
+{ "holds": [],
+  "hubGo": [ { "branch": "wip/x", "sha": "abc1234", "date": "2026-12-17",
+               "go": "owner: \"Land hub train today\", after the 15:27 UTC backup" } ] }
+```
+
+  All four fields are needed. The go covers the branch's hub files as they were at `sha`: later commits that leave `packages/server` and `infra` alone (a merge of main without hub changes, notes) are covered; a later hub change needs a new go naming its commit. It counts on `date` and the UTC day before and after it (the owner's day isn't UTC's, and a train can run past midnight); after that it is stale and the branch is refused again. A hold on the same branch still wins.
+
+With neither:
+
+- `train.mjs` by hand stops: `not merged (the hub rule): wip/x changes the hub (…) with no hold and no go in docs/ci/holds.json`. The timer leaves the branch out and trains the rest (its summary names it). `--ready` shows it `NOT YET` with the same reason.
+- `canCheck.mjs` says `WAIT` (exit 1) before it looks at the lock or the runners: write the hold on the notes branch first. It reads the checkout it runs in (HEAD against origin/main) and knows the branch by its own name, `--branch`'s `check/<name>` and `wip/<name>`.
+
+**Where the goes are read:** main's copy and every `wip/notes-*` branch's, like a hold a notes branch adds. A `hubGo` entry that doesn't read stops trains, `--ready` and canCheck (`CAN'T TELL`) until fixed. A branch stacked on a hub branch changes the hub too and needs its own record. A branch git can't compare with main is refused.
+
+**What it doesn't do.** Autoland doesn't ask again (the train was asked when it was built; holds added later are still Autoland's). A hand landing outside `train.mjs` isn't seen. It reads the two folders only: a hub change made from elsewhere (a shared file the server imports) is still the leads' call, as before. Old goes can stay in the file: they are inert once stale or landed.
+
+Tested in tools/ci/test/hubRule.test.mjs (the rule; on a scratch repository: a missing hold, a listed hold, the go, a stale go, a hub change after the go, a clean client change, for trains, `--ready`, the timer's trial and canCheck).
 
 ## A red train: one policy (`tools/ci/redTrain.mjs`)
 
