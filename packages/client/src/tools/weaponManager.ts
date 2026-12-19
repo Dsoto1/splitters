@@ -424,7 +424,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
   /** One sound slot's row: its name, ▶ (when it has a sound), what plays, Change… and ↺ back to the game's. */
   function soundRow(slot: SoundSlot, now: string, was: string): string {
     const play = now === NO_SOUND ? '<span class="wm-play-none" aria-hidden="true"></span>' : `<button type="button" class="wm-play" data-play="${esc(now)}" aria-label="Play ${esc(now)}">▶</button>`;
-    return `<div class="wm-row" data-slot="${slot}"><strong style="width:90px">${SLOT_LABELS[slot]}</strong>${play}<span class="grow" title="${esc(now)}">${esc(slotSoundLabel(slot, now))}${now !== was ? ` <span class="was changed">(in the game: ${esc(slotSoundLabel(slot, was))})</span>` : ''}</span><button type="button" class="wm-btn wm-small" data-pick="${slot}">Change…</button>${now !== was ? `<button type="button" class="wm-x" data-unsound="${slot}" title="Back to the game's" aria-label="Back to the game's sound">↺</button>` : ''}</div>`;
+    return `<div class="wm-row" data-slot="${slot}"><strong style="width:110px">${SLOT_LABELS[slot]}</strong>${play}<span class="grow" title="${esc(now)}">${esc(slotSoundLabel(slot, now))}${now !== was ? ` <span class="was changed">(in the game: ${esc(slotSoundLabel(slot, was))})</span>` : ''}</span><button type="button" class="wm-btn wm-small" data-pick="${slot}">Change…</button>${now !== was ? `<button type="button" class="wm-x" data-unsound="${slot}" title="Back to the game's" aria-label="Back to the game's sound">↺</button>` : ''}</div>`;
   }
   // ---------------------------------------------------------------- one throwable's sounds
   function openThrowable(kind: string): void {

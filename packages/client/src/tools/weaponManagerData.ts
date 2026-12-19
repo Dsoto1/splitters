@@ -176,7 +176,7 @@ export const soundSlots = (def: WeaponDefinition): SoundSlot[] =>
   SOUND_SLOTS.filter((s) => (s !== 'alt' || !!def.view.altShot) && (s !== 'explosion' || weaponBlowsUp(def)) && (s !== 'active' || hasActive(def.projectile, def.alt?.projectile)));
 
 /** A slot's title on the page. */
-export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact', active: 'Active' };
+export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact sound', active: 'Active' };
 
 /** A sound's name on the page, "None" for NO_SOUND (with what plays instead). */
 export function slotSoundLabel(slot: SoundSlot, id: string): string {
