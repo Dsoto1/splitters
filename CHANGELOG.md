@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
 - Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
 - Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
 - Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.
