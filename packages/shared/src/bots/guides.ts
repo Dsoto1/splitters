@@ -76,34 +76,3 @@ export function followGuide(guides: readonly Guide[], pos: Vec3, yaw: number, go
   }
   return best;
 }
-
-/** The rays aimClear casts: this high (m) over the vehicle's position and the aim point, and starting this far (m) past its hull. */
-const AIM_RAY_HEIGHT = 0.9;
-const AIM_RAY_CLEAR = 0.3;
-
-/**
- * Can a vehicle at `pos` (hull `half`: x across, z along, m) drive straight at a guide's aim point `aim`? Three rays
- * toward it, from just past its hull along the way (its middle and both sides), AIM_RAY_HEIGHT up: any hit and the way is
- * blocked (a wall, a building, a parked vehicle), and the driver keeps to its navmesh route instead. A road's aim point
- * is chosen along the road, not along a way the vehicle can drive: on Iron Maw a tank 12 m off `nw_spur` was aimed
- * through the north-west bunker's wall (docs/perf/2026-12-19-s04-vehicle-compare.md, "Reproduction").
- */
-export function aimClear(physics: { raycastHit(origin: Vec3, dir: Vec3, max: number): { dist: number } | null }, pos: Vec3, aim: Vec3, half: readonly number[]): boolean {
-  const dx = aim.x - pos.x;
-  const dz = aim.z - pos.z;
-  const flat = Math.hypot(dx, dz);
-  const start = Math.hypot(half[0] ?? 0, half[2] ?? 0) + AIM_RAY_CLEAR;
-  if (flat <= start) return true;
-  const ux = dx / flat;
-  const uz = dz / flat;
-  const run = flat - start;
-  const rise = aim.y - pos.y;
-  const len = Math.hypot(run, rise * (run / flat));
-  const dir = { x: (ux * run) / len, y: (rise * (run / flat)) / len, z: (uz * run) / len };
-  const side = half[0] ?? 0;
-  for (const s of [0, -side, side]) {
-    const origin = { x: pos.x + ux * start - uz * s, y: pos.y + rise * (start / flat) + AIM_RAY_HEIGHT, z: pos.z + uz * start + ux * s };
-    if (physics.raycastHit(origin, dir, len)) return false;
-  }
-  return true;
-}

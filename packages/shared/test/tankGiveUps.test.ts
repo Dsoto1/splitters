@@ -1,9 +1,8 @@
 // Tanks that gave up driving for no good reason (Iron Maw CTF seed 6 on 7a6df0c22: three give-ups at (-130, 0, 125);
-// docs/perf/2026-12-19-s04-vehicle-compare.md, "Reproduction"). Two causes in the driving code, one test each:
-// (1) the "getting nowhere" check measured the whole stored route from its first point, so a tank closing on its goal
-//     on a route it kept (every refresh came back not fitting) read as stuck after 12 s;
-// (2) a road's aim point won over the route even when a wall stood between the vehicle and it, so the tank drove into
-//     the wall, backed out, drove in again and gave up.
+// docs/perf/2026-12-19-s04-vehicle-compare.md, "Reproduction"). Two causes; this tests the driving code's: the "getting
+// nowhere" check measured the whole stored route from its first point, so a tank closing on its goal on a route it kept
+// (every refresh came back not fitting) read as stuck after 12 s. (The other, Iron Maw's road nw_spur running into the
+// north-west bunker's wall, is the map's: a driver-side check, proto/tank-road-aim, cost more than it bought.)
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, initPhysics, type MapDocument, type MapEntity, type MapPath, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
@@ -63,27 +62,5 @@ describe('a bot tank driver gives up only when it is getting nowhere', () => {
     expect(stuck, 'never called stuck while closing on its goal').toBe(-1);
     expect(brain.boarding.gaveUp).toBe(0);
     expect(closest, 'it got there').toBeLessThan(16);
-  });
-
-  it('a road whose aim point is behind a wall does not drive it into the wall: it keeps to its route', () => {
-    // The tank at z 4, going +x to (226, 4). A two-way dirt road (10 m wide) along z 16, within reach of the road
-    // (12 m off its line), and between them a wall at z 10 from x 10 to x 110: the road's aim point ahead (on its
-    // right-hand half, z about 13.5) is behind the wall; the navmesh route runs along z 4, clear.
-    const wall: MapEntity = { id: 'wall', kind: 'block', position: [60, 0, 10], size: [100, 3, 0.6], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 };
-    const road: MapPath = { id: 'road', points: [[-4, 0, 16], [236, 0, 16]], closed: false, uses: ['road'], width: 10, style: 'dirt', lay: false };
-    const goal = { x: 226, y: 0, z: 4 };
-    const { match, m, brain } = drive(yard(30, 5, [8, 4], [wall], [road]), goal);
-    let nearest = Infinity;
-    let pastWall = -1;
-    // (It takes the seat on its next think: 'mounted' from then on.)
-    for (let t = 0; t < 60 * 30 && (t < 10 || brain.state === 'mounted'); t++) {
-      match.step();
-      // How close the tank's middle comes to the wall's face (its half width is about 1.5 m: under that it is against it).
-      if (m.pos.x > 8 && m.pos.x < 112) nearest = Math.min(nearest, 10 - 0.3 - m.pos.z);
-      if (pastWall < 0 && m.pos.x > 120) pastWall = t;
-    }
-    expect(nearest, 'kept clear of the wall (not driven into it)').toBeGreaterThan(2.5);
-    expect(brain.boarding.gaveUp).toBe(0);
-    expect(pastWall, 'drove on past the wall').toBeGreaterThan(0);
   });
 });
