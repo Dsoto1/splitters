@@ -1029,7 +1029,9 @@ describe('MR05: a stale edit of the same time and length', () => {
 // second was skipped as already recovered (across scans); either way cleanup then deleted both files.
 describe('MR06: map files under no list with the same map and time', () => {
   const file = (name: string) => JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name, updatedAt: '2026-12-17T12:00:01.000Z' } });
-  const key = (suffix: string) => `cs.map.map_x.${(Date.now() - 120_000).toString(36)}${suffix}`;
+  // (Two minutes old, past the grace a just-written file gets; read once, so each name is one key.)
+  const stamp = (Date.now() - 120_000).toString(36);
+  const key = (suffix: string) => `cs.map.map_x.${stamp}${suffix}`;
 
   it('two found in one scan both come back', async () => {
     localStorage.setItem(key('aaaa'), file('AAA'));
@@ -1045,6 +1047,23 @@ describe('MR06: map files under no list with the same map and time', () => {
     expect((await whatAFreshPageFinds('map_x')).drafts).toEqual(['AAA']);
     localStorage.setItem(key('bbbb'), file('BBB'));
     expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+
+  // The move's write fails (a full disk): nothing is cleared, and the next page brings both back.
+  it('when the write fails, both files stay, and the next page brings both back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    abortStores = ['meta', 'files', 'versionMeta', 'versionFiles', 'draftMeta', 'draftFiles'];
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(localStorage.getItem(key('aaaa'))).toBe(file('AAA'));
+    expect(localStorage.getItem(key('bbbb'))).toBe(file('BBB'));
+    abortStores = [];
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+    // Cleared now that both are in the database.
+    expect(localStorage.getItem(key('aaaa'))).toBe(null);
+    expect(localStorage.getItem(key('bbbb'))).toBe(null);
   });
 
   // Control (QA48: both kept): a second apart.
