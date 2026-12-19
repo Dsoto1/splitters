@@ -2,7 +2,7 @@
 
 [Phase 4](PHASE4.md) · M01 follow-up · Partial integrated evidence
 
-**M01 · The match ran uninterrupted for 32 min 21.117 s. Pacing is inconclusive.** One old match scene remained reachable after the return to Home. The worker exited. This is a retention signal from one return. Growth across returns still needs a test.
+**M01 · One Maple Court scene stayed reachable through two more matches.** All 12 workers exited. The earlier uninterrupted match covered 32 min 21.117 s. Pacing remains inconclusive on this renderer.
 
 ### Maple Court · 19 December 2026
 
@@ -13,7 +13,24 @@
 - First and last 20-window medians rose from 2,264 to 2,488 meshes and 1,029 to 1,143 materials. Both triggered the trend rule. Page heap rose from 338.30 to 349.09 MiB and backing storage from 177.99 to 182.31 MiB without meeting the full trend rule. Estimated GPU texture memory stayed at 276.2 MB. Counts in an active match cannot establish a leak.
 - [Worker accounting](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/memoryReadout.ts#L43-L63) showed one worker at 59 of 60 checkpoints and two once. Playwright saw one worker target throughout. Home returned at 12:40:01. Two forced collections per check left **zero workers, zero worker targets and one reachable retired scene** at both +8.26 and +32.47 s. The observer was removed before exit and only a weak reference was kept by the scene probe. At the late check, three scenes remained registered, with five meshes, four materials, no unwrapped raw textures, 247.08 MiB of heap and 46.11 MiB of backing storage.
 
-**Next checks.** Keep the single-return evidence separate from the earlier setup-screen fix. In the repeated and alternating visits, track each scene by identity and distinguish a persistent last reference from accumulation. Check for instrumentation retention before assigning a cause. Keep worker counts at the late checkpoint and compare each map separately.
+### Twelve returns to Home · 19 December 2026
+
+From 13:28:52 to 14:13:59 UTC, one fresh tab played 12 Maple Court matches on [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) under the same rendering, roster and match settings. All 12 had finished prewarm with zero pending resources at entry. Ticks advanced throughout. Each match had a warm-up window and a measured window of at least 30 s each. The probe removed its scene observer before exit and tracked each scene by a weak reference. At Home it requested two collections per check. Early samples fell at +5.66 to +7.82 s and late samples at +30.85 to +32.64 s.
+
+**The same scene survived six checks.** Visits 1–9 left no reachable match scene at either check. The scene from visit 10 remained reachable at both checks on visits 10, 11 and 12, spanning at least 357 seconds between the first and last late checks. Visits 11 and 12 left no additional scene. The step in memory coincided with the survivor. The measurements cannot attribute all the extra bytes to that scene or establish unbounded growth.
+
+| Late Home check | Reachable visit | JS heap (MiB) | Backing storage (MiB) | Listeners | DOM nodes |
+|---|---|---:|---:|---:|---:|
+| 9 | None | 121.22 | 21.92 | 108 | 2,741 |
+| 10 | 10 | 233.43 | 46.16 | 340 | 4,727 |
+| 11 | 10 | 235.83 | 46.16 | 340 | 4,768 |
+| 12 | 10 | 238.07 | 46.16 | 340 | 4,768 |
+
+- All 24 Home checks found zero counted workers, zero browser worker targets and zero unwrapped raw texture IDs. Each live window had one worker and one target. Home held at three registered scenes, 12 internal textures, five meshes and four materials. Those counts alone did not reveal the retained scene. This check concerns match scenes. It leaves the Phase 3 setup-screen and RawTexture conclusions intact.
+- After two warm-up visits, the lower medians of visits 3–5 and 10–12 triggered the Home trend rule for heap (112.34 to 235.83 MiB), backing storage (21.92 to 46.16 MiB), listeners (108 to 340) and nodes (2,731 to 4,768). In play, meshes triggered the rule (1,717 to 2,025). Live heap and backing storage stayed below the full alert criteria.
+- No browser incidents were logged. All 24 windows supplied only 6–8 scene intervals each, below the 100 required. The first measured window and the fifth warm-up exceeded 35 s. All 71 intervals in the ten retained measurement windows lasted at least one second. The pacing verdict is inconclusive. These intervals cannot predict hardware performance.
+
+**Next checks.** The 14-match Maple Court and Glasswork Office comparison began at 14:15 UTC. Compare each map separately and check whether a survivor is disposed and registered. Inspect the retaining path and rule out probe references before assigning a cause.
 
 ## Offline controls · 15 December
 
