@@ -48,6 +48,20 @@ describe('objective markers laid out on the HUD (markerLayout.ts)', () => {
     expect(out[1]).toMatchObject({ label: '', icon: 'H' });
   });
 
+  it("Capture the Flag, our flag's carrier running home in line with their flag: the farther flag's label goes, or the whole marker", () => {
+    // (CI run 50331142426: split screen's CTF read the farther "Take" marker as one without its distance.)
+    const flag = (id: string, x: number, y: number, label: string, dist: number): ScreenMarker => ({ ...m(id, x, y, label, dist), icon: '⚑' });
+    const stop = flag('flag_ember', 640, 300, 'Stop them · 26 m', 26);
+    // Its icon would sit on the carrier's label: not drawn, the nearer one stands for both.
+    const hidden = layoutMarkers([flag('flag_tide', 650, 305, 'Take · 98 m', 98), stop], { below: 96 });
+    expect(hidden[0]).toMatchObject({ icon: '', label: '' });
+    expect(hidden[1]).toMatchObject({ icon: '⚑', label: 'Stop them · 26 m' });
+    // A little higher on screen: its label would run through the carrier's icon, so its icon alone is drawn.
+    const iconOnly = layoutMarkers([flag('flag_tide', 650, 270, 'Take · 98 m', 98), stop], { below: 96 });
+    expect(iconOnly[0]).toMatchObject({ icon: '⚑', label: '' });
+    expect(iconOnly[1]).toMatchObject({ icon: '⚑', label: 'Stop them · 26 m' });
+  });
+
   it('leaves edge arrows drawn even where they bunch up (each points its own way)', () => {
     const out = layoutMarkers([m('a', 70, 360, 'Rescue (F) · 80 m', 80, -1.5), m('b', 70, 362, 'Rescue (F) · 90 m', 90, -1.6)], { below: 96 });
     expect(out.map((x) => x.icon)).toEqual(['H', 'H']);

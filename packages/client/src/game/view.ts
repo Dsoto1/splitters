@@ -247,7 +247,7 @@ import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } fro
 import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
-import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
+import { CLIP_NAME, attachOptic, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -2399,6 +2399,11 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass): their
+    // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
+    // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
+    // under the loading screen) until `ready` below has built them.
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((list) => Promise.all(
@@ -2467,6 +2472,7 @@ export class GameView {
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).
     await this.afterFrames(3, 2000);
     await Promise.all([ready(), Promise.race([sharpOwn, new Promise((r) => setTimeout(r, 8000))])]);
+    for (const end of warmDraws) end();
     place.remove();
     for (const c of canopies) {
       c.node.parent = null;

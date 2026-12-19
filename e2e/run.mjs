@@ -13693,6 +13693,161 @@ async function physicsfxFlow(browser) {
 const BLASTVIEW_SEED = 1;
 
 /**
+ * The loading gate's warm-up builds the shader variants a fight draws (docs/perf/2026-12-18-r03-shaders-after-gate.md):
+ * once the warm-up has finished, a scripted fight on the training range (your rifle on a wall and on a bot, the bot's
+ * blood and its dropped gun, another bot firing back, a launcher's blast, a smoke cloud, an Arc Caster with Reduce
+ * flashing on) builds no new shader program. A program built mid-match is a stall on a browser that compiles on the
+ * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
+ */
+const WARM_ALLOWED_FOR_NOW = [
+  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
+  { family: 'glass cracks', test: /glassCrackMat/ },
+  { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
+];
+async function warmvariantsFlow(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=3&sim=main`);
+  await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(180000) });
+  // The warm-up done (on a slow page it finishes after the match shows), and the scene's own late programs in (none
+  // new for 3 s): what is built from here on is the fight's.
+  const warmed = await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: T(240000), polling: 500 }).then(() => true, () => false);
+  check(warmed, 'the loading gate\'s warm-up finished');
+  await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    const fx = engine._compiledEffects;
+    const st = (window.__warmTap = { last: performance.now(), made: [], gate: Object.keys(fx) });
+    const orig = engine.createEffect.bind(engine);
+    engine.createEffect = function (base, opts, ...rest) {
+      const had = Object.keys(fx).length;
+      const e = orig(base, opts, ...rest);
+      if (Object.keys(fx).length > had) {
+        st.last = performance.now();
+        const rec = { shaders: typeof base === 'string' ? base : `${base?.vertex ?? base?.vertexElement ?? '?'}+${base?.fragment ?? base?.fragmentElement ?? '?'}`, users: [], key: '' };
+        // The defines it has and lacks against the nearest program of the same shaders built before the fight.
+        const defs = (k) => new Set((k.split('@')[1] ?? '').split('\n').map((x) => x.replace('#define ', '').trim()).filter(Boolean));
+        const key = e?._key ?? '';
+        const mine = defs(key);
+        let best = null;
+        for (const k of st.gate) {
+          if (k.split('@')[0] !== key.split('@')[0]) continue;
+          const theirs = defs(k);
+          const plus = [...mine].filter((x) => !theirs.has(x));
+          const minus = [...theirs].filter((x) => !mine.has(x));
+          if (!best || plus.length + minus.length < best.length) best = Object.assign([...plus.map((x) => `+${x}`), ...minus.map((x) => `-${x}`)], { length: plus.length + minus.length });
+        }
+        rec.key = best ? best.join(' ') : 'no program of these shaders before the fight';
+        st.made.push(rec);
+        // Who draws with it: the meshes whose sub-meshes hold it (any pass), or a material that does.
+        let tries = 0;
+        const find = () => {
+          for (const m of window.__cs.view.scene.meshes) {
+            for (const sm of m.subMeshes ?? []) for (const w of sm._drawWrappers ?? []) if (w?.effect === e) rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
+            if (rec.users.length >= 3) break;
+          }
+          for (const mt of window.__cs.view.scene.materials) if (mt._drawWrapper?.effect === e) rec.users.push(`material ${mt.name}`);
+          if (!rec.users.length && ++tries < 60) requestAnimationFrame(find);
+        };
+        requestAnimationFrame(find);
+      }
+      return e;
+    };
+  });
+  await page.waitForFunction(() => performance.now() - window.__warmTap.last > 3000, null, { timeout: T(60000), polling: 500 }).catch(() => {});
+  const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
+  await holdBots(page);
+  await playWithoutMouse(page);
+  const steps = T(120);
+  const frames = (n) => page.waitForFunction((n) => (window.__warmFrames = (window.__warmFrames ?? 0) + 1) > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}).then(() => page.evaluate(() => (window.__warmFrames = 0)));
+  /** Hold the trigger until `done()` (a promise of true once it holds), then let go. */
+  const fireUntil = async (done) => {
+    await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 2 }));
+    const ok = await done();
+    await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+    return ok;
+  };
+  const pageUntil = (fn, arg) => () => page.waitForFunction(fn, arg, { timeout: T(60000), polling: 250 }).then(() => true, () => false);
+  const give = async (id) => {
+    await page.evaluate((w) => window.__give(w), id);
+    await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
+  };
+  // The nearest wall at eye height, 4 to 40 m off: face it.
+  const aim = await page.evaluate(() => {
+    const cs = window.__cs;
+    const eye = cs.local.eye;
+    let best = null;
+    for (let k = 0; k < 72; k++) {
+      const yaw = (k / 72) * Math.PI * 2;
+      const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+      const hit = cs.view.raycastLevel(eye, dir, 40);
+      if (hit && hit.dist > 4 && Math.abs(hit.normal.y) < 0.2 && (!best || hit.dist < best.dist)) best = { yaw, dist: hit.dist };
+    }
+    if (!best) return null;
+    cs.input.yaw = best.yaw;
+    cs.input.pitch = 0;
+    return { yaw: best.yaw, dist: Math.round(best.dist * 100) / 100, eye: { x: eye.x, y: eye.y, z: eye.z } };
+  });
+  check(!!aim, `a wall to shoot at near the spawn (${JSON.stringify(aim)})`);
+  if (!aim) return void (await ctx.close());
+  const ahead = (d, y = 0) => [aim.eye.x + Math.sin(aim.yaw) * d, y, aim.eye.z + Math.cos(aim.yaw) * d];
+  // 1. Your rifle on the wall: holes, streaks, cases, the muzzle flash.
+  await give('core.rifle');
+  const holes0 = await page.evaluate(() => window.__cs.view.impacts.holesInLevel);
+  await fireUntil(pageUntil((n) => window.__cs.view.impacts.holesInLevel >= n + 3, holes0));
+  await frames(30);
+  const holes = (await page.evaluate(() => window.__cs.view.impacts.holesInLevel)) - holes0;
+  // 2. A bot 3 m in front, near death (held there each tick until it falls): hit, its blood, its fall and the gun it drops.
+  const near = Math.min(3, aim.dist - 1);
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[0];
+    b.health = 5;
+    clearInterval(self.__warmPin);
+    self.__warmPin = setInterval(() => {
+      if (b.alive) b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+    }, 1000 / 60);
+  }, { at: ahead(near) });
+  await frames(10);
+  const down = await fireUntil(() => simWait(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive, null, T(60000)));
+  await sim(page, () => clearInterval(self.__warmPin));
+  await frames(30);
+  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash.
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
+    b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    b.queue.fire = 2;
+  }, { at: ahead(6), yaw: aim.yaw });
+  await frames(45);
+  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
+  // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
+  await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
+  await frames(30);
+  await page.evaluate((c) => window.__match.spawnZone({ kind: 'smoke', radius: 4, seconds: 30 }, { x: c[0], y: c[1], z: c[2] }, window.__cs.slot, 'smoke'), ahead(Math.min(10, aim.dist - 0.5), 0.3));
+  const smoke = await pageUntil(() => [...window.__cs.view.zoneVisuals.zones.values()].some((z) => z.kind === 'smoke'))();
+  await frames(30);
+  // 6. An Arc Caster on the second bot (the range has two), Reduce flashing on (the default): the steady beam.
+  await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+    b.maxHealth = b.health = 100000;
+  }, { at: ahead(Math.min(4, aim.dist - 1)) });
+  await give('core.arc_caster');
+  const arcs = (await fireUntil(pageUntil(() => window.__cs.view.steadyArcs.count > 0))) ? 1 : 0;
+  await frames(steps);
+  check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
+  const made = await page.evaluate(() => window.__warmTap.made);
+  const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
+  const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')}`)));
+  const missed = made.filter((r) => !allowed.includes(r));
+  console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map(name).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]`).join('; ') || 'none'})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
+}
+
+/**
  * Inside a blast (owner, 2026-11-27: a first-person screenshot, haze and gaps where the room's walls and floor should
  * be while the camera was inside an explosion; QUEUE "Bugs"). A room of light walls made in MapMaker; you stand in it
  * facing a wall 6 m off and a launcher's blast goes off at your feet, Reduce flashing on and then off. Frame by frame
@@ -14618,6 +14773,7 @@ async function teamsFlow(browser) {
   await teamNamesFlow(browser);
   await botCastFlow(browser);
   await setupLayoutFlow(browser);
+  await setupScrollEdgeFlow(browser);
   await setupLimitsFlow(browser);
   await spectateStartFlow(browser);
   await friendlyFireChecks(browser);
@@ -15284,9 +15440,69 @@ async function teamNamesFlow(browser) {
 }
 
 /**
+ * The settings sheet's scroll edge on a phone held sideways (900 × 415, 844 × 390): scrolled, the top of the settings
+ * is marked (a line under the tabs and a static fade), so a row cut off there reads as scrolled under, not as part of
+ * the tabs (the bot type cards' edges looked like the tabs' underlines). At the top of the scroll, nothing fades; a
+ * desktop (1280 × 720) keeps its look either way.
+ */
+async function setupScrollEdgeFlow(browser) {
+  const errors = [];
+  const sizes = [
+    { name: 'phone 900 × 415', phone: true, viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true },
+    { name: 'phone 844 × 390', phone: true, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+    { name: '1280 × 720', phone: false, viewport: { width: 1280, height: 720 } },
+  ];
+  for (const { name, phone, ...opts } of sizes) {
+    const page = await (await browser.newContext(opts)).newPage();
+    page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+    await page.addInitScript((s) => localStorage.setItem('cs.arcade', JSON.stringify(s)), OWNER_SETUP);
+    await page.goto(`${CLIENT}/?test=1${phone ? '&touch=1' : ''}`);
+    await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    if (phone) {
+      await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
+      await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
+      await setupSheetSettled(page);
+    }
+    await setupTab(page, 'bots');
+    // The edge as drawn: the settings' fade (mask) and the line under the tabs.
+    const edge = () => page.evaluate(() => {
+      const body = document.querySelector('#match-setup .setup-body');
+      const tabs = getComputedStyle(document.querySelector('#match-setup .setup-tabs'));
+      const mask = getComputedStyle(body).maskImage || getComputedStyle(body).webkitMaskImage || 'none';
+      return { scrollTop: body.scrollTop, fade: mask !== 'none', line: parseFloat(tabs.borderBottomWidth) >= 1 && tabs.borderBottomStyle !== 'none', anim: body.getAnimations().length };
+    });
+    const top = await edge();
+    await page.evaluate(() => { const b = document.querySelector('#match-setup .setup-body'); b.scrollTop = b.scrollHeight; });
+    // Marked once the scroll has been seen (a scroll event); give it a moment, then read it either way.
+    await page.waitForFunction(() => {
+      const b = document.querySelector('#match-setup .setup-body');
+      return b.scrollTop > 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') !== 'none';
+    }, null, { timeout: T(3000) }).catch(() => {});
+    const scrolled = await edge();
+    await page.evaluate(() => (document.querySelector('#match-setup .setup-body').scrollTop = 0));
+    await page.waitForFunction(() => {
+      const b = document.querySelector('#match-setup .setup-body');
+      return b.scrollTop === 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') === 'none';
+    }, null, { timeout: T(3000) }).catch(() => {});
+    const back = await edge();
+    const seen = JSON.stringify({ top, scrolled, back });
+    if (phone) {
+      check(scrolled.scrollTop > 0 && scrolled.fade && scrolled.line && !scrolled.anim, `${name}: scrolled, the settings' top edge is marked (a line under the tabs, a static fade) (${seen})`);
+      check(!top.fade && !back.fade && !top.anim, `${name}: at the top of the scroll nothing fades, and it clears when scrolled back (${seen})`);
+    } else {
+      check(!top.fade && !scrolled.fade && !back.fade && top.line === scrolled.line, `${name}: a desktop's setup keeps its look, no fade, scrolled or not (${seen})`);
+    }
+    await page.context().close();
+  }
+  check(errors.length === 0, `setup scroll edge: no page errors (${errors.join('; ')})`);
+}
+
+/**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at
- * 900 × 415): the mode and what wins show without scrolling, nothing scrolls sideways, and Start stays in view with
- * the setup scrolled to the bottom and every section opened (a desktop keeps several open, a phone one at a time).
+ * 900 × 415 and 844 × 390): the mode and what wins show without scrolling, nothing scrolls sideways, and Start stays in
+ * view with the setup scrolled to the bottom and every section opened (a desktop keeps several open, a phone one at a
+ * time); on a phone, at least 16 px off the window's bottom edge in every tab.
  * Then, on the owner's setup: people apart from bots, Advanced rules in a line, the fit indicator and its fix, a
  * variant, a party preset, adding a bot past the limit.
  */
@@ -15297,8 +15513,13 @@ async function setupLayoutFlow(browser) {
     { name: '1920 × 1080', viewport: { width: 1920, height: 1080 } },
     { name: '2000 × 1100', viewport: { width: 2000, height: 1100 } },
     { name: 'phone 900 × 415', viewport: { width: 900, height: 415 }, hasTouch: true, isMobile: true, touch: true },
+    { name: 'phone 844 × 390', viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, touch: true },
   ];
+  // A phone sideways: Start keeps a comfortable margin off the window's bottom edge in every tab (it rested 8 px off
+  // it, at a thumb's reach of the edge and the home indicator: lane B, 2026-12-18).
+  const START_MARGIN = 16;
   for (const { name, touch, ...opts } of sizes) {
+    const phone = !!touch;
     const page = await (await browser.newContext(opts)).newPage();
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     await page.addInitScript((s) => localStorage.setItem('cs.arcade', JSON.stringify(s)), OWNER_SETUP);
@@ -15323,7 +15544,7 @@ async function setupLayoutFlow(browser) {
       return seen('arcade-modes') && seen('setup-win');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
-    const state = { start: true, lost: [], sideways: false, past: [], scrolled: 0, shown: [] };
+    const state = { start: true, lost: [], margins: [], sideways: false, past: [], scrolled: 0, shown: [] };
     for (const tab of ['bots', 'rules', 'presets', 'match']) {
       await setupTab(page, tab);
       // The Match Setup tab: its Variants row opened.
@@ -15340,6 +15561,10 @@ async function setupLayoutFlow(browser) {
         return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
       });
       state.start &&= at.start;
+      // Start's margin to the window's bottom edge, each tab.
+      const margin = opts.viewport.height - at.startAt[1];
+      state.margins.push(`${tab}: ${margin}`);
+      if (phone && margin < START_MARGIN) state.lost.push(`${tab}: ${margin} px off the bottom edge, under ${START_MARGIN}`);
       // Which tab lost Start, and where it was (top, bottom, right, height) against the window.
       if (!at.start) state.lost.push(`${tab}: ${at.startAt.join(',')} in ${opts.viewport.width}×${opts.viewport.height}`);
       state.sideways ||= at.sideways;
@@ -15349,7 +15574,7 @@ async function setupLayoutFlow(browser) {
     }
     const open = await page.evaluate(() => [...document.querySelectorAll('#match-setup .fold-row.open')].map((x) => x.id));
     check(essentials, `${name}: the mode and what wins show without scrolling`);
-    check(state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
+    check(!state.lost.length && state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view${phone ? ` at least ${START_MARGIN} px off the bottom edge` : ''} in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
     check(open.join() === 'setup-variants-row', `${name}: Variants is the Match Setup tab's one row, open (${open.join(', ')})`);
     await page.context().close();
   }
@@ -23474,6 +23699,11 @@ async function splitscreen2Flow(browser) {
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=fort_meadow&gamemode=core.ctf&seats=2`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(240000) }).catch(() => {});
     const second = await page.evaluate(() => window.__couch?.seats?.[0]?.slot ?? -1);
+    // The bots held and both flags sent home first: a bot that has run off with our flag heads for its own base, where
+    // its flag is, so the two markers line up and the farther one's label (or the whole marker) gives way to the nearer
+    // (markerLayout.ts), which this check would read as a marker without its distance (CI run 50331142426).
+    await holdBots(page);
+    await sim(page, (m) => { for (const f of m.mode.flags) m.mode.sendHome(f); }).catch(() => {});
     // Each view: its own minimap, the flags' state, and a marker on the flag to take, all inside the view.
     const views = () => page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => {
       const box = h.getBoundingClientRect();
@@ -23481,7 +23711,7 @@ async function splitscreen2Flow(browser) {
       const low = h.querySelector(':scope > #low-health');
       return { minimap: inside(h.querySelector('#minimap')), status: h.querySelector('#mode-status')?.textContent ?? '', markers: [...h.querySelectorAll('#mode-markers > *')].map((m) => [m.textContent.trim(), inside(m)]), low: low ? Number(getComputedStyle(low).opacity) : 0, nums: [...h.querySelectorAll('.dmg-num')].filter((n) => n.style.visibility !== 'hidden' && inside(n)).map((n) => n.textContent) };
     }));
-    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && h.querySelector('#mode-status')?.textContent), null, { timeout: T(20000) }).catch(() => {});
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].every((h) => h.querySelector('#mode-markers > *') && (h.querySelector('#mode-status')?.textContent.match(/: Home/g) ?? []).length === 2), null, { timeout: T(20000) }).catch(() => {});
     const hud = await views();
     check(hud.length === 2 && hud.every((v) => v.minimap && /flag/i.test(v.status) && v.markers.length > 0 && v.markers.every((m) => /\d+ m/.test(m[0]) && m[1])) && errs.length === 0, `Capture the Flag with two players: each view has its own minimap, the flags' state and markers inside it (${JSON.stringify({ hud, errs })})`);
     // Hurt badly, the second player gets the warning at the edge of their view; the first, unhurt, does not.
@@ -30299,7 +30529,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
