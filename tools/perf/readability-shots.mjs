@@ -36,12 +36,15 @@ const PORT = opt('port', '4339');
 const LABEL = opt('label', 'before');
 const MARKS = argv.includes('--marks');
 const CLIENT = `http://127.0.0.1:${PORT}`;
-const CONFIGS = [
+const ALL_CONFIGS = [
   { id: 'desktop', w: 1280, h: 720, quality: 'medium', seats: 1, note: 'desktop 1280×720, Medium' },
   { id: 'phone', w: 844, h: 390, quality: 'medium', seats: 1, note: 'phone 844×390, Medium' },
   { id: 'split', w: 1280, h: 720, quality: 'medium', seats: 2, note: 'two-view split 1280×720 (each view half), Medium' },
   { id: 'low', w: 1280, h: 720, quality: 'low', seats: 1, note: 'desktop 1280×720, Low' },
-].filter((c) => !opt('only') || opt('only').split(',').includes(c.id));
+];
+const CONFIGS = ALL_CONFIGS.filter((c) => !opt('only') || opt('only').split(',').includes(c.id));
+/** --sheet: only redraw the sheets and the readout from readout.json (no browser runs). */
+const SHEET_ONLY = argv.includes('--sheet');
 mkdirSync(OUT, { recursive: true });
 
 // ---------- the stops ----------
@@ -352,7 +355,7 @@ for (const id of maps) {
   const plan = stopsFor(id);
   writeFileSync(`${OUT}/stops-${id}.json`, JSON.stringify(plan, null, 1));
   const results = readout[id]?.results ?? {};
-  for (const cfg of CONFIGS) {
+  for (const cfg of SHEET_ONLY ? [] : CONFIGS) {
     try {
       results[cfg.id] = await run(browser, id, cfg, plan);
     } catch (e) {
@@ -364,7 +367,7 @@ for (const id of maps) {
   // Numbers from the pictures (greyscale luminance): the whole of each view, and each target in view and unblocked.
   const ctx = await browser.newContext({ viewport: { width: 400, height: 300 } });
   const page = await ctx.newPage();
-  for (const cfg of CONFIGS)
+  for (const cfg of SHEET_ONLY ? [] : CONFIGS)
     for (const sh of results[cfg.id] ?? []) {
       const boxes = sh.views.flatMap((v) => v.seen.filter((s) => s.onScreen && s.clear));
       const src = `data:image/png;base64,${readFileSync(`${OUT}/${sh.file}`).toString('base64')}`;
@@ -376,7 +379,7 @@ for (const id of maps) {
   await ctx.close();
   readout[id] = { results };
   writeFileSync(`${OUT}/readout.json`, JSON.stringify(readout, null, 1));
-  const sheet = sheetHtml(id, plan, results, CONFIGS);
+  const sheet = sheetHtml(id, plan, results, ALL_CONFIGS.filter((c) => results[c.id]?.length));
   writeFileSync(`${OUT}/sheet-${id}.html`, sheet);
   const sp = await browser.newPage({ viewport: { width: 2600, height: 800 } });
   await sp.goto(pathToFileURL(`${ROOT}${OUT}/sheet-${id}.html`).href);
