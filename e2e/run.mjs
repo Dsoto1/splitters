@@ -20036,10 +20036,17 @@ const FLASHING_FALL = {
  * 310-340 s each.
  */
 const FLASHING_PARTS = {
-  flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
+  flashing: { night: ['arc', 'fence', 'blast', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx', 'chemburst'] },
-  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds', 'cloudsun'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures'] },
+  // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
+  // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
+  // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs.)
+  flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire'] },
+  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'] },
+  flashing12: { night: ['chemburst', 'cookoff'] },
+  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
+  flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
