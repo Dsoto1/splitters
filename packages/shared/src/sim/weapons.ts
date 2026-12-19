@@ -41,6 +41,14 @@ export const PROJECTILE_VISUALS = [
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
 /**
+ * The landing looks a gun's rounds may take instead of the struck surface's own (`view.impact`; the Weapon Manager's
+ * Ballistics choice, owner 2026-11-27): the looks projectiles with no blast of their own already land with (client
+ * game/projectileLand.ts), each calm under Reduce flashing as it already is there.
+ */
+export const ROUND_IMPACT_LOOKS = ['blasterBolt', 'voltBolt', 'nail', 'shard', 'disc', 'arrow', 'stinger', 'spear', 'slime', 'frost'] as const;
+export type RoundImpactLook = (typeof ROUND_IMPACT_LOOKS)[number];
+
+/**
  * Projectile looks a gun fires, drawn leaving its muzzle: the snapshot names the shooter of a projectile a gun has
  * just fired (Match `launch`, not a throw, a cluster's bomblets or an airstrike's bombs), so clients draw it leaving
  * the shooter's muzzle as drawn now and blend it into where the host has it (client game/streamBlend.ts). Drawn from
@@ -348,6 +356,11 @@ export interface WeaponPresentation {
   explosionSound?: string;
   /** Its own hit sound, layered on the struck surface's own; absent: the surface's only (the Weapon Manager picks it). */
   impactSound?: string;
+  /**
+   * How its rounds land (hitscan and beams): one of the projectile landing looks (ROUND_IMPACT_LOOKS) in place of the
+   * struck surface's hole, sparks and dust; absent: the surface's own (the Weapon Manager's Ballistics choice picks it).
+   */
+  impact?: RoundImpactLook;
   /**
    * Its wind-up or charge sound (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"): heard from the holder while
    * the trigger winds up (`windupTicks`) or charges (`charge`), by them and by everyone near (PlayerSnapshot `wu`).

@@ -1595,7 +1595,20 @@ metres round, on the ground and walked to straight), or with a way it means to g
 bridge of them, never onto one that is already going. Off one, it doesn't step onto one that is going: it waits, and
 the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
 483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
-Still open: a bot fighting or backing off walks into a hole a slab left (about 120 of the 278).
+
+**Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
+bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
+a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
+there. The match now also hands bots the floors that give way that are gone (`Scenario.holeFloors`,
+`BotWorldView.holes`): a step toward one (0.6 and 1.1 m ahead, within 0.3 m of its edge for a body's width, with
+nothing a metre under it) is held that tick, a strafe turning round (`BotBrain.holeAhead`, after the move is smoothed,
+beside the Gravity Inverter check); backing off counts a hole as no ground; and a step off a slab that's going picks
+a spot whose straight way crosses no hole. Same four matches: falls onto ground already gone 121 -> 13, all falls
+278 -> 119, kills a bot up on each seed; the scorecard holds. Going along the hole's edge instead of holding was
+tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in a window) rose 266 -> 359, mostly at
+one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
+there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
+11 -> 1.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see

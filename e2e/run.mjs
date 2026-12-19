@@ -28857,6 +28857,15 @@ async function weaponmanagerFlow(browser) {
   await page.press('#wm-editor [data-stat="handling.move"]', 'Tab');
   const kept = await page.waitForFunction(() => window.__weaponManager.edits()['core.smg']?.stats?.['handling.move'] === 1.1, null, { timeout: T(5000) }).then(() => true, () => false);
   check(kept, 'a stat out of range is kept within it (move speed 150 % → 110 %)');
+  // Ballistics (owner, 2026-11-27): a round from the families' profiles and an impact look from the landing looks.
+  await page.selectOption('#wm-editor #wm-round', 'precision');
+  await page.selectOption('#wm-editor #wm-impact', 'blasterBolt');
+  const ballistics = await page.waitForFunction(() => {
+    const b = window.__weaponManager.edits()['core.smg']?.ballistics;
+    const sec = document.querySelector('#wm-editor .wm-ballistics')?.textContent ?? '';
+    return b?.round === 'precision' && b?.impact === 'blasterBolt' && /In the game: Its family's \(SMG: 400 m\/s\)/.test(sec) && /In the game: The surface's own/.test(sec) && /your edit/.test(document.getElementById('wm-compare')?.textContent ?? '');
+  }, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(ballistics, 'Ballistics picks a round profile and an impact look, with the game\'s beside them and the comparison redrawn');
   await page.fill('#wm-editor #wm-note', 'make this louder');
   await page.click('#wm-editor #wm-done');
   const card = await page.waitForFunction(() => {
@@ -28895,13 +28904,13 @@ async function weaponmanagerFlow(browser) {
   }
   const smg = cs?.weapons?.['core.smg'];
   check(
-    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
+    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.ballistics?.round === 'precision' && smg.ballistics?.impact === 'blasterBolt' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
     `Send → Copy gives the change set (${text.slice(0, 400)})`,
   );
   if (cs) {
     const { applyChangeSet } = await import('../tools/content/apply-weapon-edits.mjs');
     const r = applyChangeSet(cs, { write: false });
-    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*round smg's → precision.*impact look the surface's own → blasterBolt.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
   }
   await page.click('#wm-send-dialog #wm-send-close');
 
