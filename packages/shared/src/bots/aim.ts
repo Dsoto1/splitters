@@ -129,6 +129,8 @@ export class AimModel {
   private held = false;
   /** A charge weapon: ticks the trigger has been held for the shot being charged. */
   private charged = 0;
+  /** The charge (ticks) the hold under way is for (botChargeTicks at the target's distance when last in sight). */
+  private chargeWant = 0;
   private head = false;
   private nextPointPick = 0;
   /** Aim at the upper body until this tick (the chest is behind something low). */
@@ -423,7 +425,10 @@ export class AimModel {
       // asked only as it started, and most charged shots went into cover they had stepped behind: bots hit 4 of 113),
       // holding on at most a second past that for the aim or the line to come back.
       const max = def.charge.maxTicks;
-      const want = botChargeTicks(max, sol.dist);
+      // The charge it wants, from the last real solution: a tick it isn't firing on purpose comes with a stand-in
+      // solution 1 m off (BotBrain.keepCharge), whose up-close fifth of a charge cut the hold short (QA48 P2).
+      if (reacted || this.charged === 0) this.chargeWant = botChargeTicks(max, sol.dist);
+      const want = this.chargeWant;
       if (this.charged > 0 && this.charged >= want && ((lined && (!clear || clear())) || this.charged >= want + CHARGE_HOLD_TICKS)) {
         this.charged = 0;
         this.nextTap = ctx.tick + def.fireIntervalTicks + 1;

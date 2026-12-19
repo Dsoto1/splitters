@@ -872,6 +872,17 @@ sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kil
 the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
 Repulsion Cannon kills by shoving (above).
 
+**The brain let go anyway (QA48 P2, 2026-12-19).** GPT's whole-match check found the hold above lived in the aim model
+only: every tick the bot wasn't firing on purpose (its target out of sight, a sniper waiting, sprinting), the brain set
+the fire button from nothing and let go, and letting go fires. With a wall or a smoke cloud put between a Normal bot and a
+still target 30 m off after 10 charge ticks, every first shot went into it at 20-27 % charge (seeds 1-3). Now those ticks
+go through `BotBrain.keepCharge`: the model is told the bot isn't firing, and with a charge gun its answer (hold the
+charge, at most a second past what it wanted) is the button; every other gun's trigger stays up as before. The model also
+keeps the charge it wanted from the target's distance when last seen (those ticks came with a stand-in solution 1 m off,
+which cut the hold short to the up-close fifth). `botChargeCover.test.ts` runs the whole match: no shot while the line is
+blocked, box or smoke, seeds 1-3; the first shot after at 60 %; the same after the target stepped 4 m aside; behind cover
+for good, one full-charge shot about 1.5 s in; the rifle's trigger still comes up.
+
 ## Jump pads (December 2026)
 
 Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before

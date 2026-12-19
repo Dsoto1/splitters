@@ -1645,6 +1645,18 @@ export class BotBrain {
 
   /** Reset per-life memory when the bot respawns. */
   /** Under spawn protection and holding fire (until SHIELD_FIRE_BEFORE s before it runs out), unless an unshielded enemy is right on top of it. */
+  /**
+   * A tick the bot isn't firing on purpose (no target in sight, a sniper waiting on its shot, sprinting, its fire
+   * held): the trigger model is told so, and for most guns the trigger stays up. A charge-on-release gun (the Hyper
+   * Lumen) is the exception: letting go fires it, so a charge under way stays held, the model's way (AimModel.trigger:
+   * kept for when they come back, at most a second past a full charge). Before (QA48 P2), the button came up here and
+   * every charge went off into the cover or smoke that had come between them, at a fifth of its power.
+   */
+  private keepCharge(ctx: AimContext): boolean {
+    const keep = this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
+    return !!ctx.weapon?.charge && keep;
+  }
+
   private holdingForShield(me: CombatantView, target: CombatantView | null | undefined, tick: number): boolean {
     return !!me.shielded && (me.shieldUntil ?? 0) - tick > SHIELD_FIRE_BEFORE * TICK_RATE && !(target && !target.shielded && horizontalDistance(me.pos, target.pos) < SHIELD_HOLD_INSIDE);
   }
@@ -3894,9 +3906,9 @@ export class BotBrain {
     if (sniping && !goodShot({ dist: sol!.dist, reach: botBand(def!)[1], lateral: this.aim.speedAcross(ctx.eye, target!.pos), facing: facingOf(target!, me.pos), settled: this.aim.settledOn(sol!), tracked: this.aim.trackedTicks(tick) / TICK_RATE })) {
       wantFire = false;
       if (tick % TICK_RATE === 0) this.heldShots++;
-      this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
+      pull = this.keepCharge(ctx);
     } else if (wantFire && sol && !sprint) pull = this.aim.trigger(ctx, sol, this.yaw, this.pitch, reacted, this.shotCheck(view, ctx, sol, target));
-    else this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
+    else pull = this.keepCharge(ctx);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
     if (pull) buttons |= BUTTON_FIRE;
     // A sniper moves on after a shot or two (the shot told them where it is), and when it's spotted.
@@ -4109,11 +4121,14 @@ export class BotBrain {
       if (this.targetSlot !== was || this.unseen !== held) return null;
     }
     if (held) {
-      // Holding a target out of sight: the look stays on where they were, the move carries on, no fire.
+      // Holding a target out of sight: the look stays on where they were, the move carries on, no fire (a charge
+      // gun's trigger stays down: letting go would fire it into the cover: keepCharge).
       this.lookAt(view, held.pos, STANCES[held.stance ?? 0].height * 0.6);
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
-      return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire: false, zoom: false };
+      const ctx = this.aimContext(view);
+      const fire = ctx.weapon?.charge ? this.keepCharge(ctx) : false;
+      return { forward: sin * this.moveX + cos * this.moveZ, right: cos * this.moveX - sin * this.moveZ, yaw: this.yaw, pitch: this.pitch, fire, zoom: false };
     }
     let target: CombatantView | undefined;
     for (const o of view.others) {

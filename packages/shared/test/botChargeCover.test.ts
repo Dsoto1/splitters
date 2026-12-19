@@ -25,7 +25,7 @@ function yard(): MapDocument {
 const LUMEN = getWeapon('core.lumen');
 const MAX = LUMEN.charge!.maxTicks;
 
-function duel(seed: number) {
+function duel(seed: number, gun = LUMEN) {
   const rules: MatchRules = { ...DEFAULT_RULES['core.tdm'], teamSizes: [1, 1], scoreLimit: 0, timeLimitSeconds: 0, spawnProtection: 0 } as MatchRules;
   const match = new Match(yard(), rules, seed);
   const enemy = match.addHuman('enemy')!;
@@ -34,8 +34,8 @@ function duel(seed: number) {
   const bot = match.addBot('bot', { ...CORE_BOT_PROFILES[3]!, accuracy: 50, tags: [] }, BOT_DIFFICULTIES.normal, false, { team: own })!;
   const give = (c: Combatant) => {
     c.weapons.clear();
-    c.weapons.set(weaponCode(LUMEN), { def: LUMEN, mag: LUMEN.magazine, reserve: LUMEN.reserveMax, alt: 0 });
-    c.current = weaponCode(LUMEN);
+    c.weapons.set(weaponCode(gun), { def: gun, mag: gun.magazine, reserve: gun.reserveMax, alt: 0 });
+    c.current = weaponCode(gun);
   };
   give(bot);
   const place = (c: Combatant, p: Vec3, yaw: number) => {
@@ -58,8 +58,8 @@ type Blocker = 'box' | 'smoke';
  * takes it away. The bot's shots (tick, charge) from the moment the blocker came, and whether its fire button was
  * down each tick it stood.
  */
-function charged(seed: number, blocker: Blocker, charge = 10, blocked = 15) {
-  const { match, enemy, bot } = duel(seed);
+function charged(seed: number, blocker: Blocker, charge = 10, blocked = 15, enemyX: (sinceBlocked: number) => number = () => 12, gun = LUMEN) {
+  const { match, enemy, bot } = duel(seed, gun);
   const shots: { tick: number; c: number; during: boolean }[] = [];
   const buttonsDuring: boolean[] = [];
   let put = -1;
@@ -67,13 +67,13 @@ function charged(seed: number, blocker: Blocker, charge = 10, blocked = 15) {
   let wall: Any = null;
   for (let t = 0; t < 600; t++) {
     enemy.yaw = Math.PI;
-    enemy.move = { ...enemy.move, pos: { x: 12, y: enemy.move.pos.y, z: 28 } };
+    enemy.move = { ...enemy.move, pos: { x: put < 0 ? 12 : enemyX((match as Any).tick - put), y: enemy.move.pos.y, z: 28 } };
     match.queueInputs(enemy.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI, pitch: 0, buttons: 0 }]);
     const ev: GameEvent[] = match.step();
     const now = (match as Any).tick as number;
     if (put >= 0) for (const e of ev as Any[]) if (e.e === 'shot' && e.s === bot.slot) shots.push({ tick: now, c: e.c ?? 1, during: gone < 0 });
     if (put >= 0 && gone < 0) buttonsDuring.push(((bot as Any).prevButtons & BUTTON_FIRE) !== 0);
-    if (put < 0 && (bot as Any).windup >= charge) {
+    if (put < 0 && (gun !== LUMEN ? t >= 90 : (bot as Any).windup >= charge)) {
       put = now;
       const mid = { x: 12, y: 0, z: 13 };
       if (blocker === 'box') {
@@ -88,6 +88,7 @@ function charged(seed: number, blocker: Blocker, charge = 10, blocked = 15) {
       } else (match as Any).zones = (match as Any).zones.filter((z: Any) => z.kind !== 'smoke');
     }
     if (gone >= 0 && shots.some((s) => !s.during)) break;
+    if (gone >= 0 && gun !== LUMEN && (match as Any).tick - gone > 60) break;
   }
   return { put, gone, shots, buttonsDuring };
 }
@@ -111,6 +112,31 @@ describe('QA48 P2: a bot keeps the Hyper Lumen charged through a moment out of s
     const r = charged(1, 'box');
     expect(r.buttonsDuring.length).toBeGreaterThan(0);
     expect(r.buttonsDuring.every(Boolean)).toBe(true);
+  });
+
+  it('reacquiring them where they went: they stepped 4 m aside behind the wall; the first shot is still the full 60 %', () => {
+    for (const seed of [1, 2, 3]) {
+      const r = charged(seed, 'box', 10, 20, (since) => 12 + Math.min(4, since * 0.2));
+      expect(r.shots.filter((s) => s.during), `seed ${seed}`).toEqual([]);
+      expect(r.shots[0]?.c, `seed ${seed}`).toBeGreaterThanOrEqual(0.55);
+    }
+  });
+
+  it('the hold has an end: behind cover for good, it lets go once, a full charge, a second past full (not a weak shot)', () => {
+    const r = charged(1, 'box', 10, 400);
+    const during = r.shots.filter((s) => s.during);
+    expect(during.length).toBeLessThanOrEqual(1);
+    for (const s of during) {
+      expect(s.c).toBe(1);
+      // 30 m off it wanted 60 % (36 ticks); held a second (60) past that, from 10 ticks in.
+      expect(s.tick - r.put).toBeGreaterThanOrEqual(36 + 60 - 10 - 5);
+    }
+  });
+
+  it('control: another gun (the rifle) still lets go of its trigger while the line is blocked', () => {
+    const r = charged(1, 'box', 10, 30, () => 12, getWeapon('core.rifle'));
+    expect(r.buttonsDuring.length).toBeGreaterThan(0);
+    expect(r.buttonsDuring.slice(5).some(Boolean)).toBe(false);
   });
 
   it('control: in the clear it lets go at 60 % on the first try', () => {
