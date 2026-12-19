@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
@@ -102,6 +103,7 @@ made only on a commit that passed CI on a check branch.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** to the nearest colour every team can tell apart.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's (the cards fit six and eight teams on a desktop and a phone); in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** that turns its hue to the nearest colour every team can tell apart, as bright as it was.
+- On a phone, the match setup marks the top of its settings while they are scrolled (a line under the tabs and a short fade), so a row passing under the tabs no longer looks like part of them.
 
 ## 0.11.0 (2026-12-15)
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.

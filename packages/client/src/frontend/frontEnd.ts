@@ -2929,7 +2929,12 @@ export class FrontEnd {
       }
       return void panel.replaceChildren(el('div', { class: 'pause-setup-bar' }, tabBar, fitChip(fit, this.fitOpen, toggleFit, 'setup-fit')), body);
     }
-    body.addEventListener('scroll', () => (this.setupScroll = body.scrollTop), { passive: true });
+    // Scrolled, the settings' top edge is marked (style.css: a narrow window's sheet), so a row cut off under the tabs
+    // reads as scrolled under them.
+    body.addEventListener('scroll', () => {
+      this.setupScroll = body.scrollTop;
+      body.classList.toggle('scrolled', body.scrollTop > 0);
+    }, { passive: true });
 
     // A phone's strip along the bottom (the sheet down): the map and the setup in a line, ▲ pulls the settings up; Start.
     const peekSize = team ? (sizes.length <= 4 ? sizes.join('v') : `${sizes.length} teams`) : `${players} players`;
