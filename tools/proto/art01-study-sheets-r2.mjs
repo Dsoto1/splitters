@@ -27,11 +27,11 @@ const cols = (tags, names, k) => (s, extra = {}) => ({ files: tags.map((t) => f(
 // 1. Silt.
 const SILT = ['round one (10 laminae)', 'round two (smooth mud, faint flow lines)'];
 const sj = cols(['r1', 'r2'], SILT, 'jp'), ss = cols(['r1', 'r2'], SILT, 'sp');
-const BANK = { left: 0, top: 235, width: 640, height: 150 }; // jade near: the bank, 8 to 15 m away
-await sheet('art01a-r2-silt-jade.jpg', 'Round two · core.river_silt on Jade Empire · round one (left), round two (right) · High, 960 x 540', [sj('near'), { ...sj('near', { crop: BANK }), sub: SILT.map((n) => `near, the bank 8 to 15 m away at 1.5x · ${n}`) }, sj('far'), sj('overhead')], 960, 540);
+const BANK = { left: 40, top: 140, width: 480, height: 270 }; // jade near: the bank, 8 to 15 m away
+await sheet('art01a-r2-silt-jade.jpg', 'Round two · core.river_silt on Jade Empire · round one (left), round two (right) · High, 960 x 540', [sj('near'), { ...sj('near', { crop: BANK }), sub: SILT.map((n) => `near, the bank 8 to 15 m away at 2x · ${n}`) }, sj('far'), sj('overhead')], 960, 540);
 await sheet('art01a-r2-silt-sunken.jpg', 'Round two · core.river_silt on Sunken Dynasty (the sand changes too: #c99e62 left, #b98f56 right) · High', [ss('near'), ss('far'), ss('overhead'), ss('covered')], 960, 540);
 const sc = cols(['r1', 'r2', 'sb'], ['round one', 'round two A (chosen: lines + a few pebbles)', 'round two B (fainter lines, no pebbles)'], 'jp');
-await sheet('art01a-r2-silt-candidates.jpg', 'Round two · core.river_silt, the two candidates against round one · Jade Empire, High', [sc('near'), { ...sc('near', { crop: BANK }), sub: ['the bank at 1.5x · round one', 'the bank at 1.5x · A', 'the bank at 1.5x · B'] }, sc('overhead')], 640, 360);
+await sheet('art01a-r2-silt-candidates.jpg', 'Round two · core.river_silt, the two candidates against round one · Jade Empire, High', [sc('near'), { ...sc('near', { crop: BANK }), sub: ['the bank at 2x · round one', 'the bank at 2x · A', 'the bank at 2x · B'] }, sc('overhead')], 640, 360);
 // 2. Sand.
 const SAND = ['round one #c99e62', 'round two #b98f56', 'neighbour #ae8650'];
 const sd = cols(['r1', 'r2', 'ae'], SAND, 'sp');

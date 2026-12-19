@@ -187,3 +187,109 @@ darker than `#d9ae70`.
 - Throwaway code on the proto branch touches `packages/shared/src/map/terrain.ts` (two `GROUND_TINTS` control lines
   and a picture-tool override), which is in the paused terrain session's area: study only, never to merge.
 - `maps/art01_study.json` is written by the study's script, not MapMaker: a throwaway fixture on the proto branch only.
+
+## Round two (2026-12-19): a calmer silt, a darker sand, clay over 8 m
+
+Three small things from the lead's read of round one. Same branch, same fixture, same stops, same picture tool and
+layout; still a study, nothing lands. Round one's text above is left as it was written: where it says the silt has ten
+laminae or the sand's base is `#c99e62`, this section is the newer word.
+
+### What changed
+
+| Sample | Round one | Round two |
+|---|---|---|
+| `core.river_silt` (`silt`) | ten laminae, strong fine noise, damp patches, pebbles by a cell-distance search | smooth wet mud: two sets of thin, faint flow lines (5 and 8 across the 4 m repeat), each on its own gentle meander, the second at a slant, so they cross and never stack into rows; a low mid-frequency mottle and a fine grain; a few small pebbles from one cell each (no search). Same colours, 128 px, 4 m, shine 0.12 |
+| `core.rippled_sand` (`ripples`) | base `#c99e62`, accent `#a07a48` | base **`#b98f56`**, accent `#93703f` (the same ratio). The painter is untouched |
+| `core.red_clay` (`clay`) | 128 px over 4 m | unchanged. Tried beside it: `core.study_clay_8m` (`clay8`), the same painter told to lay two designs a side, 256 px over 8 m (the same 32 px a metre) |
+
+How the variants are drawn side by side: throwaway materials `core.study_silt_r1` (round one's painter, kept),
+`core.study_silt_b` (a fainter candidate), `core.study_sand_r1` (`#c99e62`), `core.study_sand_ae` (the neighbour
+`#ae8650` / `#8a6a3c`), `core.study_clay_8m`, and a picture-tool hook `globalThis.__art01Swap` in `groundStyle`
+(`--swap {"core.river_silt":"core.study_silt_r1"}`) that draws one ground as another on the one fixture. All of it
+study-only. `tools/proto/art01-study-r2.sh` takes every capture, `tools/proto/art01-study-sheets-r2.mjs` makes the
+sheets; `packages/shared/test/proto/r2-preview.test.ts` is a crude no-build look (flat repeats and a grazing view) I
+used to tune the silt before building.
+
+### Paint time (budget B6)
+
+Lane B's `paint-times.test.ts`, run as its header says, three runs after the captures had finished (load average about
+1.5; the 128 px median was 2.0 to 2.2 ms against lane B's 1.5):
+
+| Pattern | Size | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| `core.river_silt`, round two | 128 | **3.4 ms** | **3.5 ms** | **3.5 ms** |
+| round one's silt (`core.study_silt_r1`), same runs | 128 | 7.9 | 7.2 | 8.0 |
+| `core.red_clay` (unchanged painter) | 128 | 7.3 | 6.8 | 6.7 |
+| `core.rippled_sand` | 128 | 2.5 | 2.6 | 2.5 |
+| `core.marble`, round one's "slowest existing" | 128 | 8.4 | 6.4 | 5.8 |
+| `core.hex_tiles`, the steadiest slow existing one | 128 | 6.3 | 6.2 | 6.6 |
+| `core.study_clay_8m` | 256 | 20.8 | 20.8 | 21.5 (256 px median 13.6 to 13.9) |
+
+- **Silt is now less than half of round one's time and about half of the slowest existing 128 px patterns**: the
+  cell-distance search and one noise layer are gone (four noise lookups, two sines, a few hashes a pixel).
+- **Red clay is now the slow one of the three**: 6.7 to 7.3 ms here against round one's 5.8 ms. Its painter gained only
+  a repeat-count parameter this round, and an earlier set of three runs the same hour gave 6.3 to 6.6, so I read the
+  difference as this container's noise (marble moved between 5.8 and 8.4 in the same runs), not a real slowdown; but it
+  sits level with the slowest existing patterns and over B6's 5 ms. Not asked for this round, not changed. Lane B's
+  quiet machine should settle it; the cure, if wanted, is the one used on the silt (cracks without the nine-cell search).
+
+### Pictures (docs/pictures/, round one always the left column; I opened every one)
+
+| Picture | Shows |
+|---|---|
+| art01a-r2-silt-jade.jpg | silt on Jade Empire, round one against round two: near, the bank 8 to 15 m away at 2×, far, overhead |
+| art01a-r2-silt-sunken.jpg | the same on Sunken Dynasty: near, far, overhead, covered (the sand changes too) |
+| art01a-r2-silt-candidates.jpg | round one, round two as kept (A), and the fainter candidate B: near, the bank at 2×, overhead |
+| art01a-r2-sand.jpg | sand base `#c99e62`, `#b98f56`, `#ae8650`: approach, near, far, overhead, High |
+| art01a-r2-sand-grey.jpg | the same in greyscale: approach, overhead, near, covered |
+| art01a-r2-sand-low.jpg, -low-grey.jpg | the three bases on Low: approach, overhead, near, colour and greyscale |
+| art01a-r2-sand-phone.jpg, -phone-grey.jpg | phone landscape 844 × 390, Low, 1:1: approach and near, round one against `#b98f56` (and the neighbour, near) |
+| art01a-r2-sand-phone-portrait.jpg | phone portrait 390 × 844, Low: approach, the three bases |
+| art01a-r2-clay-8m.jpg | red clay 128 px over 4 m against 256 px over 8 m: overhead, the clay from overhead at 2.25×, far, near, approach |
+
+### My read
+
+- **Silt: the stipple is gone.** On the Jade bank at 8 to 15 m (silt-jade, second row) round one is a regular
+  scale-like weave; round two is a smooth dark mud with a few long faint streaks running along the bank, and nothing
+  lines up. From overhead round one is an even fine weave; round two is nearly plain, with a soft streak here and
+  there and no figure I can pick out every 4 m. (My first try this round had strongly curved lines that drew one arc
+  per repeat from overhead; straightening the meander and keeping every line faintly present along its whole length
+  removed it. That version was never committed to the pictures.) The cost: it is quiet. Close up it reads as wet mud
+  mostly by its colour, its darker value and its slight shine, not by detail; the pebbles are too few and small to see
+  in any of these views. Candidate B (lines at 60%, no pebbles) is all but a flat colour from every stop: I kept A. If
+  the owner wants more life in it, the safe direction is a little more line strength, not more lines.
+- **Sand: `#b98f56` does it.** Mean brightness (luma, 0 to 255) of the path and of the sand beside it, measured in
+  the captures:
+
+  | Base | High, overhead: path / sand | High, approach: path / sand | Low, overhead | Low, approach |
+  |---|---|---|---|---|
+  | `#c99e62` (round one) | 171 / 153 | 159 / 133 | 156 / 141 | 145 / 122 |
+  | **`#b98f56`** | 171 / 136 | 159 / 118 | 156 / 125 | 145 / 107 |
+  | `#ae8650` | 171 / 125 | 159 / 108 | 156 / 115 | 145 / 98 |
+
+  From overhead the path's lead over the sand goes from 18 to 35 (and 46 with the neighbour). In greyscale the strip
+  is now plainly the lightest ground from overhead and on the approach, on High and Low, and on the phone sheets; in
+  round one it was only just separable from overhead. The ripples read as before at every stop, on Low and at phone
+  size, landscape and portrait: the relief is a ratio of the base, so it kept its contrast. `#ae8650` separates a
+  little more but the sand starts to read as ochre earth, further from Sunken Dynasty's pale-sand reference, and it
+  moves toward the gateway's sandstone in value. My pick is `#b98f56`, as the lead proposed.
+- **Clay over 8 m: yes, it removes the 4 m figure, and I don't think it is worth it.** From overhead at 4 m the
+  cracks are an even net and the same knot of cracks can be found every 4 m; at 8 m the cracks gather in uneven
+  patches with open clay between and I can't find a repeat in the view (clay-8m, second row). At eye height (far,
+  near, approach) the two are the same ground; only the particular cracks differ. The cost: 349,525 bytes against
+  87,381 (RGBA8 with mips; +262,144 bytes, four times), a layer in the 256 px array instead of the 128 px one, and
+  about 21 ms to paint against about 7 (inside B6's 30 ms for 256 px). With a soft-border copy on Medium and High the
+  figures double (699,051 against 174,763). The figure it removes is faint, seen only from far overhead, and weaker
+  than the grid of any tinted control, so for a match played at eye height I would keep 128 px over 4 m. If overhead
+  views come to matter (a map plan, a spectator camera), this is the fix and it needs only the painter's repeat count
+  and a scale of 8: no shader or sampler change.
+
+### Round two: not done, not verified
+
+- Still software rendering; no moving camera, no real phone.
+- Clay's paint time was not brought down (not asked); see the table.
+- The sunken silt sheet changes the sand with the silt (one "round one" capture serves both), as its title says.
+- The variants are drawn through the `__art01Swap` hook, not painted into the fixture; round two's own state (the
+  right-hand or middle column) is the fixture as it stands, with no swap.
+- Round one's sheets (`art01a-*.jpg` without `r2`) were not re-made: they show round one's silt and sand.
+- Lane B's tool was still not run on the study map.
