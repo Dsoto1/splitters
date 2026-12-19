@@ -756,21 +756,41 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     return a;
   }
   type Tabs = { x: Awaited<ReturnType<typeof tab>>; n: Awaited<ReturnType<typeof tab>> };
-  const overwrite = async (a: Tabs) => (a.x.rename('Rev 2'), a.x.s.save());
+  /** The bytes tab A's last Save of each map wrote (read back from its store as it returned): a fresh page must read them. */
+  const wrote = new Map<string, string | null>();
+  const overwrite = async (a: Tabs) => {
+    a.x.rename('Rev 2');
+    const ok = await a.x.s.save();
+    wrote.set('map_x', await a.x.lib.readLocalMap('map_x'));
+    return ok;
+  };
   /** A second map, new to both stores. */
-  const newMap = async (a: Tabs) => a.n.s.save();
+  const newMap = async (a: Tabs) => {
+    const ok = await a.n.s.save();
+    wrote.set('map_n', await a.n.lib.readLocalMap('map_n'));
+    return ok;
+  };
+  /** The file a fresh page reads, byte for byte. */
+  const freshBytes = async (id: string) => {
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    return lib.readLocalMap(id);
+  };
 
   it('an overwrite saved during the move is what a fresh page opens', async () => {
     await overlap('during', overwrite);
     const found = await whatAFreshPageFinds('map_x');
     expect(found.saved).toBe('Rev 2');
     expect(found.all).toContain('Rev 1');
+    expect(await freshBytes('map_x')).toBe(wrote.get('map_x'));
   });
 
   it('a new map saved during the move is listed on a fresh page', async () => {
     await overlap('during', newMap);
     expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 1');
+    expect(await freshBytes('map_n')).toBe(wrote.get('map_n'));
   });
 
   // The same on a loaded runner (CI run 50285262234: the move got to reading localStorage only after A's save).
@@ -786,11 +806,13 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
   it('an overwrite saved before the move comes through it', async () => {
     await overlap('before', overwrite);
     expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev 2');
+    expect(await freshBytes('map_x')).toBe(wrote.get('map_x'));
   });
 
   it('a new map saved before the move comes through it', async () => {
     await overlap('before', newMap);
     expect((await whatAFreshPageFinds('map_n')).saved).toBe('New map');
+    expect(await freshBytes('map_n')).toBe(wrote.get('map_n'));
   });
 
   // (c) Lane B fix batch 2026-12-18: tab A deletes the map (fallback) while B's move is writing it into IndexedDB:
@@ -910,7 +932,7 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
    * note). Page C opens; `when` B saves `Later edit` over First as MapMaker's Save does (checked against First): before C
    * opens, as C reads its drafts list (it has read its cards), or not at all. Returns what a fresh page finds.
    */
-  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta') {
+  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta', same = false, note?: (n: { rev?: string }) => void) {
     let b: typeof import('../src/localMaps.ts') | null = null;
     if (older) {
       b = await import('../src/localMaps.ts');
@@ -930,12 +952,23 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
     const first = b.localMapEntry('map_x')!;
     expect(first.name).toBe('First');
     await a.lib.deleteLocalMap('map_x');
+    if (note) {
+      const notes = JSON.parse(localStorage.getItem('cs.maps.deleted')!) as { rev?: string }[];
+      expect(notes.at(-1)!.rev, 'the note names the copy by its write token').toBe(first.rev);
+      note(notes.at(-1)!);
+      localStorage.setItem('cs.maps.deleted', JSON.stringify(notes));
+    }
+    // `same`: B's Save has First's very time and length, only its content (`Later` for `First`) and write token differ.
+    const firstText = (await b.readLocalMap('map_x'))!;
+    let laterText = '';
     const later = async () => {
       const doc = await starter('map_x', 'Later edit');
-      const at = new Date(Date.parse(first.updatedAt) + 1000).toISOString();
-      const text = JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } });
-      const r = await b!.saveLocalMapChecked({ id: 'map_x', name: 'Later edit', updatedAt: at }, text, { base: { updatedAt: first.updatedAt, bytes: first.bytes }, maxFormat: MAP_FORMAT_VERSION });
+      const at = same ? first.updatedAt : new Date(Date.parse(first.updatedAt) + 1000).toISOString();
+      const text = same ? firstText.replace('"First"', '"Later"') : JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } });
+      if (same) expect([text.length, text === firstText]).toEqual([firstText.length, false]);
+      const r = await b!.saveLocalMapChecked({ id: 'map_x', name: same ? 'Later' : 'Later edit', updatedAt: at }, text, { base: { updatedAt: first.updatedAt, bytes: first.bytes }, maxFormat: MAP_FORMAT_VERSION });
       expect(r).toEqual({ ok: true });
+      laterText = text;
     };
     if (when === 'before') await later();
     // Page C: B's Save starts as C, having read its cards, reads its drafts list (QA48's timing) or its versions list.
@@ -948,7 +981,9 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
       expect(saving, 'B saved while C opened').not.toBe(null);
       await saving;
     }
-    return whatAFreshPageFinds('map_x');
+    const found = await whatAFreshPageFinds('map_x');
+    // (The file as a fresh page reads it, byte for byte, and the copy B saved.)
+    return { ...found, text: await (await import('../src/localMaps.ts')).readLocalMap('map_x'), laterText };
   }
 
   it('a Save made while a page acts on an older fallback delete is what a fresh page opens', async () => {
@@ -984,6 +1019,46 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
   it('with no Save, the fallback delete is done', async () => {
     expect((await staleDelete('none')).saved).toBe(null);
     expect((await staleDelete('none', true)).saved).toBe('Older');
+  });
+
+  // GPT MASTER 19 Dec 18:26 UTC ("MR06 recovery risk"): the delete note named the copy by id, time and length only, so
+  // B's Save of the same time and length (only content and write token changed) passed for the deleted copy.
+  describe('B\'s Save of the very same time and length', () => {
+    for (const older of [false, true]) {
+      const history = older ? ', with an older version' : '';
+      for (const at of ['draftMeta', 'versionMeta'] as const) {
+        it(`made as the page acting on the delete reads its ${at === 'draftMeta' ? 'drafts' : 'versions'} list, is what a fresh page opens${history}`, async () => {
+          const found = await staleDelete('during', older, at, true);
+          expect(found.saved).toBe('Later');
+          expect(found.text).toBe(found.laterText);
+          expect(found.versions).toContain('Later');
+          if (older) expect(found.versions).toContain('Older');
+        });
+      }
+
+      it(`made before the page opens, stays${history}`, async () => {
+        const found = await staleDelete('before', older, 'draftMeta', true);
+        expect(found.saved).toBe('Later');
+        expect(found.text).toBe(found.laterText);
+        if (older) expect(found.versions).toContain('Older');
+      });
+    }
+
+    // Controls. The deleted copy left as it was: done, as before. A note from a build before write tokens (none on it):
+    // time and length decide, as before. A note whose token is not the row's: the row stays.
+    it('with no Save, the delete is done (the note\'s token is the moved copy\'s)', async () => {
+      expect((await staleDelete('none', false, 'draftMeta', false, () => {})).saved).toBe(null);
+      expect((await staleDelete('none', true, 'draftMeta', false, () => {})).saved).toBe('Older');
+    });
+
+    it('a note without a token (an older build\'s) deletes by time and length, as before', async () => {
+      expect((await staleDelete('none', false, 'draftMeta', false, (n) => void delete n.rev)).saved).toBe(null);
+    });
+
+    it('a note whose token is not the copy\'s leaves the copy', async () => {
+      const found = await staleDelete('none', false, 'draftMeta', false, (n) => void (n.rev = 'another'));
+      expect(found.saved).toBe('First');
+    });
   });
 });
 
@@ -1059,6 +1134,13 @@ describe('MR06: map files under no list with the same map and time', () => {
   // (Two minutes old, past the grace a just-written file gets; read once, so each name is one key.)
   const stamp = (Date.now() - 120_000).toString(36);
   const key = (suffix: string) => `cs.map.map_x.${stamp}${suffix}`;
+  /** The drafts' exact bytes as a fresh page reads them (GPT MASTER 19 Dec: "require exact bytes"), sorted. */
+  const draftBytes = async () => {
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    return (await Promise.all(lib.listDraftEntries().filter((d) => d.id === 'map_x').map((d) => lib.readDraftText(d.key ?? d.id)))).sort();
+  };
 
   it('two found in one scan both come back', async () => {
     localStorage.setItem(key('aaaa'), file('AAA'));
@@ -1067,6 +1149,7 @@ describe('MR06: map files under no list with the same map and time', () => {
     expect(found.drafts.sort()).toEqual(['AAA', 'BBB']);
     // And again on the next page (nothing lost to a second scan).
     expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+    expect(await draftBytes()).toEqual([file('AAA'), file('BBB')]);
   });
 
   it('one found after the other was recovered comes back too', async () => {
@@ -1074,6 +1157,7 @@ describe('MR06: map files under no list with the same map and time', () => {
     expect((await whatAFreshPageFinds('map_x')).drafts).toEqual(['AAA']);
     localStorage.setItem(key('bbbb'), file('BBB'));
     expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+    expect(await draftBytes()).toEqual([file('AAA'), file('BBB')]);
   });
 
   // The move's write fails (a full disk): nothing is cleared, and the next page brings both back.
@@ -1091,13 +1175,16 @@ describe('MR06: map files under no list with the same map and time', () => {
     // Cleared now that both are in the database.
     expect(localStorage.getItem(key('aaaa'))).toBe(null);
     expect(localStorage.getItem(key('bbbb'))).toBe(null);
+    expect(await draftBytes()).toEqual([file('AAA'), file('BBB')]);
   });
 
   // Control (QA48: both kept): a second apart.
   it('a second apart, both come back', async () => {
     localStorage.setItem(key('aaaa'), file('AAA'));
-    localStorage.setItem(key('bbbb'), JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name: 'BBB', updatedAt: '2026-12-17T12:00:02.000Z' } }));
+    const later = JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name: 'BBB', updatedAt: '2026-12-17T12:00:02.000Z' } });
+    localStorage.setItem(key('bbbb'), later);
     expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+    expect(await draftBytes()).toEqual([file('AAA'), later]);
   });
 });
 
