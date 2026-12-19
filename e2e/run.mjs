@@ -13878,30 +13878,40 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(55) });
   await page.evaluate((slot) => {
     const v = window.__cs.view;
-    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null });
+    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, nearest: null });
     v.scene.onBeforeRenderObservable.add(() => {
       st.frames++;
       const f = v.avatars.get(slot)?.flash;
       if (f && st.hooked !== f) {
         st.hooked = f;
-        f.onBeforeDrawObservable.add(() => st.draws++);
+        f.onBeforeDrawObservable.add(() => {
+          st.draws++;
+          // How far from the camera it was drawn (the star's range starts at 45 m).
+          const e = v.cameraPosition();
+          const d = Math.round(Math.hypot(f.position.x - e.x, f.position.z - e.z));
+          st.nearest = st.nearest === null ? d : Math.min(st.nearest, d);
+        });
       }
     });
   }, starPin.slot);
-  const starFar = await page.evaluate((slot) => {
+  // The pin moves the bot on the match's next tick and the view follows a snapshot later: wait for its body there.
+  const starFar = await page.waitForFunction((slot) => {
     const v = window.__cs.view;
     const a = v.avatars.get(slot);
     const e = v.cameraPosition();
-    return a ? Math.round(Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z)) : null;
-  }, starPin.slot);
+    const d = a ? Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z) : 0;
+    return d > 50 ? Math.round(d) : false;
+  }, starPin.slot, { timeout: T(60000), polling: 250 }).then((h) => h.jsonValue(), () => null);
+  check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m)`);
+  await page.evaluate(() => (window.__starTap.frames = 0));
   const quiet = await page.waitForFunction(() => window.__starTap.frames >= 20, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
   const quietDraws = await page.evaluate(() => window.__starTap.draws);
   check(quiet && quietDraws === 0, `a far bot not firing draws no star (control: ${quiet ? '20 frames' : 'the frames ran out'}, ${quietDraws} star draws)`);
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
   const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
   await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
-  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked }));
-  check(starDrawn, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest }));
+  check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
   await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
