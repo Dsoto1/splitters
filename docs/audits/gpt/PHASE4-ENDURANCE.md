@@ -2,7 +2,7 @@
 
 [Phase 4](PHASE4.md) · M01 follow-up · Partial integrated evidence
 
-**M01 · One Maple Court scene stayed reachable through two more matches.** All 12 workers exited. The earlier uninterrupted match covered 32 min 21.117 s. Pacing remains inconclusive on this renderer.
+**M01 · A retired scene persisted in each of three independent sessions.** In the alternating series the same disposed scene remained reachable through 12 more matches. Workers exited on all 27 returns. The uninterrupted match covered 32 min 21.117 s. Pacing remains inconclusive on this renderer.
 
 ### Maple Court · 19 December 2026
 
@@ -30,7 +30,24 @@ From 13:28:52 to 14:13:59 UTC, one fresh tab played 12 Maple Court matches on [m
 - After two warm-up visits, the lower medians of visits 3–5 and 10–12 triggered the Home trend rule for heap (112.34 to 235.83 MiB), backing storage (21.92 to 46.16 MiB), listeners (108 to 340) and nodes (2,731 to 4,768). In play, meshes triggered the rule (1,717 to 2,025). Live heap and backing storage stayed below the full alert criteria.
 - No browser incidents were logged. All 24 windows supplied only 6–8 scene intervals each, below the 100 required. The first measured window and the fifth warm-up exceeded 35 s. All 71 intervals in the ten retained measurement windows lasted at least one second. The pacing verdict is inconclusive. These intervals cannot predict hardware performance.
 
-**Next checks.** The 14-match Maple Court and Glasswork Office comparison began at 14:15 UTC. Compare each map separately and check whether a survivor is disposed and registered. Inspect the retaining path and rule out probe references before assigning a cause.
+### Alternating Maple Court and Glasswork Office · 19 December 2026
+
+**14:15:43–15:23:29 UTC · [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4).** A fresh tab ran seven matches on each map, starting with Maple Court. The same renderer, settings, match rules, one human and 15 bots, warm-up and collection schedule applied. This time the probe also copied disposal status, registration and resource counts from each surviving weak reference into plain values.
+
+**A disposed scene from the first Office match stayed reachable for 57 min 19 s between late checks.** Maple Court returned cleanly on visit 1. Visit 2 left a scene marked disposed, absent from the engine’s registered scenes, with zero meshes, materials and textures in its own lists. The same identity appeared at every late check through visit 14. None of the next 12 matches left a second survivor. This reproduces the persistence seen in the Maple-only run. Disposal did not make the scene object collectible at these checks. The two maps switch at the first increase, so comparing the heap on visits 1 and 2 alone would confound retention with first-use cost.
+
+All 28 Home samples showed zero workers, zero worker targets, zero unwrapped raw IDs and three registered scenes. Each live window had one worker and one browser worker target. On late checks from visits 2–14 the listener count held at 338. The heap rose from 251.37 to 278.09 MiB over those visits while backing storage stayed near 48.7 MiB.
+
+Excluding the first two visits per map left five readings each. The table compares the lower medians of the first two and last two. Both Home heap series triggered the trend rule, as did live Maple meshes and live Office heap and materials. No backing series crossed the full threshold.
+
+| Map | Home heap (MiB) | Home backing (MiB) | Live heap (MiB) | Live count alert |
+|---|---:|---:|---:|---|
+| Maple Court | 263.42 → 273.54 | 48.68 → 48.69 | 432.00 → 428.55 | Meshes 1,943 → 2,002 |
+| Glasswork Office | 264.07 → 275.75 | 48.68 → 48.69 | 433.43 → 486.06 | Materials 841 → 916 |
+
+**Limits.** There were no logged browser incidents. The early Home sample for visit 4 came at +11.39 s, outside the +4.5 to +9.5 s allowance. All 14 late checks were within bounds at +30.81 to +32.88 s. Visit 3’s warm-up and visit 4’s measurement exceeded 35 s. The 28 windows yielded only 5–8 intervals each, below 100. All 67 intervals from the ten retained measurements lasted at least one second. Timing remains inconclusive.
+
+**Next checks.** Trace the strong references to a disposed match scene in a separate diagnostic capture and compare with console and inspector references released. Avoid assigning a cause or a per-match growth rate from the counts above. The pacing comparison needs a renderer that meets the window requirements. The [later warm-up changes](https://github.com/Dsoto1/splitters/commit/8777589b915822550e140888343e71e2c9a03e62) are outside this matched series.
 
 ## Offline controls · 15 December
 
