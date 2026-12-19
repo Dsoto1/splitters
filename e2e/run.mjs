@@ -16065,9 +16065,16 @@ async function matchDefaultsChecks(browser) {
   await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.minutes === 7 && document.querySelector('#ed-md-skill [data-value="hard"]'), null, { timeout: T(15000) });
   await ed.click('#ed-md-skill [data-value="hard"]');
   await ed.waitForFunction(() => window.__editor.doc.matchDefaults?.skill === 'hard' && /Hard bots/.test(document.getElementById('ed-md-sum')?.textContent ?? ''), null, { timeout: T(15000) });
-  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent }));
+  // (`shown`: the names on the two cards. A Random team named as the map's own team in its place is saved as '' (the
+  // name follows the map's: matchDefaultsPanel's onChange), and a list ends at its last set entry (tidyDefaults): when
+  // Random draws Tide, the map's second team, for the second card, `teamNames` is saved as one name, one draw in 20.
+  // The check asked for two saved names and failed on that draw (CI runs 49835685790, 50251814921, 50490018633).
+  // What it means: each card shows its identity's name (an identity's id is its name in lower case), and each saved
+  // name is that name, or '' where it is the map's own.)
+  const set = await ed.evaluate(() => ({ d: window.__editor.doc.matchDefaults, sum: document.getElementById('ed-md-sum').textContent, shown: [0, 1].map((i) => document.getElementById(`ed-md-team-name-${i}`)?.value ?? '') }));
   const d = set.d;
-  check(d.mode === 'core.tdm' && d.teamNames?.length === 2 && d.teamNames.every(Boolean) && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
+  const namesSet = set.shown.every((n, i) => !!n && n.toLowerCase() === d.teamEmblems?.[i] && [n, ''].includes(d.teamNames?.[i] ?? '')) && !!d.teamNames?.[0];
+  check(d.mode === 'core.tdm' && namesSet && d.teamColors?.every((c) => /^#[0-9a-f]{6}$/.test(c)) && d.scoreLimit === 30 && d.minutes === 7 && d.skill === 'hard' && /Team Deathmatch/.test(set.sum) && set.sum.includes(d.teamNames[0]), `the panel sets the mode, two Random teams (names, colours, identities), score 30, 7 minutes, Hard bots (${JSON.stringify(set)})`);
   await ed.evaluate(() => {
     document.getElementById('ed-md')?.scrollIntoView({ block: 'start' });
     document.getElementById('ed-right').scrollTop -= 48;
