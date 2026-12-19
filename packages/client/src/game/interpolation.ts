@@ -41,6 +41,8 @@ interface Frame {
   projectiles: Map<number, ProjectileSample>;
   /** Players still in the match but left out of this snapshot (far away, big matches). */
   hold?: Set<number>;
+  /** PROTOTYPE (proto/n09-slot-reuse): slots a `spawn` event in this snapshot names. */
+  fresh?: Set<number>;
 }
 
 export interface RemotePose {
@@ -108,7 +110,7 @@ export class Interpolator {
   private lateRun = 0;
 
   /** `hold`: slots left out of this snapshot to save bandwidth; they are drawn from the frames that had them. */
-  push(tick: number, players: PlayerSnapshot[], projectiles: readonly (readonly number[])[] = [], hold?: readonly number[], now: number = performance.now()): void {
+  push(tick: number, players: PlayerSnapshot[], projectiles: readonly (readonly number[])[] = [], hold?: readonly number[], now: number = performance.now(), fresh?: readonly number[]): void {
     if (tick <= this.latestTick && this.frames.length) return;
     if (perfOn('netgarbage')) {
       // Filled in place: the map-of-pairs form made a two-element array per player and per projectile, every snapshot
@@ -121,6 +123,7 @@ export class Interpolator {
       if (hold?.length) frame.hold = new Set(hold);
       this.frames.push(frame);
     } else this.frames.push({ tick, players: new Map(players.map((p) => [p.s, p])), projectiles: new Map(projectiles.map(([id, x, y, z, v, owner]) => [id!, [x!, y!, z!, v ?? 0, owner ?? -1]])), ...(hold?.length ? { hold: new Set(hold) } : {}) });
+    if (fresh?.length) this.frames[this.frames.length - 1]!.fresh = new Set(fresh);
     this.latestTick = tick;
     const offset = tick - (now / 1000) * TICK_RATE;
     // Far ahead of the estimate: we fell behind (a stall here), catch up at once. Far behind it: one
@@ -217,13 +220,20 @@ export class Interpolator {
     for (const [slot, pb] of b.players) {
       // In b but held back from a (far away): blend between the frames that have them, like the rest held back.
       if (a !== b && a.hold?.has(slot)) held.push(slot);
-      else pairs.push([slot, a.players.get(slot), pb, t]);
+      // PROTOTYPE: a spawn in b (a new life, or a new occupant of the slot) is never blended from what a had.
+      else pairs.push([slot, a !== b && b.fresh?.has(slot) ? undefined : a.players.get(slot), pb, t]);
     }
     for (const slot of held) {
       let f0: Frame | undefined;
       let fa: Frame | undefined;
       let fb: Frame | undefined;
       for (const f of this.frames) {
+        // PROTOTYPE: a spawn named in this snapshot is a boundary like an empty frame: before the draw time, what
+        // came earlier is forgotten; after it, whoever is on screen is drawn to their last snapshot only.
+        if (f.fresh?.has(slot)) {
+          if (f.tick <= renderTick) f0 = fa = undefined;
+          else if (fa) break;
+        }
         if (!f.players.has(slot)) {
           // Held back: still there, drawn from the frames that have them.
           if (f.hold?.has(slot)) continue;
