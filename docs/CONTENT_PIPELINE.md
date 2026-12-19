@@ -697,7 +697,7 @@ painter to 5 ms (`docs/perf/2026-12-18-art-budget/paint-times.test.ts`).
 
 | Ground | Pattern | Plays as | Offered first by | Notes |
 |---|---|---|---|---|
-| Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-*.jpg`. |
+| Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-rippled-sand-{mapmaker,high,low,phone}.jpg`. |
 
 `pnpm content:rebuild` and `pnpm content:check` run it with the other data generators. The Workbench shows
 **Materials** (name, category, pattern, texture, colours, tiling, shine, glow, notes; id read-only) and **Themes**
