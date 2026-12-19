@@ -392,6 +392,7 @@ export type BotDoing =
   | 'investigate'
   | 'noPath'
   | 'escape'
+  | 'unwedge'
   | 'parkour'
   | 'lift'
   | 'zip'
@@ -418,6 +419,14 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** Moved less than this (m) over a stuck check's window while pushing: held where it stands, not only slow (planUnwedge). */
+const UNWEDGE_STILL_M = 0.05;
+/** Stuck checks in a row (a second each) held like that before it backs off the way it can move. */
+const UNWEDGE_WINDOWS = 2;
+/** How long (ticks) each way it tries is given to move it before the next. */
+const UNWEDGE_TRY_TICKS = Math.round(TICK_RATE / 3);
+/** Off it once this far (m) from where it was held, or 0.6 m above or below: its route is planned again from there. */
+const UNWEDGE_CLEAR_M = 1.2;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
 /**
  * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
@@ -1206,6 +1215,13 @@ export class BotBrain {
   private yaw = 0;
   private pitch = 0;
   private stuckCheck: { tick: number; pos: Vec3 } | null = null;
+  /** Stuck checks in a row in which it pushed and moved under UNWEDGE_STILL_M (planUnwedge). */
+  private frozenWindows = 0;
+  /**
+   * Held where it stands while it pushes (on a slab's side edge, say): straight ways to try in turn, the way back from
+   * its push first, until one moves it UNWEDGE_CLEAR_M; then its route is planned again (planUnwedge, unwedgeYaw).
+   */
+  private unwedge: { from: Vec3; yaws: number[]; i: number; tryAt: number; tryPos: Vec3; until: number } | null = null;
   /**
    * The route goes under a low roof (NavWorld.lastLow: a tall body with no way round, or a goal under one): it crouches
    * where there's no room to stand (mustDuck). Off on every other route, so a tall body never ducks on its way
@@ -1625,6 +1641,8 @@ export class BotBrain {
     this.roamGoal = null;
     this.via = null;
     this.stuckCheck = null;
+    this.frozenWindows = 0;
+    this.unwedge = null;
     this.cover = null;
     this.pie = null;
     this.clearing = null;
@@ -3681,8 +3699,16 @@ export class BotBrain {
       doing = 'hazard';
     } else this.blockedSince = -1;
     // Going somewhere (or fighting on the move), as opposed to only being nudged aside by a teammate: what stuck checks judge.
-    const meaning = moveYaw !== null || backOff || strafe;
+    const meaning = moveYaw !== null || backOff || strafe || this.unwedge !== null;
     moveYaw = this.separate(view, moveYaw, !target && !strafe && !backOff);
+    // Held where it stands while it pushed (planUnwedge): straight the way it is trying, whatever else it was after.
+    // (Fernwood Moon's ramp side edge held a bot pushing toward the ramp for the rest of a match, 46 s.)
+    const unwedge = this.unwedgeYaw(view, tick);
+    if (unwedge !== null) {
+      moveYaw = unwedge;
+      sprint = false;
+      doing = 'unwedge';
+    }
 
     let forward = 0;
     let right = 0;
@@ -3695,6 +3721,7 @@ export class BotBrain {
     const paceWant = calm ? moveScale * (moveScale < 0.8 ? 1 : this.pathPace) * this.ownPace : moveScale;
     if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     else this.pace = paceWant;
+    if (unwedge !== null) this.pace = 1;
     if (moveYaw !== null) {
       if (sprint) {
         // Sprinting means facing where you run (kept through a small turn; started only facing nearly its way).
@@ -7735,6 +7762,7 @@ export class BotBrain {
     const pos = view.self.pos;
     if (!moving) {
       this.stuckCheck = null;
+      this.frozenWindows = 0;
       return false;
     }
     if (!this.stuckCheck) {
@@ -7743,6 +7771,9 @@ export class BotBrain {
     }
     if (view.tick - this.stuckCheck.tick < STUCK_WINDOW_TICKS) return false;
     const progressed = horizontalDistance(pos, this.stuckCheck.pos) > 0.6 || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
+    // Not slowed but held: it pushed for the whole window and moved next to nothing.
+    const held = horizontalDistance(pos, this.stuckCheck.pos) < UNWEDGE_STILL_M && Math.abs(pos.y - this.stuckCheck.pos.y) < UNWEDGE_STILL_M;
+    this.frozenWindows = held ? this.frozenWindows + 1 : 0;
     this.stuckCheck = { tick: view.tick, pos: { ...pos } };
     if (progressed) return false;
     this.stuckCount++;
@@ -7774,7 +7805,49 @@ export class BotBrain {
         this.nextPost = view.tick + TICK_RATE * 5;
       }
     }
+    // Held for two windows in a row: a new route and a hop haven't moved it, nor would they (the route's next corner is
+    // the way it is held from). It backs off the way it can move first.
+    if (this.frozenWindows >= UNWEDGE_WINDOWS && !this.unwedge) this.planUnwedge(view);
     return true;
+  }
+
+  /**
+   * Held where it stands while it pushes (a body resting on a slab's side edge can't move toward the slab, up it or
+   * jump from it; only away): straight ways to try, the way back from its push first, then turning out from that a
+   * quarter at a time to each side. Nothing is asked of the navmesh or physics here; each way is given
+   * UNWEDGE_TRY_TICKS to move it (unwedgeYaw).
+   */
+  private planUnwedge(view: BotWorldView): void {
+    const me = view.self.pos;
+    // The way it has been pushing (its eased move, in world space), else the way it faces.
+    const push = hypot(this.moveX, this.moveZ) > 0.05 ? Math.atan2(this.moveX, this.moveZ) : this.yaw;
+    const yaws = [0, 1, -1, 2, -2, 3, -3].map((k) => push + Math.PI + (k * Math.PI) / 4);
+    this.unwedge = { from: { ...me }, yaws, i: 0, tryAt: view.tick, tryPos: { ...me }, until: view.tick + yaws.length * UNWEDGE_TRY_TICKS + TICK_RATE };
+    this.frozenWindows = 0;
+  }
+
+  /** The way to move while backing off a place it was held (planUnwedge), or null when it isn't (or is off it now). */
+  private unwedgeYaw(view: BotWorldView, tick: number): number | null {
+    const u = this.unwedge;
+    if (!u) return null;
+    const me = view.self.pos;
+    // This way hasn't moved it in its time: the next one.
+    if (tick - u.tryAt >= UNWEDGE_TRY_TICKS) {
+      if (horizontalDistance(me, u.tryPos) < 0.1 && Math.abs(me.y - u.tryPos.y) < 0.1) u.i++;
+      u.tryAt = tick;
+      u.tryPos = { ...me };
+    }
+    const off = horizontalDistance(me, u.from) > UNWEDGE_CLEAR_M || Math.abs(me.y - u.from.y) > 0.6;
+    if (off || u.i >= u.yaws.length || tick >= u.until) {
+      // Off it (or out of ways to try): its route is planned again from here.
+      this.unwedge = null;
+      this.path = [];
+      this.goal = null;
+      this.lastPathTick = -Infinity;
+      this.sidestep = null;
+      return null;
+    }
+    return u.yaws[u.i]!;
   }
 }
 
