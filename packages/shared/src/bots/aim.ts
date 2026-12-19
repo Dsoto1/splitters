@@ -499,3 +499,12 @@ export class AimModel {
     return true;
   }
 }
+
+/**
+ * How long (ticks) a bot charges a charge-on-release gun (the Hyper Lumen) before it lets go, at a target `dist` m
+ * off: a quick shot up close, more further out, a full charge far off. AimModel.trigger fires by it, and gun-report's
+ * bot sweep measures the gun the same way (weaponBands.generated.ts).
+ */
+export function botChargeTicks(maxTicks: number, dist: number): number {
+  return Math.round(dist < 20 ? maxTicks * 0.2 : dist < 45 ? maxTicks * 0.6 : maxTicks);
+}
