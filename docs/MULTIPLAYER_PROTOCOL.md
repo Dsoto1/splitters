@@ -562,6 +562,12 @@ All additions are optional, so `PROTOCOL_VERSION` stays 4:
   a bot). Snapshots to a spectator carry no `me` and don't list them among
   the players; interest management sends them everyone (a viewer with no
   body, like the dead).
+- **A slot handed straight on** (a player joining over a bot, a bot filling a
+  leaver's place: emptied and filled in one call, so no snapshot shows it
+  empty). The wire has no occupant identity; the newcomer's `spawn` event is
+  the word. The client's interpolator takes a `spawn` for a slot whose last
+  pose is alive as a boundary and carries or blends nothing across it
+  (`game/interpolation.ts`; docs/net/2026-12-19-n09-slot-reuse.md).
 - **`PlayerInput.sp: 1`**: camera input from someone watching (a spectator,
   or a dead player in the kill cam, following someone or flying the free
   camera): they turned, moved the free camera or picked whom to watch that
