@@ -41,6 +41,11 @@ export interface LocalMapEntry {
   key?: string;
   /** Its match defaults (v78, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
   matchDefaults?: MatchDefaults;
+  /**
+   * A token new with every write of the file (MR05; none: written before it, or by an older build): a checked Save goes
+   * by it as well as time and size, which two saves in one clock second of the same length share.
+   */
+  rev?: string;
 }
 
 const DB_NAME = 'tiletrigger-maps';
@@ -77,10 +82,25 @@ interface Row extends LocalMapEntry {
   text: string;
 }
 
-/** The saved copy an edit started from (its row's updatedAt and size). */
+/** The saved copy an edit started from (its row's updatedAt, size and write token). */
 export interface SaveBase {
   updatedAt: string;
   bytes?: number;
+  rev?: string;
+}
+
+/** A new write token (LocalMapEntry.rev). */
+const newRev = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Whether the stored copy is no longer the one an edit started from (`base`; null: none, a new map): another time or
+ * size, or (MR05) another write token where both have one. Without a token on either (a copy or a base from before it,
+ * an older build's write) time and size decide, as before.
+ */
+function movedFrom(stored: LocalMapEntry, base: SaveBase | null, storedBytes = stored.bytes): boolean {
+  if (!base || stored.updatedAt !== base.updatedAt) return true;
+  if (base.bytes !== undefined && storedBytes !== undefined && storedBytes !== base.bytes) return true;
+  return base.rev !== undefined && stored.rev !== undefined && stored.rev !== base.rev;
 }
 
 /** An unsaved draft as Open… lists it (no file read). */
@@ -389,6 +409,16 @@ export async function refreshLocalMaps(): Promise<boolean> {
   return JSON.stringify([listLocalMaps(), listDraftEntries()]) !== before;
 }
 
+/**
+ * A recovered file's own tag in its draft's key: its localStorage key and a hash of its bytes (FNV-1a), so each file is
+ * its own draft, and the same file found again is the same draft.
+ */
+function sourceTag(key: string, text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `${key.slice(legacyKey('').length)} ${(h >>> 0).toString(36)}`;
+}
+
 /** An unlisted map file younger than this (by its key's time) may be another tab's write not listed yet: left alone. */
 const UNLISTED_GRACE_MS = 60_000;
 
@@ -452,8 +482,10 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
     const text = lsGet(fileKey(e));
     read.set(fileKey(e), text);
     if (!text) continue;
+    // (The same file, moved: its write token comes with it, so an edit started from it in the fallback still matches.)
+    const rev = typeof e.rev === 'string' ? { rev: e.rev } : {};
     if (!index.has(e.id)) {
-      moved.push({ ...entryFromText(e.id, text, e), text });
+      moved.push({ ...entryFromText(e.id, text, e), ...rev, text });
       continue;
     }
     let stored: string | null = null;
@@ -467,19 +499,29 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
     const mine = index.get(e.id)!;
     if (stored !== null && m.updatedAt > mine.updatedAt) {
       const old: VersionEntry = { key: `${e.id} ${mine.updatedAt}`, id: e.id, name: mine.name, savedAt: mine.updatedAt, bytes: stored.length };
-      newer.push({ row: { ...m, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
+      newer.push({ row: { ...m, ...rev, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
       continue;
     }
-    recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
+    recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt} ${sourceTag(fileKey(e), text)}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
   }
+  // Each file its own draft (its key and bytes, not the map and time: two files of one map saved in one second are two
+  // drafts). One already recovered (an earlier scan) is checked against the draft's bytes in the write below.
+  const again = new Map<string, (typeof unlisted)[number]>();
+  const writing: string[] = [];
   for (const u of unlisted) {
     const m = entryFromText(u.id, u.text);
-    const key = draftKey(u.id, `unlisted ${m.updatedAt}`);
-    if (drafts.has(key)) continue;
+    const key = draftKey(u.id, `unlisted ${m.updatedAt} ${sourceTag(u.key, u.text)}`);
+    if (drafts.has(key)) {
+      again.set(key, u);
+      continue;
+    }
     recovered.push({ entry: { key, id: u.id, name: m.name, savedAt: m.updatedAt, bytes: u.text.length, note: 'found in browser storage, on no list' }, text: u.text });
+    writing.push(u.key);
   }
+  /** Unlisted files whose bytes are in the database (written below, or found there): only these are cleared. */
+  const durable = new Set<string>();
   try {
-    if (moved.length || newer.length || recovered.length)
+    if (moved.length || newer.length || recovered.length || again.size)
       await tx(
         'readwrite',
         (meta, files, all) => {
@@ -491,6 +533,10 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
             for (const [ver, t] of [[old, oldText], [v, text]] as const) (all[VERSION_META]!.put(ver), all[VERSION_FILES]!.put({ key: ver.key, text: t }));
           }
           for (const r of recovered) (all[DRAFT_META]!.put(draftRow(r.entry)), all[DRAFT_FILES]!.put({ id: r.entry.key, text: r.text }));
+          for (const [key, u] of again) {
+            const req = all[DRAFT_FILES]!.get(key);
+            req.onsuccess = () => void ((req.result as { text?: string } | undefined)?.text === u.text && durable.add(u.key));
+          }
         },
         [META, FILES, VERSION_META, VERSION_FILES, DRAFT_META, DRAFT_FILES],
       );
@@ -502,6 +548,7 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
       versions.set(v.key, v);
     }
     for (const r of recovered) drafts.set(r.entry.key, r.entry);
+    for (const k of writing) durable.add(k);
   } catch {
     // Not moved (quota, a refused write): they stay in localStorage, listed from there, and the move is tried next time.
     for (const r of moved) {
@@ -525,7 +572,7 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
   }
   // A listed file is never removed here: one another tab listed after the scan is no longer unlisted.
   const listedNow = new Set(left.flatMap((e) => [fileKey(e), legacyKey(e.id)]));
-  for (const u of unlisted) if (u.old && !listedNow.has(u.key) && lsGet(u.key) === u.text) lsRemove(u.key);
+  for (const u of unlisted) if (u.old && durable.has(u.key) && !listedNow.has(u.key) && lsGet(u.key) === u.text) lsRemove(u.key);
   if (left.length) lsSet(LEGACY_INDEX, JSON.stringify(left));
   else lsRemove(LEGACY_INDEX);
   // Saved meanwhile in another tab: moved in now too (a few passes at most; the rest wait for the next page).
@@ -600,14 +647,12 @@ function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): S
     const format = old.formatVersion ?? (oldText ? formatVersionOf(oldText) : null);
     if (format !== null && format > check.maxFormat) return { ok: false, reason: 'newer-format', stored: old };
     // (The bytes too, as IndexedDB's check does: two saves in one clock tick, or a clock set back, share a time.)
-    const bytes = old.bytes ?? oldText?.length;
-    const moved = !check.base || old.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && bytes !== undefined && bytes !== check.base.bytes);
-    if (moved && !check.replace) return { ok: false, reason: 'conflict', stored: old };
+    if (movedFrom(old, check.base, old.bytes ?? oldText?.length) && !check.replace) return { ok: false, reason: 'conflict', stored: old };
   }
   const key = `${legacyKey(entry.id)}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   if (!lsSet(key, text)) return { ok: false, reason: 'storage' };
   const format = formatVersionOf(text);
-  const listed: LocalMapEntry = { ...entry, bytes: text.length, key, ...(format !== null ? { formatVersion: format } : {}) };
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, key, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const next = [listed, ...list.filter((e) => e.id !== entry.id)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   if (!lsSet(LEGACY_INDEX, JSON.stringify(next))) {
     lsRemove(key);
@@ -625,7 +670,7 @@ export async function writeLocalMap(entry: LocalMapEntry, text: string, also?: (
   await initLocalMaps();
   if (!db) return fallbackWrite(entry, text).ok;
   const format = formatVersionOf(text);
-  const row: Row = { ...entry, bytes: text.length, text, ...(format !== null ? { formatVersion: format } : {}) };
+  const row: Row = { ...entry, bytes: text.length, text, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const { text: _t, ...listed } = row;
   const before = index.get(entry.id);
   index.set(entry.id, listed);
@@ -683,35 +728,70 @@ async function removeMap(id: string): Promise<void> {
  * Deletes a tab without IndexedDB made of copies now here (another tab's move wrote them in during or just before the
  * delete): done here too when the copy here is still that one (id, updatedAt and bytes). A copy the move put over an
  * older one here goes back to that older one, as if the delete had come before the move; a later save stays.
+ *
+ * MR06 (GPT QA48, 18 Dec): the copy is checked in the write itself, as a Save's is (saveLocalMapChecked): the stored
+ * row, the versions and the older version's file are read in the transaction that deletes or restores, which goes ahead
+ * only when the row is still the deleted copy. Before, it went by the card read as the page opened; another tab's Save
+ * in between (a checked Save over that very copy) was then deleted with its version, or had the older one put over it.
  */
 async function honourFallbackDeletes(): Promise<void> {
   for (const d of fallbackDeletes()) {
-    const e = index.get(d.id);
-    // Only that very copy (id, updatedAt and bytes): a note or a row without bytes deletes nothing.
-    if (!e || e.updatedAt !== d.updatedAt || d.bytes === undefined || e.bytes !== d.bytes) continue;
-    const vs = listVersions(d.id);
-    const older = vs.filter((v) => v.savedAt < d.updatedAt).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
-    let text: string | null = null;
+    // (Only a note with bytes deletes anything, and only that very copy.)
+    if (d.bytes === undefined || !index.has(d.id)) continue;
+    const out: { row?: LocalMapEntry; gone?: boolean; dropped: string[] } = { dropped: [] };
     try {
-      // (Not readVersionText: that waits for the opening this runs in.)
-      text = older ? ((await tx('readonly', (f) => f.get(older.key), [VERSION_FILES])) as { text: string } | undefined)?.text ?? null : null;
-    } catch {
-      text = null;
-    }
-    if (!text) {
-      await removeMap(d.id);
-      continue;
-    }
-    const drop = vs.filter((v) => v.savedAt === d.updatedAt).map((v) => v.key);
-    const { key: _k, ...row } = entryFromText(d.id, text, e);
-    try {
-      await tx('readwrite', (meta, files, all) => void (meta.put(row), files.put({ id: d.id, text }), drop.forEach((k) => (all[VERSION_META]!.delete(k), all[VERSION_FILES]!.delete(k)))), [META, FILES, VERSION_META, VERSION_FILES]);
-      index.set(d.id, row);
-      for (const k of drop) versions.delete(k);
-      announce();
+      await tx(
+        'readwrite',
+        (meta, files, all) => {
+          const rowReq = meta.get(d.id);
+          rowReq.onsuccess = () => {
+            const stored = rowReq.result as LocalMapEntry | undefined;
+            if (!stored || stored.updatedAt !== d.updatedAt || stored.bytes !== d.bytes) return;
+            const listReq = all[VERSION_META]!.getAll();
+            listReq.onsuccess = () => {
+              const vs = ((listReq.result as VersionEntry[] | undefined) ?? []).filter((v) => v.id === d.id);
+              const older = vs.filter((v) => v.savedAt < d.updatedAt).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
+              const drop = (keep: (v: VersionEntry) => boolean) => {
+                for (const v of vs) {
+                  if (keep(v)) continue;
+                  all[VERSION_META]!.delete(v.key);
+                  all[VERSION_FILES]!.delete(v.key);
+                  out.dropped.push(v.key);
+                }
+              };
+              const remove = () => {
+                meta.delete(d.id);
+                files.delete(d.id);
+                // Its versions go with it; one saved after the deleted copy (none: the row would have changed) stays.
+                drop((v) => v.savedAt > d.updatedAt);
+                out.gone = true;
+              };
+              if (!older) return remove();
+              const fileReq = all[VERSION_FILES]!.get(older.key);
+              fileReq.onsuccess = () => {
+                const text = (fileReq.result as { text?: string } | undefined)?.text;
+                if (!text) return remove();
+                const { key: _k, ...rest } = entryFromText(d.id, text, stored);
+                const row: LocalMapEntry = { ...rest, rev: newRev() };
+                meta.put(row);
+                files.put({ id: d.id, text });
+                drop((v) => v.savedAt !== d.updatedAt);
+                out.row = row;
+              };
+            };
+          };
+        },
+        [META, FILES, VERSION_META, VERSION_FILES],
+      );
     } catch {
       /* left as it is; tried again at the next page */
+      continue;
     }
+    if (out.gone) index.delete(d.id);
+    else if (out.row) index.set(d.id, out.row);
+    else continue;
+    for (const k of out.dropped) versions.delete(k);
+    announce();
   }
 }
 
@@ -922,7 +1002,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
   await initLocalMaps();
   if (!db) return fallbackWrite(entry, text, check);
   const format = formatVersionOf(text);
-  const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}) };
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const { v, drop } = versionFor(entry, text);
   const out: { refused?: SaveResult & { ok: false }; kept?: VersionEntry; cleared?: string[] } = {};
   try {
@@ -942,8 +1022,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
         const go = (storedText: string | undefined) => {
           const storedFormat = stored ? (stored.formatVersion ?? (storedText !== undefined ? formatVersionOf(storedText) : null)) : null;
           if (storedFormat !== null && storedFormat > check.maxFormat) return refuse({ ok: false, reason: 'newer-format', stored });
-          const moved = stored && (!check.base || stored.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && stored.bytes !== undefined && stored.bytes !== check.base.bytes));
-          if (moved && !check.replace) return refuse({ ok: false, reason: 'conflict', stored });
+          if (stored && movedFrom(stored, check.base) && !check.replace) return refuse({ ok: false, reason: 'conflict', stored });
           if (stored && check.keepStored && storedText !== undefined) {
             const kept: VersionEntry = { key: `${entry.id} ${stored.updatedAt} kept`, id: entry.id, name: stored.name, savedAt: stored.updatedAt, bytes: storedText.length, note: "couldn't be opened" };
             st(VERSION_META).put(kept);
