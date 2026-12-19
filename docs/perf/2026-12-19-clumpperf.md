@@ -53,3 +53,45 @@ The checks on sight rays (< 90 a tick), kills and steering for seed 42 stay as t
 
 Probe with thread CPU, wall time and per-seed numbers: `2026-12-19-clumpperf/threadcpu-probe.test.ts.txt`. Its GC
 column read 0 throughout: the GC observer's entries arrive asynchronously and weren't flushed. Not used.
+
+## Built (2026-12-19, lead's go): `wip/clumpperf-paired`
+
+The one test file. The limit stays ×1.35. The rays (< 90 a tick on every seed), kills and steering checks stay at the
+same rates, counted over the clumped copy's 480 measured ticks: more than 4 kills per 240 ticks and more than 4
+steering thoughts a tick on seed 42.
+
+**Same machine, the built test:**
+
+| | Runs | Ratios | Mean ± sd |
+|---|---|---|---|
+| Alone | 10 | ×1.006, 1.002, 0.993, 1.010, 1.014, 1.017, 1.007, 1.024, 0.990, 1.009 | ×1.007 ± 0.010 |
+| Under load (busy loops on 3 of 4 cores) | 5 | ×0.997, 0.977, 0.977, 1.031, 0.969 | ×0.990 ± 0.025 |
+
+All 15 passed.
+
+**It still catches a real rise.** Local copies only, not committed: a busy-wait of X ms was added to every clumped
+tick, in the new test and in the old one, three runs each.
+
+| Injected per clumped tick | New measure | Old measure |
+|---|---|---|
+| 0 ms | ×0.981, 1.008, 1.007 (sd 0.015) | ×1.280, 1.111, 1.268 (sd 0.094) |
+| 1 ms | ×1.197, 1.217, 1.193 | ×1.416, 1.363, 1.362 |
+| 3 ms | ×1.659, 1.640, 1.648: over the limit | ×1.774, 1.744, 1.691 |
+
+- **Sensitivity:** the new measure rises +0.20–0.22 per ms of clumped-path cost a tick, about 1 over the spread
+  copy's ~5 ms a tick; the old one +0.16–0.17.
+- **Where it fails:** the new measure crosses ×1.35 at about 1.6–2 ms a tick, a real rise of about a third, which is
+  the limit's meaning; 3 ms fails it every time.
+- **The old measure** failed at 1 ms in 3 of 3, but its baseline alone spans ×1.11–1.28 here (×1.10–1.41 in the
+  earlier runs), so a single run couldn't tell a 1 ms rise from a noisy second.
+- **Noise against signal:** 1 ms moves the new measure by about 13 times its run-to-run sd; the old one by about
+  1.7 times.
+
+**Test time:**
+- This machine: 62–71 s, was about 33 s.
+- On CI: the old test took 36–61 s in `unit (2/3)`, whose job ran 6.6–9.5 min in the last 15 runs against a
+  30-minute limit. The doubled test adds at most about a minute, so the shard stays near 10.5 minutes: nowhere near
+  its limit.
+
+**Not done here:** tightening the limit toward the true ×1.0. That's a separate proposal, after a week of CI numbers
+from this measure.
