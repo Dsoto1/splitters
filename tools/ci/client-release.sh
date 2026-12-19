@@ -70,10 +70,7 @@ prune() { # release keep
     n=$((n + 1))
     [ "$n" -le "$keep" ] && continue
     for name in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -F "tiletrigger-client-$sha."); do
-      # Two check branches may publish at once (ci.yml: a concurrency group per check branch) and prune the same old
-      # commit; a file the other one took first is no failure (the publish itself is done by now).
-      if gh release delete-asset "$tag" "$name" --yes >/dev/null; then echo "pruned $tag/$name"
-      else echo "note: not pruned $tag/$name (already gone: another publish pruned it, or GitHub refused; the next publish prunes again)"; fi
+      gh release delete-asset "$tag" "$name" --yes >/dev/null && echo "pruned $tag/$name"
     done
   done
 }
