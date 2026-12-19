@@ -134,7 +134,8 @@ import {
   setPieceLibraryHasRoom,
   lookLibraryHasRoom,
   SET_PIECES_FULL,
-  LOOKS_FULL
+  LOOKS_FULL,
+  saveImportedSetPieces
 } from './storage.ts';
 
 /** Set pieces: placing them (the ghost, its ports, the look), the Set pieces palette and the player's own pieces, saving a selection as a piece, exploding one and the set piece inspector (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -983,28 +984,13 @@ export class SetPieceTools {
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
   async importSetPieces(file: File): Promise<void> {
     const r = await importSetPieceFile(file);
-    const problems = [...r.problems];
-    let saved = 0;
-    let full = 0;
-    for (const def of r.defs) {
-      const found = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs });
-      const missing = found.filter((p) => / is not a /.test(p));
-      if (missing.length) {
-        problems.push(`${def.displayName}: ${missing[0]}`);
-        continue;
-      }
-      if (!setPieceLibraryHasRoom(def.id)) {
-        full++;
-        continue;
-      }
-      if (saveSetPiece(def)) saved++;
-      else problems.push(`${def.displayName}: browser storage refused it`);
-    }
-    // CL01: a full library takes no more and drops nothing; the pieces that didn't fit are counted, first in the note.
-    if (full) problems.unshift(`${full} didn't fit: ${SET_PIECES_FULL}`);
+    // CL01: a full library takes no more and drops nothing; what didn't fit is counted, first in the note.
+    const done = saveImportedSetPieces(r.defs, r.total, r.problems, (def) => {
+      const missing = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs }).filter((p) => / is not a /.test(p));
+      return missing[0] ?? null;
+    });
     this.loadMyPieces();
-    if (saved) this.app.toast(`Imported ${saved} of ${r.defs.length} set piece${r.defs.length === 1 ? '' : 's'} into My set pieces${problems.length ? ` (${problems[0]}${problems.length > 1 ? `; ${problems.length - 1} more problem${problems.length === 2 ? '' : 's'}` : ''})` : ''}`, !!full);
-    else this.app.toast(`Import failed: ${problems[0] ?? 'no set pieces in the file'}`, true);
+    this.app.toast(done.note, !done.ok);
   }
 
   /** The cell a piece saved from a selection is anchored at: the selection's south-west corner, on its lowest level. */

@@ -347,13 +347,13 @@ export function exportSetPiece(def: SetPieceDefinition, official?: { family: str
  * Read set pieces from a file: one definition, a list of them, or a family file ({ family, pieces }, as in
  * content/setpieces/). Each is checked as untrusted data (parseSetPiece); a shipped id (setpiece.*) comes in as local.*.
  */
-export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; problems: string[] }> {
-  if (file.size > 2 * 1024 * 1024) return { defs: [], problems: ['the file is larger than 2 MB'] };
+export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; problems: string[]; total: number }> {
+  if (file.size > 2 * 1024 * 1024) return { defs: [], problems: ['the file is larger than 2 MB'], total: 0 };
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
   } catch (e) {
-    return { defs: [], problems: [`not a JSON file: ${(e as Error).message}`] };
+    return { defs: [], problems: [`not a JSON file: ${(e as Error).message}`], total: 0 };
   }
   const family = raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as { family?: unknown }).family === 'string' ? (raw as { family: string }).family : undefined;
   const pieces = (raw as { pieces?: unknown } | null)?.pieces;
@@ -369,7 +369,41 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
     if (r.ok) defs.push(r.def);
     else problems.push(`piece ${i + 1}: ${r.problems.slice(0, 3).join('; ')}`);
   });
-  return { defs, problems };
+  return { defs, problems, total: list.length };
+}
+
+/**
+ * Import's saving (CL01): each piece `check` lets through goes into the library while it has room; a full library
+ * takes no more and drops nothing. `saved` is what was really written; the note says it out of the file's `total`.
+ */
+export function saveImportedSetPieces(
+  defs: readonly SetPieceDefinition[],
+  total: number,
+  problems: readonly string[] = [],
+  check: (def: SetPieceDefinition) => string | null = () => null,
+): { saved: number; full: number; problems: string[]; note: string; ok: boolean } {
+  const out = [...problems];
+  let saved = 0;
+  let full = 0;
+  for (const def of defs) {
+    const wrong = check(def);
+    if (wrong) {
+      out.push(`${def.displayName}: ${wrong}`);
+      continue;
+    }
+    if (!setPieceLibraryHasRoom(def.id)) {
+      full++;
+      continue;
+    }
+    if (saveSetPiece(def)) saved++;
+    else out.push(`${def.displayName}: browser storage refused it`);
+  }
+  if (full) out.unshift(`${full} didn't fit: ${SET_PIECES_FULL}`);
+  const more = out.length > 1 ? `; ${out.length - 1} more problem${out.length === 2 ? '' : 's'}` : '';
+  const note = saved
+    ? `Imported ${saved} of ${total} set piece${total === 1 ? '' : 's'} into My set pieces${out.length ? ` (${out[0]}${more})` : ''}`
+    : `Import failed: ${out[0] ?? 'no set pieces in the file'}`;
+  return { saved, full, problems: out, note, ok: saved > 0 && !full };
 }
 
 // ---------------------------------------------------------------- looks of your own (painting Phase 5)

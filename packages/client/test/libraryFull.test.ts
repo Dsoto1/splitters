@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyCommand, newMapDocument, placeSetPieceCommand, setPieceFromSelection, type SetPieceDefinition, type SetPieceLookDef } from '@tiletrigger/shared';
 import {
   LOOK_LIBRARY_MAX,
+  LOOKS_FULL,
+  SET_PIECES_FULL,
   SET_PIECE_LIBRARY_MAX,
   importSetPieceFile,
   listLooks,
   listSetPieces,
+  saveImportedSetPieces,
   saveLook,
   saveSetPiece,
 } from '../src/editor/storage.ts';
@@ -108,6 +111,42 @@ describe('CL01: a full library refuses, it never drops what is in it', () => {
     const r = await importSetPieceFile(file(list));
     expect(r.defs).toHaveLength(SET_PIECE_LIBRARY_MAX);
     expect(r.problems.join(' ')).toMatch(/pieces 65–70 left out/);
+  });
+
+  it("Import's count is what was really saved: 10 new into a library with 60 saves 4, says 6 didn't fit, keeps all 60", () => {
+    for (let n = 1; n <= 60; n++) saveSetPiece(piece(n));
+    const before = pieceIds();
+    const defs = Array.from({ length: 10 }, (_, i) => piece(201 + i));
+    const r = saveImportedSetPieces(defs, defs.length);
+    expect([r.saved, r.full, r.ok]).toEqual([4, 6, false]);
+    const after = pieceIds();
+    expect(after).toHaveLength(SET_PIECE_LIBRARY_MAX);
+    for (const id of before) expect(after).toContain(id);
+    expect(after.filter((id) => !before.includes(id))).toHaveLength(r.saved);
+    expect(r.note).toMatch(/^Imported 4 of 10 set pieces into My set pieces \(6 didn't fit: My set pieces is full \(64\)/);
+  });
+
+  it("GPT's repro through Import: 64 new pieces into a full library save none, keep the 64, and say so", () => {
+    fillPieces();
+    const before = pieceIds();
+    const defs = Array.from({ length: SET_PIECE_LIBRARY_MAX }, (_, i) => piece(101 + i));
+    const r = saveImportedSetPieces(defs, defs.length);
+    expect([r.saved, r.full]).toEqual([0, SET_PIECE_LIBRARY_MAX]);
+    expect(pieceIds()).toEqual(before);
+    expect(r.note).toMatch(/^Import failed: 64 didn't fit: My set pieces is full/);
+  });
+
+  it("a file of 70 into an empty library: 64 saved, the note counts 64 of 70 and names the 6 left out", async () => {
+    const list = Array.from({ length: SET_PIECE_LIBRARY_MAX + 6 }, (_, i) => piece(i + 1));
+    const f = await importSetPieceFile(file(list));
+    const r = saveImportedSetPieces(f.defs, f.total, f.problems);
+    expect(r.saved).toBe(SET_PIECE_LIBRARY_MAX);
+    expect(pieceIds()).toHaveLength(SET_PIECE_LIBRARY_MAX);
+    expect(r.note).toMatch(/^Imported 64 of 70 set pieces into My set pieces \(pieces 65–70 left out/);
+  });
+
+  it('no message promises more room than 64', () => {
+    for (const n of [SET_PIECES_FULL, LOOKS_FULL]) expect(n).toMatch(/\(64\)/);
   });
 
   it('control: a library with room saves a new piece and a new style', () => {
