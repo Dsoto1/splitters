@@ -14,6 +14,8 @@ import {
   openingCommand,
   roomCommand,
   serializeMap,
+  setPieceTrim,
+  styleSampleBuilding,
   type EditCommand,
   type MapDocument,
   type ServerMessage,
@@ -204,6 +206,21 @@ describe('MapMaker 3b: trim across live joins', () => {
     expect(lib.packs.get('medieval')!.building!.trim!.sills).toEqual(MEDIEVAL_SILL);
     // Never stored: the file holds none of it.
     expect(serializeMap(doc)).not.toContain('setPieceTrim');
+  });
+
+  it("the Styles cards' sample house has the trim to show: Medieval's with the lighter oak sill (the cards draw its parts only, so far)", () => {
+    // paletteBuilder.ts draws a style card from styleSampleBuilding's parts (setPieceParts): docs/MAPMAKER_DRESS.md
+    // 3b, "Left for later". This is the trim such a picture would add, so the look a card promises can be checked.
+    const count = (style: string) => {
+      const { def, placement } = styleSampleBuilding(style);
+      return setPieceTrim(placement, def, lib.packs.get(style)!.themes[0] ?? 'core.suburban', lib);
+    };
+    for (const style of STYLES) expect(count(style).length, style).toBeGreaterThan(20);
+    expect(count('suburban')).toEqual([]);
+    // The sample house has six windows: a lighter oak sill under each.
+    const medieval = count('medieval');
+    expect(medieval.filter((b) => b.surface?.material === MEDIEVAL_SILL.material && b.surface?.tint === MEDIEVAL_SILL.tint).length).toBe(6);
+    expect(medieval.every((b) => b.kind === 'trim')).toBe(true);
   });
 
   it('a friend joining a browser host draws the trim the host draws: the same boxes, materials and tints', async () => {
