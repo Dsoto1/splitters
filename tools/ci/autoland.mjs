@@ -27,7 +27,7 @@ import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { differingPaths, sameCode } from './greenTree.mjs';
 import { describeLock, freeLock, noteLock, readLock } from './landingLock.mjs';
 import { carriedHold, describeHold, heldCommits, mergedHold, readHolds } from './holds.mjs';
-import { latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
+import { RELEASE_CANCELLED_NOTE, latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
 
 const short = (s) => String(s ?? '').slice(0, 8);
 
@@ -59,7 +59,7 @@ export function autolandDecision({ lock, trigger = null, tip = null, run = null,
     return note(`main moved with code since ${branch} was built (${codePaths.slice(0, 5).join(', ')}${more}): run the train again`);
   }
   if (!canLand) return note(`${branch} is green, but autoland isn't set up (no AUTOLAND_TOKEN secret): land it with --land`);
-  return { act: 'land', branch, sha: tip, why: `${branch} green at ${short(tip)} (run ${run.id})${mainMove === 'docs' ? '; only docs on main since: merging them' : ''}` };
+  return { act: 'land', branch, sha: tip, why: `${branch} green at ${short(tip)} (run ${run.id}${run.releaseCancelled ? `; ${RELEASE_CANCELLED_NOTE}` : ''})${mainMove === 'docs' ? '; only docs on main since: merging them' : ''}` };
 }
 
 /** What follows the run in a Ready to land line (its notes), or ''. */

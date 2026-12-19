@@ -248,6 +248,18 @@ Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the h
 
 Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
 
+## A release job cancelled in the queue is not a red run
+
+Lane B's report (2026-12-19): run 50503169004 on `check/fix-colourvision-redraw` read `cancelled` on its second attempt with every unit, build and e2e job green, and `train.mjs --ready` refused it. Its `release` job (the site package to the `check-builds` release) never started: every check branch shares the concurrency group `client-release-check`, and GitHub keeps one waiting job per group, cancelling an older waiting one when another queues. The group stays shared (GPT's review, MASTER.md "CI06 · publisher change": the publishes change shared assets, so they stay one at a time until overlap is shown safe; that evidence is being built on `wip/ci06-release-overlap`). Instead the tools stop counting that one shape as red (`releaseOnlyCancelled` in tools/ci/train.mjs):
+
+- **The shape.** A push run on a `check/` branch, completed, conclusion `cancelled`, where GitHub's job list for the run (all of it) shows exactly one job named `release` with conclusion `cancelled`, no steps and no runner, and every other job `success` or `skipped`, at least one `success`.
+- **Read as green** wherever a run is fetched (`latestRun`, the run of a Ready to land entry): `--ready` (`green on check/x (run N; GitHub says cancelled: only its release job, cancelled before it started)`), `--land`, Autoland and the train timer. One more `gh api` call, only for a cancelled run on a check branch.
+- **Not that shape, so not green as before:** a release job that ran and failed or timed out; one cancelled after it got a runner or a step; any other job cancelled, failed or unfinished; a run GitHub ended `failure`; a job list that is incomplete or can't be read.
+- **What it costs.** That commit has no build on `check-builds` (testing only; a re-run of the release job publishes it). CI's own "already green" step in ci.yml still reads GitHub's word, so main's run after such a landing tests the change again instead of skipping, and builds the site package itself.
+- `canCheck.mjs` counts live runs only, so nothing changes there.
+
+Tested in tools/ci/test/releaseCancelled.test.mjs (the shape as GitHub gave it for that run, 20 shapes that are not it, and `--ready`, the timer and Autoland on a scratch repository).
+
 ## A change to a bot measuring script runs the bot unit tests
 
 Lane B's request (2026-12-19): `tools/bots/*.ts` (group1.ts, walkoffs.ts and the rest) had no rule, so a change to one planned the full suite, perf and the bot scorecard (`wip/bots-group1-counters` was parked on it). They are run by hand with tsx and nothing imports them. Now (`tools/ci/botTools.mjs`, applied by `tools/ci/select.mjs`):

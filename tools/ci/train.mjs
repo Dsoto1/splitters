@@ -108,6 +108,54 @@ export function runRefusal({ sha, branch, run }) {
   return null;
 }
 
+/**
+ * Is this the one cancelled shape that is no failure? A push run on a check/ branch that GitHub ended "cancelled",
+ * where every job succeeded (or was skipped by its `if`) except one job named `release`, cancelled before it started:
+ * no runner, no steps. That is the shared client-release-check queue at work (ci.yml: GitHub keeps one waiting job per
+ * concurrency group and cancels an older waiting one), and it cost a re-run each time (run 50503169004, attempt 2).
+ * `jobs`: GitHub's answer for the run's jobs ({ total_count, jobs }); a list that isn't the whole run proves nothing.
+ * A release that ran and failed, or was cancelled after it started, is not this; nor is any other job cancelled.
+ */
+export function releaseOnlyCancelled(run, jobs) {
+  if (!run || run.status !== 'completed' || run.conclusion !== 'cancelled') return false;
+  if ((run.event ?? 'push') !== 'push' || !/^check\//.test(run.head_branch ?? '')) return false;
+  const list = jobs?.jobs;
+  if (!Array.isArray(list) || jobs.total_count !== list.length) return false;
+  const release = list.filter((j) => j.name === 'release');
+  if (release.length !== 1) return false;
+  const r = release[0];
+  if (r.conclusion !== 'cancelled' || !Array.isArray(r.steps) || r.steps.length || r.runner_id || r.runner_name) return false;
+  const rest = list.filter((j) => j !== r);
+  return rest.every((j) => j.status === 'completed' && (j.conclusion === 'success' || j.conclusion === 'skipped')) && rest.some((j) => j.conclusion === 'success');
+}
+
+/** The note a run read as green this way carries wherever it is named. */
+export const RELEASE_CANCELLED_NOTE = 'GitHub says cancelled: only its release job, cancelled before it started';
+
+/** `run`, read as green when releaseOnlyCancelled (marked `releaseCancelled`, GitHub's word kept); else `run` itself. */
+export function runWithRelease(run, jobs) {
+  return releaseOnlyCancelled(run, jobs) ? { ...run, conclusion: 'success', releaseCancelled: true, githubConclusion: run.conclusion } : run;
+}
+
+/** The run as GitHub gave it (undoes runWithRelease). */
+export function runAsGitHubSaid(run) {
+  if (!run?.releaseCancelled) return run;
+  const { releaseCancelled, githubConclusion, ...rest } = run;
+  return { ...rest, conclusion: githubConclusion };
+}
+
+/** A fetched run, its jobs asked for only when GitHub says cancelled on a check branch (one more `gh api` call then). */
+function readRun(slug, run) {
+  if (!run || run.status !== 'completed' || run.conclusion !== 'cancelled' || !/^check\//.test(run.head_branch ?? '')) return run;
+  const r = spawnSync('gh', ['api', `repos/${slug}/actions/runs/${run.id}/jobs?per_page=100`], { encoding: 'utf8' });
+  if (r.status !== 0) return run;
+  try {
+    return runWithRelease(run, JSON.parse(r.stdout));
+  } catch {
+    return run;
+  }
+}
+
 /** owner/repo from a GitHub remote URL (https or ssh). */
 export function repoSlug(url) {
   const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
@@ -180,7 +228,7 @@ export function readyVerdict({ entry, run, latest, tip, onMain, docsSince, lates
   if (onMain) return { ok: false, why: `${short(run.head_sha)} is on main already (landed: take it off the list)` };
   if (!tip) return { ok: false, why: `${entry.branch} is not on origin` };
   if (tip !== run.head_sha && !docsSince) return { ok: false, why: `${entry.branch} moved past the green sha to ${short(tip)} with code changes: check it again` };
-  return { ok: true, why: `green on ${run.head_branch} (run ${run.id})${tip !== run.head_sha ? `; docs only since, at ${short(tip)}` : ''}` };
+  return { ok: true, why: `green on ${run.head_branch} (run ${run.id}${run.releaseCancelled ? `; ${RELEASE_CANCELLED_NOTE}` : ''})${tip !== run.head_sha ? `; docs only since, at ${short(tip)}` : ''}` };
 }
 
 const git = (args, cwd = ROOT) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -344,15 +392,18 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
   }
 }
 
-/** The latest CI (ci.yml) push run on `branch`, or null. */
+/**
+ * The latest CI (ci.yml) push run on `branch`, or null. A check run whose only blemish is a release job cancelled
+ * before it started comes back green (releaseOnlyCancelled), for --ready, --land, Autoland and the timer alike.
+ */
 export function latestRun(slug, branch) {
   const out = execFileSync('gh', ['api', `repos/${slug}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(branch)}&event=push&per_page=1`], { encoding: 'utf8' });
-  return JSON.parse(out).workflow_runs?.[0] ?? null;
+  return readRun(slug, JSON.parse(out).workflow_runs?.[0] ?? null);
 }
 
 function getRun(slug, id) {
   const r = spawnSync('gh', ['api', `repos/${slug}/actions/runs/${id}`], { encoding: 'utf8' });
-  return r.status === 0 ? JSON.parse(r.stdout) : null;
+  return r.status === 0 ? readRun(slug, JSON.parse(r.stdout)) : null;
 }
 
 export const slugOf = () => process.env.GH_REPO || repoSlug(git(['remote', 'get-url', 'origin'])) || die('cannot tell the GitHub repository from origin: set GH_REPO=owner/repo');
