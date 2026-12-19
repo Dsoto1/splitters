@@ -1,0 +1,35 @@
+{
+  "order": 916,
+  "id": "study_p3",
+  "displayName": "STUDY plaster: baked salt",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster_salt"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {}
+  }
+}

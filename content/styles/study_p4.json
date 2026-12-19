@@ -1,0 +1,44 @@
+{
+  "order": 917,
+  "id": "study_p4",
+  "displayName": "STUDY plaster: damp and salt as Trim bands",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster",
+      "tint": "#e8c078"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "damp": {
+        "material": "core.plaster",
+        "tint": "#907f54"
+      },
+      "salt": {
+        "material": "core.whitewash"
+      }
+    }
+  }
+}

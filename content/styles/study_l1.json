@@ -1,0 +1,35 @@
+{
+  "order": 919,
+  "id": "study_l1",
+  "displayName": "STUDY limestone: baked chipped",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.limestone_chipped"
+    },
+    "trim": {
+      "material": "core.pbr_limestone"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {}
+  }
+}

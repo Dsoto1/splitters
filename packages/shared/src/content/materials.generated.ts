@@ -179,6 +179,22 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.jade_band', displayName: 'Jade Stepped Band', category: 'Tile', pattern: 'jade_band', base: '#d9b36c', accent: '#28634e', scale: 0.5, shine: 0.3, surface: 'stone' },
+  { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
+  { id: 'core.parquet', displayName: 'Parquet', category: 'Wood', pattern: 'parquet', base: '#a8753c', accent: '#7a5228', scale: 1.6, shine: 0.25, surface: 'thin_wood' },
+  { id: 'core.linoleum', displayName: 'Linoleum', category: 'Tile', pattern: 'lino', base: '#7f9482', accent: '#a3b3a2', scale: 2, shine: 0.45, surface: 'plastic' },
+  { id: 'core.acoustic_panel', displayName: 'Acoustic Ceiling Panels', category: 'Tile', pattern: 'acoustic', base: '#e6e4dc', accent: '#8f8d86', scale: 1.2, shine: 0.05, surface: 'plaster' },
+  { id: 'core.study_jade_fret', displayName: 'STUDY jade: Carved Temple Stone recoloured', category: 'Stone', pattern: 'fret', base: '#d9b36c', accent: '#28634e', scale: 2, shine: 0.05, surface: 'stone' },
+  { id: 'core.study_jade_inlay', displayName: 'STUDY jade: Temple Inlay recoloured', category: 'Tile', pattern: 'inlay', base: '#28634e', accent: '#d9b36c', scale: 1, shine: 0.35, surface: 'stone' },
+  { id: 'core.study_fan_scales', displayName: 'STUDY fan: Blue Dome Tiles recoloured, ivory', category: 'Tile', pattern: 'scales', base: '#f1dab2', accent: '#204584', scale: 4, shine: 0.5, surface: 'stone' },
+  { id: 'core.study_fan_scales_b', displayName: 'STUDY fan: Blue Dome Tiles recoloured, lapis', category: 'Tile', pattern: 'scales', base: '#204584', accent: '#f1dab2', scale: 4, shine: 0.5, surface: 'stone' },
+  { id: 'core.study_plaster4', displayName: 'STUDY plaster: clean, 4 m', category: 'Stone', pattern: 'plaster4', base: '#d1a050', accent: '#bf8e44', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.plaster_chipped', displayName: 'Ochre Plaster, Chipped', category: 'Stone', pattern: 'plaster4_chip', base: '#d1a050', accent: '#bf8e44', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.plaster_damp', displayName: 'Ochre Plaster, Damp', category: 'Stone', pattern: 'plaster4_damp', base: '#d1a050', accent: '#bf8e44', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.plaster_salt', displayName: 'Ochre Plaster, Salt Line', category: 'Stone', pattern: 'plaster4_salt', base: '#d1a050', accent: '#bf8e44', scale: 4, shine: 0.05, surface: 'plaster' },
+  { id: 'core.limestone_chipped', displayName: 'Dressed Limestone, Chipped', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 4, shine: 0.08, texture: 'StudyLimeChip', surface: 'stone' },
+  { id: 'core.limestone_damp', displayName: 'Dressed Limestone, Damp', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 4, shine: 0.08, texture: 'StudyLimeDamp', surface: 'stone' },
+  { id: 'core.limestone_salt', displayName: 'Dressed Limestone, Salt Line', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 4, shine: 0.08, texture: 'StudyLimeSalt', surface: 'stone' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

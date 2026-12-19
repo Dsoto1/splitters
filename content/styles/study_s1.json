@@ -1,0 +1,49 @@
+{
+  "order": 906,
+  "id": "study_s1",
+  "displayName": "STUDY Sunken: band, Zellige tinted",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.white_tiles",
+      "tint": "#ffeec7"
+    },
+    "trim": {
+      "material": "core.ashlar"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "frieze": {
+        "material": "core.zellige",
+        "tint": "#fff6dc"
+      },
+      "lintels": {
+        "material": "core.brass",
+        "tint": "#de9ed4"
+      },
+      "sills": {
+        "material": "core.brass",
+        "tint": "#de9ed4"
+      }
+    }
+  }
+}

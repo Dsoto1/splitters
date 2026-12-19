@@ -1,0 +1,43 @@
+{
+  "order": 901,
+  "id": "study_j0",
+  "displayName": "STUDY Jade: today (lintel and cornice in Temple Inlay Tiles)",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster",
+      "tint": "#e8c078"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "lintels": {
+        "material": "core.temple_inlay"
+      },
+      "cornice": {
+        "material": "core.temple_inlay"
+      }
+    }
+  }
+}

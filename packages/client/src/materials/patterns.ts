@@ -594,6 +594,130 @@ function inlayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
 }
 
 /** Root cover (Style Pack 06): dark earth and leaf litter crossed by knotted roots, each lit along its top. */
+
+// ---- PROTO art02-a / art03-a sample painters (proto/art02-study; throwaway, never merged) ----
+// v runs up an upright face (world y / scale), so a band pattern stands the right way up on a wall.
+/** Stepped jade band: one repeat is one 0.5 m unit of a band: a jade rule top and bottom, a four-step jade pyramid on the ochre field. */
+function jadeBandPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const jade = (k: number): RGB => shade(a, k * (0.92 + noise(u, v, 8, 803) * 0.16));
+  if (v < 0.09 || v > 0.91) return jade(0.85);
+  if (v < 0.125 || v > 0.875) return shade(b, 0.78);
+  const y = (v - 0.125) / 0.75;
+  const x = Math.abs(u - 0.5);
+  const step = Math.min(3, Math.floor(y * 4));
+  const half = 0.44 - step * 0.11;
+  if (x < half) return half - x < 0.03 || fract(y * 4) > 0.86 ? jade(1.22) : jade(1);
+  // The bed's shadow just outside each riser.
+  if (x < half + 0.02) return shade(b, 0.8);
+  return shade(b, 0.94 + noise(u, v, 8, 801) * 0.1);
+}
+/** Lapis fan tile: 2 x 2 tiles a repeat (rows offset half a tile), each an ivory tile with a seven-blade fan opening upward from its foot. */
+function fanPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n = 2;
+  const row = Math.floor(v * n);
+  const x = u * n + (row % 2) * 0.5;
+  const col = ((Math.floor(x) % n) + n) % n;
+  const fu = fract(x);
+  const fv = fract(v * n);
+  const ivory = shade(b, 0.95 + hash(col, row, 811) * 0.06 + (noise(u, v, 16, 813) - 0.5) * 0.04);
+  if (edgeDist(fu, fv) < 0.022) return shade(b, 0.7);
+  const dx = fu - 0.5;
+  const dy = fv - 0.1;
+  if (dy < 0) return ivory;
+  const r = Math.hypot(dx, dy);
+  if (r < 0.1) return shade(a, 0.8);
+  const t = (Math.atan2(dy, dx) / Math.PI) * 7;
+  const ft = fract(t);
+  const rim = 0.72 + 0.06 * Math.sin(ft * Math.PI);
+  if (r < 0.15 || r > rim || ft < 0.08 || ft > 0.92) return ivory;
+  if (r > rim - 0.07) return shade(a, 0.8);
+  return Math.floor(t) % 2 === 0 ? shade(a, 1.05) : mix(a, [124, 164, 216], 0.5);
+}
+/** Parquet: herringbone of 1:4 blocks (16 block widths a repeat), each block its own tone, grain along its length, dark joints. */
+function parquetPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const P = 16;
+  const n = 4;
+  const x = u * P;
+  const y = v * P;
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const m = (((xi - yi) % (2 * n)) + 2 * n) % (2 * n);
+  let along: number, across: number, ix: number, iy: number;
+  if (m < n) {
+    along = (m + fract(x)) / n; across = fract(y); ix = xi - m; iy = yi;
+  } else {
+    const k = 2 * n - 1 - m;
+    along = (k + fract(y)) / n; across = fract(x); ix = xi; iy = yi - k;
+  }
+  const wx = ((ix % P) + P) % P;
+  const wy = ((iy % P) + P) % P;
+  if (across < 0.07 || across > 0.93 || along < 0.018 || along > 0.982) return shade(a, 0.72);
+  const tone = 0.86 + hash(wx, wy, 821) * 0.26;
+  const grain = (hash(Math.floor(across * 5), wx * 31 + wy + (m < n ? 0 : 977), 823) - 0.5) * 0.1;
+  return shade(mix(b, a, hash(wx, wy, 825) * 0.45), tone + grain);
+}
+/** Linoleum: a sheet 2 m wide with faint marbling, fine flecks and one welded seam a repeat. */
+function linoPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const w = noise(u, v, 4, 831) * 0.6 + noise(u, v, 8, 832) * 0.3;
+  const m = 0.5 + 0.5 * Math.sin((u * 3 + v * 2 + w * 1.4) * Math.PI * 2);
+  let c = mix(b, a, clamp01(m * m * 0.32 + (noise(u, v, 32, 833) - 0.5) * 0.25));
+  const h = hash(Math.floor(u * 128), Math.floor(v * 128), 835);
+  if (h > 0.965) c = shade(c, 1.1);
+  else if (h < 0.035) c = shade(c, 0.9);
+  if (u < 0.012) c = shade(c, 0.8);
+  return c;
+}
+/** Acoustic ceiling panels: 2 x 2 lay-in tiles a repeat (0.6 m each at scale 1.2), a pale T-bar grid, pin perforations and a few fissures. */
+function acousticPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n = 2;
+  const fu = fract(u * n);
+  const fv = fract(v * n);
+  const cu = Math.floor(u * n);
+  const cv = Math.floor(v * n);
+  const e = edgeDist(fu, fv);
+  if (e < 0.028) return shade([238, 238, 234], e < 0.007 ? 0.82 : 1);
+  if (e < 0.045) return shade(b, 0.76);
+  let c = shade(b, 0.95 + hash(cu, cv, 841) * 0.05);
+  const gx = Math.floor(fu * 16);
+  const gy = Math.floor(fv * 16);
+  if (hash(gx + cu * 17, gy + cv * 19, 843) > 0.3 && Math.hypot(fract(fu * 16) - 0.5, fract(fv * 16) - 0.5) < 0.2) c = mix(c, a, 0.5);
+  if (noise(u, v, 32, 845) > 0.74 && hash(Math.floor(u * 64), Math.floor(v * 128), 847) > 0.45) c = mix(c, a, 0.4);
+  return c;
+}
+/**
+ * ART03-a baked wear on plaster (one storey, 4 m, a repeat; v is the height over the floor). The clean coat is painted
+ * here too, so the three variants and their clean twin (`plaster4`) differ only by the wear.
+ * `chip`: ragged patches down to the render, most of them in the lowest metre. `damp`: the foot darkened to a ragged
+ * tide line at about 0.55 m. `salt`: damp, and a broken chalk line just above it.
+ */
+function wornPlasterPaint(u: number, v: number, b: RGB, a: RGB, wear: 'clean' | 'chip' | 'damp' | 'salt'): RGB {
+  const h = v * 4;
+  let c = mix(b, a, clamp01((noise(u, v, 6, 851) * 0.5 + noise(u, v, 12, 852) * 0.3 + noise(u, v, 24, 853) * 0.2) * 1.4 - 0.2));
+  if (wear === 'chip') {
+    const f = noise(u, v, 6, 861) * 0.5 + noise(u, v, 12, 862) * 0.32 + noise(u, v, 48, 863) * 0.18;
+    // Easier to chip near the foot (feet, carts, water), a little at shoulder height, hardly at all above.
+    const open = h < 1 ? 0.6 - (1 - h) * 0.1 : h < 2 ? 0.68 : 0.78;
+    if (f > open - 0.035) {
+      const render = shade(mix(b, [120, 110, 96], 0.7), 0.82 + hash(Math.floor(u * 256), Math.floor(v * 256), 865) * 0.16);
+      c = f > open ? render : mix(shade(c, 1.1), render, clamp01((f - (open - 0.035)) / 0.02) * 0.6);
+    }
+    // The lowest joints darkened.
+    if (h < 0.12) c = shade(c, 0.8 + (h / 0.12) * 0.2);
+  } else if (wear !== 'clean') {
+    const line = 0.52 + (noise(u, 0.37, 6, 871) - 0.5) * 0.22 + (noise(u, 0.11, 24, 872) - 0.5) * 0.08;
+    const d = clamp01((line - h) / 0.1);
+    c = shade(mix(c, [c[0] * 0.9, c[1] * 0.95, c[2]], d * 0.5), 1 - d * (0.3 + noise(u, v, 12, 873) * 0.12));
+    if (h < 0.1) c = shade(c, 0.85 + (h / 0.1) * 0.15);
+    if (wear === 'salt') {
+      const k = h - line;
+      const on = clamp01((noise(u, 0.61, 16, 875) - 0.46) * 7);
+      if (k > 0 && k < 0.045) c = mix(c, [240, 235, 222], on * (0.5 + noise(u, v, 48, 877) * 0.4));
+      else if (k >= 0.07 && k < 0.22) c = mix(c, [240, 235, 222], on * (1 - (k - 0.07) / 0.15) * 0.18);
+    }
+  }
+  return c;
+}
+
 function rootPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const earth = shade(b, 0.8 + fbm(u, v, 171) * 0.35);
   // Leaf litter: scattered small leaves in greens and browns.
@@ -1022,6 +1146,15 @@ const PAINTERS: Record<PatternId, Painter> = {
   relief: reliefPaint,
   inlay: inlayPaint,
   roots: rootPaint,
+  jade_band: jadeBandPaint,
+  fan: fanPaint,
+  parquet: parquetPaint,
+  lino: linoPaint,
+  acoustic: acousticPaint,
+  plaster4: (u, v, b, a) => wornPlasterPaint(u, v, b, a, 'clean'),
+  plaster4_chip: (u, v, b, a) => wornPlasterPaint(u, v, b, a, 'chip'),
+  plaster4_damp: (u, v, b, a) => wornPlasterPaint(u, v, b, a, 'damp'),
+  plaster4_salt: (u, v, b, a) => wornPlasterPaint(u, v, b, a, 'salt'),
   thatch: thatchPaint,
   weave: (u, v, b, a) => {
     const n = 24;
@@ -1037,7 +1170,9 @@ const cache = new Map<string, Uint8Array>();
 
 /** Fine patterns (hieroglyphs, mosaics, cobbles, half-timbering, roof tiles, decking, shingle, ice, prefab panels, sandstone ashlar, dome tiles, zellige, rugs, lattices, temple carvings, inlay, roots, slabs, bay lines, studs, graffiti, fallen plaster) are painted at twice the usual size so their shapes read. */
 const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
-export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
+/** PROTO art02-a: the study's samples are 128 px; `globalThis.__art02Fine` (the study's picture tools only) paints them at 256 px for the comparison. */
+const ART02_SAMPLES = new Set<PatternId>(['jade_band', 'fan', 'parquet', 'lino', 'acoustic', 'plaster4', 'plaster4_chip', 'plaster4_damp', 'plaster4_salt']);
+export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) || (ART02_SAMPLES.has(def.pattern) && (globalThis as { __art02Fine?: boolean }).__art02Fine) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
 export function materialPixels(def: MaterialDefinition, size = 128): Uint8Array {

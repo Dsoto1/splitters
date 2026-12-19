@@ -1,0 +1,39 @@
+{
+  "order": 912,
+  "id": "study_g2",
+  "displayName": "STUDY gaps: linoleum and acoustic panels",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.whitewash"
+    },
+    "trim": {
+      "material": "core.whitewash"
+    },
+    "floor": {
+      "material": "core.linoleum"
+    },
+    "paving": {
+      "material": "core.linoleum"
+    },
+    "roof": {
+      "material": "core.acoustic_panel"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "skirting": {
+        "role": "wood"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "order": 921,
+  "id": "study_l3",
+  "displayName": "STUDY limestone: baked salt",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.limestone_salt"
+    },
+    "trim": {
+      "material": "core.pbr_limestone"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {}
+  }
+}

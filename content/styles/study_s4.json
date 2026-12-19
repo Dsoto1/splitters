@@ -1,0 +1,44 @@
+{
+  "order": 909,
+  "id": "study_s4",
+  "displayName": "STUDY Sunken: fan tile walls",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.lapis_fan"
+    },
+    "trim": {
+      "material": "core.ashlar"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "lintels": {
+        "material": "core.brass",
+        "tint": "#de9ed4"
+      },
+      "sills": {
+        "material": "core.brass",
+        "tint": "#de9ed4"
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "order": 911,
+  "id": "study_g1",
+  "displayName": "STUDY gaps: parquet and acoustic panels",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.whitewash"
+    },
+    "trim": {
+      "material": "core.whitewash"
+    },
+    "floor": {
+      "material": "core.parquet"
+    },
+    "paving": {
+      "material": "core.parquet"
+    },
+    "roof": {
+      "material": "core.acoustic_panel"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "skirting": {
+        "role": "wood"
+      }
+    }
+  }
+}

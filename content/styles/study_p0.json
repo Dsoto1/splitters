@@ -1,0 +1,37 @@
+{
+  "order": 913,
+  "id": "study_p0",
+  "displayName": "STUDY plaster: clean",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster",
+      "tint": "#e8c078"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {},
+    "posts": "square"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "order": 922,
+  "id": "study_l4",
+  "displayName": "STUDY limestone: damp and salt as Trim bands",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_limestone"
+    },
+    "trim": {
+      "material": "core.pbr_limestone"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "damp": {
+        "material": "core.pbr_limestone",
+        "tint": "#a8adb8"
+      },
+      "salt": {
+        "material": "core.whitewash"
+      }
+    }
+  }
+}

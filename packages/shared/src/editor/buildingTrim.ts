@@ -24,7 +24,10 @@ import { block, r3, type BlockPart } from './buildingShapes.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 
 /** The trim kinds a style may give (content/styles/<id>.json `building.trim`; tools/content/setpieces.mjs reads this list). */
-export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters'] as const;
+// PROTO art02/art03 study (proto/art02-study, never merged): three throwaway kinds. `frieze`: a band over the door head
+// (3.0 to 3.5 m), outside and inside. `damp`: the walls' foot (0 to 0.6 m), outside and inside, stopping at doorways.
+// `salt`: a thin line just above it.
+export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters', 'frieze', 'damp', 'salt'] as const;
 export type TrimKind = (typeof TRIM_KINDS)[number];
 /** What one kind is made of: a material role of the building (its style's, its storey's, its Materials), or a material of its own. */
 export type TrimLook = { role: SetPieceMaterialRole } | { material: string; tint?: string | null };
@@ -208,6 +211,25 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       }
     }
 
+    // PROTO art02/art03 study: the inside faces of the study's bands (as skirting finds them).
+    const insideBand = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, cutBelow: number | null) => {
+      for (const w of mine) {
+        if (w.h < 1.5) continue;
+        const onGrid = (v: number) => Math.abs(v - Math.round(v / BAY) * BAY) < 1e-3;
+        const inner = onGrid((w.c0 + w.c1) / 2);
+        const low = inner || !onGrid(w.c0);
+        const high = inner || !onGrid(w.c1);
+        const drop = w.o === 'v' ? 0.004 : 0;
+        for (const [u0, u1] of cutBelow === null ? [[w.a, w.b] as [number, number]] : around(w.a, w.b, w.holes, cutBelow)) {
+          if (low) push(kind, z, w.part, look, w.o, u0, u1, w.c0 + EMBED, w.c0 - proud, w.y + ya, w.y + yb - drop);
+          if (high) push(kind, z, w.part, look, w.o, u0, u1, w.c1 - EMBED, w.c1 + proud, w.y + ya, w.y + yb - drop);
+        }
+      }
+    };
+    if (spec.frieze) insideBand('frieze', spec.frieze, 0.03, 3.0, 3.5, null);
+    if (spec.damp) insideBand('damp', spec.damp, 0.012, 0, 0.6, 0.05);
+    if (spec.salt) insideBand('salt', spec.salt, 0.016, 0.6, 0.66, 0.05);
+
     // ---- Outside: the storey's outline edges that have a wall on them.
     const outline: { e: GridEdge; s: 1 | -1; line: number; a: number; b: number; wall: Wall; holes: Hole[] }[] = [];
     for (const k of bays) {
@@ -274,6 +296,10 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       band('cornice', spec.cornice, TRIM.cornice.proud, top - BUILD_SLAB, top - TRIM.cornice.capFrom, want);
       band('cornice', spec.cornice, TRIM.cornice.cap, top - TRIM.cornice.capFrom, top + TRIM.cornice.capOver, want);
     }
+    // PROTO art02/art03 study: the outside faces of the study's bands.
+    if (spec.frieze) band('frieze', spec.frieze, 0.03, y0 + 3.0, y0 + 3.5, () => true);
+    if (spec.damp) band('damp', spec.damp, 0.012, y0, y0 + 0.6, () => true, (o) => around(o.a - 1, o.b + 1, o.holes, 0.05));
+    if (spec.salt) band('salt', spec.salt, 0.016, y0 + 0.6, y0 + 0.66, () => true, (o) => around(o.a - 1, o.b + 1, o.holes, 0.05));
     // Sills and lintels of the openings on the outline.
     for (const o of outline) {
       for (const hole of o.holes) {

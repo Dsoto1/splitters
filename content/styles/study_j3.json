@@ -1,0 +1,40 @@
+{
+  "order": 904,
+  "id": "study_j3",
+  "displayName": "STUDY Jade: band, new pattern",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster",
+      "tint": "#e8c078"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "frieze": {
+        "material": "core.jade_band"
+      }
+    }
+  }
+}

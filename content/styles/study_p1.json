@@ -1,0 +1,35 @@
+{
+  "order": 914,
+  "id": "study_p1",
+  "displayName": "STUDY plaster: baked chipped",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.plaster_chipped"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.pbr_limestone"
+    },
+    "paving": {
+      "material": "core.pbr_limestone"
+    },
+    "roof": {
+      "material": "core.plaster"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {}
+  }
+}

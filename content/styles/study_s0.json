@@ -1,0 +1,43 @@
+{
+  "order": 905,
+  "id": "study_s0",
+  "displayName": "STUDY Sunken: today (lintel and cornice in Zellige)",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.white_tiles",
+      "tint": "#ffeec7"
+    },
+    "trim": {
+      "material": "core.ashlar"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "lintels": {
+        "material": "core.zellige"
+      },
+      "cornice": {
+        "material": "core.zellige"
+      }
+    }
+  }
+}

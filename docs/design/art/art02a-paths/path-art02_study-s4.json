@@ -1,0 +1,58 @@
+[
+ {
+  "name": "outside",
+  "pos": [
+   114,
+   0,
+   27
+  ],
+  "yaw": 0,
+  "pitch": 0.04,
+  "note": "on the path, 9 m from the doorway, looking at it"
+ },
+ {
+  "name": "door",
+  "pos": [
+   114,
+   0,
+   31.8
+  ],
+  "yaw": 0,
+  "pitch": 0.16,
+  "note": "4.2 m from the doorway, looking a little up at the band over it and through into the room"
+ },
+ {
+  "name": "inside",
+  "pos": [
+   114,
+   0,
+   42.3
+  ],
+  "yaw": 3.142,
+  "pitch": 0.1,
+  "note": "inside at eye height, back to the far wall, looking at the doorway from within (the band repeated inside)"
+ },
+ {
+  "name": "room",
+  "pos": [
+   118.6,
+   0,
+   37.4
+  ],
+  "yaw": -1.25,
+  "pitch": -0.12,
+  "note": "inside by the east wall, looking along the room: floor, walls, ceiling"
+ },
+ {
+  "name": "cut",
+  "pos": [
+   114,
+   15,
+   39.2
+  ],
+  "yaw": 0,
+  "pitch": -1.45,
+  "hold": true,
+  "note": "15 m over the room, looking down (on art02_study_cut: no roof or ceiling)"
+ }
+]

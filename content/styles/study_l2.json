@@ -1,0 +1,35 @@
+{
+  "order": 920,
+  "id": "study_l2",
+  "displayName": "STUDY limestone: baked damp",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.limestone_damp"
+    },
+    "trim": {
+      "material": "core.pbr_limestone"
+    },
+    "floor": {
+      "material": "core.sandstone_tiles"
+    },
+    "paving": {
+      "material": "core.sandstone_tiles"
+    },
+    "roof": {
+      "material": "core.whitewash"
+    },
+    "wood": {
+      "material": "core.cedar"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {}
+  }
+}
