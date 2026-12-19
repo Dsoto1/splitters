@@ -14,7 +14,7 @@ import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import { segmentHitsAabb, type Aabb } from '../sim/scenarioDefs.ts';
+import { segmentHitsAabb, type Aabb, type GiveWayFloor } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
@@ -229,6 +229,12 @@ export interface BotWorldView {
   shut?: number;
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
+  /**
+   * Floors that give way when stood on (crumbling floors, trapdoors with a step trigger) that stand now, and when each
+   * goes once stepped on (Scenario.giveWayFloors). A bot crosses one without stopping, and steps off one it would stand
+   * on (BotBrain.offGiveWay).
+   */
+  giveWay?: readonly GiveWayFloor[];
   /** Enemies close by winding up a blast of force: it steps out of the cone (docs/BOTS.md, "The Repulsion Cannon"). */
   wails?: readonly WailView[];
   /** How a fall ends here (a shove's worth: shoveOutcome). */
@@ -392,6 +398,7 @@ export type BotDoing =
   | 'noPath'
   | 'escape'
   | 'unwedge'
+  | 'stepOff'
   | 'parkour'
   | 'lift'
   | 'zip'
@@ -426,6 +433,11 @@ const UNWEDGE_WINDOWS = 2;
 const UNWEDGE_TRY_TICKS = Math.round(TICK_RATE / 3);
 /** Off it once this far (m) from where it was held, or 0.6 m above or below: its route is planned again from there. */
 const UNWEDGE_CLEAR_M = 1.2;
+/**
+ * A bot crosses a floor that gives way (on along its route) for at most this long (ticks), and only while the floor has
+ * longer than this left: then it steps off by the nearest way (offGiveWay). A 3.2 m slab takes 0.62 s at a run.
+ */
+const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
 /**
  * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
@@ -1218,6 +1230,10 @@ export class BotBrain {
   private stuckCheck: { tick: number; pos: Vec3 } | null = null;
   /** Stuck checks in a row in which it pushed and moved under UNWEDGE_STILL_M (planUnwedge). */
   private frozenWindows = 0;
+  /** Stepping off a floor that gives way (offGiveWay): which, where to, and until when it tries. */
+  private stepOff: { from: GiveWayFloor; to: Vec3; until: number } | null = null;
+  /** The floor that gives way it is on (offGiveWay), and since when. */
+  private onGiveWay: { floor: GiveWayFloor; since: number } | null = null;
   /**
    * Held where it stands while it pushes (on a slab's side edge, say): straight ways to try in turn, the way back from
    * its push first, until one moves it UNWEDGE_CLEAR_M; then its route is planned again (planUnwedge, unwedgeYaw).
@@ -1658,6 +1674,8 @@ export class BotBrain {
     this.stuckCheck = null;
     this.frozenWindows = 0;
     this.unwedge = null;
+    this.stepOff = null;
+    this.onGiveWay = null;
     this.cover = null;
     this.pie = null;
     this.clearing = null;
@@ -3727,6 +3745,13 @@ export class BotBrain {
       sprint = false;
       doing = 'unwedge';
     }
+    // On a floor that gives way when stood on: across it without slowing, or off it to sound ground (offGiveWay).
+    const giveWay = unwedge === null ? this.offGiveWay(view, moveYaw) : null;
+    if (giveWay && !giveWay.cross) {
+      moveYaw = giveWay.yaw;
+      backOff = false;
+      doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
+    }
 
     let forward = 0;
     let right = 0;
@@ -3739,7 +3764,7 @@ export class BotBrain {
     const paceWant = calm ? moveScale * (moveScale < 0.8 ? 1 : this.pathPace) * this.ownPace : moveScale;
     if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     else this.pace = paceWant;
-    if (unwedge !== null) this.pace = 1;
+    if (unwedge !== null || giveWay?.yaw != null) this.pace = 1;
     if (moveYaw !== null) {
       if (sprint) {
         // Sprinting means facing where you run (kept through a small turn; started only facing nearly its way).
@@ -7952,6 +7977,93 @@ export class BotBrain {
       return null;
     }
     return u.yaws[u.i]!;
+  }
+
+  /** The floor that gives way (view.giveWay) under a body standing at `p`, as Scenario.stepBlocks finds one stepped on. */
+  private giveWayUnder(view: BotWorldView, p: Vec3): GiveWayFloor | undefined {
+    const list = view.giveWay;
+    if (!list) return undefined;
+    for (const f of list) {
+      const b = f.box;
+      const top = b.center.y + b.half.y;
+      if (p.y < top - 0.2 || p.y > top + 0.4) continue;
+      const dx = p.x - b.center.x;
+      const dz = p.z - b.center.z;
+      const c = Math.cos(b.yaw);
+      const sn = Math.sin(b.yaw);
+      if (Math.abs(dx * c - dz * sn) <= b.half.x + 0.3 && Math.abs(dx * sn + dz * c) <= b.half.z + 0.3) return f;
+    }
+    return undefined;
+  }
+
+  /**
+   * On a floor that gives way when stood on (view.giveWay: a crumbling slab, a trapdoor), a bot doesn't stand: crossing
+   * it along its route it carries on at full pace (`cross`); otherwise (a fight, a hold, its goal there, no route) it
+   * steps off it to sound ground (`yaw`: the nearest place a few metres off that isn't such a floor, on the ground and
+   * walked to straight), or failing that to another such floor nobody has stepped on. Off one, it doesn't step onto
+   * one that is going already (`yaw` null: it waits). Null otherwise. (Sky Islands: 210
+   * of 483 falls in four matches were bots standing still on a bridge's slab when it went.)
+   */
+  private offGiveWay(view: BotWorldView, moveYaw: number | null): { yaw: number | null; cross: boolean } | null {
+    const me = view.self.pos;
+    const under = this.giveWayUnder(view, me);
+    const tick = view.tick;
+    if (!under) {
+      this.stepOff = null;
+      this.onGiveWay = null;
+      // Not onto one that is going already (stepped on: it falls in under a second): it waits for it to go, and its
+      // route then keeps off where it was (NavWorld.setGone).
+      if (moveYaw !== null && view.giveWay) {
+        const ahead = { x: me.x + Math.sin(moveYaw) * 0.8, y: me.y, z: me.z + Math.cos(moveYaw) * 0.8 };
+        if (this.giveWayUnder(view, ahead)?.goesAt != null) return { yaw: null, cross: false };
+      }
+      return null;
+    }
+    // (The same floor: its box, which stays; the list is made afresh each tick.)
+    if (this.onGiveWay?.floor.box !== under.box) this.onGiveWay = { floor: under, since: tick };
+    const s = this.stepOff;
+    // On another floor than the one it was stepping off, or there: it looks again.
+    if (s && (s.from.box !== under.box || tick >= s.until || horizontalDistance(me, s.to) < 0.3)) this.stepOff = null;
+    if (!this.stepOff) {
+      // Crossing it: a route on, its next corner well ahead, for as long as getting across takes at a run (a bot going
+      // back and forth on it with no way on isn't crossing it), and while it stands.
+      const next = this.path.length >= 2 && this.pathIndex < this.path.length ? this.path[this.pathIndex]! : null;
+      const time = tick - this.onGiveWay.since < GIVE_WAY_CROSS_TICKS && (under.goesAt === null || under.goesAt - tick > GIVE_WAY_CROSS_TICKS);
+      if (time && moveYaw !== null && next && horizontalDistance(me, next) > 1.5) return { yaw: moveYaw, cross: true };
+      const to = this.stepOffTo(view, under, moveYaw);
+      if (!to) return null;
+      this.stepOff = { from: under, to, until: tick + TICK_RATE * 2 };
+    }
+    const to = this.stepOff.to;
+    return { yaw: Math.atan2(to.x - me.x, to.z - me.z), cross: false };
+  }
+
+  /** Where to step off the floor `under` (offGiveWay): sound ground first, nearest first, then nearest the way it means to go. */
+  private stepOffTo(view: BotWorldView, under: GiveWayFloor, moveYaw: number | null): Vec3 | null {
+    const me = view.self.pos;
+    const clear = this.walkClear(view);
+    let best: { at: Vec3; score: number } | null = null;
+    for (const r of [1.5, 2.5, 4, 6]) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8;
+        const x = me.x + Math.sin(a) * r;
+        const z = me.z + Math.cos(a) * r;
+        // The ground there: within a step up or a short drop.
+        const hit = view.physics.raycastHit({ x, y: me.y + 0.6, z }, { x: 0, y: -1, z: 0 }, 2.1);
+        if (!hit) continue;
+        const at = { x, y: me.y + 0.6 - hit.dist, z };
+        const f = this.giveWayUnder(view, at);
+        // Not this floor, nor one that is already going.
+        if (f?.box === under.box || (f && f.goesAt !== null)) continue;
+        if (!clear(me, at)) continue;
+        const turn = moveYaw === null ? 0 : Math.abs(angleDelta(moveYaw, a));
+        // Sound ground first; with a way it means to go, the way on first (a bridge of such floors is crossed slab by slab).
+        const score = r + (f ? (moveYaw === null ? 10 : 2) : 0) + turn * (moveYaw === null ? 0.5 : 2);
+        if (!best || score < best.score) best = { at, score };
+      }
+      if (best && best.score < r + 2) break;
+    }
+    return best?.at ?? null;
   }
 }
 
