@@ -41,6 +41,11 @@ export interface LocalMapEntry {
   key?: string;
   /** Its match defaults (v78, map/matchDefaults.ts), as saved: what Custom match starts from on it. */
   matchDefaults?: MatchDefaults;
+  /**
+   * A token new with every write of the file (MR05; none: written before it, or by an older build): a checked Save goes
+   * by it as well as time and size, which two saves in one clock second of the same length share.
+   */
+  rev?: string;
 }
 
 const DB_NAME = 'tiletrigger-maps';
@@ -77,10 +82,25 @@ interface Row extends LocalMapEntry {
   text: string;
 }
 
-/** The saved copy an edit started from (its row's updatedAt and size). */
+/** The saved copy an edit started from (its row's updatedAt, size and write token). */
 export interface SaveBase {
   updatedAt: string;
   bytes?: number;
+  rev?: string;
+}
+
+/** A new write token (LocalMapEntry.rev). */
+const newRev = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Whether the stored copy is no longer the one an edit started from (`base`; null: none, a new map): another time or
+ * size, or (MR05) another write token where both have one. Without a token on either (a copy or a base from before it,
+ * an older build's write) time and size decide, as before.
+ */
+function movedFrom(stored: LocalMapEntry, base: SaveBase | null, storedBytes = stored.bytes): boolean {
+  if (!base || stored.updatedAt !== base.updatedAt) return true;
+  if (base.bytes !== undefined && storedBytes !== undefined && storedBytes !== base.bytes) return true;
+  return base.rev !== undefined && stored.rev !== undefined && stored.rev !== base.rev;
 }
 
 /** An unsaved draft as Open… lists it (no file read). */
@@ -452,8 +472,10 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
     const text = lsGet(fileKey(e));
     read.set(fileKey(e), text);
     if (!text) continue;
+    // (The same file, moved: its write token comes with it, so an edit started from it in the fallback still matches.)
+    const rev = typeof e.rev === 'string' ? { rev: e.rev } : {};
     if (!index.has(e.id)) {
-      moved.push({ ...entryFromText(e.id, text, e), text });
+      moved.push({ ...entryFromText(e.id, text, e), ...rev, text });
       continue;
     }
     let stored: string | null = null;
@@ -467,7 +489,7 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
     const mine = index.get(e.id)!;
     if (stored !== null && m.updatedAt > mine.updatedAt) {
       const old: VersionEntry = { key: `${e.id} ${mine.updatedAt}`, id: e.id, name: mine.name, savedAt: mine.updatedAt, bytes: stored.length };
-      newer.push({ row: { ...m, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
+      newer.push({ row: { ...m, ...rev, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
       continue;
     }
     recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
@@ -600,14 +622,12 @@ function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): S
     const format = old.formatVersion ?? (oldText ? formatVersionOf(oldText) : null);
     if (format !== null && format > check.maxFormat) return { ok: false, reason: 'newer-format', stored: old };
     // (The bytes too, as IndexedDB's check does: two saves in one clock tick, or a clock set back, share a time.)
-    const bytes = old.bytes ?? oldText?.length;
-    const moved = !check.base || old.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && bytes !== undefined && bytes !== check.base.bytes);
-    if (moved && !check.replace) return { ok: false, reason: 'conflict', stored: old };
+    if (movedFrom(old, check.base, old.bytes ?? oldText?.length) && !check.replace) return { ok: false, reason: 'conflict', stored: old };
   }
   const key = `${legacyKey(entry.id)}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   if (!lsSet(key, text)) return { ok: false, reason: 'storage' };
   const format = formatVersionOf(text);
-  const listed: LocalMapEntry = { ...entry, bytes: text.length, key, ...(format !== null ? { formatVersion: format } : {}) };
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, key, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const next = [listed, ...list.filter((e) => e.id !== entry.id)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   if (!lsSet(LEGACY_INDEX, JSON.stringify(next))) {
     lsRemove(key);
@@ -625,7 +645,7 @@ export async function writeLocalMap(entry: LocalMapEntry, text: string, also?: (
   await initLocalMaps();
   if (!db) return fallbackWrite(entry, text).ok;
   const format = formatVersionOf(text);
-  const row: Row = { ...entry, bytes: text.length, text, ...(format !== null ? { formatVersion: format } : {}) };
+  const row: Row = { ...entry, bytes: text.length, text, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const { text: _t, ...listed } = row;
   const before = index.get(entry.id);
   index.set(entry.id, listed);
@@ -726,7 +746,8 @@ async function honourFallbackDeletes(): Promise<void> {
               fileReq.onsuccess = () => {
                 const text = (fileReq.result as { text?: string } | undefined)?.text;
                 if (!text) return remove();
-                const { key: _k, ...row } = entryFromText(d.id, text, stored);
+                const { key: _k, ...rest } = entryFromText(d.id, text, stored);
+                const row: LocalMapEntry = { ...rest, rev: newRev() };
                 meta.put(row);
                 files.put({ id: d.id, text });
                 drop((v) => v.savedAt !== d.updatedAt);
@@ -956,7 +977,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
   await initLocalMaps();
   if (!db) return fallbackWrite(entry, text, check);
   const format = formatVersionOf(text);
-  const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}) };
+  const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const { v, drop } = versionFor(entry, text);
   const out: { refused?: SaveResult & { ok: false }; kept?: VersionEntry; cleared?: string[] } = {};
   try {
@@ -976,8 +997,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
         const go = (storedText: string | undefined) => {
           const storedFormat = stored ? (stored.formatVersion ?? (storedText !== undefined ? formatVersionOf(storedText) : null)) : null;
           if (storedFormat !== null && storedFormat > check.maxFormat) return refuse({ ok: false, reason: 'newer-format', stored });
-          const moved = stored && (!check.base || stored.updatedAt !== check.base.updatedAt || (check.base.bytes !== undefined && stored.bytes !== undefined && stored.bytes !== check.base.bytes));
-          if (moved && !check.replace) return refuse({ ok: false, reason: 'conflict', stored });
+          if (stored && movedFrom(stored, check.base) && !check.replace) return refuse({ ok: false, reason: 'conflict', stored });
           if (stored && check.keepStored && storedText !== undefined) {
             const kept: VersionEntry = { key: `${entry.id} ${stored.updatedAt} kept`, id: entry.id, name: stored.name, savedAt: stored.updatedAt, bytes: storedText.length, note: "couldn't be opened" };
             st(VERSION_META).put(kept);
