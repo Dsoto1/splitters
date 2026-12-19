@@ -2,7 +2,43 @@
 
 [Phase 4](PHASE4.md) · [Upload and prediction](PHASE4-NETWORK.md) · [Original controls](ARCH-RECOVERY.md)
 
-**The fixture caught five deliberately introduced faults.** Preparation used synthetic connections, scripted clocks and archived pose samples. There is no verdict on the pending reconnect or interpolation fixes. These checks complement [the owners’ regression tests](https://github.com/Dsoto1/splitters/blob/2e61a896aad6b36bd8ed934f5ebbbd410499ed1b/docs/perf/2026-12-15-gpt-arch-review.md) and do not execute branch code.
+## Integrated recovery checks
+
+**19 December 2026 · [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) · Partial.** N07 and N08 are in the [integrated history](https://github.com/Dsoto1/splitters/compare/16500426c294e6a869b9d9dc9a52b2f6e7a53676...d6d5677b5e77b224b8dd4c60667cfdcddb888ce4). The [server](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/server/src/server.ts#L656-L698) checks the incoming player before displacing the old link. The [retry policy](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/rejoinPolicy.ts#L9-L22) keeps recovery and travel clocks separate. All connections used isolated loopback fixtures with disposable identities.
+
+**Admission and retry controls · 11:41:02 UTC.** All ten cases below ran against the integrated server in memory. Both close orders passed, including capacity, a distinct third player, return after a genuine drop and a refused replacement. The old connection closed once with 4010 and the replacement reason on transfer. The six synthetic clock cases exercised the integrated transport and extracted application callbacks. Loss retried at 1 s and a delayed wake at 59 s. Replacement, refusal, expiry at 60,001 ms and cancellation made no attempts. No retry timers or wake listeners remained. The close-only replacement signal also stopped retrying. This does not measure physical tab suspension.
+
+**Browser links · 11:46:55–11:47:44 UTC.** Chromium 156.0.8078.79 opened independent WebSockets on one local page. At every stage each surviving peer had to answer a new ping, receive a later snapshot and match the roster. All 229 checks passed across 32 stages. Protocol 5, map format 79. Of 51 hellos, 40 were accepted and 11 refused. Nine transfers closed the original link. Distinct guests, refused replacements, same synthetic account with a different key and the reverse, disconnects and reclaims all preserved the expected identities.
+
+| Path | Peer checks | Loss and return |
+|---|---:|---|
+| Dedicated test room, seed 42, cap 2 | 18 / 18 | Clean disconnect, reclaimed |
+| Dedicated Jasper, seed 42, cap 16 | 130 / 130 | Clean disconnect, reclaimed |
+| Jasper MatchHost, 10 guests plus local host, seed uncontrolled | 81 / 81 | Forced adapter interruption, reclaimed |
+
+The dedicated listener used real sockets. MatchHost ran in Node behind a WebSocket adapter. These tests cover the handoff and observed close reasons. They do not establish WebRTC behavior, physical network loss, identity-provider behavior or the timing of a suspended browser tab.
+
+### N09 · Old pose reappears on slot reuse
+
+**Reproduced on main at 11:41:15 UTC.** The [queue](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/docs/QUEUE.md#L306) still lists N09 for a fix. The [held-slot search](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/interpolation.ts#L220-L237) skips intervening frames where the player was absent. In the 96-slot example, slot 1 correctly disappeared at sample 11. The viewer then saw the previous occupant at 180 m on holds 12–14 before the replacement at 190 m arrived at 15. The new occupant eventually appeared. No duplicate poses were seen.
+
+| Population | Reuse cases with a stale pose | Stale samples |
+|---|---:|---:|
+| 32 | 0 / 20 | 0 |
+| 33 | 10 / 20 | 16 |
+| 64 | 10 / 20 | 16 |
+| 96 | 10 / 20 | 16 |
+
+The protocol below drove **2,320 ordered WebSocket messages** on a real loopback connection through the integrated snapshot codec and interpolator. Positions, sample clock and population were synthetic. The 80 reuse cases crossed start indices 12–15 and distances 59, 60, 149, 150 and 190 m. All 100 fresh starts and five controls including continuous holds and never-occupied slots passed. The first reader also flagged 60 empty samples at 32 players. Rechecking the stored data showed exactly the expected three-sample interpolation delay in each of those 20 unthinned cases, followed by the correct new pose. No stale sightings were removed.
+
+**Live dedicated Jasper · 11:49:04–11:49:35 UTC.** A new guest took slot 1 after a clean departure. With 33 connected players and a distant replacement, the slot was absent at snapshot indices 68–71. The old position (194, −46.64) reappeared at **72, 73 and 74**, after the departure tick even on the delayed rendering clock. The new position (−42.96, 109.37) appeared at 75 and persisted through 80. Both actual arrival times and a steady 30 Hz replay agreed. Neither the 32-player distant control nor the 33-player nearby control showed a stale return after rejoin. Both received a full update immediately. Earlier transitions across 32 can still show a delayed sample from before departure. Indices are server tick divided by two. This is a controlled socket schedule with fixed starting positions, not an estimate of match frequency or visible frame duration.
+
+**Next check.** After Lane A’s N09 change reaches main, repeat the same sweep and require zero stale poses, preserved ordinary holds and correct replacement identity. This is an open Phase 4 item.
+
+
+## Offline preparation · 15 December 2026
+
+**The fixture caught five deliberately introduced faults.** Preparation used synthetic connections, scripted clocks and archived pose samples. The following controls predate the live checks above. These checks complement [the owners’ regression tests](https://github.com/Dsoto1/splitters/blob/2e61a896aad6b36bd8ed934f5ebbbd410499ed1b/docs/perf/2026-12-15-gpt-arch-review.md) and do not execute branch code.
 
 ## N07 · Preserve one responsive connection per occupied place
 
@@ -40,8 +76,8 @@ Use a viewer at the origin and 96 slots. At snapshot indices 4–7 slot 1 was at
 
 The reader found the old 180 m pose precisely at 12, 13 and 14 in the archived reuse case. It found none in the archived never-occupied and 32-slot controls. The scripted continuous case rejected a dropped pose. Missing frames and an absent slot substituted for a hold were both rejected. These results use [the earlier evidence](ARCH-RECOVERY.md) from `6842bdc8`. Repeat across the original phase and distance sweep after integration.
 
-## Handoff
+## Original fixture handoff · 15 December
 
 In local `work/p4/recovery` run `node selftest.mjs` for the offline checks. The dry run also parsed the [repository room fixture](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/test/server.test.ts#L9-L40), four page methods and the session callback with TypeScript 5.9.3. The future runner stopped at the common preflight on the preparation pin. No server or game started.
 
-After source and fix review on integrated main, set `MAIN_TREE` and `MAIN_SHA` and use `"$MAIN_TREE/packages/server/node_modules/.bin/tsx" integrated.mts --live` from this directory. It is designed for [the real server with no listener](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/src/server.ts#L72-L84) and [in-memory connections](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/src/server.ts#L199-L228), a separate page clock and an ordered codec-to-interpolator replay. Require complete output from each. Recheck the extracted callbacks if the interfaces change. The production adapter has not run. A later transport comparison still needs genuine browser and server links, a full 16-place host and the [browser-host path](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/matchHost.ts#L894-L918).
+After source and fix review on integrated main, set `MAIN_TREE` and `MAIN_SHA` and use `"$MAIN_TREE/packages/server/node_modules/.bin/tsx" integrated.mts --live` from this directory. It is designed for [the real server with no listener](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/src/server.ts#L72-L84) and [in-memory connections](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/server/src/server.ts#L199-L228), a separate page clock and an ordered codec-to-interpolator replay. Require complete output from each. Recheck the extracted callbacks if the interfaces change. The integrated tests above now cover browser sockets and the 16-place server. A direct WebRTC comparison would still need the [browser-host path](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/matchHost.ts#L894-L918).
