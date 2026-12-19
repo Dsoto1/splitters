@@ -20,7 +20,7 @@ The dedicated listener used real sockets. MatchHost ran in Node behind a WebSock
 
 ### N09 · Old pose reappears on slot reuse
 
-**Reproduced on main at 11:41:15 UTC.** The [queue](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/docs/QUEUE.md#L306) still lists N09 for a fix. The [held-slot search](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/interpolation.ts#L220-L237) skips intervening frames where the player was absent. In the 96-slot example, slot 1 correctly disappeared at sample 11. The viewer then saw the previous occupant at 180 m on holds 12–14 before the replacement at 190 m arrived at 15. The new occupant eventually appeared. No duplicate poses were seen.
+**Before the fix · main d6d5677b5 at 11:41:15 UTC.** The [queue](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/docs/QUEUE.md#L306) at that revision listed N09 for a fix. The [held-slot search](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/interpolation.ts#L220-L237) skipped intervening frames where the player was absent. In the 96-slot example, slot 1 correctly disappeared at sample 11. The viewer then saw the previous occupant at 180 m on holds 12–14 before the replacement at 190 m arrived at 15. The new occupant eventually appeared. No duplicate poses were seen.
 
 | Population | Reuse cases with a stale pose | Stale samples |
 |---|---:|---:|
@@ -38,7 +38,7 @@ The protocol below drove **2,320 ordered WebSocket messages** on a real loopback
 - **0/80 reuse cases returned an old pose**, down from 30/80. The identical ordered loopback sweep had 2,320 messages, zero stale samples (previously 48), zero duplicate poses and no other mismatches. All 100 fresh starts and five controls passed, including ordinary continuous holds. In the 96-player example the slot stayed empty through holds 12–14. At 15 it showed the new 190 m position.
 - **Three live dedicated Jasper tests passed.** The server assigned the replacement the vacated slot 1 in every case. With 33 players at distance, snapshot 63 was empty. Holds 64–66 stayed empty on both actual arrival and steady 30 Hz clocks. Both showed the replacement at 67 through 72. The nearby 33-player control had a full update at 64. The 32-player control received the update at 72 and showed it at 75 after the usual six ticks. Neither control showed the former occupant.
 
-These results close the tested reconnect and identity cases alongside the earlier N07 and N08 evidence. Keep the empty-slot and continuous-hold pair for regressions. Internet loss, production rollout and hardware presentation remain outside this result. See [network measurements](PHASE4-NETWORK.md) for the separate load and prediction limits.
+These results close the tested reconnect and identity cases alongside the earlier N07 and N08 evidence. Immediate replacement without a transmitted empty slot remains untested. The [local network closeout](PHASE4-NETWORK.md) covers separate load and prediction measurements. Keep the empty-slot and continuous-hold pair for regressions. Internet loss, production rollout and hardware presentation remain outside this result.
 
 
 ## Offline preparation · 15 December 2026

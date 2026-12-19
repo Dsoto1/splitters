@@ -47,7 +47,13 @@ Excluding the first two visits per map left five readings each. The table compar
 
 **Limits.** There were no logged browser incidents. The early Home sample for visit 4 came at +11.39 s, outside the +4.5 to +9.5 s allowance. All 14 late checks were within bounds at +30.81 to +32.88 s. Visit 3’s warm-up and visit 4’s measurement exceeded 35 s. The 28 windows yielded only 5–8 intervals each, below 100. All 67 intervals from the ten retained measurements lasted at least one second. Timing remains inconclusive.
 
-**Next checks.** Trace the strong references to a disposed match scene in a separate diagnostic capture and compare with console and inspector references released. Avoid assigning a cause or a per-match growth rate from the counts above. The pacing comparison needs a renderer that meets the window requirements. The [later warm-up changes](https://github.com/Dsoto1/splitters/commit/8777589b915822550e140888343e71e2c9a03e62) are outside this matched series.
+### M01 · Console and profiler control · 19 December 2026
+
+**20:46:51–20:58:58 UTC · Same [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) and renderer.** A fresh browser ran Maple Court then Glasswork Office with one human, 15 bots, the simulation worker and two 30-second windows per visit. This diagnostic tests reachability only. Each Home observation followed two forced collections. Both worker counters reached zero on both returns. The Maple scene was gone at +8.41 and +30.90 s.
+
+The same Office scene was still reachable at +7.30, +33.14 and +35.85 s. After discarding console entries and replacing the explicit heap profiler session, it remained at +38.30 and +45.74 s. At all five checks it was disposed, outside the engine registry and held zero meshes, materials or textures in its scene lists. The browser automation connection stayed open. The final 252.82 MiB reading measures the page heap as a whole.
+
+**Missing evidence.** The synthetic reference control passed. The subsequent browser snapshot failed the collector’s combined size and empty-data check. No usable graph survived, so the retaining reference and its cost remain unknown. Repeat the graph capture with separate byte counts and bounded in-memory storage. Keep the prior pacing verdict and avoid inferring a per-match growth rate. The pacing comparison needs a renderer that meets the window requirements. The [later warm-up changes](https://github.com/Dsoto1/splitters/commit/8777589b915822550e140888343e71e2c9a03e62) are outside this matched series.
 
 ## Offline controls · 15 December
 

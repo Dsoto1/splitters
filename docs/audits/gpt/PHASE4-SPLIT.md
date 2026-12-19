@@ -40,19 +40,34 @@ The corresponding raw death and spawn messages arrived after release with no sce
 
 Every interval matched its own prior scene, including camera counts, and exceeded 50 ms. The ordinary window lasted 91.519 s. Time from frame end to the next start accounted for 90.2% of the summed ordinary intervals. That gap includes other work and waiting. It cannot identify the bottleneck. No ordinary intervals remain after the 50 ms exclusion. These results cannot estimate Mac frame rate or physical latency.
 
-**Synthetic input · 20 repetitions per hold.** All 60 requests had a sample, post, cumulative acknowledgment and later scene. Each acknowledgment advanced 14 sequences beyond the requested input. This does not prove each command was applied. At least 200 ms separated completion from the next marker. Times below are medians in ms from the software request. The renderer’s multi-second variation obscures differences between holds.
+**Synthetic input · 20 repetitions per hold.** All 60 requests had a sample, post, cumulative acknowledgment and later scene. Each acknowledgment advanced 14 sequences beyond the requested input. This does not prove each command was applied. At least 200 ms separated completion from the next marker. Times below are nearest-rank median / p95 / maximum in ms from the software request. The renderer’s multi-second variation obscures differences between holds.
 
-| Hold ms | Sample | Posted | First scene | Acknowledged | Later scene |
+| Site · hold ms | Sample | Posted | First scene | Acknowledged | Later scene |
 |---|---:|---:|---:|---:|---:|
-| 0 | 3623.9 | 3625.1 | 3788.1 | 3969.7 | 7947.2 |
-| 100 | 3835.9 | 3836.7 | 4100.4 | 4304.0 | 8183.8 |
-| 250 | 3723.5 | 3726.0 | 3905.1 | 4139.7 | 7957.4 |
+| A · 0 | 3623.9 / 4261.6 / 4313.2 | 3625.1 / 4267.2 / 4314.6 | 3788.1 / 4497.3 / 4603.2 | 3969.7 / 4977.8 / 5037.6 | 7947.2 / 10765.9 / 10889.7 |
+| A · 100 | 3835.9 / 4555.4 / 5646.6 | 3836.7 / 4556.7 / 5647.9 | 4100.4 / 4697.6 / 5894.4 | 4304 / 5328.3 / 6535 | 8183.8 / 9404.3 / 10489.1 |
+| A · 250 | 3723.5 / 5481.5 / 5898.5 | 3726 / 5484.4 / 5899.7 | 3905.1 / 5589 / 6055.1 | 4139.7 / 6151.8 / 6486.5 | 7957.4 / 9932.6 / 10236.9 |
 
 **Controls and exclusions.** Three earlier attempts were excluded for 3.85 m movement before entry, a probe conflict with the [WebGL state cache](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/glStateCache.ts#L198-L202), and missing evidence to validate zero exclusions. The observer installs before the cache binds the native methods and forwards every call. A synthetic two-camera control reproduced the old rejection, counted 2 and 3 draws, and detected a changed method. The full captures counted 7,217 and 37,600 native calls including drain. Instrumentation adds work and cannot verify pixels.
 
 [All-view filtering](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/view.ts#L4815-L4829) runs before [per-camera selection](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/meshSelection.ts#L61-L74). A solo camera can keep every remaining box. The revised test requires a disposable in/out control and populated live checks for each measured frame. Independent eight-corner tests agreed on all 3,049 box decisions. Split views still require actual omissions on each camera.
 
-**Next checks.** AB began at 20:04:43 UTC on the same pinned build. Confirm two humans and 61 bots, then reverse to BA and finish solo B. Check both cameras, placement, differences in bot state and all timing guards before comparing. No three- or four-seat measurements.
+### Command and reconciliation intervals · 19 December 2026
+
+Triples are nearest-rank median / p95 / maximum. Each row uses the full scored cohort for its window, including scene ends during initial synchronization for the reconciliation counts. A near-zero median command gap can occur alongside long gaps when the client sends a batch. Peak pending counts are sampled at input.
+
+| Order · window | Site · slot | Input gap ms | Reconciliation gap ms | Reconciliations per scene | Peak pending |
+|---|---|---:|---:|---:|---:|
+| A · ordinary | A · 0 | 0.1 / 3762 / 5132.5 | 995.5 / 1047.9 / 3667.8 | 5 / 6 / 6 | 15 |
+| A · holds | A · 0 | 0 / 3909 / 6859.1 | 995.3 / 1049 / 1230.5 | 5 / 6 / 8 | 15 |
+
+### Full-render AB · first attempt excluded · 19 December 2026
+
+**20:04:43–20:46:12 UTC · Same pinned build and settings as A.** The two-seat run passed the loading checks with 60 registered body candidates and zero pending scene resources. The worker confirmed slots 0 and 62 and 61 bots at tick 133,532. Both players were alive. Prewarm recorded 32 characters, 69 effects, 135 guns and 180 shaders. No denied origin, missing resource or page error was recorded.
+
+Neither player lacked headroom. A stayed in place. **B missed the entry limits on all four attempts** after six scene ends per placement. At attempts 1 and 4, the host position moved 9.060 and 10.435 m from the requested navigation point. At 2 and 3 it stayed within 0.001 m but the heading error reached 0.08374 and 0.06422 rad. The limits are under 1 m and under 0.05 rad. No recorder window opened. This supplies no split timing and no proof of the cause of the movement.
+
+**Next checks.** The [extra seat](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L228-L238) uses a controller profile. Its [Auto setting](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/aimAssist.ts#L36-L40) can permit [automatic turns](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L1761-L1797). The retry began at 20:59:32 UTC with only the extra seat’s aim assist set to Off in the disposable browser. Verify this setting at warm-up and capture end and use it again for BA. Keep the original heading, clearance, motion, camera and culling checks. Preserve solo A. Finish with solo B. Keep any later in-window drift separate from fixed-view comparisons. Three and four seats remain projections.
 
 ### Original offline controls · 15 December
 
