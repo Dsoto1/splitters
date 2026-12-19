@@ -3029,14 +3029,23 @@ export class GameView {
    * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
    * went elsewhere, else its hole is kept with it for the match's word.
    */
-  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound; def?: WeaponDefinition }): void {
     if (o.round?.dropped) return;
     const hole = this.landRound(o);
     if (o.round) landed(o.round, hole);
   }
 
-  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
+  /**
+   * What happens where a round lands (see shotVisual): the hole it left, if any. A gun with an impact look of its own
+   * (`view.impact`, the Weapon Manager's Ballistics choice) lands as that projectile look does (projectileLand), calm
+   * under Reduce flashing as it is there; it leaves no hole for its round to keep.
+   */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
+    const look = o.def?.view.impact;
+    if (look) {
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      return null;
+    }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };

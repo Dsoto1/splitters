@@ -181,6 +181,40 @@ describe('apply-weapon-edits', () => {
     expect(readFileSync(join(root, 'content/weapons/launcher.json'), 'utf8')).toBe(before);
   });
 
+  it('ballistics (owner, 2026-11-27): a round from the families\' profiles or hitscan, an impact look from the landing looks', () => {
+    // Known choices only, for weapons that fire rounds: a beam has no round to change but takes an impact look.
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'precision', impact: 'blasterBolt' } } })).toEqual([]);
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'hitscan', impact: 'round' } } })).toEqual([]);
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'family' } } })).toEqual([]);
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'shotgun' } } }).join()).toMatch(/ballistics.round: "shotgun" is not a round/);
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'railgun' } } }).join()).toMatch(/ballistics.round: "railgun" is not a round/);
+    expect(problemsOf({ 'core.smg': { ballistics: { impact: 'rocket' } } }).join()).toMatch(/ballistics.impact: "rocket" is not an impact look/);
+    expect(problemsOf({ 'core.smg': { ballistics: { speed: 3 } } }).join()).toMatch(/ballistics.speed: the choices are round, impact/);
+    expect(problemsOf({ 'core.laser_cutter': { ballistics: { round: 'rifle' } } }).join()).toMatch(/a beam fires no rounds/);
+    expect(problemsOf({ 'core.laser_cutter': { ballistics: { impact: 'voltBolt' } } })).toEqual([]);
+    expect(problemsOf({ 'core.launcher': { ballistics: { impact: 'nail' } } }).join()).toMatch(/fires no rounds/);
+    // A bullet speed goes with the round it will have: none once it is hitscan, one on a newly chosen profile.
+    expect(problemsOf({ 'core.smg': { ballistics: { round: 'hitscan' }, stats: { 'ballistic.velocity': 500 } } }).join()).toMatch(/doesn't apply/);
+    expect(problemsOf({ 'core.laser_cutter': { ballistics: { impact: 'frost' }, stats: { 'ballistic.velocity': 500 } } }).join()).toMatch(/doesn't apply/);
+
+    const before = readFileSync(join(root, 'content/weapons/smg.json'), 'utf8');
+    const families = JSON.parse(readFileSync(join(root, 'content/weapons/families.json'), 'utf8')).families;
+    let r = applyChangeSet(cs({ 'core.smg': { ballistics: { round: 'precision', impact: 'blasterBolt' }, stats: { 'ballistic.velocity': 700 } } }), { root });
+    expect(r.problems).toEqual([]);
+    // The profile's own numbers (so the family table can move on without it), the speed edit on top.
+    expect(weapon('smg').ballistic).toEqual({ ...families.precision.ballistic, velocity: 700 });
+    expect(weapon('smg').view.impact).toBe('blasterBolt');
+    expect(r.summary.join()).toMatch(/round smg's → precision/);
+    expect(r.summary.join()).toMatch(/impact look the surface's own → blasterBolt/);
+    expect(generatorProblems()).toEqual([]);
+    r = applyChangeSet(cs({ 'core.smg': { ballistics: { round: 'hitscan' } } }), { root });
+    expect(weapon('smg').ballistic).toBeNull();
+    expect(generatorProblems()).toEqual([]);
+    // Back to its family's and the surface's own: the file as it was.
+    applyChangeSet(cs({ 'core.smg': { ballistics: { round: 'family', impact: 'round' } } }), { root });
+    expect(readFileSync(join(root, 'content/weapons/smg.json'), 'utf8')).toBe(before);
+  });
+
   it("a throwable's explosion sound goes into content/throwables.json; one that doesn't blow up has none", () => {
     const set = (throwables) => ({ ...cs({}), throwables });
     const ctx = () => context(loadRepo(root));
