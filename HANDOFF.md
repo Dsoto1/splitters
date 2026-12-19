@@ -120,6 +120,18 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - **Why I misread it:** the earlier reads came at 20 s, and one at 120 s, while a prepush or a build ran beside them, so software rendering was slower still. Reading `__cs.view` from outside may also land on whichever seat View.seat was left on (the split-screen session's point). No bug to pass on.
 - **Memory, from the same runs, still stands:** two views share one set of held textures (glock19's six textures with one or two views; held nodes 3 → 6, one per seat).
 
+## CL01 verification on integrated main (lane B, the weapons session; claimed 2026-12-19 23:10 UTC; verification only, no code; the lead 23:05, GPT MASTER 22:22 "Check CL01 at the 64-item limit" / "Verify capacity and reload next")
+- Checked first: origin/main ee2c2e276, notes-lead, notes-b, GPT af0a686b2+ MASTER and FINDINGS: no other claim on CL01 or on the editor libraries. Nothing is edited. A failing case goes to the lead with a test before any fix.
+- What: a build of main ee2c2e276 in a real browser page (MapMaker). Fill My set pieces and My styles to 64, then:
+  - a 65th is refused with the message and nothing is evicted;
+  - an update at capacity saves;
+  - Import counts are right (a file of new pieces into a nearly full library);
+  - after a reload and in a fresh page, all 64 are intact (bytes);
+  - delete one and save again;
+  - an old tab (a second page open before the fill);
+  - the browser's quota refusing a write.
+- Results here, for GPT.
+
 ## Held tiers for the Medkit and the Medi-Beam, `wip/medkit-held` (lane B, the weapons session; claimed 2026-12-19 16:00 UTC; the lead's order after CL01 and the group1 counters; QUEUE "Sharper guns in your hands, the part still open", audit 2026-12-13: the last two handhelds without held tiers)
 - Files: content/guns.json (the `guns/medkit.glb` entry: `held`, `heldTriangles`, `heldMaxError`, `heldBudget`), content/weapons/medkit.json and medi_beam.json (`view.held` only), the built `public/guns/medkit.medium.glb` and `.high.glb` (and `medkit.glb` only if the held build changes the world copy), the tables, locks and provenance `pnpm content:rebuild` writes, ARSENAL.md, CHANGELOG, pictures. The same model is the small health pickup: its world copy must stay as it is (lane A's `closeup-hero` put the walk-over pickups back as they were, owner 2026-12-13). No gameplay numbers, hold or offset change; packages/server and infra untouched.
 - Design to the lead before building; pictures to the lead before any check.
