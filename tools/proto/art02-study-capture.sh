@@ -4,7 +4,7 @@
 #   CHROMIUM=<binary> sh tools/proto/art02-study-capture.sh <raw dir>
 RAW=${1:-/tmp/art02a-raw}
 P="node tools/proto/art02-study-pictures.mjs --out $RAW"
-free() { while pgrep -f 'chrome-linux64/chrome' > /dev/null; do sleep 2; done; }
+free() { while pgrep -f 'real/chrome-linux64/chrome --' > /dev/null; do sleep 2; done; }
 BAND=j0,j1,j2,j3,s0,s1,s2,s3
 WEAR=p0,p1,p2,p3,p4,l0,l1,l2,l3,l4
 free; $P --houses $BAND --stops outside,door,inside

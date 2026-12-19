@@ -61,11 +61,18 @@ for (const k of houses) for (const stop of JSON.parse(readFileSync(new URL(`path
     }).toString(), slots.map((s) => [s, stop.pos, !!stop.hold]));
     const pose = async () => { await place(); window.__cs.input.yaw = stop.yaw; window.__cs.input.pitch = stop.pitch; };
     await pose();
-    clearInterval(window.__hold); window.__hold = stop.hold ? setInterval(() => void place(), 120) : null;
+    clearInterval(window.__hold); window.__hold = stop.hold ? setInterval(() => void place(), 30) : null;
     const v = window.__cs.view;
     const frames = async (n) => { const f0 = v.scene.getFrameId(); while (v.scene.getFrameId() < f0 + n) await new Promise((r) => setTimeout(r, 100)); };
     await frames(12); await pose();
     await frames(10);
+    // A held stop (the cut) falls between placements when the sim runs in bursts: place again and take the picture
+    // only once the camera sits above the stop's own height.
+    if (stop.hold) for (let i = 0; i < 60; i++) {
+      await pose(); await frames(2);
+      const y = (v.scene.activeCamera?.globalPosition ?? v.camera.globalPosition).y;
+      if (y > stop.pos[1] + 1.2) break;
+    }
     const p = v.scene.activeCamera?.globalPosition ?? v.camera.globalPosition;
     window.__lastCam = [p.x, p.y, p.z, v.scene.activeCamera?.fov ?? v.camera.fov];
   }, [stop]);
