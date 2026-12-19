@@ -409,6 +409,16 @@ export async function refreshLocalMaps(): Promise<boolean> {
   return JSON.stringify([listLocalMaps(), listDraftEntries()]) !== before;
 }
 
+/**
+ * A recovered file's own tag in its draft's key: its localStorage key and a hash of its bytes (FNV-1a), so each file is
+ * its own draft, and the same file found again is the same draft.
+ */
+function sourceTag(key: string, text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `${key.slice(legacyKey('').length)} ${(h >>> 0).toString(36)}`;
+}
+
 /** An unlisted map file younger than this (by its key's time) may be another tab's write not listed yet: left alone. */
 const UNLISTED_GRACE_MS = 60_000;
 
@@ -492,16 +502,26 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
       newer.push({ row: { ...m, ...rev, text }, old, oldText: stored, v: { key: `${e.id} ${m.updatedAt}`, id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length } });
       continue;
     }
-    recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
+    recovered.push({ entry: { key: draftKey(e.id, `fallback ${m.updatedAt} ${sourceTag(fileKey(e), text)}`), id: e.id, name: m.name, savedAt: m.updatedAt, bytes: text.length, note: 'saved while browser storage was unavailable' }, text });
   }
+  // Each file its own draft (its key and bytes, not the map and time: two files of one map saved in one second are two
+  // drafts). One already recovered (an earlier scan) is checked against the draft's bytes in the write below.
+  const again = new Map<string, (typeof unlisted)[number]>();
+  const writing: string[] = [];
   for (const u of unlisted) {
     const m = entryFromText(u.id, u.text);
-    const key = draftKey(u.id, `unlisted ${m.updatedAt}`);
-    if (drafts.has(key)) continue;
+    const key = draftKey(u.id, `unlisted ${m.updatedAt} ${sourceTag(u.key, u.text)}`);
+    if (drafts.has(key)) {
+      again.set(key, u);
+      continue;
+    }
     recovered.push({ entry: { key, id: u.id, name: m.name, savedAt: m.updatedAt, bytes: u.text.length, note: 'found in browser storage, on no list' }, text: u.text });
+    writing.push(u.key);
   }
+  /** Unlisted files whose bytes are in the database (written below, or found there): only these are cleared. */
+  const durable = new Set<string>();
   try {
-    if (moved.length || newer.length || recovered.length)
+    if (moved.length || newer.length || recovered.length || again.size)
       await tx(
         'readwrite',
         (meta, files, all) => {
@@ -513,6 +533,10 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
             for (const [ver, t] of [[old, oldText], [v, text]] as const) (all[VERSION_META]!.put(ver), all[VERSION_FILES]!.put({ key: ver.key, text: t }));
           }
           for (const r of recovered) (all[DRAFT_META]!.put(draftRow(r.entry)), all[DRAFT_FILES]!.put({ id: r.entry.key, text: r.text }));
+          for (const [key, u] of again) {
+            const req = all[DRAFT_FILES]!.get(key);
+            req.onsuccess = () => void ((req.result as { text?: string } | undefined)?.text === u.text && durable.add(u.key));
+          }
         },
         [META, FILES, VERSION_META, VERSION_FILES, DRAFT_META, DRAFT_FILES],
       );
@@ -524,6 +548,7 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
       versions.set(v.key, v);
     }
     for (const r of recovered) drafts.set(r.entry.key, r.entry);
+    for (const k of writing) durable.add(k);
   } catch {
     // Not moved (quota, a refused write): they stay in localStorage, listed from there, and the move is tried next time.
     for (const r of moved) {
@@ -547,7 +572,7 @@ async function moveLegacyLibrary(pass = 0): Promise<void> {
   }
   // A listed file is never removed here: one another tab listed after the scan is no longer unlisted.
   const listedNow = new Set(left.flatMap((e) => [fileKey(e), legacyKey(e.id)]));
-  for (const u of unlisted) if (u.old && !listedNow.has(u.key) && lsGet(u.key) === u.text) lsRemove(u.key);
+  for (const u of unlisted) if (u.old && durable.has(u.key) && !listedNow.has(u.key) && lsGet(u.key) === u.text) lsRemove(u.key);
   if (left.length) lsSet(LEGACY_INDEX, JSON.stringify(left));
   else lsRemove(LEGACY_INDEX);
   // Saved meanwhile in another tab: moved in now too (a few passes at most; the rest wait for the next page).
