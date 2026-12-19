@@ -872,6 +872,28 @@ sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kil
 the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
 Repulsion Cannon kills by shoving (above).
 
+**Bots still let go into cover, on purpose (QA48 P2, 2026-12-19; not changed).** GPT's whole-match check found that a
+bot whose target stepped behind a wall or into smoke let the Lumen go at 20-27 % charge into it: on every tick the bot
+isn't firing on purpose (target out of sight, waiting, sprinting) the brain sets the fire button up, and letting go
+fires. A fix that holds the charge through the loss was built and measured (`wip/fix-lumen-hold`, unlanded: a match test,
+`BotBrain.keepCharge`, a settle after reacquiring) and it costs the bots a third of their Lumen hits. Pharaoh's Reach,
+15 seeds with a Lumen taken, shots let go by kind (shots, hit rate, mean charge):
+
+| Version | Lined up | Let go (target lost) | Held, then timed out | All hits |
+|---|---|---|---|---|
+| main | 659, 29 %, 0.35 | 200, 12 %, 0.22 | 6, 0 % | 213 of 865 |
+| hold through the loss | 517, 24 %, 0.45 | 40, 0 % | 62, 6 %, 0.94 | 128 |
+| hold + settle, 2 s | 539, 24 %, 0.40 | 63, 3 % | 45, 0 %, 0.90 | 132 |
+| hold + settle, 0.5 s | 465, 28 %, 0.41 | 32, 3 % | 89, 6 %, 0.75 | 136 of 586 |
+
+The Lumen's rate of fire is its charge time. On main a bot that loses its line spends a cheap low charge (one in eight
+still lands: cover is often partial or brief) and is charging again at once; holding spends that time waiting for a
+target that often doesn't come back. The settle brought the lined-up hit rate back to main's, but no hold length kept the
+total. So the early let-go stays. A narrower version (hold only above half charge, at most about a quarter second, and only
+when what blocks the line is near the target) is possible if the look is wanted at a measured cost. `tools/bots/group1.ts`
+on that branch counts hits and charge per shot. Cinder Foundry (8 seeds) showed no difference
+(main 407 shots, 67 hits, 21 kills; hold 397, 69, 22), but its Lumen counts are small.
+
 ## Jump pads (December 2026)
 
 Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before
