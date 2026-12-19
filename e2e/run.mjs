@@ -13783,6 +13783,17 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     };
   });
   await page.waitForFunction(() => performance.now() - window.__warmTap.last > 3000, null, { timeout: T(60000), polling: 500 }).catch(() => {});
+  // Every body in the match (players' looks, an encounter's mannequins) has its kind of surface among the warm-up's
+  // bodies, near and past the low-detail distance (view.prewarmed.rows): a kind left out of a row built its program the
+  // first time such a body came into view there, in the fight only when it happened to (the training range's NPC
+  // mannequin, far: CI run 50450340443).
+  const rows = await page.evaluate(() => {
+    const v = window.__cs.view;
+    const warmed = v.prewarmed.rows ?? {};
+    const kinds = [...new Set([...v.avatars.values()].map((a) => a.specKey).filter(Boolean).map((k) => v.characters.surfaceKind(JSON.parse(k))))];
+    return { kinds, missing: kinds.filter((k) => !warmed[k]?.includes('near') || !warmed[k]?.includes('far')).map((k) => `${k} (${(warmed[k] ?? []).join(',') || 'not warmed'})`) };
+  });
+  check(rows.kinds.length > 0 && rows.missing.length === 0, `every kind of body in the match was warmed near and far (${rows.kinds.join(', ')}; missing: ${rows.missing.join(', ') || 'none'})`);
   const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
   await holdBots(page);
   await playWithoutMouse(page);

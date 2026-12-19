@@ -308,6 +308,7 @@ import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
+import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
@@ -4178,7 +4179,12 @@ export class GameSession {
     for (const m of models) jobs.push(this.view.models.load(m).catch(() => undefined));
     // Every shader the match will need (a character of each look, every effect), built before the start:
     // the first sight of a model or an effect mid-fight otherwise stalled on it (GameView.prewarm).
-    const looks = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    const looks: AvatarSpec[] = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    // The mannequin NPCs (an encounter's troopers, gunners, heavies; Hostage Rescue's hostages), both the male and the
+    // female (half of each squad): never anyone's look, so their bodies weren't warmed, and the first one seen past the
+    // low-detail distance built its program in the fight (e2e warmvariants, the training range's encounter).
+    const mannequins = rules.mode === 'core.hostage' || NPC_ROLES.some((role) => role !== 'zombie' && !isCreature(role) && !NPC_ROLE_SPECS[role].look && map.entities.some((e) => e.kind === 'encounter' && (e.roster?.[role] ?? 0) > 0));
+    if (mannequins) looks.push({ npc: { color: '#888888', scale: 1, female: false } }, { npc: { color: '#888888', scale: 1, female: true } });
     // (The gate waits for it 8 s at most: a slow machine finishes it in the background, out of sight.)
     // Every gun the match can put in a hand (starting weapons, pickups and what they may roll), as held and as yours.
     const allGuns = [...models].filter((m) => WEAPONS_BY_SLOT.some((w) => w.view.model === m) || thrown.has(m));
