@@ -48,6 +48,8 @@ await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crossha
 const want = a.stops ? String(a.stops).split(',') : null, houses = a.houses ? String(a.houses).split(',') : Object.keys(doors);
 for (const k of houses) for (const stop of JSON.parse(readFileSync(new URL(`path-art02_study-${k}.json`, PATHS), 'utf8'))) {
   if (want ? !want.includes(stop.name) : (stop.name === 'cut') !== (map === 'art02_study_cut')) continue;
+  let cam;
+  for (let attempt = 0; attempt < 10; attempt++) {
   await page.evaluate(async ([stop]) => {
     const slots = [window.__cs.slot];
     const place = () => window.__sim.eval(((m, _me, a) => {
@@ -76,7 +78,10 @@ for (const k of houses) for (const stop of JSON.parse(readFileSync(new URL(`path
     const p = v.scene.activeCamera?.globalPosition ?? v.camera.globalPosition;
     window.__lastCam = [p.x, p.y, p.z, v.scene.activeCamera?.fov ?? v.camera.fov];
   }, [stop]);
-  const cam = await page.evaluate(() => window.__lastCam.map((x) => Math.round(x * 100) / 100));
+  cam = await page.evaluate(() => window.__lastCam.map((x) => Math.round(x * 100) / 100));
+  if (!stop.hold || cam[1] > stop.pos[1] + 1.4) break;
+  console.log('held stop not settled, again', k, cam[1]);
+  }
   const file = `${out}/${tag}-${stop.name}-${k}.png`;
   await page.screenshot({ path: file });
   console.log(file, 'camera', JSON.stringify(cam));
