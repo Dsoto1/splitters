@@ -106,3 +106,15 @@ Which stage the files wait on, on the owner's Mac, is what the recorder fields m
   5 µs), once a second while recording. When the recorder is off, nothing new runs but one stand time per avatar.
 - **Readers both ways:** main's compare.mjs reads a new recording and ignores the fields; the new one reads an old
   recording (bodies null). The format version stays 1.
+
+## Checked again for the warm-up artifact (the same evening)
+
+Every run in this doc read St. Jasper's before the loading gate's warm-up had finished. That was already stated
+("Warm-up finished before play: no"). While the warm-up runs, its out-of-sight plays of every effect stay in the
+frame, so these frames were slower still than a settled match's.
+- **What stands:** the counts and the mechanism (bodies follow their files within a frame or two; the files wait
+  upstream of the upload queue), and the recorder fields built on them.
+- **What doesn't carry over:** the times, which were already marked invalid for Safari.
+
+The list of every headless number in these two docs and whether it stands is in 2026-12-19-safari-capture.md
+("Which headless numbers had the warm-up unfinished").
