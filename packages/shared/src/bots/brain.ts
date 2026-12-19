@@ -2661,6 +2661,7 @@ export class BotBrain {
           avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos),
           away: this.state === 'retreat',
           eyeScale: me.size ?? 1,
+          blocked: this.inHull(view),
           rng: this.rng,
         });
         // None near, a fight at range, and a shield that plants: set it down here, facing the threat (plantStep).
@@ -2906,7 +2907,7 @@ export class BotBrain {
           if (!this.cover && lk && tick >= this.nextCoverSearch) {
             this.nextCoverSearch = tick + Math.round(TICK_RATE * (1.2 + this.rng()));
             const threat = { x: lk.pos.x, y: lk.pos.y + PLAYER.eyeHeight, z: lk.pos.z };
-            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, rng: this.rng });
+            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, blocked: this.inHull(view), rng: this.rng });
             if (this.cover) {
               this.peekPhase = 'hide';
               this.peeks = 0;
@@ -7446,6 +7447,14 @@ export class BotBrain {
     const p = view.nav.closestPoint({ x, y: me.y + 0.5, z }, GROUND_REACH);
     // (The navmesh still has ground where a floor has given way: a hole there is no ground.)
     return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5 && !this.holeAt(view, x, z, me.y);
+  }
+
+  /** For findCover: a spot inside a still hull (not the one it is getting into), when there are hulls about. */
+  private inHull(view: BotWorldView): ((p: Vec3) => boolean) | undefined {
+    const hulls = view.hulls;
+    if (!hulls?.length || !BOT_SWITCHES.hulls) return undefined;
+    const boarding = this.mountPlan?.index ?? -1;
+    return (p) => insideHull(hulls, p, boarding);
   }
 
   /**
