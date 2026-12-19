@@ -1,0 +1,2890 @@
+{
+ "art01_study-jt": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jt-desktop-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.392,
+       "rms": 0.2,
+       "edges": 0.029
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.27,
+       "sd": 0.121
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jt-desktop-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.359,
+       "rms": 0.158,
+       "edges": 0.036
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.44,
+       "sd": 0.153
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jt-desktop-overhead.png",
+     "off": 0,
+     "camY": 29.2,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.276,
+       "rms": 0.119,
+       "edges": 0.017
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.297,
+       "sd": 0.105
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jt-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.299,
+       "rms": 0.126,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.221,
+       "sd": 0.024
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jt-desktop-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.343,
+       "rms": 0.173,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.321,
+       "sd": 0.141
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jt-phone-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.37,
+       "rms": 0.201,
+       "edges": 0.041
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.239,
+       "sd": 0.097
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jt-phone-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.356,
+       "rms": 0.155,
+       "edges": 0.054
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.398,
+       "sd": 0.17
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jt-phone-overhead.png",
+     "off": 0,
+     "camY": 28.9,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.275,
+       "rms": 0.115,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.311,
+       "sd": 0.103
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jt-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.306,
+       "rms": 0.13,
+       "edges": 0.05
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.213,
+       "sd": 0.025
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jt-phone-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.341,
+       "rms": 0.177,
+       "edges": 0.052
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.334,
+       "sd": 0.145
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jt-split-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.342,
+       "rms": 0.193,
+       "edges": 0.046
+      },
+      {
+       "mean": 0.341,
+       "rms": 0.202,
+       "edges": 0.045
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.239,
+       "sd": 0.081
+      },
+      {
+       "mean": 0.236,
+       "sd": 0.098
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jt-split-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.336,
+       "rms": 0.165,
+       "edges": 0.053
+      },
+      {
+       "mean": 0.325,
+       "rms": 0.164,
+       "edges": 0.056
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.256,
+       "sd": 0.169
+      },
+      {
+       "mean": 0.223,
+       "sd": 0.149
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jt-split-overhead.png",
+     "off": 0,
+     "camY": 29.3,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.288,
+       "rms": 0.117,
+       "edges": 0.031
+      },
+      {
+       "mean": 0.29,
+       "rms": 0.12,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.347,
+       "sd": 0.109
+      },
+      {
+       "mean": 0.328,
+       "sd": 0.105
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jt-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.312,
+       "rms": 0.141,
+       "edges": 0.069
+      },
+      {
+       "mean": 0.321,
+       "rms": 0.149,
+       "edges": 0.071
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.227,
+       "sd": 0.022
+      },
+      {
+       "mean": 0.211,
+       "sd": 0.02
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jt-split-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.346,
+       "rms": 0.173,
+       "edges": 0.062
+      },
+      {
+       "mean": 0.355,
+       "rms": 0.185,
+       "edges": 0.061
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.374,
+       "sd": 0.163
+      },
+      {
+       "mean": 0.355,
+       "sd": 0.154
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jt-low-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.403,
+       "rms": 0.195,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.268,
+       "sd": 0.122
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jt-low-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.365,
+       "rms": 0.15,
+       "edges": 0.035
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.444,
+       "sd": 0.144
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jt-low-overhead.png",
+     "off": 0,
+     "camY": 29.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.297,
+       "rms": 0.121,
+       "edges": 0.021
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.318,
+       "sd": 0.117
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jt-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.303,
+       "rms": 0.127,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.22,
+       "sd": 0.024
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jt-low-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.349,
+       "rms": 0.173,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.321,
+       "sd": 0.141
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-jp": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jp-desktop-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.389,
+       "rms": 0.196,
+       "edges": 0.031
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.276,
+       "sd": 0.111
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jp-desktop-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.352,
+       "rms": 0.156,
+       "edges": 0.035
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.445,
+       "sd": 0.146
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jp-desktop-overhead.png",
+     "off": 0,
+     "camY": 26.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.243,
+       "rms": 0.099,
+       "edges": 0.015
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.221,
+       "sd": 0.066
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jp-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.277,
+       "rms": 0.123,
+       "edges": 0.03
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.19,
+       "sd": 0.015
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jp-desktop-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.336,
+       "rms": 0.175,
+       "edges": 0.021
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.301,
+       "sd": 0.122
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jp-phone-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.367,
+       "rms": 0.199,
+       "edges": 0.044
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.243,
+       "sd": 0.089
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jp-phone-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.343,
+       "rms": 0.152,
+       "edges": 0.052
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.403,
+       "sd": 0.166
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jp-phone-overhead.png",
+     "off": 0,
+     "camY": 29.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.26,
+       "rms": 0.096,
+       "edges": 0.025
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.225,
+       "sd": 0.055
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jp-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.283,
+       "rms": 0.123,
+       "edges": 0.047
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.191,
+       "sd": 0.015
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jp-phone-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.338,
+       "rms": 0.176,
+       "edges": 0.042
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.323,
+       "sd": 0.129
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jp-split-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.337,
+       "rms": 0.19,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.336,
+       "rms": 0.2,
+       "edges": 0.049
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.24,
+       "sd": 0.079
+      },
+      {
+       "mean": 0.236,
+       "sd": 0.093
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jp-split-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.321,
+       "rms": 0.158,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.317,
+       "rms": 0.159,
+       "edges": 0.054
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.263,
+       "sd": 0.169
+      },
+      {
+       "mean": 0.229,
+       "sd": 0.15
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jp-split-overhead.png",
+     "off": 0,
+     "camY": 29.8,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.267,
+       "rms": 0.093,
+       "edges": 0.03
+      },
+      {
+       "mean": 0.271,
+       "rms": 0.099,
+       "edges": 0.031
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.246,
+       "sd": 0.068
+      },
+      {
+       "mean": 0.233,
+       "sd": 0.067
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jp-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.286,
+       "rms": 0.128,
+       "edges": 0.067
+      },
+      {
+       "mean": 0.292,
+       "rms": 0.137,
+       "edges": 0.069
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.208,
+       "sd": 0.015
+      },
+      {
+       "mean": 0.193,
+       "sd": 0.014
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jp-split-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.345,
+       "rms": 0.172,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.353,
+       "rms": 0.184,
+       "edges": 0.051
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.375,
+       "sd": 0.15
+      },
+      {
+       "mean": 0.355,
+       "sd": 0.142
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "art01_study-jp-low-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.407,
+       "rms": 0.192,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.284,
+       "sd": 0.115
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-jp-low-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.367,
+       "rms": 0.148,
+       "edges": 0.034
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.45,
+       "sd": 0.135
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-jp-low-overhead.png",
+     "off": 0,
+     "camY": 29.4,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.294,
+       "rms": 0.114,
+       "edges": 0.021
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.255,
+       "sd": 0.081
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-jp-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.317,
+       "rms": 0.122,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.236,
+       "sd": 0.019
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-jp-low-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.362,
+       "rms": 0.167,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.33,
+       "sd": 0.134
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-st": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "art01_study-st-desktop-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.435,
+       "rms": 0.173,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.433,
+       "sd": 0.061
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-st-desktop-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.39,
+       "rms": 0.145,
+       "edges": 0.034
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.491,
+       "sd": 0.09
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-st-desktop-overhead.png",
+     "off": 0,
+     "camY": 29.2,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.335,
+       "rms": 0.143,
+       "edges": 0.02
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.282,
+       "sd": 0.125
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-st-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.391,
+       "rms": 0.115,
+       "edges": 0.03
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.422,
+       "sd": 0.03
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-st-desktop-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.414,
+       "rms": 0.149,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.449,
+       "sd": 0.065
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "art01_study-st-phone-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.414,
+       "rms": 0.177,
+       "edges": 0.049
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.414,
+       "sd": 0.057
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-st-phone-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.386,
+       "rms": 0.141,
+       "edges": 0.052
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.455,
+       "sd": 0.119
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-st-phone-overhead.png",
+     "off": 0,
+     "camY": 29.3,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.334,
+       "rms": 0.139,
+       "edges": 0.025
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.307,
+       "sd": 0.123
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-st-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.391,
+       "rms": 0.115,
+       "edges": 0.048
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.411,
+       "sd": 0.033
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-st-phone-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.414,
+       "rms": 0.148,
+       "edges": 0.05
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.446,
+       "sd": 0.066
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "art01_study-st-split-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.385,
+       "rms": 0.181,
+       "edges": 0.057
+      },
+      {
+       "mean": 0.379,
+       "rms": 0.187,
+       "edges": 0.055
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.417,
+       "sd": 0.078
+      },
+      {
+       "mean": 0.4,
+       "sd": 0.075
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-st-split-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.381,
+       "rms": 0.146,
+       "edges": 0.051
+      },
+      {
+       "mean": 0.373,
+       "rms": 0.145,
+       "edges": 0.055
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.373,
+       "sd": 0.15
+      },
+      {
+       "mean": 0.335,
+       "sd": 0.139
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-st-split-overhead.png",
+     "off": 0,
+     "camY": 27.9,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.341,
+       "rms": 0.132,
+       "edges": 0.025
+      },
+      {
+       "mean": 0.344,
+       "rms": 0.134,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.32,
+       "sd": 0.13
+      },
+      {
+       "mean": 0.305,
+       "sd": 0.124
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-st-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.406,
+       "rms": 0.126,
+       "edges": 0.065
+      },
+      {
+       "mean": 0.408,
+       "rms": 0.125,
+       "edges": 0.067
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.43,
+       "sd": 0.03
+      },
+      {
+       "mean": 0.406,
+       "sd": 0.028
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-st-split-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.422,
+       "rms": 0.148,
+       "edges": 0.059
+      },
+      {
+       "mean": 0.43,
+       "rms": 0.153,
+       "edges": 0.057
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.469,
+       "sd": 0.096
+      },
+      {
+       "mean": 0.451,
+       "sd": 0.088
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "art01_study-st-low-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.453,
+       "rms": 0.167,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.441,
+       "sd": 0.059
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-st-low-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.404,
+       "rms": 0.136,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.505,
+       "sd": 0.062
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-st-low-overhead.png",
+     "off": 0,
+     "camY": 29.2,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.354,
+       "rms": 0.139,
+       "edges": 0.023
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.314,
+       "sd": 0.114
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-st-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.396,
+       "rms": 0.113,
+       "edges": 0.029
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.426,
+       "sd": 0.028
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-st-low-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.424,
+       "rms": 0.147,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.456,
+       "sd": 0.057
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "art01_study-sp": {
+  "results": {
+   "desktop": [
+    {
+     "stop": "approach",
+     "file": "art01_study-sp-desktop-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.445,
+       "rms": 0.168,
+       "edges": 0.028
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.442,
+       "sd": 0.062
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-sp-desktop-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.398,
+       "rms": 0.142,
+       "edges": 0.034
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.498,
+       "sd": 0.079
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-sp-desktop-overhead.png",
+     "off": 0,
+     "camY": 29.1,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.37,
+       "rms": 0.119,
+       "edges": 0.012
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.309,
+       "sd": 0.087
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-sp-desktop-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.403,
+       "rms": 0.111,
+       "edges": 0.032
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.428,
+       "sd": 0.041
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-sp-desktop-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.418,
+       "rms": 0.148,
+       "edges": 0.025
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.452,
+       "sd": 0.059
+      }
+     ]
+    }
+   ],
+   "phone": [
+    {
+     "stop": "approach",
+     "file": "art01_study-sp-phone-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.428,
+       "rms": 0.168,
+       "edges": 0.043
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.423,
+       "sd": 0.058
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-sp-phone-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.396,
+       "rms": 0.139,
+       "edges": 0.052
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.467,
+       "sd": 0.1
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-sp-phone-overhead.png",
+     "off": 0,
+     "camY": 30.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.376,
+       "rms": 0.118,
+       "edges": 0.024
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.342,
+       "sd": 0.094
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-sp-phone-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.4,
+       "rms": 0.113,
+       "edges": 0.051
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.418,
+       "sd": 0.044
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-sp-phone-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 390
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.412,
+       "rms": 0.148,
+       "edges": 0.047
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.448,
+       "sd": 0.061
+      }
+     ]
+    }
+   ],
+   "split": [
+    {
+     "stop": "approach",
+     "file": "art01_study-sp-split-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.409,
+       "rms": 0.167,
+       "edges": 0.052
+      },
+      {
+       "mean": 0.405,
+       "rms": 0.174,
+       "edges": 0.05
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.433,
+       "sd": 0.067
+      },
+      {
+       "mean": 0.414,
+       "sd": 0.067
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-sp-split-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.394,
+       "rms": 0.144,
+       "edges": 0.05
+      },
+      {
+       "mean": 0.387,
+       "rms": 0.14,
+       "edges": 0.053
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.404,
+       "sd": 0.124
+      },
+      {
+       "mean": 0.367,
+       "sd": 0.115
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-sp-split-overhead.png",
+     "off": 0,
+     "camY": 27.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.381,
+       "rms": 0.113,
+       "edges": 0.025
+      },
+      {
+       "mean": 0.386,
+       "rms": 0.115,
+       "edges": 0.025
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.354,
+       "sd": 0.098
+      },
+      {
+       "mean": 0.334,
+       "sd": 0.093
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-sp-split-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.416,
+       "rms": 0.12,
+       "edges": 0.069
+      },
+      {
+       "mean": 0.418,
+       "rms": 0.119,
+       "edges": 0.07
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.439,
+       "sd": 0.041
+      },
+      {
+       "mean": 0.414,
+       "sd": 0.04
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-sp-split-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      },
+      {
+       "viewport": {
+        "x": 0,
+        "y": 270,
+        "w": 960,
+        "h": 270
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.415,
+       "rms": 0.147,
+       "edges": 0.057
+      },
+      {
+       "mean": 0.423,
+       "rms": 0.151,
+       "edges": 0.056
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.463,
+       "sd": 0.089
+      },
+      {
+       "mean": 0.445,
+       "sd": 0.081
+      }
+     ]
+    }
+   ],
+   "low": [
+    {
+     "stop": "approach",
+     "file": "art01_study-sp-low-approach.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.453,
+       "rms": 0.167,
+       "edges": 0.027
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.441,
+       "sd": 0.065
+      }
+     ]
+    },
+    {
+     "stop": "inside",
+     "file": "art01_study-sp-low-inside.png",
+     "off": 0,
+     "camY": 2.5,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.402,
+       "rms": 0.137,
+       "edges": 0.034
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.504,
+       "sd": 0.065
+      }
+     ]
+    },
+    {
+     "stop": "overhead",
+     "file": "art01_study-sp-low-overhead.png",
+     "off": 0,
+     "camY": 30.3,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.377,
+       "rms": 0.122,
+       "edges": 0.016
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.316,
+       "sd": 0.101
+      }
+     ]
+    },
+    {
+     "stop": "near",
+     "file": "art01_study-sp-low-near.png",
+     "off": 0,
+     "camY": 1.7,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.402,
+       "rms": 0.111,
+       "edges": 0.03
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.428,
+       "sd": 0.041
+      }
+     ]
+    },
+    {
+     "stop": "far",
+     "file": "art01_study-sp-low-far.png",
+     "off": 0,
+     "camY": 1.6,
+     "found": null,
+     "views": [
+      {
+       "viewport": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720
+       },
+       "seen": []
+      }
+     ],
+     "grey": [
+      {
+       "mean": 0.427,
+       "rms": 0.146,
+       "edges": 0.026
+      }
+     ],
+     "ground": [
+      {
+       "mean": 0.458,
+       "sd": 0.061
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
