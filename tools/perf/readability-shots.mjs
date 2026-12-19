@@ -353,7 +353,7 @@ function sheetHtml(id, plan, results, configs) {
   const rows = plan.stops
     .map((s) => `<tr><th class="side">${s.name}</th>${configs.map((c) => { const sh = results[c.id]?.find((x) => x.stop === s.name); return sh ? cell(sh.file, false) + cell(sh.file, true) : '<td></td><td></td>'; }).join('')}</tr>`)
     .join('');
-  return `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111;color:#ddd;font:14px system-ui}table{border-collapse:collapse}td,th{padding:3px;vertical-align:middle}th{font-weight:600}.side{writing-mode:vertical-rl;transform:rotate(180deg)}h1{font-size:18px;margin:8px}</style><h1>${id}: readability, ${LABEL} (main, fixed light, seed ${SEED}). Columns: ${configs.map((c) => c.note).join(' · ')}; each beside its greyscale.</h1><table><tr><th></th>${head}</tr>${rows}</table>`;
+  return `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111;color:#ddd;font:14px system-ui}table{border-collapse:collapse}td,th{padding:3px;vertical-align:middle}th{font-weight:600}.side{writing-mode:vertical-rl;transform:rotate(180deg)}h1{font-size:18px;margin:8px}</style><h1>${id}: readability, ${LABEL} (${opt("build", "main")}, fixed light, seed ${SEED}). Columns: ${configs.map((c) => c.note).join(' · ')}; each beside its greyscale.</h1><table><tr><th></th>${head}</tr>${rows}</table>`;
 }
 
 // ---------- main ----------
