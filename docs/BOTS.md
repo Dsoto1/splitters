@@ -1641,7 +1641,7 @@ within TOUCH of its side, the legs from where it stands are tested against half 
 inside the margin, counted as blocked, and the answer was "no way round"). Measured with `tools/bots/stuckSpots.ts
 sky_islands` (stuck events by 4 m square, with what the bot was after and the hulls near it), 8-minute TDMs: seeds 1-4
 298 → 144 stuck events (stuck loops 29 → 12), seeds 5-8 431 → 208 (43 → 16); the squares beside the skyfighter 266 →
-about 110 on seeds 5-8. Still open: about 90 a run at its west end, mostly bots in a fight closing on cover at its side
+about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 before), mostly bots in a fight closing on cover at its side
 within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
