@@ -17,6 +17,9 @@
 //                     "active": "<sound id>" | "none" },     a loop while what it leaves lasts (only one that leaves a zone or a burning flare)
 //         "sets": { "<set id>": true | false },        in or out of a weapon set's list
 //         "stats": { "<path>": <number or list> },     STAT_FIELDS below, within their ranges
+//         "ballistics": { "round": "family" | "hitscan" | "<family id>",   its round: its family's (no `ballistic` of
+//                         "impact": "round" | "<look>" },                   its own), none, or a family's profile; how its
+//                                                      rounds land: the surface's own or a ROUND_IMPACT_LOOKS look
 //         "note": "free text for the team",            becomes a QUEUE line ("Weapon notes from the owner")
 //         "was": { ... }                               what the page saw before the edit (for review; never applied)
 //       }
@@ -54,7 +57,30 @@ export const THROWABLE_EDIT_KEYS = ['sounds', 'note', 'was'];
 export const LOADOUT_MAX = 4;
 /** Where a weapon or throwable keeps each optional sound: `view.<key>` of a weapon, `<key>` of a throwable. */
 export const SOUND_KEYS = { explosion: 'explosionSound', impact: 'impactSound', active: 'activeSound' };
-export const EDIT_KEYS = ['name', 'hidden', 'category', 'description', 'sounds', 'sets', 'stats', 'note', 'was'];
+export const EDIT_KEYS = ['name', 'hidden', 'category', 'description', 'sounds', 'sets', 'stats', 'ballistics', 'note', 'was'];
+
+/**
+ * The Ballistics choice (owner, 2026-11-27; docs/FEATURES.md, "Weapon Manager"): a gun's round and its impact look.
+ * `round`: FAMILY_ROUND (no `ballistic` of its own: its family's, or hitscan for a gun with none), HITSCAN (`ballistic:
+ * null`) or a family whose profile it takes (families.json, the families with a ballistic block; written as that
+ * profile's numbers). `impact`: SURFACE_IMPACT (the struck surface's own) or one of the game's ROUND_IMPACT_LOOKS
+ * (`view.impact`). Only existing profiles and looks: the check is against the repo's.
+ */
+export const BALLISTICS_KEYS = ['round', 'impact'];
+export const FAMILY_ROUND = 'family';
+export const HITSCAN = 'hitscan';
+export const SURFACE_IMPACT = 'round';
+
+/**
+ * Its round as the choice names it: HITSCAN, FAMILY_ROUND, the family whose profile it carries exactly, or null (its
+ * own tuned numbers, no family's: shown, not a choice). `families`: families.json `families`.
+ */
+export function roundOf(def, families) {
+  if (def.ballistic === null) return HITSCAN;
+  if (def.ballistic === undefined) return FAMILY_ROUND;
+  const same = (a, b) => !!a && !!b && Object.keys({ ...a, ...b }).every((k) => a[k] === b[k]);
+  return Object.keys(families).find((id) => same(families[id].ballistic, def.ballistic)) ?? null;
+}
 
 /**
  * The stats the manager edits: the path in a weapon's content file, a label, the unit the page shows (`scale`
@@ -119,6 +145,9 @@ export function weaponInfo(def, family) {
     hasActive: hasActive(def.projectile, def.alt?.projectile),
     category: def.category ?? null,
     hasGuard: !!def.guard,
+    firesRounds: def.kind === 'hitscan',
+    beam: !!def.view?.beam,
+    familyRound: !!family?.ballistic,
   };
 }
 
@@ -141,7 +170,8 @@ export function isEmptyEdit(e) {
   if (!e) return true;
   return (
     e.name === undefined && e.hidden === undefined && e.category === undefined && e.description === undefined && !e.note?.trim() &&
-    !Object.keys(e.sounds ?? {}).length && !Object.keys(e.sets ?? {}).length && !Object.keys(e.stats ?? {}).length
+    !Object.keys(e.sounds ?? {}).length && !Object.keys(e.sets ?? {}).length && !Object.keys(e.stats ?? {}).length &&
+    !Object.keys(e.ballistics ?? {}).length
   );
 }
 
@@ -212,6 +242,7 @@ export function statProblems(path, value, info) {
  *   blockers    (id) -> reasons it can't be hidden (tools/content/weapons.mjs hideBlockers)
  *   canJoinSet  (id) -> null, or why it can't be in a set's list
  *   throwables  Map of throwable kind -> { name, blowsUp } (absent: a change set with throwables is refused)
+ *   rounds      the families with a round profile (families.json); impactLooks: ROUND_IMPACT_LOOKS
  *   characters  Set of look ids with a manifest (absent: a change set with characters is refused); weapons above
  *               with `slot` in their info for the loadout check
  * Returns { problems, warnings }: problems refuse the whole set; warnings (a value changed in the repo since the
@@ -305,10 +336,28 @@ export function validateChangeSet(cs, ctx) {
           }
         }
     }
+    // A bullet speed goes with the round it will have.
+    let info = w.info;
+    if (e.ballistics !== undefined) {
+      if (!isObj(e.ballistics)) at('ballistics must be an object: { round, impact }');
+      else {
+        const { round, impact } = e.ballistics;
+        for (const k of Object.keys(e.ballistics)) if (!BALLISTICS_KEYS.includes(k)) at(`ballistics.${k}: the choices are ${BALLISTICS_KEYS.join(', ')}`);
+        if (!w.info.firesRounds && (round !== undefined || impact !== undefined)) at('ballistics: it fires no rounds (a projectile, a throw or a melee weapon)');
+        else {
+          if (round !== undefined) {
+            if (w.info.beam) at('ballistics.round: a beam fires no rounds to fly');
+            else if (round !== FAMILY_ROUND && round !== HITSCAN && !(ctx.rounds ?? []).includes(round)) at(`ballistics.round: ${JSON.stringify(round)} is not a round (${[FAMILY_ROUND, HITSCAN, ...(ctx.rounds ?? [])].join(', ')})`);
+            else info = { ...info, hasBallistic: round === HITSCAN ? false : round === FAMILY_ROUND ? w.info.familyRound : true };
+          }
+          if (impact !== undefined && impact !== SURFACE_IMPACT && !(ctx.impactLooks ?? []).includes(impact)) at(`ballistics.impact: ${JSON.stringify(impact)} is not an impact look (${[SURFACE_IMPACT, ...(ctx.impactLooks ?? [])].join(', ')})`);
+        }
+      }
+    }
     if (e.stats !== undefined) {
       if (!isObj(e.stats)) at('stats must be an object of path -> value');
       else {
-        for (const [path, v] of Object.entries(e.stats)) for (const p of statProblems(path, v, w.info)) at(`stats: ${p}`);
+        for (const [path, v] of Object.entries(e.stats)) for (const p of statProblems(path, v, info)) at(`stats: ${p}`);
         const start = e.stats['falloff.start'] ?? w.current?.('falloff.start');
         const end = e.stats['falloff.end'] ?? w.current?.('falloff.end');
         if (typeof start === 'number' && typeof end === 'number' && end < start) at(`stats: falloff ends (${end} m) before it starts (${start} m)`);
