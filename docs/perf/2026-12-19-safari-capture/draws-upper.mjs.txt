@@ -1,0 +1,44 @@
+// St. Jasper's, 63 bots, High, live: render CPU with each kind of draw hidden, in alternating blocks (upper bound of
+// what batching that kind could save), and the foliage merged by material as a throwaway prototype (same pixels).
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir] = process.argv.slice(2);
+const PORT = String(4900 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&god=1&bots=63&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
+await sleep(30000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
+const out = await page.evaluate(async () => {
+  const v = window.__cs.view, scene = v.scene, engine = scene.getEngine();
+  const nextFrame = () => new Promise((r) => scene.onAfterRenderObservable.addOnce(() => r()));
+  let t0 = 0, renderMs = 0, draws0 = 0, drawsSum = 0;
+  scene.onBeforeRenderObservable.add(() => { t0 = performance.now(); draws0 = engine._drawCalls.current; });
+  scene.onAfterRenderObservable.add(() => { renderMs += performance.now() - t0; });
+  const kinds = {
+    effects: (m) => /^gv_|spark|splat|flash|smoke|tracer|streak|casing|debris|hole|puff|blood/i.test(m.name),
+    foliage: (m) => /^foliage_|flower|grass/i.test(m.name),
+    trees: (m) => /broadleaf|conifer|shrub/i.test(m.name) && !/^foliage_/.test(m.name),
+    wheels: (m) => /^mount_.*wheel/i.test(m.name),
+  };
+  const hide = (test) => { const hid = []; for (const m of scene.meshes) if (m.isEnabled() && m.isVisible && test(m)) { m.isVisible = false; hid.push(m); } return () => hid.forEach((m) => (m.isVisible = true)); };
+  const block = async (setup) => { const undo = setup ? setup() : () => {}; renderMs = 0; let d = 0; for (let f = 0; f < 4; f++) { await nextFrame(); d += engine._drawCalls.current; } undo(); return { ms: renderMs / 4, draws: d / 4 }; };
+  const res = {};
+  const order = ['base', ...Object.keys(kinds)];
+  for (let r = 0; r < 4; r++) for (const k of r % 2 ? [...order].reverse() : order) { const x = await block(k === 'base' ? null : () => hide(kinds[k])); (res[k] ??= []).push(x); }
+  const med = (a, f) => [...a.map(f)].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  return Object.fromEntries(Object.entries(res).map(([k, a]) => [k, { renderMs: +med(a, (x) => x.ms).toFixed(2), draws: Math.round(med(a, (x) => x.draws)) }]));
+});
+console.log(JSON.stringify(out, null, 1));
+await browser.close();
+process.exit(0);

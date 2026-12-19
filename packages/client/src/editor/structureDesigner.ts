@@ -16,7 +16,7 @@ import {
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, small } from './editorDom.ts';
-import { saveSetPiece } from './storage.ts';
+import { saveSetPiece, setPieceLibraryHasRoom } from './storage.ts';
 import { DesignerVisuals } from './designerVisuals.ts';
 
 type Built = SetPieceDefinition & { building: BuildingData };
@@ -209,11 +209,12 @@ export class StructureDesigner {
     s.cleanRevision = this.app.history.revision;
     s.saves++;
     this.saveMs = performance.now() - t0;
+    const room = setPieceLibraryHasRoom(r.def.id);
     const kept = saveSetPiece(r.def);
     this.app.pieces.loadMyPieces();
     this.syncBar();
     this.app.inspector.renderInspector();
-    this.app.toast(`Saved ${name} · rev ${r.def.building.rev}${r.copies ? ` · ${r.copies} cop${r.copies === 1 ? 'y' : 'ies'} on the map updated` : ' · in My structures'}${d.leftOut ? ` · ${d.leftOut} gameplay piece${d.leftOut === 1 ? '' : 's'} left out (they stay on the map)` : ''}${kept ? '' : " · your library is full or the browser refused it: it is in this map only"}`);
+    this.app.toast(`Saved ${name} · rev ${r.def.building.rev}${r.copies ? ` · ${r.copies} cop${r.copies === 1 ? 'y' : 'ies'} on the map updated` : ' · in My structures'}${d.leftOut ? ` · ${d.leftOut} gameplay piece${d.leftOut === 1 ? '' : 's'} left out (they stay on the map)` : ''}${kept ? '' : room ? ' · the browser refused it: it is in this map only' : ' · My set pieces is full (delete one to make room): it is in this map only'}`);
     then?.();
   }
 
