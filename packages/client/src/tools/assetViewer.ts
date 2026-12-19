@@ -8,6 +8,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import provenance from '../../../../content/provenance.json';
 import { ModelLibrary } from '../content/models.ts';
+import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 
 /**
  * Asset viewer (team tool, `?mode=assets`): every built model laid out on a
@@ -74,6 +75,18 @@ export async function openAssetViewer(engine: AbstractEngine, canvas: HTMLCanvas
     camera.beta = 1.2;
     camera.radius = Math.max(1, max.subtract(min).length() * 1.4);
   }
+  // PROTO (proto/ktx2-model-maps, never merged): the camera, the scene and a timed KTX2 transcode for tools/proto/ktx2-pictures.mjs.
+  Object.assign(window, {
+    __assetCam: camera,
+    __assetScene: scene,
+    __assetRoots: roots,
+    __ktx2Decode: async (bytes: Uint8Array) => {
+      const k = new KhronosTextureContainer2(engine as never) as unknown as { _decodeAsync: (d: Uint8Array, o?: unknown) => Promise<{ transcodedFormat: number; mipmaps: { width: number; height: number; data: Uint8Array | null }[] }> };
+      const t0 = performance.now();
+      const d = await k._decodeAsync(bytes, {});
+      return { ms: performance.now() - t0, format: d.transcodedFormat, levels: d.mipmaps.length, bytes: d.mipmaps.reduce((s, m) => s + (m.data?.byteLength ?? 0), 0) };
+    },
+  });
   (window as unknown as { __assetsReady: boolean }).__assetsReady = true;
 
   engine.runRenderLoop(() => scene.render());
