@@ -8,7 +8,10 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
+- Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.

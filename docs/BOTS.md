@@ -872,6 +872,37 @@ sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kil
 the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
 Repulsion Cannon kills by shoving (above).
 
+## Jump pads (December 2026)
+
+Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before
+this they walked that link as two ordinary corners. The pad (PAD_RADIUS 1.1 m) throws you before you reach the start
+corner, so a bot in the air kept steering back toward it for the whole flight; air control moves a pad's landing
+about 6 m, and it came down short. On Void Yard, whose islands sit over nothing, that was 220 of 342 fall-outs in
+four 16-bot matches. Most of the rest came 1.5–3.6 s after a flight steered back onto the platform: its corners on
+the island had been passed over in the air, so it walked on toward them, off the edge.
+
+Now the match tells bots where the pads are (`BotWorldView.pads`, only on maps that have them, so the others play
+as before), and `watchPadFlight`:
+
+- **Thrown:** off the ground within PAD_TAKEOFF_S (0.5 s) of standing within PAD_TAKEOFF_REACH of a pad's middle
+  (its radius + 0.6 m, the step that put it on), a bot lets its input go until it lands, and its route's corners
+  wait (passing over them isn't walking them). The pad carries it to where padFlight says it comes down. This goes
+  on under a canopy: a bot's opens by itself on a long drop, and steered for its goal it glided past the landing
+  (Sky Islands' tower pad). A flight ends after PAD_FLIGHT_MAX_S (6 s), landed or not.
+- **Down:** on from the corner of its route still ahead that it came down within PAD_ROUTE_REACH (3 m) of, on its
+  level; none (short, long, knocked off its way), and it plans again (`padReplans`).
+
+Measured with `tools/bots/walkoffs.ts` (every fall out of the world: the bot's last takeoff, what it was doing, a pad
+under it, a throw, its route's corners and its steering in the air), four seeds, 8 minutes, 16 normal bots:
+
+| Map | Fall-outs before | After | Pad flights | Walk-offs ≤ 4 s after a pad |
+|---|---|---|---|---|
+| Void Yard | 342 (65–104 a match) | 16 (3–5) | 220 → 4 | 102 → 0 |
+| Sky Islands | 973 | 973 | 2 → 0 | 1 → 4 |
+
+Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
+them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
@@ -1535,10 +1566,24 @@ The navmesh is fixed for the match and has breakable props and free blocks that 
 movers' blocks, as they start (a mover's at its first point). Doors and walls that block paths were openings already
 (flag bits routes keep out of when shut). Now the ground bots stand on that can go is too: the tops of breakable props,
 of free blocks and of movers' blocks that aren't lifts (`Scenario.surfaces`: bridges, trapdoors, crumbling floors,
-drawbridges) get flag bits after the openings' (14 in all, shared), and a few times a second the match tells the navmesh
-which are gone now (`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point;
-`NavWorld.setGone`). Every route search keeps off gone ground (except the polygon it starts or ends on: a bot riding a
-button-called lift), and a bot whose route was planned before plans again. When the ground comes back, so do the routes.
+drawbridges) are tracked too, and a few times a second the match tells the navmesh which are gone now
+(`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point; `NavWorld.setGone`). Every route
+search keeps off gone ground, and a bot whose route was planned before plans again. When the ground comes back, so do
+the routes.
+
+**One bit for all of it (December 2026).** The navmesh's polygon flags are 16 bits (Detour): bit 0 walkable, bits
+1–14 openings (one each, since each is shut or open per team: `Scenario.openingsShut`), bit 15 `LIFT_FLAG`. Before,
+surfaces took one bit each after the openings, 14 in all with them, and the rest went untracked: Sky Islands has 28
+surfaces (its west bridge got none) and its bots' routes went on over the fallen slabs. Now gone ground is one bit
+shared by every surface, whatever their number: the first bit the map's openings leave free (`NavWorld.goneFlag`).
+`setGone` counts, per polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if
+its middle is over the surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into
+polygons longer than one slab, whose middles may be over none: such a polygon goes when any slab under it does). A map
+with 14 or more openings has no bit free: its doors keep all 14 and its gone ground stays untracked, exactly as before
+(ten maps; QUEUE GR-B2; `navGone.test.ts` pins Iron Coast). A route that starts or ends on a gone polygon starts from
+the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
+bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
+let gone ground in.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
