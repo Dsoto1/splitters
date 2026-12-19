@@ -9,6 +9,7 @@
 //
 //   pnpm build
 //   node tools/perf/readability-shots.mjs step_temple sunken_kingdom [--out <folder>] [--only desktop,phone,split,low]
+//   node tools/perf/readability-shots.mjs art01_study@docs/design/art/art01a-paths/path-art01_study-jt.json …
 //   options: --seed 1  --settle 8 (s at a stop)  --port 4339  --dist <build folder>  --label before
 //   CHROMIUM=<browser binary>
 //
@@ -57,9 +58,8 @@ mkdirSync(OUT, { recursive: true });
 const r2 = (v) => Math.round(v * 100) / 100;
 const look = (p, q) => Math.atan2(q[0] - p[0], q[2] - p[2]);
 
-function stopsFor(id) {
+function stopsFor(id, pathFile = `${ROOT}docs/perf/2026-12-18-art-baseline/path-${id}.json`) {
   const map = JSON.parse(readFileSync(`${ROOT}maps/${id}.json`, 'utf8'));
-  const pathFile = `${ROOT}docs/perf/2026-12-18-art-baseline/path-${id}.json`;
   const stops = JSON.parse(readFileSync(pathFile, 'utf8')).map((s) => ({ ...s, name: s.name === 'covered' ? 'inside' : s.name }));
   const spawns = map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
   const c = [spawns.reduce((a, p) => a + p[0], 0) / spawns.length, 0, spawns.reduce((a, p) => a + p[2], 0) / spawns.length];
@@ -214,7 +214,7 @@ async function pageStop([stop, settleS, targets]) {
 
 // ---------- one map at one config ----------
 
-async function run(browser, id, cfg, plan) {
+async function run(browser, id, cfg, plan, mapId = id) {
   const ctx = await browser.newContext({ viewport: { width: cfg.w, height: cfg.h } });
   await ctx.addInitScript((g) => {
     try {
@@ -230,7 +230,7 @@ async function run(browser, id, cfg, plan) {
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   const t0 = Date.now();
   const log = (m) => console.log(`  [${id} ${cfg.id} ${Math.round((Date.now() - t0) / 1000)} s] ${m}`);
-  await page.goto(`${CLIENT}/?test=1&seed=${SEED}&god=1&offline=${id}&gamemode=core.ctf&bots=1&seats=${cfg.seats}`);
+  await page.goto(`${CLIENT}/?test=1&seed=${SEED}&god=1&offline=${mapId}&gamemode=core.ctf&bots=1&seats=${cfg.seats}`);
   await page.waitForFunction((two) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (!two || window.__couch?.seats?.[0]?.slot >= 0), cfg.seats > 1, { timeout: 1500000, polling: 1000 });
   log('in play');
   await page.evaluate(async () => {
@@ -371,13 +371,17 @@ for (let i = 0; i < 120; i++) {
 }
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
 const readout = existsSync(`${OUT}/readout.json`) ? JSON.parse(readFileSync(`${OUT}/readout.json`, 'utf8')) : {};
-for (const id of maps) {
-  const plan = stopsFor(id);
+// A map may name its own stops: `<map>@<path file>` (several parts of one map, e.g. the ART01-a study's courtyards,
+// each its own path in lane B's `--path` format); its pictures and readout go by the path file's name.
+for (const spec of maps) {
+  const [mapId, pathArg] = spec.split('@');
+  const id = pathArg ? pathArg.replace(/^.*\//, '').replace(/^path-|\.json$/g, '') : mapId;
+  const plan = pathArg ? stopsFor(mapId, `${ROOT}${pathArg}`) : stopsFor(mapId);
   writeFileSync(`${OUT}/stops-${id}.json`, JSON.stringify(plan, null, 1));
   const results = readout[id]?.results ?? {};
   for (const cfg of SHEET_ONLY ? [] : CONFIGS) {
     try {
-      const got = await run(browser, id, cfg, plan);
+      const got = await run(browser, id, cfg, plan, mapId);
       // --stops: only those stops redone, the rest kept, in the path's order.
       const keep = (results[cfg.id] ?? []).filter((x) => !got.some((g) => g.stop === x.stop));
       results[cfg.id] = plan.stops.map((st) => got.find((g) => g.stop === st.name) ?? keep.find((k) => k.stop === st.name)).filter(Boolean);
