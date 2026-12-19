@@ -100,13 +100,13 @@ function measure(seed: number): { spread: Side; clumped: Side } {
  * 48 v 48 with every bot in one fight (docs/MAP_BUDGETS.md, "Clumped 48 v
  * 48"): sight lines, aim and hit tests grow with the square of the crowd, so a
  * clump must not cost much more per tick than the same match spread out.
- * (2026-12-11, owner: measured over several seeds and averaged; the 1.35 budget is unchanged.)
+ * (2026-12-11, owner: measured over several seeds and averaged.)
  * (2026-12-19: paired and interleaved, this thread's CPU: one after the other with the whole process's CPU, the same
  * code read ×1.10–1.41 alone on one machine, ×1.20 ± 0.05 on CI; paired it reads about ×1.0 ± 0.03, and a real rise in
- * the clumped path's cost shows: docs/perf/2026-12-19-clumpperf.md.)
+ * the clumped path's cost shows; the budget moved with it, below: docs/perf/2026-12-19-clumpperf.md.)
  */
 describe('clumped 96-bot match', () => {
-  it('costs at most about a third more CPU a tick than spread out, with bounded sight-line work', () => {
+  it('costs at most about an eighth more CPU a tick than spread out, with bounded sight-line work', () => {
     const seeds = [41, 42, 43, 44, 45];
     const runs = seeds.map(measure);
     const sum = (k: 'spread' | 'clumped'): number => runs.reduce((a, r) => a + r[k].cpu, 0);
@@ -128,8 +128,11 @@ describe('clumped 96-bot match', () => {
     expect(seed42.steering).toBeGreaterThan(4);
     // Perception casts a few rays per look however many enemies are in view (was ~200 a tick).
     for (const { clumped } of runs) expect(clumped.rays).toBeLessThan(90);
-    // The budget: within 1.35x of the spread-out match's CPU a tick, the summed clumped CPU over the summed spread-out
-    // CPU across the seeds.
-    expect(ratio).toBeLessThan(1.35);
+    // The budget: the summed clumped CPU a tick over the summed spread-out CPU across the seeds, within 1.13x. (Until
+    // 2026-12-19 1.35x, on the old measure, whose CI runs read 1.198x on average: 1.35 / 1.198 = 12.7 % over the clump's
+    // cost as CI saw it. This measure reads the same code at about 1.0x, so the same headroom is 1.13x; 1.35x here
+    // would have let through a third more clumped cost, where the old gate failed at a fifth. Lane B's lead, 2026-12-19;
+    // docs/perf/2026-12-19-clumpperf.md.)
+    expect(ratio).toBeLessThan(1.13);
   }, 600_000);
 });
