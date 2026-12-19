@@ -683,35 +683,69 @@ async function removeMap(id: string): Promise<void> {
  * Deletes a tab without IndexedDB made of copies now here (another tab's move wrote them in during or just before the
  * delete): done here too when the copy here is still that one (id, updatedAt and bytes). A copy the move put over an
  * older one here goes back to that older one, as if the delete had come before the move; a later save stays.
+ *
+ * MR06 (GPT QA48, 18 Dec): the copy is checked in the write itself, as a Save's is (saveLocalMapChecked): the stored
+ * row, the versions and the older version's file are read in the transaction that deletes or restores, which goes ahead
+ * only when the row is still the deleted copy. Before, it went by the card read as the page opened; another tab's Save
+ * in between (a checked Save over that very copy) was then deleted with its version, or had the older one put over it.
  */
 async function honourFallbackDeletes(): Promise<void> {
   for (const d of fallbackDeletes()) {
-    const e = index.get(d.id);
-    // Only that very copy (id, updatedAt and bytes): a note or a row without bytes deletes nothing.
-    if (!e || e.updatedAt !== d.updatedAt || d.bytes === undefined || e.bytes !== d.bytes) continue;
-    const vs = listVersions(d.id);
-    const older = vs.filter((v) => v.savedAt < d.updatedAt).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
-    let text: string | null = null;
+    // (Only a note with bytes deletes anything, and only that very copy.)
+    if (d.bytes === undefined || !index.has(d.id)) continue;
+    const out: { row?: LocalMapEntry; gone?: boolean; dropped: string[] } = { dropped: [] };
     try {
-      // (Not readVersionText: that waits for the opening this runs in.)
-      text = older ? ((await tx('readonly', (f) => f.get(older.key), [VERSION_FILES])) as { text: string } | undefined)?.text ?? null : null;
-    } catch {
-      text = null;
-    }
-    if (!text) {
-      await removeMap(d.id);
-      continue;
-    }
-    const drop = vs.filter((v) => v.savedAt === d.updatedAt).map((v) => v.key);
-    const { key: _k, ...row } = entryFromText(d.id, text, e);
-    try {
-      await tx('readwrite', (meta, files, all) => void (meta.put(row), files.put({ id: d.id, text }), drop.forEach((k) => (all[VERSION_META]!.delete(k), all[VERSION_FILES]!.delete(k)))), [META, FILES, VERSION_META, VERSION_FILES]);
-      index.set(d.id, row);
-      for (const k of drop) versions.delete(k);
-      announce();
+      await tx(
+        'readwrite',
+        (meta, files, all) => {
+          const rowReq = meta.get(d.id);
+          rowReq.onsuccess = () => {
+            const stored = rowReq.result as LocalMapEntry | undefined;
+            if (!stored || stored.updatedAt !== d.updatedAt || stored.bytes !== d.bytes) return;
+            const listReq = all[VERSION_META]!.getAll();
+            listReq.onsuccess = () => {
+              const vs = ((listReq.result as VersionEntry[] | undefined) ?? []).filter((v) => v.id === d.id);
+              const older = vs.filter((v) => v.savedAt < d.updatedAt).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
+              const drop = (keep: (v: VersionEntry) => boolean) => {
+                for (const v of vs) {
+                  if (keep(v)) continue;
+                  all[VERSION_META]!.delete(v.key);
+                  all[VERSION_FILES]!.delete(v.key);
+                  out.dropped.push(v.key);
+                }
+              };
+              const remove = () => {
+                meta.delete(d.id);
+                files.delete(d.id);
+                // Its versions go with it; one saved after the deleted copy (none: the row would have changed) stays.
+                drop((v) => v.savedAt > d.updatedAt);
+                out.gone = true;
+              };
+              if (!older) return remove();
+              const fileReq = all[VERSION_FILES]!.get(older.key);
+              fileReq.onsuccess = () => {
+                const text = (fileReq.result as { text?: string } | undefined)?.text;
+                if (!text) return remove();
+                const { key: _k, ...row } = entryFromText(d.id, text, stored);
+                meta.put(row);
+                files.put({ id: d.id, text });
+                drop((v) => v.savedAt !== d.updatedAt);
+                out.row = row;
+              };
+            };
+          };
+        },
+        [META, FILES, VERSION_META, VERSION_FILES],
+      );
     } catch {
       /* left as it is; tried again at the next page */
+      continue;
     }
+    if (out.gone) index.delete(d.id);
+    else if (out.row) index.set(d.id, out.row);
+    else continue;
+    for (const k of out.dropped) versions.delete(k);
+    announce();
   }
 }
 
