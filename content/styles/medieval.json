@@ -40,6 +40,22 @@
       "stone": {
         "material": "core.timber_frame"
       }
+    },
+    "trim": {
+      "course": {
+        "role": "wood"
+      },
+      "plinth": {
+        "material": "core.pbr_castle_stone",
+        "tint": "#9a958a"
+      },
+      "skirting": {
+        "role": "wood"
+      },
+      "sills": {
+        "material": "core.oak_planks",
+        "tint": "#9d95c2"
+      }
     }
   }
 }

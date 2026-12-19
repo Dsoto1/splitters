@@ -49,7 +49,7 @@ interface Owner {
  * The outline edges each building leaves to a neighbour on the same level: placement id → storey z (its frame) →
  * grid edge keys (its frame). Mirrored placements are left as they are (their frame is mirrored).
  */
-export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], pieces: ReadonlyMap<string, Pick<SetPieceDefinition, 'building'>>): Map<string, Map<number, Set<string>>> {
+export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], pieces: ReadonlyMap<string, Pick<SetPieceDefinition, 'building'>>, shared?: Map<string, Map<number, Set<string>>>): Map<string, Map<number, Set<string>>> {
   const out = new Map<string, Map<number, Set<string>>>();
   const owners = new Map<string, Owner>();
   const buildings: { index: number; p: SetPiecePlacement; b: BuildingData }[] = [];
@@ -83,6 +83,11 @@ export function edgesLeftToNeighbours(placements: readonly SetPiecePlacement[], 
           const e = gridEdgeOf(x, y, s);
           const mine = edgeKind(st, bays, e);
           if (mine === 'none') continue;
+          // (MapMaker 3b) `shared`: every outline edge with another building beyond, whoever draws its wall (no outside trim there).
+          if (shared) {
+            const byZ = shared.get(p.id) ?? shared.set(p.id, new Map()).get(p.id)!;
+            (byZ.get(st.z) ?? byZ.set(st.z, new Set()).get(st.z)!).add(gridEdgeKey(e));
+          }
           // The same edge in the neighbour's frame: its bay there, the side facing back.
           const [nx, ny] = parseBay(n.frame);
           const back = rotateSide(rotateSide(ms, 2), (4 - n.p.rotation) % 4);
