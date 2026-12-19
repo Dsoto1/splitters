@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
 - Fixed: bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
 - Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
+- Fixed: the first enemy soldier (or hostage) seen far off could stutter as it was first drawn, and a character whose look nobody else wore could do the same far away; they're prepared while the match loads now.
 - Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - Fixed: a match's first spent cases, debris, smoke puffs and far players' muzzle flashes could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
 - Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
