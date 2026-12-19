@@ -21,10 +21,12 @@ const [VARIANTS, OUT] = process.argv.slice(2).map((p) => resolve(p));
 mkdirSync(OUT, { recursive: true });
 
 const MODELS = [
-  // close: [alpha, beta, radius as a share of the model's size, target offset as a share of its size (x, y, z)]
-  { id: 'combat_knife', file: 'models/guns/combat_knife.high.glb', set: 'models', filter: 'guns/combat_knife.high.glb', shots: { whole: [-1.57, 1.35, 1.25, [0, 0, 0]], close: [-1.57, 1.4, 0.3, [0, 0, 0.12]], grip: [-1.3, 1.2, 0.3, [0, 0, -0.25]] } },
-  { id: 'glock19', file: 'models/guns/glock19.high.glb', set: 'models', filter: 'guns/glock19.high.glb', shots: { whole: [-1.57, 1.35, 1.25, [0, 0, 0]], close: [-1.57, 1.4, 0.32, [0, 0.1, 0.1]], rear: [-2.6, 1.2, 0.4, [0, 0.05, -0.2]] } },
-  { id: 'weapons_cache', file: 'props/weapons_cache.glb', set: 'props', filter: 'weapons_cache.glb', shots: { whole: [0.97, 1.2, 1.4, [0, 0, 0]], close: [0.97, 1.25, 0.35, [0, 0.1, 0]], top: [0.6, 0.7, 0.4, [0, 0.3, 0]] } },
+  // shots: [alpha, beta, radius as a share of the model's size, target offset as a share of its size (x, y, z)].
+  // `hand`: the whole model across the picture (a gun about as large as in your hands on a 1440p screen); `near`: 2.5x
+  // closer; `texel`: 8x closer than `hand`, further in than the game ever shows it, to see the codec itself.
+  { id: 'combat_knife', file: 'models/guns/combat_knife.high.glb', set: 'models', filter: 'guns/combat_knife.high.glb', shots: { hand: [0, 1.45, 0.8, [0, 0, 0]], near: [0, 1.45, 0.32, [0, 0, 0.1]], texel: [0, 1.45, 0.1, [0, 0, -0.2]] } },
+  { id: 'glock19', file: 'models/guns/glock19.high.glb', set: 'models', filter: 'guns/glock19.high.glb', shots: { hand: [0, 1.45, 0.8, [0, 0, 0]], near: [0, 1.45, 0.32, [0, 0.1, 0.05]], texel: [0, 1.45, 0.1, [0, 0.12, 0]] } },
+  { id: 'weapons_cache', file: 'props/weapons_cache.glb', set: 'props', filter: 'weapons_cache.glb', shots: { hand: [0.97, 1.2, 1.0, [0, 0, 0]], near: [0.97, 1.25, 0.4, [0, 0.08, 0]], texel: [0.97, 1.25, 0.125, [0, 0.1, 0]] } },
 ];
 const only = process.env.ONLY?.split(',');
 const VARIANT_NAMES = (process.env.VARIANTS ?? 'shipped,ours,ours-ormu,uastc,cap1024,cap-ours').split(',');
@@ -100,11 +102,12 @@ try {
     for (const shot of Object.keys(m.shots)) {
       const have = VARIANT_NAMES.filter((v) => existsSync(join(OUT, `${m.id}-${shot}-${v}.png`)));
       if (!have.length) continue;
-      const [W, H] = shot === 'whole' ? [640, 400] : [640, 400];
+      const [W, H] = [640, 400];
       const tiles = await Promise.all(have.map(async (v) => {
         const img = sharp(join(OUT, `${m.id}-${shot}-${v}.png`));
-        const tile = shot === 'whole' ? await img.resize(W, H).png().toBuffer() : await img.extract({ left: 480, top: 300, width: 320, height: 200 }).resize(W, H, { kernel: 'nearest' }).png().toBuffer();
-        const label = Buffer.from(`<svg width="${W}" height="28"><rect width="100%" height="100%" fill="#000" fill-opacity="0.6"/><text x="8" y="20" font-family="sans-serif" font-size="16" fill="#fff">${m.id} ${shot}: ${v}${shot === 'whole' ? '' : ' (middle of the picture, 2x)'}</text></svg>`);
+        // The middle of the picture, pixel for pixel (texel: its middle quarter at 2x, nearest), never scaled down.
+        const tile = shot === 'texel' ? await img.extract({ left: 480, top: 300, width: 320, height: 200 }).resize(W, H, { kernel: 'nearest' }).png().toBuffer() : await img.extract({ left: 320, top: 200, width: W, height: H }).png().toBuffer();
+        const label = Buffer.from(`<svg width="${W}" height="28"><rect width="100%" height="100%" fill="#000" fill-opacity="0.6"/><text x="8" y="20" font-family="sans-serif" font-size="16" fill="#fff">${m.id} ${shot}: ${v}${shot === 'texel' ? ' (middle, 2x)' : ' (middle, 1:1)'}</text></svg>`);
         return sharp(tile).composite([{ input: label, left: 0, top: 0 }]).png().toBuffer();
       }));
       const cols = 3;

@@ -27,3 +27,8 @@ Sample (variant ours): 52 files
 | packs | 6 | 6 | 0.1 | 0.3 | +0.2 |
 | props | 596 | 955 | 19.7 | 47.8 | +28.1 |
 | **All but the unused arms** | | | 156.4 | 289.0 | +132.6 |
+
+Files within their byte budget now and over it as KTX2 (estimate):
+- models/vehicles hero (1600000 bytes): 1 files, e.g. tank_wwii.glb 1.51→1.67
+- props hero (1600000 bytes): 2 files, e.g. airliner_shell.glb 1.38→2.38, weapons_cache.glb 1.60→2.29
+- props default (400000 bytes): 4 files, e.g. sf_column_pipes.glb 0.24→0.40, sf_wall_astra_broken.glb 0.19→0.45, sf_wall_astra_corner_round.glb 0.14→0.40, sf_wall_cables_tall.glb 0.12→0.41

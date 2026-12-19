@@ -50,3 +50,28 @@ const MB = (b) => (b / 1048576).toFixed(1);
 let [tb, ta] = [0, 0];
 for (const [k, c] of Object.entries(cat).sort()) { console.log(`| ${k} | ${c.files.size} | ${c.pictures} | ${MB(c.before)} | ${MB(c.after)} | ${c.after >= c.before ? '+' : ''}${MB(c.after - c.before)} |`); if (!/first-person arms/.test(k)) { tb += c.before; ta += c.after; } }
 console.log(`| **All but the unused arms** | | | ${MB(tb)} | ${MB(ta)} | +${MB(ta - tb)} |`);
+
+// Files that would pass their byte budget now and not as KTX2 (content/guns.json and props.json `budgets`).
+const { dirname, join, resolve } = await import('node:path');
+const { fileURLToPath } = await import('node:url');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const budgets = { guns: JSON.parse(readFileSync(join(ROOT, 'content/guns.json'), 'utf8')).budgets, props: JSON.parse(readFileSync(join(ROOT, 'content/props.json'), 'utf8')).budgets };
+const perFile = new Map();
+for (const r of rows) {
+  const [file, , , budget, , fileBytes, , roles, format, w, h, , , bytes] = r;
+  if (format.startsWith('ktx2')) continue;
+  const f = perFile.get(file) ?? { budget, now: Number(fileBytes), grow: 0 };
+  const b = bpt(kindOfRoles(roles), sizeClass(Number(w), Number(h)));
+  if (b !== null) f.grow += Math.max(b * w * h, 600) - Number(bytes);
+  perFile.set(file, f);
+}
+const over = {};
+for (const [file, f] of perFile) {
+  const set = file.startsWith('models/') ? budgets.guns : file.startsWith('props/') ? budgets.props : null;
+  if (!set) continue;
+  const max = (f.budget ? set.tiers?.[f.budget] : set)?.maxBytes;
+  if (!max || f.now > max) continue;
+  if (f.now + f.grow > max) { const k = `${file.split('/').slice(0, -1).join('/')} ${f.budget || 'default'} (${max} bytes)`; (over[k] ??= []).push(`${file.split('/').pop()} ${(f.now / 1e6).toFixed(2)}→${((f.now + f.grow) / 1e6).toFixed(2)}`); }
+}
+console.log('\nFiles within their byte budget now and over it as KTX2 (estimate):');
+for (const [k, v] of Object.entries(over)) console.log(`- ${k}: ${v.length} files, e.g. ${v.slice(0, 4).join(', ')}`);

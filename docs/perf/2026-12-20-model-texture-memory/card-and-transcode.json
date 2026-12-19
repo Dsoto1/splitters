@@ -1,0 +1,1106 @@
+[
+ {
+  "model": "combat_knife",
+  "variant": "shipped",
+  "fileBytes": 1361556,
+  "loadMs": 9415,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 5,
+     "mips": true,
+     "bytes": 22369621
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 5,
+     "mips": true,
+     "bytes": 1398101
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "combat_knife",
+  "variant": "ours",
+  "fileBytes": 1954524,
+  "loadMs": 3780,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37492,
+     "mips": true,
+     "bytes": 174763
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 642396,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     62,
+     121,
+     123
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 39954,
+    "format": 37492,
+    "levels": 10,
+    "cardBytes": 174776,
+    "ms": [
+     19,
+     30,
+     28
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 608956,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     15,
+     22,
+     19
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "combat_knife",
+  "variant": "ours-ormu",
+  "fileBytes": 2036996,
+  "loadMs": 3252,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37808,
+     "mips": true,
+     "bytes": 349525
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 642396,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     120,
+     66,
+     69
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 122428,
+    "format": 37808,
+    "levels": 10,
+    "cardBytes": 349552,
+    "ms": [
+     12,
+     11,
+     15
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 608956,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     28,
+     19,
+     21
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "combat_knife",
+  "variant": "uastc",
+  "fileBytes": 4270348,
+  "loadMs": 3509,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37808,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37808,
+     "mips": true,
+     "bytes": 349525
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 2875751,
+    "format": 37808,
+    "levels": 12,
+    "cardBytes": 5592432,
+    "ms": [
+     49,
+     40,
+     52
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 122428,
+    "format": 37808,
+    "levels": 10,
+    "cardBytes": 349552,
+    "ms": [
+     10,
+     12,
+     11
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 608956,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     18,
+     20,
+     32
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "combat_knife",
+  "variant": "cap1024",
+  "fileBytes": 983604,
+  "loadMs": 3162,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 5,
+     "mips": true,
+     "bytes": 1398101
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "combat_knife",
+  "variant": "cap-ours",
+  "fileBytes": 1506992,
+  "loadMs": 3411,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 37492,
+     "mips": true,
+     "bytes": 699051
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37492,
+     "mips": true,
+     "bytes": 174763
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 194865,
+    "format": 37492,
+    "levels": 11,
+    "cardBytes": 699064,
+    "ms": [
+     40,
+     46,
+     43
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 39954,
+    "format": 37492,
+    "levels": 10,
+    "cardBytes": 174776,
+    "ms": [
+     20,
+     14,
+     10
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 608956,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     17,
+     26,
+     24
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "shipped",
+  "fileBytes": 2233364,
+  "loadMs": 3235,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 5,
+     "mips": true,
+     "bytes": 22369621
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 5,
+     "mips": true,
+     "bytes": 1398101
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "ours",
+  "fileBytes": 2876884,
+  "loadMs": 3042,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37492,
+     "mips": true,
+     "bytes": 174763
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 629784,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     84,
+     57,
+     67
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 53982,
+    "format": 37492,
+    "levels": 10,
+    "cardBytes": 174776,
+    "ms": [
+     28,
+     20,
+     33
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 736744,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     65,
+     22,
+     18
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "ours-ormu",
+  "fileBytes": 2980156,
+  "loadMs": 3307,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37808,
+     "mips": true,
+     "bytes": 349525
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 629784,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     194,
+     93,
+     69
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 157256,
+    "format": 37808,
+    "levels": 10,
+    "cardBytes": 349552,
+    "ms": [
+     15,
+     16,
+     16
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 736744,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     33,
+     19,
+     15
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "uastc",
+  "fileBytes": 4956280,
+  "loadMs": 3294,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37808,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37808,
+     "mips": true,
+     "bytes": 349525
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 2605904,
+    "format": 37808,
+    "levels": 12,
+    "cardBytes": 5592432,
+    "ms": [
+     42,
+     48,
+     56
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 157256,
+    "format": 37808,
+    "levels": 10,
+    "cardBytes": 349552,
+    "ms": [
+     14,
+     20,
+     14
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 736744,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     23,
+     25,
+     21
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "cap1024",
+  "fileBytes": 1891840,
+  "loadMs": 2547,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 5,
+     "mips": true,
+     "bytes": 1398101
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "glock19",
+  "variant": "cap-ours",
+  "fileBytes": 2439444,
+  "loadMs": 3653,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 2,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 37492,
+     "mips": true,
+     "bytes": 699051
+    },
+    {
+     "image": 1,
+     "width": 512,
+     "height": 512,
+     "format": 37492,
+     "mips": true,
+     "bytes": 174763
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 192337,
+    "format": 37492,
+    "levels": 11,
+    "cardBytes": 699064,
+    "ms": [
+     72,
+     41,
+     51
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 53982,
+    "format": 37492,
+    "levels": 10,
+    "cardBytes": 174776,
+    "ms": [
+     20,
+     28,
+     34
+    ]
+   },
+   {
+    "image": 2,
+    "fileBytes": 736744,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     82,
+     37,
+     21
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "shipped",
+  "fileBytes": 1595372,
+  "loadMs": 3133,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 5,
+     "mips": true,
+     "bytes": 22369621
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "ours",
+  "fileBytes": 2347660,
+  "loadMs": 4099,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 696909,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     661,
+     127,
+     105
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 916305,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     97,
+     81,
+     83
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "ours-ormu",
+  "fileBytes": 2347660,
+  "loadMs": 3771,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37492,
+     "mips": true,
+     "bytes": 2796203
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 696909,
+    "format": 37492,
+    "levels": 12,
+    "cardBytes": 2796216,
+    "ms": [
+     117,
+     96,
+     96
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 916305,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     89,
+     86,
+     77
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "uastc",
+  "fileBytes": 4578980,
+  "loadMs": 3407,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 2048,
+     "height": 2048,
+     "format": 37808,
+     "mips": true,
+     "bytes": 5592405
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 2928230,
+    "format": 37808,
+    "levels": 12,
+    "cardBytes": 5592432,
+    "ms": [
+     122,
+     87,
+     84
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 916305,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     79,
+     83,
+     110
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "cap1024",
+  "fileBytes": 1326012,
+  "loadMs": 3368,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 5,
+     "mips": true,
+     "bytes": 5592405
+    }
+   ]
+  },
+  "transcode": [],
+  "errors": []
+ },
+ {
+  "model": "weapons_cache",
+  "variant": "cap-ours",
+  "fileBytes": 1874556,
+  "loadMs": 3597,
+  "card": {
+   "caps": {
+    "astc": true,
+    "bptc": true,
+    "s3tc": true,
+    "etc2": true
+   },
+   "textures": [
+    {
+     "image": 1,
+     "width": 1024,
+     "height": 1024,
+     "format": 37808,
+     "mips": true,
+     "bytes": 1398101
+    },
+    {
+     "image": 0,
+     "width": 1024,
+     "height": 1024,
+     "format": 37492,
+     "mips": true,
+     "bytes": 699051
+    }
+   ]
+  },
+  "transcode": [
+   {
+    "image": 0,
+    "fileBytes": 223809,
+    "format": 37492,
+    "levels": 11,
+    "cardBytes": 699064,
+    "ms": [
+     96,
+     87,
+     68
+    ]
+   },
+   {
+    "image": 1,
+    "fileBytes": 916305,
+    "format": 37808,
+    "levels": 11,
+    "cardBytes": 1398128,
+    "ms": [
+     107,
+     105,
+     66
+    ]
+   }
+  ],
+  "errors": []
+ }
+]
