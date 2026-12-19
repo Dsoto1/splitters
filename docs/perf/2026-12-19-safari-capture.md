@@ -246,7 +246,31 @@ numbers don't show them.
 - One caveat: the frame isn't fully CPU-bound in Safari. The scaling assumes Safari's per-pass costs keep headless's
   proportions.
 
-### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission)
+### Correction to follow-ups 1 and 3 (later the same evening): the warm-up's effects were in the headless frames
+
+Checked before building the effects prototype. One frame's effect meshes were every hit and explosion effect once
+(ids 75–86: strike 01–03, big impact, ground explosions 01/03/04, bursts), and the probe reported the warm-up not
+finished. At about 1 FPS headless, the loading gate's warm-up hadn't finished, so its out-of-sight plays of every
+effect were in the measured frames.
+
+- **Withdrawn:** "effects are 44 % of the main pass's draws and up to 28 % of render time" (Follow-up 3), and the
+  proposed effects batching prototype.
+  - The owner's Safari capture had about 12 effects in view (effectsDrawn median 11.75). Each effect is 2–8 emitter
+    draws, so that's roughly 25–90 of about 530 draws.
+- **Still holds:** within a frame, almost every effect mesh has its own material (a frame: 263 meshes, 251 materials,
+  no gain-step variants), so batching copies of one emitter would save little on any build.
+- **Follow-up 1:**
+  - "Removing every static candidate saves at most 0.9 ms headless" stands (an absolute figure).
+  - "The cost is the moving meshes" counted the warm-up's effects among the 81 always-selected candidates; the
+    effects part of it is withdrawn.
+- **Unaffected:**
+  - Follow-up 2 (the still views settle before reading);
+  - the capture analysis above;
+  - the shader names.
+- **To measure draws by kind properly:** a headless run whose warm-up has finished (Low at a small size, waiting for
+  `prewarmed` without a limit), or the owner's Timelines recording.
+
+### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission): effects part withdrawn, see the correction above
 
 Probes `2026-12-19-safari-capture/draws.mjs.txt` (each draw put down to its pass and the mesh drawing it, as
 `client-perf`'s breakdown does) and `draws-upper.mjs.txt` (render time with one kind hidden, alternating blocks).
