@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker keeps a change you make while Open, Import or Restore is switching maps (it was lost), and a Restore you close before it finishes no longer replaces your map.
 - Bots now know how well every gun kills at each distance (43 of 77 had never been measured, the Hyper Lumen among them), so they pick and switch guns better, the newer ones included.
 - Fixed: bots no longer stand on crumbling floors and trapdoors until they give way: they cross them at a run or step off (on Sky Islands, falls through a bridge's slabs down by 85%).
 - **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.

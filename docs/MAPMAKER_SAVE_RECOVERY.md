@@ -101,6 +101,12 @@ Rules:
    "kept as a draft". If it fails, the current map and its Undo stay. New (`switchTo()`) puts the new map in at once
    and holds the one left, with its Undo, until its draft is stored; if that fails MapMaker asks the same question,
    and Stay puts the held map back with its Undo. (MR02)
+   **An edit made during the switch is kept too** (QA48, 2026-12-18, MR02 again: an edit made while the draft was
+   written, or while the next map was read, was in neither map). `leaveCurrent()` writes the draft again until the map
+   being left (its document and revision) no longer changes in the wait; a failed write asks about the map as it is
+   now. Open… and Restore of another map read the next map first, then leave, then switch with no wait between the
+   last check and the switch (`swapTo()`); Import switches straight after `leaveCurrent()`. A Restore whose Versions…
+   dialog was closed before it finished is dropped. `packages/client/test/mapSwap.test.ts`.
 5. **A newer format is never written over.** Its bytes stay as they are; MapMaker offers Save a copy (a new id). The
    map's list row records `formatVersion`, so the check needs no file read; a row from before this reads it from
    the file once, inside the same transaction. (MR05)
