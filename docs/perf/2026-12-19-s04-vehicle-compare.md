@@ -88,3 +88,32 @@ park: the same driver gives up there again and again.
 own, outside a match) before anyone calls it a bug. It is lane B's to look at (vehicle driving), not lane A's, and nothing
 here argues for changing S04 or the later commits. Measured on one machine, 4 cores, several runs at a time (bot-report's
 results don't depend on load: the same code gives the same match to the tick).
+
+## Reproduction: the tank give-ups at (-130, 0, 125) (measurement only, the lead's go 18:19 UTC)
+
+Reproduced on 7a6df0c22, Iron Maw CTF seed 6 (`pnpm bot-report iron_maw --mode=core.ctf --seeds=6 --seconds=240`): 3 give-ups,
+at the same places, with temporary logging (no change landed; the probe and log patch were scratch). On current main
+3b61cfdfd the same seed has none: its match goes another way before then. Three drivers, two causes, both in the driving
+code; neither in S04's mounted refresh or vehicle entry.
+
+**1. Driver 15, tick 4332, at (-125, 131): a false "getting nowhere".** It was driving well: 11 m/s, 41 m → 26 m to its goal
+(-150, 140) over the 100 ticks before. The progress check (brain.ts, `routeLeft = pathLength(this.path)`) measures the
+whole stored route from its first point, (-60, 94), not from where the tank is: about 101 m, against 109 when the 12 s
+window began. That is under the 10 m it must gain, so the check calls it stuck. The stored route never changed in those
+12 s because every 2 s refresh came back "doesn't fit" (SETTLE fits false at ticks 3979, 4099 and 4217): the route into
+the vehicle park doesn't fit to its end, so the driver keeps the route it has, as designed. S04 spreads that check over
+ticks; before S04 the same refresh kept the old route the same way (3930f828b's code: `else if (fits || this.path.length
+< 2)`), and the progress check is the same line. So the false give-up needs only a drive of 12 s or more on a kept route.
+
+**2. Drivers 3 (tick 5705) and 16 (tick 9752), at (-130, 125.4): driving into a wall along a road.** Both follow the drawn
+road `nw_spur` (width 10, (-105, 81) → (-128, 112) → (-150, 132)): `followGuide` aims at (-129, 109) on it, straight
+south. The way there runs into the north-west HQ set piece's wall at z ≈ 124 (x -132 to -120; blocked from 0.15 m to
+3 m up; sp_nw_hq_5 and sp_nw_hq_6 beside it). The tank pushes at full throttle (3.8 m/s on its tracks, 0.1 m moved in
+1 s), backs out once, pushes again, and gives up. The navmesh route it holds goes round to the west ((-132, 125) →
+(-133, 124) → (-162, 73)), but the road's aim point wins (`aimPt = guided?.aim ?? path`). followGuide doesn't check that
+the line to its aim point is clear for the vehicle.
+
+**Whose:** both are vehicle driving in lane B's code (bots/brain.ts drive section, bots/guides.ts), older than S04 and
+unchanged by it. Nothing goes to lane A. A fix would start with a failing test per cause (a tank on a long kept route
+that is closing on its goal must not read as stuck; a tank whose road aim point is behind a wall must not drive into
+it), only on the lead's word.
