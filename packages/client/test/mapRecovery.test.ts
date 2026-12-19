@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditHistory, MAP_FORMAT_VERSION, type MapDocument } from '@tiletrigger/shared';
 import { freshBrowser, memoryIndexedDb, memoryStorage } from './memoryIndexedDb.ts';
 
@@ -75,15 +75,22 @@ let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = nul
 let holdReached = false;
 /** Read-only transactions wait this long first (ms; 0: none): a loaded runner, where getting anywhere takes longer. */
 let slowReads = 0;
+/**
+ * The first read-only transaction on this store, as it is made, runs `run` first (once): another tab's work started at
+ * that moment, between that page's earlier reads and its later ones (nothing held: holding a transaction holds every
+ * later one sharing a store with it, as a browser does).
+ */
+let onRead: { store: string; run: () => void } | null = null;
 
 beforeEach(() => {
   abortStores = [];
   hold = null;
   slowReads = 0;
+  onRead = null;
   page.clear();
   idb = memoryIndexedDb({
     abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
-    gate: (names, mode) => slowReads && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? ((holdReached = true), hold.until) : undefined),
+    gate: (names, mode) => (readStarts(names, mode), slowReads) && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? ((holdReached = true), hold.until) : undefined),
   });
   freshBrowser(idb);
   vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {} });
@@ -91,6 +98,13 @@ beforeEach(() => {
   vi.stubGlobal('document', { createElement: () => el() });
 });
 
+/** A read-only transaction on onRead's store is being made: run its work (once). */
+function readStarts(names: string[], mode: string): void {
+  const r = onRead;
+  if (!r || mode !== 'readonly' || !names.includes(r.store)) return;
+  onRead = null;
+  r.run();
+}
 /** Hold write transactions on these stores (`only`: on no other) until the returned function is called. */
 function holdWrites(stores: string[], only = false): () => void {
   let release!: () => void;
@@ -883,6 +897,207 @@ describe('MR06: a fallback save during another tab\'s move into IndexedDB', () =
     localStorage.setItem(`cs.map.map_o.${(Date.now() - 3_600_000).toString(36)}ab12`, JSON.stringify(doc));
     const found = await whatAFreshPageFinds('map_o');
     expect(found.all).toContain('Orphaned');
+  });
+});
+
+// GPT QA48 18 Dec 17:24 UTC (MASTER.md "MR06 · B, urgent"): a page opening while a fallback delete note is kept acts on
+// the card it read as it opened (honourFallbackDeletes). A Save in another tab between that read and the delete (or the
+// restore of an older version) was erased with its version: a fresh page found nothing of it.
+describe('MR06: a fallback delete acted on by a page opening while another tab saves', () => {
+  /**
+   * Tab A without IndexedDB saves `map_x` (`First`); tab B (IndexedDB) opens, moving it in (with `older` first: B saved
+   * `Older` before A's save, so the move puts First over it and Older is a version). A deletes map_x (the fallback's
+   * note). Page C opens; `when` B saves `Later edit` over First as MapMaker's Save does (checked against First): before C
+   * opens, as C reads its drafts list (it has read its cards), or not at all. Returns what a fresh page finds.
+   */
+  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta') {
+    let b: typeof import('../src/localMaps.ts') | null = null;
+    if (older) {
+      b = await import('../src/localMaps.ts');
+      await b.initLocalMaps();
+      const doc = await starter('map_x', 'Older');
+      const at = new Date(Date.now() - 5000).toISOString();
+      expect(await b.writeLocalMapVersion({ id: 'map_x', name: 'Older', updatedAt: at }, JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } }))).toBe(true);
+      vi.resetModules();
+    }
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'First'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    b = await import('../src/localMaps.ts');
+    await b.initLocalMaps();
+    const first = b.localMapEntry('map_x')!;
+    expect(first.name).toBe('First');
+    await a.lib.deleteLocalMap('map_x');
+    const later = async () => {
+      const doc = await starter('map_x', 'Later edit');
+      const at = new Date(Date.parse(first.updatedAt) + 1000).toISOString();
+      const text = JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } });
+      const r = await b!.saveLocalMapChecked({ id: 'map_x', name: 'Later edit', updatedAt: at }, text, { base: { updatedAt: first.updatedAt, bytes: first.bytes }, maxFormat: MAP_FORMAT_VERSION });
+      expect(r).toEqual({ ok: true });
+    };
+    if (when === 'before') await later();
+    // Page C: B's Save starts as C, having read its cards, reads its drafts list (QA48's timing) or its versions list.
+    let saving: Promise<void> | null = null;
+    if (when === 'during') onRead = { store: at, run: () => void (saving = later()) };
+    vi.resetModules();
+    const c = await import('../src/localMaps.ts');
+    await c.initLocalMaps();
+    if (when === 'during') {
+      expect(saving, 'B saved while C opened').not.toBe(null);
+      await saving;
+    }
+    return whatAFreshPageFinds('map_x');
+  }
+
+  it('a Save made while a page acts on an older fallback delete is what a fresh page opens', async () => {
+    const found = await staleDelete('during');
+    expect(found.saved).toBe('Later edit');
+    expect(found.versions).toContain('Later edit');
+  });
+
+  it('a Save made while a page restores the version before a deleted fallback copy is what a fresh page opens', async () => {
+    const found = await staleDelete('during', true);
+    expect(found.saved).toBe('Later edit');
+    expect(found.versions).toContain('Later edit');
+    expect(found.versions).toContain('Older');
+  });
+
+  // QA48's other timing: the Save as the page reads its versions list.
+  it('the same, the Save made as the page reads its versions list', async () => {
+    const found = await staleDelete('during', false, 'versionMeta');
+    expect(found.saved).toBe('Later edit');
+    expect(found.versions).toContain('Later edit');
+    const restored = await staleDelete('during', true, 'versionMeta');
+    expect(restored.saved).toBe('Later edit');
+    expect(restored.versions).toEqual(expect.arrayContaining(['Later edit', 'Older']));
+  });
+
+  // Controls: the Save before the page opens (its cards show it: not the deleted copy), and no Save (the delete holds).
+  it('a Save made before the page opens stays', async () => {
+    const found = await staleDelete('before');
+    expect(found.saved).toBe('Later edit');
+    expect(found.versions).toContain('Later edit');
+  });
+
+  it('with no Save, the fallback delete is done', async () => {
+    expect((await staleDelete('none')).saved).toBe(null);
+    expect((await staleDelete('none', true)).saved).toBe('Older');
+  });
+});
+
+// GPT QA48 18 Dec 13:18 UTC (MASTER.md "MR05 · P1 remains open"): a Save is checked against the copy its edit started
+// from by time and size. Two saves in one clock second (or a clock set back) of the same length pass that check, so a
+// stale edit went over the save in between without a word (the fallback kept no copy of it at all).
+describe('MR05: a stale edit of the same time and length', () => {
+  afterEach(() => void vi.useRealTimers());
+  /** Tab A saves `Rev AA`; tab B opens it; A saves `Rev BB`; B, still on `Rev AA`, saves `Rev CC`: all in one second. */
+  async function sameSecond() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
+    const a = await tab(await starter('map_x', 'Rev AA'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(b, 'map_x', 'Rev AA')).toBe(true);
+    a.rename('Rev BB');
+    expect(await a.s.save()).toBe(true);
+    b.rename('Rev CC');
+    const saving = b.s.save();
+    await asked(saving);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    vi.useRealTimers();
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev BB');
+    return found;
+  }
+
+  it('IndexedDB: the stale Save asks and the save in between stays', async () => {
+    const found = await sameSecond();
+    expect(found.versions).toContain('Rev BB');
+  });
+
+  // Since MR02, Open… reads the next map's card (its Save's base) early, with the file, and only then leaves the map
+  // being edited (swapTo, readSaved). The weapons session's case: another tab saves (same second, same size) between
+  // that card read and the first Save after the switch; that Save asks.
+  it('Open…: a save by another tab after the card was read makes the first Save after the switch ask', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
+    const a = await tab(await starter('map_x', 'Rev AA'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_y', 'Other'));
+    b.rename('Other, edited');
+    a.rename('Rev BB');
+    // A's Save starts as B's first read of map_x (its card) is made: it is stored after that read.
+    let between: Promise<boolean> | undefined;
+    onRead = { store: 'meta', run: () => void (between = a.s.save()) };
+    const s = b.s as unknown as { swapTo(next: () => Promise<(() => void) | null>): Promise<boolean>; readSaved(id: string, name: string): Promise<(() => void) | null> };
+    expect(await s.swapTo(() => s.readSaved('map_x', 'Rev AA'))).toBe(true);
+    expect(between, 'the other tab saved after the card was read').toBeDefined();
+    expect(await between).toBe(true);
+    b.rename('Rev CC');
+    const saving = b.s.save();
+    await asked(saving);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    vi.useRealTimers();
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev BB');
+  });
+
+  it('the localStorage fallback: the stale Save asks and the save in between stays', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await sameSecond();
+  });
+});
+
+// GPT QA48 18 Dec 13:18 UTC (MASTER.md "Repair and acceptance"): map files under no list, recovered as drafts, were
+// keyed by map id and time: two of one map saved in the same second came back as one draft (within a scan), or the
+// second was skipped as already recovered (across scans); either way cleanup then deleted both files.
+describe('MR06: map files under no list with the same map and time', () => {
+  const file = (name: string) => JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name, updatedAt: '2026-12-17T12:00:01.000Z' } });
+  // (Two minutes old, past the grace a just-written file gets; read once, so each name is one key.)
+  const stamp = (Date.now() - 120_000).toString(36);
+  const key = (suffix: string) => `cs.map.map_x.${stamp}${suffix}`;
+
+  it('two found in one scan both come back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.drafts.sort()).toEqual(['AAA', 'BBB']);
+    // And again on the next page (nothing lost to a second scan).
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+
+  it('one found after the other was recovered comes back too', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    expect((await whatAFreshPageFinds('map_x')).drafts).toEqual(['AAA']);
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+  });
+
+  // The move's write fails (a full disk): nothing is cleared, and the next page brings both back.
+  it('when the write fails, both files stay, and the next page brings both back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), file('BBB'));
+    abortStores = ['meta', 'files', 'versionMeta', 'versionFiles', 'draftMeta', 'draftFiles'];
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(localStorage.getItem(key('aaaa'))).toBe(file('AAA'));
+    expect(localStorage.getItem(key('bbbb'))).toBe(file('BBB'));
+    abortStores = [];
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
+    // Cleared now that both are in the database.
+    expect(localStorage.getItem(key('aaaa'))).toBe(null);
+    expect(localStorage.getItem(key('bbbb'))).toBe(null);
+  });
+
+  // Control (QA48: both kept): a second apart.
+  it('a second apart, both come back', async () => {
+    localStorage.setItem(key('aaaa'), file('AAA'));
+    localStorage.setItem(key('bbbb'), JSON.stringify({ formatVersion: 79, metadata: { id: 'map_x', name: 'BBB', updatedAt: '2026-12-17T12:00:02.000Z' } }));
+    expect((await whatAFreshPageFinds('map_x')).drafts.sort()).toEqual(['AAA', 'BBB']);
   });
 });
 
