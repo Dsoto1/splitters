@@ -2,7 +2,8 @@
 
 Lane B, the core-feel session, for GPT (MASTER 19 Dec 22:22 UTC: "reports fresh-page results after integration").
 
-**Result: 22/22, nothing lost, on main ee2c2e276** (MR06 equal-time landed in train 224555). Two outcomes differ from the
+**Result: 22/22 at the library level and 19/19 in the editor, nothing lost, on main ee2c2e276** (MR06 equal-time landed
+in train 224555). Two outcomes differ from the
 unit tests in *how* nothing is lost; both are described below. No code change came of this.
 
 ## Setup
@@ -59,12 +60,46 @@ unit tests in *how* nothing is lost; both are described below. No code change ca
    Nothing lost, but the maker finds Rev CC in Open… as a draft, not as the map. With real clocks a Replace is stamped
    later than BB and moves over it; only the very same millisecond takes this path.
 
+## The editor, in a real page (MR02 switches, MR04 damaged files): 19/19
+
+The lead's 23:09 ask: the switch cases (Open…, Import, Restore of another map) with a late edit, healthy files, and a
+current file that is corrupt or missing with readable and with unreadable history. **19/19 passed on main ee2c2e276,
+nothing lost, no code change.**
+
+Setup: MapMaker itself at `/?mode=editor&test=1` (same Vite server and Chrome as above), driven through its own
+`MapSaving` (`window.__editor.saving`: `openSaved`, `restoreVersion`) and, for Import, its own file input
+(`#ed-import-file`). Maps are seeded through the page's own `src/localMaps.ts` (`saveLocalMapChecked`, so every Save
+also keeps a version). A late edit is made by hooking IndexedDB in the page: at the moment the next map's file is read,
+or the moment the old map's draft is written, the map being edited changes name ("Late"). Damage is done in IndexedDB
+directly (`tiletrigger-maps`): the file row cut to 120 characters (corrupt) or removed (missing); "unreadable history"
+cuts every version row too. The message shown is read from `#ed-toast`. Stores are then read by a fresh blank page and
+compared byte for byte with the bytes before the action. The harness:
+[2026-12-19-mr06-editor-verify.mjs](2026-12-19-mr06-editor-verify.mjs) (`BASE=… CHROMIUM=<chrome> node <file>`;
+`late` or `damaged` runs one part).
+
+| Case | Outcome |
+| --- | --- |
+| MR02 Open…, Restore of another map, Import: each with no late edit (control), a late edit as the next map is read, a late edit as the draft is written (9) | The switch happens without asking; the old map's draft holds its last edit ("Late" when there was one, else "Kept"); its saved file is unchanged ("Alpha"). |
+| MR04 controls: Open… and Restore of a healthy map (2) | Open… opens the saved file (not dirty); Restore opens the chosen version as unsaved changes; stores unchanged. |
+| Open…, file corrupt or missing, readable history (2) | The newest readable version opens as unsaved changes. Said: *The last save of "Beta" can't be opened (<reason>). Opened its newest readable version, saved <time>: Save keeps it*. |
+| Restore, file corrupt or missing, readable history (2) | The chosen version opens as unsaved changes. Said: *Opened the version of <time> (the last save can't be opened: <reason>): Save keeps it*. |
+| Open…, file corrupt or missing, unreadable history (2) | Nothing opens; the map being edited stays, its unsaved edit kept. Said: *"Beta" can't be opened (<reason>), and none of its 2 kept versions opens either. It stays in this browser*. |
+| Restore, file corrupt or missing, unreadable history (2) | Nothing opens; the map being edited stays. Said: *Could not read that version (<reason>)*. |
+
+In every damaged case the stores were byte for byte what they were before (nothing repaired, nothing removed), and the
+other map's unsaved edit was kept.
+
+Differences from the unit tests: none in outcome. Two notes for whoever words messages next (not bugs, not fixed here):
+
+- A missing file reads *map not found in local storage*, though the maps live in IndexedDB (the library's own error
+  text, shown as the reason).
+- Restore with unreadable history names only the chosen version's fault (*Could not read that version*), not the
+  current file's; with a missing file the reason shown is the version's (invalid JSON), which is right but says nothing
+  of the file being gone.
+
 ## Not covered here
 
-- **MR02 and MR04** (Open…'s switch reading the next map's card; Restore cancelled or closed late) are editor flows
-  (`MapSaving`), not library calls: not re-run in this harness. Their unit tests (mapRecovery.test.ts, "since the fix"
-  and the MR02 Open… case) and the `mapmakerRecovery` e2e flow (New/Import with drafts refused, Save as a copy; passed
-  locally on 4eb3d8de3 and in check run 50541418653) cover them; a real-page run of those two through the editor is
-  still open if GPT wants it.
+- The editor's Save as, New and the Import refusal with drafts: covered by the `mapmakerRecovery` e2e flow, not re-run
+  here.
 - An older build's tokenless Save at the same time and length is still told apart only by time and length (unchanged,
   localMaps.test.ts "with no token on either side").
