@@ -212,6 +212,8 @@ async function run(browser, id, cfg, plan) {
       localStorage.setItem('cs.mapVote', '0');
       localStorage.setItem('tiletrigger.frameCap', '0');
       localStorage.setItem('tiletrigger.renderScale', 'sharp');
+      // Arms only: the overhead view looks straight down, where the full body would fill the middle of the picture.
+      localStorage.setItem('tiletrigger.firstPerson', 'arms');
     } catch {}
   }, cfg.quality);
   const page = await ctx.newPage();
@@ -241,6 +243,13 @@ async function run(browser, id, cfg, plan) {
     if (calm < 2) await sleep(3000);
   }
   log('settled');
+  // Other players' bodies hidden (split screen's two seats stand side by side and would fill each other's view).
+  await page.evaluate(() => {
+    const v = window.__cs.view;
+    v.scene.onBeforeRenderObservable.add(() => {
+      for (const a of v.avatars?.values?.() ?? []) if (a.root?.isEnabled()) a.root.setEnabled(false);
+    });
+  });
   await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf, .touch-controls, #touch { display: none !important; }' });
   const shots = [];
   for (const stop of plan.stops) {
