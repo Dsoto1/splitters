@@ -14,8 +14,10 @@ await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics
 const page = await ctx.newPage();
 await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&bots=63&gamemode=core.tdm`);
 await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
-await page.waitForFunction(() => window.__cs.view?.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => console.error('warm-up not finished'));
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
 await sleep(Number(process.env.SETTLE_S ?? 60) * 1000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
 const out = await page.evaluate(() => {
   const engine = window.__cs.view.scene.getEngine();
   const caps = engine.getCaps();

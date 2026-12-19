@@ -16,12 +16,14 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error('pageerror', e.message));
 await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&test=1&god=1&bots=63&sim=main&gamemode=core.tdm`);
 await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
-await page.waitForFunction(() => window.__cs.view.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => console.error('warm-up not finished'));
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
 if (PX !== undefined) {
   await page.evaluate(([x, z, yaw]) => window.__sim.eval(`(m, me, a) => { clearInterval(self.__stPin); self.__stPin = setInterval(() => { me.move = { ...me.move, pos: { x: a[0], y: me.move.pos.y, z: a[1] }, vx: 0, vz: 0 }; }, 16); }`, [x, z]), [+PX, +PZ, +YAW]);
   await page.evaluate((yaw) => { window.__cs.input.yaw = yaw; window.__cs.input.pitch = 0; }, +YAW);
 }
 await sleep(20000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
 const out = await page.evaluate(async () => {
   const scene = window.__cs.view.scene;
   const nextFrame = () => new Promise((r) => scene.onAfterRenderObservable.addOnce(() => r()));

@@ -246,31 +246,32 @@ numbers don't show them.
 - One caveat: the frame isn't fully CPU-bound in Safari. The scaling assumes Safari's per-pass costs keep headless's
   proportions.
 
-### Correction to follow-ups 1 and 3 (later the same evening): the warm-up's effects were in the headless frames
+### Which headless numbers had the warm-up unfinished (checked after the fact)
 
-Checked before building the effects prototype. One frame's effect meshes were every hit and explosion effect once
-(ids 75–86: strike 01–03, big impact, ground explosions 01/03/04, bursts), and the probe reported the warm-up not
-finished. At about 1 FPS headless, the loading gate's warm-up hadn't finished, so its out-of-sight plays of every
-effect were in the measured frames.
+The loading gate's warm-up plays every effect the map can use, out of sight. Those plays end the moment the warm-up
+finishes (GodotVfx.warm with `draw` returns the end that GameView.prewarm calls). Headless at about 1 FPS, the warm-up
+can take minutes, so a probe that reads before it finishes counts the warm-up's effects as if they were the match's.
+Each probe here logs `warm-up not finished` when its wait for `view.prewarmed` gave up. The saved copies now refuse to
+report in that case. By run:
 
-- **Withdrawn:** "effects are 44 % of the main pass's draws and up to 28 % of render time" (Follow-up 3), and the
-  proposed effects batching prototype.
-  - The owner's Safari capture had about 12 effects in view (effectsDrawn median 11.75). Each effect is 2–8 emitter
-    draws, so that's roughly 25–90 of about 530 draws.
-- **Still holds:** within a frame, almost every effect mesh has its own material (a frame: 263 meshes, 251 materials,
-  no gain-step variants), so batching copies of one emitter would save little on any build.
-- **Follow-up 1:**
-  - "Removing every static candidate saves at most 0.9 ms headless" stands (an absolute figure).
-  - "The cost is the moving meshes" counted the warm-up's effects among the 81 always-selected candidates; the
-    effects part of it is withdrawn.
-- **Unaffected:**
-  - Follow-up 2 (the still views settle before reading);
-  - the capture analysis above;
-  - the shader names.
-- **To measure draws by kind properly:** a headless run whose warm-up has finished (Low at a small size, waiting for
-  `prewarmed` without a limit), or the owner's Timelines recording.
+| Run | Warm-up | Its numbers |
+|---|---|---|
+| Texture memory (`texmem-640.json`) | finished | **stand** |
+| Static meshes, grid and upper bound (`static-grid.json`, `static-upper.json`) | finished | **stand** |
+| Medium against High (`client-perf` still views) | effects left out by the tool | **stand** |
+| Draws by kind (`draws-live.txt`: 227 effect draws of 511) | finished | **stand** as a count of the fight's own effects |
+| Hide a kind, render time (`draws-upper.json`: effects −12.8 ms) | **not finished** | **withdrawn** (includes the warm-up's effects) |
+| One frame's effect meshes and materials (263 meshes, 251 materials) | **not finished** | **withdrawn** (every effect type once: says nothing about duplicates in a fight) |
+| Time to visible body (2026-12-19-time-to-body.md) | not finished (stated there) | the body counts and the mechanism stand; its times were already marked invalid for Safari, and the warm-up's effects slowed those frames too |
 
-### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission): effects part withdrawn, see the correction above
+So effects may be a real share of St. Jasper's draws in a busy fight (227 of 511 headless; Safari's capture had about
+12 effects in view, which at 2–8 draws each is 25–90). What batching would save is open until a settled run measures
+duplicates and timing. **The effects batching prototype is dropped** unless that run shows a real share of
+duplicates. The settled run (no time limit on the warm-up; it refuses to report otherwise) is below once it's in.
+
+### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission)
+
+**Withdrawn from this section: the render-time-with-effects-hidden figure (−12.8 ms, −28 %) and the batching plan built on it.** That run read before the warm-up had finished (table above). The draw counts below stand.
 
 Probes `2026-12-19-safari-capture/draws.mjs.txt` (each draw put down to its pass and the mesh drawing it, as
 `client-perf`'s breakdown does) and `draws-upper.mjs.txt` (render time with one kind hidden, alternating blocks).
