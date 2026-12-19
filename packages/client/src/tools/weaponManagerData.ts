@@ -85,7 +85,8 @@ export const infoOf = (def: WeaponDefinition): WeaponInfo => weaponInfo(def, def
 
 /** The round profiles a gun can take: the families with one (FAMILY_DEFAULTS; the shotgun's pellets have none). */
 export const ROUND_PROFILES = (Object.keys(FAMILY_DEFAULTS) as (keyof typeof FAMILY_DEFAULTS)[]).filter((f) => FAMILY_DEFAULTS[f].ballistic);
-const familyLabel = (f: string) => f.charAt(0).toUpperCase() + f.slice(1).replace(/_/g, ' ');
+const ACRONYMS: Record<string, string> = { smg: 'SMG', lmg: 'LMG' };
+const familyLabel = (f: string) => ACRONYMS[f] ?? f.charAt(0).toUpperCase() + f.slice(1).replace(/_/g, ' ');
 
 /** A round profile as the page names it: its family and what it does (speed, drop, punch). */
 export function roundLabel(round: string, def?: WeaponDefinition): string {
