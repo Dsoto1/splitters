@@ -42,6 +42,9 @@ import { claimEditorSession, editorSessionId } from './editorSession.ts';
 /** The saved copy a card describes, as an edit's base. */
 const baseOf = (e: LocalMapEntry | undefined | null): SaveBase | null => (e ? { updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}) } : null);
 
+/** leaveCurrent writes the draft of a map still changing at most this many more times before it calls the switch off (MR02). */
+export const LEAVE_ROUNDS = 4;
+
 /** Where a document being edited came from (replaceDocument): what its Save is checked against. */
 export interface DocumentSource {
   /** The saved copy it started from (none: a new map, an import, a template, a remix). */
@@ -216,7 +219,7 @@ export class MapSaving {
   async leaveCurrent(): Promise<boolean> {
     // (MR02, QA48) An edit made while the draft is written is written too: the draft is written again until the map
     // being left (its document and revision) no longer changes in the wait. The caller switches with no wait after this.
-    for (;;) {
+    for (let round = 0; ; round++) {
       if (!this.isDirty()) return true;
       const tag = this.docTag;
       const rev = this.app.history.revision;
@@ -225,6 +228,12 @@ export class MapSaving {
       const changed = this.docTag !== tag || this.app.history.revision !== rev;
       // (Not stored: asked about the map as it is now, its latest edit included; Stay keeps it with its Undo.)
       if (!kept || !changed) return this.keptOrAsked(this.app.doc, kept);
+      // Still changing after every write (edits arriving faster than the browser stores them): the switch is called
+      // off rather than waiting on, the map stays with its Undo and its newest draft. Nothing is dropped.
+      if (round >= LEAVE_ROUNDS) {
+        this.app.toast(`"${this.app.doc.metadata.name}" was still changing, so it stays open: try again when you're done`, true);
+        return false;
+      }
     }
   }
 

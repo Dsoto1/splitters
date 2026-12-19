@@ -412,3 +412,100 @@ describe('MR04: Open when only the saved file is missing', () => {
     expect(t.toasts.at(-1)).toMatch(/none of its 2 kept versions opens/);
   });
 });
+
+// The lead's adversarial pass (2026-12-19) and GPT's retest list for MR02: the switch under pressure.
+describe('MR02: switching under pressure', () => {
+  it('edits that never stop arriving: the switch is called off, the map stays with its Undo and newest draft', async () => {
+    const { LEAVE_ROUNDS } = await import('../src/editor/mapSaving.ts');
+    const t = await editingWithAnother();
+    let n = 0;
+    // An edit lands during every draft write: right after each one starts.
+    const flush = t.s.flushDraft.bind(t.s);
+    t.s.flushDraft = () => {
+      flush();
+      t.rename(`Edit ${++n}`);
+    };
+    const ok = await t.s.leaveCurrent();
+    t.s.flushDraft = flush;
+    expect(ok).toBe(false);
+    expect(n).toBeGreaterThan(LEAVE_ROUNDS);
+    expect(t.history.doc.metadata.id).toBe('map_x');
+    expect(t.history.undoLabel).toBe('Rename');
+    expect(t.toasts.at(-1)).toMatch(/still changing/);
+    // The newest draft holds one of the late edits (the last write's).
+    expect((await whatAFreshPageFinds('map_x')).draft).toMatch(/^Edit \d+$/);
+  });
+
+  it('two Opens in a row: the second map is open, the first map kept clean, the map left has its last edit', async () => {
+    const t = await editingWithAnother();
+    expect(await t.storage.saveToLibrary(await starter('map_t', 'Third'), true)).toBeTruthy();
+    t.s.openDialog();
+    const release = holdWrites(DRAFTS, true);
+    clickOpen('Other');
+    clickOpen('Third');
+    await until(() => holdReached);
+    t.rename('Later');
+    release();
+    await until(() => t.history.doc.metadata.id === 'map_t');
+    await settle(60);
+    expect(t.history.doc.metadata.id).toBe('map_t');
+    expect(t.s.isDirty()).toBe(false);
+    await lateEditKept(t, 'Later');
+    const other = await whatAFreshPageFinds('map_o');
+    expect(other.saved).toBe('Other');
+    expect(other.drafts).toEqual([]);
+  });
+
+  it('Undo during the wait: the draft is the map as undone', async () => {
+    const t = await editingWithAnother();
+    const release = holdWrites(DRAFTS, true);
+    clickOpen('Other');
+    await until(() => holdReached);
+    t.rename('Later');
+    t.history.undo();
+    release();
+    await switched(t);
+    await settle();
+    expect((await whatAFreshPageFinds('map_x')).draft).toBe('Newest');
+  });
+
+  it('Open with storage full: asked; Stay keeps the map, Discard switches', async () => {
+    const t = await editingWithAnother();
+    abortStores = DRAFTS;
+    clickOpen('Other');
+    await until(() => page.get('ed-ask-dialog')?.open === true);
+    expect(answer('stay')).toBe(true);
+    await settle();
+    expect(t.history.doc.metadata.name).toBe('Newest');
+    expect(t.history.undoLabel).toBe('Rename');
+    t.s.openDialog();
+    clickOpen('Other');
+    await until(() => page.get('ed-ask-dialog')?.open === true);
+    expect(answer('discard')).toBe(true);
+    await switched(t);
+    abortStores = [];
+  });
+
+  it('fresh page after a switch with a late edit: the map left (saved copy, versions, draft) and the one opened both read', async () => {
+    const t = await editingWithAnother();
+    const release = holdWrites(DRAFTS, true);
+    clickOpen('Other');
+    await until(() => holdReached);
+    t.rename('Later');
+    release();
+    await switched(t);
+    await settle();
+    const left = await whatAFreshPageFinds('map_x');
+    expect(left.saved).toBe('Alpha');
+    expect(left.versions).toEqual(['Alpha']);
+    expect(left.draft).toBe('Later');
+    const opened = await whatAFreshPageFinds('map_o');
+    expect(opened.saved).toBe('Other');
+    // The draft of the map left opens again from Open… on the fresh page, with the edit.
+    vi.resetModules();
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
+    expect(await again.s.resume({ id: 'map_x', name: 'Later' })).toBe(true);
+    expect(again.history.doc.metadata.name).toBe('Later');
+    expect(again.s.isDirty()).toBe(true);
+  });
+});
