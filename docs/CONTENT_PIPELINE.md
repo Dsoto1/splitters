@@ -684,6 +684,21 @@ maps and stay in code.
    `UPDATE_MATERIAL_FIXTURE=1 pnpm vitest run packages/shared/test/materialsData.test.ts` and read the diff (it also
    shows each material's ballistic class and terrain layer, so a rename that changes what bullets do shows there).
 
+**A new ground** (a material in the `Ground` category; ART01 Natural Terrain, docs/design/art/) is offered by
+MapMaker's Ground paint by itself, with a swatch painted from its pattern; nothing else lists grounds. Three things
+decide how it plays, and each is set, not guessed: its `surface` (footsteps, impacts and its ballistic class: `sand`,
+`dirt`, `gravel`, `grass`, `snow`, `rock`), its behaviour kind (plants, the Environment brush's filters, the ground
+past the border: a new pattern gets a `BY_PATTERN` line in `map/terrain.ts`, or the kind falls to a guess from the
+base colour), and the Ground themes that offer it first (`groundThemes[].grounds`: append only; a theme's `base` and
+the themes' order never change, since old maps resolve through them). A terrain holds 16 painted grounds of its own
+(`MAX_GROUNDS`); the library has no such limit, so a new ground needs no map format number. Lane B's budget
+(docs/perf/2026-12-18-art-budget.md) holds a painted ground to a 128 px tile unless it visibly repeats, and its
+painter to 5 ms (`docs/perf/2026-12-18-art-budget/paint-times.test.ts`).
+
+| Ground | Pattern | Plays as | Offered first by | Notes |
+|---|---|---|---|---|
+| Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-*.jpg`. |
+
 `pnpm content:rebuild` and `pnpm content:check` run it with the other data generators. The Workbench shows
 **Materials** (name, category, pattern, texture, colours, tiling, shine, glow, notes; id read-only) and **Themes**
 (name, sky, each slot's material and tint, notes; id read-only) from this file.

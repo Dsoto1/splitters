@@ -229,6 +229,7 @@ const BY_PATTERN: Partial<Record<PatternId, TerrainMaterial>> = {
   slabs: 'stone',
   ashlar: 'stone',
   sandstone_ashlar: 'sand',
+  ripples: 'sand',
   blocks: 'stone',
   hex: 'mud',
 };

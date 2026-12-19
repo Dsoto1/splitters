@@ -131,6 +131,8 @@ export const PATTERN_IDS = [
   'graffiti',
   /** Style Pack 14: painted plaster fallen away in patches to the brick behind (the accent). */
   'spalled_plaster',
+  /** ART01 Natural Terrain: wind-rippled sand, asymmetric ripples with wandering crests (128 px over 3 m). */
+  'ripples',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

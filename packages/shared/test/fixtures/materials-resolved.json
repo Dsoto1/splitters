@@ -4356,6 +4356,33 @@
    "found": true,
    "ballistic": "drywall",
    "terrain": "snow"
+  },
+  {
+   "material": {
+    "id": "core.rippled_sand",
+    "displayName": "Rippled Sand",
+    "category": "Ground",
+    "pattern": "ripples",
+    "base": "#b98f56",
+    "accent": "#93703f",
+    "scale": 3,
+    "shine": 0.05,
+    "surface": "sand"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "sand"
   }
  ],
  "palette": [
@@ -4513,7 +4540,8 @@
   "core.parking_bays",
   "core.tactile_paving",
   "core.graffiti_brick",
-  "core.damaged_plaster"
+  "core.damaged_plaster",
+  "core.rippled_sand"
  ],
  "themes": [
   {

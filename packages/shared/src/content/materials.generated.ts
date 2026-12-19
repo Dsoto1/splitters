@@ -179,6 +179,9 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
+  // section: ART01 Natural Terrain
+  // design: Wind-rippled sand: eight asymmetric ripples over 3 m (a gentle windward face, a short lee shadow), crests that wander and pinch, fine grain. Painted in-house at 128 px. The base is a step darker than pale limestone paving, so a path across it stays the lightest ground in greyscale (docs/design/art/2026-12-19-art01a-samples.md).
+  { id: 'core.rippled_sand', displayName: 'Rippled Sand', category: 'Ground', pattern: 'ripples', base: '#b98f56', accent: '#93703f', scale: 3, shine: 0.05, surface: 'sand' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
@@ -227,7 +230,7 @@ export const GROUND_THEMES: readonly GroundThemeDefinition[] = [
   { id: 'ground.meadow', displayName: 'Meadow', base: 'core.pbr_grass', grounds: ['core.pbr_grass', 'core.pbr_moss', 'core.pbr_forest', 'core.packed_dirt', 'core.pbr_dusty_road', 'core.pbr_gravel', 'core.root_cover'], suits: ['core.prototype', 'core.castle', 'core.temple', 'core.garden', 'core.medieval', 'core.suburban'] },
   { id: 'ground.woodland', displayName: 'Woodland', base: 'core.pbr_forest', grounds: ['core.pbr_forest', 'core.root_cover', 'core.pbr_moss', 'core.pbr_grass', 'core.packed_dirt', 'core.pbr_rock'], suits: ['core.manor', 'core.forest', 'core.gothic_estate'] },
   { id: 'ground.rocky', displayName: 'Rocky', base: 'core.pbr_rock', grounds: ['core.pbr_rock', 'core.pbr_gravel', 'core.shingle', 'core.pbr_grass', 'core.packed_dirt', 'core.pbr_dusty_road'], suits: ['core.bunker', 'core.canyon', 'core.military'] },
-  { id: 'ground.desert', displayName: 'Desert', base: 'core.pbr_sand', grounds: ['core.pbr_sand', 'core.pbr_dusty_road', 'core.packed_dirt', 'core.pbr_gravel', 'core.pbr_rock', 'core.pbr_asphalt'], suits: ['core.tomb', 'core.desert', 'core.saloon', 'core.frontier', 'core.egypt', 'core.adobe', 'core.desert_city'] },
+  { id: 'ground.desert', displayName: 'Desert', base: 'core.pbr_sand', grounds: ['core.pbr_sand', 'core.pbr_dusty_road', 'core.packed_dirt', 'core.pbr_gravel', 'core.pbr_rock', 'core.pbr_asphalt', 'core.rippled_sand'], suits: ['core.tomb', 'core.desert', 'core.saloon', 'core.frontier', 'core.egypt', 'core.adobe', 'core.desert_city'] },
   { id: 'ground.quarry', displayName: 'Quarry', base: 'core.pbr_gravel', grounds: ['core.pbr_gravel', 'core.pbr_rock', 'core.pbr_dusty_road', 'core.packed_dirt', 'core.shingle', 'core.pbr_sand'], suits: ['core.factory', 'core.imperial', 'core.industrial'] },
   { id: 'ground.snowfield', displayName: 'Snowfield', base: 'core.pbr_snow', grounds: ['core.pbr_snow', 'core.packed_snow', 'core.drift_snow', 'core.lake_ice', 'core.pbr_ice', 'core.pbr_rock', 'core.pbr_gravel'], suits: ['core.arctic', 'core.snow_outpost'] },
   { id: 'ground.moorland', displayName: 'Moorland', base: 'core.pbr_moss', grounds: ['core.pbr_moss', 'core.pbr_grass', 'core.root_cover', 'core.pbr_forest', 'core.pbr_rock', 'core.pbr_hex_paving'], suits: ['core.ruins', 'core.jungle_temple', 'core.ancient_temple'] },

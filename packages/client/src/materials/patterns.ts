@@ -594,6 +594,21 @@ function inlayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
 }
 
 /** Root cover (Style Pack 06): dark earth and leaf litter crossed by knotted roots, each lit along its top. */
+/**
+ * Wind-rippled sand (ART01 Natural Terrain; a 3 m repeat, designed for 128 px): eight asymmetric ripples a repeat (a
+ * gentle windward face, a short lee shadow), crests that wander and pinch, a fine grain. The relief is a ratio of the
+ * base colour, so a recolour keeps its contrast.
+ */
+function ripplesPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const w = v * 8 + noise(u, v, 4, 741) * 0.9 + Math.sin(u * Math.PI * 4 + noise(u, v, 2, 743) * 2) * 0.12;
+  const f = fract(w);
+  const ramp = f < 0.72 ? f / 0.72 : 1 - (f - 0.72) / 0.28; // windward rise, lee fall
+  const light = f < 0.72 ? 0.96 + ramp * 0.09 : 0.9 + ramp * 0.08;
+  let c = shade(mix(b, a, clamp01(1 - ramp) * 0.38), light + (noise(u, v, 16, 745) - 0.5) * 0.06);
+  if (hash(Math.floor(u * 128), Math.floor(v * 128), 747) > 0.96) c = shade(c, 0.93);
+  return c;
+}
+
 function rootPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const earth = shade(b, 0.8 + fbm(u, v, 171) * 0.35);
   // Leaf litter: scattered small leaves in greens and browns.
@@ -1031,6 +1046,7 @@ const PAINTERS: Record<PatternId, Painter> = {
     const f = over ? fract(u * n) : fract(v * n);
     return mix(b, a, 0.25 + Math.sin(f * Math.PI) * -0.25 + (over ? 0 : 0.25));
   },
+  ripples: ripplesPaint,
 };
 
 const cache = new Map<string, Uint8Array>();
