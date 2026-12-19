@@ -1077,7 +1077,7 @@ the scenes its moments need:
 
 | Flow | Night scene | Day scene |
 |---|---|---|
-| `flashing` | arc, fence, blast, pairtp | |
+| `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures | |
 | `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
@@ -1088,7 +1088,7 @@ the scenes its moments need:
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
 | `flashing11` | shotlight, fireball, binbunfx | |
-| `flashing12` | chemburst, cookoff | |
+| `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
