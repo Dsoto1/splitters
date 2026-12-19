@@ -1115,8 +1115,10 @@ a place there too. Measured 2026-12-11 (SwiftShader, 480x270, setting on): 0 to 
 moment, against the limit of 6.
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
-list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is
-(`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
+list in `FLASHING_PARTS` (a moment in no flow fails the check), and to its scene's list in the pinned list of
+`tools/ci/test/select.test.mjs` ("the flicker check plays every moment once"): that unit test fails if a moment is in no
+flow or in two, so moving moments between flows (to keep each under 400 s, CI03) can't drop or repeat one. Every flow
+is mapped wherever the check is (`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
 
 MapMaker makes a night scene with its own edits (two dark rooms, one lit by a red alarm light blinking four times a
 second, an Arc Turret, an electric fence); in play the brightest moments are

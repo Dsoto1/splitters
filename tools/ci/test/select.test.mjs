@@ -227,6 +227,30 @@ describe('change-based selection', () => {
     expect(sel('packages/server/src/lobby.ts', 'packages/shared/src/protocol.ts').unit).toBe('all');
   });
 
+  it("the flicker check plays every moment once: moving moments between flows (CI03) can't drop or repeat one", () => {
+    // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
+    // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
+    const ALL = {
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormvolt'],
+      day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'scope', 'shelffade', 'shelves', 'tunnel'],
+      dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
+      dayHigh: ['water'],
+      fall: ['waterfall'],
+      splitNight: ['arc', 'blast', 'fight', 'muzzle'],
+      splitDay: ['lowhealth', 'turns'],
+      quadNight: ['blast', 'muzzle'],
+    };
+    const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
+    const at = runner.indexOf('const FLASHING_PARTS = {');
+    expect(at).toBeGreaterThan(0);
+    const parts = new Function(`return ${runner.slice(at + 'const FLASHING_PARTS = '.length, runner.indexOf('\n};', at) + 2)}`)();
+    expect(Object.keys(parts).sort()).toEqual([...FLASHING_FLOWS].sort());
+    const played = {};
+    for (const p of Object.values(parts)) for (const [scene, names] of Object.entries(p)) (played[scene] ??= []).push(...names);
+    for (const scene of Object.keys(played)) expect(scene in ALL, scene).toBe(true);
+    for (const [scene, names] of Object.entries(ALL)) expect([...(played[scene] ?? [])].sort(), scene).toEqual(names);
+  });
+
   it('every flow named by a rule exists, and run.mjs lists exactly FLOWS', () => {
     const src = readFileSync(new URL('../../../e2e/flowMap.mjs', import.meta.url), 'utf8');
     const named = [...src.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
