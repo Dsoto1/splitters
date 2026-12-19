@@ -4,6 +4,7 @@
 //   pnpm build && (cd packages/client && pnpm exec vite preview --port 4893 --strictPort --host 127.0.0.1 &)
 //   node tools/proto/art01-study-pictures.mjs --out <raw dir> [--quality high|medium|low] [--fine] [--size 960x540]
 //        [--seats 1|2] [--stops approach,near] [--quads jp,sp] [--tag name] [--weapon]
+//        [--swap {"core.river_silt":"core.study_silt_r1"}]   round two: draw one ground as another (no spaces in the JSON)
 // Differences from lane B's shots, on purpose: the first-person weapon is hidden (it covers the ground), --fine paints
 // the three samples at 256 px. Light: the map's own (clear sky, no day cycle in ?test=1), nothing forced.
 import { chromium } from 'playwright';
@@ -17,13 +18,13 @@ const tag = a.tag ?? `${quality}${a.fine ? '-256' : ''}${seats > 1 ? '-2v' : ''}
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-await ctx.addInitScript(([g, fine, weapon, tints]) => {
-  globalThis.__art01Fine = fine; globalThis.__art01Weapon = weapon; if (tints) globalThis.__art01Tints = tints;
+await ctx.addInitScript(([g, fine, weapon, tints, swap]) => {
+  globalThis.__art01Fine = fine; globalThis.__art01Weapon = weapon; if (tints) globalThis.__art01Tints = tints; if (swap) globalThis.__art01Swap = swap;
   try {
     localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0');
     localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1');
   } catch {}
-}, [quality, !!a.fine, !!a.weapon, a.tints ? JSON.parse(a.tints) : null]);
+}, [quality, !!a.fine, !!a.weapon, a.tints ? JSON.parse(a.tints) : null, a.swap ? JSON.parse(a.swap) : null]);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 await page.goto(`${base}/?test=1&seed=1&god=1&offline=art01_study&gamemode=core.tdm&bots=1&seats=${seats}`);

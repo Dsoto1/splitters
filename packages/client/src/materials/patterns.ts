@@ -655,17 +655,18 @@ function siltR1Paint(u: number, v: number, b: RGB, a: RGB): RGB {
  */
 function siltPaint(u: number, v: number, b: RGB, a: RGB, calm = false): RGB {
   const n2 = noise(u, v, 2, 721), n4 = noise(u, v, 4, 723), n3 = noise(u, v, 3, 727), n8 = noise(u, v, 8, 725);
-  const w1 = v * 5 + n2 * 1.7 + n4 * 0.5;
-  const w2 = v * 9 - n2 * 1.1 + n3 * 1.6 + u; // one whole turn across the repeat: the second set runs at a slant
-  // Thin lines, not a wave: only the crest of each turn draws, lighter on one set and darker on the other.
+  // Gentle meanders (a turn at most), so the lines stay long and don't curl into a figure that shows every repeat.
+  const w1 = v * 5 + n2 * 0.9 + n4 * 0.35;
+  const w2 = v * 8 - n2 * 0.6 + n3 * 0.8 + u; // one whole turn across the repeat: the second set runs at a slant
+  // Thin lines, not a wave: only the crest of each turn draws, lighter on one set and darker on the other. Each fades
+  // along its length but never quite out.
   const s1 = Math.sin(w1 * Math.PI * 2), s2 = Math.sin(w2 * Math.PI * 2);
-  const l1 = (s1 > 0 ? s1 * s1 * s1 : 0) * clamp01((n3 - 0.25) * 2.5);
-  const l2 = (s2 > 0 ? s2 * s2 * s2 : 0) * clamp01((n4 - 0.3) * 2.5);
-  const lines = (l1 * 0.9 - l2 * 0.7) * (calm ? 0.16 : 0.26);
+  const l1 = (s1 > 0 ? s1 * s1 : 0) * (0.35 + 0.65 * n3);
+  const l2 = (s2 > 0 ? s2 * s2 : 0) * (0.35 + 0.65 * n4);
+  const lines = (l1 * 0.8 - l2 * 0.8) * (calm ? 0.09 : 0.15);
   const grain = (hash(Math.floor(u * 128), Math.floor(v * 128), 737) - 0.5) * 0.05;
   // Tone: mid-frequency mottle only (nothing at the repeat's own wavelength, so no 4 m blotches from above).
-  let c = mix(b, a, clamp01(0.3 + lines + (n8 - 0.5) * 0.14 + (n4 - 0.5) * 0.08 + grain));
-  c = shade(c, 1 - clamp01((n3 * 0.5 + n4 * 0.5 - 0.5) * 3) * 0.04);
+  let c = mix(b, a, clamp01(0.3 + lines + (n8 - 0.5) * 0.14 + grain));
   if (!calm && n3 < 0.4) {
     // Pebbles: one cell in eight on the drier ground, each inside its own cell (2 to 6 cm across).
     const x = u * 9, y = v * 9, xi = Math.floor(x), yi = Math.floor(y);
