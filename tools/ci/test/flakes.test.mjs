@@ -1,6 +1,6 @@
 // The daily flake list (tools/ci/flakes.mjs): reading job logs, counting, the page.
 import { describe, expect, it } from 'vitest';
-import { failedChecks, flakyFlows, keptNotes, outPath, perfJobsToRead, perfRetries, renderFlakes, summarize } from '../flakes.mjs';
+import { failedChecks, flakyFlows, keptNotes, outPath, perfJobsToRead, perfRetries, renderFlakes, stoppedForAnother, summarize } from '../flakes.mjs';
 
 const log = (...lines) => lines.map((l) => `2026-11-18T03:02:00.9221546Z ${l}`).join('\n');
 
@@ -17,6 +17,11 @@ describe('job logs', () => {
     const unit = log('\x1b[31m FAIL \x1b[39m packages/shared/test/match.test.ts > match > bots react 120ms', ' FAIL  packages/shared/test/match.test.ts', ' FAIL  tools/ci/test/train.test.mjs > the train');
     expect(failedChecks(unit).map((c) => c.name)).toEqual(['packages/shared/test/match.test.ts > match > bots react', 'tools/ci/test/train.test.mjs > the train']);
     expect(failedChecks(log('error: something else'))).toEqual([]);
+  });
+  it('knows a job that only stopped because another job of its run failed (stop-on-failure.sh): not a flake of its own', () => {
+    expect(stoppedForAnother(log('PASS a check', '##[error]another job of this run failed (e2e (12/16)): stopping this one', '##[error]Process completed with exit code 1.'))).toBe(true);
+    expect(stoppedForAnother(log('##[error]another job of this run failed (bots-scorecard): not starting'))).toBe(true);
+    expect(stoppedForAnother(log('FLOW editor FAIL in 300 s (2 attempts)', '##[error]Process completed with exit code 1.'))).toBe(false);
   });
 });
 

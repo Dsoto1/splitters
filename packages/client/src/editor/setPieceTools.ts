@@ -130,7 +130,12 @@ import {
   listSetPieces,
   renameLook,
   saveLook,
-  saveSetPiece
+  saveSetPiece,
+  setPieceLibraryHasRoom,
+  lookLibraryHasRoom,
+  SET_PIECES_FULL,
+  LOOKS_FULL,
+  saveImportedSetPieces
 } from './storage.ts';
 
 /** Set pieces: placing them (the ghost, its ports, the look), the Set pieces palette and the player's own pieces, saving a selection as a piece, exploding one and the set piece inspector (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -817,6 +822,7 @@ export class SetPieceTools {
         acts.append(del);
       } else {
         const keep = button('Save to my pieces', () => {
+          if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
           this.loadMyPieces();
           this.app.toast(`"${def.displayName}" is in your set pieces now`);
@@ -978,21 +984,13 @@ export class SetPieceTools {
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
   async importSetPieces(file: File): Promise<void> {
     const r = await importSetPieceFile(file);
-    const problems = [...r.problems];
-    let saved = 0;
-    for (const def of r.defs) {
-      const found = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs });
-      const missing = found.filter((p) => / is not a /.test(p));
-      if (missing.length) {
-        problems.push(`${def.displayName}: ${missing[0]}`);
-        continue;
-      }
-      if (saveSetPiece(def)) saved++;
-      else problems.push(`${def.displayName}: browser storage refused it`);
-    }
+    // CL01: a full library takes no more and drops nothing; what didn't fit is counted, first in the note.
+    const done = saveImportedSetPieces(r.defs, r.total, r.problems, (def) => {
+      const missing = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs }).filter((p) => / is not a /.test(p));
+      return missing[0] ?? null;
+    });
     this.loadMyPieces();
-    if (saved) this.app.toast(`Imported ${saved} set piece${saved === 1 ? '' : 's'} into My set pieces${problems.length ? ` (${problems.length} refused: ${problems[0]})` : ''}`);
-    else this.app.toast(`Import failed: ${problems[0] ?? 'no set pieces in the file'}`, true);
+    this.app.toast(done.note, !done.ok);
   }
 
   /** The cell a piece saved from a selection is anchored at: the selection's south-west corner, on its lowest level. */
@@ -1077,6 +1075,7 @@ export class SetPieceTools {
       const r = make();
       if ('error' in r) return;
       const def = { ...r.definition, id: this.freeLocalId(r.definition.id) };
+      if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
       if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
       dialog.close();
       this.loadMyPieces();
@@ -1137,6 +1136,7 @@ export class SetPieceTools {
   keepMapLook(id: string): void {
     const look = this.app.doc.lookDefs?.find((l) => l.id === id);
     if (!look) return;
+    if (!lookLibraryHasRoom(look.id)) return this.app.toast(LOOKS_FULL, true);
     if (!saveLook(look)) return this.app.toast('Could not save to browser storage', true);
     this.loadMyLooks();
     this.app.toast(`"${look.displayName}" is in your styles now`);
@@ -1193,6 +1193,7 @@ export class SetPieceTools {
       const lookId = d.update.checked && current ? current.id : lookIdFor(d.name.value, (x) => this.myLooks.has(x) || !!this.app.doc.lookDefs?.some((l) => l.id === x) || this.app.setPieceLib.packs.has(x));
       const r = take(lookId);
       if ('error' in r) return this.app.toast(r.error, true);
+      if (!lookLibraryHasRoom(r.look.id)) return this.app.toast(LOOKS_FULL, true);
       if (!saveLook(r.look)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
       d.dialog.close();
       this.loadMyLooks();
