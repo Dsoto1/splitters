@@ -27,6 +27,7 @@ import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { differingPaths, sameCode } from './greenTree.mjs';
 import { describeLock, freeLock, noteLock, readLock } from './landingLock.mjs';
 import { carriedHold, describeHold, heldCommits, mergedHold, readHolds } from './holds.mjs';
+import { fetchForHubRule, hubLanding, readHubGos } from './hubRule.mjs';
 import { RELEASE_CANCELLED_NOTE, latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
 
 const short = (s) => String(s ?? '').slice(0, 8);
@@ -203,6 +204,13 @@ export function autoland({ root, getRun, trigger = null, landRemote = 'origin', 
   if (byName) return tell(`${branch} merged held ${byName.id}: ${describeHold(byName.hold)}. Drop it from the train and run the train again`);
   const carried = carriedHold(root, d.sha, heldCommits(root, holds.holds));
   if (carried) return tell(`${branch} holds held ${carried.id} (${carried.sha.slice(0, 8)}): ${describeHold(carried.hold)}. Drop it from the train and run the train again`);
+  // The hub rule, asked again as it lands (tools/ci/hubRule.mjs): the owner's go must be in force now, not only when
+  // the train was built. Not landed otherwise; the lock stays the holder's, with the reason in it.
+  fetchForHubRule(root);
+  const gos = readHubGos(root);
+  if (gos.errors.length) return tell(`the holds file doesn't read (${gos.errors.join('; ')}): fix it, then run Autoland again`);
+  const hub = hubLanding(root, { ref: d.sha, branch, holds: holds.holds, gos: gos.gos, now });
+  if (!hub.ok) return tell(`${hub.why}. Record the owner's new go and run Autoland again (Actions → Autoland → Run workflow), or drop the branch and run the train again`);
   let landed;
   try {
     landed = landIt(root, { branch, sha: d.sha, run, holder: lock.holder, landRemote, date: now.toISOString().slice(0, 10), landedAt: now });
