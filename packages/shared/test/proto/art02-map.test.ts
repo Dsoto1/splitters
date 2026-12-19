@@ -72,6 +72,7 @@ export function stops([x, z]: [number, number]) {
     { name: 'door', pos: [x, 0, r3(z - 4.2)], yaw: 0, pitch: 0.16, note: '4.2 m from the doorway, looking a little up at the band over it and through into the room' },
     { name: 'inside', pos: [x, 0, r3(z + 6.3)], yaw: 3.142, pitch: 0.1, note: 'inside at eye height, back to the far wall, looking at the doorway from within (the band repeated inside)' },
     { name: 'room', pos: [r3(x + 4.6), 0, r3(z + 1.4)], yaw: -1.25, pitch: -0.12, note: 'inside by the east wall, looking along the room: floor, walls, ceiling' },
+    { name: 'foot', pos: [r3(x - 4.6), 0, r3(z - 3.4)], yaw: 0.2, pitch: -0.22, note: '3.4 m from the wall by the window, looking down at the wall foot and the path edge' },
     { name: 'cut', pos: [x, 15, r3(z + 3.2)], yaw: 0, pitch: -1.45, hold: true, note: '15 m over the room, looking down (on art02_study_cut: no roof or ceiling)' },
   ];
 }

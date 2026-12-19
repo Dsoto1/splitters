@@ -44,6 +44,17 @@
   "note": "inside by the east wall, looking along the room: floor, walls, ceiling"
  },
  {
+  "name": "foot",
+  "pos": [
+   25.4,
+   0,
+   32.6
+  ],
+  "yaw": 0.2,
+  "pitch": -0.22,
+  "note": "3.4 m from the wall by the window, looking down at the wall foot and the path edge"
+ },
+ {
   "name": "cut",
   "pos": [
    30,
