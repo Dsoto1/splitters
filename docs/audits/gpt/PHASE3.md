@@ -2,7 +2,7 @@
 
 [Status](STATUS.md) · [Phase 2 measurements](PHASE2-MEMORY.md) · [Lane B review](https://github.com/Dsoto1/splitters/blob/99d62f9c90d320305803ff9dee32e9539654ad35/docs/perf/2026-12-15-gpt-phase2-review.md)
 
-**18 December 2026 · 11:33 UTC · Three of four checks complete.** [Memory](PHASE3-MEMORY.md) and [depth](PHASE3-DEPTH.md) ran on [65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). Check 4 closed with [RawTexture on 0f7188a57](PHASE3-RETURNS.md#scrolling-textures) and [setup release on 973484586](PHASE3-RETURNS.md#setup-screens). Only check 3 remains. The watch stays active for both mounted-route changes on main.
+**19 December 2026 · 11:34 UTC · All four checks complete.** [Memory](PHASE3-MEMORY.md) and [depth](PHASE3-DEPTH.md) ran on [65cf1fd2b](https://github.com/Dsoto1/splitters/tree/65cf1fd2be2065b8e424b9fbbc82e07a48e4e930). Check 4 closed with [RawTexture on 0f7188a57](PHASE3-RETURNS.md#scrolling-textures) and [setup release on 973484586](PHASE3-RETURNS.md#setup-screens). [S04](PHASE3-SIMULATION.md) passed on integrated main [d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) with a matched control at [7a6df0c22](https://github.com/Dsoto1/splitters/commit/7a6df0c22b58e369fdcc08b4a6f7315e1382384d). No required Phase 3 corrections or retests remain.
 
 ## Which build qualifies
 
@@ -56,19 +56,21 @@ Restore native GL draws for each sampled frame. Preserve the earlier five static
 
 ## 3 · Mounted route fit
 
-**S04 · Waiting for integration.** On [973484586](https://github.com/Dsoto1/splitters/blob/973484586bd27a6189b493e1f2cdb82a7c10ed5e/packages/shared/src/bots/brain.ts#L5462-L5475), a mounted driver still runs `vehicleRouteFits` synchronously. The incremental [boarding check](https://github.com/Dsoto1/splitters/blob/973484586bd27a6189b493e1f2cdb82a7c10ed5e/packages/shared/src/bots/brain.ts#L5367-L5376) is a different path. Lane A’s candidate [times mounted work](https://github.com/Dsoto1/splitters/blob/6640147fc5ea4fd96f8959f99b13bc155718da5a/packages/shared/src/bots/brain.ts#L5452-L5465) and [spreads refresh over ticks](https://github.com/Dsoto1/splitters/blob/6640147fc5ea4fd96f8959f99b13bc155718da5a/packages/shared/src/bots/brain.ts#L5569-L5580). It is [outside this main revision](https://github.com/Dsoto1/splitters/compare/973484586bd27a6189b493e1f2cdb82a7c10ed5e...6640147fc5ea4fd96f8959f99b13bc155718da5a). The [replay tool hold](MASTER.md#s04-and-ci05) also covers this candidate through its history. Start the independent replay only when both changes are in main.
+**S04 verified.** [Full replay, controls and timings](PHASE3-SIMULATION.md) · [Phase 2 baseline](PHASE2-SIMULATION.md#a-recurring-driver-cost). The primary replay on [d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) used the original 26 runs, 96 combatants and 23,400 timed ticks. The [timer](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/shared/src/bots/brain.ts#L5802-L5814) agreed with the independent query counts and timing bounds on both integrated builds.
 
-Rebuild the [26-run replay](PHASE2-SIMULATION.md) using Jasper then Frost, 96 combatants, seeds 42, 41, 43, 44 and 45, ticks 301 through 1200 after 300 warm-up ticks. For both maps run spread first for 42 and 44, clump first for 41, 43 and 45. Repeat the Jasper 42 pair three times, spread first. Check mount 693 in the Jasper 42 clump case.
+The Jasper 42 clump workload first differed at tick 332. Driver 75 still refreshed vehicle 693 at 338, 459 and 580. At 885 and 1006 the vehicle was empty. To check those events independently, an extra pair on the S04 landing [7a6df0c22](https://github.com/Dsoto1/splitters/commit/7a6df0c22b58e369fdcc08b4a6f7315e1382384d) reproduced the historical counts for all 900 measured ticks per layout.
 
-| Tick | Slot | Previous rays plus boxes | Interpretation |
-|---:|---:|---:|---|
-| 338 | 75 | 3,335 | Mounted decision |
-| 459 | 75 | 3,001 | 121 ticks later |
-| 580 | 75 | 3,247 | 121 ticks later |
-| 885 | 28 | 3,167 | Entry, with 20.15 ms GC overlap |
-| 1006 | 28 | 3,023 | 121 ticks later |
+| Tick · slot | Phase 2 calls in one tick | Landing control |
+|---|---:|---|
+| 338 · 75 | 3,335 | 415 on the first tick, adopted at 345 |
+| 459 · 75 | 3,001 | 409 on the first tick, adopted at 466 |
+| 580 · 75 | 3,247 | 419 on the first tick, adopted at 587 |
+| 885 · 28 | 3,167 | Entry reused the boarding check completed at 836 |
+| 1006 · 28 | 3,023 | 421 on the first tick, adopted at 1013 |
 
-Compare independent query and time measurements with the new timer. Follow each check through completion, including calls charged, delay, invalidation, route progress and stalls. Publish raw and GC-screened tails. Separate first entry from periodic refresh. If the simulation diverges, record the first difference and analyze equivalent later events separately. Never score a missing event as zero work.
+All four refreshes retained their previous route until acceptance and spent the original totals over eight ticks each. The separate driver controls passed progression, a forced wait and invalidation. All 77 local regression tests passed.
+
+**Remaining performance work.** The current Jasper clump sweep had 210 overruns in 4,500 ticks, including 180 without mounted clearance. Phase 2 had 54 overruns. Workload divergence and run variability prevent a causal timing comparison. Use the measured baseline for follow-up on crowded fights. This does not reopen S04.
 
 ## 4 · Resource lifetime
 
