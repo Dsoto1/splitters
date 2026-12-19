@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon } from '../src/index.ts';
-import { BOT_TTK, BOT_TTK_DISTANCES } from '../src/bots/weaponBands.generated.ts';
+import { BOT_TTK, BOT_TTK_DISTANCES, BOT_TTK_HELD, BOT_TTK_UNMEASURED } from '../src/bots/weaponBands.generated.ts';
 import { botBand, botEdge, edgeOf, effectiveBand, measuredBand, ttkEdge } from '../src/bots/weaponBands.ts';
 
 const D = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 75, 100, 125, 150];
@@ -87,9 +87,8 @@ describe("bots' weapon bands (G4: from gun-report's measured TTK)", () => {
 const ARSENAL = Object.values(CORE_WEAPONS).filter((w) => w.category && w.category !== 'melee' && !w.heal && !w.grapple);
 
 describe('measured bands for every gun (lead, 2026-12-19)', () => {
-  it('has a measured curve for every gun a player fires, or names it as measured with no kill', async () => {
-    const generated: { BOT_TTK_UNMEASURED?: readonly string[] } = await import('../src/bots/weaponBands.generated.ts');
-    const unmeasured = new Set(generated.BOT_TTK_UNMEASURED ?? []);
+  it('has a measured curve for every gun a player fires, or names it as measured with no kill', () => {
+    const unmeasured = new Set(BOT_TTK_UNMEASURED);
     const missing = ARSENAL.map((w) => w.id).filter((id) => !BOT_TTK[id] && !unmeasured.has(id));
     expect(missing, `${missing.length} of ${ARSENAL.length} guns have no bot curve`).toEqual([]);
     // A gun is one or the other, never both.
@@ -101,11 +100,17 @@ describe('measured bands for every gun (lead, 2026-12-19)', () => {
     for (const [id, curve] of Object.entries(BOT_TTK)) expect(curve.some((t) => t !== null), `${id} kills at no measured distance`).toBe(true);
   });
 
-  it('gives a gun with no measured kill no edge either way: its hand-set range decides', async () => {
-    const generated: { BOT_TTK_UNMEASURED?: readonly string[] } = await import('../src/bots/weaponBands.generated.ts');
-    for (const id of generated.BOT_TTK_UNMEASURED ?? []) {
+  it('gives a gun with no measured kill no edge either way: its hand-set range decides', () => {
+    for (const id of BOT_TTK_UNMEASURED) {
       for (const d of D) expect(ttkEdge(id, d), `${id} at ${d} m`).toBe(0);
       expect(botBand(getWeapon(id)), id).toEqual(getWeapon(id).botRange);
     }
+  });
+
+  it('holds back exactly one curve, the Heavy Revolver, until the owner decides (gun-report.ts HELD_BOT_CURVES)', () => {
+    // Each held curve is an owner question waiting (here the 2026-11-16 range rule against G2a's paced accuracy). A new
+    // one is a decision for the lead and the owner, not a quiet way round a measurement: change this list only with it.
+    expect(BOT_TTK_HELD).toEqual(['core.revolver']);
+    for (const id of BOT_TTK_HELD) expect(BOT_TTK[id], id).toBeTruthy();
   });
 });

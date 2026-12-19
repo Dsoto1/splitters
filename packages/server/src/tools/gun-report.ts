@@ -753,6 +753,19 @@ if (json && !from) {
   writeFileSync(p, `${JSON.stringify(out, null, 1)}\n`);
   console.log(`\nwrote ${p}`);
 }
+/**
+ * Bot curves held at an earlier measurement instead of this run's, by name, each with the question that holds it.
+ * Keep this short: every gun here is a decision waiting on the owner, and the test (weaponBands.test.ts) names the
+ * list so it can't grow quietly.
+ *
+ * - core.revolver: measured 2026-12-10 (before G2a, 0bba62d21, 2026-12-11: paced semi-automatic shots are true). After
+ *   G2a it kills in 0.8 s at 40-50 m and its band reaches 55 m, past the owner's "clearer ranges" rule of 2026-11-16
+ *   (pistols and revolvers 40 m or less; weaponBands.test.ts). Which direction wins (the range rule, or G2a's paced
+ *   accuracy) is the owner's call (HANDOFF, owner questions, 2026-12-19); the answer removes this line.
+ */
+const HELD_BOT_CURVES: Readonly<Record<string, readonly (number | null)[]>> = {
+  'core.revolver': [667, 667, 683, 700, 1050, 1400, 1417, 7833, 7867, null, null, null, null, null],
+};
 const bandsOut = args.get('bands');
 if (bandsOut) {
   // The bots' weapon bands' data (shared/src/bots/weaponBands.ts): every gun's bot curve, from a whole run.
@@ -763,7 +776,8 @@ if (bandsOut) {
   const kills = (r: WeaponReport) => SWEEP.some((d) => r.botSweep![d] !== null && r.botSweep![d] !== undefined);
   const measured = reports.filter((r) => r.botSweep && kills(r));
   const none = reports.filter((r) => r.botSweep && !kills(r));
-  const rows = measured.map((r) => `  '${r.id}': [${SWEEP.map((d) => r.botSweep![d] ?? 'null').join(', ')}],`);
+  const curve = (r: WeaponReport) => HELD_BOT_CURVES[r.id] ?? SWEEP.map((d) => r.botSweep![d] ?? null);
+  const rows = measured.map((r) => `  '${r.id}': [${curve(r).map((t) => t ?? 'null').join(', ')}],${HELD_BOT_CURVES[r.id] ? ' // held: BOT_TTK_HELD' : ''}`);
   if (!rows.length) throw new Error('no bot curves in this run (an older JSON? measure again)');
   writeFileSync(
     p,
@@ -777,6 +791,9 @@ if (bandsOut) {
       'export const BOT_TTK: Readonly<Record<string, readonly (number | null)[]>> = {',
       ...rows,
       '};',
+      '',
+      "/** Held at an earlier measurement, not this run's: gun-report.ts HELD_BOT_CURVES says why (each an owner question). */",
+      `export const BOT_TTK_HELD: readonly string[] = [${Object.keys(HELD_BOT_CURVES).map((id) => `'${id}'`).join(', ')}];`,
       '',
       '/** Measured with no kill at any distance: out of BOT_TTK, so their hand-set botRange decides and their edge is 0. */',
       `export const BOT_TTK_UNMEASURED: readonly string[] = [${none.map((r) => `'${r.id}'`).join(', ')}];`,
