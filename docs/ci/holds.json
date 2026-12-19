@@ -32,8 +32,8 @@
     },
     {
       "branch": "wip/mapmaker-dress-3b",
-      "reason": "the owner's per-style trim pick (claim: pictures of each trim per style go to the owner to pick before it lands; four sent 2026-12-18; MASTER.md \"Trim style choices\"); not a hub change",
-      "next": "the owner's pick; the Medieval oak sill if chosen; a re-check on the latest main; then the train",
+      "reason": "the owner picked (2026-12-19: \"keep the trim styles as shown, lighter oak sill for Medieval\"); the Medieval sill change is being made, so the green sha 32326d31b is not the final one; not a hub change",
+      "next": "the sill change and its picture (lead looks), a re-check on the latest main; then lane A's lead lifts this hold and it rides the train",
       "owner": "lane A lead",
       "since": "2026-12-19"
     }
