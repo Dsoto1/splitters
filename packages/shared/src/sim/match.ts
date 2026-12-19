@@ -3094,6 +3094,7 @@ export class Match {
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
+        pads: this.pads.length ? this.pads : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
