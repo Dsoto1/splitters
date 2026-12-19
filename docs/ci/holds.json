@@ -29,6 +29,13 @@
       "next": "decide whether it lands at all (measurement tooling only); if so, its check on the latest main, then the owner's backup and that day's go",
       "owner": "lane A lead",
       "since": "2026-12-18"
+    },
+    {
+      "branch": "wip/mapmaker-dress-3b",
+      "reason": "the owner's per-style trim pick (claim: pictures of each trim per style go to the owner to pick before it lands; four sent 2026-12-18; MASTER.md \"Trim style choices\"); not a hub change",
+      "next": "the owner's pick; the Medieval oak sill if chosen; a re-check on the latest main; then the train",
+      "owner": "lane A lead",
+      "since": "2026-12-19"
     }
   ]
 }
