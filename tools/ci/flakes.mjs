@@ -92,6 +92,16 @@ export function failedChecks(log) {
 }
 
 /**
+ * Whether a failed job's log says it only stopped because another job of its run failed (tools/ci/stop-on-failure.sh:
+ * "another job of this run failed (<job>): stopping this one", or "not starting"). Such a job failed nothing itself:
+ * one red job on main stops every e2e shard, and each used to count as a flaky `job e2e` (16 of the 17 on the list of
+ * 2026-12-19 were run 50470423631, stopped after bots-scorecard failed).
+ */
+export function stoppedForAnother(log) {
+  return clean(log).some((l) => /another job of this run failed \(.+\): (?:stopping this one|not starting)/.test(l));
+}
+
+/**
  * One row a check: { name, count, kinds: {retry, 're-run', 'same sha'}, last: { at, url, branch }, why } from
  * events { name, kind, at, url, branch, why }, the most often flaky first.
  */
@@ -183,8 +193,11 @@ async function collect(slug, days) {
   const jobsOf = async (id, attempt) => (await gh(`repos/${slug}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=100`))?.jobs ?? [];
   const logOf = (job) => gh(`repos/${slug}/actions/jobs/${job.id}/logs`, { raw: true });
   const failedNames = async (job) => {
-    const found = failedChecks((await logOf(job)) ?? '');
-    return found.length ? found : [{ name: `job ${job.name.replace(/\s*\(\d+\/\d+\)$/, '')}`, why: '' }];
+    const log = (await logOf(job)) ?? '';
+    const found = failedChecks(log);
+    if (found.length) return found;
+    // Stopped for another job's failure: that job is on the list in its own right.
+    return stoppedForAnother(log) ? [] : [{ name: `job ${job.name.replace(/\s*\(\d+\/\d+\)$/, '')}`, why: '' }];
   };
   const add = (r, kind, list) => list.forEach((c) => events.push({ ...c, kind, at: r.updated_at ?? r.created_at, url: r.html_url, branch: r.head_branch }));
   const real = runs.filter((r) => r.status === 'completed' && ['success', 'failure'].includes(r.conclusion));
