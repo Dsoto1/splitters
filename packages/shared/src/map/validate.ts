@@ -31,7 +31,7 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
@@ -107,7 +107,10 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // player's own view drew the ground across basements and rooms the match had cut it out of.
   // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
   const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts ? ({ ...parsed.data, basementCuts: cuts } as MapDocument) : parsed.data, library, catalog);
+  // (MapMaker 3b) Its buildings' trim too (map/geometry.ts PlayedTrim): drawn only, worked out where the map expanded.
+  const trim = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedTrim(raw);
+  const played = { ...parsed.data, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) } as MapDocument;
+  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts || trim ? played : parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
 }
 
@@ -165,6 +168,33 @@ function playedGroundCuts(raw: unknown): GroundCut[] | null {
   for (const c of list as { min?: unknown; max?: unknown }[]) {
     if (!c || !vec(c.min) || !vec(c.max)) return null;
     out.push({ min: [c.min[0], c.min[1], c.min[2]], max: [c.max[0], c.max[1], c.max[2]] });
+  }
+  return out;
+}
+
+/**
+ * The trim a map as played carries (`setPieceTrim`, map/setPieces.ts), read from untrusted JSON: at most
+ * MAX_PLAYED_TRIM boxes of finite numbers, each drawn as trim in a material named like a content id (an unknown one is
+ * drawn in the theme's trim) and a #rrggbb tint; anything else and none is read. It only changes what is drawn.
+ */
+function playedTrim(raw: unknown): WorldBox[] | null {
+  const list = (raw as { setPieceTrim?: unknown } | null)?.setPieceTrim;
+  if (!Array.isArray(list) || !list.length || list.length > MAX_PLAYED_TRIM) return null;
+  const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5);
+  const out: WorldBox[] = [];
+  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
+    if (!b || !vec(b.min) || !vec(b.max)) return null;
+    const box: WorldBox = { min: [b.min[0], b.min[1], b.min[2]], max: [b.max[0], b.max[1], b.max[2]], kind: 'trim', sourceId: typeof b.sourceId === 'string' && /^sp_[A-Za-z0-9_-]{1,80}$/.test(b.sourceId) ? b.sourceId : '' };
+    if (b.yaw !== undefined) {
+      if (typeof b.yaw !== 'number' || !Number.isFinite(b.yaw)) return null;
+      box.yaw = b.yaw;
+    }
+    const m = b.surface;
+    if (m !== undefined) {
+      if (!m || typeof m.material !== 'string' || !/^[a-z0-9_]+(\.[a-z0-9_]+){1,4}$/.test(m.material) || !(m.tint === null || (typeof m.tint === 'string' && /^#[0-9a-f]{6}$/.test(m.tint)))) return null;
+      box.surface = { material: m.material, tint: m.tint };
+    }
+    out.push(box);
   }
   return out;
 }

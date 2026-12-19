@@ -170,6 +170,7 @@ export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
 export * from './map/doorSills.ts';
 export * from './editor/buildingJoins.ts';
+export * from './editor/buildingTrim.ts';
 export * from './editor/levelGuides.ts';
 export * from './editor/levelView.ts';
 export * from './editor/bayNames.ts';

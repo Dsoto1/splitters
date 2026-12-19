@@ -1,6 +1,6 @@
 # MapMaker step 3: Styles, as the Dress workspace (plan, 2026-12-12)
 
-**Plan; steps 3.0 to 3.3 are built (section 0). The owner answered section 10 on 2026-12-12: "recs", every recommendation
+**Plan; steps 3.0 to 3.3 and 3b are built (section 0). The owner answered section 10 on 2026-12-12: "recs", every recommendation
 taken, so the steps of section 7 go ahead in that order.** It answers three things the lead asked for (what Dress
 holds; how a style applies to a building, a set piece and the whole map; whether it needs a map format number) and
 ends with the questions the owner answered. It grows from the owner's plan (docs/QUEUE.md, "3 Styles, as the Dress workspace"), the four workspaces of
@@ -85,6 +85,51 @@ holds: build on the systems we have; nothing new beside an old one left derelict
   - **Proved by** `packages/shared/test/storeyStyle.test.ts`, `storeyStyleChecks.test.ts` (GPT's UX01 checks: linked copies
     turned and mirrored, one Undo, paint kept, My styles saved before 3.3, the roof over a styled top storey) and the `editordress` e2e flow (section 8). Pictures:
     `docs/pictures/dress-33-*.jpg` (the storey mix in MapMaker from above and top-down, as played from the street near and far; the Styles tab with the scope on One storey; the workspace).
+
+- **3b** (`wip/mapmaker-dress-3b`, no map format change, no protocol change, 2026-12-18): the Trim pass.
+  - **In the style file:** `building.trim` (content/styles/<id>.json; README there) names the kinds a style gives, each
+    in a material role (`{ "role": "trim" }`, through the building's ladder: Materials, a storey's style, the upper
+    rule) or a material of its own (`{ "material": …, "tint": … }`): `course` (a string course at each floor above the
+    ground, over the floor slab's edge: the band of floorboards round the walls is gone), `plinth` (round the ground
+    storey's foot, stopping at doorways; down past a raised floor's base), `skirting` (inside, round every room, both
+    faces of an inner wall), `sills` (under windows), `lintels` (over square windows and doorways), `cornice` (under the
+    roof, a band and a cap over the roof slab's edge: the band 3.3 left out), `pilasters` (on outside walls three bays
+    long or more, at the bay lines clear of openings and posts). A kind left out isn't made; a style without `trim`
+    makes nothing. A storey in a style of its own wears that style's trim.
+  - **Opted in (the owner kept each as pictured, 2026-12-19, with a lighter sill for Medieval Village):** Collegiate
+    Gothic (course, plinth, sills, cornice and
+    pilasters in its dressed stone; oak skirting), Imperial Arena (every kind, in white marble; walnut skirting), Urban &
+    Civilian (course, sills, lintels and cornice in concrete; skirting), Medieval Village (an oak course where the
+    timber storey meets the stone, a darker stone plinth, oak skirting, and sills in a lighter oak, `core.oak_planks`
+    tinted `#9d95c2`, a step lighter than the frame's oak beam so they show against the dark lower wall: the owner's
+    pick, 2026-12-19; before and after in `docs/pictures/mapmaker-trim-medieval-sill-compare.jpg`). Every other style is
+    unchanged.
+  - **Look only:** `editor/buildingTrim.ts` builds the boxes in the building's frame from what deriveBuilding made
+    (walls by address, openings from their edge styles' pieces, posts); `map/setPieces.ts` `setPieceTrim` places them
+    as a copy expands, each in its look's material, as `trim` boxes (drawn with the other trim by buildMapDecor; never
+    in collision, the navmesh or a map file). The map as played carries them (`setPieceTrim`, beside `basementCuts`),
+    so a joining player's welcome brings them, read back with checks (map/validate.ts). Old clients ignore the field
+    and draw no trim; nothing else changes. No two boxes of one kind overlap with a face at one height (no flicker);
+    an outline edge another building stands beyond gets no outside trim.
+  - **Shipped maps draw the same:** they hold no building made of parts, and kit set pieces never take trim (the
+    all-maps tests pass unchanged).
+  - **Proved by** `packages/shared/test/buildingTrim.test.ts` (each kind where it belongs, counts on a 4 × 2 house;
+    only the kinds named; opting out makes nothing, every style without trim and every kit piece; the parts and
+    collision unchanged with trim on; no overlapping tops; a storey's style's trim; a copy turned and mirrored; the
+    welcome round trip and a bad field ignored). Pictures: `docs/pictures/mapmaker-trim-*.jpg` (each opted-in style
+    from the street, Suburban Chaos without trim beside them, inside three of them, the row from afar, MapMaker's view
+    and top-down, Low and High graphics near and far).
+  - **Cost:** the first check (run 50344306001) was red on perf (mapmaker) "Save with 10 copies" (878 and 782 ms of
+    600; main 561). Not the trim's own working-out (a few ms) but the faces: the copies' trim took the Save's redo to
+    1,144 of 4,563 drawn boxes to clip again, just past the quarter where `updateVisibleFaces` (map/facesUpdate.ts) fell
+    back to a full pass (about 200 ms against 65 for the partial one). It now falls back past 40 % (partial stays
+    cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
+    (CI-like) 564 against 549 ms (before: 374 against 206 ms).
+  - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
+    building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
+    style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
+    draw the sample house's parts only), and the card has no row per kind (the owner picks per style in the file, then
+    a card row if wanted).
 
 ## 1. Where we are
 
@@ -205,7 +250,8 @@ A theme change still only changes level 5, with the same warning and counts.
   Door kinds are looks only: every kind opens, locks and blocks the same way (schema, `DOOR_STYLES`).
 - **A stair's "Made of"** where the player has not chosen one.
 - **Gable ends** in the wall's material, not the roof's.
-- Later, with pictures (step 3b below): the band at each floor, skirting, sills and lintels, a cornice, pilasters.
+- With pictures (step 3b, built: section 0): the band at each floor, skirting, sills and lintels, a cornice, pilasters,
+  from the style file's `building.trim`, look only.
 
 ## 5. What a style is (data)
 
@@ -257,7 +303,7 @@ Each is its own branch, check and pictures. Sizes as in QUEUE.
 | **3.1 The building keeps its look** | M | style, Materials and paint stored with the building, by address: paint stays put through any edit (bug 4), Save in the designer keeps the look (5), posts follow the style (2). Style files in `content/styles/` | v69 |
 | **3.2 Dress** ✓ built | M | the workspace of section 2, Change style, the style cards with their pictures, the words of section 3 ("Look" becomes "Style"), the chips to the Map card | none |
 | **3.3 Storey styles** ✓ built | S–M | a storey in another style; styles with an `upper` rule; the Storey scope | (in v69) |
-| **3b Trim pass** (queued, owner's "queue 4") | M | the band at each floor as a string course, skirting or plinth, sills and lintels, a cornice under roofs, pilasters on long walls: look-only parts in the style file, never colliding. Pictures of each for the owner to pick, per style | none |
+| **3b Trim pass** ✓ built | M | the band at each floor as a string course, skirting or plinth, sills and lintels, a cornice under roofs, pilasters on long walls: look-only parts in the style file, never colliding. Pictures of each for the owner to pick, per style | none |
 
 ## 8. How it is proved
 
