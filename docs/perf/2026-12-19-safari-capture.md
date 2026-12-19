@@ -246,6 +246,70 @@ numbers don't show them.
 - One caveat: the frame isn't fully CPU-bound in Safari. The scaling assumes Safari's per-pass costs keep headless's
   proportions.
 
+### Follow-up 3: St. Jasper's draws by kind (candidate 1, draw submission)
+
+Probes `2026-12-19-safari-capture/draws.mjs.txt` (each draw put down to its pass and the mesh drawing it, as
+`client-perf`'s breakdown does) and `draws-upper.mjs.txt` (render time with one kind hidden, alternating blocks).
+St. Jasper's, 63 bots fighting, High, one view, headless, 30 s into play. Results: `draws-live.txt`,
+`draws-upper.json`.
+
+**A frame's 628 draws:** main pass 511, sun cascades 87, sun shafts' map 30. The main pass by kind:
+
+| Kind | Draws | Meshes | Materials | How they're drawn |
+|---|---:|---:|---:|---|
+| **Effects** (godotVfx glows, rings, impacts, sparks; splats, holes) | **227** | 361 | 345 | thin instances, one mesh and draw per emitter per live effect |
+| Other: vehicle wheels (16), rocks, small pieces | 73 | 98 | 49 | mostly plain meshes |
+| Grass and flowers | 72 | 72 | 7 | thin instances per patch |
+| Trees and shrubs | 36 | 36 | 7 | thin instances per patch |
+| Capsules (bodies not yet built; few headless) | 29 | 39 | 39 | plain |
+| Pickups | 23 | 26 | 24 | mostly thin instances (batched) |
+| Level (merged map pieces) | 18 | 18 | 3 | already merged |
+| Post, sprites, layers | 13 | | | |
+| Bodies (skinned), own arms | 12 | | | plain |
+| Sky, water, terrain; glass; props | 9 | | | |
+
+**Render time with a kind hidden** (an upper bound of what batching it could save; headless ms a frame, medians of 4
+alternating rounds; SwiftShader's raster may be in these):
+
+| Hidden | Render ms | Change |
+|---|---:|---:|
+| Nothing | 45.3 | |
+| Effects | 32.5 | **−12.8 (−28 %)** |
+| Trees and shrubs | 42.0 | −3.3 |
+| Vehicle wheels | 43.3 | −2.0 |
+| Grass and flowers | 53.6 | noise (+8) |
+
+**What this says:**
+- **Effects are the largest kind and the largest cost: 44 % of the main pass's draws, up to 28 % of render time.**
+  The owner's capture agrees: of everything recorded, frame time followed effects most (r 0.37 with effects in
+  view).
+- **Why they don't batch.** Each emitter of each live effect is its own thin-instance mesh. The materials are cached by
+  key, but the key holds the pack, effect, emitter, a gain step (`#g`, effects dimmed by distance), the tint and a
+  token. In this fight that made 345 materials for 361 meshes, so almost nothing shares a draw.
+- **Batching would mean:**
+  - folding the gain step and the tint into per-instance data (the `pcolor` and `pextra` buffers already exist);
+  - then letting every live copy of one emitter share one mesh and buffer.
+  - The draws would go from one per emitter per effect to about one per emitter type in view. In this fight that is
+    roughly 227 → a few dozen.
+  - That is a change to `godotVfx.ts` (lane B's effects file, not ART01's), not a page patch. **Proposed as the next
+    prototype, on the lead's go.** Pictures before and after would be the proof that nothing looks different.
+- **Grass, flowers and trees** are already thin-instanced, with one draw per patch (72 + 36 draws, 7 + 7 materials).
+  Merging patches of one material would take them to about 14 draws. The timing here can't separate that from noise
+  (−3.3 ms for trees; grass noisy), so it is second.
+- **Vehicle wheels:** 16 draws in the main pass and 16 in the cascades, one per wheel. Instancing them is small
+  (−2 ms headless).
+- **Level pieces are already merged:** 18 draws, 3 materials.
+
+**The moving-mesh lever (held guns and gear of bodies out of the view): nothing there.** Over 20 frames, the 8 bodies
+out of view had 0 meshes left in the evaluation, skinned or not. Body culling (`selectLiveCandidates`) already
+leaves them out. The evaluation's moving cost is the bodies in view and the effects (above), not those out of view.
+
+**Caveats:**
+- Headless, most bodies were still capsules (the files load at about 1 FPS). Safari draws real bodies, so body
+  draws count for more there.
+- Effects live by the clock, not by frames, so their count follows the fight. A quieter moment has fewer.
+- The time comparisons are headless main-thread time, not Safari's.
+
 ### What the owner captures next (one request)
 
 Once `wip/perf-body-readiness` is on the served build (the lead says which version), in Safari, same window:
