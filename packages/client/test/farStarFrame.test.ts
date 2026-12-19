@@ -21,6 +21,20 @@ describe("another player's far muzzle star (muzzleVisuals.starFlashOn)", () => {
     expect(drawn(1000 / 30, 3)).toEqual([true, false, false]);
   });
 
+  it('stays on steadily under sustained fire at 62 ms frames (a shot every frame), not alternating', () => {
+    const fx: { flashUntil?: number; flashShown?: boolean } = {};
+    const out: boolean[] = [];
+    for (let t = 0; t < 62 * 8; t += 62) {
+      // The shot arrives during the frame (the snapshot), then the frame draws (followMuzzles) 62 ms later.
+      fx.flashUntil = t + 55;
+      fx.flashShown = false;
+      out.push(starFlashOn(fx, t + 62));
+    }
+    expect(out).toEqual(Array(8).fill(true));
+    // Firing stops: the next long frame draws nothing.
+    expect(starFlashOn(fx, 62 * 9)).toBe(false);
+  });
+
   it('a new shot lights it again; a star that was never kicked stays off', () => {
     const fx: { flashUntil?: number; flashShown?: boolean } = { flashUntil: 55, flashShown: false };
     expect(starFlashOn(fx, 100)).toBe(true);
