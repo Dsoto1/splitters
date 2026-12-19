@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
 - Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
+- Fixed: a match's first spent cases, debris, smoke puffs and far players' muzzle flashes could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
 - Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
 - Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
@@ -48,6 +49,7 @@ made only on a commit that passed CI on a check branch.
 - **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
 - **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **Match endings are fair to the last tick:** everything scored in a match's final moment counts before the winner is named (a draw when it ends level), so the scoreboard, the winner and your career always agree and player order never decides it; in Capture the Flag, a flag returned or taken in that same moment counts before a capture.
+- **Bots no longer stand stuck pushing against an edge:** a bot held where it stands (on the side edge of a sloped slab, such as Fernwood Moon's walkway ramp) backs off the way it can move after 2 s and finds its way again, instead of pushing there for the rest of the match.
 - **A player joining in a bot's place no longer changes who wins:** the bot's kills stay with its team, in Team Deathmatch's score and in Capture the Flag's overtime tie-break on kills.
 - **A capture just before the host leaves still counts:** the friend standing by to take over hears of every score change, overtime and the match's end at once, not up to 3 s later.
 - **Capture the Flag overtime survives the host leaving:** a match handed on to a friend in overtime stays in overtime, so the next capture still wins and the flag-time tie-break still decides when it runs out (before, the new host played on as if it were normal time).
