@@ -256,7 +256,7 @@ async function run(browser, id, cfg, plan) {
     const r = await page.evaluate(pageStop, [stop, SETTLE, plan.targets]);
     if (r.off > 4) log(`MOVED: ${stop.name}: the first camera is ${r.off} m from its stop`);
     const file = `${id}-${cfg.id}-${stop.name}.png`;
-    await page.screenshot({ path: `${OUT}/${file}` });
+    await page.screenshot({ path: `${OUT}/${file}`, timeout: 300000 });
     if (MARKS) {
       await page.evaluate((views) => {
         for (const v of views)
@@ -268,7 +268,7 @@ async function run(browser, id, cfg, plan) {
             document.body.appendChild(d);
           }
       }, r.views);
-      await page.screenshot({ path: `${OUT}/${file.replace('.png', '-marks.png')}` });
+      await page.screenshot({ path: `${OUT}/${file.replace('.png', '-marks.png')}`, timeout: 300000 });
       await page.evaluate(() => document.querySelectorAll('.rb-mark').forEach((d) => d.remove()));
     }
     log(`${stop.name}${r.views.some((v) => v.seen.some((s) => s.onScreen)) ? `: ${r.views[0].seen.filter((s) => s.onScreen).map((s) => `${s.name} ${s.clear ? 'clear' : 'blocked'} ${s.px}px`).join(', ')}` : ''}`);
