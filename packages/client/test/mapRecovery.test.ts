@@ -910,7 +910,7 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
    * note). Page C opens; `when` B saves `Later edit` over First as MapMaker's Save does (checked against First): before C
    * opens, as C reads its drafts list (it has read its cards), or not at all. Returns what a fresh page finds.
    */
-  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta') {
+  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta', same = false) {
     let b: typeof import('../src/localMaps.ts') | null = null;
     if (older) {
       b = await import('../src/localMaps.ts');
@@ -930,12 +930,17 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
     const first = b.localMapEntry('map_x')!;
     expect(first.name).toBe('First');
     await a.lib.deleteLocalMap('map_x');
+    // `same`: B's Save has First's very time and length, only its content (`Later` for `First`) and write token differ.
+    const firstText = (await b.readLocalMap('map_x'))!;
+    let laterText = '';
     const later = async () => {
       const doc = await starter('map_x', 'Later edit');
-      const at = new Date(Date.parse(first.updatedAt) + 1000).toISOString();
-      const text = JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } });
-      const r = await b!.saveLocalMapChecked({ id: 'map_x', name: 'Later edit', updatedAt: at }, text, { base: { updatedAt: first.updatedAt, bytes: first.bytes }, maxFormat: MAP_FORMAT_VERSION });
+      const at = same ? first.updatedAt : new Date(Date.parse(first.updatedAt) + 1000).toISOString();
+      const text = same ? firstText.replace('"First"', '"Later"') : JSON.stringify({ ...doc, metadata: { ...doc.metadata, updatedAt: at } });
+      if (same) expect([text.length, text === firstText]).toEqual([firstText.length, false]);
+      const r = await b!.saveLocalMapChecked({ id: 'map_x', name: same ? 'Later' : 'Later edit', updatedAt: at }, text, { base: { updatedAt: first.updatedAt, bytes: first.bytes }, maxFormat: MAP_FORMAT_VERSION });
       expect(r).toEqual({ ok: true });
+      laterText = text;
     };
     if (when === 'before') await later();
     // Page C: B's Save starts as C, having read its cards, reads its drafts list (QA48's timing) or its versions list.
@@ -948,7 +953,9 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
       expect(saving, 'B saved while C opened').not.toBe(null);
       await saving;
     }
-    return whatAFreshPageFinds('map_x');
+    const found = await whatAFreshPageFinds('map_x');
+    // (The file as a fresh page reads it, byte for byte, and the copy B saved.)
+    return { ...found, text: await (await import('../src/localMaps.ts')).readLocalMap('map_x'), laterText };
   }
 
   it('a Save made while a page acts on an older fallback delete is what a fresh page opens', async () => {
@@ -984,6 +991,30 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
   it('with no Save, the fallback delete is done', async () => {
     expect((await staleDelete('none')).saved).toBe(null);
     expect((await staleDelete('none', true)).saved).toBe('Older');
+  });
+
+  // GPT MASTER 19 Dec 18:26 UTC ("MR06 recovery risk"): the delete note named the copy by id, time and length only, so
+  // B's Save of the same time and length (only content and write token changed) passed for the deleted copy.
+  describe('B\'s Save of the very same time and length', () => {
+    for (const older of [false, true]) {
+      const history = older ? ', with an older version' : '';
+      it(`made while the page acts on the delete, is what a fresh page opens${history}`, async () => {
+        for (const at of ['draftMeta', 'versionMeta'] as const) {
+          const found = await staleDelete('during', older, at, true);
+          expect(found.saved, at).toBe('Later');
+          expect(found.text, at).toBe(found.laterText);
+          expect(found.versions, at).toContain('Later');
+          if (older) expect(found.versions, at).toContain('Older');
+        }
+      });
+
+      it(`made before the page opens, stays${history}`, async () => {
+        const found = await staleDelete('before', older, 'draftMeta', true);
+        expect(found.saved).toBe('Later');
+        expect(found.text).toBe(found.laterText);
+        if (older) expect(found.versions).toContain('Older');
+      });
+    }
   });
 });
 
