@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditHistory, MAP_FORMAT_VERSION, type MapDocument } from '@tiletrigger/shared';
 import { freshBrowser, memoryIndexedDb, memoryStorage } from './memoryIndexedDb.ts';
 
@@ -984,6 +984,43 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
   it('with no Save, the fallback delete is done', async () => {
     expect((await staleDelete('none')).saved).toBe(null);
     expect((await staleDelete('none', true)).saved).toBe('Older');
+  });
+});
+
+// GPT QA48 18 Dec 13:18 UTC (MASTER.md "MR05 · P1 remains open"): a Save is checked against the copy its edit started
+// from by time and size. Two saves in one clock second (or a clock set back) of the same length pass that check, so a
+// stale edit went over the save in between without a word (the fallback kept no copy of it at all).
+describe('MR05: a stale edit of the same time and length', () => {
+  afterEach(() => void vi.useRealTimers());
+  /** Tab A saves `Rev AA`; tab B opens it; A saves `Rev BB`; B, still on `Rev AA`, saves `Rev CC`: all in one second. */
+  async function sameSecond() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
+    const a = await tab(await starter('map_x', 'Rev AA'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(b, 'map_x', 'Rev AA')).toBe(true);
+    a.rename('Rev BB');
+    expect(await a.s.save()).toBe(true);
+    b.rename('Rev CC');
+    const saving = b.s.save();
+    await asked(saving);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    vi.useRealTimers();
+    const found = await whatAFreshPageFinds('map_x');
+    expect(found.saved).toBe('Rev BB');
+    return found;
+  }
+
+  it('IndexedDB: the stale Save asks and the save in between stays', async () => {
+    const found = await sameSecond();
+    expect(found.versions).toContain('Rev BB');
+  });
+
+  it('the localStorage fallback: the stale Save asks and the save in between stays', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await sameSecond();
   });
 });
 
