@@ -20,7 +20,7 @@ export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'cha
 /** The flicker check with two players on the page (split screen: two views, the whole screen measured). */
 export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
-export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', ...SPLIT_FLASHING_FLOWS];
+export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', ...SPLIT_FLASHING_FLOWS];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
 export const MAX_NAMED_MAPS = 6;
 /** The map with one of everything (maps/test_coverage.json; testOnly: no map list or rotation offers it). */

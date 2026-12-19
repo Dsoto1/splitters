@@ -210,7 +210,9 @@ export class Interpolator {
     const out: RemotePose[] = [];
     const last = this.frames[this.frames.length - 1]!;
     // Big matches: players far away come in some snapshots only. Blend each between the frames that have them.
-    const held = last.hold || b.hold ? [...last.players.keys(), ...(last.hold ?? [])].filter((slot) => !b.players.has(slot)) : [];
+    // Those held back in b too: someone who has left since is drawn up to their last snapshot whether or not the
+    // snapshot on screen had them in full (as in a small match, where every snapshot does).
+    const held = last.hold || b.hold ? [...new Set([...last.players.keys(), ...(last.hold ?? []), ...(b.hold ?? [])])].filter((slot) => !b.players.has(slot)) : [];
     const pairs: [number, PlayerSnapshot | undefined, PlayerSnapshot, number][] = [];
     for (const [slot, pb] of b.players) {
       // In b but held back from a (far away): blend between the frames that have them, like the rest held back.
@@ -222,7 +224,17 @@ export class Interpolator {
       let fa: Frame | undefined;
       let fb: Frame | undefined;
       for (const f of this.frames) {
-        if (!f.players.has(slot)) continue;
+        if (!f.players.has(slot)) {
+          // Held back: still there, drawn from the frames that have them.
+          if (f.hold?.has(slot)) continue;
+          // Neither sent nor held: the slot was empty here (the snapshot decoder reads it the same way). Whoever
+          // holds it afterwards may be someone else, so no pose is carried across: before the draw time, what came
+          // earlier is forgotten (the newcomer waits for a pose of their own); after it, the one on screen is drawn
+          // to their last snapshot and isn't blended towards the next occupant.
+          if (f.tick <= renderTick) f0 = fa = undefined;
+          else if (fa) break;
+          continue;
+        }
         if (f.tick <= renderTick) {
           f0 = fa;
           fa = f;

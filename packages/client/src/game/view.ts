@@ -218,6 +218,7 @@ import { configureGovernor, governed, governor, governedDebris, governedShadowCh
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
+import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -522,6 +523,8 @@ interface Avatar {
   alive?: boolean;
   /** The pose check: when its body was put in it (built bodies: when the model came in). */
   bodyAt?: number;
+  /** When it first stood (the perf recorder's body readiness: how long its capsule has stood; bodyReadiness.ts). */
+  standAt?: number;
   /** After a lost WebGL context came back: its body's maps are still being rebuilt, so its capsule stands in (contextRestored). */
   rebuilding?: boolean;
   /** More than one seat: the layer bit its meshes are on while it is a seat's own character (GameView.maskAvatar). */
@@ -1805,6 +1808,24 @@ export class GameView {
     if (this.seats.length === 1 || !at) return this.seats[0]!.camera.globalPosition;
     const eyes = this.eyesNow();
     return eyes[nearestEye(eyes, at.x, at.y, at.z)]!;
+  }
+
+  /**
+   * The perf recorder's body readiness (bodyReadiness.ts), read once a second while it records and not otherwise: the
+   * characters standing as a capsule, those in any seat's view, the oldest one's age and the uploads waiting.
+   */
+  bodyReadiness(): BodyReadiness {
+    const planes = this.worldPlanes();
+    return readBodies(
+      this.avatars.values(),
+      performance.now(),
+      (a) => {
+        // (The capsule's centre as last drawn: the node's own cached position, nothing made.)
+        const at = a.placeholder.getAbsolutePosition();
+        return inAnyView(planes, at.x, at.y, at.z, PLAYER.height / 2);
+      },
+      uploadSpread.pending,
+    );
   }
 
   /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
@@ -5685,7 +5706,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
         if (a.retired || root.isDisposed()) return ch.dispose();
