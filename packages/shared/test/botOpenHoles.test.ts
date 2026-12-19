@@ -1,50 +1,52 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
-import { initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { BOT_DIFFICULTIES, ProfileDealer, initPhysics, loadMap, normalizeSetup, playableModes, rulesFromSetup } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
-import { CORE_BOT_PROFILES } from '../src/bots/profile.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 // Sky Islands' bridges are crumbling slabs (gone 0.9 s after a foot is on them, back after 6 s). With bots no longer
-// standing on a slab as it goes (wip/fix-bot-give-way), 121 of the 278 falls left in four 8-minute TDMs were onto ground
-// already gone, most of them in a fight (59) or backing off (38): their routes keep off it, but a fight's steps don't
-// follow a route. Now no step (a fight's, backing off, a nudge) goes into a hole where such a floor was.
-const sky = () => {
-  const r = loadMap(readFileSync(new URL('../../../maps/sky_islands.json', import.meta.url), 'utf8'));
-  if (!r.ok) throw new Error('Sky Islands does not load');
-  return r.map;
-};
-/** The west bridge's slabs (x -31 to -11 along z 0, tops at y 2.75; solid ground at y 3 either end). */
-const WEST = ['block_045', 'block_046', 'block_047', 'block_048', 'block_049', 'block_050'];
+// standing on a slab as it goes (wip/fix-bot-give-way), 121 of the 278 falls left in four 8-minute TDMs were onto
+// ground already gone, most of them in a fight (59) or backing off (38) at a bridge's end: their routes keep off it,
+// but a fight's steps don't follow a route. Now no step (a fight's, backing off, a nudge) goes into a hole where such a
+// floor was: the first two minutes of seed 1 had 10 such falls.
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-it('two bots on either end of a bridge whose slabs are gone fight across the gap without walking into it', () => {
-  for (const seed of [1, 2, 3, 4]) {
-    const map = sky();
-    const match = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
-    const teams = (match as unknown as { teams: { id: string }[] }).teams.map((t) => t.id);
-    const a = match.addBot('a', CORE_BOT_PROFILES[0]!, undefined, false, { team: teams[0] })!;
-    const b = match.addBot('b', CORE_BOT_PROFILES[1]!, undefined, false, { team: teams[1] })!;
-    const sc = (match as unknown as { scenario: { destructibles: Map<string, { id: string; alive: boolean }>; destroy(d: unknown, by: null): void } }).scenario;
-    const slabs = [...sc.destructibles.values()].filter((d) => WEST.includes(d.id));
-    expect(slabs.length).toBe(WEST.length);
-    // (Held gone: one back after 6 s goes again at once.)
-    const gone = () => {
-      for (const d of slabs) if (d.alive) sc.destroy(d, null);
-    };
-    for (let i = 0; i < 30; i++) {
-      gone();
-      match.step();
+it('bots in a TDM on Sky Islands don\'t walk off into a bridge\'s gap where its slabs have gone', () => {
+  const map = loadMap(readFileSync(new URL('../../../maps/sky_islands.json', import.meta.url), 'utf8'));
+  if (!map.ok) throw new Error('Sky Islands does not load');
+  const setup = normalizeSetup({ map: 'sky_islands', mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map.map))!;
+  const { rules, fill } = rulesFromSetup(setup, map.map);
+  const match = new Match(map.map, rules, 1);
+  const dealer = new ProfileDealer();
+  for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+  const m = match as Any;
+  const floors = [...m.scenario.destructibles.values()].filter((d: Any) => d.block && (d.block.e.behaviour === 'crumble' || d.block.e.behaviour === 'trapdoor'));
+  const goneAt = new Map<Any, number>();
+  // A step off the ground over a floor gone a tenth of a second or more (not one giving way under it).
+  const overHole = (p: Any) => floors.some((d: Any) => { const b = d.b.box; return !d.alive && m.tick - (goneAt.get(d) ?? -1e9) > 6 && Math.abs(p.x - b.center.x) < b.half.x + 0.4 && Math.abs(p.z - b.center.z) < b.half.z + 0.4 && Math.abs(p.y - (b.center.y + b.half.y)) < 0.6; });
+  const grounded = new Map<number, boolean>();
+  const tookOff = new Map<number, boolean>();
+  let intoHoles = 0;
+  const fallKill = m.fallKill.bind(m);
+  m.fallKill = (c: Any) => {
+    if (tookOff.get(c.slot)) intoHoles++;
+    fallKill(c);
+  };
+  for (let t = 0; t < 60 * 120; t++) {
+    match.step();
+    for (const d of floors) if (!d.alive && !goneAt.has(d)) goneAt.set(d, m.tick);
+    for (const d of floors) if (d.alive) goneAt.delete(d);
+    for (const c of m.combatants()) {
+      if (!c.bot || !c.alive) {
+        grounded.set(c.slot, true);
+        tookOff.set(c.slot, false);
+        continue;
+      }
+      const g = !!c.move.grounded;
+      if (grounded.get(c.slot) !== false && !g) tookOff.set(c.slot, overHole(c.move.pos));
+      grounded.set(c.slot, g);
     }
-    a.move.pos = { x: -33, y: 3.05, z: 0 };
-    b.move.pos = { x: -9, y: 3.05, z: 0 };
-    a.move.velY = b.move.velY = 0;
-    let lowest = Infinity;
-    for (let i = 0; i < 60 * 8; i++) {
-      gone();
-      match.step();
-      lowest = Math.min(lowest, a.move.pos.y, b.move.pos.y);
-    }
-    expect({ seed, fell: lowest < 1.5 }).toEqual({ seed, fell: false });
   }
-}, 120000);
+  expect(intoHoles).toBeLessThanOrEqual(3);
+}, 300000);

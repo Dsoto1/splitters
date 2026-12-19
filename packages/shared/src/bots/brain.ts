@@ -445,6 +445,10 @@ const UNWEDGE_CLEAR_M = 1.2;
 const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
+/** Turns (radians) of a step into a hole tried in order for one along its edge (nearest first, up to square to it). */
+const HOLE_TURNS = [0.5, -0.5, 1, -1, Math.PI / 2, -Math.PI / 2] as const;
+/** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
+const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
 /**
  * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
@@ -3844,16 +3848,22 @@ export class BotBrain {
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
     [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
     // A step (a fight's, backing off, a nudge, the way on with no route) into a hole where a floor that gives way was
-    // (a bridge's slab, a trapdoor) and with nothing under it: it holds still this tick, and a strafe turns the other
-    // way. (Its route keeps off ground that's gone; the hop of an escape and a parkour link jump on purpose.)
+    // (a bridge's slab, a trapdoor) and with nothing under it: it goes along the edge instead (or holds still), and a
+    // strafe turns the other way. (Its route keeps off ground that's gone; the hop of an escape and a parkour link jump on purpose.)
     if (view.holes && (forward !== 0 || right !== 0) && !this.escape && !this.link && me.grounded !== false) {
       const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
       const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
-      if (this.holeAhead(view, Math.atan2(wx, wz))) {
-        forward = 0;
-        right = 0;
-        this.moveX = 0;
-        this.moveZ = 0;
+      const wish = Math.atan2(wx, wz);
+      if (this.holeAhead(view, wish)) {
+        // Along the hole's edge instead (the nearest turn of the step that has ground), else it holds still.
+        const mag = Math.hypot(wx, wz);
+        const turn = HOLE_TURNS.find((t) => !this.holeAhead(view, wish + t) && this.groundAhead(view, wish + t));
+        const ax = turn === undefined ? 0 : Math.sin(wish + turn) * mag;
+        const az = turn === undefined ? 0 : Math.cos(wish + turn) * mag;
+        forward = Math.sin(this.yaw) * ax + Math.cos(this.yaw) * az;
+        right = Math.cos(this.yaw) * ax - Math.sin(this.yaw) * az;
+        this.moveX = ax;
+        this.moveZ = az;
         if (strafe) this.strafeDir = -this.strafeDir;
         doing = 'hazard';
         this.holeStops++;
@@ -8016,7 +8026,24 @@ export class BotBrain {
     return false;
   }
 
-  /** Whether (x, z) at the height of feet at `y` is over a hole (view.holes) with nothing to stand on within a metre under it. */
+  /** Whether the straight way from `a` to `b` goes over a hole (holeAt), looked at every half metre. */
+  private holeOnWay(view: BotWorldView, a: Vec3, b: Vec3): boolean {
+    const n = Math.max(1, Math.ceil(horizontalDistance(a, b) / 0.5));
+    for (let i = 1; i <= n; i++) if (this.holeAt(view, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, a.y)) return true;
+    return false;
+  }
+
+  /** Ground to stand on (within a metre down) along `yaw` at each of HOLE_AHEAD: a step along a hole's edge, not off a side. */
+  private groundAhead(view: BotWorldView, yaw: number): boolean {
+    const me = view.self.pos;
+    for (const d of HOLE_AHEAD) if (view.physics.raycastHit({ x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d }, { x: 0, y: -1, z: 0 }, 1.5) === null) return false;
+    return true;
+  }
+
+  /**
+   * Whether (x, z) at the height of feet at `y` is over a hole (view.holes), or within HOLE_MARGIN of one (a body's
+   * width: its corner), with nothing to stand on within a metre under it.
+   */
   private holeAt(view: BotWorldView, x: number, z: number, y: number): boolean {
     const list = view.holes;
     if (!list) return false;
@@ -8027,7 +8054,7 @@ export class BotBrain {
       const dz = z - b.center.z;
       const c = Math.cos(b.yaw);
       const sn = Math.sin(b.yaw);
-      if (Math.abs(dx * c - dz * sn) > b.half.x || Math.abs(dx * sn + dz * c) > b.half.z) continue;
+      if (Math.abs(dx * c - dz * sn) > b.half.x + HOLE_MARGIN || Math.abs(dx * sn + dz * c) > b.half.z + HOLE_MARGIN) continue;
       return view.physics.raycastHit({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 1.5) === null;
     }
     return false;
@@ -8109,6 +8136,8 @@ export class BotBrain {
         // Not this floor, nor one that is already going.
         if (f?.box === under.box || (f && f.goesAt !== null)) continue;
         if (!clear(me, at)) continue;
+        // Nor beyond a hole (a slab gone next to it): the way there is straight, half a metre at a time.
+        if (view.holes && this.holeOnWay(view, me, at)) continue;
         const turn = moveYaw === null ? 0 : Math.abs(angleDelta(moveYaw, a));
         // Sound ground first; with a way it means to go, the way on first (a bridge of such floors is crossed slab by slab).
         const score = r + (f ? (moveYaw === null ? 10 : 2) : 0) + turn * (moveYaw === null ? 0.5 : 2);
