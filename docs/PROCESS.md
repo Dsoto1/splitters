@@ -222,6 +222,18 @@ Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the h
 
 Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
 
+## A change to a bot measuring script runs the bot unit tests
+
+Lane B's request (2026-12-19): `tools/bots/*.ts` (group1.ts, walkoffs.ts and the rest) had no rule, so a change to one planned the full suite, perf and the bot scorecard (`wip/bots-group1-counters` was parked on it). They are run by hand with tsx and nothing imports them. Now (`tools/ci/botTools.mjs`, applied by `tools/ci/select.mjs`):
+
+- A change to `tools/bots/<name>.ts` plans the check job (typecheck, as for any change that isn't docs only) and one unit job, `bot tools`: the bot unit tests (`packages/shared/test/bot*`). No browser flow, no perf gate, no scorecard check.
+- Beside other changes it adds nothing to their plan but that one job; when the plan already runs every unit test or the shared package's, not even that.
+- Other files under `tools/bots/` (the `.mjs` tables, a sub-folder) still have no rule: everything.
+- `pnpm typecheck` reads the packages; no tsconfig includes `tools/bots`, so the scripts themselves aren't type-checked by it.
+- The rule is applied in the planner, around `e2e/flowMap.mjs`'s table (flowMap was outside this change's claim): a red train's "which branch selects the failed flow" (tools/ci/redTrain.mjs reads flowMap alone) still counts a script change as selecting every flow. Moving it into flowMap's rules is a follow-up.
+
+Tested in tools/ci/test/botTools.test.mjs (the rule, and the plan `select.mjs --github` writes).
+
 ## A push after a red run keeps the flows that passed
 
 A check run goes red on one flow, the fix is a line in a test, and the next push ran all 16 shards again. Now, on a `check/` branch, the plan job looks at the commits under the pushed one (first parents, up to 30, as far as the nearest one that went green on a check branch). If the nearest has a check run that was red or cancelled, its e2e flows are carried over (`tools/ci/carry.mjs`, `select.mjs --carry-base`):
@@ -242,7 +254,7 @@ GPT's CI audit (CI01): on a branch that merged main, the plan compares against t
 
 - **Only single-branch checks** (`check/<name>`, not `check/train-*`, main, tags, nightly or Run workflow), and only when the commit isn't already green.
 - The plan job's "Already green" step finds the newest commit on main's first-parent line (last 30) that is a strict ancestor of the head and has a successful CI push run (on main or a check branch). The step "CI01 pilot (log only)" then runs the same `select.mjs` against it (`--json-out`) and prints both plans in the log and the run's summary: files, flows, shards, longest shard and the sum, and the flows the alternative would leave out (carried flows counted as run).
-- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `ci.yml`; a rename counts by either path).
+- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `botTools.mjs`, `ci.yml`; a rename counts by either path).
 - Only e2e flows are compared: unit tests, perf, bots and MapMaker always follow the real plan. The step never fails the job (`continue-on-error`).
 - **What decides it:** a week of these lines beside the runs' results (docs/ci/2026-12-15-throughput-trial.md). A flow that fails in a run but is missing from the alternative is a missed failure and stops adoption.
 
