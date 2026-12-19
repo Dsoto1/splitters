@@ -151,7 +151,9 @@ export const GROUND_TINTS: Readonly<Record<string, string>> = { 'core.pbr_gravel
 
 /** How a ground material is drawn on the terrain (and past the border): the material and its ground tint. */
 export function groundStyle(id: string): ResolvedStyle {
-  const def = coreMaterials.get(id) ?? coreMaterials.get('core.proto_floor')!;
+  // PROTO art01-a round two (never merged): `globalThis.__art01Swap` draws one ground as another, so the picture tool can set variants side by side on the one fixture.
+  const swap = (globalThis as { __art01Swap?: Record<string, string> }).__art01Swap;
+  const def = coreMaterials.get(swap?.[id] ?? id) ?? coreMaterials.get('core.proto_floor')!;
   return { material: def, tint: GROUND_TINTS[def.id] ?? null };
 }
 

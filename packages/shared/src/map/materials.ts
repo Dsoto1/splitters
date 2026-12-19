@@ -137,6 +137,10 @@ export const PATTERN_IDS = [
   'silt',
   /** PROTO art01-a sample: wind-rippled sand. */
   'ripples',
+  /** PROTO art01-a round two: round one's silt (before/after), the calmer candidate B, clay laid over 8 m at 256 px. */
+  'silt_r1',
+  'silt_b',
+  'clay8',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

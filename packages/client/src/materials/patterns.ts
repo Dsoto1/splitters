@@ -612,36 +612,68 @@ function worley(u: number, v: number, n: number, seed: number): [number, number,
   }
   return [d1, d2, id];
 }
-/** Red clay (4 m repeat): smooth worked clay, faint mottling, a few soft drying cracks in patches (plates about 0.8 m, never a closed grid), sparse pale grit. */
-function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
-  // Mottling kept low and mostly mid-frequency, so the 4 m repeat doesn't show as blotches from above.
-  const mott = (noise(u, v, 8, 709) - 0.5) * 0.55 + (noise(u, v, 16, 710) - 0.5) * 0.4;
+/**
+ * Red clay: smooth worked clay, faint mottling, a few soft drying cracks in patches (plates about 0.8 m, never a closed
+ * grid), sparse pale grit. `k` is how many 4 m designs the tile holds a side: 1 the 4 m sample; 2 (round two, `clay8`)
+ * the same design at the same size on the ground, laid over 8 m with nothing repeating inside it.
+ */
+function clayPaint(u: number, v: number, b: RGB, a: RGB, k = 1): RGB {
+  // Mottling kept low and mostly mid-frequency, so the repeat doesn't show as blotches from above.
+  const mott = (noise(u, v, 8 * k, 709) - 0.5) * 0.55 + (noise(u, v, 16 * k, 710) - 0.5) * 0.4;
   let c = mix(b, a, clamp01(0.18 + mott * 0.5));
   // Cracks only where a second noise allows (about a third of the surface), soft-edged and shallow. The cell
   // distances are only worked out there, which keeps the paint time down.
-  const allow = clamp01((noise(u, v, 4, 713) - 0.52) * 5);
+  const allow = clamp01((noise(u, v, 4 * k, 713) - 0.52) * 5);
   if (allow > 0) {
-    const [d1, d2] = worley(u + (mott - 0.1) * 0.08, v + (allow - 0.5) * 0.04, 5, 705);
+    const [d1, d2] = worley(u + ((mott - 0.1) * 0.08) / k, v + ((allow - 0.5) * 0.04) / k, 5 * k, 705);
     const crack = d2 - d1;
     if (crack < 0.07) c = mix(c, shade(a, 0.78), allow * (1 - crack / 0.07) * 0.5);
   }
-  if (hash(Math.floor(u * 128), Math.floor(v * 128), 711) > 0.99) c = mix(c, [214, 176, 146], 0.3);
+  if (hash(Math.floor(u * 128 * k), Math.floor(v * 128 * k), 711) > 0.99) c = mix(c, [214, 176, 146], 0.3);
   return c;
 }
-/** River silt (4 m repeat): fine flow laminae, damp darker patches, a few small pebbles in loose clusters. */
-function siltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+/** Round one's river silt, kept for the before/after pictures (`silt_r1`): ten laminae, damp patches, pebbles by cell distance. */
+function siltR1Paint(u: number, v: number, b: RGB, a: RGB): RGB {
   const flow = v * 10 + noise(u, v, 4, 721) * 0.9 + noise(u, v, 8, 723) * 0.35;
   const lam = 0.5 + 0.5 * Math.sin(flow * Math.PI * 2);
   const patch = noise(u, v, 4, 727);
   let c = mix(b, a, clamp01(lam * 0.3 + (noise(u, v, 16, 725) - 0.45) * 0.5));
   const damp = clamp01((patch - 0.58) * 4);
   c = shade(c, 1 - damp * 0.12);
-  // Pebbles: one cell in five, only on the drier patches (worked out only there), each its own size
-  // (3 to 8 cm across).
   if (patch < 0.45) {
     const [d1, , id] = worley(u, v, 9, 729);
     const r = 0.06 + hash(id, 4, 735) * 0.09;
     if (hash(id, 2, 731) > 0.8 && d1 < r) c = mix(c, shade([132, 122, 112], 0.85 + hash(id, 3, 733) * 0.25), clamp01(((r - d1) / r) * 2.5));
+  }
+  return c;
+}
+/**
+ * River silt, round two (4 m repeat): smooth wet mud. Two sets of faint flow lines (5 and 9 across the repeat) ride
+ * two different wide meanders, so they cross and never stack into rows; each set fades in and out along its length.
+ * Broad damp patches, a fine grain, and a few small pebbles (one cell's own pebble, no neighbour search).
+ * `calm` is candidate B: the lines fainter still and no pebbles.
+ */
+function siltPaint(u: number, v: number, b: RGB, a: RGB, calm = false): RGB {
+  const n2 = noise(u, v, 2, 721), n4 = noise(u, v, 4, 723), n3 = noise(u, v, 3, 727), n8 = noise(u, v, 8, 725);
+  const w1 = v * 5 + n2 * 1.7 + n4 * 0.5;
+  const w2 = v * 9 - n2 * 1.1 + n3 * 1.6 + u; // one whole turn across the repeat: the second set runs at a slant
+  // Thin lines, not a wave: only the crest of each turn draws, lighter on one set and darker on the other.
+  const s1 = Math.sin(w1 * Math.PI * 2), s2 = Math.sin(w2 * Math.PI * 2);
+  const l1 = (s1 > 0 ? s1 * s1 * s1 : 0) * clamp01((n3 - 0.25) * 2.5);
+  const l2 = (s2 > 0 ? s2 * s2 * s2 : 0) * clamp01((n4 - 0.3) * 2.5);
+  const lines = (l1 * 0.9 - l2 * 0.7) * (calm ? 0.16 : 0.26);
+  const grain = (hash(Math.floor(u * 128), Math.floor(v * 128), 737) - 0.5) * 0.05;
+  // Tone: mid-frequency mottle only (nothing at the repeat's own wavelength, so no 4 m blotches from above).
+  let c = mix(b, a, clamp01(0.3 + lines + (n8 - 0.5) * 0.14 + (n4 - 0.5) * 0.08 + grain));
+  c = shade(c, 1 - clamp01((n3 * 0.5 + n4 * 0.5 - 0.5) * 3) * 0.04);
+  if (!calm && n3 < 0.4) {
+    // Pebbles: one cell in eight on the drier ground, each inside its own cell (2 to 6 cm across).
+    const x = u * 9, y = v * 9, xi = Math.floor(x), yi = Math.floor(y);
+    if (hash(xi, yi, 731) > 0.875) {
+      const r = 0.07 + hash(xi, yi, 735) * 0.1;
+      const d = Math.hypot(x - xi - 0.3 - hash(xi, yi, 729) * 0.4, y - yi - 0.3 - hash(xi, yi, 730) * 0.4);
+      if (d < r) c = mix(c, shade([126, 114, 104], 0.85 + hash(xi, yi, 733) * 0.2), clamp01(((r - d) / r) * 2.5) * 0.8);
+    }
   }
   return c;
 }
@@ -1086,6 +1118,9 @@ const PAINTERS: Record<PatternId, Painter> = {
   roots: rootPaint,
   clay: clayPaint,
   silt: siltPaint,
+  silt_r1: siltR1Paint,
+  silt_b: (u, v, b, a) => siltPaint(u, v, b, a, true),
+  clay8: (u, v, b, a) => clayPaint(u, v, b, a, 2),
   ripples: ripplesPaint,
   thatch: thatchPaint,
   weave: (u, v, b, a) => {
@@ -1104,7 +1139,7 @@ const cache = new Map<string, Uint8Array>();
 const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
 /** PROTO art01-a: the three sample patterns are 128 px; `globalThis.__art01Fine` (the study's picture tools only) paints them at 256 px for the comparison. */
 const ART01_SAMPLES = new Set<PatternId>(['clay', 'silt', 'ripples']);
-export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) || (ART01_SAMPLES.has(def.pattern) && (globalThis as { __art01Fine?: boolean }).__art01Fine) ? 256 : 128);
+export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) || def.pattern === 'clay8' || (ART01_SAMPLES.has(def.pattern) && (globalThis as { __art01Fine?: boolean }).__art01Fine) ? 256 : 128);
 
 /** RGBA pixels for a material's pattern (cached per material). */
 export function materialPixels(def: MaterialDefinition, size = 128): Uint8Array {
