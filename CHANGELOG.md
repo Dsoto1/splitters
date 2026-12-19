@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: with friendly fire on, a bullet fired through a teammate no longer skips them and hits the enemy behind just because that teammate had a bullet of their own in the air.
 - Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
 - Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
 - Fixed: MapMaker keeps a change you make while Open, Import or Restore is switching maps (it was lost), and a Restore you close before it finishes no longer replaces your map. A saved map whose file is missing opens from its newest kept version instead of saying none opens.

@@ -246,3 +246,58 @@ describe('a round in flight keeps the side it was fired for (A3 / BT04: friendly
     expect({ alive: tia.alive, health: tia.health }).toEqual({ alive: true, health: 1 });
   });
 });
+
+describe('who a round can hit is its own shooter\'s business (A3 / BT04: shot order)', () => {
+  /**
+   * 2 v 2 Team Deathmatch, nobody leaving: Ann aims a pistol through her teammate Max, who stands still `dist` m off,
+   * at an enemy 10 m behind him, and fires on tick 61. Max fires off to the side on `maxFires` (or never). The round
+   * meets Max first: with friendly fire on or half it is his to take, whoever else on the team has a round in the air.
+   */
+  function through(ff: FF, dist: number, maxFires: number | null, annFirst: boolean) {
+    const annP = { name: 'Ann', team: E.id, at: [0, 0] as [number, number] };
+    const maxP = { name: 'Max', team: E.id, at: [dist, 0] as [number, number] };
+    const s = scene(tdm(ff), [...(annFirst ? [annP, maxP] : [maxP, annP]), { name: 'Tia', team: T.id, at: [dist + 10, 0] }, { name: 'Tao', team: T.id, at: [0, 24] }]);
+    const ann = s.who[annFirst ? 0 : 1]!;
+    const max = s.who[annFirst ? 1 : 0]!;
+    const tia = s.who[2]!;
+    expect(ann.slot < max.slot).toBe(annFirst);
+    s.aim(ann, head(max.move.pos));
+    // Max looks away from everyone: off to the side and up, so his round stays in the air to the end of its range.
+    s.aim(max, { x: max.move.pos.x + 100, y: 40, z: -15 });
+    s.run(FIRE - 2 - s.match.tick);
+    const ev = s.run(WATCH + 3, (c, tick) => (c === ann && tick === FIRE) || (c === max && tick === maxFires));
+    expect(shots(ev).filter((e) => e.s === ann.slot)).toHaveLength(1);
+    expect(shots(ev).filter((e) => e.s === max.slot)).toHaveLength(maxFires === null ? 0 : 1);
+    return { hurtMax: max.maxHealth - max.health, hurtTia: tia.maxHealth - tia.health, struck: impacts(ev).filter((e) => e.s === ann.slot).map((e) => e.hit), max, tia };
+  }
+
+  for (const ff of ['on', 'half'] as const) {
+    for (const dist of [30, 100]) {
+      for (const annFirst of [true, false]) {
+        const order = `${annFirst ? 'shooter in the lower slot' : 'teammate in the lower slot'}`;
+        it(`friendly fire ${ff}, ${dist} m, ${order}: the teammate in the way takes the round whether or not he has one of his own in the air`, () => {
+          // The control: he fires nothing, and takes it.
+          const quiet = through(ff, dist, null, annFirst);
+          expect(quiet.struck).toEqual([quiet.max.slot]);
+          expect(quiet.hurtMax).toBeGreaterThan(0);
+          expect(quiet.hurtTia).toBe(0);
+          // He fired off to the side a tick before, on the same tick, a tick after: the same.
+          for (const maxFires of [FIRE - 1, FIRE, FIRE + 1]) {
+            const r = through(ff, dist, maxFires, annFirst);
+            expect({ maxFires, struck: r.struck, hurtMax: r.hurtMax, hurtTia: r.hurtTia }).toEqual({ maxFires, struck: [quiet.max.slot], hurtMax: quiet.hurtMax, hurtTia: 0 });
+          }
+        });
+      }
+    }
+  }
+
+  it('control: friendly fire off, the round passes the teammate and hits the enemy behind, whoever fired when', () => {
+    for (const annFirst of [true, false]) {
+      for (const maxFires of [null, FIRE - 1, FIRE]) {
+        const r = through(undefined, 30, maxFires, annFirst);
+        expect({ struck: r.struck, hurtMax: r.hurtMax }).toEqual({ struck: [r.tia.slot], hurtMax: 0 });
+        expect(r.hurtTia).toBeGreaterThan(0);
+      }
+    }
+  });
+});

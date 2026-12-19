@@ -5725,7 +5725,12 @@ export class Match {
     if (!this.bullets.length) return;
     const keep: Bullet[] = [];
     // Who each bullet can hit, built once per side for the pass (nobody moves during it): in a
-    // big fight hundreds of rounds are in the air from dozens of shooters on two sides.
+    // big fight hundreds of rounds are in the air from dozens of shooters on two sides. A side shares one list only
+    // while its rounds pass its own (friendly fire off: the same enemies for all of them). With friendly fire on, or
+    // no teams, who a round can hit depends on who fired it (everyone but its own shooter, and never an NPC's
+    // teammate), so each shooter has their own: a teammate's round in the air first must not lend its list, which
+    // leaves that teammate out, to a round fired through them (audit A3 / BT04: shot order chose who was hit).
+    const perShooter = (this.rules.friendlyFire ?? 'off') !== 'off';
     const targets = new Map<Combatant | string, ShotTargets>();
     for (const b of this.bullets) {
       if (b.born === this.tick) {
@@ -5733,7 +5738,7 @@ export class Match {
         continue;
       }
       const by = this.firedBy(b);
-      const key = by.faction === null ? by : by.faction;
+      const key = perShooter || by.faction === null ? by : by.faction;
       let list = targets.get(key);
       if (!list) targets.set(key, (list = this.targetsFor(by, 0)));
       const end = this.flyTick(b, list);
