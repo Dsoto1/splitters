@@ -1,0 +1,51 @@
+// GPU texture memory on St. Jasper's, 63 bots, High, one view: the recorder's estimate (memoryReadout.ts) split by kind.
+//   node texmem.mjs <repo dir> <width> <height>
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, W = '1870', H = '1073'] = process.argv.slice(2);
+const PORT = String(4900 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1 });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&bots=63&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
+await sleep(Number(process.env.SETTLE_S ?? 60) * 1000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
+const out = await page.evaluate(() => {
+  const engine = window.__cs.view.scene.getEngine();
+  const caps = engine.getCaps();
+  const groups = {};
+  let est = 0;
+  const kindOf = (t) => {
+    const src = t.source;
+    if ([5, 6, 14, 15].includes(src) || t.isRenderTarget || t._framebuffer) return 'render target';
+    const u = t.url || '';
+    if (/\/characters\//.test(u)) return 'characters';
+    if (/^data:/.test(u)) return 'embedded (GLB) ' + (u.match(/\/([a-z_]+)\//)?.[1] ?? '');
+    if (u) return 'file ' + (u.replace(/^https?:\/\/[^/]+/, '').split('/').slice(0, 3).join('/'));
+    return 'made in page (source ' + src + ')';
+  };
+  for (const t of engine.getLoadedTexturesCache()) {
+    const texel = (t.format ?? 0) >= 0x8000 ? 1 : t.type === 1 ? 16 : t.type === 2 ? 8 : 4;
+    const layers = t.isCube ? 6 : t.is3D || t.is2DArray ? Math.max(1, t.depth ?? 1) : 1;
+    const b = t.width * t.height * texel * layers * (t.generateMipMaps ? 4 / 3 : 1);
+    est += b;
+    const k = kindOf(t);
+    const g = (groups[k] ??= { n: 0, mb: 0, compressed: 0, biggest: [] });
+    g.n++; g.mb += b / 1048576; if (texel === 1) g.compressed++;
+    g.biggest.push([Math.round(b / 1048576 * 10) / 10, `${t.width}x${t.height}${t.isCube ? ' cube' : ''} t${t.type} f${t.format} s${t.samples ?? 1} ${(t.url || '').slice(-50)}`]);
+  }
+  for (const g of Object.values(groups)) { g.mb = Math.round(g.mb * 10) / 10; g.biggest = g.biggest.sort((a, b) => b[0] - a[0]).slice(0, 6); }
+  const r = engine.getRenderWidth() + 'x' + engine.getRenderHeight();
+  return { estMB: Math.round(est / 1048576), render: r, compressed: { astc: !!caps.astc, bptc: !!caps.bptc, s3tc: !!caps.s3tc, etc2: !!caps.etc2 }, groups };
+});
+console.log(JSON.stringify(out, null, 1));
+await browser.close();
+process.exit(0);
