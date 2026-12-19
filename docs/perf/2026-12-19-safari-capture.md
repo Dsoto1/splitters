@@ -183,6 +183,69 @@ textures hold 1,190 MB.
 **Not a fix:** tuning the governor's thresholds, the upload spreader or the gate cap on this capture. The first is at
 its maximum; the other two are about time to body, which this build can't measure.
 
+### Follow-up 1: are static meshes the culling cost? No (candidate 1's proof)
+
+Probe `2026-12-19-safari-capture/static-meshes.mjs.txt`: St. Jasper's, 63 bots, High, one view, headless on main's
+code. Results: `static-grid.json`, `static-upper.json`. Babylon's active-mesh evaluation (`_evaluateActiveMeshes`,
+the recorder's "culling") is timed in alternating blocks of frames. Its times are CPU-side JavaScript, so they compare
+across runs; Safari's are about 1.3× these (7.0 against 5.3 ms).
+
+**What gets evaluated:**
+- 2,810 meshes exist; 1,562 are switched on.
+- The game's own selection (meshSelection.ts) hands Babylon **582 candidates**: 387 static (frozen matrix, no
+  skeleton) and 195 moving (63 skinned, 81 always-selected, held guns, effects).
+- 453 are drawn, 306 of them static.
+- Safari's "~3,770 live meshes" counts every scene's meshes, not what is evaluated.
+
+**What it costs** (medians, ms a frame):
+
+| Candidates evaluated | ms |
+|---|---:|
+| All 582 (as now) | 5.3 |
+| Without the 387 static ones (an upper bound for any static-mesh scheme) | 4.4 |
+| Without the 195 moving ones | 2.1 |
+| A 16 m grid that skips static meshes outside the view (73 skipped) | 5.5 (no gain) |
+
+- A moving candidate costs about **16 µs**, a static one about **2 µs**.
+- Freezing, gridding or merging the static meshes could save at most 17 % of the evaluation: about 1.2 ms of Safari's
+  7. The 13 Dec plan A counted the same (`2026-12-13-split-baseline.md`, section 6: shelved).
+- **The evaluation's cost is the moving meshes:** bodies' parts, held guns, effects. Their world matrices are
+  recomputed through each hierarchy every frame.
+- So candidate 1 splits in two:
+  - **Draw submission (~17 ms):** fewer draws (merging and instancing), unchanged as a candidate.
+  - **Evaluation (7 ms):** fewer or cheaper moving candidates. Bodies out of view already skip their skinned meshes
+    (body culling); their guns and attachments don't. That is the next thing to measure, not a static-mesh grid.
+- No game file was changed, so no proto branch was needed.
+
+### Follow-up 2: what Medium should do in Safari (a prediction for the owner's Medium run)
+
+`client-perf` with `PERF_STILL=1 PERF_BREAKDOWN=1 PERF_SPLIT=1` on St. Jasper's, the four fixed views, 640 × 368,
+headless (`2026-12-19-safari-capture/still-{medium,high}.txt`). Means of the four views:
+
+| | High | Medium |
+|---|---:|---:|
+| Draws a frame | 484 | 369 (−24 %) |
+| Passes | main ~375, depth renderer ~37, sun cascades ~50 (28–90), water mirror 43 (one view), sun shafts 1–35 | main ~341, one shadow map ~16 |
+| Render, CPU (ms) | 18.4 | 13.4 (−27 %) |
+| of which shadows and other targets | 4.0 | 1.7 |
+| post-processing | 0.3 | 0 |
+| Triangles (M) | 2.13 | 1.45 |
+
+Medium also drops 4× MSAA, ambient occlusion, bloom and the water's scene depth. Those are GPU work, so these CPU
+numbers don't show them.
+
+**Prediction for the owner's Safari run** (same map, 63 bots, the same window):
+- Scaling Safari's High split by these ratios: shadows and targets 6.9 → ~2.9 ms, main pass 23.8 → ~19.8 ms, post
+  0.3 → 0. That is about **8 ms less CPU a frame** (busy 43 → ~35 ms).
+- Characters, effects and the game's JS are unchanged. The still views have no bots; with 63 bots the cascades draw
+  more characters (Safari: 70–230 casters), so the shadow saving may be larger.
+- **If the outside time stays ~15 ms:** about 51 ms a frame, **~19–20 FPS**.
+- **If Medium gives clearly more (22+ FPS):** the outside time was pixel or GPU work (MSAA, AO, bloom), which answers
+  (4).
+- **If it gives less than ~18:** the CPU cost per draw in Safari is higher than this scaling assumes.
+- One caveat: the frame isn't fully CPU-bound in Safari. The scaling assumes Safari's per-pass costs keep headless's
+  proportions.
+
 ### What the owner captures next (one request)
 
 Once `wip/perf-body-readiness` is on the served build (the lead says which version), in Safari, same window:
