@@ -184,6 +184,7 @@ Everything else keeps its place below these.
 - `wip/fixes-20261217` · 954200384 · 50144063281 (**held: CI05**, docs/ci/holds.json, owner 2026-12-18: its hub process test is under packages/server, so the hub rule applies: the owner's backup and that day's go first; HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 - `wip/fix-farblast-flake` · 8b6994dff · 50460852984 (lane B, the split-screen session: CI03, flashing6's `farblast` flake root-caused, the player pinned 0.13 m above the ground so a prediction jolt carried the check; now stood on the ground, blasts 35-39 m off and clear of the gun (off ~0.95 %, 10/10 local), seeded effects time; water and waterfall split into `flashing7`/`flashing8`; thresholds unchanged; full plan green on the first attempt)
+- `wip/bot-weapon-bands` · 1cd82a22e · 50461576210 (lane B, the weapons session: bots' weapon bands measured for all 77 guns (34 before), 3 named with no kill, the Heavy Revolver held for the owner's answer; the scorecard held all 11 limits; docs/bots/2026-12-19-measured-bands.md; green on the first attempt)
 
 
 
