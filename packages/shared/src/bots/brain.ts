@@ -63,7 +63,7 @@ import {
   type MountView,
   type SeatView,
 } from './vehicles.ts';
-import { followGuide, type Guide } from './guides.ts';
+import { aimClear, followGuide, type Guide } from './guides.ts';
 import { LOUD, NOTICE, NoticeMeter, STEPS, THROUGH_GLASS, noticeRate, type NoticeSighting } from './notice.ts';
 import type { LightField } from './light.ts';
 import { TurnController, turnSkillFrom } from './turn.ts';
@@ -491,6 +491,8 @@ function pathLength(route: readonly Vec3[]): number {
 
 /** Shortest trip (m) worth taking a vehicle for (vehicles.ts uses the same). */
 const VEHICLE_TRIP = 55;
+/** How often (ticks) a driver asks again whether the way to a road's aim point is clear (aimClear), the aim point not having moved. */
+const AIM_CHECK_TICKS = 6;
 /** How far (m, plus height) a bot with only a sidearm detours for a gun. */
 const GUN_DETOUR = 30;
 /** Bounding (boundPhase): fights this far off or more (m); Mixed-style bots only from BOUND_MIXED. */
@@ -1371,6 +1373,8 @@ export class BotBrain {
   private riderHeadway: Headway = { pos: null, tick: 0 };
   /** Driving: how far the route still was when the current progress window opened, and when. */
   private driveLeft = { left: Infinity, tick: 0 };
+  /** The last answer to whether the way to a road's aim point is clear (aimClear), and when and for which point it was asked. */
+  private roadAim: { tick: number; aim: Vec3; clear: boolean } | null = null;
   /** The target's mount, when it is in one (refreshed each think). */
   private targetMount: MountView | null = null;
   /** Last tick an enemy in a vehicle was in sight (launchers are worth fetching for a while after). */
@@ -5955,7 +5959,15 @@ export class BotBrain {
       // Look ahead along the route.
       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
-      const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
+      // (Only when the way to its aim point is clear for the vehicle: a road's aim point is chosen along the road, and
+      // one behind a wall drove the vehicle into it, again and again, till it gave up. Asked at most every
+      // AIM_CHECK_TICKS: three rays.)
+      let guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
+      if (guided) {
+        const c = this.roadAim;
+        if (!c || tick - c.tick >= AIM_CHECK_TICKS || horizontalDistance(c.aim, guided.aim) > 2) this.roadAim = { tick, aim: { ...guided.aim }, clear: aimClear(view.physics, m.pos, guided.aim, m.half ?? [0, 0, 0]) };
+        if (!this.roadAim!.clear) guided = null;
+      }
       const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
       // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
       const holding = !!this.mountedFit?.entry;
@@ -6000,7 +6012,11 @@ export class BotBrain {
       // left must shrink by DRIVE_MIN_PROGRESS m every DRIVE_PROGRESS_SECONDS, or it gives up like a stuck one. (The
       // stuck check only catches a vehicle standing or grinding in place; riders now stay aboard, so a circling
       // driver would take them round and round.)
-      const routeLeft = this.path.length > 1 ? pathLength(this.path) : left;
+      // (What is left from the vehicle along its route, from the next point on: not the whole stored route from its first
+      // point, which doesn't shrink while it drives on a route it keeps, every refresh not fitting, so a tank closing on
+      // its goal read as getting nowhere.)
+      const ahead = Math.min(Math.max(this.pathIndex, 1), this.path.length - 1);
+      const routeLeft = this.path.length > 1 ? horizontalDistance(m.pos, this.path[ahead]!) + pathLength(this.path.slice(ahead)) : left;
       if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
         if (!fireAt && !engaging && routeLeft > this.driveLeft.left - DRIVE_MIN_PROGRESS) this.drive.stuck = true;
         this.driveLeft = { left: routeLeft, tick };
