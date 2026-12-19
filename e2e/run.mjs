@@ -14649,17 +14649,26 @@ async function colourvisionFlow(browser) {
     await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 6, null, { timeout: T(10500) }).catch(() => {});
     // A teammate beside you: the corner's minimap draws only what is inside its circle (about 28 m; HU06), so without
     // one near it may show no teammate at all (CI runs 50285262234, 50295926429). Then its next frame with them.
+    // (Held there, and kept alive, until the minimap is read: placed once, it was free to walk off or be shot before
+    // the read. CI run 50476613632 showed no teammate's dot (redgreen, then tritan on the retry) without saying why;
+    // the check now says where the teammate was and lists every dot in any colour. Open: docs/FLAKES.md.)
     const placed = await sim(page, (m, me) => {
+      clearInterval(self.__cvMate);
       const mate = m.combatants().find((c) => c !== me && c.alive && c.faction === me.faction);
       if (!mate) return null;
-      mate.move = { ...mate.move, pos: { x: me.move.pos.x + 1.5, y: me.move.pos.y + 0.3, z: me.move.pos.z }, velY: 0, grounded: false };
+      const pin = () => {
+        mate.maxHealth = mate.health = 100000;
+        mate.move = { ...mate.move, pos: { x: me.move.pos.x + 1.5, y: me.move.pos.y, z: me.move.pos.z }, velY: 0, vx: 0, vz: 0, grounded: me.move.grounded };
+      };
+      pin();
+      self.__cvMate = setInterval(pin, 1000 / 60);
       return mate.slot;
     }).catch((e) => String(e));
-    await page.waitForFunction(() => {
+    const mateShown = await page.waitForFunction(() => {
       const h = window.__cs.hud;
       const mine = h.teamIndex(window.__cs.slot);
       return (h.minimap.last ?? '').split('|').slice(1).some((b) => b.endsWith(`,${mine}`));
-    }, null, { timeout: T(10000), polling: 250 }).catch(() => {});
+    }, null, { timeout: T(10000), polling: 250 }).then(() => true, () => false);
     // Two kill lines (one each way) and a hit on an enemy, through the HUD as the match shows them (the feed's lines
     // go after 5 s: read and pictured straight away).
     const seen = await page.evaluate(() => {
@@ -14686,7 +14695,13 @@ async function colourvisionFlow(browser) {
       bar: [...document.querySelectorAll('#scorebar small svg.tsym')].map((s) => s.dataset.sym),
       target: document.querySelector('#target-name svg.tsym')?.dataset.sym ?? '',
       minimap: window.__cs.hud.minimap.last ?? '',
+      minimapShown: window.__cs.hud.minimap.shown,
     }));
+    const mateAt = await sim(page, (m, me, slot) => {
+      clearInterval(self.__cvMate);
+      const c = m.slots[slot];
+      return c ? { alive: c.alive, d: +Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z).toFixed(1) } : null;
+    }, placed).catch((e) => String(e));
     hud.feed = seen.feed;
     await page.screenshot({ path: `${ARTIFACTS}/colourvision-${vision}.png`, timeout: T(90000) }).catch(() => {});
     const want = vision === 'default' ? ['#d8263a', '#e8b830'] : safe[vision].slice(0, 2);
@@ -14696,7 +14711,7 @@ async function colourvisionFlow(browser) {
     check(hud.groups.join() === '▲,●' && hud.marks.length >= 6 && hud.marks.every((x) => sym.includes(x) || x === '★' || x === '◆'), `${vision}: the scoreboard's teams and rows have their symbols (${hud.groups.join(' ')}; ${hud.marks.join('')})`);
     check(hud.bar.length === 2 && hud.target === sym[seen.foeTeam], `${vision}: the score bar and the name of whoever you hit have the symbols (${hud.bar.join(' ')}; ${hud.target})`);
     const blips = hud.minimap.split('|').slice(1).filter((b) => b.includes(want[seen.mine]));
-    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')}; teammate placed beside you: ${placed})`);
+    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')}; teammate placed beside you: ${placed}, ${JSON.stringify(mateAt)}; seen by the minimap's wait: ${mateShown}; minimap shown: ${hud.minimapShown}; every dot, any colour: ${hud.minimap.split('|').slice(1, 5).join(' ') || 'none'})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
