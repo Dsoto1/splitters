@@ -60,6 +60,8 @@ Triples are nearest-rank median / p95 / maximum. Each row uses the full scored c
 |---|---|---:|---:|---:|---:|
 | A · ordinary | A · 0 | 0.1 / 3762 / 5132.5 | 995.5 / 1047.9 / 3667.8 | 5 / 6 / 6 | 15 |
 | A · holds | A · 0 | 0 / 3909 / 6859.1 | 995.3 / 1049 / 1230.5 | 5 / 6 / 8 | 15 |
+| AB · ordinary | A · 0 | 0 / 8217.2 / 11684.6 | 26 / 66.5 / 871.1 | 271 / 328 / 348 | 15 |
+| AB · ordinary | B · 62 | 0.1 / 8242.6 / 11624.9 | 9151.3 / 11010.6 / 11663.8 | 1 / 1 / 1 | 15 |
 
 ### Full-render AB · first attempt excluded · 19 December 2026
 
@@ -67,7 +69,24 @@ Triples are nearest-rank median / p95 / maximum. Each row uses the full scored c
 
 Neither player lacked headroom. A stayed in place. **B missed the entry limits on all four attempts** after six scene ends per placement. At attempts 1 and 4, the host position moved 9.060 and 10.435 m from the requested navigation point. At 2 and 3 it stayed within 0.001 m but the heading error reached 0.08374 and 0.06422 rad. The limits are under 1 m and under 0.05 rad. No recorder window opened. This supplies no split timing and no proof of the cause of the movement.
 
-**Next checks.** The [extra seat](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L228-L238) uses a controller profile. Its [Auto setting](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/aimAssist.ts#L36-L40) can permit [automatic turns](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L1761-L1797). The retry began at 20:59:32 UTC with only the extra seat’s aim assist set to Off in the disposable browser. Verify this setting at warm-up and capture end and use it again for BA. Keep the original heading, clearance, motion, camera and culling checks. Preserve solo A. Finish with solo B. Keep any later in-window drift separate from fixed-view comparisons. Three and four seats remain projections.
+**Control.** The [extra seat](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L228-L238) uses a controller profile. Its [Auto setting](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/aimAssist.ts#L36-L40) can permit [automatic turns](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L1761-L1797).
+
+### N01 / N02 · Full-render AB retry · 19 December 2026
+
+**21:32:18–21:39:51 UTC including setup and drain.** On the same d6d5677b5 worker build at Low, Sharp, 480 × 270, seed 42, Jasper TDM ran with humans in slots 0 and 62 and 61 bots. The primary used Auto and the controller-only seat used Off for aim assist, verified after warm-up and at capture end. Entry passed on attempt three. Both players stayed alive and all 330 inputs per seat had zero forward and lateral movement. No induced holds ran in this window.
+
+**The primary reconciled on every delivered snapshot.** In 209.8995 s all 6,221 public snapshots and 6,221 companion seat messages reached delivery in intake order. In every pair the next recorded reconciliation was for slot 0 at that tick and public ACK. The 6,221 calls carried only 100 distinct cumulative ACK values. Slot 62 reconciled 22 times across the 22 observed scene ends, including initial synchronization. Solo A recorded 111 calls for 2,495 delivered snapshots from 2,724 at intake. These counts measure prediction updates. Repeated ACK values cannot establish unique applied commands or physical response times.
+
+The [coalescer](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/snapshotMerge.ts#L134-L150) flushes a pending snapshot before a different message. The [primary handler](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3044-L3056) drains the correction before processing that message. The [extra player](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L435-L450) can wait until [its frame](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L743-L754). Check BA for the same pattern by slot. For any future batching change, preserve tick agreement and immediate life, vehicle and round transitions. Dispatch order explains the call pattern. The capture does not isolate its time cost.
+
+| Camera | Draws median / p95 / max | Meshes median / p95 / max | Boxes tested / outside | Omitted meshes | Native calls including drain |
+|---|---:|---:|---:|---:|---:|
+| A · slot 0 | 320 / 360 / 363 | 342 / 380 / 380 | 965 / 484 | 944 | 8,338 |
+| B · slot 62 | 259 / 430 / 431 | 263 / 457 / 460 | 965 / 441 | 846 | 8,105 |
+
+All 21 complete T01 intervals matched their prior scene and exceeded 50 ms. Median / p95 / maximum were 9,224.2 / 11,014.7 / 11,706.7 ms on SwiftShader. **Exclude this run from fixed-view ratios.** A stayed in place. B exceeded 1 m on 11/21 views and reached 84.07 m displacement without a life change. Both yaw errors stayed below 0.002 rad. [Blast movement](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/shared/src/sim/match.ts#L7982-L7989) can precede damage checks. The trace did not identify the cause of this displacement.
+
+**Induced window excluded before capture · 21:43:20 UTC.** A moved 5.71 m on the first placement. B moved 30.98, 23.23 and 20.68 m on the remaining attempts. Retry only the missing induced window with up to 12 pre-capture attempts. Keep the same thresholds and six settling scenes, record every rejected placement and accept the first valid one. Reverse the seat order with the same assist setting, then finish solo B. The AB induced retry started at 22:52:33 UTC. Three and four seats remain projections.
 
 ### Original offline controls · 15 December
 

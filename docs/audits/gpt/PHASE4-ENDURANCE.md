@@ -1,8 +1,8 @@
 # Phase 4 · Long play and repeated map changes
 
-[Phase 4](PHASE4.md) · M01 follow-up · Partial integrated evidence
+[Phase 4](PHASE4.md) · M01 follow-up · Integrated closeout · Retention alert · Pacing inconclusive
 
-**M01 · A retired scene persisted in each of three independent sessions.** In the alternating series the same disposed scene remained reachable through 12 more matches. Workers exited on all 27 returns. The uninterrupted match covered 32 min 21.117 s. Pacing remains inconclusive on this renderer.
+**M01 · A retired scene persisted in all three original sessions.** In the alternating series the same disposed scene remained reachable through 12 more matches. Workers exited on all 27 returns. The uninterrupted match covered 32 min 21.117 s. Pacing remains inconclusive on this renderer.
 
 ### Maple Court · 19 December 2026
 
@@ -53,7 +53,17 @@ Excluding the first two visits per map left five readings each. The table compar
 
 The same Office scene was still reachable at +7.30, +33.14 and +35.85 s. After discarding console entries and replacing the explicit heap profiler session, it remained at +38.30 and +45.74 s. At all five checks it was disposed, outside the engine registry and held zero meshes, materials or textures in its scene lists. The browser automation connection stayed open. The final 252.82 MiB reading measures the page heap as a whole.
 
-**Missing evidence.** The synthetic reference control passed. The subsequent browser snapshot failed the collector’s combined size and empty-data check. No usable graph survived, so the retaining reference and its cost remain unknown. Repeat the graph capture with separate byte counts and bounded in-memory storage. Keep the prior pacing verdict and avoid inferring a per-match growth rate. The pacing comparison needs a renderer that meets the window requirements. The [later warm-up changes](https://github.com/Dsoto1/splitters/commit/8777589b915822550e140888343e71e2c9a03e62) are outside this matched series.
+**First capture.** The synthetic control passed. The first browser graph failed the size or empty-data check. The reachability observations above preceded that failure.
+
+### M01 · A death recap stylesheet listener retained the disposed Office scene
+
+**19 December 2026 · 22:37:46–22:52:15 UTC · d6d5677b5.** A new disposable browser repeated the two-map control above with higher in-memory snapshot limits and separate byte counters. Both maps reached live play with zero pending resources. Both worker counts returned to zero. The Maple scene was absent at +5.60 and +30.84 s. Office remained reachable on all six Home checks, each after two forced collections. It survived console clearing and profiler replacement at +37.25 and +44.31 s. After the snapshot at +101.36 s it was still disposed, unregistered and empty of meshes, materials and textures in its scene lists.
+
+**Strong reference path.** The shortest observed path went through a DevTools global handle to the live document, then through a death recap stylesheet link in the page head, a registered event listener, its closure contexts, a callback, the session, its view and the tagged scene. The other inspected routes into the scene through its camera and materials shared that same listener path. The [recap import](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L5030-L5056) creates a callback that uses the session. In the matching production bundle the dynamic import includes the recap stylesheet. The generated preloader adds load and error listeners to the link and keeps the import callback in scope. The graph identifies a retaining path, but does not distinguish the two events or establish a unique root.
+
+**Checks and limits.** The probe kept weak references during play and marked the survivor only after the +44.31 s reading. The synthetic reader passed. In the browser graph the strong control was reachable and the weak control had cleared. The parser examined 13,481,688 nodes, excluding weak, shortcut and labelled ephemeron edges from traversal. The browser automation connection stayed active. The 250.53 MiB after capture measures the whole page heap. The graph cannot establish how many bytes the listener alone retains, whether the same path explains the earlier sessions or whether each match adds another scene.
+
+**Next for B.** Compare a fresh production build with and without the first recap, then a second match using the already loaded stylesheet. Confirm that the recap actually appeared and verify the link and its listeners at Home. Test a loader that releases both handlers after success or failure, or isolate the import from the session closure. Require the old scene to clear while the recap still works on repeat visits and after a failed load. Preserve setup release and worker controls. The pacing comparison needs a renderer that meets the window requirements. The [later warm-up changes](https://github.com/Dsoto1/splitters/commit/8777589b915822550e140888343e71e2c9a03e62) are outside this matched series.
 
 ## Offline controls · 15 December
 
