@@ -40,7 +40,7 @@ import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
 import { claimEditorSession, editorSessionId } from './editorSession.ts';
 
 /** The saved copy a card describes, as an edit's base. */
-const baseOf = (e: LocalMapEntry | undefined | null): SaveBase | null => (e ? { updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}) } : null);
+const baseOf = (e: LocalMapEntry | undefined | null): SaveBase | null => (e ? { updatedAt: e.updatedAt, ...(e.bytes !== undefined ? { bytes: e.bytes } : {}), ...(e.rev !== undefined ? { rev: e.rev } : {}) } : null);
 
 /** leaveCurrent writes the draft of a map still changing at most this many more times before it calls the switch off (MR02). */
 export const LEAVE_ROUNDS = 4;
