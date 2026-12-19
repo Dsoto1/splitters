@@ -365,3 +365,50 @@ describe('MR02: an edit made while Open, Import or Restore switches maps is kept
     expect((await whatAFreshPageFinds('map_x')).drafts).toEqual(['Newest']);
   });
 });
+
+// MR04 (QA48, MASTER.md "MR04 · B"): only the current file was missing (its card and versions kept), both older
+// copies opened, and Open said neither would.
+describe('MR04: Open when only the saved file is missing', () => {
+  async function twoSavesFileGone() {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Beta');
+    expect(await t.s.save()).toBe(true);
+    idb.stores.get('files')!.delete('map_x');
+    t.s.replaceDocument(await starter('map_o', 'Other'));
+    return t;
+  }
+
+  it.fails('opens its newest kept version, as unsaved changes, and does not say none opens', async () => {
+    const t = await twoSavesFileGone();
+    expect(await t.s.openSaved('map_x', 'Beta')).toBe(true);
+    expect(t.history.doc.metadata.id).toBe('map_x');
+    expect(t.history.doc.metadata.name).toBe('Beta');
+    expect(t.s.isDirty()).toBe(true);
+    expect(t.toasts.some((m) => /none of its kept versions/.test(m))).toBe(false);
+    // Opening writes nothing: the file is still missing, the card and both versions still there.
+    expect(idb.stores.get('files')!.has('map_x')).toBe(false);
+    expect(t.lib.listVersions('map_x')).toHaveLength(2);
+  });
+
+  it('either version restores as unsaved changes without writing the missing file', async () => {
+    const t = await twoSavesFileGone();
+    for (const [i, name] of [[0, 'Beta'], [1, 'Alpha']] as const) {
+      t.s.replaceDocument(await starter('map_o', 'Other'));
+      const v = t.lib.listVersions('map_x')[i]!;
+      expect(await t.s.restoreVersion(v.key, 'map_x')).toBe(true);
+      expect(t.history.doc.metadata.name).toBe(name);
+      expect(t.s.isDirty()).toBe(true);
+    }
+    expect(idb.stores.get('files')!.has('map_x')).toBe(false);
+  });
+
+  it.fails('with no kept version either, it says the saved file is missing and none is kept', async () => {
+    const t = await twoSavesFileGone();
+    for (const v of t.lib.listVersions('map_x')) idb.stores.get('versionFiles')?.delete(v.key);
+    expect(await t.s.openSaved('map_x', 'Beta')).toBe(false);
+    expect(t.history.doc.metadata.id).toBe('map_o');
+    expect(t.toasts.at(-1)).not.toMatch(/none of its kept versions opens/);
+  });
+});
