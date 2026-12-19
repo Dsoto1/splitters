@@ -423,7 +423,7 @@ export class AimModel {
       // asked only as it started, and most charged shots went into cover they had stepped behind: bots hit 4 of 113),
       // holding on at most a second past that for the aim or the line to come back.
       const max = def.charge.maxTicks;
-      const want = Math.round(sol.dist < 20 ? max * 0.2 : sol.dist < 45 ? max * 0.6 : max);
+      const want = botChargeTicks(max, sol.dist);
       if (this.charged > 0 && this.charged >= want && ((lined && (!clear || clear())) || this.charged >= want + CHARGE_HOLD_TICKS)) {
         this.charged = 0;
         this.nextTap = ctx.tick + def.fireIntervalTicks + 1;
@@ -509,4 +509,13 @@ export class AimModel {
     }
     return true;
   }
+}
+
+/**
+ * How long (ticks) a bot charges a charge-on-release gun (the Hyper Lumen) before it lets go, at a target `dist` m
+ * off: a quick shot up close, more further out, a full charge far off. AimModel.trigger fires by it, and gun-report's
+ * bot sweep measures the gun the same way (weaponBands.generated.ts).
+ */
+export function botChargeTicks(maxTicks: number, dist: number): number {
+  return Math.round(dist < 20 ? maxTicks * 0.2 : dist < 45 ? maxTicks * 0.6 : maxTicks);
 }
