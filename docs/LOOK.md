@@ -1077,15 +1077,19 @@ the scenes its moments need:
 
 | Flow | Night scene | Day scene |
 |---|---|---|
-| `flashing` | arc, fence, blast, cookoff, pairtp | |
+| `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
-| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
+| `flashing3` | rain, snow, loot, fixtures | |
+| `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, noticed, repulsion, inverter, without uniform buffers (a Mac Chrome user agent) |
 | `flashing7` | | water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader), on High graphics (`dayHigh`: on Low, the flows' default, water is a plain surface; until 2026-12-15 the moment was played on Low and measured only that; on High it measures 0 transitions a second too) |
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
+| `flashing10` | status, bolts, barrels, oilfire | |
+| `flashing11` | shotlight, fireball, binbunfx | |
+| `flashing12` | chemburst, cookoff, pairtp | |
+| `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
@@ -1111,8 +1115,10 @@ a place there too. Measured 2026-12-11 (SwiftShader, 480x270, setting on): 0 to 
 moment, against the limit of 6.
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
-list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is
-(`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
+list in `FLASHING_PARTS` (a moment in no flow fails the check), and to its scene's list in the pinned list of
+`tools/ci/test/select.test.mjs` ("the flicker check plays every moment once"): that unit test fails if a moment is in no
+flow or in two, so moving moments between flows (to keep each under 400 s, CI03) can't drop or repeat one. Every flow
+is mapped wherever the check is (`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
 
 MapMaker makes a night scene with its own edits (two dark rooms, one lit by a red alarm light blinking four times a
 second, an Arc Turret, an electric fence); in play the brightest moments are

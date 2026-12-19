@@ -1,0 +1,22 @@
+{
+ "base": {
+  "renderMs": 45.27,
+  "draws": 142041
+ },
+ "effects": {
+  "renderMs": 32.52,
+  "draws": 145436
+ },
+ "foliage": {
+  "renderMs": 53.6,
+  "draws": 149361
+ },
+ "trees": {
+  "renderMs": 42,
+  "draws": 153185
+ },
+ "wheels": {
+  "renderMs": 43.27,
+  "draws": 156351
+ }
+}
