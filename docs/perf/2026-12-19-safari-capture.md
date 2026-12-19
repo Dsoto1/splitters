@@ -391,15 +391,31 @@ leaves them out. The evaluation's moving cost is the bodies in view and the effe
 
 ### What the owner captures next (one request)
 
-Once `wip/perf-body-readiness` is on the served build (the lead says which version), in Safari, same window:
-1. **The body-readiness steps** in "What to do" below: St. Jasper's, 63 bots, High; one run after Develop → Empty
-   Caches, one warm; each with the recording started at once, 90 s, and the Network panel's HAR.
-2. **Two 60 s switches**, a recording each:
-   - graphics **Medium** (passes and shadows);
-   - High with render scale **Performance** (pixels).
-3. **One Timelines recording** (Develop → Show Web Inspector → Timelines: JavaScript & Events, Rendering Frames, CPU),
-   20 s of play in the High run, exported. That one file answers (4) and the main-pass spikes.
-4. Optional: the 18 Dec recording file, if still on the Mac.
+**The checklist the lead sends** (once `wip/perf-shader-names` is on the served build too; the lead says which
+version). All in Safari on the Mac, St. Jasper's, Team Deathmatch, 63 bots, the same window each time, plugged in, other
+programs closed.
+
+1. **Cold run, High:** Develop → **Empty Caches**. Open Develop → Show Web Inspector → **Network**. Start the match.
+   As soon as you can move: Esc → Settings → Advanced: performance → **Start recording**. Play **90 s**. Note roughly
+   when the last coloured capsule became a body. **Stop and save.** Network panel → **Export** (a .har).
+2. **Warm run, High:** leave the match, reload, the same again without emptying the caches.
+3. **Timelines, High:** during a High run, Develop → Show Web Inspector → **Timelines** (JavaScript & Events,
+   Rendering Frames, CPU), record **20 s** of fighting, **Export**.
+4. **Medium:** graphics **Medium**, **60 s**, a recording (Start recording, then Stop and save).
+5. **Render scale:** back to High, render scale **Performance**, **60 s**, a recording.
+6. If still on the Mac: the **18 Dec** recording file.
+
+**Send:** the files (4 recordings, 2 .har, 1 Timelines export, optionally the 18 Dec file), and a line per run: when the
+last capsule went, and whether anything froze.
+
+**What each one answers:**
+
+| Run | Answers |
+|---|---|
+| 1 and 2 | Time to visible body: capsules and their oldest age each second, uploads waiting, whether the warm-up finished before play (the new fields), with the downloads in the .har. And by name, the shader programs built in play (the new `shadersBuilt` list). |
+| 3 | Where the frame's 43 ms of work and 15 ms outside it go: Safari's own split of script, rendering and compositing, including the ~17 ms of draw submission. |
+| 4 | The prediction above: about 19–20 FPS if the outside time is CPU-side; 22+ means it was GPU work (MSAA, ambient occlusion, bloom). |
+| 5 | Whether pixels matter: the number behind any render-scale or MSAA step (the owner's call). |
 
 ## What to do (about 20 minutes)
 
