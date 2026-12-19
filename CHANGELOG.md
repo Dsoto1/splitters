@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
 - Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.

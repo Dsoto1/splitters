@@ -25,7 +25,11 @@ export const BROWSER_HOST_MAX_GUESTS = 10;
 export const BROWSER_MAX_PLAYERS = 64;
 
 export const TICK_RATE = 60;
-/** Openings (doors, walls that block paths until broken) a map's navmesh can mark, one flag bit each (bits 1..14; bit 0 is walkable ground). */
+/**
+ * Openings (doors, walls that block paths until broken) a map's navmesh can mark, one flag bit each (bits 1..14; bit 0
+ * is walkable ground). The first bit the openings leave free is ground that has gone (NavWorld.goneFlag); a map with
+ * 14 or more openings has none to spare, and its gone ground isn't tracked (QUEUE GR-B2).
+ */
 export const OPENING_BITS = 14;
 /** The navmesh flag of lift rides (bit 15): a route asked for without it keeps off lifts (a bot tired of waiting for one). */
 export const LIFT_FLAG = 1 << 15;

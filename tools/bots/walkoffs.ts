@@ -55,8 +55,9 @@ for (const seed of seeds) {
     falls.push({ seed, tick: m.tick, slot: c.slot, sinceSpawn: s ? (m.tick - s.spawnTick) / TICK_RATE : null, ...(s?.takeoff ?? { takeoff: 'none' }) });
     fallKill(c);
   };
+  let kills = 0;
   for (let t = 0; t < capMin * 60 * TICK_RATE; t++) {
-    match.step();
+    for (const e of match.step() as Any[]) if (e.e === 'kill' && e.killer !== null && e.killer !== e.victim) kills++;
     for (const d of floors) { if (wasAlive.get(d) && !d.alive) goneAt.set(d, m.tick); wasAlive.set(d, d.alive); }
     for (const c of m.combatants()) {
       if (!c.bot) continue;
@@ -99,6 +100,10 @@ for (const seed of seeds) {
     }
   }
   if (floors.length) console.error(`seed ${seed}: bot-ticks on floors that give way`, floorTicks.total, JSON.stringify(floorTicks.byDoing));
+  // How the bots got on: kills by someone (not falls or suicides), deaths, and being stuck (brain.ts counters).
+  const bots = m.combatants().filter((c: Any) => c.bot);
+  const sum = (k: string) => bots.reduce((a: number, c: Any) => a + (c.bot[k] ?? 0), 0);
+  console.error(`seed ${seed}: bots ${bots.length}, kills ${kills} (${(kills / bots.length).toFixed(2)} a bot), deaths ${sum('deaths') || 'n/a'}, fall-outs ${falls.length}, stuck ${sum('stuckCount')}, stuck loops ${sum('stuckLoops')}, route failures ${sum('pathFailures')} of ${sum('pathSearches')} searches`);
   for (const f of falls) f.air = r1((f.tick - (f.tick0 ?? f.tick)) / TICK_RATE);
   all.push(...falls);
   console.error(`seed ${seed}: ${falls.length} fall-outs`);
