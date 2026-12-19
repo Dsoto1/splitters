@@ -42,6 +42,11 @@ const ALL_CONFIGS = [
   { id: 'split', w: 1280, h: 720, quality: 'medium', seats: 2, note: 'two-view split 1280×720 (each view half), Medium' },
   { id: 'low', w: 1280, h: 720, quality: 'low', seats: 1, note: 'desktop 1280×720, Low' },
 ];
+// --split-size 960x540: the split config smaller (a big map's two views can hang a 1280×720 screenshot in software rendering).
+if (opt('split-size')) {
+  const [w, h] = opt('split-size').split('x').map(Number);
+  Object.assign(ALL_CONFIGS.find((c) => c.id === 'split'), { w, h, note: `two-view split ${w}×${h} (each view half), Medium` });
+}
 const CONFIGS = ALL_CONFIGS.filter((c) => !opt('only') || opt('only').split(',').includes(c.id));
 /** --sheet: only redraw the sheets and the readout from readout.json (no browser runs). */
 const SHEET_ONLY = argv.includes('--sheet');
