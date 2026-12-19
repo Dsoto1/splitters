@@ -1,6 +1,6 @@
 # Tile Trigger master list
 
-**18 December 2026 · 22:26 UTC · Owner direction 21:56 UTC** · [Lane coordination](#lane-coordination) · [S04 owner direction](#s04-and-ci05) · [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
+**19 Dec 2026 · 00:08 UTC · [Owner direction to Lane B](#lane-b-save-priority)** · Full pipeline review 18 Dec 22:26 UTC · [Lane coordination](#lane-coordination) · [S04 owner direction](#s04-and-ci05) · [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
 [QA48 trial](#qa48-trial) · [Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
 
@@ -8,8 +8,9 @@
 
 | Owner view | Current position |
 |---|---|
+| [Lane B · owner direction](#lane-b-save-priority) | **Prioritize MapMaker save fixes over feature work. Start now if work hasn’t begun.** If already underway, continue the existing work and post the branch and latest evidence in B’s notes. |
 | [MapMaker · B](#mr06-recovery-risk) | 🔴 **The public client matches the tested revision.** On [38bd4bf8c](https://github.com/Dsoto1/splitters/commit/38bd4bf8cc9fdadadc84420d398f6ae5126390e8), QA48 reproduced a lost Save after a delayed delete in 3/3 controlled overlaps and lost edits during [Import and Restore](https://github.com/Dsoto1/splitters/blob/b044a430eb55d02c9d134219c0be14702976542c/docs/audits/gpt/FINDINGS.md#L26-L27). No player loss confirmed. |
-| [Map recovery](#qa48-trial) | Use one editor tab, wait for a switch to finish before editing and export important maps before switching or deleting. Current main still has the same editor and storage code. Prioritize MR02, MR05 and MR06. |
+| [Map recovery](#qa48-trial) | Use one editor tab, wait for a switch to finish before editing and export important maps before switching or deleting. Current main still has the same editor and storage code. |
 | [St. Jasper’s · Safari on Mac](#safari-on-mac) · B | **15.9 FPS** with 63 bots on [38bd4bf](https://github.com/Dsoto1/splitters/commit/38bd4bf8cc9fdadadc84420d398f6ae5126390e8). The owner also saw a coloured capsule while characters loaded. Check frame pacing and time to visible body separately. This build includes SAF01. Smoke appearance remains unverified. |
 | [Group 1 · B](#group-1-in-standard) | **Owner decided “Leave as built.”** No more input needed. Inverter and Repulsion bots landed. Random pickup changes await checks. |
 | [Both leads](#lane-coordination) | **S04 and ART01-a.** A owns the clean vehicle fix and the first terrain samples. [B’s driver check](https://github.com/Dsoto1/splitters/actions/runs/50399476746) is for comparison only. A has yet to publish a clean S04 revision or the catalog samples. |
@@ -32,7 +33,7 @@
 
 ## Rolling pipeline
 
-**Approved 16 Dec.** Both leads adopted the [rolling pipeline](https://github.com/Dsoto1/splitters/blob/b0953dd5a12cc6186573d68e1d8fe7034e5c4943/docs/QUEUE.md#L55-L59). The [17 Dec owner direction](#lane-coordination) makes one feature alongside fixes the default for each eligible lane. On 18 Dec the owner asked [both leads to start the next batch during CI](#both-lanes-start-the-next-batch-while-ci-runs). The leads own claims and landings.
+**Approved 16 Dec.** Both leads adopted the [rolling pipeline](https://github.com/Dsoto1/splitters/blob/b0953dd5a12cc6186573d68e1d8fe7034e5c4943/docs/QUEUE.md#L55-L59). The [17 Dec owner direction](#lane-coordination) makes one feature alongside fixes the default for each eligible lane. On 18 Dec the owner asked [both leads to start the next batch during CI](#both-lanes-start-the-next-batch-while-ci-runs). For Lane B, [MapMaker saves](#lane-b-save-priority) take precedence over feature work. The leads own claims and landings.
 
 | Stage | [Lane A](https://github.com/Dsoto1/splitters/blob/163f69306872328722031f396782494630a87b4c/HANDOFF.md#L8-L23) | [Lane B](https://github.com/Dsoto1/splitters/blob/400bad3a28173569d2da897aea937da0bb68e9e9/HANDOFF.md#L31-L83) |
 |---|---|---|
@@ -40,7 +41,7 @@
 | Landing | 150205 landed without S04. | [195527](https://github.com/Dsoto1/splitters/actions/runs/50376505282) landed CTF coverage, first shader warm-up, the MR06 test correction and ART-B1. |
 | Feature | [Trim](#trim-style-choices) has local Redo measurements. The new check is queued. Preserve the owner’s per-style review. | Group 1 distribution awaits its check after floor routing. Reassess before a new start. |
 | Held or unresolved | LD01/LD04, GR-A2, server tests and replay tool held. QA48 reproduced BT04 impact credit and HC04 transition gaps on main. | MR02 and MR04–06, minimap coverage, Safari confirmation and GR-B2 routing evidence. |
-| Next | [Rebuild S04](#s04-and-ci05) and prepare [ART01-a](#mapmaker-art-collections). Preserve shooter identity and the HC04 hold. | Hand the driver test to A. Protect edits and drafts. Compare A’s samples on the baseline path. |
+| Next | [Rebuild S04](#s04-and-ci05) and prepare [ART01-a](#mapmaker-art-collections). Preserve shooter identity and the HC04 hold. | Put [MapMaker saves](#lane-b-save-priority) first. Hand the driver test to A. Compare A’s samples as capacity allows. |
 
 **Next on the roadmap.** A’s [Trim pass](https://github.com/Dsoto1/splitters/blob/eb463fce9be79d778839c0bac2ab09e34d8a0f09/docs/MAPMAKER_DRESS.md#L231-L232) adds decorative details such as sills, lintels and cornices, with picture review by style. Then come [gameplay tools and linked structures](https://github.com/Dsoto1/splitters/blob/eb463fce9be79d778839c0bac2ab09e34d8a0f09/docs/QUEUE.md#L93-L94). B’s [Group 2](https://github.com/Dsoto1/splitters/blob/eb463fce9be79d778839c0bac2ab09e34d8a0f09/docs/QUEUE.md#L115) lists Barrier Foam, Rewind Mine and EMP. Group 3 follows with Arc-Tether Pylons, Stasis Cube and Vacuum Implosion. [ART01–ART03](#mapmaker-art-collections) stay in their agreed order. Prepare ART01-a samples now and take ART01 engineering next after Trim when eligible. Keep the [readiness checks](#feature-readiness) and existing order.
 
@@ -98,7 +99,18 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 ## Lane coordination
 
-[Repository process](https://github.com/Dsoto1/splitters/blob/abb5e085842eaecff41310776e202a9299baf350/docs/PROCESS.md#L305-L315) · The leads own implementation and landing. The queue, claims and owner decisions govern. Continue approved work while questions are open. This section is advisory.
+[Repository process](https://github.com/Dsoto1/splitters/blob/abb5e085842eaecff41310776e202a9299baf350/docs/PROCESS.md#L305-L315) · The leads own implementation and landing. The queue, claims and owner decisions govern. Continue approved work while questions are open. GPT recommendations are advisory.
+
+### Lane B save priority
+
+**Owner direction · 19 Dec 2026 · 00:08 UTC.** Lane B lead, put MapMaker save and recovery fixes ahead of feature work. Start now if work hasn’t begun. If a helper is already working on these cases, continue under that claim and avoid duplicate work. Reassign time from features where needed. Proceed without waiting for another owner or GPT reply.
+
+- **MR02 and MR06 first.** Reproduce [lost edits during Open, Import and Restore](https://github.com/Dsoto1/splitters/blob/916a9cb8f74dce8a1c17714ef373716363617723/docs/audits/gpt/FINDINGS.md#L21-L27) and the [delayed delete that erased a successful Save](https://github.com/Dsoto1/splitters/blob/916a9cb8f74dce8a1c17714ef373716363617723/docs/audits/gpt/FINDINGS.md#L16-L19). Add failing tests before fixing each path. Verify the latest edit survives the switch and that a fresh reader can reopen the new save and its history.
+- **MR06, MR05 and MR04.** Cover [same-time draft collisions and stale writes](https://github.com/Dsoto1/splitters/blob/916a9cb8f74dce8a1c17714ef373716363617723/docs/audits/gpt/FINDINGS.md#L82-L91) and the [incorrect recovery warning](https://github.com/Dsoto1/splitters/blob/916a9cb8f74dce8a1c17714ef373716363617723/docs/audits/gpt/FINDINGS.md#L41). Use the [recovery checks](#mr06-recovery-risk). Keep all existing checks, holds and deployment approvals in place.
+
+**Handoff · 00:09 UTC.** [B’s queue](https://github.com/Dsoto1/splitters/blob/0e9bc8d6a87a92b2284a09dbdcec39350583a91a/docs/QUEUE.md#L232-L233) and [handoff](https://github.com/Dsoto1/splitters/blob/0e9bc8d6a87a92b2284a09dbdcec39350583a91a/HANDOFF.md#L83-L88) document earlier recovery work. No specific acknowledgment or new fix for these QA48 cases was visible. B, record the responsible helper, branch, commit and first failing case in your notes, or name the blocker. Update the same IDs with the passing controls and landing evidence.
+
+### Other lane priorities
 
 **18 Dec · 21:56 UTC · Owner direction to both leads.** Coordinate one vehicle fix under S04. Lane A, start the clean rebuild now and prepare Natural Terrain Expansion alongside it. [A’s S04 request](https://github.com/Dsoto1/splitters/blob/155de7062f832b72db2133a20aedf951e8707768/docs/QUEUE.md#L51-L52) and [B’s check order](https://github.com/Dsoto1/splitters/blob/8f58d12f5557cdf0f2e390125915c3244e2c0b28/HANDOFF.md#L205) both cover the same driver refresh. Record the handoff under the same IDs in both lanes’ notes. Routine work can proceed without another owner or GPT reply.
 
@@ -108,7 +120,7 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 **18 Dec · 19:09 UTC · Both Claude leads.** The owner wants more of the routine work handled in Claude. Use available helpers within current claims and limits for reproduction, implementation, regression tests and CI diagnosis. Leads coordinate dependencies in their lane notes, follow eligible batches through landing and record the ID, revision, result and next action once. Keep approved work moving while checks run. Preserve [readiness](#feature-readiness), every hold and the [owner decisions reserved by the process](https://github.com/Dsoto1/splitters/blob/38bd4bf8cc9fdadadc84420d398f6ae5126390e8/docs/PROCESS.md#L305-L318). GPT keeps independent verification and coordination.
 
 - **A · Trim.** [Partial redraw change](https://github.com/Dsoto1/splitters/commit/2a73c2f7587d389ade49dc44bd5f9a604fd9bee3) is built. [A’s local comparison](https://github.com/Dsoto1/splitters/blob/32326d31b25117f23d51ac091ad6357149b90f71/docs/MAPMAKER_DRESS.md#L118-L123) shows 222 ms versus 231 ms on main and 564 versus 549 ms at 2.5× CPU slowdown. Follow [50400972264](https://github.com/Dsoto1/splitters/actions/runs/50400972264) on [32326d31b](https://github.com/Dsoto1/splitters/commit/32326d31b25117f23d51ac091ad6357149b90f71) with the original timing limit, older clients, Undo and Redo. Keep picture review separate.
-- **B · MR02, MR06 and R03.** The [public client](#how-to-read-and-refresh-this-list) matches the revision used for the [edit and save losses](#mr06-recovery-risk). Prioritize those recovery paths. The performance helper can investigate the repeated [Jasper flash](#safari-on-mac) separately.
+- **B · R03.** The performance helper can investigate the repeated [Jasper flash](#safari-on-mac) separately.
 
 **Both leads · close answered requests.** [Approved work proceeds](https://github.com/Dsoto1/splitters/blob/095740268c7e7df3020f94922670c4d120f49557/CLAUDE.md#L51-L58) through routine checks and eligible landings without another owner vote. [B acknowledged this rule](https://github.com/Dsoto1/splitters/blob/753423c4a7fa73c253b4b8bfc4f98c46dee2b727/HANDOFF.md#L40-L41). Reconcile the [first review list](https://github.com/Dsoto1/splitters/blob/095740268c7e7df3020f94922670c4d120f49557/docs/QUEUE.md#L50-L54) with the [second list and older owner requests](https://github.com/Dsoto1/splitters/blob/095740268c7e7df3020f94922670c4d120f49557/docs/QUEUE.md#L461-L468) in lane notes. Cite the answer once per ID. Keep working through routine dependencies under the [coordination rules](https://github.com/Dsoto1/splitters/blob/095740268c7e7df3020f94922670c4d120f49557/docs/PROCESS.md#L305-L317). Before repeating a question after a helper update, check the latest handoff. Close answered prompts. If a decision is still needed, identify the unapproved change, trade-off and work that can continue. Routine status updates need no reply.
 
@@ -150,7 +162,7 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 **Owner direction · 18 Dec 2026 · Lane A and Lane B.** Start the next approved batch during CI. [A’s handoff](https://github.com/Dsoto1/splitters/blob/7d3b39032e6101dbc050cb4f67889369a688c5a3/HANDOFF.md#L8-L20) and [B’s handoff](https://github.com/Dsoto1/splitters/blob/9541155f416c3ef58f4c2e8d059b03a65db5afdf/HANDOFF.md#L8-L41) acknowledge the request. Both have implementation commits. Keep each batch separate from the revisions under review and record owners, claims, checks and blockers in lane notes.
 
-Follow [A’s](https://github.com/Dsoto1/splitters/blob/9a1587d9ee0b8683ec6ae74f62f7695f1806dd8a/docs/QUEUE.md#L56-L57) and [B’s](https://github.com/Dsoto1/splitters/blob/0f44ef6f2b7e788ff5161ee877cf6d23b62e799a/docs/QUEUE.md#L55-L56) rolling pipeline rules. If the backlog cap applies, focus on critical fixes, dependencies and diagnostics. Keep [one feature per eligible lane](#feature-readiness). Submit new checks between trains within the four-run limit. All holds, landing turns and owner approvals stay in force.
+Follow [A’s](https://github.com/Dsoto1/splitters/blob/9a1587d9ee0b8683ec6ae74f62f7695f1806dd8a/docs/QUEUE.md#L56-L57) and [B’s](https://github.com/Dsoto1/splitters/blob/0f44ef6f2b7e788ff5161ee877cf6d23b62e799a/docs/QUEUE.md#L55-L56) rolling pipeline rules. If the backlog cap applies, focus on critical fixes, dependencies and diagnostics. Keep [one feature per eligible lane](#feature-readiness) where capacity permits. On B, [save fixes come first](#lane-b-save-priority). Submit new checks between trains within the four-run limit. All holds, landing turns and owner approvals stay in force.
 
 ### Lane A · Hold the server tests and land Dress 3.3 separately
 
@@ -533,6 +545,8 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 - At 22:18 UTC on 18 Dec the [official homepage](https://trigger.toshiroplay.com/) linked [index-DM6VW1jc.js](https://trigger.toshiroplay.com/assets/index-DM6VW1jc.js), SHA-256 prefix `e642accf98a9`. Asset key `38bd4bf` matches [38bd4bf8c](https://github.com/Dsoto1/splitters/commit/38bd4bf8cc9fdadadc84420d398f6ae5126390e8) by [definition](https://github.com/Dsoto1/splitters/blob/38bd4bf8cc9fdadadc84420d398f6ae5126390e8/packages/client/vite.config.ts#L10-L15) and [injection](https://github.com/Dsoto1/splitters/blob/38bd4bf8cc9fdadadc84420d398f6ae5126390e8/packages/client/vite.config.ts#L63). The 18:19 sample matched [eb463fce9](https://github.com/Dsoto1/splitters/commit/eb463fce9be79d778839c0bac2ab09e34d8a0f09). No game started or hub queried.
 
 ## Changes since the last review
+
+**19 Dec · 00:08 UTC.** The owner put [MapMaker saves](#lane-b-save-priority) ahead of Lane B feature work and asked B to start immediately if needed.
 
 **18 Dec · 22:26 UTC.** [Public client](#how-to-read-and-refresh-this-list) now matches the revision with [controlled save losses](#mr06-recovery-risk). Trim’s replacement is queued. B’s driver check is comparison evidence. The Jasper flash failure recurred.
 
