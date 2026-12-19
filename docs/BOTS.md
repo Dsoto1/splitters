@@ -1573,6 +1573,18 @@ with 14 or more openings has no bit free: its doors keep all 14 and its gone gro
 the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
 bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
 let gone ground in.
+**Not standing on it (December 2026).** Routes keeping off ground that has gone left the ground about to go: on Sky
+Islands, after the change above, 210 of 483 falls in four 8-minute TDMs were a bridge's slab going under a bot that stood
+on it (207 standing still: fighting 89, no route 98). A floor that gives way when stepped on (a crumbling floor or a
+trapdoor with a step trigger) goes a set time after the first foot (0.9 s on Sky Islands' bridges), so a bot no longer
+stands on one: the match hands bots the ones standing and when each goes once stepped on (`Scenario.giveWayFloors`,
+`BotWorldView.giveWay`), and `BotBrain.offGiveWay` crosses one on its route at full pace for at most 0.45 s (and only
+while it has longer than that left), else steps off by the nearest way (`stepOffTo`): sound ground first (a few
+metres round, on the ground and walked to straight), or with a way it means to go the way on, slab by slab across a
+bridge of them, never onto one that is already going. Off one, it doesn't step onto one that is going: it waits, and
+the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
+483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
+Still open: a bot fighting or backing off walks into a hole a slab left (about 120 of the 278).
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
