@@ -53,7 +53,8 @@
         "role": "wood"
       },
       "sills": {
-        "role": "wood"
+        "material": "core.oak_planks",
+        "tint": "#9d95c2"
       }
     }
   }

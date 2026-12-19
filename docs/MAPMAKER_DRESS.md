@@ -96,10 +96,14 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     roof, a band and a cap over the roof slab's edge: the band 3.3 left out), `pilasters` (on outside walls three bays
     long or more, at the bay lines clear of openings and posts). A kind left out isn't made; a style without `trim`
     makes nothing. A storey in a style of its own wears that style's trim.
-  - **Opted in, for the owner to pick from (pictures below):** Collegiate Gothic (course, plinth, sills, cornice and
+  - **Opted in (the owner kept each as pictured, 2026-12-19, with a lighter sill for Medieval Village):** Collegiate
+    Gothic (course, plinth, sills, cornice and
     pilasters in its dressed stone; oak skirting), Imperial Arena (every kind, in white marble; walnut skirting), Urban &
     Civilian (course, sills, lintels and cornice in concrete; skirting), Medieval Village (an oak course where the
-    timber storey meets the stone, a darker stone plinth, oak sills and skirting). Every other style is unchanged.
+    timber storey meets the stone, a darker stone plinth, oak skirting, and sills in a lighter oak, `core.oak_planks`
+    tinted `#9d95c2`, a step lighter than the frame's oak beam so they show against the dark lower wall: the owner's
+    pick, 2026-12-19; before and after in `docs/pictures/mapmaker-trim-medieval-sill-compare.jpg`). Every other style is
+    unchanged.
   - **Look only:** `editor/buildingTrim.ts` builds the boxes in the building's frame from what deriveBuilding made
     (walls by address, openings from their edge styles' pieces, posts); `map/setPieces.ts` `setPieceTrim` places them
     as a copy expands, each in its look's material, as `trim` boxes (drawn with the other trim by buildMapDecor; never
