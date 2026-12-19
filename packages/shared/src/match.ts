@@ -9,6 +9,7 @@ export * from './bots/sniper.ts';
 export * from './bots/playbooks.ts';
 export { VantageBoard, computeVantage, vantageFor, type VantageKind, type VantageSpot } from './bots/vantage.ts';
 export { leadAbility } from './bots/director.ts';
+export { botChargeTicks } from './bots/aim.ts';
 export * from './bots/botTrace.ts';
 export * from './bots/debugView.ts';
 export * from './bots/memory.ts';

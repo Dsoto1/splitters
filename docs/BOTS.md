@@ -2157,6 +2157,8 @@ kill as bots fire it, measured in the shared sim by `pnpm gun-report` (`shared/s
 **Not measured yet: how far a bot stands.** `preferredRange` keeps `botRange`. The measured version (`botEdge`) kept
 CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (docs/GUNPLAY_AUDIT.md, "G4").
 
+**All 77 guns measured (2026-12-19, docs/bots/2026-12-19-measured-bands.md).** A gun that kills at no distance is named in `BOT_TTK_UNMEASURED`, not given an all-null curve, which would have scored it -1 everywhere. The sweep fires the Hyper Lumen as bots charge it (`botChargeTicks`). One curve is held at an older measurement until the owner decides: the Heavy Revolver, in `BOT_TTK_HELD`.
+
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each
 gun's rounds, hit rate and hit distance (`weapon use`), and `--compare` shows the spread of weapon use.
