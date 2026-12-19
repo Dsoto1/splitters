@@ -1007,6 +1007,13 @@ export class GameSession {
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
       // (High's pipeline is the atmosphere's own; read here for the recording only.)
       samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
+      // Body readiness (bodyReadiness.ts): read here, for the recording only, once a second while it runs.
+      bodies: this.view.bodyReadiness(),
+      warmUp: ((w) => ({
+        ms: this.view.prewarmed?.ms ?? null,
+        beforePlay: w.doneAt === null ? (w.playAt === null ? null : false) : w.playAt === null || w.doneAt <= w.playAt,
+        afterPlayMs: w.doneAt === null || w.playAt === null ? null : Math.max(0, Math.round(w.doneAt - w.playAt)),
+      }))(this.warmTimes),
     };
   }
   /** Stop the recording and download it. */
@@ -4076,10 +4083,17 @@ export class GameSession {
    * shaders. The server holds the countdown until every player is ready (or
    * gives up waiting), so nobody starts while others still load.
    */
+  /**
+   * The loading gate's warm-up against the start of play (page clock, ms; null: not yet), for the perf recorder
+   * (bodyReadiness.ts; GPT MASTER.md "Safari on Mac"). Recording only: the gate and the warm-up don't read it.
+   */
+  private warmTimes: { doneAt: number | null; playAt: number | null } = { doneAt: null, playAt: null };
+
   private async prepareMatch(): Promise<void> {
     const map = this.map;
     const rules = this.rules;
     if (!map || !rules) return;
+    const warmTimes = (this.warmTimes = { doneAt: null as number | null, playAt: null as number | null });
     const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
@@ -4203,6 +4217,10 @@ export class GameSession {
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
     const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
+    void warm.then(
+      () => void (warmTimes.doneAt = performance.now()),
+      () => {},
+    );
     if (later.length)
       void warm.then(async () => {
         for (let i = 0; i < later.length && !this.closed; i += 4) await this.view.prewarm([], later.slice(i, i + 4), () => false, undefined, { gunsOnly: true });
@@ -4228,6 +4246,7 @@ export class GameSession {
     // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
     if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
     started = true;
+    warmTimes.playAt = performance.now();
     // From here a character's map that still comes in (a late look, a near body's sharp copy) goes to the card a map a
     // frame (game/charWarmup.ts).
     if (perfOn('charwarm')) uploadSpread.setActive(true);
