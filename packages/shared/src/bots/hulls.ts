@@ -37,8 +37,8 @@ export function stillHull(m: MountView): boolean {
   return m.kind !== 'vehicle' || (m.speed ?? 0) < HULL_STILL;
 }
 
-/** Whether `p` is on a still hull's footprint (within a body's radius of it, at its height): no body gets there. `skip`: a mount's index to leave out (the one being boarded). */
-export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1): boolean {
+/** Whether `p` is on a still hull's footprint (within `pad`, a body's radius unless given, of it, at its height): no body gets there. `skip`: a mount's index to leave out (the one being boarded). */
+export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1, pad: number = PLAYER.radius): boolean {
   for (const m of hulls) {
     const half = m.half;
     if (!half || m.index === skip || !stillHull(m)) continue;
@@ -48,7 +48,7 @@ export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1): boo
     if (Math.abs(dx) > half[0] + half[2] + 1 || Math.abs(dz) > half[0] + half[2] + 1) continue;
     const c = Math.cos(m.yaw);
     const s = Math.sin(m.yaw);
-    if (Math.abs(dx * c - dz * s) < half[0] + PLAYER.radius && Math.abs(dx * s + dz * c) < half[2] + PLAYER.radius) return true;
+    if (Math.abs(dx * c - dz * s) < half[0] + pad && Math.abs(dx * s + dz * c) < half[2] + pad) return true;
   }
   return false;
 }
