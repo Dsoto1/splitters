@@ -164,6 +164,26 @@ Measured on `proto/art01-study` 16e4e0ddd, lane A's four courtyards and stops, a
 - **Urgent: colourvision minimap flake since HU06** (lane B's lead, 2026-12-18 14:00 UTC; main-breaking, lands alone): the split-screen session, `wip/fix-colourvision-minimap` from main abb5e0858. HU06 draws only the corner circle's blips (about 28 m), so the flow's `minimap.last` read sees no teammate unless one happens to be near. Test-side setup: a teammate placed beside you before the read; the colour and symbol checks stay as strict. Claim: `e2e/run.mjs` (colourvisionFlow; the only reader of `hud.minimap.last`). No game code.
 - **Fix: splitscreen2's CTF markers check (lane B's lead, 2026-12-18 16:38 UTC; train 155036's run 50331142426, e2e 13/16, both attempts):** the split-screen session, `wip/fix-splitscreen2-ctf` from main 095740268. Cause (c), a race in the flow: a bot takes our flag before the read and runs it toward its own base, where its flag is, so the two markers line up and markerLayout's crowding rule (eb216939e) drops the farther one's label or hides it; the check wants a distance on every marker. Forcing that state fails on main and on main + `wip/fix-warmup-variants` alike (not HU06's write guard, not the warm-up draws). Fix, test-side: the bots held and both flags sent home before the read, then a wait until both show Home; splitscreen2 passes locally (205 s). Claim: `e2e/run.mjs` (splitscreen2's CTF scene only). Built 44a9de1a8, main 38bd4bf8 merged at 077fadbc9, prepush passed; its check waits for a slot.
 - **Helpers:** none running; the four lane B sessions carry the batch. Backlog beyond the landing batch: 0.
+## Recorder fields for body readiness, `wip/perf-body-readiness` (lane B's perf session; claimed 2026-12-19 12:45 UTC; lane B's lead's go; MASTER.md "Safari on Mac", next check; from origin/main d6d5677b5)
+
+- **What:** the perf recorder's per-second row gains, appended at the end so earlier fields keep their places:
+  - capsules standing, and capsules on screen;
+  - the oldest capsule's age (ms);
+  - uploads waiting in the page's upload spreader.
+- The recording's header also says whether the loading gate's warm-up finished before play started, and when.
+- **Recording only:** no change to upload pacing (UPLOADS_PER_FRAME), the gate or the warm-up; nothing is tuned on
+  headless numbers. That waits for the owner's capture (docs/perf/2026-12-19-time-to-body.md).
+- **Conditions (the lead's):**
+  - a failing unit test first;
+  - nothing computed while the recorder is off, and the recorder's own cost when on shown unchanged;
+  - older readers open new reports, and new readers (tools/perf/compare.mjs) open old ones; the format version stays 1;
+  - hub diff empty.
+- **Files:** packages/client/src/game/perfRecorder.ts, packages/client/src/game/session.ts (the recorder's context and
+  the warm-up's time), packages/client/src/game/view.ts (each avatar's stand time and a body-readiness reading),
+  packages/client/test/ (a recorder test), tools/perf/compare.mjs, docs/perf.
+- No map format number, no protocol change, no packages/server or infra.
+- Behind the save priority for check slots; rides a later lane B train.
+
 ## Safari on Mac: SAF01 rainbow dots in smoke, R03/R04 frame pacing, `wip/saf01-smoke` (lane B's perf session, 2026-12-18; owner direction via lane B's lead; GPT MASTER.md "Safari on Mac"); from origin/main eb463fce9
 - SAF01 (separate notes): reproduce or reason out the rainbow dots over grenade smoke in Safari only (puff texture, smoke material, smoke fog, effect counter missing smoke zones); a failing test where one can be made; pictures to the lead before any look change; no new flicker.
 - R03/R04 (separate notes): St. Jasper's single-seat frame pacing, where the 308 ms stalls and the draws come from; investigation only, no budget change.
