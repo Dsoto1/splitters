@@ -182,6 +182,7 @@ Everything else keeps its place below these.
 - Out of Ready (owner, 2026-12-18): the match batch, `wip/fixes-20261216-match` at ae9179072 (green run 50121716915), stays off this list while the classes sentry failure is investigated (helper fix on `wip/fixes-20261218-flakes`: a test race on a slow page, failing on main alone 3 of 3; checking). It returns here with a fresh check on the latest main.
 - `wip/fixes-20261217` · 954200384 · 50144063281 (**held: CI05**, docs/ci/holds.json, owner 2026-12-18: its hub process test is under packages/server, so the hub rule applies: the owner's backup and that day's go first; HC04, LD05, hub process test; built on the match batch; green 21:25 UTC on its one re-run: shard 1 stalled in a flashing flow's waterfall scene until the 45-min job limit, new, not this batch's files; owner: lane A's next fix batch)
 - `wip/fix-bot-open-holes` · 7984de43d · 50476648593 (lane B, the core-feel session: bots in a fight or backing off no longer walk into an open gap; main d6d5677b5 merged)
+- `wip/wm-ballistics` · ad3dd01cc · 50476613632 (lane B, the weapons session: Weapon Manager's Ballistics choice, owner tool only, no shipped profile changed; main d6d5677b5 merged; green on its one re-run of e2e 5/16, the colourvision minimap flake claimed on `wip/fix-colourvision-redraw`)
 - `wip/gr-a2-drift` · 4dac0c2e4 · 49915836331 (held: its own deploy go; green on its one re-run of crashreport; before landing, align its alerts and public `/lobby/health` fields with MASTER.md's GR-A2 note)
 
 
