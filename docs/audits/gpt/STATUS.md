@@ -182,7 +182,7 @@ Maple B recorded 299 valid intervals over 50 ms and Jasper B recorded 61. Sustai
 
 [Run order and validation](PHASE4.md) · [Split-screen](PHASE4-SPLIT.md) · Multiplayer [recovery](PHASE4-RECOVERY.md) and [traffic](PHASE4-NETWORK.md) · [Endurance](PHASE4-ENDURANCE.md) · [Loading](PHASE4-LOADING.md)
 
-**Phase 4 checkpoint · 2026-12-19 11:50 UTC.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4). [Recovery](PHASE4-RECOVERY.md) passed all 229 peer checks. **N09 reproduced** on the dedicated server. A distant replacement at 33 players showed the old occupant for three held snapshots. Repeat after the fix integrates. Independent split-screen controls, network measurements, endurance and loading remain open.
+**Phase 4 checkpoint · 2026-12-19 12:01 UTC.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4). [Recovery](PHASE4-RECOVERY.md) passed 229 peer checks. Retest N09 after integration. [Host and network](PHASE4-NETWORK.md) reproduced the N05 undercount in four of seven windows and a six-command trim in N10. All 16 N06 load cases completed. [Split](PHASE4-SPLIT.md) needs fresh controls after an excluded warm-up. Endurance and loading remain open.
 
 ## Three parallel investigations · Completed independently of Phase 3
 

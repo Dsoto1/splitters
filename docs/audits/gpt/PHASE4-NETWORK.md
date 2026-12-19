@@ -2,7 +2,64 @@
 
 [Phase 4](PHASE4.md) · [Reconnect checks](PHASE4-RECOVERY.md) · [Upload baseline](ARCH-NETWORK.md) · [Prediction baseline](ARCH-RECOVERY.md) · [Control source 6842bdc8](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Offline reader ready. Integrated evidence pending.** The controls replayed archived codec measurements and modeled input events with Node 24.22.3. No game, server, browser or live connection ran. The two main checks are whether upload includes peers who leave before the sample closes and whether a correction follows a confirmed queue discard.
+**Live measurements · 19 December 2026 · [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4).** After [recovery controls](PHASE4-RECOVERY.md), all tests used Node 24.22.3 on Linux with isolated local connections. N05 reproduced an accounting error. N06 measured controlled snapshot traffic. N10 distinguished input trimming from pure delay. N09 still needs a post-fix check. These tests kept the viewer identities stable during the load and prediction runs.
+
+### N05 · Host upload was low in four of seven intervals
+
+**11:57:46–11:58:01 UTC.** A dedicated local host on phase0_arena used 0 bots, isolated signaling, the real peer compressor and loopback WebSockets. The probe sampled [host status](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/host/src/host.ts#L396-L402) at each flush and summed all accepted compressed messages by connection, including joins and spectators. It observed 10,804 bytes across 342 sends. Each rate below is KiB/s rounded once to one decimal. The launcher labels this value KB/s.
+
+| One-second window | Humans / links at end | Accepted bytes | Omitted at flush | Status | Send total per second |
+|---|---:|---:|---:|---:|---:|
+| Join | 2 / 2 | 4,071 | 0 | 4.0 | 4.0 |
+| Steady | 2 / 2 | 1,113 | 0 | 1.1 | 1.1 |
+| Switch to spectator | 1 / 2 | 1,088 | 0 | 0.5 | 1.0 |
+| Steady spectator | 1 / 2 | 982 | 0 | 0.5 | 1.0 |
+| New guest takes old slot | 2 / 2 | 2,980 | 234 | 2.6 | 2.9 |
+| Both leave | 0 / 0 | 570 | 570 | 0.0 | 0.6 |
+| Empty | 0 / 0 | 0 | 0 | 0.0 | 0.0 |
+
+Two effects matter. The [server](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/server/src/server.ts#L1053-L1063) totals only slotted links still present at flush. Host status multiplies the average by the number of humans. Counting current connections alone would still miss 804 bytes here. Accumulate accepted bytes at send time and divide by elapsed time once. Preserve turnover and final-empty controls for the fix.
+
+**Evidence limit.** The driver expected one refusal but saw two. The preserved trace shows the deliberately rejected notice to B and a snapshot to departing A immediately afterwards (events 280–281). Both contributed zero bytes. Independent readback verified the seven closed windows including the final empty control. The first assertion stopped the separate drain and clock-detail export. Rates use the recorded window durations, inferred from surviving bytes and the server rate where available and otherwise from flush times. These are host status and accepted sends. Browser display rendering and receiver drain totals remain unverified.
+
+### N06 · Snapshot payload and TCP egress
+
+On a two-CPU quota Linux host, 16 real loopback WebSocket recipients each decoded 30 warm-up and 300 measured [snapshot updates](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/shared/src/net/interest.ts#L196-L211) per case. A synthetic moving population occupied a 52 m or 3 m lattice. The 16–96 counts are simulated actors, with the same 16 recipients throughout. Codec order reversed by density and population. Each matched pair sent equal UTF-8 byte totals and had equal hold counts. The receiver checked the tick, ACK, private data, score and transmitted positions. The two short 96-actor calibration cases are excluded.
+
+Each transport column gives **compressed bytes / TCP bytes sent / TCP segments out**, summed over 16 senders for 300 rounds. Peer compression used a binary WebSocket carrier. The second path used WebSocket per-message deflate. TCP counts come from per-socket Linux TCP_INFO around the drained traffic interval, excluding handshakes and closes.
+
+| Actors and layout | UTF-8 bytes per path | Peer z1 | WS deflate |
+|---|---:|---:|---:|
+| 16 spread | 5,015,403 | 909,185 / 928,385 / 4,800 | 1,030,227 / 1,049,427 / 4,800 |
+| 16 packed | 5,014,133 | 915,466 / 934,666 / 4,800 | 1,035,778 / 1,054,978 / 4,800 |
+| 32 spread | 8,793,947 | 1,515,003 / 1,534,203 / 4,800 | 1,759,255 / 1,778,455 / 4,800 |
+| 32 packed | 8,792,677 | 1,521,514 / 1,540,714 / 4,800 | 1,764,915 / 1,784,115 / 4,800 |
+| 64 spread | 7,739,007 | 1,445,592 / 1,464,792 / 4,800 | 1,659,837 / 1,679,037 / 4,800 |
+| 64 packed | 16,356,165 | 2,831,562 / 2,850,762 / 4,800 | 3,312,137 / 3,331,337 / 4,800 |
+| 96 spread | 10,037,876 | 1,871,128 / 1,890,328 / 4,800 | 2,161,292 / 2,180,492 / 4,800 |
+| 96 packed | 23,917,733 | 4,148,148 / 4,167,348 / 4,800 | 4,852,658 / 4,871,858 / 4,800 |
+
+**11:58:27–12:01:28 UTC.** The 16 cases ran serially for 9.999–10.001 seconds each at 29.999–30.002 Hz. The 76,800 measured deliveries totaled 171,333,882 UTF-8 bytes, 32,733,697 compressed bytes and 33,040,897 TCP payload bytes including WebSocket framing. No retransmitted bytes, unsent data or unacknowledged segments at the boundaries. Each cell produced 4,800 outgoing kernel TCP segments. These are socket counters. Physical packets, encryption overhead, relay traffic and WebRTC egress remain unmeasured.
+
+At 96 actors, packed positions cost **2.22×** the spread payload with the peer codec and **2.25×** with deflate. Peak aggregate rates in this fixture reached 3.882 Mbit/s compressed and 3.898 Mbit/s at TCP. Layout matters when sizing a future live test. This isolates snapshots and does not establish a real match bandwidth ceiling.
+
+### N10 · The burst lost six inputs even though the final acknowledgment was 38
+
+**11:58:01–11:58:11 UTC.** A single on-foot guest sent 38 forward commands at a target of 60 Hz through a real loopback WebSocket to the integrated server. Same test room, seed 42 and no opponents in each run. The harness delayed application admission after socket receipt. One trial released each command 640 ms late. The other released all 38 together once the last one arrived and the episode reached 640 ms. Neither simulated packet loss. Each capture continued for at least 1.7 seconds.
+
+| Delivery | Sent / received / queued | Applied / discarded | Peak pending / host queue | Queue p95 ms | Advancing ACK p95 ms | Replay calls | Max correction |
+|---|---|---|---|---:|---:|---:|---:|
+| Ordinary | 38 / 38 / 38 | 38 / 0 | 2 / 1 | 12.48 | 16.15 | 0 | 0 m |
+| Delayed | 38 / 38 / 38 | 38 / 0 | 38 / 2 | 8.59 | 650.84 | 727 | 0 m |
+| Burst | 38 / 38 / 38 | 32 / 6 | 38 / 33 | 257.84 | 516.64 | 495 | 0.522 m |
+
+All sends completed and all three trials drained through cumulative ACK 38 with no unresolved commands. The [host queue](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/shared/src/sim/match.ts#L2693-L2701) removed sequences 1–6 in the burst. The first advancing ACK jumped to 10 with 28 pending. The [predictor](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/prediction.ts#L1213-L1226) replayed 28 moves then. Its pre-smoothing correction was 0.522 m, matching the distance difference between the burst (2.753 m) and both controls (3.275 m). The trace establishes removal from queue operations, independently of the ACK. No client eviction, end-of-round discard or life change occurred.
+
+Queue residence covers applied commands only and starts at admission. ACK age uses the latest sequence on each advance (19, 19 and 8 observations). Replay counts include repeated ACKs. These are controlled episodes. They do not estimate how often bursts occur in play. Keep the burst and delayed-only pair together when checking any queue change.
+
+## Original offline preparation · 15 December
+
+The controls replayed archived codec measurements and modeled input events with Node 24.22.3. No game, server, browser or live connection ran. The two main checks are whether upload includes peers who leave before the sample closes and whether a correction follows a confirmed queue discard.
 
 ## N05 · Count bytes at send time
 
@@ -47,6 +104,6 @@ The reader matched all 11 [fixed-step controls](ARCH-RECOVERY.md). At 121 comman
 
 On integrated main, replay identical on-foot input under ordinary, delay-only and burst conditions through queue drain. Record each queue operation by connection generation, slot and sequence. Measure queue residence on the host and prediction-to-ack age on the client. Record pending depth, actual replay calls and [correction before visual easing](https://github.com/Dsoto1/splitters/blob/6842bdc8ba80bcee9e5d90aa4a61658d440963ad/packages/client/src/game/prediction.ts#L1187-L1246). Require explicit removal evidence to attribute a trim. Resolve missing events before drawing causal conclusions.
 
-## Execution boundary
+## Original fixture boundary
 
-The local diagnostic runs with `node selftest.mjs`. It rejected 13 malformed or mislabeled cases. After Phase 4 preflight, capture ordered JSON Lines with a pinned run header, consecutive event numbers and a final event count. Use `node read.mjs trace.jsonl FULL_MAIN_SHA` per upload run or prediction generation. Preserve the trace digest and review missing windows and unresolved sequences. The reader checks the supplied pin and trace structure. Capture provenance, actual UI observations, live transport counters and gameplay incidence remain open. Diagnostic files stay in audit scratch under the documentation-only publication rule.
+The local diagnostic runs with `node selftest.mjs`. It rejected 13 malformed or mislabeled cases. After Phase 4 preflight, capture ordered JSON Lines with a pinned run header, consecutive event numbers and a final event count. Use `node read.mjs trace.jsonl FULL_MAIN_SHA` per upload run or prediction generation. Preserve the trace digest and review missing windows and unresolved sequences. The reader checks the supplied pin and trace structure. The live measurements above extend this fixture. Real gameplay incidence and physical network costs remain open. Diagnostic files stay in audit scratch under the documentation-only publication rule.

@@ -2,7 +2,15 @@
 
 [Phase 4](PHASE4.md) · [Earlier investigation](ARCH-SPLIT.md) · [Source inspected at 6842bdc8](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Offline controls passed.** The collector and analyzer passed 12 scripted controls and rejected 36 invalid uses or traces. These results test the instruments. There are no game, browser, device or latency measurements here. The attached-page driver has passed syntax checking only.
+**Correctness checks pending · 19 December 2026.** [Main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) has [primary life facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3450-L3456), [additional seat facing](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/seatPlayer.ts#L425-L430) and [all-seat intermission handling](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/game/session.ts#L3324-L3329). Their presence does not establish the runtime result.
+
+**Excluded setup · 11:49:37–11:57:44 UTC.** Solo A, Jasper TDM, seed 42, 63 requested total, governor off, Medium and Sharp requested, 480 × 270 viewport at DPR 1, Chromium 156.0.8078.79 headless with SwiftShader on a Linux VM limited to two CPUs and 8 GiB. The real worker progressed into intermission before the collector set unlimited play. At the last sample (468 s), 121 scene resources were pending, 15 body candidates were registered and prewarm was incomplete. The eight-minute readiness deadline expired. This is a setup failure. It yields no timing, confirmed roster or N03/N04 verdict.
+
+**Next check.** Apply the same unlimited settings at the first available host state. For the fully drawn Low series, confirm the human and bot counts on the host before accepting any sample. Run all controls on both solo and split, then collect ordinary pacing separately from induced stalls. Exclude this Medium attempt from all pairs.
+
+### Original offline controls · 15 December
+
+**Offline controls passed.** The collector and analyzer passed 12 scripted controls and rejected 36 invalid uses or traces. These results test the instruments. The original offline results do not measure browser or device latency.
 
 ## What to check first
 
