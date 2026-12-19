@@ -613,11 +613,11 @@ function worley(u: number, v: number, n: number, seed: number): [number, number,
   return [d1, d2, id];
 }
 /**
- * Red clay: smooth worked clay, faint mottling, a few soft drying cracks in patches (plates about 0.8 m, never a closed
+ * Round two's red clay, kept for round three's before/after pictures (`clay_r2`, `clay8`): smooth worked clay, faint mottling, a few soft drying cracks in patches (plates about 0.8 m, never a closed
  * grid), sparse pale grit. `k` is how many 4 m designs the tile holds a side: 1 the 4 m sample; 2 (round two, `clay8`)
  * the same design at the same size on the ground, laid over 8 m with nothing repeating inside it.
  */
-function clayPaint(u: number, v: number, b: RGB, a: RGB, k = 1): RGB {
+function clayR2Paint(u: number, v: number, b: RGB, a: RGB, k = 1): RGB {
   // Mottling kept low and mostly mid-frequency, so the repeat doesn't show as blotches from above.
   const mott = (noise(u, v, 8 * k, 709) - 0.5) * 0.55 + (noise(u, v, 16 * k, 710) - 0.5) * 0.4;
   let c = mix(b, a, clamp01(0.18 + mott * 0.5));
@@ -630,6 +630,61 @@ function clayPaint(u: number, v: number, b: RGB, a: RGB, k = 1): RGB {
     if (crack < 0.07) c = mix(c, shade(a, 0.78), allow * (1 - crack / 0.07) * 0.5);
   }
   if (hash(Math.floor(u * 128 * k), Math.floor(v * 128 * k), 711) > 0.99) c = mix(c, [214, 176, 146], 0.3);
+  return c;
+}
+/** The wrapped n x n lattice's feature points (x, y pairs), worked out once per lattice and seed. */
+const cellPoints = new Map<number, Float32Array>();
+function pointsOf(n: number, seed: number): Float32Array {
+  const key = n * 4096 + seed;
+  let p = cellPoints.get(key);
+  if (!p) {
+    p = new Float32Array(n * n * 2);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      p[(y * n + x) * 2] = 0.15 + hash(x, y, seed) * 0.7;
+      p[(y * n + x) * 2 + 1] = 0.15 + hash(x, y, seed + 1) * 0.7;
+    }
+    cellPoints.set(key, p);
+  }
+  return p;
+}
+/** d2 - d1 of the wrapped cell pattern (0 on a cell border): the same points as `worley`, read from the table, squared distances until the end. */
+function cellEdge(u: number, v: number, n: number, seed: number): number {
+  const pts = pointsOf(n, seed);
+  const x = u * n, y = v * n;
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let d1 = 81, d2 = 81;
+  for (let dy = -1; dy <= 1; dy++) {
+    const cy = yi + dy, row = (((cy % n) + n) % n) * n;
+    for (let dx = -1; dx <= 1; dx++) {
+      const cx = xi + dx, i = (row + (((cx % n) + n) % n)) * 2;
+      const ex = x - cx - pts[i]!, ey = y - cy - pts[i + 1]!;
+      const d = ex * ex + ey * ey;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+  }
+  return Math.sqrt(d2) - Math.sqrt(d1);
+}
+/**
+ * Red clay, round three (4 m repeat, 128 px): dry clay with more value range. A mottle that swings lighter than the
+ * base as well as darker (sun-bleached dusty patches against damper ones), drying cracks in patches as before (plates
+ * about 0.8 m, never a closed grid) but darker at the core with a pale curled lip beside them, the cracked ground a
+ * little paler (dried out), and pale and dark grit. The cell distances come from a table (no hashing, no hypot).
+ */
+function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n8 = noise(u, v, 8, 709) - 0.5, n16 = noise(u, v, 16, 710) - 0.5;
+  const mott = n8 * 0.55 + n16 * 0.4;
+  // Tone: over the accent on the damp side, bleached over the base on the dry side.
+  const allow = clamp01((noise(u, v, 4, 713) - 0.52) * 5);
+  const tone = 0.1 + mott * 1.15 - allow * 0.1;
+  let c = tone > 0 ? mix(b, a, Math.min(1, tone)) : shade(b, 1 - tone * 0.55);
+  if (allow > 0) {
+    const crack = cellEdge(u + (mott - 0.1) * 0.08, v + (allow - 0.5) * 0.04, 5, 705);
+    if (crack < 0.06) c = mix(c, shade(a, 0.62), allow * (1 - crack / 0.06) * 0.75);
+    else if (crack < 0.16) c = shade(c, 1 + allow * (1 - (crack - 0.06) / 0.1) * 0.09);
+  }
+  const g = hash(Math.floor(u * 128), Math.floor(v * 128), 711);
+  if (g > 0.98) c = mix(c, [222, 184, 152], 0.38);
+  else if (g < 0.012) c = shade(c, 0.8);
   return c;
 }
 /** Round one's river silt, kept for the before/after pictures (`silt_r1`): ten laminae, damp patches, pebbles by cell distance. */
@@ -1121,7 +1176,8 @@ const PAINTERS: Record<PatternId, Painter> = {
   silt: siltPaint,
   silt_r1: siltR1Paint,
   silt_b: (u, v, b, a) => siltPaint(u, v, b, a, true),
-  clay8: (u, v, b, a) => clayPaint(u, v, b, a, 2),
+  clay8: (u, v, b, a) => clayR2Paint(u, v, b, a, 2),
+  clay_r2: (u, v, b, a) => clayR2Paint(u, v, b, a),
   ripples: ripplesPaint,
   thatch: thatchPaint,
   weave: (u, v, b, a) => {

@@ -141,6 +141,8 @@ export const PATTERN_IDS = [
   'silt_r1',
   'silt_b',
   'clay8',
+  /** PROTO art01-a round three: round two's clay (before/after). */
+  'clay_r2',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

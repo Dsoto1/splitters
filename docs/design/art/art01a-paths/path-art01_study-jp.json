@@ -45,6 +45,17 @@
   "note": "at the path's edge, the ground 2 to 8 m away, the bank and the water beyond"
  },
  {
+  "name": "silt",
+  "pos": [
+   19.5,
+   0.1,
+   -44
+  ],
+  "yaw": 1.2,
+  "pitch": -0.3,
+  "note": "on the silt at the water's edge, looking across it to the clay and the path; the lower-left patch lies on silt"
+ },
+ {
   "name": "far",
   "pos": [
    36,
