@@ -33,5 +33,30 @@
     "facade": "roman",
     "door": "oak",
     "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "course": {
+        "role": "trim"
+      },
+      "plinth": {
+        "role": "trim"
+      },
+      "skirting": {
+        "role": "wood"
+      },
+      "sills": {
+        "role": "trim"
+      },
+      "lintels": {
+        "role": "trim"
+      },
+      "cornice": {
+        "role": "trim"
+      },
+      "pilasters": {
+        "role": "trim"
+      }
+    }
   }
 }
