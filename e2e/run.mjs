@@ -13691,6 +13691,8 @@ async function physicsfxFlow(browser) {
  */
 /** The seed of the blastview flow's blasts (GodotVfx.seedDraws): the same pieces in the same places every run. */
 const BLASTVIEW_SEED = 1;
+/** The seed of the flicker check's farblast moment (GodotVfx.seedDraws): the same far blasts every run. */
+const FARBLAST_SEED = 1;
 
 /**
  * The loading gate's warm-up builds the shader variants a fight draws (docs/perf/2026-12-18-r03-shaders-after-gate.md):
@@ -13783,6 +13785,17 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     };
   });
   await page.waitForFunction(() => performance.now() - window.__warmTap.last > 3000, null, { timeout: T(60000), polling: 500 }).catch(() => {});
+  // Every body in the match (players' looks, an encounter's mannequins) has its kind of surface among the warm-up's
+  // bodies, near and past the low-detail distance (view.prewarmed.rows): a kind left out of a row built its program the
+  // first time such a body came into view there, in the fight only when it happened to (the training range's NPC
+  // mannequin, far: CI run 50450340443).
+  const rows = await page.evaluate(() => {
+    const v = window.__cs.view;
+    const warmed = v.prewarmed.rows ?? {};
+    const kinds = [...new Set([...v.avatars.values()].map((a) => a.specKey).filter(Boolean).map((k) => v.characters.surfaceKind(JSON.parse(k))))];
+    return { kinds, missing: kinds.filter((k) => !warmed[k]?.includes('near') || !warmed[k]?.includes('far')).map((k) => `${k} (${(warmed[k] ?? []).join(',') || 'not warmed'})`) };
+  });
+  check(rows.kinds.length > 0 && rows.missing.length === 0, `every kind of body in the match was warmed near and far (${rows.kinds.join(', ')}; missing: ${rows.missing.join(', ') || 'none'})`);
   const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
   await holdBots(page);
   await playWithoutMouse(page);
@@ -20044,7 +20057,14 @@ const FLASHING_PARTS = {
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
   // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
   // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'], night: ['farblast', 'stormvolt', 'lumen'], dayHigh: ['water'], fall: ['waterfall'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'] },
+  // (The night moments, their own flow since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 664 s on CI after the
+  // water split, farblast 173 s with the night scene's warm-up, stormvolt 54, lumen 53.)
+  flashing9: { night: ['farblast', 'stormvolt', 'lumen'] },
+  // (The water moments on High, a flow each since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 1,124-1,326 s
+  // on CI, water 222-265 s and the waterfall 171-195 s of it, and a retry could never fit in its shard.)
+  flashing7: { dayHigh: ['water'] },
+  flashing8: { fall: ['waterfall'] },
   // (Split screen, two players on the page: the brightest moments again in two views, measured over the whole screen.
   // Three flows since 2026-12-12: as one it ran 653 and 924 s on CI, a moment in two views being 85-170 s there.)
   flashingSplit: { splitNight: ['blast', 'muzzle'] },
@@ -21189,28 +21209,42 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
     },
     {
-      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 50 m off with the frame
-      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger particles
-      // (frameGovernor.ts farBlastShare).
+      // Far explosions (docs/perf/2026-12-07-big-battles.md, step 6): three grenade blasts 35-39 m off with the frame
+      // governor held at its full level, so each steps every frame in view through its burst and starts with fewer, larger
+      // particles (frameGovernor.ts farBlastShare: the far ramp runs 25-60 m).
       name: 'farblast',
-      label: 'three grenade blasts 50 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
+      label: 'three grenade blasts 35-39 m in front of the camera in 1 s, the frame governor at its full level (fewer, larger particles, every frame through the burst)',
       weapon: 'core.arc_caster',
       // (From the south-west, 49.5 m off, over open grass against the dark horizon. From [-40, 0, 40] the camera stood
       // 22.6 m from the scene's arc turret (range 22 m): a step nearer, its arc locked onto the player and its zaps filled
       // the governor's cap for far effects, so the blasts were refused and the moment saw none. Here it is 55 m away.)
-      me: [-39, 0, -29],
-      look: aim([-39, 0, -29], [-4, 1.5, 6]),
+      me: [-39, -0.13, -29],
+      look: aim([-39, -0.13, -29], [-4, 1.5, 6]),
       bots: [],
       // (The last run's blasts played out first, 3 s on the page's clock: they held places of the far one-shots' cap.)
+      // (The ground here is 0.13 m below the scene's floor: pinned at 0, you stood in the air, and your own prediction
+      // fell one or two ticks between the pins, as many as it had unanswered, so your eye sat 1.41-1.59 m up and jolted
+      // back a few frames into the recording, run to run. That jolt, not the blasts, carried "it happened" past 0.3 %
+      // on most runs (0.27-0.45 % with the setting off over 16 runs, 4 under), and failed it when it didn't (CI runs
+      // 50419573504, 50442712725; FLAKES.md CI03). Stood on the ground the camera is still, and the blasts, then 49.5 m
+      // off and straight ahead (part of one behind the gun), moved 0.26-0.27 % every run: under the line. They are now
+      // 35-39 m off and a few metres left of the gun, still in the far ramp: about 1 % off, 0.7 % on (docs/FLAKES.md,
+      // CI03). The blasts' draws are seeded for the moment, with the effects' shader time and phases
+      // (GodotVfx.seedDraws; put back after), so every run draws the same pieces.)
       before: async () => {
         await step(90);
-        await page.evaluate(() => {
+        await page.evaluate((seed) => {
           window.__governor.held = window.__governor.level = window.__governor.target = 1;
           window.__cs.view.vfx.farBlasts = 0;
-        });
+          window.__cs.view.vfx.seedDraws(seed);
+        }, FARBLAST_SEED);
       },
-      after: () => page.evaluate(() => (window.__governor.held = window.__governor.level = window.__governor.target = 0)),
-      at: { 6: () => blast([-4, 0.3, 6]), 20: () => blast([-1, 0.3, 9]), 34: () => blast([-6, 0.3, 3]) },
+      after: () =>
+        page.evaluate(() => {
+          window.__governor.held = window.__governor.level = window.__governor.target = 0;
+          window.__cs.view.vfx.seedDraws(null);
+        }),
+      at: { 6: () => blast([-14.2, 0.3, -1.4]), 20: () => blast([-14.2, 0.3, 1.4]), 34: () => blast([-15, 0.3, -3.5]) },
       seen: () => page.evaluate(() => window.__cs.view.vfx.farBlasts),
       sees: (_on, n) => n === 3,
     },
@@ -21878,9 +21912,12 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
       let activity = 0;
+      // (Each frame's count of samples that moved, in the report: where in the recording the moment showed, and how much.)
+      const movedPer = [];
       for (let i = 1; i < stats.length; i++) {
         let moved = 0;
         for (let k = 0; k < stats[i].L.length; k++) if (Math.abs(stats[i].L[k] - stats[i - 1].L[k]) >= 0.02) moved++;
+        movedPer.push(moved);
         activity = Math.max(activity, moved / stats[i].L.length);
       }
       // A slow moment (`slow`: cloud shadows) changes too little between two frames to count by design: what moved from
@@ -21891,7 +21928,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
         for (let k = 0; k < a.length; k++) if (Math.abs(b[k] - a[k]) >= 0.02) drift++;
         drift /= a.length;
       }
-      runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
+      runs[on ? 'on' : 'off'] = { ...r, activity, movedPer, drift, frames: frames.length };
       const strip = await frameStrip(frames);
       if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
@@ -21901,7 +21938,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
     console.log(`flashing ${mo.name}: took ${((Date.now() - began) / 1000).toFixed(0)} s`);
     const { on, off } = runs;
     report.moments[mo.name] = Object.fromEntries(
-      Object.entries(runs).map(([k, r]) => [k, { pass: r.pass, reasons: r.reasons, transitionsPerSecond: r.perSecond, flashesPerSecond: r.flashesPerSecond, fieldTransitionsPerSecond: r.fieldPerSecond, transitions: r.transitions.length, maxStep: +r.maxStep.toFixed(4), redTransitionsPerSecond: r.red.perSecond, redFlashes: r.red.onsets.length, maxRedArea: +r.red.maxArea.toFixed(4), activity: +r.activity.toFixed(4), meanL: r.meanL.map((x) => +x.toFixed(4)), change: r.change.map((x) => +x.toFixed(4)) }]),
+      Object.entries(runs).map(([k, r]) => [k, { pass: r.pass, reasons: r.reasons, transitionsPerSecond: r.perSecond, flashesPerSecond: r.flashesPerSecond, fieldTransitionsPerSecond: r.fieldPerSecond, transitions: r.transitions.length, maxStep: +r.maxStep.toFixed(4), redTransitionsPerSecond: r.red.perSecond, redFlashes: r.red.onsets.length, maxRedArea: +r.red.maxArea.toFixed(4), activity: +r.activity.toFixed(4), moved: r.movedPer, meanL: r.meanL.map((x) => +x.toFixed(4)), change: r.change.map((x) => +x.toFixed(4)) }]),
     );
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
@@ -28819,6 +28856,15 @@ async function weaponmanagerFlow(browser) {
   await page.press('#wm-editor [data-stat="handling.move"]', 'Tab');
   const kept = await page.waitForFunction(() => window.__weaponManager.edits()['core.smg']?.stats?.['handling.move'] === 1.1, null, { timeout: T(5000) }).then(() => true, () => false);
   check(kept, 'a stat out of range is kept within it (move speed 150 % → 110 %)');
+  // Ballistics (owner, 2026-11-27): a round from the families' profiles and an impact look from the landing looks.
+  await page.selectOption('#wm-editor #wm-round', 'precision');
+  await page.selectOption('#wm-editor #wm-impact', 'blasterBolt');
+  const ballistics = await page.waitForFunction(() => {
+    const b = window.__weaponManager.edits()['core.smg']?.ballistics;
+    const sec = document.querySelector('#wm-editor .wm-ballistics')?.textContent ?? '';
+    return b?.round === 'precision' && b?.impact === 'blasterBolt' && /In the game: Its family's \(SMG: 400 m\/s\)/.test(sec) && /In the game: The surface's own/.test(sec) && /your edit/.test(document.getElementById('wm-compare')?.textContent ?? '');
+  }, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(ballistics, 'Ballistics picks a round profile and an impact look, with the game\'s beside them and the comparison redrawn');
   await page.fill('#wm-editor #wm-note', 'make this louder');
   await page.click('#wm-editor #wm-done');
   const card = await page.waitForFunction(() => {
@@ -28857,13 +28903,13 @@ async function weaponmanagerFlow(browser) {
   }
   const smg = cs?.weapons?.['core.smg'];
   check(
-    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
+    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.ballistics?.round === 'precision' && smg.ballistics?.impact === 'blasterBolt' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
     `Send → Copy gives the change set (${text.slice(0, 400)})`,
   );
   if (cs) {
     const { applyChangeSet } = await import('../tools/content/apply-weapon-edits.mjs');
     const r = applyChangeSet(cs, { write: false });
-    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Buzzsaw.*hidden.*fire\.rifle.*round smg's → precision.*impact look the surface's own → blasterBolt.*Damage 15 → 19/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
   }
   await page.click('#wm-send-dialog #wm-send-close');
 

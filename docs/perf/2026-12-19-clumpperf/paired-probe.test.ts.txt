@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { Match, clumpArea, clumpInto } from '../src/match.ts';
+import { initNavigation } from '../src/match.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+const tcpu = (): number => {
+  const u = (process as unknown as { threadCpuUsage(): { user: number; system: number } }).threadCpuUsage();
+  return (u.user + u.system) / 1000;
+};
+function make(seed: number): Match {
+  const loaded = loadMap(readFileSync(new URL('../../../maps/riot_junction.json', import.meta.url), 'utf8'));
+  if (!loaded.ok) throw new Error('map');
+  const m = new Match(loaded.map, { ...rulesForMode(loaded.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [48, 48] }, seed);
+  for (let i = 0; i < 96; i++) m.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal);
+  for (const c of m.combatants().slice(0, 4)) m.watchers.add(c.slot);
+  return m;
+}
+function paired(seed: number): { spread: number; clumped: number } {
+  const a = make(seed), b = make(seed);
+  try {
+    for (let i = 0; i < TICK_RATE * 5; i++) { a.step(); b.step(); }
+    const area = clumpArea(b, 20);
+    clumpInto(b, area, undefined, 7);
+    const stepB = () => { const ev = b.step(); const back = ev.filter((e) => e.e === 'spawn').map((e) => (e as { s: number }).s); if (back.length) clumpInto(b, area, back, b.tick); };
+    for (let i = 0; i < TICK_RATE * 4; i++) { a.step(); stepB(); }
+    let sa = 0, sb = 0;
+    const BLOCK = 30;
+    for (let k = 0; k < 16; k++) {
+      // Alternate which goes first in a pair of blocks.
+      const first = k % 2 === 0;
+      for (const which of first ? ['a', 'b'] : ['b', 'a']) {
+        const t0 = tcpu();
+        for (let i = 0; i < BLOCK; i++) which === 'a' ? a.step() : stepB();
+        const d = tcpu() - t0;
+        if (which === 'a') sa += d; else sb += d;
+      }
+    }
+    return { spread: sa / (16 * BLOCK), clumped: sb / (16 * BLOCK) };
+  } finally { a.destroy(); b.destroy(); }
+}
+describe('paired probe', () => {
+  it('runs', () => {
+    const seeds = [41, 42, 43, 44, 45];
+    const r = seeds.map(paired);
+    for (const [i, x] of r.entries()) process.stderr.write(`PAIRED seed ${seeds[i]} spread ${x.spread.toFixed(2)} clumped ${x.clumped.toFixed(2)} x${(x.clumped / x.spread).toFixed(3)}\n`);
+    const ratio = r.reduce((s, x) => s + x.clumped, 0) / r.reduce((s, x) => s + x.spread, 0);
+    process.stderr.write(`PAIRED sum ratio x${ratio.toFixed(3)}\n`);
+    expect(ratio).toBeGreaterThan(0);
+  }, 900_000);
+});
