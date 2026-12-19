@@ -684,6 +684,11 @@ interface Projectile {
  */
 interface Bullet {
   owner: number;
+  /**
+   * Who fired it: the shooter themselves, not their slot (audit A3 / BT04). A round lands for them only while they
+   * are still in their place (Match.here); once they have left the match it lands for nobody, whoever has their slot.
+   */
+  by: Combatant;
   trig: Trigger;
   /** Muzzle point (for falloff and the impact event). */
   origin: Vec3;
@@ -1732,6 +1737,15 @@ export class Match {
 
   actor(id: number): Combatant | undefined {
     return id >= NPC_ID_BASE ? this.npcs.get(id) : (this.slots[id] ?? undefined);
+  }
+
+  /**
+   * Is `c` still in their place in the match? Not once they have left it (Match.remove), even with someone new in
+   * their slot: a newcomer is a new combatant. A body a bot plays for an away player, or took over where it stood
+   * (setAway, handToBot), and a player back in theirs (comeBack) are the same combatant throughout.
+   */
+  private here(c: Combatant): boolean {
+    return this.actor(c.slot) === c;
   }
 
   /** Recent NPC spawn ticks (the per-second and per-minute spawn budgets). */
@@ -5652,7 +5666,7 @@ export class Match {
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
       const dir = this.roundDir(shooter, def, aim, spread, p);
-      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
+      const b: Bullet = { owner: shooter.slot, by: shooter, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5711,14 +5725,17 @@ export class Match {
         keep.push(b);
         continue;
       }
-      const owner = this.actor(b.owner) ?? null;
+      // Its shooter, while they are still in their place. A round whose shooter has left lands for nobody (audit A3 /
+      // BT04): no kill, streak, hit or marker for whoever has their slot now, so the event names no shooter (-1, as a
+      // trap's shot does) and no input of theirs.
+      const owner = this.here(b.by) ? b.by : null;
       this.pendingEvents.push({
-        e: 'impact', s: b.owner, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
+        e: 'impact', s: owner ? b.owner : -1, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
         ...(end.victim && this.armouredFor(end.victim, owner) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
-        ...(b.q !== undefined ? { q: b.q } : {}),
+        ...(owner && b.q !== undefined ? { q: b.q } : {}),
       });
       this.bulletHit(owner, b.trig, end);
     }
@@ -5810,7 +5827,7 @@ export class Match {
       b.scale *= kept;
     }
     // Breakable glass before whatever stops it shatters, and the round goes on a little weaker (GLASS.passDamage).
-    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), b.owner);
+    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), this.here(b.by) ? b.owner : null);
     this.shootMines(a, u, Math.min(best, len));
     if (panes) {
       b.scale *= GLASS.passDamage ** panes;
@@ -5818,7 +5835,7 @@ export class Match {
     }
     if (victim) {
       const at = add(a, scale(u, best));
-      const gp = this.gunplayFor(this.actor(b.owner), getWeapon(b.trig.id));
+      const gp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       const damage = b.trig.damage * this.zoneScale(gp, zone) * this.bulletFalloff(b, gp, best, len) * b.scale;
       return { at, victim: this.actor(victim.slot) ?? null, zone, damage, dir: u };
     }
@@ -5828,11 +5845,11 @@ export class Match {
       const spec = MATERIAL_BALLISTICS[mat];
       // The round hurts what it strikes: vehicles, turrets and sandbags as any shot does; doors, crates and
       // glass by their material (glass shatters, concrete barely chips).
-      const owner = this.actor(b.owner) ?? null;
-      const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
-      const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
+      const owner = this.here(b.by) ? b.by : null;
+      const raw = this.boosted(b.by, b.trig.damage * b.scale);
+      const wgp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
-      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner, { at, dir: u });
+      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, owner ? b.owner : null, { at, dir: u });
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
       const n = wall.normal;
       const grazing = Math.asin(Math.min(1, Math.abs(u.x * n.x + u.y * n.y + u.z * n.z)));
