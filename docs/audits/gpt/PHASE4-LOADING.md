@@ -2,7 +2,7 @@
 
 [Phase 4](PHASE4.md) · [Loading audit](ARCH-LOADING.md) · [Source reviewed](https://github.com/Dsoto1/splitters/tree/6842bdc8ba80bcee9e5d90aa4a61658d440963ad)
 
-**Character Select · Three matched cold and warm pairs completed.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), all six visits confirmed the change from Dale to Bronzer back at Home. The matched game visits and excluded attempts are reported separately below.
+**Ten of twelve pairs confirmed · 19 December 2026, 16:36:29 UTC.** On [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4), each of Character Select, Quick Play and Custom has three confirmed pairs. Direct Jasper has one. Two Jasper cold attempts lost control continuity. The warm Character Select visits reused nearly every shared path. Warm match visits still transferred substantial model data with the test cache settings.
 
 ### Character Select · 19 December 2026 · 12:40:42–12:43:32 UTC
 
@@ -24,23 +24,11 @@ Warm visits reached the grid sooner in all three pairs. The later preview and co
 
 **19 December 2026 · 13:18:10–13:25:11 UTC.** Same detached build, browser, 1280 × 720 canvas, DPR 1, default Medium and Auto and local cache setup as Character Select. The WebGL 2 worker reported Sandgate TDM, teams of eight, one human and 15 Easy bots on both visits. Live offline seeds were uncontrolled and spawn locations differed. Both routes used real clicks, pointer lock and keyboard events. The probe required a positive forward command, unchanged life, movement in both local state and the draw position and a scene frame after command observation.
 
-| Marker | Cold | Warm |
-|---|---:|---:|
-| Start click to session | 10.628 s | 8.739 s |
-| Navigation to playable candidate | 99.205 s | 82.437 s |
-| Navigation to pointer lock | 186.559 s | 159.094 s |
-| Key down to later control frame | 23.118 s | 15.363 s |
-| Command observed to later scene | 8.430 s | 0.175 s |
-| Start click to later control frame | 201.737 s | 168.185 s |
-| Completed page-target bytes at that frame | 104,944,266 | 95,849,946 |
+The cold page observed sequence 807 on scene 56 and movement through 57. The warm page observed sequence 742 on 52 and movement through 53. Start to session took 10.628 s cold and 8.739 s warm. Both observed one request in flight at the control frame. The full series follows.
 
-The cold page observed sequence 807 on scene 56 and movement through 57. The warm page observed sequence 742 on 52 and movement through 53. Zero failed requests or HTTP errors at either cutoff, with one request still in flight each time. The warm page recorded 19 cache hits versus 12 cold. Of the warm bytes, 62,814,077 were on request paths also seen with nonzero transfers in the cold visit. A matching path does not guarantee identical content. Check cache residency on the other pairs before attributing this to client behavior.
+### Sandgate · six matched pairs through 16:36:29 UTC · 19 December 2026
 
-These are **one pair of software observations**. The full path includes automation waiting for an actionable canvas. The command marker can lag production of the input. No server acknowledgment, displayed pixel latency or hardware speed follows from this observer.
-
-### Matched visits through 16:02 UTC · 19 December 2026
-
-On the same [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) and machine, each of four Sandgate pairs reached a playable state earlier on the warm visit. **That advantage survived through confirmed movement in three pairs.** Waiting for the browser to click an actionable canvas took 66–100 s after the candidate marker. This is a substantial driver cost on SwiftShader. No player latency, GPU performance or cause can be inferred.
+**Warm visits reached the playable marker earlier in five of six comparisons.** Four of six reached the confirmed movement frame sooner from the start click. Only three of six did so from W. A menu or session marker alone cannot establish responsive control. The automation waited 60.9–100.1 s between the candidate marker and the actionable canvas click on this software renderer.
 
 | Pair and UTC window | Start click to later frame, cold / warm | W to later frame, cold / warm | Scene IDs at command → later frame, cold / warm |
 |---|---:|---:|---|
@@ -48,12 +36,42 @@ On the same [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b
 | Custom 1 · 15:23–15:30 | 166.89 / 163.73 s | 13.43 / 9.87 s | 49 → 50 / 46 → 47 |
 | Custom 2 · 15:39–15:47 | 183.60 / 191.22 s | 9.64 / 13.30 s | 54 → 55 / 51 → 52 |
 | Quick 2 · 15:55–16:02 | 185.50 / 168.19 s | 14.42 / 16.77 s | 53 → 54 / 53 → 54 |
+| Quick 3 · 16:21–16:29 | 198.76 / 208.00 s | 26.72 / 42.67 s | 57 → 58 / 55 → 56 |
+| Custom 3 · 16:29–16:36 | 184.30 / 165.93 s | 17.65 / 13.68 s | 46 → 47 / 46 → 47 |
 
-All eight visits matched the first pair’s Sandgate roster and settings. The local player was Dale. Both Custom pairs confirmed offline selection. Each visit had zero failed requests and HTTP errors at the later frame and one or two pending requests. Cold pages had cache hits on repeat requests. Counting only each path’s first request through that frame gave zero cold hits and 3–7 warm hits per visit. Path matching omits query parameters. Varying spawn points and asset sets limit comparisons.
+All 12 visits matched the first Sandgate pair’s build, viewport, settings, mode and roster. The local player was Dale. Custom confirmed offline selection. Cold means a fresh process and context. Warm means a new page in the same context. Settings were fixed, but the offline seeds, spawns and requested assets could vary.
+
+| Median of three pairs per route | Quick cold | Quick warm | Custom cold | Custom warm |
+|---|---:|---:|---:|---:|
+| Navigation to playable marker, seconds | 99.205 | 88.487 | 102.592 | 90.848 |
+| Start click to confirmed frame, seconds | 198.764 | 168.186 | 183.597 | 165.931 |
+| W to confirmed frame, seconds | 23.117 | 16.768 | 13.435 | 13.300 |
+| Completed page-target bytes | 103,559,378 | 95,849,946 | 99,963,382 | 100,013,171 |
+| Resource Timing transfer bytes | 103,570,589 | 95,860,769 | 99,975,005 | 100,024,559 |
+
+### Direct Jasper · first matched pair
 
 **Direct Jasper · two unconfirmed cold attempts.** Both used the [default offline population](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/client/src/main.ts#L686-L711). The observed roster was one human plus 11 Normal bots despite team settings of 12 and 12. These are separate from the 63-combatant split tests. Both reached the match and accepted a trusted canvas click, pointer lock and W. Neither captured a positive forward command before losing continuity. At 15:30–15:38 the combined control check could not isolate the cause. At 15:47–15:55 the life ID changed from 22,280 to 27,717 while the player was alive and locked at the rejection sample. Neither has a warm comparison. Neither counts as successful or proves the game discarded input.
 
-**Remaining routes.** The third rotation began 16:02 UTC. For Jasper, an additional passive read of the same pending queue before rendering covers commands that may disappear before the next animation poll. The same life, positive input, movement and a later scene are still required. A synthetic command retired between observations passed that check and all 18 negative cases were rejected. Retain both failures and replace only unconfirmed pairs in fresh contexts.
+**Pair 3 · 16:02:35–16:21:14 UTC.** The observer added a passive read of the same pending queue before rendering on this route. That read can capture a command retired before the next animation poll. The synthetic retirement case passed and all 18 negative controls were rejected. Both real visits confirmed a positive command, the same life and movement through a later scene. The cold visit observed sequence 1138 at scene 78 and movement through 79. Warm observed 1258 at 87 and movement through 88.
+
+| Marker | Cold | Warm |
+|---|---:|---:|
+| Navigation to playable marker | 288.063 s | 235.301 s |
+| Marker to canvas click | 274.508 s | 173.595 s |
+| W to later scene | 37.105 s | 35.724 s |
+| Navigation to later scene | 627.190 s | 456.229 s |
+| Completed page-target bytes | 105,687,049 | 103,389,392 |
+
+Same build, viewport and renderer as Sandgate. One human, 11 Normal bots. These software intervals include automation delays. They cannot establish physical latency, player FPS or how long an avatar appeared as a capsule. A serial batch of two fresh pairs began at 16:37:42 UTC to replace only the excluded attempts. Keep those exclusions visible.
+
+### What the cache comparison establishes
+
+For each path, count the first warm request only if it completed by the control or selection marker and the cold visit transferred bytes on that path. **Character Select showed 583 hits among 584 such paths in each pair.** Quick Play showed 7/823, 5/824 and 4/822. Custom showed 3/827, 5/830 and 3/826. Jasper showed 1/758. The equivalent first-request count on cold pages was zero. Repeated requests within a page can still hit its cache.
+
+In all six warm Sandgate visits the largest transfer category on overlapping paths was `/models/` at 28.83–31.00 MB. The first warm Jasper run transferred 38.52 MB there. Totals include subsequent requests through the same cutoff. Matching paths omit query strings and do not prove identical contents. Chromium used a 24 MiB disk cache and 4 MiB media cache. These settings limit how well the comparison represents a player’s browser. Check residency and version keys under normal browser cache settings before attributing repeat transfers to the game.
+
+All 14 accepted match visits had zero failed requests or HTTP errors at cutoff, with one to five requests in flight. Worker traffic and unfinished transfers can be missing. Keep the [pinned build](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) separate from later warm-up changes.
 
 ## What counts as ready
 
