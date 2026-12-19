@@ -222,6 +222,16 @@ Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the h
 
 Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
 
+## A check's release job waits only for its own branch
+
+Lane B's report (2026-12-19): run 50503169004 on `check/fix-colourvision-redraw` read `cancelled` with every unit, build and e2e job green, and `train.mjs --ready` refused it. Its `release` job (the site package to the `check-builds` release) never started: every check branch shared the concurrency group `client-release-check`, and GitHub keeps one waiting job per group, cancelling an older waiting one when another queues.
+
+- **Now** the group is `client-release-check-<ref>`: one per check branch (`.github/workflows/ci.yml`, the release job). Jobs in different groups never wait for or cancel each other. On one branch a new push already cancels the older run as a whole (the workflow's own group). main (`client-release-main`) and tags (`client-release-tags`) are as they were: one publisher at a time, never cancelled half-way.
+- **Nothing needed the check releases in a row but the prune.** A check publish uploads four files named after its own commit to `check-builds` and never moves a pointer (`build.json` and `SHA256SUMS` roll only on main-latest; `tools/ci/client-release.sh`). Two at once could both prune the same old commit, and the second's delete of a file already gone ended the script with an error after its upload: a red release job on a green run. The prune now notes such a file and goes on.
+- Landing never reads `check-builds`: main's release job takes the green check run's `client-release` artifact.
+
+Tested in tools/ci/test/clientRelease.test.mjs (the group as written in ci.yml; a publish whose prune finds the files gone). Not tested: GitHub's queueing itself; the first busy afternoon shows it.
+
 ## A change to a bot measuring script runs the bot unit tests
 
 Lane B's request (2026-12-19): `tools/bots/*.ts` (group1.ts, walkoffs.ts and the rest) had no rule, so a change to one planned the full suite, perf and the bot scorecard (`wip/bots-group1-counters` was parked on it). They are run by hand with tsx and nothing imports them. Now (`tools/ci/botTools.mjs`, applied by `tools/ci/select.mjs`):
