@@ -95,3 +95,27 @@ tick, in the new test and in the old one, three runs each.
 
 **Not done here:** tightening the limit toward the true ×1.0. That's a separate proposal, after a week of CI numbers
 from this measure.
+
+## The limit moved to ×1.13 (lane B's lead, 2026-12-19)
+
+Kept at ×1.35, the paired measure loosened the gate. The old test failed at +1 ms of clumped cost a tick (×1.36–1.42);
+the new one passed there (×1.19–1.22) and failed only near +1.6–2 ms. The gate must catch at least what it caught
+before. Derivation:
+- the old limit's headroom over the clump's cost as CI saw it: 1.35 / 1.198 (CI's average, 180 runs) = 12.7 %;
+- the paired measure reads the same code at about ×1.0, so the same headroom is ×1.13.
+
+**The injection table again, at ×1.13** (`wip/clumpperf-paired` ee7aeeac4, three runs each):
+
+| Injected per clumped tick | Ratios | Result |
+|---|---|---|
+| 0 ms | ×1.009, 1.009, 1.050 | pass 3 of 3 |
+| 0.5 ms | ×1.081, 1.127, 1.104 | pass 3 of 3 |
+| 1 ms | ×1.200, 1.194, 1.223 | **fail 3 of 3** |
+
+**Flake margin:** all 21 local runs at 0 ms (10 alone, 5 under load, 6 in the injection tables) read ×0.969–1.050,
+mean 1.004, sd 0.019. ×1.13 is 6.6 sd above that mean, less than the "11+ sd" from the 10 quiet runs alone: the ×1.050
+run and the loaded runs widen it.
+- 0.5 ms (about 10 % more clumped cost) came within 0.003 of the limit once. That is the gate's resolution, not a flake.
+- CI's own spread for this measure is not measured yet: CI's runners scattered the old measure about as this machine
+  did (sd 0.052 there against 0.094 here), so no worse is expected. It will show in a week of runs.
+- If a CI run reads above ×1.10 with no clumped-path change, the first week's numbers decide before the limit does.
