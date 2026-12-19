@@ -95,6 +95,9 @@ warnings in the message; the time allowed is unchanged.
   started a train (two for a branch that had waited 8 h 28 min and 9 h 18 min alone on the list), 1 re-ran a red
   train, 1 gave up on one.
 - **Cancelled check runs:** 4 (a newer push, or cancelled while queued to let another go first).
+- **A run that reads cancelled with every test green** (lane B's note, run 50503169004): ci.yml's release job uses
+  one concurrency group for all check branches, so a waiting release is cancelled when another check queues its own.
+  A group per branch, or not reading a cancelled release as red, would end it (CI06's release question, with GPT).
 
 ## 5. Three changes, cheapest first, with what each would save
 
