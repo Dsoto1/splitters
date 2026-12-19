@@ -73,7 +73,7 @@ the courtyard's centre; `pos` is the seat's feet, yaw 0 looks along +z:
 | Stop | pos | yaw | pitch | What it shows |
 |---|---|---|---|---|
 | approach | (x, 0.1, z − 9) | 0 | −0.05 | on the path, 22 m from the gateway, looking at it (lane B's approach: 22 m from the covered spot) |
-| covered | (x, 0.9, z + 13.4) | −2.927 | −0.12 | inside the gateway, under its lintel, eye height, looking back over the path to the bank |
+| covered | (x, 0.9, z + 13.4) | −2.926 | −0.12 | inside the gateway, under its lintel, eye height, looking back over the path to the bank |
 | overhead | (x − 4, 30, z − 6), held | 0 | −1.35 | 30 m over the bank-to-path strip, looking down (lane B's overhead) |
 | near | (x − 1.2, 0.1, z − 14) | −0.915 | −0.3 | at the path's edge, the ground 2 to 8 m away, the bank and water beyond (lane B's near uses −0.1; −0.3 puts the ground in the frame) |
 | far | (x + 6, 0, z − 28) | −0.353 | −0.03 | eye height from the far corner, a 40 m sightline across the ground (lane B's far) |
@@ -149,9 +149,10 @@ views, both seats at the same stop (lane B turns seat 2 round; here both look th
 
 ### Colour: what a real batch should know
 
-Painted grounds draw darker and more saturated than their base colour, scanned grounds lighter: from overhead the silt
-sample's mean colour (125, 90, 80 as painted) drew as about (91, 59, 51), close to GPT's reference `#604139`, while
-Desert Sand × a tint with the same painted mean drew about 45 % lighter. So a base is chosen from the drawn picture,
+Painted grounds draw darker and more saturated than their base colour, scanned grounds lighter. Measured from overhead
+on the first pass: the silt sample painted at a mean of (100, 68, 60) drew as (60, 35, 29), while Desert Sand tinted to
+a mean of (105, 72, 64) drew as (133, 84, 69), more than twice as light. With the lifted base (`#7d5a50`) the silt
+draws as about (91, 59, 51), close to GPT's reference `#604139`. So a base is chosen from the drawn picture,
 not from the reference hex: clay keeps `#ad5738` (it draws a deeper brick red), silt needs the lift, sand needs to be
 darker than `#d9ae70`.
 
