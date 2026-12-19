@@ -18,6 +18,9 @@ Fixed: seed 1, `?test=1` (the default day cycle pinned, so the light is the same
 - step_temple: 0.09–0.17 / 0.04–0.13 on Medium, 0.15–0.22 / 0.08–0.15 on Low.
 - sunken_kingdom: 0.12–0.18 / 0.01–0.06 on Medium (dark sand, few edges), 0.13–0.19 / 0.07–0.21 on Low (unshadowed sand shows its ripples).
 
+## Sand in shade (sunken_kingdom, lead's observation, 2026-12-19)
+On Medium the sand in shade reads near-black and flat: the ground patch (the lower left of each view, clear of the gun; `readout.md`'s "ground" column) has a greyscale mean of 0.14–0.15 and a spread of 0.008–0.029 in approach, inside and far, on desktop, phone and split. Under about 0.02 it reads as one tone, the ripples gone. On Low the same patch is 0.18–0.23 with a spread of 0.03–0.08, and the pattern shows. For comparison, step_temple's ground is 0.17–0.42 / 0.07–0.14 on Medium. This is a note for lane A's ART01-a sand and silt samples, judged on this patch: does the pattern survive in shade on Medium? No lighting change from lane B.
+
 ## What the "after" set should watch
 1. **Low loses shadow-based separation**: the flag on a pale wall and interior doorways. A new pale surface (limestone strip, rippled sand) behind a marking makes this worse. Re-measure the flag and breakable contrast on Low first.
 2. **The phone and split views halve the pixel size of markings.** Sunken's flag at 10 m is 29–31 px, its amphorae 10–18 px. A busier ground pattern behind them would cut contrast further.
@@ -26,6 +29,6 @@ Fixed: seed 1, `?test=1` (the default day cycle pinned, so the light is the same
 ## Caveats
 - Software rendering (SwiftShader): the pictures and counts compare between runs; the frame times don't apply.
 - **Sunken's split runs at 960×540**: at 1280×720 its two-view screenshot hung for 5+ min here. step_temple's split is 1280×720. Compare each map only against itself.
-- **Sunken's Medium overhead is framed closer than its Low overhead** (step_temple's match). The hold should keep both 30 m up. Check this before comparing overhead pictures.
+- **The overhead hold is fixed** (2026-12-19): the hold now lasts through the screenshot. Before, Sunken's Medium overhead had dropped to about 10 m while its slower screenshot was drawn. Every overhead is now taken 26–29 m up; the camera trails the re-place by about 3 m, recorded as `camY` per shot. Overheads were redone for every config.
 - The marking contrast is a coarse proxy: one patch at the pole's or prop's middle against the ring around it (Weber, greyscale).
 - Re-run on a build with lane A's ART01-a samples: `node tools/perf/readability-shots.mjs step_temple sunken_kingdom --out <dir> --label after` (sunken's split: `--only split --split-size 960x540`).

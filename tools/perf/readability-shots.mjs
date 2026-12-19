@@ -337,7 +337,13 @@ async function pageStats([src, boxes, regions]) {
     const ringMean = (outer.mean * 16 - inner.mean * 4) / 12;
     return { mean: inner.mean, ring: Math.round(ringMean * 1000) / 1000, contrast: Math.round(((inner.mean - ringMean) / Math.max(0.05, ringMean)) * 100) / 100 };
   };
-  return { regions: regions.map((r) => region(r.x, r.y, r.w, r.h)), targets: boxes.map(patch) };
+  // The ground patch: the lower left of each view (5–40 % across, 62–90 % down), clear of the gun: how dark and how flat
+  // the ground reads there (sd: its pattern; under about 0.02 it reads as one flat tone).
+  const ground = regions.map((r) => {
+    const g = region(Math.round(r.x + r.w * 0.05), Math.round(r.y + r.h * 0.62), Math.round(r.w * 0.35), Math.round(r.h * 0.28));
+    return { mean: g.mean, sd: g.rms };
+  });
+  return { regions: regions.map((r) => region(r.x, r.y, r.w, r.h)), ground, targets: boxes.map(patch) };
 }
 
 /** In the page: the contact sheet (rows: stops; columns: each config in colour and in greyscale). */
@@ -384,12 +390,13 @@ for (const id of maps) {
   // Numbers from the pictures (greyscale luminance): the whole of each view, and each target in view and unblocked.
   const ctx = await browser.newContext({ viewport: { width: 400, height: 300 } });
   const page = await ctx.newPage();
-  for (const cfg of SHEET_ONLY ? [] : CONFIGS)
+  for (const cfg of SHEET_ONLY ? ALL_CONFIGS : CONFIGS)
     for (const sh of results[cfg.id] ?? []) {
       const boxes = sh.views.flatMap((v) => v.seen.filter((s) => s.onScreen && s.clear));
       const src = `data:image/png;base64,${readFileSync(`${OUT}/${sh.file}`).toString('base64')}`;
       const st = await page.evaluate(pageStats, [src, boxes, sh.views.map((v) => v.viewport)]);
       sh.grey = st.regions;
+      sh.ground = st.ground;
       let k = 0;
       for (const v of sh.views) for (const s of v.seen) if (s.onScreen && s.clear) s.grey = st.targets[k++];
     }
@@ -411,9 +418,9 @@ stopServer();
 process.exit(0);
 
 function readoutMd(ro) {
-  const lines = [`# Readability readout, ${LABEL}`, '', 'Per picture: greyscale mean luminance, RMS contrast and edge density (share of pixels with a luminance step over 0.12) per view; per team marking or breakable within 40 m: in view, unblocked, its height on screen and its greyscale Weber contrast against the ring round it.', ''];
+  const lines = [`# Readability readout, ${LABEL}`, '', 'Ground: a patch in the lower left of each view (5–40 % across, 62–90 % down, clear of the gun); its greyscale mean and spread (sd under about 0.02 reads as one flat tone, its pattern gone).', '', 'Per picture: greyscale mean luminance, RMS contrast and edge density (share of pixels with a luminance step over 0.12) per view; per team marking or breakable within 40 m: in view, unblocked, its height on screen and its greyscale Weber contrast against the ring round it.', ''];
   for (const [id, { results }] of Object.entries(ro)) {
-    lines.push(`## ${id}`, '', '| stop | config | view | mean | RMS | edges | targets |', '|---|---|---|---|---|---|---|');
+    lines.push(`## ${id}`, '', '| stop | config | view | mean | RMS | edges | ground mean / sd | targets |', '|---|---|---|---|---|---|---|---|');
     for (const [cfg, shots] of Object.entries(results))
       for (const sh of shots)
         sh.views.forEach((v, i) => {
@@ -422,7 +429,8 @@ function readoutMd(ro) {
             .filter((s) => s.onScreen)
             .map((s) => `${s.name} ${s.dist} m: ${s.clear ? `${s.px} px, contrast ${s.grey?.contrast ?? '?'}` : 'blocked'}`)
             .join('; ');
-          lines.push(`| ${sh.stop} | ${cfg} | ${i + 1} | ${g.mean ?? ''} | ${g.rms ?? ''} | ${g.edges ?? ''} | ${t || '–'} |`);
+          const gr = sh.ground?.[i];
+          lines.push(`| ${sh.stop} | ${cfg} | ${i + 1} | ${g.mean ?? ''} | ${g.rms ?? ''} | ${g.edges ?? ''} | ${gr ? `${gr.mean} / ${gr.sd}` : ''} | ${t || '–'} |`);
         });
     lines.push('');
   }
