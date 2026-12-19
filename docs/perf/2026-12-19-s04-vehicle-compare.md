@@ -48,6 +48,43 @@ kills by a mounted gun, a tank cannon or roadkill, of all kills.
   → 2. The Iron Tide drop is on integrated main against S04 alone, so it comes from the later bot changes, not from S04.
 - Capitol Mall is the same with S04 alone and on integrated main, to the tick: the later changes don't reach its matches.
 
-**Open (for the leads / GPT):** tanks given up stuck on integrated Iron Maw (4, of them 3 in seed 6) and the Iron Tide
-vehicle kills (15 → 2 between S04 and integrated main) are worth a look at the later bot changes, not at S04. Nothing
-here argues for changing S04. Measured on one machine, 4 cores, two runs at a time.
+**Routing correction (lead, 18:02 UTC).** The bot changes between a4fb5e636 and 7a6df0c22 are all lane B's, not lane A's
+as this note first said: pad flight 764955867 and 72d5f85b2 (`wip/fix-bot-pad-flight`, the weapons session), floors that go
+c39ed9a45, 65644c040 and e4c779532 (`wip/fix-bot-crumble-floor`, the weapons session), and the stuck-wedge fix 631e74674
+(`wip/fix-bot-stuck-wedge`, the core-feel session).
+
+## Follow-up: is it real, and which commit (measurement only)
+
+Iron Tide TDM, more seeds, and three variants of 7a6df0c22 with one group of commits reverted each (`git revert`; the only
+conflict, in tools/bots/walkoffs.ts, doesn't run in bot-report). Each version in its own install.
+
+| Iron Tide TDM | Seeds 1–4: vehicle kills | Seeds 5–16: vehicle kills | Seeds 1–16 |
+|---|---|---|---|
+| S04 alone (a4fb5e636) | 15 of 290 | 26 of 800 | 41 of 1,090 (3.8 %) |
+| integrated (7a6df0c22) | 2 of 242 | 21 of 732 | 23 of 974 (2.4 %) |
+| integrated without pad flight | 4 of 284 | 28 of 784 | 32 of 1,068 (3.0 %) |
+| integrated without floors that go | 2 of 242 | 21 of 732 | the same as integrated, to the tick |
+| integrated without the wedge fix | 2 of 281 | 21 of 716 | 23 of 997 (2.3 %) |
+
+- **15 → 2 is seed noise, not a regression.** Over seeds 5–16 the two are level (26 of 800 against 21 of 732: 3.3 % and
+  2.9 %). Over all 16 seeds, 3.8 % against 2.4 % (z ≈ 1.8, not significant). Seeds 1–4 happened to hold most of S04's
+  vehicle kills.
+- No commit group moves it on its own. Floors that go changes nothing on Iron Tide or in Iron Maw seed 6 (identical to the
+  tick: neither map's matches reach that code). Without the wedge fix: the same vehicle kills. Without pad flight: 3.0 %,
+  between the two, and its matches differ from the first tick a bot nears a pad.
+
+**Iron Maw CTF seed 6, tanks given up stuck:** S04 alone 0; integrated 3; without floors that go 3 (identical); without
+the wedge fix 2; without pad flight 0. All of them at one spot, (-130, 0, 125), on the open ground near the west vehicle
+park: the same driver gives up there again and again.
+
+- This doesn't bisect to a cause. The pad-flight commits touch only bots on foot near a jump pad (no driver, seat or
+  vehicle code; Iron Maw's nearest pad is about 120 m away at (-91, -24, 7)). Reverting them changes the match's history,
+  so the tank never reaches that spot. Across all seeds, tanks given up stuck are 2 of 7 drives (S04, Iron Maw 1–12) and
+  4 of 16 (integrated), and on Iron Tide 5–16 2 and 2.
+- What is real is the spot: a tank driver at (-130, 0, 125) can give up three times in one match. That is a driving
+  weakness at one place, reached only by some match histories, not a change in the code since S04.
+
+**Open (for the lead):** the tank spot at (-130, 0, 125) on Iron Maw is worth a reproduction (a tank driven there on its
+own, outside a match) before anyone calls it a bug. It is lane B's to look at (vehicle driving), not lane A's, and nothing
+here argues for changing S04 or the later commits. Measured on one machine, 4 cores, several runs at a time (bot-report's
+results don't depend on load: the same code gives the same match to the tick).
