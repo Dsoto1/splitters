@@ -1630,6 +1630,22 @@ carrier, whose `mounts` are left out. When no way round is clear (a hull pluggin
 before. `bot-report` prints hulls walked round and stuck recoveries within a metre of a still hull; `BOT_OFF=hulls`
 plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
 
+**Cover beside a parked hull (December 2026).** Sky Islands' worst stuck spot was beside the skyfighter parked on its west
+island (-34.5, 6.8): bots in a fight took cover behind it, and cover behind a hull was mostly under it (findCover takes
+any navmesh point, and the navmesh doesn't know of mounts), and on the way to a spot beside it they walked into its
+side and pushed there. Three faults, all fixed: findCover leaves out a spot on a still hull's footprint
+(`CoverQuery.blocked`, `BotBrain.inHull`; the footprint itself, not a body's radius round it, so the spot behind a
+turret where its gunner stands is still cover and a bot taking it gets in); hullDetour no longer leaves a hull out when
+the goal is within a corner's reach of it (the straight way there can still cut through it); and from a body standing
+within TOUCH of its side, the legs from where it stands are tested against half that margin (before, each started
+inside the margin, counted as blocked, and the answer was "no way round"). Measured with `tools/bots/stuckSpots.ts
+sky_islands` (stuck events by 4 m square, with what the bot was after and the hulls near it), 8-minute TDMs: seeds 1-4
+298 → 144 stuck events (stuck loops 29 → 12), seeds 5-8 431 → 208 (43 → 16); the squares beside the skyfighter 266 →
+about 110 on seeds 5-8. Still open: about 90 a run at its west end, mostly bots in a fight closing on cover at its side
+within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
+under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
+events beside the skyfighter before, 3 now), botHulls.test.ts.
+
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
 through each other. They did so head-on in doorways, tunnels and on stairs. Now a travelling bot with a teammate within

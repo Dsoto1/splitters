@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Bots now know how well every gun kills at each distance (43 of 77 had never been measured, the Hyper Lumen among them), so they pick and switch guns better, the newer ones included.
 - Fixed: bots no longer stand on crumbling floors and trapdoors until they give way: they cross them at a run or step off (on Sky Islands, falls through a bridge's slabs down by 85%).
 - Fixed: bots no longer walk into the gap a fallen bridge slab or trapdoor leaves while fighting or backing off (on Sky Islands, bots falling off the map down by more than half).
+- Fixed: bots no longer take cover under a parked vehicle and push against its side, and walk round it to cover beside it (on Sky Islands, bots stuck by the parked skyfighter down by more than half).
 - **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
 - Fixed: bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
 - Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
