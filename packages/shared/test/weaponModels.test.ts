@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS, THROWABLES, heldModel, t
 const PUBLIC = join(__dirname, '../../client/public/models');
 // (A prop under public/props: the Ammo Box Kit's crate, `props/…`, as the model loader and tools/content/weapons.mjs take it.)
 const exists = (path: string) => path.startsWith('procedural/') || existsSync(path.startsWith('props/') ? join(PUBLIC, '..', path) : join(PUBLIC, path));
-const lock = JSON.parse(readFileSync(join(__dirname, '../../../content/guns.lock.json'), 'utf8')) as { files: { file: string; triangles: number; tier?: string; heldOf?: string; budget?: string; bytes: number }[] };
+const lock = JSON.parse(readFileSync(join(__dirname, '../../../content/guns.lock.json'), 'utf8')) as { files: { file: string; triangles: number; tier?: string; heldOf?: string; budget?: string; bytes: number; sha256?: string }[] };
 const locked = new Map(lock.files.map((f) => [f.file, f]));
 /** Throwables drawn in code (arsenalVisuals.ts): no model for them in the intake. */
 const DRAWN_IN_CODE = new Set(['airstrike']);
@@ -46,6 +47,20 @@ describe('weapon models', () => {
       expect(heldModel(w, 'low'), w.id).toBeNull();
       expect(heldModel(w, 'high'), w.id).toBe(w.view.held!.high);
     }
+  });
+
+  it('the Medkit and the Medi-Beam have held copies, and the file they share with the small health pickup is unchanged', () => {
+    // QUEUE "Sharper guns in your hands": the last two handhelds without held tiers. Their world copy is also the
+    // small health pickup, which stays exactly as built on 2026-11-27 (guns.json `plainWorld`; lane A kept the
+    // walk-over pickups as they were, owner 2026-12-13). A rebuild that changes it fails here.
+    for (const id of ['core.medkit', 'core.medi_beam']) {
+      const w = CORE_WEAPONS[id]!;
+      expect(w.view.model, id).toBe('guns/medkit.glb');
+      expect(w.view.held, id).toEqual({ medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' });
+    }
+    const sha = createHash('sha256').update(readFileSync(join(PUBLIC, 'guns/medkit.glb'))).digest('hex');
+    expect(sha).toBe('d8a07f2c9f1174a2f390bb5f90da0a49559da597bcb869bc8f41448a558af67f');
+    expect(locked.get('models/guns/medkit.glb')).toMatchObject({ bytes: 581572, triangles: 7400, sha256: 'd8a07f2c9f1174a2' });
   });
 
   it('every throwable has a model, or is one of the few still drawn in code', () => {
