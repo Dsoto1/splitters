@@ -910,7 +910,7 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
    * note). Page C opens; `when` B saves `Later edit` over First as MapMaker's Save does (checked against First): before C
    * opens, as C reads its drafts list (it has read its cards), or not at all. Returns what a fresh page finds.
    */
-  async function staleDelete(when: 'before' | 'during' | 'none', older = false) {
+  async function staleDelete(when: 'before' | 'during' | 'none', older = false, at: 'draftMeta' | 'versionMeta' = 'draftMeta') {
     let b: typeof import('../src/localMaps.ts') | null = null;
     if (older) {
       b = await import('../src/localMaps.ts');
@@ -938,9 +938,9 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
       expect(r).toEqual({ ok: true });
     };
     if (when === 'before') await later();
-    // Page C: B's Save starts as C, having read its cards, reads its drafts list (QA48's timing).
+    // Page C: B's Save starts as C, having read its cards, reads its drafts list (QA48's timing) or its versions list.
     let saving: Promise<void> | null = null;
-    if (when === 'during') onRead = { store: 'draftMeta', run: () => void (saving = later()) };
+    if (when === 'during') onRead = { store: at, run: () => void (saving = later()) };
     vi.resetModules();
     const c = await import('../src/localMaps.ts');
     await c.initLocalMaps();
@@ -962,6 +962,16 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
     expect(found.saved).toBe('Later edit');
     expect(found.versions).toContain('Later edit');
     expect(found.versions).toContain('Older');
+  });
+
+  // QA48's other timing: the Save as the page reads its versions list.
+  it('the same, the Save made as the page reads its versions list', async () => {
+    const found = await staleDelete('during', false, 'versionMeta');
+    expect(found.saved).toBe('Later edit');
+    expect(found.versions).toContain('Later edit');
+    const restored = await staleDelete('during', true, 'versionMeta');
+    expect(restored.saved).toBe('Later edit');
+    expect(restored.versions).toEqual(expect.arrayContaining(['Later edit', 'Older']));
   });
 
   // Controls: the Save before the page opens (its cards show it: not the deleted copy), and no Save (the delete holds).
