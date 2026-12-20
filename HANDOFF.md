@@ -191,6 +191,24 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - Files: client `content/characterTextures.ts` (the `_uploadAsync` wrapper), `game/lateUploads.ts` (a promise put, if needed), `game/deviceBudget.ts` (`textureBytes` moved to a small pure module and re-exported, nothing else), a new `src/textureBytes.ts`, `memoryReadout.ts`, tests in packages/client/test/, CHANGELOG (the readout line only).
 - No map format number. No content, server or infra change. Not lane A's files. With today's assets nothing loads or looks different, apart from the readout's numbers; body readiness is measured before and after.
 - Check held until the lead says, after the next lane B train. The perf session reviews (a) and (b) first.
+- **Status (2026-12-20 ~03:20 UTC): built, prepush passed** on `wip/ktx2-loader-prep` 4ed96484 (main b841b5e3c merged). Check held as the lead asked. The perf session's review (754da6c26) is applied:
+  - characters first on the transcoder at all times, before the gate too, except a restore;
+  - one non-character decode at a time in play;
+  - your own held gun at the head of the late queue;
+  - `uploadSpread.pending` still counts only character uploads.
+- Commits: 0ddc64086 the failing tests first (packages/client/test/ktx2Uploads.test.ts, 10 tests, and memoryReadoutBytes.test.ts), then 1c3b70f8f the fix:
+  - new `content/ktx2Uploads.ts`: `Ktx2Gate`, `uploadOther`, `ktx2Trim`, `isHeldGunMap`;
+  - characterTextures.ts's `_uploadAsync` wrapper uses it; `ktx2LevelsOver` and `levelsToDrop` take a cap;
+  - `LateImages.put(go, first)`;
+  - view.ts calls `spreadOtherKtx2(lateImages)` beside the latemaps hook;
+  - new `src/textureBytes.ts` is shared by deviceBudget.ts and memoryReadout.ts; deviceBudget also gets `noteDeviceCapped`, so its report counts maps trimmed before the transcoder.
+- Readout bug, measured (docs/verify/2026-12-20-readout-bytes.mjs; st_johns, 63 bots, High, 60 s into play, headless): the characters' ETC1S colour and metal/roughness maps transcode to ETC2 RGB (0x9274) here, as on Apple-silicon Macs and phones. Main's readout counted them at 1 B a texel instead of 0.5: characters 18.7 MiB read where 13.3 is right (5 ETC2 maps of the 11 compressed maps in by then). The ASTC normal maps were right. Windows desktops (BC7) were right. A BC1/BC3 browser would have read 8× and 4×. Nothing else on the map is compressed, so its 634 MiB is unchanged.
+- Body readiness before and after (the perf session's tvb probe; st_johns, 63 bots, High, cold and warm, 2 runs each; docs/perf/2026-12-20-ktx2-feasibility/tvb-main-vs-loader-prep.jsonl). Bodies still without a body at 90 s:
+  - main 40/34/48/43, branch 40/41/49/37;
+  - queue and build p50: main 789/755/1059/880 ms, branch 739/891/1076/833;
+  - capsule frames p50: main 74–84, branch 76–84.
+  Within run-to-run spread, as expected: with today's files no map takes the new path. Headless runs at about 1.2 FPS, so the warm-up never finished in either. Small differences would only show on hardware.
+- Local flows: arsenal (lost-context restore) and ipad (device cap) running; results to the lead.
 
 ## KTX-P1 feasibility, read and measure only (lane B, the weapons session; claimed 2026-12-20 02:12 UTC; from the lead's 02:10 message, per GPT MASTER 01:21 "B should confirm KTX-P1 feasibility before A starts pipeline work")
 - Checked first: main b841b5e3c, notes-lead (QUEUE KTX-R1..R5, KTX-P1), notes-b, GPT MASTER. Lane A's study is docs/perf/2026-12-20-ktx2-pilot.md on `proto/ktx2-model-maps` 50718dd67, and that branch is lane A's.
