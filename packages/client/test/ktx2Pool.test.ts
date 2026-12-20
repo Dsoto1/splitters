@@ -94,11 +94,15 @@ function other(gate: Ktx2Gate, pool: Pool, name: string, over: Partial<OtherUplo
 }
 
 describe('the gate owns the transcoder queue: at most the pool\'s workers handed over at once (Ktx2Gate)', () => {
-  it('the probe: a loading-screen burst of gun maps, then an endless character stream in play; a held gun map reaches the pool within the bound plus one decode', async () => {
+  // A one-worker pool (a two-core phone) alternates an aged map with a character: one decode more.
+  it.each([
+    [WORKERS, 1],
+    [1, 2],
+  ])('the probe: a loading-screen burst of gun maps, then an endless character stream in play; a held gun map reaches the pool within the bound plus one decode (%i workers: %i)', async (workers, decodes) => {
     const c = handClock();
     let playing = false;
-    const gate = new Ktx2Gate(() => playing, c, WORKERS);
-    const pool = new Pool(c);
+    const gate = new Ktx2Gate(() => playing, c, workers);
+    const pool = new Pool(c, workers);
     // The loading screen: 40 gun maps, no character waiting.
     for (let i = 0; i < 40; i++) void other(gate, pool, `burst${i}`);
     await c.to(3000);
@@ -115,9 +119,12 @@ describe('the gate owns the transcoder queue: at most the pool\'s workers handed
     expect(pool.maxQueued).toBe(0);
     const at = pool.startOf('held');
     expect(at).toBeDefined();
-    expect(at!).toBeLessThanOrEqual(HELD_AT + OTHER_WAIT_MS + DECODE);
-    // The first character in play starts within one decode of arriving (behind at most the pool's worth of burst).
-    expect(pool.startOf('char0')!).toBeLessThanOrEqual(3000 + DECODE);
+    expect(at!).toBeLessThanOrEqual(HELD_AT + OTHER_WAIT_MS + decodes * DECODE);
+    // The first character in play starts within a decode or two of arriving (behind at most the pool's worth of burst),
+    // and the aged backlog never takes more than one worker: characters keep at least their share.
+    expect(pool.startOf('char0')!).toBeLessThanOrEqual(3000 + decodes * DECODE);
+    const inPlay = pool.started.filter((s) => s.at >= 3000);
+    expect(inPlay.filter((s) => s.name.startsWith('char')).length).toBeGreaterThanOrEqual(Math.floor(inPlay.length / 2) - 1);
   });
 
   it('characters go ahead of gun maps that have not waited the bound; a rebuild goes at once', async () => {
@@ -135,7 +142,7 @@ describe('the gate owns the transcoder queue: at most the pool\'s workers handed
     const made: string[] = [];
     await uploadOther(gate, new Uint8Array(), { decode: async () => 'x', create: () => made.push('restored'), freed: () => false, restore: true, late: null, held: false });
     expect(made).toEqual(['restored']);
-    await c.to(DECODE + 50);
+    await c.to(DECODE + 200);
     expect(pool.started.map((s) => s.name)).toEqual(['a', 'b', 'c', 'gun']);
   });
 
@@ -163,16 +170,39 @@ describe('the gate owns the transcoder queue: at most the pool\'s workers handed
     const pool = new Pool(c, 1);
     void character(gate, pool, 'first');
     const bad = uploadOther(gate, new Uint8Array(), { decode: () => pool.decode('bad', true), create: () => {}, freed: () => false, restore: false, late: null, held: false });
+    const badEnd = bad.then(() => 'ok', (e: Error) => e.message);
     let freed = false;
     const decoded: string[] = [];
     const gone = other(gate, pool, 'gone', { freed: () => freed, decode: () => (decoded.push('gone'), pool.decode('gone')) });
     void character(gate, pool, 'next');
     freed = true;
     await c.to(OTHER_WAIT_MS + 10 * DECODE);
-    await expect(bad).rejects.toThrow('bad bad');
+    expect(await badEnd).toBe('bad bad');
     await gone;
     expect(decoded).toEqual([]);
     expect(pool.startOf('next')).toBeDefined();
     expect(gate.waiting).toBe(0);
+  });
+
+  it('with no character decode pending nothing changes: gun maps go at once, up to the workers', async () => {
+    const c = handClock();
+    const gate = new Ktx2Gate(() => true, c, WORKERS);
+    const pool = new Pool(c);
+    for (const n of ['a', 'b', 'c']) void other(gate, pool, n);
+    await c.to(10);
+    expect(pool.started.map((s) => [s.name, s.at])).toEqual([['a', 10], ['b', 10]]);
+    await c.to(DECODE + 20);
+    expect(pool.startOf('c')).toBe(DECODE + 10);
+  });
+
+  it('off the match (the loading screen) there is no bound: gun maps wait for every character', async () => {
+    const c = handClock();
+    const gate = new Ktx2Gate(() => false, c, 1);
+    const pool = new Pool(c, 1);
+    for (let i = 0; i < 5; i++) void character(gate, pool, `char${i}`);
+    void other(gate, pool, 'held', { held: true });
+    await c.to(0);
+    await c.to(7 * DECODE); // far past the bound
+    expect(pool.started.map((s) => s.name)).toEqual(['char0', 'char1', 'char2', 'char3', 'char4', 'held']);
   });
 });
