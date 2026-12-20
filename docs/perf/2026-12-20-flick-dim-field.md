@@ -74,3 +74,13 @@ So the field figure isn't wrong here. It sees a real luminance swing in a 10° f
 - **Option C, B but with the setting off reported, not held**, as today. This doesn't change the setting-off picture.
 
 Any of these would be its own branch and claim, with the flicker flows run on every moment. CI03-dusk's coverage is unaffected.
+
+## The gate against every moment, locally (2026-12-20 ~11:00 UTC)
+
+`wip/flick-field-gate` e4869d66e (the field's luminance and red rates fail over 6 with the setting on; with three or four views, both settings), built and run here: flashing, flashing2 to flashing13, flashingSplit to flashingSplit4, one run each. **All 17 pass; no moment newly fails here.** Readings per moment: `2026-12-20-flick-dim-field/gate-local-tally.txt`.
+
+- Setting on, field luminance: `scope` 5 (the highest), `inside` and `tunnel` 4, `barrels` and `eyeout` 3, the rest 0-2. Field red: `alarm` 3, the rest 0-2.
+- Four views (flashingSplit4, both settings held): field 0-1.
+- Not held by the gate: one or two views with the setting off (muzzle, bolts, pair, pairtp 21; shotlight 20; goostream 11; blast 9-10; alarm 9, red 9; scope 8).
+
+On CI `scope` read 5-10 with the setting on, over 6 in 30 of 56 runs since 12-19, so with the gate as built it would fail about half its CI runs: it needs one of the two options in QUEUE (FLICK-gate) before the gate can land. No other moment came within 2 of the limit there or here.
