@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 
+- Fixed: in split screen, a player in third person is drawn for the other players where their rounds are judged, so shots at their body as seen hit it (before, it was drawn a step ahead at a run and rounds at the chest struck the arms).
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
