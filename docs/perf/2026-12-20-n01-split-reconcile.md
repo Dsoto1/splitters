@@ -117,3 +117,47 @@ Tests the change would carry: n01Coalesce turned into a real test (split deliver
     N01_BOTS=23 N01_SEATS=2 N01_SECS=30 N01_WALK=1 E2E_ONLY=n01probe node e2e/run.mjs
 
 (`N01_SEATS=1` for solo, `N01_STALL_MS` for the stall length, `N01_MAP` for another map.)
+
+## Per-command delivery, paired per seat (2026-12-20, GPT MASTER 601da3b19)
+
+GPT asked to pair sent, applied and discarded command IDs per seat in the same tick window, where the earlier replay read the host and the client separately. The `n01replay` flow (0f848c57e and after) now logs, on one clock (`performance.timeOrigin + now()` in the page and in the match worker):
+
+- **sent:** each seat's sequence numbers as they leave the page (`transport.sendInputs`, per seat).
+- **arrived:** each command reaching `Match.queueInputs`, with the match tick. Marked as queued, pushed straight out by the 32-input cap, or stale or repeated (seq not past the last).
+- **applied:** each command `Match.applyInputs` takes, with the tick.
+- **dropped:** a command removed by the cap or by `dropInputs` (match end).
+- **acknowledged:** each ack the seat's prediction reconciles to.
+
+Human seats get no command from the host itself (the host-made inputs in match.ts are bots' only). So any gap between sent and applied would be a loss, a drop or a stale arrival.
+
+Setup: Grand Marquee, 23 bots, clear lanes x ±48 from z 13, 25 s of walking, both seat orders, main 280252986 against the candidate 185d49319 (main + N01). Two rounds; the second adds the same-frame comparison. Commands sent in the last second are left out (still in flight). Raw lines in `2026-12-20-n01-split-reconcile/commands/`.
+
+| Build | Order | Seat | Commands | Applied | Dropped / lost / stale / repeated / gaps | Queue wait, ticks (median / 95 % / max) | Sent to ack, ms (median / 95 % / max) |
+|---|---|---|---|---|---|---|---|
+| main | AB | primary | 675 | 675 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 633 / 795 / 854 |
+| main | AB | seat 2 | 675 | 675 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 632 / 808 / 858 |
+| main | BA | primary | 630 | 630 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 645 / 1066 / 1153 |
+| main | BA | seat 2 | 630 | 630 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 660 / 1079 / 1174 |
+| cand | AB | primary | 660 | 660 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 662 / 773 / 816 |
+| cand | AB | seat 2 | 660 | 660 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 681 / 787 / 822 |
+| cand | BA | primary | 675 | 675 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 640 / 786 / 797 |
+| cand | BA | seat 2 | 675 | 675 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 644 / 787 / 799 |
+
+The first round (no same-frame comparison) agrees: 585–720 commands a seat, all applied, none dropped, lost, stale or repeated.
+
+- **Every command is delivered and applied once, in order, for both seats, on both builds and in both orders.** No tick had a seat's commands waiting and none applied.
+- **Both seats wait the same in the queue.** Median 4 ticks and at most 8 at 60 ticks/s, because the page sends a frame's commands at once (about 23 a second here) and the host applies at most 2 a tick.
+- **Sent to ack is the same for both seats**, within 1–19 ms at the median. It is long, about 0.65 s at the median, because this is software rendering at a few frames a second: an ack reaches the page with the next delivered snapshot. Its spread is narrower on the candidate (95 % 773–787 ms against 795–1079 on main). One run per case, so that is a lead, not a result.
+
+**The same frame's commands, seat 2 against the primary.** Each seat-2 command is paired with the primary's sent in the same frame (within 8 ms, the k-th of each). Then their arrival tick and apply tick are compared (seat 2 minus primary):
+
+| Build | Order | Pairs | Same tick | Seat 2 one tick later | Apply difference = arrival difference |
+|---|---|---|---|---|---|
+| main | AB | 540 | 435 | 105 | yes, every pair |
+| main | BA | 600 | 345 | 255 | yes |
+| cand | AB | 495 | 315 | 180 | yes |
+| cand | BA | 600 | 480 | 120 | yes |
+
+(5–14 frames a run had no partner within 8 ms or a different number of commands, and are left out.)
+
+Seat 2's command never arrives before the primary's, nor more than one tick after. The session sends the primary's commands first in its frame and the seat's after (session.ts, then seatPlayer.ts). These are two messages to the worker, and the host can run a tick between them. The apply ticks differ by exactly the arrival difference in every pair, so the queue treats the two seats alike; the one tick (16.7 ms) is set at sending. It is the same on main and on the candidate: N01's change is downstream, in how snapshots and seat states come back.
