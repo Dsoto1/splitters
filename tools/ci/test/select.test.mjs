@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -251,11 +251,24 @@ describe('change-based selection', () => {
     for (const [scene, names] of Object.entries(ALL)) expect([...(played[scene] ?? [])].sort(), scene).toEqual(names);
   });
 
+  it('colour vision checks every setting once: its flows (CI03) split the settings without dropping or repeating one', () => {
+    const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
+    const at = runner.indexOf('const COLOURVISION_PARTS = {');
+    expect(at).toBeGreaterThan(0);
+    const parts = new Function(`return ${runner.slice(at + 'const COLOURVISION_PARTS = '.length, runner.indexOf('\n};', at) + 2)}`)();
+    expect(Object.keys(parts)).toEqual(COLOURVISION_FLOWS);
+    // The settings Options → Accessibility offers (packages/client/src/game/colourVision.ts), each in exactly one flow.
+    expect(Object.values(parts).flat().sort()).toEqual(['default', 'redgreen', 'tritan']);
+    // The menu's own check (Default at first, the choice saves) goes with the first flow.
+    expect(parts.colourvision).toContain('default');
+    expect(runner).toMatch(/COLOURVISION_FLOWS\.map\(\(name\) => \[name, colourvisionFlow\(name\)\]\)/);
+  });
+
   it('every flow named by a rule exists, and run.mjs lists exactly FLOWS', () => {
     const src = readFileSync(new URL('../../../e2e/flowMap.mjs', import.meta.url), 'utf8');
     const named = [...src.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
-    for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
+    for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f) && !COLOURVISION_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
     // (The flicker check's flows: one entry each in FLASHING_PARTS, their moments by scene.)
     expect(runner).toMatch(/FLASHING_FLOWS\.map\(\(name\) => \[name, flashingFlow\(name\)\]\)/);
     for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight): \\[`));
