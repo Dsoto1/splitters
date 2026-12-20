@@ -18,7 +18,7 @@ export const ffaRules: MatchRules = { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0
 type V = { x: number; y: number; z: number };
 /** A projectile as Match keeps it (sim/match.ts `Projectile`): the fields these tests set or read. Made as `launch` makes it: its shooter (`by`) and their side then. */
 export type Shot = { id: number; owner: number; by: Combatant; side: string | null; spec: ProjectileSpec; weapon: string; pos: V; vel: V; ticksLeft: number; age: number; stuck?: boolean; armAt?: number; stuckTo?: Combatant; stuckOffset?: V };
-export type FireZone = { kind: string; pos: V; radius: number; owner: number; endTick: number };
+export type FireZone = { kind: string; pos: V; radius: number; owner: number; endTick: number; by: Combatant; side: string | null };
 export type MineView = { id: number; ours: boolean };
 type Inner = {
   projectiles: Shot[];
