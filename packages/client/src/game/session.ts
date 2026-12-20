@@ -288,7 +288,7 @@ import { EYE_BOX, SCOPE_FEEL, type EyeBox, freshBreath, freshEyeBox, stepBreath,
 import type { GlintSource } from './scopeGlint.ts';
 import { plantHintFor } from './plantHint.ts';
 import { markerSetting } from './crosshair.ts';
-import { Interpolator, type RemotePose } from './interpolation.ts';
+import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
@@ -1010,6 +1010,8 @@ export class GameSession {
       samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
       // Body readiness (bodyReadiness.ts): read here, for the recording only, once a second while it runs.
       bodies: this.view.bodyReadiness(),
+      // The shader programs built since the last read, named (shaderNames.ts), for the recording only.
+      newShaders: (seen: Set<string>, t: number) => this.view.newShaders(seen, t),
       warmUp: ((w) => ({
         ms: this.view.prewarmed?.ms ?? null,
         beforePlay: w.doneAt === null ? (w.playAt === null ? null : false) : w.playAt === null || w.doneAt <= w.playAt,
@@ -3361,7 +3363,7 @@ export class GameSession {
         for (const p of msg.players) this.hp.set(p.s, p.hp / PLAYER.maxHealth);
         for (const n of msg.np) this.hp.set(n[0], n[6] / 100);
         for (const n of msg.np) this.npcInfo.set(n[0], { role: n[7], faction: n[8], size: n[11] ?? 1 });
-        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold);
+        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold, undefined, spawnedIn(msg.ev));
         if (netProbe.on) {
           const at = netProbe.inputAt.get(msg.ack);
           if (at !== undefined) {

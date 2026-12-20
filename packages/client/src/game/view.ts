@@ -219,6 +219,7 @@ import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
+import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -1826,6 +1827,35 @@ export class GameView {
       },
       uploadSpread.pending,
     );
+  }
+
+  /**
+   * The perf recorder's shader programs built since it last looked (shaderNames.ts), named and marked in `seen`; read
+   * once a second while it records. Who draws with one is looked for only for a new program.
+   */
+  newShaders(seen: Set<string>, t: number): ShaderBuilt[] {
+    const fx = (this.scene.getEngine() as unknown as { _compiledEffects?: Record<string, unknown> })._compiledEffects;
+    if (!fx) return [];
+    const scene = this.scene;
+    return nameNewShaders(Object.keys(fx), seen, t, (key) => {
+      const e = fx[key];
+      const users: string[] = [];
+      for (const m of scene.meshes) {
+        for (const sm of m.subMeshes ?? []) {
+          const wrappers = (sm as unknown as { _drawWrappers?: ({ effect?: unknown } | undefined)[] })._drawWrappers ?? [];
+          if (wrappers.some((w) => w?.effect === e)) {
+            users.push(`${m.name}|${sm.getMaterial()?.name ?? '-'}`);
+            break;
+          }
+        }
+        if (users.length >= 2) return users;
+      }
+      for (const mt of scene.materials) {
+        if ((mt as unknown as { _drawWrapper?: { effect?: unknown } })._drawWrapper?.effect === e) users.push(`material ${mt.name}`);
+        if (users.length >= 2) break;
+      }
+      return users;
+    });
   }
 
   /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
