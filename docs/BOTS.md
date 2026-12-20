@@ -224,7 +224,11 @@ stuck. A bot driver that is getting nowhere while moving (circling a spot it
 can't drive out of, a boat at a shore it can't climb) gives up too: the
 route left must shrink by 10 m every 12 s (`DRIVE_MIN_PROGRESS`,
 `DRIVE_PROGRESS_SECONDS`), or it gets out and leaves that vehicle alone a
-while, as when stuck. `test/botRiders.test.ts`: a player drives two bots
+while, as when stuck. (The route left is measured from the vehicle along its
+route, from the next point on: measuring the whole stored route from its first
+point made a tank on a route it kept, each refresh not fitting, read as getting
+nowhere while it closed on its goal at 11 m/s; Iron Maw CTF seed 6 on 7a6df0c22,
+`test/tankGiveUps.test.ts`, docs/perf/2026-12-19-s04-vehicle-compare.md.) `test/botRiders.test.ts`: a player drives two bots
 over Iron Maw for 60 s (stops included): they stay; on fire, or wrecked to a
 quarter, both are out within 1.5 s; parked, they leave after 8 s.
 

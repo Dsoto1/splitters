@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Bots on a crumbling bridge get off a slab that is about to go in time (at a run, standing, to ground they can reach), so far fewer fall with it: on Sky Islands, falls 278 to 200 in eight matches.
+- Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
 - Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
 - The Medkit and the Medi-Beam look slightly sharper in your own hands on Medium and High (finer latches and edges).
 - Fixed: with friendly fire on, a bullet fired through a teammate no longer skips them and hits the enemy behind just because that teammate had a bullet of their own in the air.

@@ -6012,7 +6012,11 @@ export class BotBrain {
       // left must shrink by DRIVE_MIN_PROGRESS m every DRIVE_PROGRESS_SECONDS, or it gives up like a stuck one. (The
       // stuck check only catches a vehicle standing or grinding in place; riders now stay aboard, so a circling
       // driver would take them round and round.)
-      const routeLeft = this.path.length > 1 ? pathLength(this.path) : left;
+      // (What is left from the vehicle along its route, from the next point on: not the whole stored route from its first
+      // point, which doesn't shrink while it drives on a route it keeps, every refresh not fitting, so a tank closing on
+      // its goal read as getting nowhere.)
+      const ahead = Math.min(Math.max(this.pathIndex, 1), this.path.length - 1);
+      const routeLeft = this.path.length > 1 ? horizontalDistance(m.pos, this.path[ahead]!) + pathLength(this.path.slice(ahead)) : left;
       if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
         if (!fireAt && !engaging && routeLeft > this.driveLeft.left - DRIVE_MIN_PROGRESS) this.drive.stuck = true;
         this.driveLeft = { left: routeLeft, tick };
