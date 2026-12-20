@@ -226,4 +226,4 @@ A test-only KTX2 fixture (`wip/ktx2-fixture-probe`: one GLB with a 2048 ETC1S co
 - (b) let held aged maps take up to all the workers, which takes workers from characters while they decode;
 - (c) count the bound per gun, not per map.
 
-Recommendation: (a) until hardware. At hardware decode times (tens of ms) the batch is about 0.2 s.
+**Decided (the lead, 07:16): (a) until hardware.** At hardware decode times (tens of ms) the batch is about 0.2 s. Hardware must answer whether a held gun's last map still waits noticeably (here 18.1 s, median 9.3 s); if so, count the bound per gun (c). Body readiness after a restore is filed under GR02 for the perf session to measure.
