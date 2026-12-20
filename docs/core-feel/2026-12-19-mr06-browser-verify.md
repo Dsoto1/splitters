@@ -173,3 +173,9 @@ In the "newest" rows the older draft of the same key is dropped by design (one d
 earlier autosaves of the same document). Equal times give no order, so GPT's "preserve uncertain bytes" applies: both
 should stay. Only a very old build could leave two drafts of one map; equal times to the millisecond are rarer still.
 
+**Fix** (`wip/fix-mr06-legacy-tie`, failing tests first ef51231f7, mapDrafts.test.ts: 4 cases and a same-bytes control;
+fix 8c6ab9964): `legacyDrafts` keeps both of two drafts of one key with the very same time and different bytes, the
+second under a key of its own (`<id>~legacy-2`, the drafts' usual `<id>~<doc>` form: no row, format or version change);
+identical bytes stay one draft; a newer and an older of one key are unchanged (the newer kept). The harness on it:
+**12/12**, both equal-time cases listed with the same bytes on both paths.
+
