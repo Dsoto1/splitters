@@ -934,6 +934,7 @@ async function moveLegacyDrafts(): Promise<void> {
   // under a key of its own, as two such drafts in localStorage do (legacyDrafts). The same bytes stay one draft; a copy
   // that can't be read to compare is kept too.)
   const taken = new Set([...drafts.keys(), ...legacy.map((d) => d.key)]);
+  let rekeyed = false;
   for (const d of legacy) {
     if (drafts.get(d.key)?.savedAt !== d.savedAt) continue;
     let theirs: string | undefined;
@@ -949,6 +950,7 @@ async function moveLegacyDrafts(): Promise<void> {
     d.doc = `${base}-${n}`;
     d.key = draftKey(d.id, d.doc);
     taken.add(d.key);
+    rekeyed = true;
   }
   const moving = legacy.filter((d) => !drafts.has(d.key) || drafts.get(d.key)!.savedAt < d.savedAt);
   try {
@@ -960,6 +962,10 @@ async function moveLegacyDrafts(): Promise<void> {
   } catch {
     // Not moved (quota, a refused write): read from localStorage meanwhile; the move is tried at the next page load.
     legacyLeft = new Map(moving.map((d) => [d.key, d]));
+    // (MR06-X2, 20 Dec: a copy given a key of its own above is written back under that key, as MR06-LD does without
+    // IndexedDB. Kept under the map's own id, it was taken at the next load for an older version of that map once the map
+    // was edited, and dropped.)
+    if (rekeyed) keepLegacyDrafts(legacy);
   }
 }
 
