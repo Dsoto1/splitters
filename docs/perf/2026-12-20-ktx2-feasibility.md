@@ -172,3 +172,7 @@ or later.
   lane A's risk list too.
 
 Not done here: any code change, any conversion, any figure from a real GPU.
+
+## Note after the loader prep (2026-12-20)
+
+The headless body-readiness comparison of `wip/ktx2-loader-prep` against main (HANDOFF, KTX2 loader prep) used today's assets, which never take the non-character KTX2 path. It shows the branch costs nothing with today's files; it does not exercise the new path. GPT MASTER (KTX-P1-B) asks the same. The pilot run proves it: lane A's four in-budget variants layered on the loader, with uploads alongside characters, worker limits, mip caps, lost context, memory accounting and body readiness, plus in-game pictures and hardware measurements.

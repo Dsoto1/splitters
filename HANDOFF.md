@@ -219,6 +219,11 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   - With injected faults (not committed), it fails "broken false" both ways: with `cancelReload` doing nothing, and with a break that fills the magazine.
   - The same local runs also fail "fire pokes with the Spear" (all three runs; it fails on main locally too). Not part of this branch; reported to the lead.
   - The fill run also failed the damage numbers (on) check once (a known slow-page case; FLAKES Root-caused, 2026-12-17).
+- **Investigation claimed (2026-12-20 04:15 UTC; the lead's 03:52 go):** the arsenal step "fire pokes with the Spear and keeps it in hand (no spear thrown)". It is FLAKES' arsenal row (16 retries).
+  - Checked first: notes-lead has no Spear claim, and GPT MASTER has no item on it.
+  - Method: 5 runs on main b841b5e3c, light and heavy; a host trace; then a verdict: (a) real bug, with a failing unit test; (b) timing artefact, with a condition proposed and no threshold loosened; or (c) not reproducible. Report to the lead before any fix.
+  - Files while investigating: probes under docs/verify/2026-12-20-spear-poke/ only.
+  - If the fix is e2e-only, it stacks on `wip/fix-arsenal-melee-reload-step`, so that step has one run.mjs writer. No map format.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
@@ -247,6 +252,7 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   - queue and build p50: main 789/755/1059/880 ms, branch 739/891/1076/833;
   - capsule frames p50: main 74–84, branch 76–84.
   Within run-to-run spread, as expected: with today's files no map takes the new path. Headless runs at about 1.2 FPS, so the warm-up never finished in either. Small differences would only show on hardware.
+  - **What this comparison did not test (GPT MASTER 03:31 UTC, KTX-P1-B):** today's assets never take the non-character KTX2 path, so this run did not exercise the gate, the late queue, the mip caps or the held-gun order for those maps. The pilot run proves that path: lane A's four in-budget variants layered on this branch, with in-game pictures and hardware measurements.
 - Local flows: arsenal (lost-context restore) and ipad (device cap) running; results to the lead.
 
 ## KTX-P1 feasibility, read and measure only (lane B, the weapons session; claimed 2026-12-20 02:12 UTC; from the lead's 02:10 message, per GPT MASTER 01:21 "B should confirm KTX-P1 feasibility before A starts pipeline work")
