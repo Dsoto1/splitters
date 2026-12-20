@@ -293,6 +293,20 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   Within run-to-run spread, as expected: with today's files no map takes the new path. Headless runs at about 1.2 FPS, so the warm-up never finished in either. Small differences would only show on hardware.
   - **What this comparison did not test (GPT MASTER 03:31 UTC, KTX-P1-B):** today's assets never take the non-character KTX2 path, so this run did not exercise the gate, the late queue, the mip caps or the held-gun order for those maps. The pilot run proves that path: lane A's four in-budget variants layered on this branch, with in-game pictures and hardware measurements.
 - Local flows: arsenal (lost-context restore) and ipad (device cap) running; results to the lead.
+- **Claimed (2026-12-20 05:20 UTC; the lead's 05:15 message): the non-character KTX2 path exercised with a test fixture.** It closes GPT's KTX-P1-B gap: today's assets never take that path.
+  - **A fixture, not a pilot asset:**
+    - a small GLB built locally from in-house procedural pictures (no Meshy or pack art), with KTX2 maps encoded by `tools/content/ktx2.mjs`;
+    - kept at `packages/client/test/fixtures/ktx2-probe/`, with its generator script, and recorded as ours (in-house);
+    - never in content/ or public/, never shipped, and no content tables touched. If `content:rebuild` would pick it up, I stop and tell the lead.
+    - Lane A's four pilot variants stay lane A's and aren't duplicated.
+  - **The probe** (docs/verify/, plus a script on the branch if useful) serves the fixture in place of non-character model URLs through Playwright routing, in a match beside characters. On the loader-prep build it shows:
+    - upload order behind character maps;
+    - the decode worker limit;
+    - the mip cap at the ipad tier (1024);
+    - lost-context restore;
+    - the memory readout's bytes against `textureBytes`;
+    - body readiness unchanged.
+  - Stacked on `wip/ktx2-loader-prep`. Results go into docs/perf/2026-12-20-ktx2-feasibility.md and the KTX-P1-B entry.
 
 ## KTX-P1 feasibility, read and measure only (lane B, the weapons session; claimed 2026-12-20 02:12 UTC; from the lead's 02:10 message, per GPT MASTER 01:21 "B should confirm KTX-P1 feasibility before A starts pipeline work")
 - Checked first: main b841b5e3c, notes-lead (QUEUE KTX-R1..R5, KTX-P1), notes-b, GPT MASTER. Lane A's study is docs/perf/2026-12-20-ktx2-pilot.md on `proto/ktx2-model-maps` 50718dd67, and that branch is lane A's.
