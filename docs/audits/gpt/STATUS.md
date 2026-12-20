@@ -2,11 +2,11 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**20 Dec 2026 · 11:25 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** [095719](MASTER.md#already-on-main) landed KTX2 loader changes, CI03-dusk, N01/N02 and save messages on [0336accaa](https://github.com/Dsoto1/splitters/commit/0336accaa654e7a44f9a627a349c2452461e1084). Main CI passed. The lock is free. [Four checks](MASTER.md#checks-in-progress-or-waiting-for-a-runner) are in flight. A requested the next landing turn. E02 awaits capacity. Four hub holds remain.
+**20 Dec 2026 · 12:29 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** [095719](MASTER.md#already-on-main) landed KTX2 loader changes, CI03-dusk, N01/N02 and save messages on [0336accaa](https://github.com/Dsoto1/splitters/commit/0336accaa654e7a44f9a627a349c2452461e1084). Main CI passed. The lock is free. [B’s Arsenal fixture](MASTER.md#ready-and-outside-main) is the sole unheld Ready entry. [Four checks in flight](MASTER.md#checks-in-progress-or-waiting-for-a-runner), two per lane. A requested the next eligible landing turn. E02 needs another local prepush. Four hub holds remain.
 
-**[MapMaker · P1](MASTER.md#mr06-recovery-risk).** B reproduced loss of a newer legacy autosave in addition to the older-tab delete. CI is running on both fixes in MR06-L. The follow-up has a separate potential loss if a fallback write fails. Preserve old profiles before opening the library.
+**[MapMaker · P1](MASTER.md#mr06-recovery-risk).** B reproduced loss of a newer legacy autosave in addition to the older-tab delete. MR06-L passed branch CI for both changes. A Ready listing and integration are outstanding. The follow-up has a separate potential loss if a fallback write fails. Preserve old profiles before opening the library.
 
-**[Verification](MASTER.md#lane-b-phase-4-follow-up).** B reports zero corrections in both seat orders on Grand Marquee. Ordered command delivery and Jasper remain open. The train recorded zero workers at Home across eight returns. Repeat matched physics measurements. B traced the apparent 40 s F3 frame to an unmatched timer. The Arsenal failure still needs diagnosis. [FLICK-gate](MASTER.md#flick-dim) has a test recommendation. Visual changes await owner direction.
+**[Verification](MASTER.md#lane-b-phase-4-follow-up).** B’s M01d comparison shows stable WebAssembly memory after cleanup. All three logs contain a setup error. Confirm 15 bots and repeat after integration. Keep ordered command delivery, Jasper and intermittent worker counts open. B’s [High split-water proposal](MASTER.md#wm01-fix-split-water) needs picture review and an owner decision. [FLICK-gate](MASTER.md#flick-dim) remains separate.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
@@ -36,7 +36,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Delivery evidence · 20 Dec · 11:25 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The client predates 021824, 041649, 050526, 082235 and 095719. Hub revision unknown. Preserve backup and deployment approvals.
+**Delivery evidence · 20 Dec · 12:29 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The client predates 021824, 041649, 050526, 082235 and 095719. Hub revision unknown. Preserve backup and deployment approvals.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
