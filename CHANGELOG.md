@@ -7,8 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker, opening for the first time after a very old version, now keeps the newer of two unsaved drafts of one map that version left, instead of sometimes the older.
+- Fixed: in MapMaker, a Save over a map that a tab of an older version saved at the very same moment and size now asks first instead of replacing it, and an older tab's delete no longer deletes a newer save of that map.
 
 - The performance overlay (F3) and its copied report no longer show a "worst frame" as long as the time since the page opened (or since F3 was last closed).
+- Fixed: in split screen at High, the other players' water no longer turns white or shows Player 1's reflection (it reads its own depth and the sky, as at Medium).
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
 - Muzzle flashes up close (yours and nearby players') now show for every shot when frames are very slow (under 8 FPS), instead of a shot sometimes flashing nothing.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
