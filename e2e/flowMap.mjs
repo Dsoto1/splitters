@@ -33,7 +33,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -247,7 +247,8 @@ const RULES = [
   [/^packages\/client\/src\/game\/(soundCaptions|captionPrefs|prefSync)\.ts$/, ['captions', 'offline', 'splitscreen8'], ['client']],
   // Chat (MULTIPLAYER_PROTOCOL.md section 29): the chat box, mute and quick chat, online and in Host game.
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
-  [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
+  [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap', 'sceneretention'], ['client']],
+  [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
   [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
