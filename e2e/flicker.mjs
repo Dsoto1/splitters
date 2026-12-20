@@ -11,6 +11,9 @@
 //   a change of `redDelta` or more.
 // - It fails on more than three flashes in any second (more than `maxTransitions` transitions), general or red, and
 //   when `area` of the screen turns saturated red within `redOnsetMs` (a large red flash, however rare).
+// - The same counts in any 10° field too (WCAG's own area: a third of the screen each way, `area` of it), general and
+//   red: a fast flash in one part of the screen fails as one over the whole screen does (2026-12-20, FLICK-gate:
+//   docs/perf/2026-12-20-flick-dim-field.md).
 
 /** WCAG 2.3.1's thresholds as the check applies them. */
 export const FLICKER_LIMITS = Object.freeze({
@@ -145,40 +148,54 @@ export function mostInWindow(transitions, seconds = 1) {
 /**
  * WCAG's own area, stricter than a quarter of the screen: a quarter of any 10° visual field, about a third of the
  * screen each way at a typical viewing distance (WCAG: a 341 × 256 window on a 1024 × 768 screen). The most
- * transitions in any second within any such window, slid over the screen by half a window. Reported, not judged.
+ * transitions in any second within any such window, slid over the screen by half a window: luminance (`luminance`)
+ * and red saturation (`red`), counted as over the whole screen (`area` of the window, `delta` / `redDelta`).
  */
-export function fieldPerSecond(stats, fps, limits = FLICKER_LIMITS) {
+export function fieldRates(stats, fps, limits = FLICKER_LIMITS) {
   const { w, h } = stats[0] ?? {};
-  if (!w || !h) return 0;
+  if (!w || !h) return { luminance: 0, red: 0 };
   const fw = Math.max(1, Math.round(w / 3));
   const fh = Math.max(1, Math.round(h / 3));
-  let most = 0;
+  let luminance = 0;
+  let red = 0;
   for (let y0 = 0; y0 + fh <= h; y0 += Math.max(1, Math.round(fh / 2))) {
     for (let x0 = 0; x0 + fw <= w; x0 += Math.max(1, Math.round(fw / 2))) {
-      const take = (L) => {
+      const take = (arr) => {
         const out = new Float32Array(fw * fh);
-        for (let y = 0; y < fh; y++) out.set(L.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + fw), y * fw);
+        for (let y = 0; y < fh; y++) out.set(arr.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + fw), y * fw);
         return out;
       };
-      let prev = take(stats[0].L);
+      let prevL = take(stats[0].L);
+      let prevR = take(stats[0].red);
       const changes = [];
+      const redChanges = [];
       for (let i = 1; i < stats.length; i++) {
-        const cur = take(stats[i].L);
-        const a = prev;
-        changes.push(areaChange(a, cur, limits.area, 1, (k) => Math.min(a[k], cur[k]) >= limits.darkMax));
-        prev = cur;
+        const curL = take(stats[i].L);
+        const curR = take(stats[i].red);
+        const a = prevL;
+        changes.push(areaChange(a, curL, limits.area, 1, (k) => Math.min(a[k], curL[k]) >= limits.darkMax));
+        redChanges.push(areaChange(prevR, curR, limits.area, 320));
+        prevL = curL;
+        prevR = curR;
       }
-      most = Math.max(most, mostInWindow(transitionsOf(changes, limits.delta, fps)));
+      luminance = Math.max(luminance, mostInWindow(transitionsOf(changes, limits.delta, fps)));
+      red = Math.max(red, mostInWindow(transitionsOf(redChanges, limits.redDelta, fps)));
     }
   }
-  return most;
+  return { luminance, red };
+}
+
+/** The most luminance transitions in any second within any 10° field (fieldRates). */
+export function fieldPerSecond(stats, fps, limits = FLICKER_LIMITS) {
+  return fieldRates(stats, fps, limits).luminance;
 }
 
 /**
  * Measure a recorded moment. `frames`: [{ px, w, h, channels? }] in order at `fps`; or already `frameStats` results
  * ({ L, red, meanL, redArea }). Returns the numbers and the verdict:
  * { frames, seconds, meanL: [..], change: [..] (per frame, signed), transitions, perSecond (most in any second),
- *   flashesPerSecond, red: { transitions, perSecond, onsets, maxArea }, maxStep (largest one-frame change over the
+ *   flashesPerSecond, red: { transitions, perSecond, onsets, maxArea, fieldPerSecond }, fieldPerSecond (both: the most in any
+ *   second within any 10° field), maxStep (largest one-frame change over the
  *   area), pass, reasons }.
  */
 export function analyseFrames(frames, fps, limits = FLICKER_LIMITS) {
@@ -206,6 +223,9 @@ export function analyseFrames(frames, fps, limits = FLICKER_LIMITS) {
   const reasons = [];
   if (perSecond > limits.maxTransitions) reasons.push(`${perSecond} luminance transitions in one second (${Math.floor(perSecond / 2)} flashes; at most ${limits.maxTransitions})`);
   if (redPerSecond > limits.maxTransitions) reasons.push(`${redPerSecond} red transitions in one second (at most ${limits.maxTransitions})`);
+  const field = fieldRates(stats, fps, limits);
+  if (field.luminance > limits.maxTransitions) reasons.push(`${field.luminance} luminance transitions in one second within a 10° field (a third of the screen each way; at most ${limits.maxTransitions})`);
+  if (field.red > limits.maxTransitions) reasons.push(`${field.red} red transitions in one second within a 10° field (at most ${limits.maxTransitions})`);
   if (onsets.length) reasons.push(`${onsets.length} red flash${onsets.length > 1 ? 'es' : ''}: a quarter of the screen turned saturated red within ${limits.redOnsetMs} ms`);
   return {
     frames: stats.length,
@@ -216,8 +236,8 @@ export function analyseFrames(frames, fps, limits = FLICKER_LIMITS) {
     perSecond,
     flashesPerSecond: Math.floor(perSecond / 2),
     maxStep: change.reduce((m, c) => Math.max(m, Math.abs(c)), 0),
-    red: { transitions: redTransitions, perSecond: redPerSecond, onsets, maxArea: stats.reduce((m, s) => Math.max(m, s.redArea), 0) },
-    fieldPerSecond: fieldPerSecond(stats, fps, limits),
+    red: { transitions: redTransitions, perSecond: redPerSecond, onsets, maxArea: stats.reduce((m, s) => Math.max(m, s.redArea), 0), fieldPerSecond: field.red },
+    fieldPerSecond: field.luminance,
     pass: reasons.length === 0,
     reasons,
   };
@@ -226,5 +246,5 @@ export function analyseFrames(frames, fps, limits = FLICKER_LIMITS) {
 /** One line of numbers for a measured moment (the flow's log and its JSON report). */
 export function summary(r) {
   const pct = (x) => `${(x * 100).toFixed(1)} %`;
-  return `${r.perSecond} transitions/s (${r.flashesPerSecond} flashes/s) of ${r.transitions.length} in ${r.seconds.toFixed(1)} s; biggest one-frame change over a quarter of the screen ${r.maxStep.toFixed(3)}; within a 10° field ${r.fieldPerSecond} transitions/s; red: ${r.red.perSecond} transitions/s, ${r.red.onsets.length} red flashes, up to ${pct(r.red.maxArea)} of the screen saturated red`;
+  return `${r.perSecond} transitions/s (${r.flashesPerSecond} flashes/s) of ${r.transitions.length} in ${r.seconds.toFixed(1)} s; biggest one-frame change over a quarter of the screen ${r.maxStep.toFixed(3)}; within a 10° field ${r.fieldPerSecond} transitions/s; red: ${r.red.perSecond} transitions/s (${r.red.fieldPerSecond ?? 0} within a 10° field), ${r.red.onsets.length} red flashes, up to ${pct(r.red.maxArea)} of the screen saturated red`;
 }

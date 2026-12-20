@@ -1154,8 +1154,13 @@ The measure is WCAG 2.3.1 ("Three Flashes or Below Threshold"), the way photosen
 - a flash is a pair of opposing transitions: **more than 3 flashes in any second (more than 6 transitions) fails**;
 - the same on red saturation ((R − G − B) × 320 in linear light where R / (R + G + B) ≥ 0.8; a change of 20 is a
   red transition), and **a quarter of the screen turning saturated red within 0.25 s fails at once**.
+- the same counts **in any 10° field** too, general and red (WCAG's own area: a third of the screen each way, slid
+  by half a field; a quarter of it changing): a fast flash in one part of the screen fails as one over the screen
+  does (2026-12-20, FLICK-gate: a 10 Hz white or saturated-red blink over 5 % of the screen passed the screen-wide
+  count; docs/perf/2026-12-20-flick-dim-field.md). Until then the field was reported only.
 
-With the setting on every moment must pass; the same moments with it off are measured and reported as numbers only.
+With the setting on every moment must pass; the same moments with it off are measured and reported as numbers only
+(three and four views: both settings must pass).
 The flow writes frame strips (every 4th frame) and the numbers to `e2e-artifacts/` (`flashing-<moment>-<on|off>.png`,
 `flashing-<night|day>-<the flow's first moment>.json`). A new effect that can fill a large part of the screen gets a moment here (CLAUDE.md, "Accessibility").
 

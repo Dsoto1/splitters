@@ -61,7 +61,7 @@ describe('the flicker measure', () => {
     expect(r.transitions).toEqual([]);
   });
 
-  it('a full-screen strobe fails; the same strobe on a fifth of the screen passes', () => {
+  it('a full-screen strobe fails; the same strobe on a fifth of the screen fails in its 10° field, not over the screen', () => {
     // Black and white, swapping every 3 frames (5 flashes a second).
     const strobe = (on) => (i, x) => (on(x) && Math.floor(i / 3) % 2 ? grey(255) : grey(10));
     const full = analyseFrames(clip(2, strobe(() => true)), FPS);
@@ -69,11 +69,14 @@ describe('the flicker measure', () => {
     expect(full.perSecond).toBeGreaterThan(FLICKER_LIMITS.maxTransitions);
     expect(full.reasons[0]).toMatch(/luminance transitions/);
     const small = analyseFrames(clip(2, strobe(left(0.2))), FPS);
-    expect(small.pass).toBe(true);
     expect(small.transitions).toEqual([]);
+    expect(small.perSecond).toBe(0);
+    // (Until 2026-12-20 the field was reported, not judged, and this passed: FLICK-gate.)
+    expect(small.pass).toBe(false);
+    expect(small.reasons).toEqual([expect.stringMatching(/within a 10° field/)]);
     const third = analyseFrames(clip(2, strobe(left(0.3))), FPS);
     expect(third.pass).toBe(false);
-    // WCAG's own area (a quarter of a 10° field) sees the small strobe: reported, not judged.
+    // WCAG's own area (a quarter of a 10° field) sees the small strobe.
     expect(small.fieldPerSecond).toBeGreaterThan(FLICKER_LIMITS.maxTransitions);
     expect(analyseFrames(clip(2, () => grey(90)), FPS).fieldPerSecond).toBe(0);
   });
