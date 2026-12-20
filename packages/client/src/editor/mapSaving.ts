@@ -33,7 +33,7 @@ import {
   type Draft,
   type RefusedSave
 } from './storage.ts';
-import { clearCoveredDraft, draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
+import { clearCoveredDraft, draftKey, localMapEntry, localMapsInDatabase, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
 import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
@@ -64,6 +64,9 @@ interface HeldDocument {
   keepStored: boolean;
 }
 
+/** What MapMaker says, once and in Open…, when it works without the maps library. */
+const NO_LIBRARY = "This window can't open your maps library (the browser's storage for it is off or failed), so saves go to a small fallback and maps saved before don't show here. They aren't lost: they show again where the library opens. Export keeps a copy";
+
 /** Saving and loading the map: drafts kept while unsaved, Save, Quit, New, Open… and replacing the document being edited (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class MapSaving {
   constructor(readonly app: EditorApp) {
@@ -76,6 +79,19 @@ export class MapSaving {
 
   savedRevision = 0;
   autosaveTimer?: number;
+
+  /** Said already that the maps library can't be opened in this window (once a page). */
+  private saidNoLibrary = false;
+
+  /**
+   * Working without the maps library (IndexedDB missing, or it would not open): saves go to localStorage's small
+   * fallback, and maps saved before don't show. Said once (verify B, 20 Dec, cases r-t: nothing was said).
+   */
+  sayIfNoLibrary(): void {
+    if (this.saidNoLibrary || localMapsInDatabase()) return;
+    this.saidNoLibrary = true;
+    this.app.toast(NO_LIBRARY, true);
+  }
 
   // ---------------------------------------------------------------- what is being edited (docs/MAPMAKER_SAVE_RECOVERY.md)
 
@@ -639,6 +655,11 @@ export class MapSaving {
     const dialog = $<HTMLDialogElement>('ed-open-dialog');
     const list = $('ed-library');
     list.replaceChildren();
+    const fallback = $('ed-open-fallback');
+    if (fallback) {
+      fallback.hidden = localMapsInDatabase();
+      fallback.textContent = NO_LIBRARY;
+    }
     // Each row shows the map's picture and plan (loaded and drawn as it scrolls into view).
     // Templates are built-in maps: each loads (its own chunk) when its row is seen or opened.
     const tpl = (id: string) => ({ load: () => loadBuiltInMap(id, { forEditing: true }), shipped: true });

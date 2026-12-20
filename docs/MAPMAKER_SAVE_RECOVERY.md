@@ -286,3 +286,19 @@ mapRecovery.test.ts and localMaps.test.ts; the counts fail on main d6d5677b5).
   there, still unlisted and unchanged, are cleared. Tests: one scan, across scans, a failed write keeps both files
   and the next page brings both back (3 fail on main); control a second apart (passes on both).
 
+## Save follow-ups from the editor's real-page checks (2026-12-20, lane B, the core-feel session)
+
+From docs/core-feel/2026-12-19-mr06-browser-verify.md, "Verify B" (on `wip/fix-mr06-legacy-token`); the lead's order
+of 20 Dec 11:02 UTC; `wip/fix-save-followups`, a failing test before each fix (mapRecovery.test.ts). Nothing was lost in
+these; they said the wrong thing.
+
+- **No draft equal to the save after a Save (o, q).** The autosave timer could fire while a slow Save waited: its draft
+  (the edit being saved) landed after the Save's cleanup, and the next visit called the player's own save "a newer save"
+  (its next Save then asked "Saved somewhere else"). After a Save, once draft writes in flight land, its own draft is
+  cleared when no newer than the edit saved (`clearCoveredDraft`, checked in the deleting write); a later edit's draft
+  stays. The localStorage fallback's Save now clears the drafts it covers, as IndexedDB's does (it cleared none).
+- **A failed read says so (u, v).** `readLocalMapResult` tells a failed read from a missing file; Open… says "this
+  browser couldn't read its saved file just now; the map may still be there". A missing file still says not found.
+- **Working without the maps library is said (r–t).** With no IndexedDB, or one that would not open, MapMaker says
+  once (and Open… says) that saves go to a small fallback and maps saved before don't show here, and that they aren't
+  lost. No storage or flow change.

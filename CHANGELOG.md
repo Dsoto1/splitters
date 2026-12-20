@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.
+- Fixed: MapMaker says a saved map couldn't be read just now (it may still be there) instead of "not found".
+- MapMaker says when this window can't open your maps library (browser storage off or failed) and saves go to a small fallback, instead of showing an empty library without a word.
 
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.

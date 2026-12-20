@@ -707,6 +707,8 @@ export class EditorApp {
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
+    // Working without the maps library (no IndexedDB here, or it would not open): said once.
+    this.saving.sayIfNoLibrary();
     // A navigation check stopped (or held) while a Test ran.
     this.checks.resume();
     // The owner (signed in, and listed on the hub) edits our maps as they are and publishes them.
