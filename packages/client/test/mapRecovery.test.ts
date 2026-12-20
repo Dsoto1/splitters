@@ -254,6 +254,49 @@ describe('MR01: a slow Save and a later draft', () => {
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Later');
   });
 
+  // Verify B (2026-12-20, case o): the autosave timer fired while a slow Save waited; its draft (the very edit saved) was
+  // written after the Save's cleanup, so a reload said "a newer save is in your maps" about the player's own save.
+  it('a slow Save the autosave fires into leaves no draft equal to the save', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Mine');
+    t.s.scheduleAutosave();
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    await settle(600);
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    expect(t.s.isDirty()).toBe(false);
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+  });
+
+  // Verify B (case q): the localStorage fallback's Save left the draft it covered.
+  it('the localStorage fallback: a Save clears the draft it covers, and keeps a later one', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    t.rename('Mine');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    expect(await t.s.save()).toBe(true);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+    // Control: a draft newer than the Save (a later edit) stays.
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const key = 'map_x~later';
+    expect(await lib.writeDraftText('map_x', 'Later', JSON.stringify({ ...(await starter('map_x', 'Later')) }), { session: 's', base: null, doc: 'later', editRev: 9 })).toBe(true);
+    const doc = await starter('map_x', 'Mine again');
+    const entry = lib.localMapEntry('map_x')!;
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine again', updatedAt: new Date(Date.parse(entry.updatedAt) + 1000).toISOString() }, JSON.stringify(doc), { base: { updatedAt: entry.updatedAt, bytes: entry.bytes, rev: entry.rev }, maxFormat: 99999, draft: { key, editRev: 8 } })).toEqual({ ok: true });
+    expect(lib.listDraftEntries().map((d) => d.name)).toContain('Later');
+  });
+
   // MR01 (P0), the other order: the draft write is still in flight when Save finishes; Save's delete runs after it.
   it('a Save that finishes before a later draft lands leaves that later work recoverable (Save first)', async () => {
     const t = await tab(await starter('map_x', 'Alpha'));
