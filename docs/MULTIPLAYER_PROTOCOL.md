@@ -567,7 +567,10 @@ All additions are optional, so `PROTOCOL_VERSION` stays 4:
   empty). The wire has no occupant identity; the newcomer's `spawn` event is
   the word. The client's interpolator takes a `spawn` for a slot whose last
   pose is alive as a boundary and carries or blends nothing across it
-  (`game/interpolation.ts`; docs/net/2026-12-19-n09-slot-reuse.md).
+  (`game/interpolation.ts`; docs/net/2026-12-19-n09-slot-reuse.md). A page
+  that fell behind merges the snapshots it missed (`game/snapshotMerge.ts`):
+  a player the newer one holds back is carried from the older one, except
+  one whose slot spawned since (that pose is the previous occupant's).
 - **`PlayerInput.sp: 1`**: camera input from someone watching (a spectator,
   or a dead player in the kill cam, following someone or flying the free
   camera): they turned, moved the free camera or picked whom to watch that
