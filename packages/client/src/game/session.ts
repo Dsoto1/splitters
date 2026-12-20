@@ -1902,8 +1902,16 @@ export class GameSession {
       this.touch.el.append(b);
     }
     // Browser tests: open it without a key.
-    if (testMode()) (window as unknown as { __rangePicker: () => Promise<void> }).__rangePicker = open;
+    if (testMode()) (window as unknown as { __rangePicker: () => Promise<void> }).__rangePicker = this.rangePickerHook = open;
+    // A match left with the picker open: its controller listener goes with the match (M01c; `unpad` is null once it closed).
+    signal.addEventListener('abort', () => {
+      unpad?.();
+      unpad = null;
+    });
   }
+
+  /** This session's `__rangePicker` (tests), so leaving removes it only while it is still this session's. */
+  private rangePickerHook: (() => Promise<void>) | null = null;
 
   private updatePause(): void {
     const was = $('pause').hidden;
@@ -3025,7 +3033,7 @@ export class GameSession {
   }
 
   /**
-   * The page's automation hooks (`window.__cs`, `__tips`, `__tutorial`) hold this session: its view, scene, HUD and
+   * The page's automation hooks (`window.__cs`, `__tips`, `__tutorial`, `__keyCard`, `__rangePicker`) hold this session: its view, scene, HUD and
    * everything they reach. Left in place after the match they kept the whole match alive under MapMaker (Iron Maw
    * with 15 bots: about 220 MB of script memory and a disposed scene per Test; the memory probe, fix 3c).
    */
@@ -3038,6 +3046,10 @@ export class GameSession {
     if (w.__cs?.view === this.view) w.__cs = { ended: true, map: w.__cs.map, slot: this.slot, hud: { nextMap: this.hud.nextMap }, ...endedReaders() } as { map?: unknown };
     if (this.tips) delete w.__tips;
     if (this.tutorial) delete w.__tutorial;
+    // (M01c: these two held the match after it too: the key card's reader in a new player's first matches, the range
+    // picker's in tests. Each only while it is still this session's: a newer session's stays.)
+    if (this.keyCardHook && (w.__keyCard as unknown) === this.keyCardHook) delete w.__keyCard;
+    if (this.rangePickerHook && (w.__rangePicker as unknown) === this.rangePickerHook) delete w.__rangePicker;
   }
 
   /** The map as the welcome brought it (before this page added anything to it), for hosting the match again. */
@@ -5201,6 +5213,8 @@ export class GameSession {
   private coach: CoachHud | null = null;
   /** The first match's key card (opts.keyCard; keyCard.ts), until its seconds of play have passed. */
   private keyCard: { hud: KeyCardHud; timer: KeyCardTimer } | null = null;
+  /** This session's `__keyCard` reader (tests), so leaving removes it only while it is still this session's. */
+  private keyCardHook: object | null = null;
 
   /** Each frame: the key card shows while the match is on screen (paused or dead: hidden) and counts the seconds in play. */
   private keyCardFrame(local: LocalPlayer, dt: number): void {
@@ -5231,7 +5245,7 @@ export class GameSession {
     // The key card (P4): the first match's first 8 seconds of play, unless Options → HUD says otherwise.
     if (this.opts.keyCard && !tutorial && !this.opts.range && keyCardDue(loadKeyCard())) {
       this.keyCard = { hud: new KeyCardHud($('hud'), isTouchDevice()), timer: new KeyCardTimer(() => saveKeyCard({ ...loadKeyCard(), seen: true })) };
-      (window as unknown as { __keyCard: unknown }).__keyCard = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
+      (window as unknown as { __keyCard: unknown }).__keyCard = this.keyCardHook = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
     }
     // No "You / Leader" score in the tutorial (owner, 2026-11-08): there are no bots and no score to play for.
     if (tutorial || this.opts.range) this.hud.showScorebar(false);

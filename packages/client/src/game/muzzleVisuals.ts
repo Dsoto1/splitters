@@ -95,3 +95,15 @@ export function kickFlash(flash: Mesh, scale: number, opacity = 1): void {
   const tex = mat.diffuseTexture as DynamicTexture | null;
   if (tex) tex.wAng = Math.random() * Math.PI * 2;
 }
+
+/**
+ * Whether a remote gun's plain star is drawn this frame: while `now < flashUntil`, and in any case
+ * on the first drawn frame after a shot (`flashShown` false, cleared by the shot that kicks it), so a
+ * frame longer than the star's 55 ms (Safari at 16 FPS) still shows it once rather than never. At
+ * normal frame rates it is on for the same frames as before; never brighter or longer than one frame.
+ */
+export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean }, now: number): boolean {
+  const on = now < (fx.flashUntil ?? 0) || fx.flashShown === false;
+  if (on) fx.flashShown = true;
+  return on;
+}
