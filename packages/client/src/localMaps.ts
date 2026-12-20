@@ -94,13 +94,14 @@ const newRev = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 
 /**
  * Whether the stored copy is no longer the one an edit started from (`base`; null: none, a new map): another time or
- * size, or (MR05) another write token where both have one. Without a token on either (a copy or a base from before it,
- * an older build's write) time and size decide, as before.
+ * size, or (MR05) another write token. A base with a token finding a copy without one: an older build wrote over it
+ * (every write here gives one, and a copy keeps its token when it moves), so it moved (MR06-L; asked, not overwritten).
+ * A base without one (a copy from before tokens, a draft an older build made) goes by time and size, as before.
  */
 function movedFrom(stored: LocalMapEntry, base: SaveBase | null, storedBytes = stored.bytes): boolean {
   if (!base || stored.updatedAt !== base.updatedAt) return true;
   if (base.bytes !== undefined && storedBytes !== undefined && storedBytes !== base.bytes) return true;
-  return base.rev !== undefined && stored.rev !== undefined && stored.rev !== base.rev;
+  return base.rev !== undefined && stored.rev !== base.rev;
 }
 
 /** An unsaved draft as Open… lists it (no file read). */
@@ -778,9 +779,10 @@ async function honourFallbackDeletes(): Promise<void> {
             const stored = rowReq.result as LocalMapEntry | undefined;
             if (!stored || stored.updatedAt !== d.updatedAt || stored.bytes !== d.bytes) return;
             // (MR06, GPT MASTER 19 Dec 18:26 UTC: a Save of the very same time and length is told apart by its write token.
-            // A note with a token and a row without one can't be matched: the row stays. A note from before tokens goes by
-            // time and length, as before.)
-            if (d.rev !== undefined && stored.rev !== d.rev) return;
+            // A note and a row whose tokens differ, or only one of which has one, can't be matched: the row stays. MR06-L: a
+            // note without one (an older build's) can't tell a tokened row from a Save of the same time and length, so a
+            // deleted map can come back rather than a Save be lost. Neither with one: time and length, as before.)
+            if (stored.rev !== d.rev) return;
             const listReq = all[VERSION_META]!.getAll();
             listReq.onsuccess = () => {
               const vs = ((listReq.result as VersionEntry[] | undefined) ?? []).filter((v) => v.id === d.id);
@@ -845,14 +847,19 @@ function legacyDrafts(): LegacyDraft[] {
     if (typeof id !== 'string') return;
     const session = typeof r!.session === 'string' ? r!.session : undefined;
     const key = typeof r!.doc === 'string' ? draftKey(id, r!.doc) : id;
-    if (out.some((o) => o.key === key)) return;
+    const savedAt = typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString();
+    // (One draft a key, as before: the newer of two. MR06 verify B, 20 Dec: the first read kept its place whatever its
+    // time, so an old autosave newer than the drafts list's entry was dropped, and the move then removed both keys.)
+    const same = out.findIndex((o) => o.key === key);
+    if (same >= 0 && out[same]!.savedAt >= savedAt) return;
+    if (same >= 0) out.splice(same, 1);
     const name = typeof r!.map!.metadata!.name === 'string' ? (r!.map!.metadata!.name as string) : id;
     const text = JSON.stringify(r!.map);
     out.push({
       key,
       id,
       name,
-      savedAt: typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString(),
+      savedAt,
       bytes: text.length,
       text,
       ...(session ? { session } : {}),

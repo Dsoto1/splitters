@@ -10,6 +10,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.
 - Fixed: MapMaker says a saved map couldn't be read just now (it may still be there) instead of "not found".
 - MapMaker says when this window can't open your maps library (browser storage off or failed) and saves go to a small fallback, instead of showing an empty library without a word.
+- Fixed: MapMaker, opening for the first time after a very old version, now keeps the newer of two unsaved drafts of one map that version left, instead of sometimes the older.
+- Fixed: in MapMaker, a Save over a map that a tab of an older version saved at the very same moment and size now asks first instead of replacing it, and an older tab's delete no longer deletes a newer save of that map.
 
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.

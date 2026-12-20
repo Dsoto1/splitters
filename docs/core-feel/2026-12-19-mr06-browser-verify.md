@@ -103,3 +103,40 @@ Differences from the unit tests: none in outcome. Two notes for whoever words me
   here.
 - An older build's tokenless Save at the same time and length is still told apart only by time and length (unchanged,
   localMaps.test.ts "with no token on either side").
+
+## Verify B: the editor's other paths, in a real page (2026-12-20, `wip/fix-mr06-legacy-token`)
+
+The lead's (B) after MR06-L: cancel, Escape and Undo; Save as a copy, New and Import with drafts; drafts from before
+sessions; interrupted cleanup; missing storage and failed reads. MapMaker at `/?mode=editor&test=1` on the branch
+(0897aacf5) and on main 280252986, Chrome for Testing, a fresh context per case. Stores were read raw (every IndexedDB
+row, every localStorage key) and compared exactly. Harness:
+[2026-12-20-mr06-editor-verify-b.mjs](2026-12-20-mr06-editor-verify-b.mjs) (parts `ask`, `copy`, `legacy`, `cleanup`,
+`storage`).
+
+**28/32 pass, the same on main. One loss (m), fixed on this branch with its failing tests first. Three cases (r–t)
+lose nothing but say nothing.**
+
+| Path | Cases | Outcome |
+| --- | --- | --- |
+| Ask dialog dismissed (Cancel, Escape, `close()`, `requestClose()`); Undo after a refused Save and after a Save | 6 | PASS. Stored rows unchanged; the draft keeps the edit (and follows Undo/Redo); the next Save asks again; Replace keeps the other copy in Versions. |
+| Save as a copy (from the ask, and directly); New map; New with draft writes refused; Import of another map; Import of the map with a draft | 6 | PASS. Other maps' drafts byte for byte; refused draft writes ask "Your changes aren't kept" (Stay / Export / Discard). |
+| Drafts from before sessions (IndexedDB bare key, `cs.editor.drafts`, `cs.editor.autosave`; older and newer than the save; reload with one open) | 9 | PASS. Listed, kept by Saves that don't cover them, cleared when opened and saved. |
+| **m. `cs.editor.autosave` newer than `cs.editor.drafts`' entry for the same map** | 1 | **FAIL (loss), also on main.** `legacyDrafts` kept the first entry read (the list), then the move removed both keys. **Fixed**: the newer of two drafts with one key is kept (mapDrafts.test.ts, 3 failing first). Only a very old build could leave both. |
+| Interrupted cleanup: reload as Save resolves; Save held past the autosave; the draft delete throws; no IndexedDB | 4 | PASS, nothing lost. Two leave a draft identical to the save (o, q). |
+| No IndexedDB; IndexedDB open fails (r–t) | 3 | **FAIL (not said)**: nothing lost (IndexedDB rows untouched; the next healthy page finds everything), but the editor works from the fallback without saying so: the library looks empty and Save says "Saved". |
+| A file read throws, errors or finds nothing (u–w) | 3 | PASS: the newest readable version opens, Save refused or keeps the old bytes as a version. |
+
+Found, not fixed here (no loss; for the lead to order):
+
+- **o, q: a leftover draft after a Save.** The autosave timer fires while a slow Save waits (`MapSaving.save`,
+  mapSaving.ts ~359; the timer is cleared only after success), so a draft write lands after the Save's cleanup; the
+  fallback's Save (`fallbackWrite`) ignores `check.draft` altogether. A reload then says "your unsaved changes are here,
+  and a newer save is in your maps" about the player's own save, and the next Save asks "Saved somewhere else".
+- **r–t: no word without the library.** `initLocalMaps` falls back to localStorage quietly; `localMapsInDatabase()`
+  is never shown. The editor should say the maps library can't be opened in this browser window.
+- **u–w wording:** a read that fails is reported as "map not found in local storage" (`readLocalMap` turns an error
+  into the fallback's null). With no readable file and no version (after a Rename or Duplicate, or a moved fallback map)
+  a Save over it keeps nothing first; it needs this read failure to happen at all.
+
+Not exercised: closing the page inside Save's transaction (it is one transaction: all or nothing), the Quit dialog's
+Discard, draft writes failing during Save as a copy.
