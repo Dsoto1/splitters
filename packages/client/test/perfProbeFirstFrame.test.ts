@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HITCH_MS } from '../src/game/perfOverlay.ts';
 import { perfProbe } from '../src/game/perfProbe.ts';
 
@@ -21,6 +21,8 @@ afterEach(() => {
   perfProbe.use('overlay', false);
   perfProbe.use('record', false);
   perfProbe.reset();
+  // A fresh page: no frame measured yet.
+  perfProbe.frameStart = 0;
 });
 
 describe('the frame probe, turned on inside a frame', () => {
@@ -76,5 +78,27 @@ describe('the frame probe, turned on inside a frame', () => {
     const dts = perfProbe.frames.map((f) => f.dt);
     expect(dts).toContain(316);
     expect(perfProbe.frames.filter((f) => f.dt > HITCH_MS)).toHaveLength(1);
+  });
+});
+
+describe('the overlay and its report after F3', () => {
+  it('count no hitch and no long frame from the frame F3 came on in', async () => {
+    // The overlay's lines read the memory readout (DOM node count) and the drawn size; the copied report reads the
+    // same perfProbe.frames as these lines and the first test.
+    vi.stubGlobal('document', { getElementsByTagName: () => [] });
+    vi.stubGlobal('devicePixelRatio', 1);
+    vi.stubGlobal('innerWidth', 960);
+    vi.stubGlobal('innerHeight', 540);
+    const { PerfOverlay } = await import('../src/game/perfOverlay.ts');
+    const overlay = new PerfOverlay();
+    let t = 40_000;
+    for (let i = 0; i < 3; i++) t = frame(t);
+    t = frame(t, 5, () => (overlay.visible = true));
+    for (let i = 0; i < 5; i++) t = frame(t);
+    const lines = overlay.lines();
+    expect(lines.hitches).toMatch(/^0 over/);
+    expect(lines.fps).toMatch(/worst 16 ms/);
+    overlay.visible = false;
+    vi.unstubAllGlobals();
   });
 });
