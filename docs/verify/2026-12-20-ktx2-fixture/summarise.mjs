@@ -31,6 +31,17 @@ const out = {
     firstODecodeMs: oD0[0]?.[1] ?? null,
     lastCharacterDecodeEndMs: Math.max(0, ...ev(t, 'd1', 'c').map((e) => e[1]), ...ev(t, 'c1').map((e) => e[1])),
   },
+  waitInPlay: (() => {
+    // From a map coming in (in play) to its decode starting and to the card, in ms; the held gun's copies apart.
+    const q = (a, f) => (a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * f))] : null);
+    const rows = oIn.filter(inPlay).map((e) => {
+      const d0 = oD0.find((x) => x[2] === e[2] && x[1] >= e[1]);
+      const up = oUp.find((x) => x[2] === e[2] && x[1] >= e[1]);
+      return { held: /\.(medium|high)\.glb/.test(e[2]), toDecode: d0 ? d0[1] - e[1] : null, toCard: up ? up[1] - e[1] : null };
+    });
+    const sum = (rs) => ({ n: rs.length, neverDecoded: rs.filter((r) => r.toDecode === null).length, neverOnCard: rs.filter((r) => r.toCard === null).length, toDecodeP50: q(rs.filter((r) => r.toDecode !== null).map((r) => r.toDecode), 0.5), toDecodeMax: q(rs.filter((r) => r.toDecode !== null).map((r) => r.toDecode), 1), toCardP50: q(rs.filter((r) => r.toCard !== null).map((r) => r.toCard), 0.5), toCardMax: q(rs.filter((r) => r.toCard !== null).map((r) => r.toCard), 1) });
+    return { held: sum(rows.filter((r) => r.held)), other: sum(rows.filter((r) => !r.held)), decodeStartsWithCharactersInFlight: oD0.filter((e) => inPlay(e) && e[3] > 0).length };
+  })(),
   workers: { cores: r.cores, poolCap: Math.min(Math.floor(r.cores / 2), 4), blobWorkersMade: blobWorkers.length, maxBlobWorkersAlive: maxLive, otherWorkers: r.workers.length - blobWorkers.length },
   card: Object.values(r.card.reduce((g, c) => { const k = `${c.w}x${c.h} ${c.format} inTable ${c.inTable} ready ${c.ready}`; (g[k] ??= { kind: k, n: 0, readout: c.readout, exact: c.exact, readoutVsExact: +(c.readout / c.exact).toFixed(5) }).n++; return g; }, {})),
   restore: r.restore.lost ? {

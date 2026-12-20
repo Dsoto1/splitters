@@ -176,3 +176,19 @@ Not done here: any code change, any conversion, any figure from a real GPU.
 ## Note after the loader prep (2026-12-20)
 
 The headless body-readiness comparison of `wip/ktx2-loader-prep` against main (HANDOFF, KTX2 loader prep) used today's assets, which never take the non-character KTX2 path. It shows the branch costs nothing with today's files; it does not exercise the new path. GPT MASTER (KTX-P1-B) asks the same. The pilot run proves it: lane A's four in-budget variants layered on the loader, with uploads alongside characters, worker limits, mip caps, lost context, memory accounting and body readiness, plus in-game pictures and hardware measurements.
+
+## The fixture probe on the loader prep (2026-12-20, 06:00–06:30 UTC)
+
+A test-only KTX2 fixture (`wip/ktx2-fixture-probe`: one GLB with a 2048 ETC1S colour, a 2048 UASTC normal and a 1024 ETC1S data map) is served as every gun model, so the non-character path runs. Probe, summaries and raw traces are in docs/verify/2026-12-20-ktx2-fixture/: st_johns, 63 bots, High, headless SwiftShader at about 1 FPS, 4 cores (Babylon pool: 2 workers).
+
+**First version (1c3b70f8f..d81e8b274), `probe-*.json`:**
+- the restore detection never fired: 0 of 36 maps (no cap) and 0 of 123 (iPad cap) were marked as restores. Babylon clears `_contextWasLost` in the same tick as it rebuilds, before a KTX2 map's upload returns, so the flag always read false;
+- on the iPad tier, 54 gun maps never decoded in play in 130 s, the 15 held ones among them.
+
+**Fixed version (63f75f387: RestoreList, aging N = 2 s), `probe2-*.json`:**
+- **restore: works.** All rebuilt maps are marked as restores (120 of 120 on the iPad tier, 123 on no cap) and go at once;
+- **in play: the aging rule does not help on this page.** 14 of the 15 held maps never decoded; the other waited 70.6 s (iPad) / 78.3 s (no cap).
+- **Cause, from the trace:** on the loading screen the gate lets every non-character map go together as soon as no character decode is in flight. About 120 gun decodes went into Babylon's FIFO pool before play (`othersRunning` 117 at the first in-play decode). At about 1.1 s a decode on 2 workers, they drain until +95 s (iPad) / +103 s (no cap). In play the gate's "one at a time" sees `running > 0` the whole time, so nothing more is let through, aged or not. Every **character** decode started in play also sits behind them in the pool: the first one finishes only at +95.6 s / +104 s.
+- **Body readiness (`tvb-plain-vs-fixture.jsonl`, the perf session's probe, 2 runs × cold/warm):** plain assets: 14–22 of 63 bodies had their files within the 90 s; with the fixture as every gun model: **0 of 62** in all four runs. The flooded pool is why.
+
+**What it shows about the design:** the gate can only order what it hasn't yet handed to Babylon. Characters are handed over at once (up to 54–117 queued in the pool), so neither "characters first" before the gate nor the aging rule in play bounds a wait: whatever is in the pool's queue goes first. A bound of "N plus one decode" needs the gate to own the queue: at most the pool's worker count of decodes handed to Babylon at a time, characters included, and the gate picks the next one (a rebuild, then a map aged past N with your own held gun first, then characters, then other maps). Proposed as KTX-P1-C's follow-up; not built yet.
