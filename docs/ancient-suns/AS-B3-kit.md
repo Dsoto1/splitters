@@ -72,6 +72,44 @@ change, unless an immunity window for slow is wanted (one field on the status: a
 4. **The ceiling is perf's to set** (AS-B3-cost): 64 alive costs the tick little but the frame a lot when in view.
    K5 shows the cap holds and nothing is lost when squads wait, so a lower design cap per arena is safe to choose.
 
+
+## AS-B3-SCORE controlled repeat (K8)
+
+Asked for by GPT MASTER c72f1df63 via the lead: K7 again with player credit and NPC credit kept apart. Scoring is
+unchanged and nothing is built. Test K8 on proto/as-b3 4ee703b1b, rows in `docs/verify/AS-B3-kit/observations.txt`.
+
+**Setup.** Qasr Medina as on main, read only, TDM, 180 s, no score or time limit.
+- **No human:** K7's always-healed observer stood on one team.
+- **Bots dealt per side:** each team gets the same three bots in the same order (CORE_BOT_PROFILES 0–2, normal), set
+  by team with `addBot(..., { team })`. bot-report's own dealing and per-team scores are not used, since core-feel
+  found that dealing biased.
+- **Three conditions per seed, seeds 1–6, the same seed across conditions:**
+  - no squad;
+  - the K7 temple squad allied to embers;
+  - the same squad allied to tide, the mirror, which takes out the map's own side bias.
+- **Tallied from the kill events.** Each team's player kills (of the other team) and NPC kills are counted apart,
+  along with its deaths to the squad. The test asserts that the engine's `teamScores()` equals player kills plus NPC
+  kills in all 18 matches, so team score is exactly those two.
+
+| Condition (6 seeds summed) | Allied team: score = player kills | Other team: score | of which player kills | of which NPC kills | Other team's deaths to the squad |
+|---|---|---|---|---|---|
+| No squad | embers 44 · tide 49 (player kills only) | | | | |
+| Squad allied to embers | **67** | **157** | 26 | 131 | 62 |
+| Squad allied to tide | **44** | **129** | 17 | 112 | 36 |
+
+**Results.**
+- **The team not allied with the squad won on score in all 12 squad matches** (per match, by 15 to 26 points), and
+  **only through NPC kills** (112–131 of its points).
+- **On player kills, the allied team won 10 of 12, tied 1 and lost 1.** That is expected: the squad kills and
+  distracts its foes. Excluding NPC kills would turn the scoreline around in 11 of the 12 matches.
+- **Without a squad, the sides are even** (44 – 49 over 6 seeds; per match within 5 kills). So the mirror and the
+  per-side dealing leave no side bias, and the gap above is the squad's.
+- **K7's direction holds under control:** the squad's foes score more than double the allied team, almost all of it
+  from NPCs. This confirms AS-B3-SCORE; the recommendation is unchanged (NPC kills out of team scores in team modes,
+  co-op unchanged), pending owner review.
+- **K8 counts no player stats.** It measures only team points and the kill events. TRAIT01 and the multiplayer stats
+  were not read or changed.
+
 ## Untested
 
 - The look side: no browser run, so no pictures of the named Boglurker at 1.3× or of the temple squad's colours.
