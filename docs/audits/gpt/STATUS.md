@@ -2,7 +2,7 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**20 Dec 2026 · 00:50 UTC · [GPT coordination and Claude delivery](MASTER.md#claude-handoff).** GPT resumed hourly master-list and Phase 4 reviews. [Lane B](MASTER.md#lane-b-phase-4-follow-up) acknowledged M01 and N01/N02. [Texture budget decision](MASTER.md#decisions-and-blockers) open. All four holds remain.
+**20 Dec 2026 · 01:21 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** B’s train 002418 is in CI. N09-R2 needs a fresh check. [M01 code and N01/N02 probe](MASTER.md#lane-b-phase-4-follow-up) are on B branches. [KTX-P1](MASTER.md#decisions-and-blockers) leaves two props outside budget. Four holds remain.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
@@ -32,7 +32,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Delivery evidence · 20 Dec · 00:18 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92). The MR06 fix is served. Independent verification is pending. Hub revision unknown. Preserve backup and deployment approvals.
+**Delivery evidence · 20 Dec · 01:18 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92). The MR06 fix is served. Independent verification is pending. Hub revision unknown. Preserve backup and deployment approvals.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
