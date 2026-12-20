@@ -2585,9 +2585,13 @@ export class Match {
     }
   }
 
-  /** `c` plays for `to` from now on (a switch). Points they earned stay with the team that earned them (teamPoints). */
+  /**
+   * `c` plays for `to` from now on (a switch; also a bot moved to keep the teams even). Points they earned stay with
+   * the team that earned them (teamPoints). Their built sentry comes down (Classes.onTeamChange).
+   */
   private joinTeam(c: Combatant, to: string): void {
     c.faction = to;
+    this.classes?.onTeamChange(c);
     this.teamMoved++;
     this.squadsDirty = true;
     this.rolesFor = -1;

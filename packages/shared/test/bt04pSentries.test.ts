@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, type GameEvent } from '../src/index.ts';
-import { initNavigation, type Combatant } from '../src/match.ts';
-import { T, kills, squads, type FF } from './bt04pScene.ts';
+import { BotFiller, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
+import { T, inner, kills, squads, tdm, type FF } from './bt04pScene.ts';
 
 /**
  * BT04-P, source 6: sentries (Classes: a Mechanic's built sentry; a map's own sentries have no owner, only a team).
@@ -89,5 +90,43 @@ describe('BT04-P sentries, case c: the builder changed team', () => {
     // Eve (Embers) is now the builder's enemy. Either the sentry is gone, or it is the builder's new side's and fires.
     const { struck } = stands(eve, 20);
     expect(!sentry().alive || struck > 0).toBe(true);
+  });
+});
+
+describe('BT04-P sentries, case c: taken down on a team change (the decision)', () => {
+  it('the builder\'s sentry is down the moment they change team', () => {
+    const { ann, sentry, changesTeam } = built();
+    expect(sentry().alive).toBe(true);
+    changesTeam(ann, T.id);
+    expect(sentry().alive).toBe(false);
+  });
+
+  it('a switch at the next spawn takes down the player\'s sentry and that of the bot moved the other way', () => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const match = new Match(makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 10], [20, 0, 10]]), tdm(undefined, { classes: true }), 3);
+    const filler = new BotFiller(match);
+    const [, ana] = ['Host', 'Ana'].map((n) => filler.join(n, undefined, 4)!);
+    for (let i = 0; i < 30; i++) match.step();
+    const m = inner(match);
+    const from = ana!.faction!;
+    const bots = match.combatants().filter((c) => c.kind === 'bot' && c.faction !== from);
+    expect(bots.length).toBeGreaterThan(0);
+    const at = [{ x: 6, y: 0, z: 2 }, { x: 14, y: 0, z: 2 }, { x: 22, y: 0, z: 2 }];
+    const builders = [ana!, ...bots];
+    builders.forEach((c, i) => expect(m.buildSentry(c, at[i]!, 0)).toBe(true));
+    const sentryOf = (c: Combatant) => m.mounts.find((x) => x.builtBy === c.slot)!;
+    expect(match.switchTeam(ana!.slot)).toBe(true);
+    match.step();
+    ana!.alive = false;
+    ana!.respawnTick = match.tick;
+    for (let i = 0; i < 2; i++) match.step();
+    expect(ana!.faction).not.toBe(from);
+    const moved = bots.filter((b) => b.faction === from);
+    expect(moved).toHaveLength(1);
+    expect(sentryOf(ana!).alive).toBe(false);
+    expect(sentryOf(moved[0]!).alive).toBe(false);
+    // A bot that stayed keeps its sentry.
+    for (const b of bots.filter((x) => x.faction !== from)) expect(sentryOf(b).alive).toBe(true);
   });
 });
