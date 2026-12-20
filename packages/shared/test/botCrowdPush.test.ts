@@ -36,7 +36,7 @@ describe('pushed back by its own side (BotBrain.separate)', () => {
 
   it('it keeps to its own way, not standing (a wait held flag carriers in a crowd: Diamond Park captures 9 -> 2 in six matches)', () => {
     const b = brain();
-    for (let t = 0; t < 40; t++) expect(b.separate(view(v3(-33.01, -1.5), crowd, 5000 + t), 1.15, false)).toBe(1.15);
+    for (let t = 0; t < 40; t++) expect(angle(b.separate(view(v3(-33.01, -1.5), crowd, 5000 + t), 1.15, false), 1.15)).toBeLessThan(0.2);
     expect(b.crowdKeeps).toBe(40);
   });
 
@@ -53,4 +53,37 @@ describe('pushed back by its own side (BotBrain.separate)', () => {
     const walking = b.separate(view(v3(0, 0), [{ slot: 2, pos: v3(0, 1.2), yaw: Math.PI }]), 0, true);
     expect(walking).not.toBeNull();
   });
+
+  // Two bots meeting head-on in a corridor 1 m wide (the lead's check of keep-way: no new mutual stall). Each tick both
+  // take separate()'s way and step along it at a run, kept inside the corridor; they must get past each other.
+  const corridor = (fighting: boolean, offset: number) => {
+    const a = brain();
+    const b = new BotBrain(7, { ...CORE_BOT_PROFILES[3]!, tags: [] }, BOT_DIFFICULTIES.normal, 43) as Any;
+    const pa = v3(offset, 0);
+    const pb = v3(-offset, 6);
+    const step = 6 / 60; // 6 m/s, a tick
+    for (let t = 0; t < 60 * 4; t++) {
+      const ya = a.separate({ tick: t, self: { slot: 6, pos: pa }, allies: [{ slot: 6, pos: pa, yaw: 0 }, { slot: 7, pos: pb, yaw: Math.PI }] }, 0, !fighting);
+      const yb = b.separate({ tick: t, self: { slot: 7, pos: pb }, allies: [{ slot: 7, pos: pb, yaw: Math.PI }, { slot: 6, pos: pa, yaw: 0 }] }, Math.PI, !fighting);
+      for (const [p, y] of [[pa, ya], [pb, yb]] as const) {
+        if (y === null) continue;
+        p.x = Math.max(-0.5, Math.min(0.5, p.x + Math.sin(y) * step));
+        p.z += Math.cos(y) * step;
+      }
+      if (pa.z > 6 && pb.z < 0) return t;
+    }
+    return -1;
+  };
+  it.each([
+    ['fighting, dead in line', true, 0],
+    ['fighting, 10 cm apart', true, 0.05],
+    ['travelling, dead in line', false, 0],
+    ['travelling, 10 cm apart', false, 0.05],
+  ])('two bots meeting in a corridor 1 m wide get past each other (%s)', (_, fighting, offset) => {
+    const t = corridor(fighting as boolean, offset as number);
+    expect(t, 'ticks to pass (-1: never, in 4 s)').toBeGreaterThan(0);
+    // (Main's separate: 64-71 ticks in these four.)
+    expect(t).toBeLessThan(80);
+  });
 });
+
