@@ -1,10 +1,14 @@
 # M01 · Old match scenes held by a lazy chunk's stylesheet listener (2026-12-20, lane B perf)
 
+> **Setup unverified (lead, 13:00 UTC 20 Dec; GPT MASTER f47a1cde5, "correct the workload").** Every memory and worker figure in this doc (M01, M01c, M01d: heap, WebAssembly, array buffers, colliders, workers) came from a probe whose page setup failed (`process is not defined` in its init script), so the bots, their skill and the teams were the menu's defaults, not the 15 live bots stated, and advancing ticks were not recorded. Quote none of them as proven until the M01-W rerun (probe2: settings as arguments, page errors fatal, roster, skill, ticks and worker roles recorded) replaces them. Retention findings (which objects held an old scene, by heap path) are unaffected in kind but are re-measured there too.
+
 Owner direction 19 Dec 23:44 UTC through GPT's MASTER ("Lane B Phase 4 follow-up"); GPT's finding in
 `docs/audits/gpt/PHASE4-ENDURANCE.md` on `wip/gpt-engine-audit` ("M01 · A death recap stylesheet listener retained the
 disposed Office scene", d6d5677b5). Branch `wip/fix-m01-recap-retention`. GPT keeps the independent verification.
 
 ## Result
+
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
 
 - **Cause, reproduced on main ee2c2e276.** Vite's preload helper (the bundle's `__vitePreload`) adds a chunk's stylesheet
   to the page head as a `<link>` with `load` and `error` listeners that it never removes. The `error` listener's scope
@@ -121,6 +125,8 @@ or call's scope; they are listed for GPT and lane A, not measured here.
 
 ## Integrated run on main (GPT's MASTER 03:28 UTC, 20 Dec): M01 alone, then with M01c
 
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
+
 Production builds of main 280252986 (M01 landed) and of `wip/fix-m01c-held-hooks` 15d594e3a (M01c, on that main);
 the same probe (`probe.mjs.txt`, driver `integrated.sh.txt`), Chromium 1243 SwiftShader, 960 × 540, `?test=1&vote=0`,
 one tab per series, Home checks after two frames and two forced collections at +5 s and +30 s. Data in `integrated/`.
@@ -146,3 +152,56 @@ listener → that session's prediction physics (`.world`, `.controller`) → its
 `this.detachShots = attachPropShots(physics, map)` and never calls it when the session closes (matchHost.ts does), so each
 match's client physics world stays for the page's life. Proposed as M01d (a failing case first). The array buffers are
 likely that world's Rapier memory; the heap tool can't name an array buffer's holder, so this is not shown.
+
+## M01d: each match's prediction physics world kept for the page's life (fixed on `wip/fix-m01d-physics-release`)
+
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
+
+**Cause.** session.ts attached its prediction `PhysicsWorld` to propShotMeshes.ts' watchers (`attachPropShots`) and
+called the detach only when the next map came, never on close; the watcher (a module-level `Set`) kept every match's
+physics, its ~1,700 colliders, its character controller and its Rapier world. Heap path (M01c build, 14 alternating):
+`__simWake.reset` (the chunk's scope) → `listeners` → the session's listener → `.world` / `.controller` → colliders.
+Rapier's own memory (WebAssembly) was the array-buffer growth GPT's Home trend picked up.
+
+**Fix.** (a) The detach at the start of close (once; nothing to do before a map loaded). (b) The prediction world freed
+last and once: at close a turn after the last frame (`setTimeout` 0), after FortsClient's colliders are removed; on a
+second welcome (a server's next map) after your player, the couch seats and the map's states were made on the new one.
+Guards that keep anything from reading a freed world: `frame()` and `onMessage` return once closed, the session's timers
+check `closed` or go through `exit()`, its listeners go with the abort signal. No holder keeps the world past close by
+design (checked: LocalPlayer, couch seats' LocalPlayers, ScenarioState, MountState, CoverState, AmmoBoxState, IceBlocks,
+FortsClient, VehiclePrediction).
+
+**Tests, failing first.** sceneretention: a WeakRef on each visit's prediction world and the watcher count
+(`__propShotListeners`): on M01c every match's world held at Home ([1], [1,2], [1,2,3]; watchers 1, 2, 3); with (a)
+none, watchers 0. A fourth part: a second welcome over the live match (recorded as the worker delivers it, played
+again) and a match left from inside a frame with a message given to it after: on (a) the old worlds not freed
+(`oldFreed` false, `freed` false); with (b) freed, play going on, nothing thrown, no page errors. Flows using the holders,
+locally on the (b) build: splitscreen, forts, vault pass; arsenal and vehicles fail the same checks on main's build here
+(local environment), no page errors anywhere.
+
+**Before and after, the same controls** (owner's request): one tab, production builds, Chromium 1243 SwiftShader,
+960 × 540, `?test=1&vote=0`; 14 matches alternating Maple Court and Glasswork Office from the menu, 1 human and 15
+live bots, 30 s in play; at Home two frames and two forced collections per check, checks at +5 s and +30 s (the late one
+in the table); a strong control kept and a weak control cleared at every check; WebAssembly memory as the summed
+`byteLength` of every instantiated module's exported memory, JS heap as CDP `Runtime.getHeapUsage`. Data in `m01d/`.
+
+| Build | Matches | Bots | Collections per check | Old scenes held | Workers at Home | WebAssembly MiB (visit 1 → 3 → 14) | JS heap MiB at Home (visit 1 → 3 → 14) |
+|---|---|---|---|---|---|---|---|
+| M01c (main 280252986 + M01c) | 14 | 15 | 2 | none | 0 | 9.4 → 20.5 → 78.2 | 141.7 → 165.2 → 194.0 |
+| M01d (a), detach only | 14 | 15 | 2 | none | 0 | 9.7 → 9.9 → 9.9 | 134.4 → 154.7 → 178.2 |
+| M01d (b), detach and free | 14 | 15 | 2 | none | 0 | 10.0 → 10.0 → 10.0 | 142.8 → 168.6 → 180.2 |
+
+WebAssembly: +5.3 MiB a match before, flat after; (a) alone already stops it (Rapier's `FinalizationRegistry` frees a
+world once nothing holds its wrapper), (b) makes it certain rather than up to the collector. JS heap, visits 3 → 14:
++28.8 MiB before (2.6 a visit), +11.6 MiB with (b) (1.05 a visit, flattening: 178.3, 178.6, 179.8, 180.2, 180.2 over
+the last five). **What is left is the test harness's, not the game's:** the (b) build's heap diff between visits 3 and 14
+has no growing game object; the growth is DevTools' own records (`blink::NetworkResourcesData::ResourceData` +4,115,
+`XHRReplayData` +1,500, the Network domain Playwright keeps on) and objects held by DevTools' console global handles.
+A player's page has neither. One machine, one renderer; GPT's own 12- and 14-return runs are its independent check.
+
+### M01d on 786f7fd91 (the listener counter only in test mode, GPT review): local proofs again (20 Dec, 13:30 UTC)
+`pnpm prepush` passed on 786f7fd91 (origin/main 0336accaa merged). Built from it, one browser at a time: `sceneretention` PASS (358 s; every
+case, including the second welcome `oldFreed` and the match left mid-frame `{"freed":true,"threw":null}`, physics let go and
+prop-shot watchers 0/0 at Home, no worker at Home, controls kept/cleared, no page errors); `splitscreen` PASS (138 s), `forts` PASS (66 s),
+`vault` PASS (29 s). The 14-match WebAssembly figures above came from 477698216 (code equal but for the test-mode gate) and are
+setup unverified; the M01-W series measures 786f7fd91 itself.
