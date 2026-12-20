@@ -1706,7 +1706,16 @@ fighting bots meeting dead in line in a 1 m corridor pass in 61-64 ticks (main 6
 push cancels (177). Tried and dropped: waiting there (at most a second; Diamond Park's flag captures 9 -> 2 in six 90 s
 CTFs, carriers and escorts held up in a crowd), and letting every push that turns a fighting bot back go (captures 9 ->
 3). As built: Diamond Park, 12 CTFs of 90 s, captures 18 -> 15 (0-2 a match either way). `botCrowdPush.test.ts` (the
-bridge-head moment, the corridor both ways). RESULTS16
+bridge-head moment, the corridor both ways). With the parked-hull fix (above), Sky Islands' 8-minute TDMs, 16 seeds a
+side against main 280252986 (`tools/bots/walkoffs.ts`; a match's kills mean ± sd):
+
+| | kills a match | falls | stuck events | loops |
+|---|---|---|---|---|
+| main | 119.1 ± 11.4 | 600 | 822 | 72 |
+| parked hull + this | 117.2 ± 15.7 | 535 | 318 | 14 |
+
+(An earlier 4-seed count, falls 146 -> 171, was noise: over 16 seeds they fall.) `tools/bots/stuckSpots.ts` now reports
+the ticks a bot kept its way through its side.
 
 ## Low roofs and large bodies (Bot AI Phase C follow-up, part 2)
 The navmesh is built for the standard 1.8 m body. Ground with less headroom than a large body (2.12 m) stands in, and
