@@ -63,3 +63,12 @@ AS-B2 A1 {"item":"core.powerup_phantom","seconds":12,"lasted":12,"secondTake":{"
 AS-B2 A1 {"item":"core.powerup_moon","seconds":15,"lasted":15,"secondTake":{"before":10,"after":15},"death":{"died":true,"whileDead":14,"afterRespawn":0},"restart":0,"portal":{"through":true,"before":15,"after2s":13},"vehicle":{"inCar":true,"before":15,"after3s":12},"noInput":{"before":15,"after3s":15},"recordUnchanged":true}
 AS-B2 A1 {"item":"core.powerup_vampire","seconds":15,"lasted":15,"secondTake":{"before":10,"after":15},"death":{"died":true,"whileDead":14,"afterRespawn":0},"restart":0,"portal":{"through":true,"before":15,"after2s":13},"vehicle":{"inCar":true,"before":15,"after3s":12},"noInput":{"before":15,"after3s":15},"recordUnchanged":true}
 AS-B2 A1 {"item":"core.powerup_bottomless","seconds":12,"lasted":12,"secondTake":{"before":7,"after":12},"death":{"died":true,"whileDead":11,"afterRespawn":0},"restart":0,"portal":{"through":true,"before":12,"after2s":10},"vehicle":{"inCar":true,"before":12,"after3s":9},"noInput":{"before":12,"after3s":12},"recordUnchanged":true}
+AS-B2 T5 strafe {"role":"pirate","dist":10,"attacks":1,"hits":1,"closest":10.6}
+AS-B2 T5 strafe {"role":"pirate","dist":25,"attacks":1,"hits":1,"closest":21.6}
+AS-B2 T5 strafe {"role":"gunner","dist":10,"attacks":9,"hits":5,"closest":10.6}
+AS-B2 T5 strafe {"role":"gunner","dist":25,"attacks":1,"hits":1,"closest":20.9}
+AS-B2 T5 strafe {"role":"boglurker","dist":10,"attacks":10,"hits":4,"closest":8.3}
+AS-B2 T5 strafe {"role":"boglurker","dist":25,"attacks":0,"hits":0,"closest":20.8}
+AS-B2 T6 m4_outpost {"seed":1,"phase":"playing","byRole":{"trooper":{"n":48,"aliveS":755.3,"engagedS":751.4,"outOfRangeCoverS":0,"shots":650},"gunner":{"n":12,"aliveS":141.1,"engagedS":140.2,"outOfRangeCoverS":17,"shots":26},"heavy":{"n":8,"aliveS":152,"engagedS":151,"outOfRangeCoverS":0,"shots":0}}}
+AS-B2 T6 m4_outpost {"seed":2,"phase":"playing","byRole":{"trooper":{"n":57,"aliveS":743.3,"engagedS":743.3,"outOfRangeCoverS":0,"shots":692},"gunner":{"n":13,"aliveS":146.3,"engagedS":146.3,"outOfRangeCoverS":27.3,"shots":33},"heavy":{"n":9,"aliveS":249.9,"engagedS":249.9,"outOfRangeCoverS":0.2,"shots":0}}}
+AS-B2 T6 m4_outpost {"seed":3,"phase":"playing","byRole":{"trooper":{"n":30,"aliveS":369.4,"engagedS":369.4,"outOfRangeCoverS":0,"shots":357},"gunner":{"n":6,"aliveS":67.8,"engagedS":67.8,"outOfRangeCoverS":11.5,"shots":9},"heavy":{"n":6,"aliveS":69.5,"engagedS":69.5,"outOfRangeCoverS":0,"shots":0}}}

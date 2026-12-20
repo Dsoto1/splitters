@@ -66,7 +66,14 @@ is attack, difficulty normal, seed 7, 15 s per trial. The player is kept alive.
    - A Player Bot given only the Sawed-Off or Shotgun closes to 1.5–5 m and fires 6–12 times (T3). So this is how
      the NPC brain picks cover, not the guns.
    - Reproduced with the player standing in the open; a moving player may unstick it.
-   - Proposed to the lead as a claim → failing test → fix item. Not started.
+   - Follow-up (proto/as-b2 5f120616f, main 6a977924c):
+     - A strafing player doesn't unstick it (T5).
+     - On m4_outpost (co-op as on main, 4 Player Bots, 240 s, 3 seeds), Gunners spend 12–19 % of their alive time
+       in cover beyond their gun's reach (T6).
+     - Cause: `wantCover`'s `(dist > 11 && !push)` in bots/brain.ts, plus `lowAmmo` after one shot from a 2-shell
+       gun.
+     - A failing test is ready: `npcCoverRange.test.ts`.
+     - Filed as GPT review NPC-COVER-RANGE, with a "For lane A" line on ownership. Not fixed.
 
 **A champion's gun on today's brain (T4).** A new role in content would give its gun to the same NPC brain. Here
 each gun is swapped onto a Trooper in memory; nothing is written to content.
