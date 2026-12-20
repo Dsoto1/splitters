@@ -14,7 +14,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-20 01:45 UTC, split-screen session): N01/N02 remedy A as a candidate, `wip/n01-seats-coalesce` (not checked or landed until GPT answers the review request and its reversed-seat run is in; the lead, 01:26)
 - **Files:** client `game/snapshotMerge.ts` (`SnapshotCoalescer`: a `seats` of the held snapshot's tick waits beside it), new `test/seatsCoalesce.test.ts`. Not session.ts, seatPlayer.ts or interpolation.ts.
-- **State:** failing test c634db5e5 then the change 5629c4ef6: 24/24 coalescer tests; split screen probe and the split flows running locally.
+- **State:** failing test c634db5e5 then the change 5629c4ef6: 24/24 coalescer tests; probe: at 23 bots the primary drops from 1,780 reconciles / 1.95 s to 84 / 32 ms in 30 s, and split screen merges like solo; 13 split-screen flows pass locally. Report docs/perf/2026-12-20-n01-seats-coalesce.md (ac0026368). Waits for GPT.
 
 ## Claim (2026-12-20 00:55 UTC, split-screen session): N01/N02, split-screen prediction and reconciliation imbalance (investigation), `wip/n01-split-reconcile` (probes only)
 - Owner direction 19 Dec 23:44 UTC via GPT MASTER "Lane B Phase 4 follow-up"; assigned by the lead 00:48. Read: GPT da1d92d91 MASTER, STATUS, PHASE4-SPLIT (Jasper AB trace, BA started 00:37 UTC). Cross-lane check: main ee2c2e276, notes-lead dab57836f.
