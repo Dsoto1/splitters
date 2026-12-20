@@ -856,15 +856,25 @@ function legacyDrafts(): LegacyDraft[] {
     const id = r?.map?.metadata?.id;
     if (typeof id !== 'string') return;
     const session = typeof r!.session === 'string' ? r!.session : undefined;
-    const key = typeof r!.doc === 'string' ? draftKey(id, r!.doc) : id;
+    let doc = typeof r!.doc === 'string' ? r!.doc : undefined;
+    let key = doc !== undefined ? draftKey(id, doc) : id;
     const savedAt = typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString();
+    const text = JSON.stringify(r!.map);
     // (One draft a key, as before: the newer of two. MR06 verify B, 20 Dec: the first read kept its place whatever its
     // time, so an old autosave newer than the drafts list's entry was dropped, and the move then removed both keys.)
     const same = out.findIndex((o) => o.key === key);
-    if (same >= 0 && out[same]!.savedAt >= savedAt) return;
-    if (same >= 0) out.splice(same, 1);
+    if (same >= 0 && out[same]!.savedAt === savedAt && out[same]!.text !== text) {
+      // (MR06-LD, 20 Dec: the very same time and different bytes give no order: both are kept, this one under a key of
+      // its own, `<id>~<doc or legacy>-<n>`, the drafts' usual key form. It was dropped, the first read winning.)
+      for (let n = 2; ; n++) {
+        doc = `${doc ?? 'legacy'}-${n}`;
+        key = draftKey(id, doc);
+        if (!out.some((o) => o.key === key)) break;
+        doc = typeof r!.doc === 'string' ? r!.doc : undefined;
+      }
+    } else if (same >= 0 && out[same]!.savedAt >= savedAt) return;
+    else if (same >= 0) out.splice(same, 1);
     const name = typeof r!.map!.metadata!.name === 'string' ? (r!.map!.metadata!.name as string) : id;
-    const text = JSON.stringify(r!.map);
     out.push({
       key,
       id,
@@ -874,7 +884,7 @@ function legacyDrafts(): LegacyDraft[] {
       text,
       ...(session ? { session } : {}),
       ...(r!.base && typeof r!.base === 'object' && typeof r!.base.updatedAt === 'string' ? { base: r!.base } : {}),
-      ...(typeof r!.doc === 'string' ? { doc: r!.doc } : {}),
+      ...(doc !== undefined ? { doc } : {}),
       ...(typeof r!.editRev === 'number' ? { editRev: r!.editRev } : {}),
     });
   };
