@@ -9747,6 +9747,11 @@ export class Match {
     // Nor beside one outside the play area (Atomic Court, 2026-11-19: one player crawled out under the fence and half
     // the team spawned out there with him): the map's boundary, or ground that doesn't route back to the spawns.
     if (!this.inPlay(mate.move.pos)) return null;
+    // Not on top of someone already there (AS-B4, 2026-12-20: two teammates respawning on one tick took the same
+    // place): a place within SPAWN_TAKEN of anyone alive but the teammate is skipped; with all six taken, the first
+    // that is otherwise fine, as before, so a full squad still always gets a spot.
+    const others = this.actors().filter((o) => o.alive && o !== mate).map((o) => o.move.pos);
+    let fallback: { pos: Vec3; yaw: number } | null = null;
     for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2, 0, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
       const yaw = mate.yaw + a;
       const pos = { x: mate.move.pos.x + Math.sin(yaw) * 1.4, y: mate.move.pos.y, z: mate.move.pos.z + Math.cos(yaw) * 1.4 };
@@ -9757,9 +9762,13 @@ export class Match {
       if (!this.physics.lineOfSight({ x: mate.move.pos.x, y: mate.move.pos.y + 1, z: mate.move.pos.z }, { x: pos.x, y: pos.y + 1, z: pos.z })) continue;
       const at = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
       if (!walkable(at) || !this.inPlay(at)) continue;
+      if (others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < SPAWN_TAKEN)) {
+        fallback ??= { pos: at, yaw: mate.yaw };
+        continue;
+      }
       return { pos: at, yaw: mate.yaw };
     }
-    return null;
+    return fallback;
   }
 
   /** The driver of a rigid vehicle gets its whole state, to predict it from (PrivateState.vp, wheelPhysics.ts rigidWire). */
