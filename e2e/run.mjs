@@ -16797,10 +16797,42 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   check(started && full, `auto-reload: the pistol emptied, its reload starts by itself and fills the magazine (started ${started}, full ${full})`);
   // A quick melee press breaks a reload: R with rounds left, then Y (auto-reload off here: past "magazine out" it
   // would start the reload again once Y is let go).
+  // The reload R starts is made 600 ticks longer, on the host and from its first tick, so Y lands while the magazine
+  // is still out of the gun at any frame rate. (The pistol's own 50 ticks put the magazine back in at tick 33; on a
+  // slow page a frame sends about 60 inputs at once, so held R alone reached that before Y could land: 10 of 10
+  // failed locally at 0.7-1.2 s frames, docs/FLAKES.md "Root-caused".) R still starts it by input, and the check is
+  // the same: Y zeroes the reload with the magazine short of full.
   await page.evaluate(() => localStorage.setItem('tiletrigger.autoReload', '0'));
   await sim(page, (m, me) => (me.weapons.get(me.current).mag = 4));
-  const reloading = await holdUntil(page, 4, (m, me) => me.reloadTicks > 0, null, 2);
-  const broke = reloading && await holdUntil(page, 2048, (m, me) => me.reloadTicks === 0 && me.weapons.get(me.current).mag < me.weapons.get(me.current).def.magazine, null, 1);
+  let reloading = false;
+  let broke = false;
+  try {
+    await sim(page, (m, me) => {
+      const start = m.startReload;
+      const longer = function (c, ...rest) {
+        const out = start.call(this, c, ...rest);
+        if (c === me && c.reload) {
+          c.reload.total += 600;
+          c.reloadTicks += 600;
+          if (m.startReload === longer) delete m.startReload;
+        }
+        return out;
+      };
+      longer.longerReload = true;
+      m.startReload = longer;
+    });
+    reloading = await holdUntil(page, 4, (m, me) => me.reloadTicks > 0, null, 2);
+    broke = reloading && await holdUntil(page, 2048, (m, me) => me.reloadTicks === 0 && me.weapons.get(me.current).mag < me.weapons.get(me.current).def.magazine, null, 1);
+  } finally {
+    // Undone whatever happened: no later step gets a long reload (the wrap, if R never started one, and the reload).
+    await sim(page, (m, me) => {
+      if (m.startReload?.longerReload) delete m.startReload;
+      if (me.reloadTicks > 0) {
+        me.reload = null;
+        me.reloadTicks = 0;
+      }
+    }).catch(() => {});
+  }
   check(reloading && broke, `a quick melee press breaks a reload where it is (reloading ${reloading}, broken ${broke})`);
   await page.evaluate(() => {
     window.__autoInput = { buttons: 0 };
