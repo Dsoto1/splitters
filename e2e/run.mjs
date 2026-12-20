@@ -13953,6 +13953,8 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
       }
       if (av && !av.muzzle) st.noMuzzle++;
       if (av?.culled) st.culled++;
+      // Its star enabled but outside the camera's view (drawn nowhere).
+      if (av?.flash?.isEnabled() && !v.scene.activeCamera?.isInFrustum(av.flash)) st.offView = (st.offView ?? 0) + 1;
       const f = av?.flash;
       if (f && st.hooked !== f) {
         st.hooked = f;
@@ -13982,8 +13984,14 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
   const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
   await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
-  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest, shots: window.__starTap.shots, noMuzzle: window.__starTap.noMuzzle, culled: window.__starTap.culled }));
-  check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest, shots: window.__starTap.shots, noMuzzle: window.__starTap.noMuzzle, culled: window.__starTap.culled, offView: window.__starTap.offView ?? 0 }));
+  // Where the shooter and you were (a miss: was the bot alive and on its pin, had you been pushed off your spot?).
+  if (!starDrawn) star.where = await sim(page, (m, me, a) => {
+    const b = m.actor(a.slot);
+    const r = (v) => Math.round(v * 10) / 10;
+    return { alive: !!b?.alive, gun: b?.current ? b.weapons.get(b.current)?.def.id : null, off: b ? r(Math.hypot(b.move.pos.x - a.at[0], b.move.pos.z - a.at[2])) : null, youMoved: r(Math.hypot(me.move.pos.x - a.eye.x, me.move.pos.z - a.eye.z)) };
+  }, { slot: starPin.slot, at: ahead(78), eye: aim.eye });
+  check(starDrawn && star.nearestM > 45 && starPin.alive, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify({ ...star, pinnedAlive: starPin.alive })})`);
   await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
