@@ -27778,7 +27778,11 @@ async function sceneretentionFlow(browser) {
       });
       const asked = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /deathRecap/.test(l.href)), null, { timeout: T(30000) }).then(() => true, () => false);
       const tAsked = Date.now();
-      check(asked && stalled.length >= 1, `${label}: downed again, the recap's stylesheet asked for again and that ask hangs (${stalled.length} held)`);
+      // (The <link> is the page's ask; its request reaches page.route a moment later. Train 150319, 20 Dec: counted at
+      // once, 6 ms after the down on a CI runner, it read 0 held while the ask was on its way; held 10 ms later locally.
+      // So the held request itself is waited for; the times below still run from the link's ask.)
+      const held = asked && (await until(async () => stalled.length >= 1, T(30000)));
+      check(held, `${label}: downed again, the recap's stylesheet asked for again and that ask hangs (${stalled.length} held, ${Date.now() - tAsked} ms after the link)`);
       // The panel's code and stylesheet load at once (session.ts openLoadout loads them before it looks at the player;
       // it draws for a player alive only, so its slots are looked at after the respawn).
       const t0 = Date.now();
