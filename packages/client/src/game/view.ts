@@ -159,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash, warmStarFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -392,6 +392,8 @@ const SHIELD_GLOW_PEAK = 0.08;
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
+  flashShown?: boolean;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -480,6 +482,8 @@ interface Avatar {
   muzzle?: { node: TransformNode; local: Vector3 };
   /** Muzzle flash shown until this time. */
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn). */
+  flashShown?: boolean;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -3398,6 +3402,7 @@ export class GameView {
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
+    set.flashShown = false;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -7921,7 +7926,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    const on = now < (a.flashUntil ?? 0) && !!a.muzzle;
+    // starFlashOn first, so a shot fired before the muzzle was known doesn't light it later.
+    const on = starFlashOn(a, now) && !!a.muzzle;
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);
