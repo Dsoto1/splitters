@@ -652,13 +652,19 @@ const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
 const SEPARATE_MAX = 0.8;
 /**
- * Its way and its teammates' push summed to under this along its way (a unit way): they push it back along it, and it
- * keeps to its way (bodies pass through each other), only the push's sideways part kept (BotBrain.separate). Below it the sum's direction is
+ * Its way and its teammates' push summed to under this (a unit way): they push it back along it, and it keeps to its own
+ * way (bodies pass through each other) rather than the remainder's (BotBrain.separate). Below it the sum's direction is
  * noise: on Sky Islands' west bridge head it swung round with each tick's centimetres, the eased moves averaged to
  * standing still, and the stuck checks threw away a fighting bot's route and goals a minute on end (docs/BOTS.md,
  * "Pushed back by its own side").
  */
 const SEPARATE_CANCEL = 0.35;
+/**
+ * After that, how long a push that turns it back is let go too (its sideways part kept): two fighting bots meeting dead
+ * in line pass (61-64 ticks in a 1 m corridor, main 64-71) rather than see-saw where the push cancels (177). Letting
+ * every such push go, not only after a cancel, cost Diamond Park's flag captures (9 -> 3 in six CTFs).
+ */
+const SEPARATE_PASS_TICKS = TICK_RATE / 2;
 /** Ticks between looks for a still hull in the way (pastHulls). */
 const HULL_LOOK_TICKS = 6;
 /** A teammate coming the other way this close ahead (m) is passed on the right (separate). */
@@ -990,6 +996,8 @@ export class BotBrain {
   standIns = 0;
   /** Ticks its teammates' push all but cancelled its way, and it kept to its way (separate, SEPARATE_CANCEL; measuring). */
   crowdKeeps = 0;
+  /** Till when a push that turns it back is let go (separate, SEPARATE_PASS_TICKS). */
+  private crowdPassUntil = -1;
   /**
    * The goal it last asked for can't be reached from where it is (NavWorld.standIn): where it heads instead, as
    * near the goal as a route gets. Null when the route is to the goal itself.
@@ -6988,9 +6996,15 @@ export class BotBrain {
         pz *= SEPARATE_MAX / push;
       }
     }
-    // (Pushed back along its way, or turned back: on its way through them, as a travelling bot is (the push's backward
-    // part dropped, its sideways part kept), not wherever the remainder points.)
-    if ((wx + px) * wx + (wz + pz) * wz < SEPARATE_CANCEL) {
+    // (Pushed back along its way: on its way through them, not wherever the remainder points. Then, for a moment, a
+    // push that turns it back is let go too (its sideways part kept, as a travelling bot's), so two meeting head-on
+    // pass rather than see-saw at the point where the push cancels; other fights keep their spacing as before.)
+    if (hypot(wx + px, wz + pz) < SEPARATE_CANCEL) {
+      this.crowdKeeps++;
+      this.crowdPassUntil = view.tick + SEPARATE_PASS_TICKS;
+      return moveYaw;
+    }
+    if (view.tick < this.crowdPassUntil && (wx + px) * wx + (wz + pz) * wz < SEPARATE_CANCEL) {
       this.crowdKeeps++;
       const back = px * wx + pz * wz;
       px -= back * wx;
