@@ -7,7 +7,7 @@
  *   first served, so the gate hands it at most its worker count of KTX2 decodes at once (characters' too) and picks
  *   the next: in play a map that has waited OTHER_WAIT_MS (2 s, real time; your own held gun first), then characters,
  *   then other maps. A slot never stays free while something waits.
- *   A lost context's rebuild never waits: the restore wants every map back at once. It is known by the maps alive at
+ *   A lost context's rebuild goes right after the characters', ahead of every other map, and to the card at once. It is known by the maps alive at
  *   the loss (RestoreList), as Babylon clears `_contextWasLost` before a KTX2 map's upload comes back.
  * - **Its upload goes in the late pictures' turn** (game/lateUploads.ts LateImages): behind character maps waiting
  *   for a frame, within each frame's budget, at once before the gate. Your own held gun goes at the head of that queue.
@@ -50,9 +50,13 @@ interface Waiting {
  *    screen's) never holds the characters back either;
  * 2. a character map (first come, first served among them);
  * 3. any other map, your own held gun first.
- * A lost context's rebuild bypasses the gate (and isn't counted). Whenever a slot is free and something waits, it goes:
- * the pool is never left idle. (The first gate handed every gun map over on the loading screen: in the KTX2 fixture
- * probe about 120 decodes sat in Babylon's queue, and in play characters and aged gun maps waited ~95 s behind them.)
+ * After a lost context the characters' rebuilds go first, then every non-character rebuild, ahead of maps waiting from
+ * before (counted like any decode: they would otherwise fill Babylon's queue ahead of the character rebuilds).
+ * Whenever a slot is free and something waits, it goes: the pool is never left idle (so play starting needs no timer: a
+ * map waiting with a slot free goes at once). A map's wait counts from when it was queued, so the loading screen's
+ * backlog is aged as play starts: in play the first seconds drain it one map at a time beside the characters.
+ * (The first gate handed every gun map over on the loading screen: in the KTX2 fixture probe about 120 decodes sat in
+ * Babylon's queue, and in play characters and aged gun maps waited ~95 s behind them.)
  */
 export class Ktx2Gate {
   private handedOver = 0;
@@ -63,6 +67,8 @@ export class Ktx2Gate {
   private readonly characters: Waiting[] = [];
   /** Your own held gun's maps before other maps. */
   private readonly others: Waiting[] = [];
+  /** A lost context's non-character rebuilds. */
+  private readonly rebuilds: Waiting[] = [];
 
   constructor(
     private readonly inPlay: () => boolean,
@@ -83,7 +89,7 @@ export class Ktx2Gate {
 
   /** Decodes waiting at the gate for a slot. */
   get waiting(): number {
-    return this.characters.length + this.others.length;
+    return this.characters.length + this.others.length + this.rebuilds.length;
   }
 
   /** A character map's decode: resolves on its turn; call what it resolves to when the decode ends (once). */
@@ -98,15 +104,17 @@ export class Ktx2Gate {
   }
 
   /**
-   * A non-character map's decode: resolves on its turn (`restore`, a lost context's rebuild, at once); `held` is your own
-   * held gun. Call what it resolves to when the decode ends (once).
+   * A non-character map's decode: resolves on its turn (`restore`, a lost context's rebuild: right after the
+   * characters'); `held` is your own held gun. Call what it resolves to when the decode ends (once).
    */
   async other(restore: boolean, held = false): Promise<() => void> {
-    if (restore) return () => {};
     const entry: Waiting = { go: () => {}, since: this.clock.now(), held };
     const turn = new Promise<void>((go) => (entry.go = go));
-    const at = held ? this.others.findIndex((w) => !w.held) : -1;
-    this.others.splice(at === -1 ? this.others.length : at, 0, entry);
+    if (restore) this.rebuilds.push(entry);
+    else {
+      const at = held ? this.others.findIndex((w) => !w.held) : -1;
+      this.others.splice(at === -1 ? this.others.length : at, 0, entry);
+    }
     this.next();
     if (this.others.includes(entry) && this.inPlay()) this.clock.later(() => this.next(), OTHER_WAIT_MS);
     await turn;
@@ -130,6 +138,9 @@ export class Ktx2Gate {
 
   /** The next decode to hand over, taken off its queue. */
   private pick(): Waiting | undefined {
+    // A lost context's restore: characters first, then every non-character rebuild (no bound, not one at a time: the
+    // restore wants them all back), ahead of any map waiting from before.
+    if (this.rebuilds.length) return this.characters.shift() ?? this.rebuilds.shift();
     const characterWaits = this.characters.length > 0;
     if (this.inPlay() && this.agedRunning === 0 && !(this.slots === 1 && this.lastWasAged && characterWaits)) {
       const now = this.clock.now();
@@ -224,7 +235,7 @@ export interface OtherUpload {
   create: (decoded: unknown) => void;
   /** The texture was freed while it waited: nothing to upload into. */
   freed: () => boolean;
-  /** A lost context's rebuild: nothing waits. */
+  /** A lost context's rebuild: right after the characters' turn at the transcoder, to the card at once. */
   restore: boolean;
   /** The late pictures' queue (null: `?perfoff=latemaps`, at once). */
   late: { put(go: () => void, first?: boolean): void } | null;

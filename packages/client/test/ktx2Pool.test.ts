@@ -127,7 +127,7 @@ describe('the gate owns the transcoder queue: at most the pool\'s workers handed
     expect(inPlay.filter((s) => s.name.startsWith('char')).length).toBeGreaterThanOrEqual(Math.floor(inPlay.length / 2) - 1);
   });
 
-  it('characters go ahead of gun maps that have not waited the bound; a rebuild goes at once', async () => {
+  it('characters go ahead of gun maps that have not waited the bound; a rebuild right after them', async () => {
     const c = handClock();
     const gate = new Ktx2Gate(() => true, c, WORKERS);
     const pool = new Pool(c);
@@ -138,12 +138,11 @@ describe('the gate owns the transcoder queue: at most the pool\'s workers handed
     await c.to(200);
     void character(gate, pool, 'c'); // arrives later, still first
     await c.to(300);
-    // A rebuild is never held, whatever waits (it is not counted against the workers either).
-    const made: string[] = [];
-    await uploadOther(gate, new Uint8Array(), { decode: async () => 'x', create: () => made.push('restored'), freed: () => false, restore: true, late: null, held: false });
-    expect(made).toEqual(['restored']);
+    // A rebuild goes after the characters, ahead of the gun map that waited before it.
+    void other(gate, pool, 'rebuild', { restore: true });
     await c.to(DECODE + 200);
-    expect(pool.started.map((s) => s.name)).toEqual(['a', 'b', 'c', 'gun']);
+    await c.to(2 * DECODE + 200);
+    expect(pool.started.map((s) => s.name)).toEqual(['a', 'b', 'c', 'rebuild', 'gun']);
   });
 
   it('the pool is never left idle while a decode waits, on the loading screen and in play', async () => {

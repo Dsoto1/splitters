@@ -69,7 +69,7 @@ describe("a gun's or prop's KTX2 map going to the card (ktx2Uploads.ts)", () => 
     expect(isHeldGunMap('data:/props/weapons_cache.glb#image0')).toBe(false);
   });
 
-  it('a lost context\'s rebuild goes at once, whatever waits', async () => {
+  it('a lost context\'s rebuild goes to the card at once, past the late queue', async () => {
     const { spread, late, gate } = inPlay();
     void spread.turn();
     void spread.turn();
@@ -124,11 +124,15 @@ describe('the transcoder workers: characters first, at most the pool\'s workers 
     }
   });
 
-  it('a rebuild is never held, and a failed decode gives its turn back', async () => {
+  it('a rebuild goes right after the characters, and a failed decode gives its turn back', async () => {
     const gate = new Ktx2Gate(() => true, undefined, 1);
     const char = await gate.character();
-    (await gate.other(true))();
+    let rebuilt = false;
+    const rebuild = gate.other(true).then((r) => ((rebuilt = true), r));
+    await flush();
+    expect(rebuilt).toBe(false);
     char();
+    (await rebuild)();
     const made: string[] = [];
     await expect(uploadOther(gate, ktx2(256, 9), upload({ made, name: 'bad', decode: async () => { throw new Error('bad file'); } }))).rejects.toThrow('bad file');
     const next = await Promise.race([gate.other(false), flush().then(() => null)]);
