@@ -23823,7 +23823,28 @@ async function n01replayFlow(browser) {
       ticks: t.length, ticksIdle: idle, ticksStarved: starved, ticksTwo: two, acksSeen: acks.length,
     };
   });
-  console.log(`N01REPLAY_CMDS ${JSON.stringify({ order, seatIdx: PC.idx, pairs })}`);
+  // The same frame's commands across the two seats: each seat-2 command with the primary's sent nearest it (within 8 ms,
+  // the k-th of each in that frame), their arrival and apply ticks compared (seat 2 minus primary).
+  const sameFrame = (() => {
+    const byT = (i) => { const g = new Map(); for (const [q, t] of PC.sent[i]) { const key = Math.round(t); (g.get(key) ?? g.set(key, []).get(key)).push(q); } return [...g.entries()].sort((a, b) => a[0] - b[0]); };
+    const A = byT(0), B = byT(1);
+    const at = (i, q) => { const a = LC.arr[i].find((x) => x[0] === q && x[3] !== 0); const p = LC.app[i].find((x) => x[0] === q); return [a?.[1] ?? null, p?.[1] ?? null]; };
+    const dArr = {}, dApp = {};
+    let n = 0, unpaired = 0, j = 0;
+    for (const [tb, qb] of B) {
+      while (j < A.length - 1 && Math.abs(A[j + 1][0] - tb) <= Math.abs(A[j][0] - tb)) j++;
+      if (!A.length || Math.abs(A[j][0] - tb) > 8 || A[j][1].length !== qb.length) { unpaired++; continue; }
+      qb.forEach((q, k) => {
+        const [a1, p1] = at(0, A[j][1][k]), [a2, p2] = at(1, q);
+        if (a1 === null || a2 === null || p1 === null || p2 === null) return;
+        n++;
+        dArr[a2 - a1] = (dArr[a2 - a1] ?? 0) + 1;
+        dApp[p2 - p1] = (dApp[p2 - p1] ?? 0) + 1;
+      });
+    }
+    return { pairs: n, framesUnpaired: unpaired, arriveTickDiff: dArr, applyTickDiff: dApp };
+  })();
+  console.log(`N01REPLAY_CMDS ${JSON.stringify({ order, seatIdx: PC.idx, pairs, sameFrame })}`);
   const R = await page.evaluate(() => window.__n01r);
   const seatOut = [0, 1].map((i) => {
     const h = samples.map((s) => s.host[i]);
