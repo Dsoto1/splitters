@@ -13910,7 +13910,28 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const down = await fireUntil(() => simWait(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive, null, T(60000)));
   await sim(page, () => clearInterval(self.__warmPin));
   await frames(30);
-  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash.
+  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash (the pack's rig, within view.ts
+  // REMOTE_FLASH_RANGE). It counts when a piece of that bot's rig is drawn (onBeforeDraw), and a wait that runs out
+  // fails: the step passed with no rig drawn on a slow runner, its one pistol shot falling between two frames (RIG-ONCE).
+  const rigSlot = await sim(page, (m) => m.combatants().filter((c) => c.kind === 'bot')[1].slot);
+  await page.evaluate((slot) => {
+    const v = window.__cs.view;
+    const st = (window.__rigTap = { draws: 0, frames: 0 });
+    const hooked = new WeakSet();
+    v.scene.onBeforeRenderObservable.add(() => {
+      const av = v.avatars.get(slot);
+      for (const rig of [av?.flashRig, av?.pair?.flashRig]) {
+        if (!rig) continue;
+        for (const piece of rig.root.getChildMeshes(false)) {
+          if (hooked.has(piece)) continue;
+          hooked.add(piece);
+          piece.onBeforeDrawObservable.add(() => {
+            if (st.frames !== v.scene.getFrameId()) (st.frames = v.scene.getFrameId()), st.draws++;
+          });
+        }
+      }
+    });
+  }, rigSlot);
   await sim(page, (m, me, a) => {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
     b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
@@ -13919,6 +13940,9 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
+  const rigDrawn = await page.waitForFunction(() => window.__rigTap.draws > 0, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  const rigFrames = await page.evaluate(() => window.__rigTap.draws);
+  check(rigDrawn, `the 6 m bot's muzzle flash (the pack's rig) is drawn (${rigFrames} frames)`);
   // 3b. The same bot 78 m off (where CI missed it twice: runs 50541356970, 50591888504), past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
   // plain star (the flash warmStarFlash warms). At 6 m (step 3) the pack's rig flashes instead, and the fight passed
   // without the star ever drawn (GPT FINDINGS 19 Dec, "R03 · P2 test gap"). The star counts when its mesh is drawn
