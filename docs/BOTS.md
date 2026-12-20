@@ -2241,3 +2241,51 @@ CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (d
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each
 gun's rounds, hit rate and hit distance (`weapon use`), and `--compare` shows the spread of weapon use.
+
+## The bot footing set, parked (2026-12-20)
+
+Three fixes, kept on their branches and not checked: the parked vehicle's west face (`wip/fix-bot-hull-west-face`
+ed59b1e54, "Hulls" above), the crowd rule (same branch, bde025e81, "Pushed back by its own side") and the slab rest
+(`wip/fix-bot-fall-rest` cc6495774, stacked on both). Lane B's lead parked them together (20 Dec 09:47 UTC): no build
+is yet "not worse than main" on every map measured. They come back after save safety and the M01 chain land, as a
+bench item measured on one fixed set: Sky Islands 16 seeds (TDM, 8 min), Diamond Park 24 (CTF, 90 s), Iron Maw 12
+(CTF, 240 s); kills, captures, stuck, loops, falls. Every comparison is against main 280252986.
+
+**Sky Islands, 16 seeds** (`tools/bots/walkoffs.ts`; kills a match, mean ± sd; the rest summed):
+
+| Build | Kills | Falls | Stuck | Loops |
+|---|---|---|---|---|
+| main | 119.1 ± 11.4 | 600 | 822 | 72 |
+| hull + crowd (bde025e81) | 117.2 ± 15.7 | 535 | 318 | 14 |
+| + slab (cc6495774) | 110.7 ± 16.9 | 321 | 293 | 19 |
+
+Hull alone (ed59b1e54), seeds 1–8: stuck 352 -> 404 and loops 28 -> 45, the west bridge head 28 -> 135 (teammates'
+push cancelling a fighting bot's way); the crowd rule was added for that (seeds 1–8 with it: stuck 145, loops 11).
+An earlier 4-seed count of falls (146 -> 171 for hull + crowd) was noise.
+
+**CTF captures a match** (`pnpm bot-report`; mean ± sd):
+
+| Build | Diamond Park, 24 seeds | Iron Maw, 12 seeds |
+|---|---|---|
+| main | 1.00 ± 0.78 (takes 6.17) | 1.08 ± 0.29 (takes 4.75) |
+| hull only (ed59b1e54) | | 1.00 ± 0.43 |
+| hull + crowd (bde025e81) | 1.04 ± 0.62 (takes 5.38) | 1.00 ± 0.43 (takes 4.50) |
+
+Dropped crowd variants, Diamond Park seeds 1–12 (main 18 captures): wait up to 1 s, 2; let every turning push go, 3;
+the kept rule (a 0.5 s window after a cancel), 15.
+
+**Iron Maw, 12 seeds, beyond captures:**
+
+| Build | Kills a match | Fights | Stuck | At (-168,0,128) | At (40,-35,-56) |
+|---|---|---|---|---|---|
+| main | 66.9 ± 12.8 | 2426 | 312 | 0 | 0 |
+| hull only | 67.6 ± 13.8 | 2549 | 345 | 7 | 0 |
+| hull + crowd | 57.6 ± 12.6 | 2287 | 454 | 51 | 31 |
+
+Kills on Diamond Park: main 90.7 ± 7.2, hull + crowd 91.8 ± 8.8.
+
+**Open causes, to find before any of it lands:**
+1. Why the crowd rule leaves bots stuck at Iron Maw's (-168,0,128) (by its parked tank and hover bike; "escape" and
+   "goal" stucks, seeds 1–2 most) and (40,-35,-56), costing a sixth of the kills there.
+2. Where the slab fix's saved alive time goes: kills fall 7% on Sky Islands while falls halve. Doing-tick shares and
+   kills per bot-minute alive against main, 16 seeds.
