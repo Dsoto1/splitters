@@ -82,6 +82,13 @@ returns null; the recording keeps the call with its program and our string). The
 names every draw (the kind from the shader's name and defines). One call in engine.ts, a unit test that shows nothing
 is installed without the flag. Without it, the Graphics recording still ranks programs by draws and vertices, unnamed.
 
+Checked live (Sand Gate, headless, a build of `wip/perf-glnames`): 202–227 compiled programs, one marker each a frame
+with the flag (1,010–1,135 in 5 frames), none without it. Classified by the reader's rules: level, props and other 73
+(`pbr` 38, `default` 35), instanced 39 (`pbr` 28, `default` 11), effects 70 (the `gv_…` packs, `ttFlash`, `patchFire`),
+shadows and depth 9, characters (skinned `pbr`) 5, sky 2, lines 2, post 1, glass 1. **Limit:** plants, the level and
+props share the plain `pbr` and `default` programs, so a Graphics recording ranks those three together by program; the
+draws' vertex and instance counts (in the reader's table) are what tell a thin-instanced tree batch from a wall.
+
 ## Limits
 
 - One Safari capture so far (one map, one machine). The per-draw explanation is a hypothesis until the Chrome control.

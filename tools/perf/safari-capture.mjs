@@ -134,7 +134,8 @@ const STRING_SWIZZLE = 3;
 /** A shader's name and defines from its source (Babylon's `#define SHADER_NAME …` and its `#define` lines). */
 export function shaderInfo(source) {
   const name = /#define SHADER_NAME (?:vertex|fragment):(\S+)/.exec(source)?.[1] ?? null;
-  const defines = [...source.matchAll(/^#define (\w+)/gm)].map((m) => m[1]).filter((d) => d !== 'SHADER_NAME');
+  // (A define set to 0 is off: Babylon writes `#define NUM_BONE_INFLUENCERS 0` into unskinned programs.)
+  const defines = [...source.matchAll(/^#define (\w+)(?:[ \t]+(\S+))?/gm)].filter((m) => m[2] !== '0').map((m) => m[1]).filter((d) => d !== 'SHADER_NAME');
   return { name, defines };
 }
 
@@ -143,7 +144,8 @@ export function kindOf(name, defines) {
   const n = (name ?? '').toLowerCase();
   const d = new Set(defines);
   if (/shadowmap|depth|shadow/.test(n)) return 'shadows and depth';
-  if (/particle|sprite|gpuparticle|flare|trail|vfx|godot|muzzle|flame|smoke|spark/.test(n)) return 'effects';
+  // (Our effects: the Godot packs' `gv_…` materials, the muzzle star `ttFlash`, the prop flames `patchFire`.)
+  if (/^gv_|particle|sprite|gpuparticle|flare|trail|vfx|godot|muzzle|ttflash|flame|patchfire|fire|smoke|spark/.test(n)) return 'effects';
   if (/postprocess|fxaa|imageprocessing|tonemap|bloom|blur|pass|ssao|sharpen|kernel|chromatic|grain|volumetric|shaft|copy|highlight|merge/.test(n)) return 'post and passes';
   if (d.has('NUM_BONE_INFLUENCERS') || d.has('BONES_VELOCITY_ENABLED') || [...d].some((x) => /^BONE|SKINNING/.test(x))) return 'characters (skinned)';
   if (/grass|foliage|tree|leaf|env/.test(n)) return 'plants';
@@ -353,7 +355,10 @@ function selfTest() {
   eq(g.byPass, { screen: 3, 'target 300': 1 }, 'graphics passes');
   eq(g.topPrograms[0].name, 'pbr', 'graphics top program');
   eq(kindOf('shadowMap', []), 'shadows and depth', 'kind: shadow');
+  eq(kindOf('gv_glow+gv_glow', ['INSTANCES']), 'effects', 'kind: a Godot pack effect, instanced');
+  eq(kindOf('patchFire+patchFire', ['INSTANCES']), 'effects', 'kind: prop flames');
   eq(kindOf('default', ['INSTANCES']), 'instanced level and props', 'kind: instanced');
+  eq(shaderInfo('#define SHADER_NAME vertex:fire\n#define NUM_BONE_INFLUENCERS 0\n#define INSTANCES\n').defines, ['INSTANCES'], 'a define set to 0 is off');
   if (fail.length) {
     console.error(`self-test: ${fail.length} failed\n  ${fail.join('\n  ')}`);
     process.exit(1);
