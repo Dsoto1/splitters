@@ -6,12 +6,15 @@
  * - Tick parts to work on some of them (none ticked: the whole piece).
  * - Materials of its own: each literal material the parts wear, a role and "Use style role" (its parts then take that
  *   role from the copy's style; paint on one part of one copy still wins).
+ * - Option from ticked parts: a name and "Make option" (the parts go under it, on by default; each copy's Options row
+ *   switches them off).
  */
 import {
   SET_PIECE_MATERIAL_ROLES,
   coreMaterials,
   definitionEditRefusal,
   definitionMaterials,
+  makeOptionCommand,
   useStyleRoleCommand,
   type SetPieceDefinition,
   type SetPieceMaterialRole,
@@ -69,4 +72,26 @@ export function definitionEditRows(app: EditorApp, el: HTMLElement, def: SetPiec
     line.append(chip, name, role, use);
     el.append(line);
   });
+
+  // Make option from parts (AS-E2): ticked parts go under a new option, on by default.
+  const optHead = document.createElement('h4');
+  optHead.className = 'ed-sp-defsub';
+  optHead.textContent = 'Option from ticked parts';
+  el.append(optHead, small('The ticked parts go under a new option, On by default: copies keep their look, and each copy’s Options row can switch the group Off (removable ornament).'));
+  const line = document.createElement('div');
+  line.className = 'buttons';
+  const label = document.createElement('input');
+  label.id = 'ed-sp-opt-name';
+  label.placeholder = 'Ornament';
+  label.maxLength = 40;
+  const make = button('Make option', () => {
+    const parts = picked();
+    const r = makeOptionCommand(app.doc, def.id, parts, label.value || label.placeholder);
+    if ('error' in r) return void app.toast(`Can't make the option: ${r.error}`, true);
+    if (app.run(`Make option ${r.option.label}`, r.command)) app.toast(`${r.option.label}: ${parts.length} part${parts.length === 1 ? '' : 's'} under it, On in every copy; a copy's Options row switches it`);
+  });
+  make.id = 'ed-sp-make-option';
+  make.title = 'Put the ticked parts under a new option (On by default) that each copy can switch Off';
+  line.append(label, make);
+  el.append(line);
 }

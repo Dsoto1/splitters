@@ -601,6 +601,11 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     take the role instead, so every copy wears its style's material for it, and a change of style restyles them. A
     tint is part of the material (the same material tinted is another line); a block that takes a role leaves its tint
     to the role. Paint on one part of one copy (Paint, "This surface only") still wins over the role on that copy.
+  - **Option from ticked parts**: name it (Ornament if left empty) and **Make option**: the ticked parts go under a new
+    option of the piece, **On** by default, so every copy keeps its look and each copy's **Options** row can switch the
+    group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
+    is the label in camelCase (`ornament`, then `ornament2`…); the parts get `when: { "ornament": "on" }`. A part
+    already under an option is under both. At least one part stays out of it, and a piece has at most 8 options.
   These edit the map's copy only: the one in My set pieces stays as it was, and placing the piece again from My set
   pieces puts that copy back in the map (MapMaker says so). Place more copies with Duplicate (Ctrl+D) instead.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected

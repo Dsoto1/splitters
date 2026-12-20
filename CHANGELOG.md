@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: on a set piece of your own, **Use style role** (inspector, "Edit the piece: every copy") turns a material the piece wears as itself into a role (Stone, Trim, Floor…), so every copy in the map follows its style; paint on one copy's part still wins.
+- MapMaker: on a set piece of your own, **Make option** puts the ticked parts under a new option, On by default, that each copy's Options row can switch Off (removable ornament in one switch).
 - Fixed: MapMaker, opening for the first time after a very old version, keeps both of two unsaved drafts of one map saved at the very same moment, instead of one.
 - Fixed: MapMaker without its maps library (browser storage off) no longer loses an older unsaved draft when the browser refuses to rewrite its drafts list during a Save or a discard.
 - Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.

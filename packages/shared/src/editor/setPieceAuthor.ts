@@ -6,10 +6,12 @@
  *
  * - "Use style role": parts that wear a literal material take a role (stone, trim, floor, …) instead, so the map's
  *   style (or the copy's own) paints them. Paint on one part of one copy (`overrides.paint`) still wins over it.
+ * - "Make option from parts": the chosen parts go under a new named option, on by default, so each copy's inspector
+ *   can switch them off together (removable ornament). A copy that says nothing keeps every part.
  *
- * No map format change: roles (v27) are fields a map could always carry.
+ * No map format change: roles (v27), options and `when` (v42/v49) are fields a map could always carry.
  */
-import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPiecePart } from '../map/schema.ts';
+import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPieceOption, type SetPiecePart } from '../map/schema.ts';
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import type { EditCommand } from './commands.ts';
 
@@ -111,4 +113,51 @@ export function useStyleRoleCommand(doc: MapDocument, defId: string, from: Liter
   });
   if (!changed) return { error: only ? 'none of the chosen parts wears that material' : 'no part wears that material' };
   return replaceDef(doc, { ...def, parts: next });
+}
+
+/** An option's name from its label: camelCase letters and digits ("Gold ornament" → goldOrnament), free in the piece. */
+export function optionNameFor(label: string, taken: readonly string[]): string {
+  const words = label
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  let base = words.map((w, i) => (i ? w[0]!.toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('');
+  base = base.replace(/^[0-9]+/, '');
+  base = base.charAt(0).toLowerCase() + base.slice(1);
+  if (!base) base = 'option';
+  base = base.slice(0, 28);
+  let name = base;
+  for (let n = 2; taken.includes(name); n++) name = `${base}${n}`;
+  return name;
+}
+
+/**
+ * "Make option from parts": in the map's own piece `defId`, a new option labelled `label` (choices On, the default,
+ * and Off), and `parts` in the piece only while it is On (their `when`). A copy that leaves the option unset keeps
+ * every part as it was; its inspector's Options row switches the group off. Some part must stay out of the option.
+ */
+export function makeOptionCommand(doc: MapDocument, defId: string, parts: readonly number[], label: string): { command: EditCommand; option: SetPieceOption } | { error: string } {
+  const why = definitionEditRefusal(doc, defId);
+  if (why) return { error: why };
+  const def = doc.setPieceDefs!.find((d) => d.id === defId)!;
+  const text = label.trim().slice(0, 40);
+  if (!text) return { error: 'name the option (for example Ornament)' };
+  const pick = new Set(parts);
+  if (!pick.size) return { error: 'choose the parts that go in the option' };
+  for (const i of pick) if (!Number.isInteger(i) || i < 0 || i >= def.parts.length) return { error: `the piece has no part ${i}` };
+  if (pick.size === def.parts.length) return { error: 'leave at least one part out of the option (switched off, a piece needs something left)' };
+  if ((def.options?.length ?? 0) >= 8) return { error: 'a piece has at most 8 options' };
+  const option: SetPieceOption = {
+    name: optionNameFor(text, (def.options ?? []).map((o) => o.name)),
+    label: text,
+    choices: [
+      { value: 'on', label: 'On' },
+      { value: 'off', label: 'Off' },
+    ],
+  };
+  const next = def.parts.map((part, i): SetPiecePart => (pick.has(i) ? ({ ...part, when: { ...(part.when ?? {}), [option.name]: 'on' } } as SetPiecePart) : part));
+  const command = replaceDef(doc, { ...def, options: [...(def.options ?? []), option], parts: next });
+  return 'error' in command ? command : { command, option };
 }
