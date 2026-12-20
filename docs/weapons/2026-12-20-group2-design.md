@@ -40,8 +40,8 @@ shooter. The barrier stops rounds until it has taken its health in damage, then 
 
 What's new:
 - **A weapon, not a throwable, firing a `cover` projectile.** Content: a weapon json whose projectile carries `cover`.
-  The check is whether `deployCover` is reached from a weapon's projectile as it is from a throwable's; it reads only
-  `p` and `cover`, so it should be.
+  Checked: `deployCover` is called from the projectile's landing step for any spec with `cover`
+  (match.ts ~6189), a throwable's or a weapon's alike.
 - **Its own kind code**, so the client draws foam and not sandbags (CoverSnapshot's `kind`, 0 today = sandbags). Foam
   would be the weapon's code, as planted shields are; the take-back rule must skip it (Match.plantShield's take-back
   only matches `owner` plus `kind > 0`: foam must not be taken back with Use).
