@@ -3023,6 +3023,10 @@ export class GameSession {
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
     $('pause').hidden = true;
+    // Your prediction's physics stops watching for prop shapes (M01d): the watcher kept every match's physics, its
+    // colliders and its Rapier world, for the page's life. Before the physics goes; nothing to do if no map loaded.
+    this.detachShots?.();
+    this.detachShots = null;
     this.view.dispose();
     this.dropTestHooks();
     // The scoreboards' rows stay in the page (#scoreboard, the pause menu's Match tab) until the next match draws its
