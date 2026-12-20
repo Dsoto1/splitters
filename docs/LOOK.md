@@ -1229,6 +1229,7 @@ holder, Elimination's counts); on the minimap and the whole-map view teammates (
 symbol, kept upright as the map turns. Over heads the markers already differ by shape (an ally's diamond, an enemy's
 downward triangle). Free-for-all names have none.
 
-Neither part adds light or movement, so the flicker check is unchanged. The e2e flow `colourvision` sets the option,
-plays Grand Marquee's Team Deathmatch in each setting and checks the colours and symbols; `E2E_DSF=2` makes its
+Neither part adds light or movement, so the flicker check is unchanged. The e2e flows `colourvision`, `colourvision2` and
+`colourvision3` (a setting each: Default with the option's own check, Red-green, Tritan; e2e/run.mjs
+`COLOURVISION_PARTS`) set the option, play Grand Marquee's Team Deathmatch and check the colours and symbols; `E2E_DSF=2` makes its
 pictures (`colourvision-<setting>.png`) sharp.
