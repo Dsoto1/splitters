@@ -161,3 +161,34 @@ The first round (no same-frame comparison) agrees: 585–720 commands a seat, al
 (5–14 frames a run had no partner within 8 ms or a different number of commands, and are left out.)
 
 Seat 2's command never arrives before the primary's, nor more than one tick after. The session sends the primary's commands first in its frame and the seat's after (session.ts, then seatPlayer.ts). These are two messages to the worker, and the host can run a tick between them. The apply ticks differ by exactly the arrival difference in every pair, so the queue treats the two seats alike; the one tick (16.7 ms) is set at sending. It is the same on main and on the candidate: N01's change is downstream, in how snapshots and seat states come back.
+
+## Baseline on main with N01 (0336accaa, 2026-12-20 ~11:30 UTC)
+
+The lead asked for the same measurements on main itself once N01/N02 landed (train 095719), so GPT's reversed-seat run has a main baseline. This branch with main 0336accaa merged (48c03ac90) differs from main only in e2e flows, docs and a probe test: the client is main's. One run per case, this machine, software rendering. Raw lines in `2026-12-20-n01-split-reconcile/main-0336accaa/`.
+
+**Primary reconciles (`n01probe`, Grand Marquee, 30 s, walking; the spawn lanes, so a seat can stop at a wall):**
+
+| bots | | primary reconciles | primary ms | seat 2 reconciles | seat 2 ms | merged (end) |
+|---|---|---|---|---|---|---|
+| 23 | main 0336accaa, ordinary | 86 | 18.1 | 24 | 1.5 | 3,770 |
+| 23 | branch 185d49319 (above), ordinary | 84 | 32.3 | 22 | 0.9 | 4,030 |
+| 23 | main 0336accaa, stalls | 79 | 22.5 | 17 | 0.7 | |
+| 7 | main 0336accaa, ordinary | 88 | 23.9 | 26 | 0.6 | 3,752 |
+| 7 | branch 185d49319 (above), ordinary | 97 | 37.7 | 30 | 2.2 | 3,828 |
+| 7 | main 0336accaa, stalls | 120 | 27.9 | 34 | 1.3 | |
+
+No corrections and no prediction error in any phase. Before N01, main read 1,780 reconciles / 1,948 ms (23 bots) and 1,025 / 90 ms (7 bots), and merged 25-29 snapshots.
+
+**Clear lanes and per command (`n01replay`, 23 bots, x ±48 from z 13, 25 s):**
+
+| Order | Seat | Moved | Reconciles | Corrections | Commands | Applied | Dropped / lost / stale / repeated / gaps | Queue wait, ticks | Sent to ack, ms (median / 95 % / max) |
+|---|---|---|---|---|---|---|---|---|---|
+| AB | primary | 35.0 m | 132 | 0 | 495 | 495 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 928 / 1357 / 1758 |
+| AB | seat 2 | 32.9 m | 44 | 0 | 495 | 495 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 943 / 1371 / 1771 |
+| BA | primary | 39.0 m | 140 | 0 | 540 | 540 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 770 / 1193 / 1739 |
+| BA | seat 2 | 36.1 m | 47 | 0 | 540 | 540 | 0 / 0 / 0 / 0 / 0 | 4 / 8 / 8 | 776 / 1193 / 1748 |
+
+Same frame, seat 2 against the primary: AB 285 pairs, 180 on the same tick and 105 one tick later; BA 510 pairs, 375 and 135; the apply difference equals the arrival difference in every pair. Host queue 0, no seat stood still. Merged snapshots 3,629 (AB) and 3,889 (BA).
+
+- **Main behaves as the branch did:** every command applied once and in order for both seats; both seats wait the same in the queue; sent to ack within 6-15 ms between the seats at the median; seat 2's command on the primary's tick or one after, never other.
+- **Slower machine this time, not a change:** fewer commands in the same 25 s (495-540 against 630-675) and longer sent to ack (770-943 ms against 632-681 ms) for both seats alike, the page drawing fewer frames. The seat-to-seat comparison is what holds; the absolute times are this machine's.
