@@ -1,5 +1,6 @@
 import { Engine } from '@babylonjs/core/Engines/engine';
 import type { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine';
+import { installGlNames, type GlNamesEngine } from './game/glNames.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -85,6 +86,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   // Redundant uniform and draw-buffer calls dropped before they reach the browser (glStateCache.ts; `?perfoff=glcache`).
   const gl = engine._gl as WebGL2RenderingContext | null;
   if (gl && perfOn('glcache')) glCacheStats = installGlStateCache(gl).stats;
+  // `?glnames=1`: each compiled program named in a Safari Graphics recording (game/glNames.ts; nothing without it).
+  installGlNames(engine as unknown as GlNamesEngine, location.search);
   return { engine, kind: 'WebGL2', canvas, note };
 }
 
