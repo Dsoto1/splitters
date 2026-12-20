@@ -1654,7 +1654,10 @@ slab had 0.9 s in all. Now (`BotBrain.offGiveWay`), on a floor that is going:
 Same eight matches: falls with the slab going under 68 -> 18, off a slab still standing 54 -> 18, into ground already
 gone 14 -> 3, thrown 21 -> 14, all falls 278 -> 200. Falls with no such floor under them 121 -> 147 (dodging 23 -> 38),
 none of them within 2 s of a step off or of standing on a slab (most of the rise on the west island by its
-trapdoors, (-40, 10): 18 -> 33, none after a step off; bots living longer; QUEUE "Sky Islands: edge walk-offs"). Kills a bot 11.76 -> 11.78 (seeds 10.2-14.0), bots stuck 352 -> 371 (seeds 15-72), route searches that
+trapdoors, (-40, 10): 18 -> 33, none after a step off; bots living longer; QUEUE "Sky Islands: edge walk-offs"). That
+rise is within the spread between matches: over 16 seeds a side it is 270 -> 284 (a match 16.9 ± 5.2 -> 17.8 ± 6.3,
+seeds 9-26 on main, 8-30 here), while all falls go 600 -> 402 (slab going under 131 -> 39, off a standing slab
+129 -> 30, into ground gone 36 -> 5, thrown 34 -> 44). Kills a bot 11.76 -> 11.78 (seeds 10.2-14.0), bots stuck 352 -> 371 (seeds 15-72), route searches that
 failed 54.0% -> 51.6%. `botSlabGoing.test.ts` (seed 2, two minutes: falls with the floor gone at most 6 ticks before
 take-off 6 -> 1; it holds at most 2). The scorecard (`bot-report --check`) is the same but for timings; maps without such floors
 run as before (the code only runs on one). Other maps with such floors (Cinder Foundry, Underdrain, Serpent Gorge; 180 s
