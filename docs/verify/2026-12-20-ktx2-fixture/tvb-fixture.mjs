@@ -38,7 +38,7 @@ const tracker = () => {
       }
       rec.frames++;
       if (rec.playAt === null && cs.phase?.() === 'playing') rec.playAt = now;
-      if (rec.warmAt === null && v.prewarmed) rec.warmAt = now;
+      if (rec.warmAt === null && v.prewarmed) { rec.warmAt = now; rec.warmMs = v.prewarmed.ms ?? null; }
       const planes = v.scene.frustumPlanes;
       for (const a of v.avatars.values()) {
         if (a.slot === cs.slot) continue;
@@ -90,6 +90,8 @@ const summarise = (out, label, run, phase) => {
     fps: +(out.frames / ((out.playAt + PLAY_S * 1000 - out.list.reduce((m, o) => Math.min(m, o.seen), Infinity)) / 1000)).toFixed(2),
     capsuleFrames: (() => { const f = built.filter((o) => o.bodyF !== null).map((o) => o.bodyF - o.seenF).sort((a, b) => a - b); return { p50: q(f, 0.5), p95: q(f, 0.95), max: q(f, 1), n: f.length }; })(),
     warmBeforePlay: out.warmAt !== null && out.warmAt <= out.playAt,
+    // The warm-up's own length (the perf recorder's warmUp.ms: view.prewarmed.ms).
+    warmMs: out.warmMs ?? null,
   };
 };
 
@@ -118,7 +120,7 @@ for (let r = 0; r < Number(RUNS); r++) {
     await page.waitForFunction((s) => performance.now() - window.__tvb.playAt > s * 1000, PLAY_S, { timeout: 900000, polling: 1000 });
     const out = await page.evaluate(() => {
       const r = window.__tvb;
-      return { playAt: r.playAt, warmAt: r.warmAt, frames: r.frames, wrapped: r.wrapped, list: r.list.map((o) => ({ ...o, c: undefined })) };
+      return { playAt: r.playAt, warmAt: r.warmAt, warmMs: r.warmMs ?? null, frames: r.frames, wrapped: r.wrapped, list: r.list.map((o) => ({ ...o, c: undefined })) };
     });
     console.log(JSON.stringify(summarise(out, LABEL, r, phase)));
     console.log('DETAIL ' + JSON.stringify({ label: LABEL, run: r, phase, playAt: Math.round(out.playAt), wrapped: Math.round(out.wrapped ?? -1), list: out.list.map((o) => [o.slot, Math.round(o.seen), o.files === null ? null : Math.round(o.files), o.body === null ? null : Math.round(o.body), o.pool ? 1 : 0, o.capFrames, o.capInView, (o.key ?? '').slice(0, 32)]) }));
