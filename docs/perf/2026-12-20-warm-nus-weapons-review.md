@@ -1,0 +1,87 @@
+# WARM-NUS, the weapons side: effect meshes whose program depends on mesh state
+
+Lane B weapons session, 2026-12-20, for the perf session's WARM-NUS (`wip/fix-warm-nus`). Read-only review of
+main 9b987c761, no code. The lead asked (20:30 UTC) for every pooled impact or muzzle effect mesh whose shader
+variant can differ by mesh state (non-uniform scaling, plugins, instances) and isn't warmed in both states.
+
+## How the defines are chosen (Babylon 9.32, node_modules)
+
+- **StandardMaterial / PBR.** `NONUNIFORMSCALING` is `mesh.nonUniformScaling` (materialHelper.functions.js:593). A
+  node sets it in `computeWorldMatrix` from its own scaling, or inherits it from a parent's flag
+  (transformNode.pure.js:1125–1136). `isNonUniformWithinEpsilon` compares absolute values, so glTF's `(1, 1, -1)`
+  root counts as uniform.
+- **Instances.** An `InstancedMesh` is drawn through its source mesh (`_effectiveMesh`). The define is the
+  source's, whatever each instance's scaling is.
+- **ShaderMaterial** (the pack's muzzle rig, every GodotVfx effect). It has no `NONUNIFORMSCALING` at all. Its
+  mesh-state defines are only `INSTANCES` / `THIN_INSTANCES` / `INSTANCESCOLOR`, `VERTEXCOLOR` (with a colour
+  attribute) and `FOG` (`mesh.applyFog` with scene fog, the same for the whole match).
+- **The flash lights** (flashLights.ts) live in the map's clustered light container. By design they change no
+  material's shader, so lights in range are not a mesh state here.
+
+## Not warmed in both states: two, both under the first-person view root
+
+Both are children of `viewRoot` → `opticRoot`. `opticRoot` is scaled `(picture, picture, 1)` off the optic
+(view.ts:4563) and `(squash × lens, squash × lens, 1)` on it (view.ts:1438).
+- **At the hip** a gun with the gun lens (gunLens.ts: `GUN_LENS` ≈ 1.35, every gun except melee, shields and
+  mounted guns) has `picture` ≈ 1.35, so **everything under the view root is NONUNIFORMSCALING**.
+- **At full aim on iron sights** with no sight picture, `picture` eases to exactly 1: **uniform**.
+- Melee weapons, shields and mounted guns are always uniform.
+- On an optic it is non-uniform unless squash × lens comes to 1.
+
+So both states occur in ordinary play, and the warm-up draws each of these in one only.
+
+1. **Your own first-person gun** (the held viewmodel; not a pooled effect, but on the weapons side).
+   - The warm-up's view copies (`prewarm_gun_<i>_view`, view.ts ~2442; `prewarm_later_<i>_view`, ~2362) are
+     parented to `viewRoot`. They get whatever state `opticRoot` is in during the warm-up: at the hip with a lens
+     gun that is the non-uniform one.
+   - The **uniform variant of each held-gun material's program is never warmed**. The first full aim down iron
+     sights (a pistol, an SMG) builds it mid-fight; or the other way round, if the warm-up ran with a melee
+     weapon or mounted gun in hand.
+   - One program per distinct define set of the held guns' materials (PBR/Standard with their maps), not one per
+     gun.
+   - warmvariants doesn't catch it: it never aims.
+2. **Your own star flash** (`muzzleFlash<tag>` and `muzzleFlash2`: StandardMaterial, emissive, unlit).
+   - Parented to `viewRoot` (view.ts:4664 on its first flash for seat 0, at creation for other seats ~1705;
+     4316 for the pair). So it is non-uniform at the hip.
+   - Its warm-up is `warmStarFlash(scene, stage, …)` (view.ts:6952, muzzleVisuals.ts:77). It is drawn on the warm
+     stage with uniform scale (`setAll(0.002)`), so only the uniform program is built. That is also the program
+     the far remote star uses: no parent, its world position copied each frame (`followFlash`), uniform
+     `kickFlash`.
+   - Your own star shows on **every railgun shot** (`starFlash = true`, view.ts:4171), on **any gun without a
+     pack effect** (`muzzleEffectFor` null), and on the **Battle Axe's barrel before the pack has loaded**. The first
+     such shot at the hip builds the non-uniform program.
+   - warmvariants doesn't catch it: it fires the rifle and the Arc Caster, both with the pack rig.
+
+Smallest failing cases for perf's flow, measured with warmvariants' own program tap after the gate:
+- **(1)** With a pistol, set `aimAt` to 1, wait for full aim (iron sights, no optic), then 10 frames: expect no
+  new program. Today I expect a PBR/Standard program differing only by `NONUNIFORMSCALING`.
+- **(2)** Give the railgun and fire once at the hip: expect no new program. Today I expect the star's
+  StandardMaterial with `NONUNIFORMSCALING`.
+- I have not run either: these are predictions from the code, for perf to confirm.
+
+Possible warm-ups, perf's choice:
+- Draw each view copy once at `opticRoot` (1, 1, 1) and once at (1.35, 1.35, 1): two frames, or a second copy
+  under a plain sibling of `opticRoot` with the camera parent and its scaling fixed.
+- Put a second warm star under `viewRoot`, with renderingGroupId 1 as the real one has. Its `NONUNIFORMSCALING`
+  then follows `opticRoot` the same way.
+
+## Checked, no gap
+
+| mesh | why it doesn't vary, or is warmed in the state play uses |
+|---|---|
+| Pack muzzle rig (`MuzzleFlashRig` pieces, yours and remote) | ShaderMaterial: no NUS define. Pieces are plain meshes (`pieceOf`), never instanced; FOG is the same for the whole match. Its non-uniform blade scaling `(1, w, h)` changes nothing. |
+| Far remote star (`<avatar>_flash`) | No parent and uniform `kickFlash`, the same as `warmStarFlash`'s stage copy. |
+| Sparks, chips, dust (impactVisuals pools) | Instances: the source decides. Sources are uniform (`prepareSource`: `setAll(0)`). Warmed instanced by `MeshPool.warm` (impactVisuals.ts:703). Chips' non-uniform instance scaling changes nothing. |
+| Bullet streaks | Instances of `bulletStreak` (source uniform, scale 0). Instance scaling `(1, 1, len)` changes nothing. warmvariants step 1 fires the rifle and its program tap stays clean on main. |
+| Level holes; block and prop holes | Thin instances. The level's and a prop look's are drawn by `warmDraw`. Block bodies are built at size (`CreateBox` with width/height/depth, scenarioVisuals.ts ~1531), and a prop's scale is one number (map `scale`), so a hole mesh parented to either is uniform, like the warm disc. |
+| Puffs | WARM-NUS's own subject (perf's claim). |
+| GodotVfx effects (impacts, blasts, accents) | ShaderMaterials on thin-instanced meshes; the warm-up plays each effect out of sight as a fight does (`vfx.warm`). |
+| Muzzle lights | Clustered container: no shader change by design (flashLights.ts header). |
+
+## Not checked
+
+- **The first-person hands/arms.** Whether they hang under `viewRoot` (CharacterAnimator.gripExternal). If they
+  do, they share gap 1.
+- **Casing and debris thin batches.** Their parenting. They are warmed by `warmBatches` on the stage; I did not
+  check whether play parents them under a scaled node.
+- **Clip-plane passes** (water reflections). A render-pass state rather than a mesh state, so left out.
