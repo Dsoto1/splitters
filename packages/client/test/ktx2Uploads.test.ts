@@ -73,7 +73,7 @@ describe("a gun's or prop's KTX2 map going to the card (ktx2Uploads.ts)", () => 
     const { spread, late, gate } = inPlay();
     void spread.turn();
     void spread.turn();
-    const char = gate.character();
+    const char = await gate.character();
     const made: string[] = [];
     await uploadOther(gate, ktx2(512, 10), upload({ made, name: 'restored', late, restore: true }));
     expect(made).toEqual(['restored']);
@@ -91,39 +91,42 @@ describe("a gun's or prop's KTX2 map going to the card (ktx2Uploads.ts)", () => 
   });
 });
 
-describe('the transcoder workers: characters first (Ktx2Gate)', () => {
-  it('a gun map waits while any character decode is queued or running, before the gate too', async () => {
-    const gate = new Ktx2Gate(() => false);
-    const char = gate.character();
-    let went = false;
-    const turn = gate.other(false).then((release) => ((went = true), release));
+describe('the transcoder workers: characters first, at most the pool\'s workers at once (Ktx2Gate)', () => {
+  it('a gun map waits while a character decode waits for its turn, before the gate too', async () => {
+    const gate = new Ktx2Gate(() => false, undefined, 1);
+    const first = await gate.character();
+    const got: string[] = [];
+    const second = gate.character().then((r) => (got.push('character'), r));
+    const turn = gate.other(false).then((r) => (got.push('gun'), r));
     await flush();
-    expect(went).toBe(false);
-    char();
+    expect(got).toEqual([]);
+    first();
+    (await second)();
     (await turn)();
-    expect(went).toBe(true);
+    expect(got).toEqual(['character', 'gun']);
   });
 
-  it('in play one at a time; on the loading screen all together when no character waits', async () => {
-    let playing = true;
-    const gate = new Ktx2Gate(() => playing);
-    const a = await gate.other(false);
-    let second = false;
-    const b = gate.other(false).then((r) => ((second = true), r));
-    await flush();
-    expect(second).toBe(false);
-    a();
-    (await b)();
-    playing = false;
-    const c = await gate.other(false);
-    const d = await gate.other(false);
-    c();
-    d();
+  it('never more handed over than the pool has workers, on the loading screen and in play', async () => {
+    let playing = false;
+    const gate = new Ktx2Gate(() => playing, undefined, 2);
+    for (const p of [false, true]) {
+      playing = p;
+      const a = await gate.other(false);
+      const b = await gate.character();
+      let third = false;
+      const c = gate.other(false).then((r) => ((third = true), r));
+      await flush();
+      expect(third).toBe(false);
+      expect(gate.waiting).toBe(1);
+      a();
+      (await c)();
+      b();
+    }
   });
 
   it('a rebuild is never held, and a failed decode gives its turn back', async () => {
-    const gate = new Ktx2Gate(() => true);
-    const char = gate.character();
+    const gate = new Ktx2Gate(() => true, undefined, 1);
+    const char = await gate.character();
     (await gate.other(true))();
     char();
     const made: string[] = [];

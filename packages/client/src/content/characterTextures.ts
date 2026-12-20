@@ -201,8 +201,9 @@ export function spreadOtherKtx2(late: NonNullable<OtherUpload['late']>): void {
  * finishes when it does, and the upload waits for a frame of its own, so two or three looks coming in together (a near
  * body's sharp copy, a late look) never land in one frame. Off the match (the menu, Character Select) nothing waits.
  *
- * Any other KTX2 map (a gun's, a prop's: none ship yet) waits on the transcoder while a character's decode is queued or
- * running, one at a time in play, and goes to the card in the late pictures' turn, your own held gun first
+ * Every KTX2 decode takes its turn at the gate (content/ktx2Uploads.ts Ktx2Gate: at most the pool's workers handed
+ * over at once, characters ahead of other maps that haven't waited 2 s in play). Any other KTX2 map (a gun's, a prop's:
+ * none ship yet) goes to the card in the late pictures' turn, your own held gun first
  * (content/ktx2Uploads.ts). A lost context's rebuild waits for nothing. Every KTX2 file loses the levels over the
  * device's cap before the transcoder (as a character's over 1024 in a match did already): the same levels reach the card.
  */
@@ -219,7 +220,7 @@ export function installCharacterUploads(): void {
   const upload = proto._uploadAsync;
   // (A Babylon without the decode step apart: left as it is.)
   if (typeof upload !== 'function' || typeof proto._decodeAsync !== 'function') return;
-  const g = (gate = new Ktx2Gate(() => uploadSpread.active));
+  const g = (gate = new Ktx2Gate(() => uploadSpread.active, undefined, KhronosTextureContainer2.DefaultNumWorkers));
   proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
     const url = tex?.url ?? '';
     // A lost context's rebuild: a map on the restore list (Babylon has cleared `_contextWasLost` by the time a KTX2 map's
@@ -253,7 +254,9 @@ export function installCharacterUploads(): void {
       };
       return uploadOther(g, data as Uint8Array, { decode, create, freed, restore, late: otherLate, held: isHeldGunMap(url) });
     }
-    const decoding = g.character();
+    // Its turn at the gate (characters ahead of other maps that haven't waited the bound); freed meanwhile: none.
+    const decoding = await g.character();
+    if (freed()) return decoding();
     if (!uploadSpread.active) {
       trace('c0', url);
       try {
@@ -278,7 +281,7 @@ export function installCharacterUploads(): void {
   };
 }
 
-/** For the perf tools: character decodes queued or running now (non-character KTX2 maps wait while any are). */
+/** For the perf tools: character decodes waiting at the gate or running now. */
 export function charactersDecoding(): number {
   return gate?.charactersInFlight ?? 0;
 }

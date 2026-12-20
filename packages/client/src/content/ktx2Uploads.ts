@@ -3,10 +3,10 @@
  * (docs/perf/2026-12-20-ktx2-feasibility.md; the perf session's review on notes-b). Today only characters ship KTX2,
  * so none of this runs yet: it is the loader made ready before guns and props do.
  *
- * - **Characters first on the transcoder.** Babylon has one page-wide pool of workers, first come first served. A
- *   non-character map's decode waits while any character map's decode is queued or running (before the gate too:
- *   the warm-up waits for bodies). In play, also one at a time, and at most OTHER_WAIT_MS (2 s, real time) behind
- *   characters: then it goes anyway, your own held gun first (a slow page's characters keep coming for minutes).
+ * - **The gate owns the transcoder's queue, characters first.** Babylon has one page-wide pool of workers, first come
+ *   first served, so the gate hands it at most its worker count of KTX2 decodes at once (characters' too) and picks
+ *   the next: in play a map that has waited OTHER_WAIT_MS (2 s, real time; your own held gun first), then characters,
+ *   then other maps. A slot never stays free while something waits.
  *   A lost context's rebuild never waits: the restore wants every map back at once. It is known by the maps alive at
  *   the loss (RestoreList), as Babylon clears `_contextWasLost` before a KTX2 map's upload comes back.
  * - **Its upload goes in the late pictures' turn** (game/lateUploads.ts LateImages): behind character maps waiting
@@ -32,81 +32,127 @@ export interface GateClock {
 }
 const pageClock: GateClock = { now: () => performance.now(), later: (fn, ms) => void setTimeout(fn, ms) };
 
+/** One decode waiting for its turn at the gate. */
+interface Waiting {
+  go: () => void;
+  since: number;
+  held: boolean;
+  /** Handed over for having waited OTHER_WAIT_MS in play. */
+  aged?: boolean;
+}
+
 /**
- * Who goes next on the transcoder: characters first, a non-character map one at a time in play. In play a map that has
- * waited OTHER_WAIT_MS goes even while character decodes are in flight (characters still go ahead of every map that
- * hasn't waited that long); off the match (the loading screen) maps wait for every character.
+ * Who goes next on the transcoder. Babylon's KTX2 pool is first come, first served, so whatever is handed to it goes in
+ * that order: the gate owns the queue and hands it at most `slots` decodes at once (its worker count, so nothing waits
+ * inside it), picking the next one itself:
+ * 1. in play, a non-character map that has waited OTHER_WAIT_MS (real time), your own held gun first: one at a time
+ *    (on a one-worker pool never twice in a row while a character waits), so a backlog of aged maps (the loading
+ *    screen's) never holds the characters back either;
+ * 2. a character map (first come, first served among them);
+ * 3. any other map, your own held gun first.
+ * A lost context's rebuild bypasses the gate (and isn't counted). Whenever a slot is free and something waits, it goes:
+ * the pool is never left idle. (The first gate handed every gun map over on the loading screen: in the KTX2 fixture
+ * probe about 120 decodes sat in Babylon's queue, and in play characters and aged gun maps waited ~95 s behind them.)
  */
 export class Ktx2Gate {
-  private characters = 0;
-  private running = 0;
-  private readonly waiting: { go: () => void; since: number; held: boolean }[] = [];
+  private handedOver = 0;
+  private charactersRunning = 0;
+  private othersRunningCount = 0;
+  private agedRunning = 0;
+  private lastWasAged = false;
+  private readonly characters: Waiting[] = [];
+  /** Your own held gun's maps before other maps. */
+  private readonly others: Waiting[] = [];
 
   constructor(
     private readonly inPlay: () => boolean,
     private readonly clock: GateClock = pageClock,
+    /** Decodes handed to the pool at once: its workers (KhronosTextureContainer2.DefaultNumWorkers). */
+    readonly slots = 2,
   ) {}
 
-  /** Character decodes queued or running. */
+  /** Character decodes waiting at the gate or running. */
   get charactersInFlight(): number {
-    return this.characters;
+    return this.characters.length + this.charactersRunning;
   }
 
-  /** Non-character decodes running (for the KTX2 probe's trace). */
+  /** Non-character decodes handed to the pool (for the KTX2 probe's trace). */
   get othersRunning(): number {
-    return this.running;
+    return this.othersRunningCount;
   }
 
-  /** A character's decode starts: call what this returns when it ends (once; later calls do nothing). */
-  character(): () => void {
-    this.characters++;
-    let ended = false;
-    return () => {
-      if (ended) return;
-      ended = true;
-      this.characters--;
-      this.next();
-    };
+  /** Decodes waiting at the gate for a slot. */
+  get waiting(): number {
+    return this.characters.length + this.others.length;
+  }
+
+  /** A character map's decode: resolves on its turn; call what it resolves to when the decode ends (once). */
+  async character(): Promise<() => void> {
+    const entry: Waiting = { go: () => {}, since: this.clock.now(), held: false };
+    const turn = new Promise<void>((go) => (entry.go = go));
+    this.characters.push(entry);
+    this.next();
+    await turn;
+    this.charactersRunning++;
+    return this.release(() => this.charactersRunning--);
   }
 
   /**
-   * A non-character decode's turn: resolves when no character decode is in flight (or, in play, it has waited
-   * OTHER_WAIT_MS) and, in play, no other of its own runs; your own held gun (`held`) before other maps; `restore` (a
-   * lost context's rebuild) at once. Call what it resolves to when the decode ends.
+   * A non-character map's decode: resolves on its turn (`restore`, a lost context's rebuild, at once); `held` is your own
+   * held gun. Call what it resolves to when the decode ends (once).
    */
   async other(restore: boolean, held = false): Promise<() => void> {
     if (restore) return () => {};
-    const entry = { go: () => {}, since: this.clock.now(), held };
+    const entry: Waiting = { go: () => {}, since: this.clock.now(), held };
     const turn = new Promise<void>((go) => (entry.go = go));
-    // Your own held gun ahead of every other map waiting.
-    const at = held ? this.waiting.findIndex((w) => !w.held) : -1;
-    this.waiting.splice(at === -1 ? this.waiting.length : at, 0, entry);
+    const at = held ? this.others.findIndex((w) => !w.held) : -1;
+    this.others.splice(at === -1 ? this.others.length : at, 0, entry);
     this.next();
-    if (this.waiting.includes(entry) && this.inPlay()) this.clock.later(() => this.next(), OTHER_WAIT_MS);
+    if (this.others.includes(entry) && this.inPlay()) this.clock.later(() => this.next(), OTHER_WAIT_MS);
     await turn;
+    this.othersRunningCount++;
+    return this.release(() => {
+      this.othersRunningCount--;
+      if (entry.aged) this.agedRunning--;
+    });
+  }
+
+  private release(count: () => void): () => void {
     let ended = false;
     return () => {
       if (ended) return;
       ended = true;
-      this.running--;
+      count();
+      this.handedOver--;
       this.next();
     };
   }
 
-  /** May this waiting map go now? */
-  private mayGo(w: { since: number }): boolean {
-    const play = this.inPlay();
-    if (play && this.running > 0) return false;
-    return this.characters === 0 || (play && this.clock.now() - w.since >= OTHER_WAIT_MS);
+  /** The next decode to hand over, taken off its queue. */
+  private pick(): Waiting | undefined {
+    const characterWaits = this.characters.length > 0;
+    if (this.inPlay() && this.agedRunning === 0 && !(this.slots === 1 && this.lastWasAged && characterWaits)) {
+      const now = this.clock.now();
+      const i = this.others.findIndex((w) => now - w.since >= OTHER_WAIT_MS);
+      if (i >= 0) {
+        const w = this.others.splice(i, 1)[0]!;
+        // (An aged map counts against the one-at-a-time rule as soon as it is handed over.)
+        w.aged = true;
+        this.agedRunning++;
+        this.lastWasAged = true;
+        return w;
+      }
+    }
+    this.lastWasAged = false;
+    return this.characters.shift() ?? this.others.shift();
   }
 
   private next(): void {
-    for (;;) {
-      const i = this.waiting.findIndex((w) => this.mayGo(w));
-      if (i < 0) return;
-      const [w] = this.waiting.splice(i, 1);
-      this.running++;
-      w!.go();
+    while (this.handedOver < this.slots) {
+      const w = this.pick();
+      if (!w) return;
+      this.handedOver++;
+      w.go();
     }
   }
 }
@@ -189,6 +235,8 @@ export interface OtherUpload {
 /** Decode in the transcoder's turn, then upload in the late pictures' turn (both at once for a rebuild). */
 export async function uploadOther(gate: Ktx2Gate, data: Uint8Array, u: OtherUpload): Promise<void> {
   const release = await gate.other(u.restore, u.held);
+  // Freed while it waited: nothing to decode for, the turn goes on.
+  if (u.freed()) return release();
   let decoded: unknown;
   try {
     decoded = await u.decode(data);
