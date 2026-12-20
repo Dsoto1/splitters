@@ -5,7 +5,7 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-20 21:15 UTC, lane B weapons session): RANGE-DUMMY-D, design prep only (docs), the Training Range target dummy as a MapMaker piece
+## Claim (2026-12-20 21:15 UTC, lane B weapons session): RANGE-DUMMY-D, design prep only (docs), the Training Range target dummy as a MapMaker piece **Done 21:40 UTC: docs/weapons/2026-12-20-range-dummy-design.md**
 - Task: RANGE-DUMMY-D (lead, 21:12 UTC): a still or patrolling body, optional armour, no weapon. Docs only; no code until lane B's feature turn and the lead's go.
 - Session: lane B weapons (session_012no7otFu3kP9chwhuGN8WQ). Branch: wip/notes-b. Files: docs/weapons/2026-12-20-range-dummy-design.md (new), this claim, QUEUE's gunplay-gaps line.
 - Dependencies: lane A owns the terrain/prop catalog and MapMaker integration; the doc names what it would need from them and designs none of it. Map format: none taken (the doc says whether one would be needed).
