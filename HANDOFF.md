@@ -224,6 +224,20 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   - Method: 5 runs on main b841b5e3c, light and heavy; a host trace; then a verdict: (a) real bug, with a failing unit test; (b) timing artefact, with a condition proposed and no threshold loosened; or (c) not reproducible. Report to the lead before any fix.
   - Files while investigating: probes under docs/verify/2026-12-20-spear-poke/ only.
   - If the fix is e2e-only, it stacks on `wip/fix-arsenal-melee-reload-step`, so that step has one run.mjs writer. No map format.
+- **Finding (2026-12-20 04:55 UTC): (b), a timing artefact in the step; the game is right.**
+  - **The step alone, 10 of 10 pass** (docs/verify/2026-12-20-spear-poke/spear-probe.mjs; main b841b5e3c; canyon light at 630-665 ms frames, st_johns 63 bots heavy at 950-1070 ms):
+    - one host swing per press, cooldown 30, magazine 1, no spear thrown;
+    - the first poll lands 14 inputs into the 30-input cooldown every time, so the margin is small.
+  - **In the arsenal flow, it fails** (flow-trace-main.txt; the flow with a host trace on `fire`, everything else as on main):
+    - the host swung the Spear exactly once (tick 12853, 31 inputs after the press), with the magazine left at 1 and no spear thrown;
+    - the Spear is semi-automatic, so held fire never swings again;
+    - its 30-input cooldown had run out before meWait's first poll; at the end, 1,087 ticks later, there was still one swing.
+  - **Cause:** the check looks for `fireCooldown > 0`, a state that lasts 30 inputs (0.5 s of play). On a slow page a frame carries 40-60 inputs, and the flow's page is heavier than the probe's (17 weapons given by then), so the swing starts and ends between two polls.
+  - **Proposed condition (nothing loosened), the same shape as the melee step:**
+    - before fire, the step wraps this match instance's `fire` once, so your first Spear swing's cooldown is 600 inputs longer;
+    - it unwraps itself after that swing, and a `finally` unwraps it and zeroes the cooldown, so the throw step that follows (it waits for cooldown 0) is unchanged;
+    - the check stays as it is: cooldown above 0, magazine 1, no spear projectile.
+  - Report to the lead before any change.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
