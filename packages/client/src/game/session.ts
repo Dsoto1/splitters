@@ -1011,6 +1011,8 @@ export class GameSession {
       samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
       // Body readiness (bodyReadiness.ts): read here, for the recording only, once a second while it runs.
       bodies: this.view.bodyReadiness(),
+      // The shader programs built since the last read, named (shaderNames.ts), for the recording only.
+      newShaders: (seen: Set<string>, t: number) => this.view.newShaders(seen, t),
       warmUp: ((w) => ({
         ms: this.view.prewarmed?.ms ?? null,
         beforePlay: w.doneAt === null ? (w.playAt === null ? null : false) : w.playAt === null || w.doneAt <= w.playAt,
