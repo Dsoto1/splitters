@@ -125,3 +125,16 @@ Local warmvariants, Chromium, one at a time (lines in docs/verify/2026-12-20-war
 - Not the fix's: in all three runs the far star at 78–97 m failed with `shots: 0` (the far bot never fired; its
   `noMuzzle` 4–5), and the 6 m rig flash failed in 2 of 3 (0 frames), the base run included. Both are perf's checks
   on this branch's base; they were failing before this change.
+
+## Step 3b: why the far star and the rig failed on the branch (22:50 UTC, lead's question)
+Local Chromium, one run at a time, nothing else on the machine (lines: docs/verify/2026-12-20-warm-nus-weapons/3b-*.txt).
+- Plain main 9b987c761: 3/3 pass (~107 s); the far star at 78 m `shots 1` within 25 frames.
+- FAR-DIST-PRINT 5a5f73bea alone: 2/2 pass (~105 s); the print says the far bot holds `core.pistol`.
+- With perf's hip step (760e62081 and on top): the far star failed 3/3 and the rig 2/3; when it passed, the far star took 551 frames.
+- **Cause:** at `holdBots` on main, both bots carry knife and pistol only (2/2 runs, print added locally). On the branch, the
+  WARM-NUS block runs **before** `holdBots`, and in those few extra seconds bot[1] picks up range guns: knife, pistol,
+  `core.swarm`, `core.blast_rockets` (inst2). Steps 3 and 3b assume the pistol. The bot then fires rockets at 6 m
+  (no pack rig drawn; the blast throws you 18–20 m off your spot, `youOffEye`) and switches guns at 78 m
+  (`shots 0`, `noMuzzle`). The waits themselves are fast (each hold ~0.5 s, the shot 0.4 s, full aim 0.3 s). The run's
+  extra 120–180 s is the rig's 60 s and the far star's 90 s waits running out.
+- Not machine load and not main. The smallest change (perf's file): run the WARM-NUS block after `holdBots` (or hold the bots before it).
