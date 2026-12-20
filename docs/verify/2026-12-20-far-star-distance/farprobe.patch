@@ -1,0 +1,35 @@
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index 99c2f03b7..efac0d0da 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -13919,6 +13919,14 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
+   }, { at: ahead(6), yaw: aim.yaw });
+   await frames(45);
+   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
++
++  const __where = async (label) => { const __h = await sim(page, (m, me, a) => {
++    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
++    const r = (v) => v && { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) };
++    const d = (p, q) => +Math.hypot(p.x - q[0], p.z - q[2]).toFixed(2);
++    return { me: r(me.move.pos), meFromEye: d(me.move.pos, [a.eye.x, 0, a.eye.z]), bot: r(b.move.pos), botFromPin55: d(b.move.pos, a.pin), botFromEye: d(b.move.pos, [a.eye.x, 0, a.eye.z]), gun: [...b.weapons].find(([c]) => c === b.current)?.[1]?.def?.id, alive: b.alive, tick: m.tick, bots: m.combatants().filter((c) => c.kind === 'bot').map((c) => c.slot), slot: b.slot };
++  }, { eye: aim.eye, pin: ahead(55) }); console.log('FARPROBE', label, JSON.stringify(__h), JSON.stringify(await page.evaluate((slot) => { const v = window.__cs.view; const e = v.cameraPosition(); const av = v.avatars.get(slot); return { cam: { x: +e.x.toFixed(2), z: +e.z.toFixed(2) }, avatar: av && { x: +av.root.position.x.toFixed(2), z: +av.root.position.z.toFixed(2) } }; }, __h.slot))); };
++  await __where('after step 3');
+   // 3b. The same bot 55 m off, past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
+   // plain star (the flash warmStarFlash warms). At 6 m (step 3) the pack's rig flashes instead, and the fight passed
+   // without the star ever drawn (GPT FINDINGS 19 Dec, "R03 · P2 test gap"). The star counts when its mesh is drawn
+@@ -13970,6 +13978,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
+     return d > 50 ? Math.round(d) : false;
+   }, starPin.slot, { timeout: T(60000), polling: 250 }).then((h) => h.jsonValue(), () => null);
+   check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m)`);
++  await __where('3b at the distance check');
+   await page.evaluate(() => (window.__starTap.frames = 0));
+   const quiet = await page.waitForFunction(() => window.__starTap.frames >= 20, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+   const quietDraws = await page.evaluate(() => window.__starTap.draws);
+@@ -13977,6 +13986,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
+   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
+   const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
+   await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
++  await __where('3b after firing');
+   const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest }));
+   check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+   await frames(10);
