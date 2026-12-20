@@ -110,9 +110,12 @@ slot. Fire, toxic and goo fields and the Singularity's collapse (BT04-P fix 2; `
 maker's the same way, and so are the burn, poison and ice they leave on someone (`statusBy`: `{ by, side }`): they go
 on as lit, hurting whom the maker's side could hurt, credited to nobody once the maker has gone or changed team. A
 splash on a field of the same kind tops it up only for the same side (and the field is then the newer thrower's);
-another side's lays a field of its own. Still by the slot (open, later BT04-P fixes): the credit for a fall after a
-disc's shove (`knockedBy`), whom a sticky grenade rides on (`stuckTo`), and a built sentry when its builder changes
-team.
+another side's lays a field of its own. The credit for a fall after a disc's, Overdrive's or harpoon's shove (BT04-P
+fix 3; `knockedBy`: `{ by, side }`) is the shover's on the side they shoved for, and nobody's once they have gone or
+changed team. A sticky grenade rides on the person it struck (fix 4; `stuckTo` is the combatant): if they leave it goes
+off where they were, as when they die, never on whoever takes their slot. A built sentry comes down when its builder
+changes team (fix 5; `Classes.onTeamChange`), as when they leave or change class, for a bot moved to keep the teams
+even too.
 
 ## Player caps
 
