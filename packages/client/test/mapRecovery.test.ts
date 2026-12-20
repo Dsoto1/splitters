@@ -1249,6 +1249,31 @@ describe('a saved file that cannot be read', () => {
   });
 });
 
+// Verify B (2026-12-20, cases r-t): without IndexedDB, or when it would not open, MapMaker worked from the small
+// localStorage fallback without a word: the library looked empty and Save said "Saved".
+describe('working without the maps library', () => {
+  const said = (t: Awaited<ReturnType<typeof tab>>) => t.toasts.filter((m) => /maps library/.test(m));
+  it('MapMaker says once that it is working without the maps library, and Open… says so too', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const t = await tab(await starter('map_x', 'Alpha'));
+    const s = t.s as unknown as { sayIfNoLibrary?: () => void };
+    s.sayIfNoLibrary?.();
+    s.sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(1);
+    expect(said(t)[0]).toMatch(/not lost|aren't (lost|deleted)/);
+    t.s.openDialog();
+    expect(page.get('ed-open-fallback')?.hidden).toBe(false);
+  });
+
+  it('with the library, nothing is said', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    (t.s as unknown as { sayIfNoLibrary?: () => void }).sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(0);
+    t.s.openDialog();
+    expect(page.get('ed-open-fallback')?.hidden ?? true).toBe(true);
+  });
+});
+
 // GPT QA48 18 Dec 13:18 UTC (MASTER.md "Repair and acceptance"): map files under no list, recovered as drafts, were
 // keyed by map id and time: two of one map saved in the same second came back as one draft (within a scan), or the
 // second was skipped as already recovered (across scans); either way cleanup then deleted both files.
