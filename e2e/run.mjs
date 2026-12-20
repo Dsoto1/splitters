@@ -13870,6 +13870,12 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
                 rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
                 // The lights it was drawn with (a variant can differ by them alone: which light is the sun's slot).
                 rec.lights ??= (m.lightSources ?? []).map((l) => l.name);
+                // (WARM-NUS: what state the mesh was in, so a CI hit names its cause: CI run 50656859270 built a puff's
+                // and a cloud-plugin program that no local run has.)
+                if ((rec.state ??= []).length < 3) {
+                  const p = m.absolutePosition;
+                  rec.state.push(`${m.name}: scale ${m.scaling.asArray().map((x) => +x.toFixed(3)).join('x')}, nus ${!!m.nonUniformScaling}, parent ${m.parent?.name ?? '-'}, at ${[p.x, p.y, p.z].map((x) => Math.round(x)).join(',')}, instanced ${!!m.hasInstances || !!m.hasThinInstances}, enabled ${m.isEnabled()}`);
+                }
               }
             }
             if (rec.users.length >= 3) break;
@@ -14128,7 +14134,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')} [${r.key}]`)));
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
-  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}${r.state ? ` state ${r.state.join(' / ')}` : ''}`).join('; ') || 'none'})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }
