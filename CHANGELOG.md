@@ -9,6 +9,10 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
+- The Medkit and the Medi-Beam look slightly sharper in your own hands on Medium and High (finer latches and edges).
+- Fixed: with friendly fire on, a bullet fired through a teammate no longer skips them and hits the enemy behind just because that teammate had a bullet of their own in the air.
+- Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
+- Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
 - Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
 - Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
 - Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.
@@ -17,6 +21,7 @@ made only on a commit that passed CI on a check branch.
 - Bots now know how well every gun kills at each distance (43 of 77 had never been measured, the Hyper Lumen among them), so they pick and switch guns better, the newer ones included.
 - Fixed: bots no longer stand on crumbling floors and trapdoors until they give way: they cross them at a run or step off (on Sky Islands, falls through a bridge's slabs down by 85%).
 - Fixed: bots no longer walk into the gap a fallen bridge slab or trapdoor leaves while fighting or backing off (on Sky Islands, bots falling off the map down by more than half).
+- Fixed: bots no longer take cover under a parked vehicle and push against its side, and walk round it to cover beside it (on Sky Islands, bots stuck by the parked skyfighter down by more than half).
 - **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
 - Fixed: bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
 - Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
