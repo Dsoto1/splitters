@@ -1629,6 +1629,7 @@ export class GameView {
       return ma === mb ? RenderingGroup.PainterSortCompare(a, b) : ma ? -1 : 1;
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
+    this.atmosphere.shadowDraw = (cam, before) => this.shadowPose(cam, before);
     this.skyEffects = new SkyEffects(this.scene, this.camera, this.atmosphere.quality);
     // Metal and glossy surfaces reflect the sky (skyEnvironment.ts; Medium and High): set before any material compiles.
     const envSize = perfOn('skyenv') ? environmentSize(this.atmosphere.quality, currentCap()) : 0;
@@ -1957,6 +1958,44 @@ export class GameView {
     if (!judged || !drawn || this.seats.length < 2) return void this.bodyBack.delete(slot);
     this.bodyBack.set(slot, { seat, dx: judged.x - drawn.x, dy: judged.y - drawn.y, dz: judged.z - drawn.z });
   }
+  /**
+   * Moves back, for seat `index`'s view, every other seat's player it should see at the match's delayed copy
+   * (setBodyBack). `matrices`: their world matrices worked out again at once, for a shadow map (its draw uses them as
+   * they are; a view's draw works them out itself).
+   */
+  private shiftBodies(index: number, matrices: boolean): void {
+    for (const [slot, b] of this.bodyBack) {
+      if (b.seat === index) continue;
+      const a = this.avatars.get(slot);
+      if (!a) continue;
+      a.root.position.addInPlaceFromFloats(b.dx, b.dy, b.dz);
+      this.bodyShifted.push({ root: a.root, dx: b.dx, dy: b.dy, dz: b.dz });
+      if (matrices) placeNow(a.root);
+    }
+  }
+
+  /** Undoes shiftBodies. */
+  private unshiftBodies(matrices: boolean): void {
+    for (const s of this.bodyShifted) {
+      s.root.position.addInPlaceFromFloats(-s.dx, -s.dy, -s.dz);
+      if (matrices) placeNow(s.root);
+    }
+    this.bodyShifted.length = 0;
+  }
+
+  /**
+   * A shadow map about to be drawn (`before`) or drawn (Atmosphere.shadowDraw). High's seats each have cascades of
+   * their own, following their camera (null: the first seat's); their maps pose a third-person player as that view
+   * does, so their shadow stays under the body drawn there. A map shared by the views (Medium) keeps each player where
+   * their own view has them.
+   */
+  private shadowPose(cam: Camera | null, before: boolean): void {
+    if (!before) return this.unshiftBodies(true);
+    if (this.seats.length < 2 || !this.bodyBack.size) return;
+    const i = cam ? this.seats.findIndex((s) => s.camera === cam) : this.atmosphere.seatCascadeCount > 0 ? 0 : -1;
+    if (i >= 0) this.shiftBodies(i, true);
+  }
+
   /** The scene's own fog and sky while a seat's haze is over them for its draw (beforeSeatDrawn). */
   private fogHeld: { mode: number; color: Color3; density: number } | null = null;
   private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
@@ -1994,13 +2033,7 @@ export class GameView {
     if (!seat) return;
     // Another seat's player in third person: drawn here where the match judges this view's rounds against them (the
     // delayed copy), not a step ahead at their prediction, where their own view has them.
-    for (const [slot, b] of this.bodyBack) {
-      if (b.seat === seat.index) continue;
-      const a = this.avatars.get(slot);
-      if (!a) continue;
-      a.root.position.addInPlaceFromFloats(b.dx, b.dy, b.dz);
-      this.bodyShifted.push({ root: a.root, dx: b.dx, dy: b.dy, dz: b.dz });
-    }
+    this.shiftBodies(seat.index, false);
     this.glassForView(cam);
     // Its own eye's exposure (the first seat's: this.eye).
     (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
@@ -2033,8 +2066,7 @@ export class GameView {
 
   private afterSeatDrawn(cam: Camera): void {
     // (Third-person players moved back for this view: at their prediction again for the next.)
-    for (const s of this.bodyShifted) s.root.position.addInPlaceFromFloats(-s.dx, -s.dy, -s.dz);
-    this.bodyShifted.length = 0;
+    this.unshiftBodies(false);
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
     // (Their own turret: back on its tripod for the views after this one.)
@@ -8267,4 +8299,10 @@ function avatarOpticKey(def: WeaponDefinition, slot: number): string {
 function dimHex(hex: string, k: number): string {
   const c = Color3.FromHexString(hex);
   return new Color3(c.r * k, c.g * k, c.b * k).toHexString();
+}
+
+/** A character's world matrices worked out again now, its root and everything under it (GameView.shiftBodies). */
+function placeNow(root: TransformNode): void {
+  root.computeWorldMatrix(true);
+  for (const n of root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
 }
