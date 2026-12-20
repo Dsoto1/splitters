@@ -18,7 +18,7 @@ function yard(): MapDocument {
 }
 
 interface Internals {
-  explode(p: { spec: ProjectileSpec; owner: number; weapon: string; pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }, at: { x: number; y: number; z: number }): void;
+  explode(p: { spec: ProjectileSpec; owner: number; by: Combatant; side: string | null; weapon: string; pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }, at: { x: number; y: number; z: number }): void;
   noises: { pos: { x: number; y: number; z: number }; tick: number; by: number }[];
 }
 
@@ -30,7 +30,7 @@ function ready(opts: { splashNet?: boolean } = {}): { match: Match; me: Combatan
   const land = (weapon: string, at: { x: number; y: number; z: number }, alt = false) => {
     const def = CORE_WEAPONS[weapon]!;
     const spec = (alt ? def.alt!.projectile : def.projectile)!;
-    (match as unknown as Internals).explode({ spec, owner: me.slot, weapon, pos: { ...at }, vel: { x: 0, y: 0, z: 0 } }, at);
+    (match as unknown as Internals).explode({ spec, owner: me.slot, by: me, side: me.faction, weapon, pos: { ...at }, vel: { x: 0, y: 0, z: 0 } }, at);
   };
   return { match, me, them, land };
 }
