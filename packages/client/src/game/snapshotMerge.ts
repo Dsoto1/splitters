@@ -57,9 +57,12 @@ export function mergeSnapshots(older: Snapshot, newer: Snapshot): Snapshot {
   const sc = mergeScenario(older.sc, newer.sc);
   if (sc) out.sc = sc;
   if (newer.md && !newer.md.fp && older.md?.fp) out.md = { ...newer.md, fp: older.md.fp };
-  // Interest management: players the newer one held back are still drawn from the older one.
+  // Interest management: players the newer one held back are still drawn from the older one. Not one whose slot
+  // spawned since (the newer one's events): the older pose is whoever had the slot before, or their last life, and
+  // under the newer tick it would be drawn as the newcomer's (they stay held back until a pose of their own comes).
   if (newer.hold?.length) {
     const have = new Set(newer.players.map((p) => p.s));
+    for (const e of newer.ev) if (e.e === 'spawn') have.add(e.s);
     const kept = older.players.filter((p) => newer.hold!.includes(p.s) && !have.has(p.s));
     if (kept.length) {
       out.players = [...newer.players, ...kept];
