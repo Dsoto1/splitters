@@ -28001,6 +28001,58 @@ async function sceneretentionFlow(browser) {
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
   await run('a second welcome and a match left mid-frame', false, false, true);
+  // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for
+  // another mode leaves none (the old one, on the freed world, would act on the next snapshot's Forts state), and a
+  // Forts welcome makes one again with the old one disposed once (one barrier, one panel).
+  {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const own = [];
+    page.on('pageerror', (e) => own.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.addInitScript(() => {
+      const d = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+      Object.defineProperty(Worker.prototype, 'onmessage', {
+        configurable: true,
+        get() {
+          return d.get.call(this);
+        },
+        set(fn) {
+          d.set.call(this, fn && ((e) => (e.data?.k === 'local' && e.data.msg?.t === 'welcome' && (window.__welcomeSeen = e.data.msg), fn(e))));
+        },
+      });
+    });
+    await page.goto(`${CLIENT}/?offline=fort_meadow&gamemode=core.forts&test=1&god=1&name=Tester&vote=0`);
+    const ready = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.forts?.barrierUp && !!window.__welcomeSeen, null, { timeout: T(60000) }).then(() => true, () => false);
+    check(ready, 'Fort Wars from the address, in its build phase (barrier up)');
+    // (1) Forts → Forts: one client again, the old one disposed once.
+    const again = await page.evaluate(async () => {
+      const f0 = window.__cs.forts;
+      window.__cs.transport.onMessage(window.__welcomeSeen);
+      for (let i = 0; i < 600 && window.__cs.forts === f0; i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+      const scene = window.__cs.view.scene;
+      return { replaced: !!window.__cs.forts && window.__cs.forts !== f0, barriers: scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+    });
+    await frames(page, 10);
+    check(again.replaced && again.barriers === 1 && again.panels === 1, `M01e: a second Forts welcome: a new Forts client, the last one disposed (one barrier, one panel) (${JSON.stringify(again)})`);
+    // (2) Forts → Team Deathmatch: no Forts client after it, and the match's next Forts states (the build phase ending)
+    // touch nothing of the last map's.
+    const other = await page.evaluate(async () => {
+      const w0 = window.__cs.local.physics;
+      window.__cs.transport.onMessage({ ...window.__welcomeSeen, rules: { ...window.__welcomeSeen.rules, mode: 'core.tdm' } });
+      for (let i = 0; i < 600 && window.__cs.local?.physics === w0; i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+      // (The match runs in its worker here: reached through the simulation hook.)
+      const t = await window.__sim.eval(((m) => ((m.mode.phaseEnd = m.tick + 2), m.tick)).toString());
+      for (let i = 0; i < 200 && (await window.__sim.eval(((m) => m.tick).toString())) < t + 30; i++) await new Promise((r) => setTimeout(r, 50));
+      return { forts: !!window.__cs.forts, oldFreed: !w0.world?.bodies?.raw?.__wbg_ptr, barriers: window.__cs.view.scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+    });
+    await frames(page, 10);
+    check(other.forts === false && other.oldFreed && other.barriers === 0 && other.panels === 0 && own.length === 0, `M01e: a welcome for another mode leaves no Forts client, the last world freed, and the match's next Forts state touches nothing of it (${JSON.stringify({ ...other, errors: own })})`);
+    errors.push(...own);
+    await context.close();
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
