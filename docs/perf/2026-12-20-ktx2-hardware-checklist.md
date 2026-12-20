@@ -51,3 +51,11 @@ What the owner can do without the trace, if a test build isn't practical: play t
 - **Revisit 2 s** if characters on a phone still hold a gun's first map near the bound (it waits the full 2 s every time), or if a lower value doesn't hurt `noBodyAtEnd`.
 
 Results go into docs/perf/2026-12-20-ktx2-feasibility.md and QUEUE KTX-P1-C.
+
+## Also on that capture: held tiers (SG-MEASURE, 2026-12-20)
+
+From docs/perf/2026-12-20-held-tiers-measure.md. On the device, at High:
+
+- the frame time (F3) with the Singularity Cannon in hand against the starting sidearm;
+- how long after picking a gun up its sharper copy swaps in (28–31 s in software GL here);
+- the page's texture memory with five heavy guns carried (about 150 MB of it gun copies on desktop) against the device budget's step-down.
