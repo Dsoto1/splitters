@@ -14,7 +14,7 @@ export function glNamesWanted(search: string): boolean {
   return v !== null && v !== '' && v !== '0';
 }
 
-/** The marker for a program key (`<shaders>@#define A\n#define B 4…`): the shaders and the define names. */
+/** The marker for a program key (`<shaders>@#define A\n#define B 4…`): the shaders and the names of the defines on. */
 export function glNameOf(key: string): string {
   const at = key.indexOf('@');
   const shaders = at < 0 ? key : key.slice(0, at);
@@ -24,8 +24,10 @@ export function glNameOf(key: string): string {
       : key
           .slice(at + 1)
           .split('\n')
-          .map((l) => /^#define\s+(\w+)/.exec(l.trim())?.[1])
-          .filter((d): d is string => !!d);
+          // (A define set to 0 is off: Babylon writes `#define NUM_BONE_INFLUENCERS 0` into unskinned programs.)
+          .map((l) => /^#define\s+(\w+)(?:\s+(\S+))?/.exec(l.trim()))
+          .filter((m): m is RegExpExecArray => !!m && m[2] !== '0')
+          .map((m) => m[1]!);
   return `__tt:|${shaders.replace(/\|/g, '/')}|${defines.join(',')}`;
 }
 

@@ -55,5 +55,7 @@ describe('?glnames=1: programs named in a Safari Graphics recording', () => {
     expect(glNameOf('pbr+pbr@#define A 1\n#define B\n')).toBe('__tt:|pbr+pbr|A,B');
     expect(glNameOf('plain')).toBe('__tt:|plain|');
     expect(glNameOf('a|b@#define C')).toBe('__tt:|a/b|C');
+    // A define set to 0 is off (Babylon writes NUM_BONE_INFLUENCERS 0 into unskinned programs).
+    expect(glNameOf('fire@#define NUM_BONE_INFLUENCERS 0\n#define INSTANCES\n#define NUM_MORPH_INFLUENCERS 0')).toBe('__tt:|fire|INSTANCES');
   });
 });
