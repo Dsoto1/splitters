@@ -67,7 +67,7 @@ export async function openDraft(id: string): Promise<MapDocument | null> {
 /** A draft's map, or why it does not open. `id`: the draft's row key (DraftEntry.key), or a map id (its newest draft). */
 export async function readDraft(id: string): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
   const text = await readDraftText(id);
-  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: 'draft not found in local storage' }] };
+  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: "draft not found in this browser's storage" }] };
   const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
   return r.ok ? { map: r.map } : { issues: r.issues };
 }
@@ -124,7 +124,7 @@ export async function openVersion(key: string): Promise<MapDocument | null> {
 /** A version's map, or why it does not open. */
 export async function readVersion(key: string): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
   const text = await readVersionText(key);
-  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: 'version not found in local storage' }] };
+  if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: "version not found in this browser's storage" }] };
   const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
   return r.ok ? { map: r.map } : { issues: r.issues };
 }
@@ -204,7 +204,7 @@ export async function saveToLibraryChecked(map: MapDocument, check: Omit<SaveChe
  */
 export async function openFromLibrary(id: string, forEditing = false, openWithErrors = false): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
   const raw = await readLocalMap(id);
-  if (!raw) return { issues: [{ severity: 'error', code: 'storage.missing', message: 'map not found in local storage' }] };
+  if (!raw) return { issues: [{ severity: 'error', code: 'storage.missing', message: "map not found in this browser's storage" }] };
   const r = loadMap(raw, undefined, { forEditing, openWithErrors: forEditing && openWithErrors });
   return r.ok ? { map: r.map } : { issues: r.issues };
 }
