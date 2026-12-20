@@ -33,6 +33,19 @@ await page.route(/deathRecap.*\.css/, (route) => {
   return route.continue();
 });
 
+// WebAssembly memory (Rapier's and any other module's), summed at each Home check (M01d).
+await page.addInitScript(() => {
+  const mems = (window.__wasmMems = []);
+  const keep = (r) => {
+    const ex = (r?.instance ?? r)?.exports;
+    if (ex) for (const v of Object.values(ex)) if (v instanceof WebAssembly.Memory) mems.push(v);
+    return r;
+  };
+  const inst = WebAssembly.instantiate;
+  WebAssembly.instantiate = function (...a) { return inst.apply(this, a).then(keep); };
+  const instS = WebAssembly.instantiateStreaming;
+  if (instS) WebAssembly.instantiateStreaming = function (...a) { return instS.apply(this, a).then(keep); };
+});
 await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: Number(process.env.BOTS ?? 3), skill: process.env.LIVE ? 'normal' : 'easy', scoreLimit: 10000, minutes: 60 })));
 await page.goto(`http://127.0.0.1:${PORT}/?test=1&name=Tester&vote=0${process.env.URLX ?? ''}`);
 await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: 120000 });
@@ -74,7 +87,8 @@ const homeCheck = async (label) => {
   });
   const workers = page.workers().length;
   const heap = await cdp.send('Runtime.getHeapUsage');
-  return { label, at: Date.now(), keyCardHook: rec_keyCard, workers, heapMiB: Math.round(heap.usedSize / 1048576 * 10) / 10, ...r, ...(await linkInfo()) };
+  const wasmMiB = await page.evaluate(() => Math.round((window.__wasmMems ?? []).reduce((t, m) => t + m.buffer.byteLength, 0) / 104857.6) / 10);
+  return { label, at: Date.now(), keyCardHook: rec_keyCard, wasmMiB, workers, heapMiB: Math.round(heap.usedSize / 1048576 * 10) / 10, ...r, ...(await linkInfo()) };
 };
 
 const SNAPDIR = process.env.SNAP ? mkdtempSync(join(tmpdir(), 'm01snap-')) : null;
@@ -172,7 +186,7 @@ for (const v of SEQ) {
     await new Promise((r) => w.end(r));
     snaps.push(f);
   }
-  console.log(JSON.stringify({ n, kind: v.kind, map: rec.map, recap: rec.recap ?? rec.recapShown, recapMs: rec.recapMs, early: rec.early.alive.map((a) => a.visit), late: rec.late.alive.map((a) => a.visit), workers: rec.late.workers, heapMiB: rec.late.heapMiB, strong: rec.late.strong, weakCleared: rec.late.weakCleared, links: rec.late.links.length, listeners: rec.late.listeners.map((l) => l.type) }));
+  console.log(JSON.stringify({ n, kind: v.kind, map: rec.map, recap: rec.recap ?? rec.recapShown, recapMs: rec.recapMs, early: rec.early.alive.map((a) => a.visit), late: rec.late.alive.map((a) => a.visit), workers: rec.late.workers, heapMiB: rec.late.heapMiB, wasmMiB: rec.late.wasmMiB, strong: rec.late.strong, weakCleared: rec.late.weakCleared, links: rec.late.links.length, listeners: rec.late.listeners.map((l) => l.type) }));
   save();
 }
 
