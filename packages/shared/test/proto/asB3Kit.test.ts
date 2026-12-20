@@ -22,7 +22,7 @@ const log = (...a: unknown[]) => { if (OUT) appendFileSync(OUT, `AS-B3 ${a.map((
 /** A 4 × 4 grid of 8 m rooms (32 m square), open between all of them: room for squads to spawn and fight. */
 function yard(encounters: Partial<EncounterEntity>[], extra: Partial<MapDocument> = {}): MapDocument {
   const tiles = [];
-  for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) tiles.push({ id: `r_${x}_${z}`, tile: 'core.room', x, y: 0, z, rotation: 0 });
+  for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) tiles.push({ id: `r_${x}_${z}`, tile: 'core.room', x, y: z, z: 0, rotation: 0 });
   const map = makeMap(tiles, [[0, 0, 0], [24, 0, 24], [0, 0, 24], [24, 0, 0]]);
   for (const [i, e] of encounters.entries()) {
     map.entities.push({
