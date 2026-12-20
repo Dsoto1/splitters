@@ -1,5 +1,7 @@
 # GPT audit status
 
+**20 Dec 2026 · 01:26 UTC · [COI01](MASTER.md#coi01-blind-playtest).** Owner authorized two private Cradle of Idols prototypes for blind play. No other maps released. No test results yet.
+
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
 **20 Dec 2026 · 01:21 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** B’s train 002418 is in CI. N09-R2 needs a fresh check. [M01 code and N01/N02 probe](MASTER.md#lane-b-phase-4-follow-up) are on B branches. [KTX-P1](MASTER.md#decisions-and-blockers) leaves two props outside budget. Four holds remain.

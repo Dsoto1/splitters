@@ -51,7 +51,7 @@ flowchart LR
 | MapMaker | [MR02/MR04](MASTER.md#lane-b-save-priority) reached [7c5162756](https://github.com/Dsoto1/splitters/commit/7c51627564bebbddf4c5ecc6bcbe76c1408f8721). MR05/MR06 and recovery keys landed on [3b61cfdfd](https://github.com/Dsoto1/splitters/commit/3b61cfdfd3bf62d0e72101b736f06fb6742b2066). | [Save recovery first](MASTER.md#mr06-recovery-risk). B reproduced equal-time loss. Verify [MR06](MASTER.md#mr06-recovery-risk), durable history and LR01. The public client includes the revision check at [ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92). CL01 landed on [46c995bfb](https://github.com/Dsoto1/splitters/commit/46c995bfbe33257113b04db930e791725d946f14). No capacity increase. |
 | Terrain | Lake, Ramp, Waterfalls, current and Ground tabs are on main. v79 current. | Check v78 → v79 round trips and server approval evidence. Neither lane claims a format change. |
 | MapMaker art | [B measured A’s third study](MASTER.md#mapmaker-art-collections). A built [f159ab9b0](https://github.com/Dsoto1/splitters/commit/f159ab9b03f548e206c5de4ce5e875a4f461eabd). | ART01 Natural Terrain → ART02 Architecture & Interiors → ART03 Weathering. Later samples remain studies. Preserve readiness and picture reviews. |
-| Later | Feature order and campaign waves remain intact. | Complete the editor work before individual map reworks. TRAIT01 stays last. |
+| Later | Feature order and campaign waves remain intact. | [COI01](MASTER.md#coi01-blind-playtest) is the sole exception to the individual map hold. TRAIT01 stays last. |
 
 ### Proposed for review
 
@@ -70,7 +70,7 @@ The study policy allows design alongside fixes. [UX-back](MASTER.md#lane-coordin
 1. **Engineering priorities** in the [lead’s owner notes](https://github.com/Dsoto1/splitters/blob/1c29eef4b0f97c71c0bb6cf14220d10f58c49bee/docs/QUEUE.md#L11) are performance, frame pacing, memory and stability → scoring and team integrity → first launch, controls and setup → rendering, animation, sound and HUD → scale, endurance and multiplayer reliability. Flag substantial architecture changes to the owner first. Preserve existing maps, saves and gameplay. Require measurements and regression coverage.
 2. **Fixes first.** The [four conditions](MASTER.md#feature-readiness) replace the indefinite freeze. Once all four pass and the backlog permits, take one item per lane in owner order. New ideas go last unless the owner moves them. Keep Deathmatch, Team Deathmatch and Capture the Flag first for polish. [Adopted rules](#rules-worth-revisiting)
 3. **Continue MapMaker** while the game performance and split-screen work proceeds. The [original sequence](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L47-L64) records the completed experience review and campaign framework. The remaining product sequence is building usability → Dress → Gameplay → Structures, with terrain in parallel. Finish core feel and local split screen through four seats, then online couch play and home-network phones with a TV broadcast view. [Later updates](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L88-L97)
-4. **Individual maps are on hold for the terrain session.** The [terrain branch’s newer owner note](https://github.com/Dsoto1/splitters/blob/67d720c68d59f66bc67b583d217cf54acde76ed5/HANDOFF.md#L142) explicitly defers even the Omaha brief for that session. Continue MapMaker work. The waves below describe the eventual order. Confirm any older St. Jasper’s exception before scheduling map edits.
+4. **The terrain session stays on MapMaker. Only the two [Cradle of Idols prototypes](MASTER.md#coi01-blind-playtest) are released from the hold.** The [terrain branch’s newer owner note](https://github.com/Dsoto1/splitters/blob/67d720c68d59f66bc67b583d217cf54acde76ed5/HANDOFF.md#L142) explicitly defers even the Omaha brief for that session. Continue MapMaker work. The waves below describe the eventual order. Confirm any older St. Jasper’s exception before scheduling map edits.
 
 ## Owner decisions and evidence
 
@@ -197,7 +197,7 @@ The [character names and bios](https://github.com/Dsoto1/splitters/blob/28bc09e8
 
 | Wave | Planned order once released |
 |---|---|
-| 0 | Report cards, pilot brief, fault-line design and palette gaps. Reconfirm permission for briefs. [Campaign phase 2](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/MAP_REWORK.md#L103-L109) covers expedition selection, allies, enemy rosters, waves and bosses. |
+| 0 | Report cards, pilot brief, fault-line design and palette gaps. Cradle’s blind brief is approved. Other briefs remain on hold. [Campaign phase 2](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/MAP_REWORK.md#L103-L109) covers expedition selection, allies, enemy rosters, waves and bosses. |
 | 1 | Cradle of Idols pilot → Jade Empire → Sunken Dynasty → Two Suns. Check building UX, core feel and two-seat readiness. Boss maps need campaign phase 2. |
 | 2 | Broken Crown → Lockdown → Beyond the Stars. Confirm Lockdown’s boss. |
 | 3 | Neon Tomorrow and The Cold Cells → Suburbia → Victorian Gothic → Urban Breakdown. Jasper runs separately here, after editor and memory work. |

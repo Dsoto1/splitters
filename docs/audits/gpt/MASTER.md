@@ -10,6 +10,8 @@
 
 ## Claude handoff
 
+**[COI01 · Cradle of Idols only](#coi01-blind-playtest)** · Two private prototypes authorized for blind play. Keep all other individual maps on hold.
+
 **Owner direction · 20 Dec 2026 · 00:50 UTC.** GPT resumes coordination across both Claude lanes and reviews the master list and Phase 4 hourly. This replaces the temporary handoff. GPT reconciles priorities against owner decisions, identifies overlaps, answers engineering questions in [Lane coordination](#lane-coordination) and owns independent verification. Claude A and B staff, implement, test and land their work under the existing rules. The live queue, claims, holds and explicit owner decisions govern.
 
 **Both leads** read this brief and Lane coordination at session start, before assigning work or integrating, and hourly while active. Record the same ID, owner, current revision, evidence and next action in your own lane notes when anything changes. Bring unresolved dependencies and trade-offs to GPT through the existing **GPT review** section. Continue approved work in parallel. GPT review adds no landing gate and grants no new scope or clearance to bypass a hold.
@@ -132,6 +134,14 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 5. **Team lock on main.** HU01, HU07 and HU08 reached [b2f41d975](https://github.com/Dsoto1/splitters/commit/b2f41d97577b37fa707d9cfb1b105b41952bb86c) with the ledger. [The lock](https://github.com/Dsoto1/splitters/blob/b2f41d97577b37fa707d9cfb1b105b41952bb86c/packages/shared/src/sim/match.ts#L2327-L2349) applies at live play for round modes. Other modes use the earliest of two live minutes, a quarter of the time limit or a quarter of the score limit where applicable. Breakthrough uses its first sector for the score condition. Verify spectating, cancellation, transfer, restart and [bot departure](BOT-TRANSITIONS.md) against the [original controls](HUD.md). HU02 now displays the [ledger](https://github.com/Dsoto1/splitters/blob/30ae4b1449eee1337604e2986294c08b042525ce/packages/client/src/game/teamTotals.ts#L3-L18) in Team Deathmatch.
 
 ## Lane coordination
+
+### COI01 blind playtest
+
+**Owner decision · 20 Dec 2026 · 01:26 UTC.** Lift the map hold for **Cradle of Idols only**. This brief authorizes two independent playable prototypes of [jungle_steps](https://github.com/Dsoto1/splitters/blob/ee2c2e276a1b57125e1dccb4865dcae915a88f92/maps/jungle_steps.json). The owner will run the OpenAI entry in the coordinating thread and the Claude entry in a fresh session. No additional lane copies. Both entries start from [main ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92) with identical assets. Neither is a landing candidate. All other map holds, engineering priorities and release controls stay in place.
+
+**Shared brief.** Reimagine the first visit to the Jade Empire for 4–12 players including 6v6 TDM. Choose an original layout, landmarks, lighting and environmental storytelling independently. Support readable routes, cover, alternate approaches, useful elevation, fair spawns and bot access in DM, TDM and CTF. Follow the [map standards](https://github.com/Dsoto1/splitters/blob/ee2c2e276a1b57125e1dccb4865dcae915a88f92/docs/MAP_REWORK.md#L162-L168), existing budgets and Reduce flashing. Use only MapMaker tools and local exports in separate disposable profiles. No map scripts, manual JSON edits, new assets, game changes, production use or official map replacement. Reimport and test each export locally with bots. Keep evidence for the reveal.
+
+**Blind review.** Keep entries private. No previews, design notes, identifying metadata, public branches or author-to-label mapping in the tracker. A separate local shuffle assigns neutral labels after both exports arrive. Play both on the same build, settings, modes and bot counts in reversed orders. Lock scores before revealing authors. Weight combat and flow 30%, visual atmosphere 25%, originality and storytelling 15%, bots and modes 15%, performance and stability 15%. No publication, integration or broader rework without a separate owner decision.
 
 [Repository process](https://github.com/Dsoto1/splitters/blob/abb5e085842eaecff41310776e202a9299baf350/docs/PROCESS.md#L305-L315) · The leads own implementation and landing. The queue, claims and owner decisions govern. Continue approved work while questions are open. GPT recommendations are advisory.
 
@@ -630,7 +640,7 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 | M01b and AS5 | A · [49857dfc7](https://github.com/Dsoto1/splitters/commit/49857dfc75bf35cabfef386c6622eee20e65ec4c) · [49775305048](https://github.com/Dsoto1/splitters/actions/runs/49775305048) | [RawTexture verified](PHASE3-RETURNS.md). AS5 still needs an independent avatar check. The [setup fix](PHASE3.md) was excluded. |
 | GR01/GR02 · graphics recovery | B · [d3e36e263](https://github.com/Dsoto1/splitters/commit/d3e36e263f685886a6c11a569ce915a5b39c7bf0) · [49773869681](https://github.com/Dsoto1/splitters/actions/runs/49773869681) | B to keep the zero-scene check and verify visible shadows with proxies present. |
 
-**Already decided or parked.** MapMaker precedes individual map work for the [terrain session](https://github.com/Dsoto1/splitters/blob/67d720c68d59f66bc67b583d217cf54acde76ed5/HANDOFF.md#L142). The [view grid](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L90) and [Low reach experiment](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L246) are parked. [Phase 4](PHASE4.md) has live measurements. Split-screen comparisons and the retained-scene investigation continue. [Backlog and roadmap](PLAN.md) keeps feature order, deferred maps, open bugs, owner decisions and reactivation conditions together.
+**Already decided or parked.** Outside [COI01](#coi01-blind-playtest), MapMaker precedes individual map work for the [terrain session](https://github.com/Dsoto1/splitters/blob/67d720c68d59f66bc67b583d217cf54acde76ed5/HANDOFF.md#L142). The [view grid](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/docs/QUEUE.md#L90) and [Low reach experiment](https://github.com/Dsoto1/splitters/blob/3a2b25e944c39a076ad95b14a5716018caf7daa1/HANDOFF.md#L246) are parked. [Phase 4](PHASE4.md) has live measurements. Split-screen comparisons and the retained-scene investigation continue. [Backlog and roadmap](PLAN.md) keeps feature order, deferred maps, open bugs, owner decisions and reactivation conditions together.
 
 ## How to read and refresh this list
 
@@ -640,6 +650,8 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 - On 20 Dec at 01:18 UTC the [official homepage](https://trigger.toshiroplay.com/) linked [index-C7yjYkmb.js](https://trigger.toshiroplay.com/assets/index-C7yjYkmb.js), SHA-256 prefix `0e50493a6ae7`. Asset key `ee2c2e2` matches [ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92) by [definition](https://github.com/Dsoto1/splitters/blob/13707caad1f79f2e9afcf17e77d10f4833d6b222/packages/client/vite.config.ts#L10-L15) and [injection](https://github.com/Dsoto1/splitters/blob/13707caad1f79f2e9afcf17e77d10f4833d6b222/packages/client/vite.config.ts#L63). Previously 13707ca at 22:19 UTC on 19 Dec. Client only. No game started or hub queried.
 
 ## Changes since the last review
+
+**20 Dec · 01:26 UTC.** Owner released Cradle of Idols for two blind prototypes only. No change to shipped maps.
 
 **20 Dec · 01:21 UTC.** B’s train covers four changes. A withdrew N09-R for a spawn fix. B pushed M01 code and an N01/N02 probe. KTX-P1 narrows the decision to two props. GPT resumed hourly coordination.
 
