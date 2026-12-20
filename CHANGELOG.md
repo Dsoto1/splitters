@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 
+- The performance overlay (F3) and its copied report no longer show a "worst frame" as long as the time since the page opened (or since F3 was last closed).
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.

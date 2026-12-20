@@ -85,3 +85,43 @@ Test: `perfSplit.test.ts` or a new `perfProbeOpen.test.ts`. Turn the probe on be
 
 - Reduce flashing: not affected.
 - The arsenal flow's F3 check doesn't change, because it only checks that the lines exist.
+
+## PERF-F3: the fix, built (lead 11:10 UTC)
+
+Branch `wip/fix-perf-probe-first-frame`, stacked on this diagnosis. It touches only `perfProbe.ts` and the new `packages/client/test/perfProbeFirstFrame.test.ts`.
+
+**What changed.** `perfProbe` gets an `open` flag:
+- `beginFrame` sets it.
+- `endFrame` closes and records a frame only when it is set, then clears it.
+- When the probe turns on, `use()` clears it, and `reset()` clears it too.
+
+The frame F3 arrives in is no longer recorded. Its counters are dropped, and the next frame is measured from its own start.
+
+**Tests.** The test copies `session.ts`'s order: check `on` at the top, then whatever turns the probe on or off, then the close. Main fails four of the five tests:
+
+| test | main | with the fix |
+|---|---|---|
+| F3 at a page age of 40 s | first frame 40 064 ms | longest frame 16 ms |
+| F3 off for 15 s, on again | 15 032 ms | 16 ms |
+| a real 316 ms frame after F3 is still recorded, once | 2 frames over 50 ms | 1 (the real one) |
+| the overlay's lines after F3, on a fresh page | "1 over 50 ms", worst 40 064 | "0 over 50 ms", worst 16 ms |
+| a recording turned on between frames | 16 ms intervals, js 7 | the same (unchanged) |
+
+The copied report (Pause → Settings) and the overlay's lines both read `perfProbe.frames`, so the same fix covers both. The report's own text isn't built in the test, because it needs a browser's navigator, screen and storage.
+
+**Recordings and traces are unchanged.** "Start recording" and the 10 s trace start from a click, which happens between frames. Their first frame is begun before it is closed, as before. The existing tests (`perfSplit`, `perfRecorderFixes`, `shaderNames`, `bodyReadiness`) pass unchanged.
+
+## The owner's Safari capture of 19 Dec: could it carry the fake frame?
+
+**No, its figures are safe.** The capture is a match recording (docs/perf/2026-12-19-safari-capture.md: 16.3 FPS, 1 102 frames in 67.4 s, our code busy 43 of a 59 ms median frame, worst 301 ms, 927 hitch frames). The perf session's later reading of it says 16.4 FPS and 44.2 ms busy; the same reasoning covers both.
+
+- **The recording doesn't use this path.** It starts from its button, between frames. Showing or hiding the overlay while a recording runs doesn't turn the probe off and on, because the recording keeps it on. So its frames are measured from their own starts.
+- **The numbers rule it out anyway.** A fake frame would be tens of seconds long (the page's age, or the time the overlay was hidden). The capture's worst frame is 301 ms. The fake frame would also have held the whole run's FPS below 1, as in the arsenal flow's "fps 0".
+- **The same holds for the owner's 18 Dec capture** (38bd4bf: 15.9 FPS, worst 239 ms).
+
+**What could carry it:** an F3 reading read off the screen, or a report copied from Pause → Settings, within about a minute of opening F3. In those:
+- the overlay's "worst" and "slowest 5 %", shown for about 5 s at 60 FPS (longer at low frame rates);
+- the "hitches over 50 ms in the last minute" count;
+- the report's frame, game and hitch lines, its "Frames N over S s" FPS, and its averages, for a minute.
+
+The overlay's draws, meshes, memory and drawn-size lines are safe, because they don't come from frame times. Nothing in the 19 Dec analysis is drawn from an F3 reading or a copied report.
