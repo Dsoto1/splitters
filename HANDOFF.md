@@ -173,6 +173,12 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - **Why I misread it:** the earlier reads came at 20 s, and one at 120 s, while a prepush or a build ran beside them, so software rendering was slower still. Reading `__cs.view` from outside may also land on whichever seat View.seat was left on (the split-screen session's point). No bug to pass on.
 - **Memory, from the same runs, still stands:** two views share one set of held textures (glock19's six textures with one or two views; held nodes 3 → 6, one per seat).
 
+## KTX-P1 feasibility, read and measure only (lane B, the weapons session; claimed 2026-12-20 02:12 UTC; from the lead's 02:10 message, per GPT MASTER 01:21 "B should confirm KTX-P1 feasibility before A starts pipeline work")
+- Checked first: main b841b5e3c, notes-lead (QUEUE KTX-R1..R5, KTX-P1), notes-b, GPT MASTER. Lane A's study is docs/perf/2026-12-20-ktx2-pilot.md on `proto/ktx2-model-maps` 50718dd67, and that branch is lane A's.
+- Scope: reading and headless measuring only. No code on a landing branch, no conversion, no budget change (the 1.6 MB limit stays). Lane A keeps `ktx2.mjs` and the pipeline.
+- The five questions: concurrent KTX2 uploads in play; transcoder workers beside the character build and sim workers; `deviceBudget` mip limits; lost-context recovery (GR01–GR05) for a KTX2 gun or prop; and ETC2/ASTC/BC in `texmem` and the art budget (B1–B7). Also: whether medkit's generated tables on main affect lane A's "fresh generated tables after Medkit".
+- Output: `docs/perf/2026-12-20-ktx2-feasibility.md` on notes-b. Measure scripts go under docs/verify/ if any are kept.
+
 ## Far muzzle stars dropped when a frame is longer than 55 ms, `wip/fix-far-star-frame` (lane B, the weapons session; claimed 2026-12-20 00:00 UTC; the lead 23:40; QUEUE Bugs "Far muzzle stars dropped…", found by the perf session)
 - Checked first: origin/main ee2c2e276, notes-lead, notes-b, GPT MASTER/FINDINGS. No other claim on the remote star flash. The perf session's warmvariants far-star step holds the star 1 s in the test only, and stays as it is.
 - Files: packages/client/src/game/view.ts (`GunFx`, the remote flash in the shot handler ~3370, `followFlash` ~7891 only), packages/client/src/game/muzzleVisuals.ts (a small pure `starFlashOn` helper, for the test), a new unit test, CHANGELOG. Your own first-person flash is untouched. No server, protocol or map change.
