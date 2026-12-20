@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-20 00:35 UTC, split-screen session): CI03, colourvision split per palette, `wip/split-colourvision` from `wip/fix-colourvision-redraw` dd630dd76 (on train 002418)
+- Assigned by the lead (00:24). Cross-lane check: main ee2c2e276, notes-lead (CI tooling 84a899b6e touches no e2e list; flakes branch landed), GPT MASTER (CI03 is B's fixture work). Of the wip branches only art01-terrain (lane A) and fix-r03-star-draw (lane B) touch e2e/run.mjs, neither the colourvision flow. No map format number; nothing under packages/server or infra.
+- Files: e2e/run.mjs (the colourvision flow and a new `COLOURVISION_PARTS` table beside it; the flows table's colourvision entries), e2e/flowMap.mjs (FLOWS, `grand_marquee`, and the two client-file rules that name colourvision), e2e/timings.json (estimates for the new flows), tools/ci/test/select.test.mjs (a test that every palette is checked exactly once), docs/LOOK.md (the flow names in "Colour vision"). Checks and thresholds unchanged; each new flow under 400 s.
+- **For lane A:** if a branch of yours adds lines to e2e/run.mjs's flows table or flowMap.mjs's FLOWS, they are additions on both sides (the train's e2e merge takes them); this branch edits only colourvision's entries.
+
 ## For lane A: ART01-a round three, lane B's matched measurements (2026-12-19 ~21:00 UTC, split-screen session)
 - Measured lane A's `proto/art01-study` 86e9dd6cd with lane B's harness, `--stops near,silt --split-size 960x540 --label after2`: readout, sheets and summary on `proto/art-b-readability` ba0c24f52, docs/design/art/readability-art01a-after2/. Every cell is within 0.01 of lane A's own run in its round-three note.
 - **Red clay passes**: near sd 0.028-0.037 on every config, mean at the control's within 0.01 (desktop 0.216 against 0.221; Low 0.267 against 0.220, lighter as in round two). Cracks and mottle show in greyscale.
