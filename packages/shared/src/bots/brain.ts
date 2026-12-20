@@ -651,6 +651,18 @@ const PAD_ROUTE_REACH = 3;
 const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
 const SEPARATE_MAX = 0.8;
+/**
+ * Its way and its teammates' push summed to under this (a unit way): they push it back along it, and it waits where it
+ * stands (BotBrain.separate). Below it the sum's direction is noise: on Sky Islands' west bridge head it swung round
+ * with each tick's centimetres, the eased moves averaged to standing still, and the stuck checks threw away a fighting
+ * bot's route and goals a minute on end (docs/BOTS.md, "Pushed back by its own side").
+ */
+const SEPARATE_CANCEL = 0.35;
+/**
+ * How long it waits so at most: then it keeps to its own way through them, and the stuck checks see it as before. Two
+ * bots each with the other on its way wait on each other forever otherwise (Sky Islands seed 3: two waits of 71 s).
+ */
+const SEPARATE_WAIT_TICKS = TICK_RATE;
 /** Ticks between looks for a still hull in the way (pastHulls). */
 const HULL_LOOK_TICKS = 6;
 /** A teammate coming the other way this close ahead (m) is passed on the right (separate). */
@@ -980,6 +992,10 @@ export class BotBrain {
   lastNoRoute: { goal: Vec3; from: Vec3 } | null = null;
   /** Route requests for a goal no route reaches, answered with a stand-in as near it as a route gets (measuring). */
   standIns = 0;
+  /** Ticks it waited with its teammates' push against its way (separate, SEPARATE_CANCEL; measuring). */
+  crowdWaits = 0;
+  /** Since when its teammates' push has been against its way (-1: it isn't). */
+  private crowdFrom = -1;
   /**
    * The goal it last asked for can't be reached from where it is (NavWorld.standIn): where it heads instead, as
    * near the goal as a route gets. Null when the route is to the goal itself.
@@ -6921,6 +6937,9 @@ export class BotBrain {
    * each other off Shingle Point's seawall ladders for seconds on end).
    */
   private separate(view: BotWorldView, moveYaw: number | null, travelling = false): number | null {
+    // (A wait runs only over consecutive calls with the push against its way: any other answer ends it.)
+    const waitFrom = this.crowdFrom;
+    this.crowdFrom = -1;
     if (view.ice?.length && moveYaw !== null) moveYaw = this.roundIce(view, moveYaw);
     if (!view.allies?.length) return moveYaw;
     // (Not waiting for or riding a lift: those keep their spacing round the shaft.)
@@ -6977,6 +6996,13 @@ export class BotBrain {
         px *= SEPARATE_MAX / push;
         pz *= SEPARATE_MAX / push;
       }
+    }
+    // (Pushed back along its way: it waits for them to move rather than going wherever the remainder points.)
+    if (hypot(wx + px, wz + pz) < SEPARATE_CANCEL) {
+      this.crowdFrom = waitFrom < 0 ? view.tick : waitFrom;
+      if (view.tick - this.crowdFrom >= SEPARATE_WAIT_TICKS) return moveYaw;
+      this.crowdWaits++;
+      return null;
     }
     return Math.atan2(wx + px, wz + pz);
   }
