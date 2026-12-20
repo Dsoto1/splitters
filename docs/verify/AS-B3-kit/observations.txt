@@ -6,3 +6,7 @@ AS-B3 K5 {"at5s":{"enc_1":24,"enc_2":24,"enc_3":16,"total":64},"after_enc1_kille
 AS-B3 K6 {"withBotsBudget":12,"lateJoinBudget":2}
 AS-B3 K7 {"teams":["embers","tide","embers","tide","embers","tide"],"observer":"embers","phase":"playing","maxNpcs":4,"hits":{"tide kills temple (core.pistol)":9,"tide kills temple (core.rifle)":10,"tide kills temple (core.smg)":6,"temple kills tide (core.smg)":13,"tide kills embers (core.pistol)":5,"tide kills embers (core.smg)":4,"embers kills tide (core.gilded_pistol)":3,"tide kills embers (core.rifle)":2,"tide kills temple (core.burst_rifle)":1,"embers kills tide (core.smg)":3,"embers kills tide (core.sawed_off)":4,"embers kills tide (core.rifle)":7,"embers kills tide (core.burst_rifle)":2,"embers kills tide (core.shotgun)":4}}
 AS-B3 K7 score {"teamScores":{"embers":23,"tide":37},"tide":{"playerKills":11,"npcKills":26},"embers":{"playerKills":23,"npcKills":0},"botKills":[["embers",12],["tide",17],["embers",6],["tide",7],["embers",5],["tide",13]]}
+AS-B3 E1 goo {"projectile":{"speed":22,"gravity":12},"rows":{"10 m stand":{"slowedPct":96,"longestSlowedS":28.9,"firstSlowS":1.1},"10 m strafe":{"slowedPct":95,"longestSlowedS":27.2,"firstSlowS":0.9},"25 m stand":{"slowedPct":79,"longestSlowedS":23.6,"firstSlowS":6.4},"25 m strafe":{"slowedPct":49,"longestSlowedS":4.3,"firstSlowS":12.3}}}
+AS-B3 E2 {"firstTicks":150,"endsAfterRefreshS":2.5,"walk1sClear":4.98,"walk1sSlowed":2.73,"ratio":0.55}
+AS-B3 E3 {"slowTicksWhileDead":150,"aliveAgain":true,"slowTicksAfterRespawn":0}
+AS-B3 E4 {"npcSlowTicks":150}

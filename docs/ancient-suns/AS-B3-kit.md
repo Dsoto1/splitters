@@ -6,9 +6,11 @@ Study only, existing mechanics only: no map edited, no format number, no new fie
 [AS-B3-cost.md](AS-B3-cost.md) and is cited, not re-measured. Its tick numbers (≤ 3.7 ms p50 at 64 NPCs in a page's
 worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand under every count below.
 
-- **Revision:** main 9b987c761. Tests on `proto/as-b3` 2e6e32bf8 (never merges):
-  `packages/shared/test/proto/asB3Kit.test.ts`. Run:
-  `ASB3_OUT=<file> VITEST_MAX_WORKERS=1 npx vitest run packages/shared/test/proto/asB3Kit.test.ts` (7 pass).
+- **Revision:** main 9b987c761. Tests on `proto/as-b3` d89a8bb41 (never merges):
+  `packages/shared/test/proto/asB3Kit.test.ts` and `asB3Effects.test.ts`. Run:
+  `ASB3_OUT=<file> VITEST_MAX_WORKERS=1 npx vitest run packages/shared/test/proto/asB3Kit.test.ts packages/shared/test/proto/asB3Effects.test.ts` (11 pass).
+  Correction (d89a8bb41): the first commit's yard laid its rooms in levels, not on the grid (a tile's `y` is the
+  grid's second axis). K1–K6 re-run on the corrected yard give the same numbers.
   Rows: docs/verify/AS-B3-kit/observations.txt.
 - **Setup:** headless sim.
   - K1–K6 use a neutral 4 × 4 yard of 8 m rooms. The human is kept out of the fight; in the trickle and wave tests
@@ -30,6 +32,26 @@ worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand
 | **K6 · perPlayer scaling** (perPlayer 2, roster 2) | Counted **once, when the encounter starts, and Player Bots count as players**: 1 human + 5 Player Bots gives budget 12 (2 + 2 × 5). **Late joiners add nothing**: 1 human at the start, 5 humans after, budget 2. On a bot-filled 12-player match, the default perPlayer of 1 adds 11 reinforcements to every encounter that starts. |
 | **K7 · asymmetric sides on Qasr Medina** (faction `temple` allied with team `embers`, 4 Hyena Warriors attacking, 40 reinforcements) | Works with today's factions. The temple squad **killed tide 13 times and embers never**. Embers never shot the temple squad (allies); tide killed it 26 times. |
 | **K7 · scoring** | **Kills of NPCs count as player kills and team score in TDM.** Tide won the scoreline **37 – 23**, yet had **fewer player kills (11 against embers' 23)**: 26 of its 37 points were the temple squad. In the kill path, `kills++` and `creditTeam` come before the NPC check (match.ts, the "Only players score" block). In co-op that's the point; on a team map with an NPC side, the NPCs decide the score. |
+
+## A temporary effect end to end: the Cyclops's goo
+
+The goo is an effect an existing NPC already inflicts: the Cyclops's `core.goo_gun`, status `slow` for 2.5 s. Test
+`asB3Effects.test.ts`: a hall of 8 m rooms, one Cyclops pinned in place, the player kept alive, 30 s per case.
+
+| Part | Observed |
+|---|---|
+| **Tell** | The shot is a slow lob (22 m/s, gravity 12): visible, and dodgeable at range. A slowed body glows pink (client `statusFx` "slow"; not looked at in a browser here). Nothing warns before the shot. |
+| **Counter** | **Range and strafing only; nothing cleanses it.** Share of 30 s spent slowed: **10 m standing 96 %, 10 m strafing 95 %** (longest unbroken 29 s and 27 s); **25 m standing 79 %** (24 s); **25 m strafing 49 %** (longest 4.3 s; first slowed only at 12 s). Close in, strafing doesn't help. Cover and killing the Cyclops are the counters. |
+| **Expiry** | Exactly **2.5 s** (150 ticks). A new hit **refreshes it to a full 2.5 s** (it never stacks: `max`), so one steady shooter keeps a target slowed indefinitely. Slowed speed **0.55×** (4.98 → 2.73 m in 1 s). |
+| **Reset** | Death doesn't clear it until the respawn, which does (`slowTicks` 0). Nothing carries across lives. The same goo on an NPC (a player's Goo Gun on a Hyena Warrior) slows it alike. |
+
+**For a named champion with a temporary effect:** the engine's statuses (burn, poison, slow, chill/freeze with its
+immunity window, float) all expire by timer, refresh rather than stack, and clear on respawn. That makes them safe
+building blocks. The gap is the counter: none has a cleanse, and a refreshed status from one steady shooter is a
+lock (E1 at 10 m). A champion's effect is fairer with a cooldown between applications or an immunity window after
+it ends. Frost already has such a window (`freezeImmuneUntil`); slow, burn and poison don't. That is a design
+choice for the champion, made through its role's weapon in content (fire rate, status seconds), with no engine
+change, unless an immunity window for slow is wanted (one field on the status: a content-schema change, not a map one).
 
 ## What this means for named encounters and waves
 
@@ -55,7 +77,6 @@ worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand
 - The look side: no browser run, so no pictures of the named Boglurker at 1.3× or of the temple squad's colours.
   GPT's "check a specified look against the controls" needs a specified look first. Today none is specified; the owner
   and GPT design the champions.
-- Temporary effects (tell, counter, expiry, reset): the next part, after this (the lead's order).
 - Co-op with an NPC ally squad (allies taking player kills, revives); split screen and late join into a running wave.
 - Bot behaviour toward allied NPCs beyond not shooting them: escorting, following, blocking doorways.
 
