@@ -83,7 +83,7 @@ Lane A works this list in its daily fix batch (CLAUDE.md, "Fix batches"): root-c
 
 ## Noted by hand, not root-caused (until the next generation)
 
-- **e2e arsenal**: two new draw checks, each failing on one attempt and passing on the other, on the slow pages CI's arsenal runs on. Run 50598104970, check/ktx2-loader-prep fb7dcb5b7, shard e2e 13/16, 2026-12-20 08:26–08:32 UTC; F3 frame 20.6 s (19.6 s on attempt 1's other read, 19.8 s on the green re-run; 21.5 s on far-star's green run 50591926909 the same morning). Both attempts failed, so the run was red; the re-run of the job (attempt 2 of the run) was green.
+- **e2e arsenal**: two new draw checks, each failing on one attempt and passing on the other, on the slow pages CI's arsenal runs on. Run 50598104970, check/ktx2-loader-prep fb7dcb5b7, shard e2e 13/16, 2026-12-20 08:26–08:32 UTC; F3 frame 19.6 s on attempt 1 and 20.6 s on attempt 2 (19.8 s on the green re-run; 21.5 s on far-star's green run 50591926909 the same morning). Both attempts failed, so the run was red; the re-run of the job (attempt 2 of the run) was green.
   - Attempt 1: "the fallen bot's core.rifle drops at its body with its ammo, drawn on the ground". The server made the drop (id 18, 7 + 23), but `view.dropsDrawn()` was still [] after the check's T(10000). The client draws a drop straight from the snapshot (view.updateDrops), so the snapshot didn't carry it within 10 s.
   - Attempt 2: "the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client" (11 pickups; pickup_128 core.weapon_rifle → core.weapon_twin_rifle).
   - Not the branch: no gun, pickup or prop model uses KTX2 on main or the branch. Owner for the root cause: lane A's fix batch (lane B, the weapons session, can help).
