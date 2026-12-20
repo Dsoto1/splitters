@@ -1063,9 +1063,12 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
     // MR06-L (the lead's go 20 Dec 09:32 UTC): a note without a token can't tell the deleted copy from a Save of the same
     // time and length that has one (an older build's tab deleting a copy a current tab saved, or saved over). The copy
     // stays: a deleted map can come back, and no Save is lost.
-    it('MR06-L: a note without a token leaves a copy that has one, of the same time and length', async () => {
+    it('MR06-L: a note without a token leaves a copy that has one', async () => {
       const found = await staleDelete('none', false, 'draftMeta', false, (n) => void delete n.rev);
       expect(found.saved).toBe('First');
+    });
+
+    it('MR06-L: a note without a token leaves a later Save of the same time and length', async () => {
       const same = await staleDelete('before', false, 'draftMeta', true, (n) => void delete n.rev);
       expect([same.saved, same.text === same.laterText]).toEqual(['Later', true]);
     });
