@@ -179,3 +179,21 @@ second under a key of its own (`<id>~legacy-2`, the drafts' usual `<id>~<doc>` f
 identical bytes stay one draft; a newer and an older of one key are unchanged (the newer kept). The harness on it:
 **12/12**, both equal-time cases listed with the same bytes on both paths.
 
+**The lead's conditions (14:20 UTC), on the fix:**
+- *Reachable in Open…*: the second draft is its own row, "Never saved · another unsaved copy an older MapMaker left at
+  the same moment" (mapSaving.ts; a test in mapRecovery.test.ts, failing first; picture
+  docs/core-feel/2026-12-20-save-followups/4-open-tie.png on notes-b).
+- *Survives the fallback cleanup*: without IndexedDB, a Save of the first keeps the second, after a reload too (MR06-W's
+  `keepLegacyDrafts`; test in mapRecovery.test.ts). Without IndexedDB nothing is moved, so the page that finds a tie
+  writes it into the drafts list at once under its own key (and drops the autosave key only once that took; test in
+  mapDrafts.test.ts, failing first): an older build then reads it as an ordinary draft.
+- *Identical bytes still collapse* (mapDrafts.test.ts); *newer/older unchanged* (the harness, 12/12).
+- *What a main build (0336accaa) does with `map_x~legacy-2`*, given the stores exactly as the fixed build left them
+  after one load (Chrome, both paths): lists both, reads "Tie two" with its bytes, a discard of "Tie one" leaves "Tie
+  two", and a reload still lists it. No page errors. It is the drafts' usual `<id>~<doc>` key, which main already reads.
+
+| Path | main lists | reads the copy | after discarding the other | after a reload |
+|---|---|---|---|---|
+| IndexedDB | both | yes, same bytes | the copy stays | the copy stays |
+| no IndexedDB | both | yes, same bytes | the copy stays | the copy stays |
+
