@@ -13950,7 +13950,28 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const down = await fireUntil(() => simWait(page, (m) => !m.combatants().filter((c) => c.kind === 'bot')[0].alive, null, T(60000)));
   await sim(page, () => clearInterval(self.__warmPin));
   await frames(30);
-  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash.
+  // 3. Another bot 6 m off to the side, firing at you: its muzzle flash (the pack's rig, within view.ts
+  // REMOTE_FLASH_RANGE). It counts when a piece of that bot's rig is drawn (onBeforeDraw), and a wait that runs out
+  // fails: the step passed with no rig drawn on a slow runner, its one pistol shot falling between two frames (RIG-ONCE).
+  const rigSlot = await sim(page, (m) => m.combatants().filter((c) => c.kind === 'bot')[1].slot);
+  await page.evaluate((slot) => {
+    const v = window.__cs.view;
+    const st = (window.__rigTap = { draws: 0, frames: 0 });
+    const hooked = new WeakSet();
+    v.scene.onBeforeRenderObservable.add(() => {
+      const av = v.avatars.get(slot);
+      for (const rig of [av?.flashRig, av?.pair?.flashRig]) {
+        if (!rig) continue;
+        for (const piece of rig.root.getChildMeshes(false)) {
+          if (hooked.has(piece)) continue;
+          hooked.add(piece);
+          piece.onBeforeDrawObservable.add(() => {
+            if (st.frames !== v.scene.getFrameId()) (st.frames = v.scene.getFrameId()), st.draws++;
+          });
+        }
+      }
+    });
+  }, rigSlot);
   await sim(page, (m, me, a) => {
     const b = m.combatants().filter((c) => c.kind === 'bot')[1];
     b.move = { ...b.move, pos: { x: a.at[0] + Math.cos(a.yaw) * 2, y: me.move.pos.y, z: a.at[2] - Math.sin(a.yaw) * 2 }, vx: 0, vz: 0, velY: 0, grounded: true };
@@ -13959,7 +13980,10 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
-  // 3b. The same bot 55 m off, past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
+  const rigDrawn = await page.waitForFunction(() => window.__rigTap.draws > 0, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  const rigFrames = await page.evaluate(() => window.__rigTap.draws);
+  check(rigDrawn, `the 6 m bot's muzzle flash (the pack's rig) is drawn (${rigFrames} frames)`);
+  // 3b. The same bot 78 m off (where CI missed it twice: runs 50541356970, 50591888504), past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
   // plain star (the flash warmStarFlash warms). At 6 m (step 3) the pack's rig flashes instead, and the fight passed
   // without the star ever drawn (GPT FINDINGS 19 Dec, "R03 · P2 test gap"). The star counts when its mesh is drawn
   // (onBeforeDraw), not when asked for; a frame wait that runs out fails; and first, the bot standing there without
@@ -13973,21 +13997,28 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     }, 1000 / 60);
     b.queue.fire = 0;
     return { slot: b.slot, alive: b.alive };
-  }, { at: ahead(55) });
+  }, { at: ahead(78) });
   await page.evaluate((slot) => {
     const v = window.__cs.view;
-    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, held: null, nearest: null });
+    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, held: null, nearest: null, shots: 0, noMuzzle: 0, culled: 0 });
     v.scene.onBeforeRenderObservable.add(() => {
       st.frames++;
-      // A shot shows the star for 55 ms (view.ts flashUntil): on a slow runner (CI's software GPU, ~2 frames a
-      // second) that falls between two frames and the star is never drawn (run 50541356970). Held a second here, so
-      // a shot is drawn on whatever frame comes next; no shot still enables nothing (the control).
+      // A shot shows the star for 55 ms (view.ts flashUntil). On a slow frame (Safari at 16 FPS; CI's software GPU)
+      // a shot's window fell between two frames and the star was never drawn; the far-star fix (starFlashOn) draws it
+      // on the next frame however late. Every shot here is made late on purpose: its window is moved 56 ms back, so
+      // no frame falls inside it and only the fix draws it (FAR-STAR-PROOF: fails before dee53541e, passes after,
+      // at any frame rate and distance). Also watched: the shots that reached this avatar, and frames it had no
+      // muzzle to put the star on or was culled, so a miss says where it stopped.
       const av = v.avatars.get(slot);
       if (av && st.held !== av) {
         st.held = av;
         let until = av.flashUntil ?? 0;
-        Object.defineProperty(av, 'flashUntil', { configurable: true, get: () => until, set: (t) => (until = t > performance.now() ? Math.max(t, performance.now() + 1000) : t) });
+        Object.defineProperty(av, 'flashUntil', { configurable: true, get: () => until, set: (t) => (t > performance.now() ? (st.shots++, (until = t - 56)) : (until = t)) });
       }
+      if (av && !av.muzzle) st.noMuzzle++;
+      if (av?.culled) st.culled++;
+      // Its star enabled but outside the camera's view (drawn nowhere).
+      if (av?.flash?.isEnabled() && (av.flash.computeWorldMatrix(true), !v.scene.activeCamera?.isInFrustum(av.flash))) st.offView = (st.offView ?? 0) + 1;
       const f = av?.flash;
       if (f && st.hooked !== f) {
         st.hooked = f;
@@ -14017,8 +14048,14 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
   const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
   await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
-  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest }));
-  check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest, shots: window.__starTap.shots, noMuzzle: window.__starTap.noMuzzle, culled: window.__starTap.culled, offView: window.__starTap.offView ?? 0 }));
+  // Where the shooter and you were (a miss: was the bot alive and on its pin, had you been pushed off your spot?).
+  if (!starDrawn) star.where = await sim(page, (m, me, a) => {
+    const b = m.actor(a.slot);
+    const r = (v) => Math.round(v * 10) / 10;
+    return { alive: !!b?.alive, gun: b?.current ? b.weapons.get(b.current)?.def.id : null, off: b ? r(Math.hypot(b.move.pos.x - a.at[0], b.move.pos.z - a.at[2])) : null, youMoved: r(Math.hypot(me.move.pos.x - a.eye.x, me.move.pos.z - a.eye.z)) };
+  }, { slot: starPin.slot, at: ahead(78), eye: aim.eye });
+  check(starDrawn && star.nearestM > 45 && starPin.alive, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify({ ...star, pinnedAlive: starPin.alive })})`);
   await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
