@@ -137,6 +137,8 @@
     "splitscreen11": 300,
     "splitlamps": 80,
     "setupscreens": 150,
-    "sceneretention": 330
+    "sceneretention": 330,
+    "colourvision2": 200,
+    "colourvision3": 200
   }
 }
