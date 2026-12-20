@@ -277,7 +277,12 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - Files: client `content/characterTextures.ts` (the `_uploadAsync` wrapper), `game/lateUploads.ts` (a promise put, if needed), `game/deviceBudget.ts` (`textureBytes` moved to a small pure module and re-exported, nothing else), a new `src/textureBytes.ts`, `memoryReadout.ts`, tests in packages/client/test/, CHANGELOG (the readout line only).
 - No map format number. No content, server or infra change. Not lane A's files. With today's assets nothing loads or looks different, apart from the readout's numbers; body readiness is measured before and after.
 - Check held until the lead says, after the next lane B train. The perf session reviews (a) and (b) first.
-- **Status (2026-12-20 ~03:20 UTC): built, prepush passed** on `wip/ktx2-loader-prep` 4ed96484 (main b841b5e3c merged). Check held as the lead asked. The perf session's review (754da6c26) is applied:
+- **Status (2026-12-20 09:00 UTC): checking** `wip/ktx2-loader-prep` fb7dcb5b7 (main 280252986 merged, prepush passed), run 50598104970. It was revised after the KTX2 fixture probe:
+  - restores are known by the maps alive at the loss (63f75f387);
+  - the gate owns the transcoder queue (153aaa0af, failing tests bf730aae2);
+  - rebuilds go through the gate, characters first (fb7dcb5b7, failing test d2af6404c).
+  The lead's five conditions were met at 07:16. The per-map 2 s bound is left for hardware (QUEUE KTX-P1-C; docs/perf/2026-12-20-ktx2-feasibility.md, the last two sections). Everything below is the first version's history.
+- **Earlier status (2026-12-20 ~03:20 UTC): built, prepush passed** on `wip/ktx2-loader-prep` 4ed96484 (main b841b5e3c merged). Check held as the lead asked. The perf session's review (754da6c26) is applied:
   - characters first on the transcoder at all times, before the gate too, except a restore;
   - one non-character decode at a time in play;
   - your own held gun at the head of the late queue;
