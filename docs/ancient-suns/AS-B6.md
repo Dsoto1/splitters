@@ -56,11 +56,37 @@ first player's alone", and is not counted as a gap; gap 1 is the picture, which 
 
 Both are real bugs: per the lead's rule they go through a claim, a failing test and a proposal before any fix.
 
+3. **Split, High: the second player's view puts sunlit faces in shadow.** At lane A's stops in jc and dc, both seat
+   orders, the second view shows the flanking walls, the span, the steps and the near ground in shadow where the
+   first view, at the same stop, shows them in sun. It holds with the players 1 m apart (sunlit wall: 177 in view 1,
+   86 in view 2; the path, out of the walls' reach, 150 / 151), so it is the view, not the distance. Medium, one shared
+   shadow map, is right (182 / 184). The shadow code is identical on main. Pictures:
+   `as-b6/high-seat2-dark-1m-apart.jpg`, `as-b6/high-seat2-dark-approach-jc.jpg`, `as-b6/medium-control-1m-apart.jpg`;
+   all stops `as-b6/stops-rain-high-both-orders.jpg` (each pair: the first view above, the second below; left jc
+   then dc, right dc then jc). Expected: the second view lit as the first. Not yet known: the cause (the second
+   player's own cascade, `Atmosphere.seatShadows`: its casters come from the first map each frame, beside the static
+   shadow cache) or whether other maps show it; the next step is a failing test on the cascade's depth for a lit wall.
+
+## The rest of the list (2026-12-21 ~00:30 UTC)
+
+- **Warnings with sound off and Reduce flashing on (split, both seats, rain, Low and High):** deathmatch, the players
+  8 m apart shooting each other, `cs.volume` 0, Sound captions on with direction, Reduce flashing at its default (on).
+  Each player gets their own hurt vignette with its direction (peak 0.75 at Low, 0.54-0.56 at High), their own
+  low-health edge (0.63-0.71 at 15 health) and their own captions on screen from where they stand ("Gunfire, ahead
+  ×5" in each view, counting up shot by shot). No HUD code reads the volume, so sound off removes no visual warning.
+  No gap. `as-b6/warn.mjs`, `warn-*.json`, `warnings-low-health-sound-off.jpg`.
+- **Fog per view (split, High, both orders, the Fog preset 0.75):** one haze for the scene (density 0.00825), 18 fog
+  banks placed round each view's camera; both views read the same distance. No gap. `as-b6/fog-high-split.jpg`.
+- **Day/night:** one sun for the scene, so every view shares the hour; the second player's cascade takes its light
+  from the same sun (its held shadow direction through `getShadowDirection`), so their shadows step with the first's.
+  Read from the code, not run: `?test=1` pins the default cycle and the fixture names no length; a dusk run needs a
+  host length (`MatchRules.dayCycle`), next.
+- **The matched stops (near, far, approach, span, covered; rain; High; jc and dc; both orders):**
+  `as-b6/stops-rain-high-both-orders.jpg`. Apart from gap 3, the two views match: rain in both (open sky), the same
+  haze and light.
+
 ## Not yet covered (next, in this order)
 
-- The same warnings with sound off and Reduce flashing on (low health, being hit, the noticed cue, an objective call):
-  what each player can still see in each view.
-- Day/night: a fixed hour against a cycle over a round length (dusk), and a host override; `?test=1` pins the default.
-- Fog: visibility distance per view, both orders; snow (wind only, no sound of its own).
+- Day/night run at dusk under a host length, both orders; the noticed cue and an objective call with sound off.
+- Snow (wind only, no sound of its own).
 - Frame pacing and memory at Low and High: software numbers only here, hardware for the owner.
-- The matched views at lane A's stops (approach, near, far, covered, span) with weather, for both seat orders.
