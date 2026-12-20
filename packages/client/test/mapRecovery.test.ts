@@ -69,6 +69,8 @@ let idb: ReturnType<typeof memoryIndexedDb>;
  * a transaction that also writes other stores (a Save) goes through.
  */
 let abortStores: string[] = [];
+/** Read-only transactions on these stores fail (a read error: verify B, 20 Dec, cases u and v). */
+let failReads: string[] = [];
 /** Write transactions on these stores wait for this while set (a slow write, another tab's transaction); `only`: those on no other store. */
 let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = null;
 /** A write transaction is waiting on the hold (holdWrites): the code under test got as far as that write. */
@@ -84,12 +86,13 @@ let onRead: { store: string; run: () => void } | null = null;
 
 beforeEach(() => {
   abortStores = [];
+  failReads = [];
   hold = null;
   slowReads = 0;
   onRead = null;
   page.clear();
   idb = memoryIndexedDb({
-    abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
+    abortIf: (names, mode) => (mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n))) || (mode === 'readonly' && failReads.some((n) => names.includes(n))),
     gate: (names, mode) => (readStarts(names, mode), slowReads) && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? ((holdReached = true), hold.until) : undefined),
   });
   freshBrowser(idb);
@@ -1210,6 +1213,39 @@ describe('MR05: a stale edit of the same time and length', () => {
   it('the localStorage fallback: the stale Save asks and the save in between stays', async () => {
     vi.stubGlobal('indexedDB', undefined);
     await sameSecond();
+  });
+});
+
+// Verify B (2026-12-20, cases u-w): a read of the saved file that fails was told as "not found", though the map may
+// still be there; a file that really is missing still says so.
+describe('a saved file that cannot be read', () => {
+  it('a read that fails says it failed and that the map may still be there', async () => {
+    const t = await tab(await starter('map_x', 'Beta'));
+    expect(await t.s.save()).toBe(true);
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const storage = await import('../src/editor/storage.ts');
+    failReads = ['files'];
+    const r = await storage.openFromLibrary('map_x', true);
+    failReads = [];
+    expect('issues' in r).toBe(true);
+    const msg = 'issues' in r ? r.issues[0]!.message : '';
+    expect(msg).toMatch(/couldn't (be )?read/);
+    expect(msg).toMatch(/may still be there/);
+    expect(msg).not.toMatch(/not found/);
+    // The file is untouched.
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Beta');
+  });
+
+  it('a file that is not there still says it was not found', async () => {
+    const t = await tab(await starter('map_x', 'Beta'));
+    expect(await t.s.save()).toBe(true);
+    idb.stores.get('files')!.delete('map_x');
+    vi.resetModules();
+    const storage = await import('../src/editor/storage.ts');
+    const r = await storage.openFromLibrary('map_x', true);
+    expect('issues' in r ? r.issues[0]!.message : '').toMatch(/not found/);
   });
 });
 
