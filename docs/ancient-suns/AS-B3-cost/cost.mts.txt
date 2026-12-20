@@ -1,0 +1,46 @@
+// AS-B3 cost side (headless, software): sim ms per tick and snapshot size per actor on Qasr Medina (12 players),
+// 6 v 6 bots plus NPC encounters injected in memory (no map file changed), stepped 60 ticks/s worth as fast as possible.
+import { readFileSync } from 'node:fs';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, initPhysics, loadMap, rulesForMap } from '/home/user/splitters/packages/shared/src/index.ts';
+import { Match, initNavigation } from '/home/user/splitters/packages/shared/src/match.ts';
+
+const MAP = process.argv[2] ?? 'qasr_medina';
+const WARM = 180, TICKS = Number(process.env.TICKS ?? 600);
+await Promise.all([initPhysics(), initNavigation()]);
+const raw = JSON.parse(readFileSync(`/home/user/splitters/maps/${MAP}.json`, 'utf8'));
+const spawns = raw.entities.filter((e: any) => e.kind === 'spawn');
+type Enc = { roster: Record<string, number>; cap: number; reinf: number };
+const scenario = (name: string, encs: Enc[]) => {
+  const doc = structuredClone(raw);
+  encs.forEach((e, i) => {
+    const s = spawns[(i * 3 + 1) % spawns.length];
+    doc.entities.push({ id: `asb3_enc_${i}`, kind: 'encounter', position: s.position, yaw: 0, faction: 'syndicate', roster: { trooper: 0, gunner: 0, heavy: 0, ...e.roster }, activeCap: e.cap, reinforcements: e.reinf, perPlayer: 0, respawnSeconds: 1, radius: 6, order: 'hold', orderTarget: null, startActive: true, difficulty: 'normal' });
+  });
+  const loaded = loadMap(JSON.stringify(doc));
+  if (!loaded.ok) throw new Error(loaded.issues.map((x: any) => x.message).join('; '));
+  const m = new Match(loaded.map, rulesForMap(loaded.map), 7);
+  for (let i = 0; i < 12; i++) m.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal);
+  for (let t = 0; t < WARM; t++) m.step();
+  const fields: Record<string, number> = {}; let samples = 0;
+  const ms: number[] = []; const npcs: number[] = []; const bytes: number[] = []; const players: number[] = [];
+  for (let t = 0; t < TICKS; t++) {
+    const a = performance.now(); m.step(); ms.push(performance.now() - a);
+    npcs.push([...(m as any).npcs.values()].filter((c: any) => c.alive).length);
+    if (t % 30 === 0) {
+      const s: any = m.snapshot([]); bytes.push(JSON.stringify(s).length); players.push((s.players ?? []).length);
+      for (const [k, v] of Object.entries(s)) fields[k] = (fields[k] ?? 0) + JSON.stringify(v ?? null).length;
+      samples++;
+    }
+  }
+  const q = (xs: number[], p: number) => { const s = [...xs].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2); };
+  const mean = (xs: number[]) => +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1);
+  return { name, npcsAlive: { mean: mean(npcs), max: Math.max(...npcs) }, tickMs: { p50: q(ms, 0.5), p95: q(ms, 0.95), max: q(ms, 1) }, overBudget16: ms.filter((x) => x > 16.7).length, snapshot: { bytesMean: mean(bytes), playersMean: mean(players), topFields: Object.entries(fields).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v / samples)}`) } };
+};
+const named = { boglurker: 1, hyena: 1, warlord: 1 };
+const rows = [
+  scenario('6v6 bots, no NPCs', []),
+  scenario('6v6 + 3 named (boglurker, hyena, warlord)', [{ roster: named, cap: 3, reinf: 0 }]),
+  scenario('6v6 + capped squad 8 (+named)', [{ roster: named, cap: 3, reinf: 0 }, { roster: { trooper: 5, gunner: 2, heavy: 1 }, cap: 8, reinf: 0 }]),
+  ...[16, 32, 48, 64].map((n) => scenario(`6v6 + waves to ${n} alive`, Array.from({ length: Math.ceil(n / 16) }, () => ({ roster: { trooper: 10, gunner: 4, heavy: 2 }, cap: 16, reinf: 400 })))),
+];
+console.log(JSON.stringify({ map: MAP, warm: WARM, ticks: TICKS, node: process.version, rows }, null, 1));
