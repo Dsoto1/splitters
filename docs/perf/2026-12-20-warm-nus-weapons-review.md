@@ -114,3 +114,14 @@ fight (it was seen once in two runs; the trigger is not named).
 Perf is the only writer of warmvariants. Cases that fail on main: the railgun hip star (`default`
 +NONUNIFORMSCALING). Optional: a guard case for full aim, and the scope glint if it can be made to happen
 every time.
+
+## The fix (WARM-NUS-STAR, 21:55 UTC)
+On `wip/fix-warm-nus`: dc033f83b (failing unit: the own star warmed under the hip view root's scaling builds the
+non-uniform program) and fced21f78 (`warmStarFlash` takes a parent scale; `warmBatches` also warms your own star under
+`[GUN_LENS, GUN_LENS, 1]`; the warm piece is gone at the end, nothing visible). Merged with perf's f3fbfd14f: 6d40a60b7.
+Local warmvariants, Chromium, one at a time (lines in docs/verify/2026-12-20-warm-nus-weapons/):
+- before the fix, 760e62081 (warmnus-e2e-base.txt): the hip check fails, `1: default [+NONUNIFORMSCALING] muzzleFlash`.
+- with the fix, twice (warmnus-e2e.txt, warmnus-e2e2.txt): the hip check passes (0), iron sights 0, the whole fight 0.
+- Not the fix's: in all three runs the far star at 78–97 m failed with `shots: 0` (the far bot never fired; its
+  `noMuzzle` 4–5), and the 6 m rig flash failed in 2 of 3 (0 frames), the base run included. Both are perf's checks
+  on this branch's base; they were failing before this change.
