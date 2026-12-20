@@ -20031,6 +20031,23 @@ function installFrameGrab(size) {
         ctx.drawImage(glow.image, 0, 0, out.width, out.height);
         ctx.globalAlpha = 1;
       }
+      // FLICK-dim investigation (wip/flick-dim-field, never lands): `window.__flickSynth` draws a control over the
+      // recorded picture, by the recorded frame's index: a 10 Hz blink (on 2 frames, off 1, at 30 fps) or a steady layer.
+      const syn = window.__flickSynth;
+      if (syn) {
+        const f = grab.frames.length;
+        const lit = syn.steady ? true : Math.floor((f * 20) / 30) % 2 === 0;
+        if (lit) {
+          const [x, y, w, h] = syn.box ?? [0, 0, 1, 1];
+          if (syn.vignette) {
+            const g = ctx.createRadialGradient(out.width / 2, out.height / 2, Math.min(out.width, out.height) * syn.vignette, out.width / 2, out.height / 2, Math.hypot(out.width, out.height) / 2);
+            g.addColorStop(0, `rgba(${syn.rgb},0)`);
+            g.addColorStop(1, `rgba(${syn.rgb},${syn.alpha})`);
+            ctx.fillStyle = g;
+          } else ctx.fillStyle = `rgba(${syn.rgb},${syn.alpha})`;
+          ctx.fillRect(x * out.width, y * out.height, w * out.width, h * out.height);
+        }
+      }
       grab.frames.push(ctx.getImageData(0, 0, out.width, out.height).data);
     } catch (e) {
       grab.errors.push(String(e));
@@ -21295,6 +21312,24 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
     check(ubo === false, `the Mac user agent turns uniform buffers off for the scene, as Chrome on a Mac (${ubo})`);
   }
   await page.evaluate(installFrameGrab, [W, H]);
+  // FLICK-dim controls (investigation only): E2E_FLASH_SYNTH names one of the controls below.
+  {
+    const SYNTH = {
+      steadyDim: { steady: true, rgb: '40,150,140', alpha: 1 },
+      dimFull: { rgb: '40,150,140', alpha: 1 },
+      dimEdge: { rgb: '40,150,140', alpha: 1, vignette: 0 },
+      cueEdge: { rgb: '40,150,140', alpha: 0.42, vignette: 0.48 },
+      localWhite: { rgb: '255,255,255', alpha: 1, box: [0.06, 0.08, 0.16, 0.16] },
+      localWhiteQ: { rgb: '255,255,255', alpha: 1, box: [0.06, 0.08, 0.2, 0.25] },
+      white: { rgb: '255,255,255', alpha: 1 },
+      redLocal: { rgb: '255,0,0', alpha: 1, box: [0.06, 0.08, 0.16, 0.16] },
+    };
+    const name = process.env.E2E_FLASH_SYNTH;
+    if (name) {
+      if (!SYNTH[name]) throw new Error(`E2E_FLASH_SYNTH: no control ${name} (${Object.keys(SYNTH).join(', ')})`);
+      await page.evaluate((c) => (window.__flickSynth = c), SYNTH[name]);
+    }
+  }
   const frameMs = 1000 / FPS;
   /** The page's clock (frozen below, once the guns are in) moved on `n` frames; the errors its timers and frames threw. */
   const step = (n) =>
@@ -22080,6 +22115,14 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       const { frames, errors: grabErrors } = await takeFrames(page, W, H);
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
+      if (process.env.E2E_FLASH_DUMP) {
+        const { mkdirSync, writeFileSync } = await import('node:fs');
+        const dir = process.env.E2E_FLASH_DUMP;
+        mkdirSync(dir, { recursive: true });
+        const tag = `${mo.name}-${on ? 'on' : 'off'}${split ? `-split${seats}` : ''}${process.env.E2E_FLASH_SYNTH ? `-${process.env.E2E_FLASH_SYNTH}` : ''}`;
+        writeFileSync(`${dir}/${tag}.rgba`, Buffer.concat(frames.map((f) => Buffer.from(f.px))));
+        writeFileSync(`${dir}/${tag}.json`, JSON.stringify({ w: W, h: H, fps: FPS, frames: frames.length, perSecond: r.perSecond, maxStep: r.maxStep, field: r.fieldPerSecond, pass: r.pass }));
+      }
       // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
       let activity = 0;
