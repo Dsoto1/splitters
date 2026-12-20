@@ -248,6 +248,8 @@ describe('drafts in IndexedDB', () => {
         }
         expect(await names(await load())).toEqual(want);
         expect(await names(await load())).toEqual(want);
+        // The old autosave key a re-read copy came from goes once the list holds it.
+        expect(localStorage.getItem('cs.editor.autosave')).toBe(null);
       });
 
   it('the same old draft in both keys stays one draft', async () => {

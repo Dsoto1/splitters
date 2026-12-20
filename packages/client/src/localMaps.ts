@@ -875,9 +875,10 @@ function legacyDrafts(): LegacyDraft[] {
       // (MR06-LD, 20 Dec: the very same time and different bytes give no order: both are kept, this one under a key of
       // its own, `<id>~<doc or legacy>-<n>`, the drafts' usual key form. It was dropped, the first read winning.)
       // (MR06-DUP, 20 Dec: the same bytes already kept under a key of their own, by a load that wrote the list and
-      // closed before removing the old autosave, stay one draft. Other bytes are never skipped.)
-      if (out.some((o) => o.id === id && o.text === text)) return;
+      // closed before removing the old autosave, stay one draft (and the list is written again, so that key goes).
+      // Other bytes are never skipped.)
       legacyTieRead = true;
+      if (out.some((o) => o.id === id && o.text === text)) return;
       for (let n = 2; ; n++) {
         doc = `${doc ?? 'legacy'}-${n}`;
         key = draftKey(id, doc);
