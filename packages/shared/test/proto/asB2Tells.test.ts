@@ -2,7 +2,7 @@
  * AS-B2 remaining items (lead's task 3, 2026-12-21): (a) the warning a player gets from each existing NPC role's attack,
  * and whether the existing counters work. Headless; observations to $ASB2_OUT. Study branch proto/as-b2: never merges.
  */
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CORE_BOT_PROFILES, NPC_ROLE_SPECS, TICK_RATE, getWeapon, weaponCode, initPhysics, rulesForMode, type EncounterEntity, type MapDocument, type MatchRules } from '../../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../../src/match.ts';
@@ -142,4 +142,52 @@ describe('AS-B2 task 3 (a) · telegraphed attacks', () => {
       }
     }
   });
+
+  it('T5 NPC-COVER-RANGE with a moving player: strafing, and walking to and fro along the lane', () => {
+    for (const role of ['pirate', 'gunner', 'boglurker']) {
+      for (const dist of [10, 25]) {
+        const sf = trial(role, dist, 'strafe');
+        log('T5 strafe', { role, dist, attacks: sf.attacks.length, hits: sf.hurts.length, closest: sf.closest });
+      }
+    }
+  });
+
+  it('T6 NPC-COVER-RANGE in a real encounter: m4_outpost (co-op, as on main, read only), 4 Player Bots on the player side', () => {
+    const map = JSON.parse(readFileSync(new URL('../../../../maps/m4_outpost.json', import.meta.url), 'utf8')) as MapDocument;
+    for (const seed of [1, 2, 3]) {
+      const match = new Match(loaded(map), { ...rulesForMode(loaded(map), 'core.coop'), timeLimitSeconds: 0 } as MatchRules, seed);
+      const me = match.addHuman('observer')!;
+      for (let i = 0; i < 4; i++) match.addBot(`ally${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!);
+      const d = new Driver(match, me);
+      const per = new Map<number, { role: string; alive: number; engaged: number; outOfRangeCover: number; shots: number }>();
+      for (let k = 0; k < sec(240); k++) {
+        me.health = me.maxHealth ?? 100;
+        me.move = { pos: { x: -60, y: 0, z: -60 }, velY: 0, grounded: true };
+        d.input();
+        for (const ev of d.events.splice(0) as Ev[]) if (ev.e === 'shot' && ev.s !== undefined && per.has(ev.s)) per.get(ev.s)!.shots++;
+        const hostiles = match.combatants().filter((c) => c.alive && c !== me);
+        for (const n of match.npcs.values()) {
+          const role = n.npc?.role as string | undefined;
+          if (!role || role === 'trooper' && false) continue;
+          if (n.faction !== 'syndicate') continue;
+          const r = per.get(n.slot) ?? { role: role!, alive: 0, engaged: 0, outOfRangeCover: 0, shots: 0 };
+          per.set(n.slot, r);
+          if (!n.alive) continue;
+          r.alive++;
+          const near = Math.min(...hostiles.map((h) => Math.hypot(h.move.pos.x - n.move.pos.x, h.move.pos.z - n.move.pos.z)));
+          const hi = [...n.weapons.values()][0]?.def.botRange?.[1] ?? 99;
+          const state = (n.bot as unknown as { state?: string })?.state;
+          if (near < 30) r.engaged++;
+          if (near < 30 && near > hi + 2 && state === 'cover') r.outOfRangeCover++;
+        }
+      }
+      const byRole: Record<string, { n: number; aliveS: number; engagedS: number; outOfRangeCoverS: number; shots: number }> = {};
+      for (const r of per.values()) {
+        const b = (byRole[r.role] ??= { n: 0, aliveS: 0, engagedS: 0, outOfRangeCoverS: 0, shots: 0 });
+        b.n++; b.aliveS += r.alive / TICK_RATE; b.engagedS += r.engaged / TICK_RATE; b.outOfRangeCoverS += r.outOfRangeCover / TICK_RATE; b.shots += r.shots;
+      }
+      for (const b of Object.values(byRole)) for (const k of ['aliveS', 'engagedS', 'outOfRangeCoverS'] as const) b[k] = +b[k].toFixed(1);
+      log('T6 m4_outpost', { seed, phase: match.phase, byRole });
+    }
+  }, 600_000);
 });
