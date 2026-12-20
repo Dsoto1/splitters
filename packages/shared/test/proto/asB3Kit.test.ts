@@ -221,4 +221,50 @@ describe('AS-B3 kit · asymmetric sides', () => {
     expect(sum('temple kills tide')).toBeGreaterThan(0);
     expect(sum('temple kills embers')).toBe(0);
   });
+  it('K8 AS-B3-SCORE controlled repeat: player credit and NPC credit apart, same seeds, bots dealt the same to each side', () => {
+    // Qasr Medina read only; per seed three conditions: no squad, the squad allied to embers, the squad allied to tide
+    // (the mirror takes out the map's own side bias). Each team gets the same bots in the same order (CORE_BOT_PROFILES,
+    // normal difficulty, set by team), no human. Scoring is the engine's own (teamScores), unchanged.
+    const raw = readFileSync(new URL('../../../../maps/qasr_medina.json', import.meta.url), 'utf8');
+    const rows: Record<string, unknown>[] = [];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const ally of [null, 'embers', 'tide'] as const) {
+        const map = JSON.parse(raw) as MapDocument;
+        if (ally) {
+          map.entities.push({ id: 'enc_temple', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: 'temple', roster: { trooper: 0, gunner: 0, heavy: 0, hyena: 4 }, activeCap: 4, reinforcements: 40, perPlayer: 0, respawnSeconds: 2, radius: 6, order: 'attack', orderTarget: null, startActive: true, difficulty: 'normal' } as EncounterEntity);
+          map.factions = [{ id: 'temple', name: 'Temple', color: '#c0a040', relations: { [ally]: 'ally' } }];
+        }
+        const rules = { ...rulesForMode(loaded(map), 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 } as MatchRules;
+        const match = new Match(loaded(map), rules, seed);
+        for (let i = 0; i < 3; i++) for (const team of ['embers', 'tide']) match.addBot(`${team}${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, undefined, false, { team });
+        const t = { embers: { pvp: 0, npc: 0, toNpc: 0, other: 0 }, tide: { pvp: 0, npc: 0, toNpc: 0, other: 0 } } as Record<string, { pvp: number; npc: number; toNpc: number; other: number }>;
+        const who = (slot: number | null) => (slot === null ? undefined : match.combatants().find((c) => c.slot === slot) ?? match.npcs.get(slot));
+        for (let k = 0; k < sec(180); k++) {
+          for (const ev of match.step()) {
+            if (ev.e !== 'kill') continue;
+            const a = who(ev.killer), v = who(ev.victim);
+            const af = a?.faction, vf = v?.faction;
+            if (af && t[af] && vf && t[vf] && af !== vf) t[af].pvp++;
+            else if (af && t[af] && vf === 'temple') t[af].npc++;
+            else if (af === 'temple' && vf && t[vf]) t[vf].toNpc++;
+            else if (vf && t[vf]) t[vf].other++;
+          }
+        }
+        const sc = Object.fromEntries(match.teamScores());
+        rows.push({ seed, ally: ally ?? 'none', phase: match.phase, teams: match.combatants().map((c) => c.faction).join(''), score: sc, ...t });
+        log('K8', rows.at(-1)!);
+        for (const team of ['embers', 'tide']) expect(sc[team]).toBe(t[team]!.pvp + t[team]!.npc);
+      }
+    }
+    const tot = (ally: string, f: (r: Record<string, { pvp: number; npc: number; toNpc: number }> & { score: Record<string, number> }, side: 'ally' | 'foe') => number, side: 'ally' | 'foe') =>
+      rows.filter((r) => r.ally === ally).reduce((a, r) => a + f(r as never, side), 0);
+    for (const ally of ['embers', 'tide']) {
+      const foe = ally === 'embers' ? 'tide' : 'embers';
+      const pick = (side: 'ally' | 'foe') => (side === 'ally' ? ally : foe);
+      log('K8 sum', { ally, allyTeam: { score: tot(ally, (r, s) => r.score[pick(s)]!, 'ally'), pvp: tot(ally, (r, s) => r[pick(s)]!.pvp, 'ally'), npc: tot(ally, (r, s) => r[pick(s)]!.npc, 'ally'), deathsToNpc: tot(ally, (r, s) => r[pick(s)]!.toNpc, 'ally') },
+        foeTeam: { score: tot(ally, (r, s) => r.score[pick(s)]!, 'foe'), pvp: tot(ally, (r, s) => r[pick(s)]!.pvp, 'foe'), npc: tot(ally, (r, s) => r[pick(s)]!.npc, 'foe'), deathsToNpc: tot(ally, (r, s) => r[pick(s)]!.toNpc, 'foe') } });
+    }
+    const none = rows.filter((r) => r.ally === 'none') as unknown as { embers: { pvp: number }; tide: { pvp: number } }[];
+    log('K8 sum', { ally: 'none', embers: none.reduce((a, r) => a + r.embers.pvp, 0), tide: none.reduce((a, r) => a + r.tide.pvp, 0) });
+  }, 600_000);
 });
