@@ -13954,7 +13954,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
       if (av && !av.muzzle) st.noMuzzle++;
       if (av?.culled) st.culled++;
       // Its star enabled but outside the camera's view (drawn nowhere).
-      if (av?.flash?.isEnabled() && !v.scene.activeCamera?.isInFrustum(av.flash)) st.offView = (st.offView ?? 0) + 1;
+      if (av?.flash?.isEnabled() && (av.flash.computeWorldMatrix(true), !v.scene.activeCamera?.isInFrustum(av.flash))) st.offView = (st.offView ?? 0) + 1;
       const f = av?.flash;
       if (f && st.hooked !== f) {
         st.hooked = f;
