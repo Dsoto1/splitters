@@ -44,6 +44,12 @@ Drawing only: the match, hit judgement, lag compensation, tick pairing and the s
 
 ## Pictures
 
+- `sp01-main-vs-fix.png` (the one to read first): the second player's view of the first player, in third person, running
+  to the left on Cedar Lane at Medium; main's build on the left, the fix on the right, at the same frame of the same
+  script (`compare.mjs`, frame 165). The green dashes outline the body the match judges the second player's rounds
+  against: the first player's record at the second player's view tick (lag compensation), feet at x -8.08 in both
+  runs. On main the body is drawn at the prediction, x -7.53, 0.55 m ahead of the outline; with the fix it is drawn at
+  x -8.08, inside it. Full views: `seat2-view-main.png`, `seat2-view-fix.png`.
 - `cedar-lane-high-both-views.png`: Cedar Lane, High, mid-run (gap 0.48 m). Top: the first player's own view, pitched
   down. Bottom: the second player's view. The runner there is in a post's shadow, so their own shadow can't show from
   that side; the numbers above stand for it.
