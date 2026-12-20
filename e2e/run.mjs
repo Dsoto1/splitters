@@ -27674,7 +27674,7 @@ async function setupscreensFlow(browser) {
  */
 async function sceneretentionFlow(browser) {
   const errors = [];
-  const run = async (label, failCss, hooks = false) => {
+  const run = async (label, failCss, hooks = false, closing = false) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
     const page = await context.newPage();
     livePages.add(page);
@@ -27686,6 +27686,20 @@ async function sceneretentionFlow(browser) {
       return route.abort();
     });
     await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
+    // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
+    if (closing)
+      await page.addInitScript(() => {
+        const d = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+        Object.defineProperty(Worker.prototype, 'onmessage', {
+          configurable: true,
+          get() {
+            return d.get.call(this);
+          },
+          set(fn) {
+            d.set.call(this, fn && ((e) => (e.data?.k === 'local' && e.data.msg?.t === 'welcome' && (window.__welcomeSeen = e.data.msg), fn(e))));
+          },
+        });
+      });
     // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise.)
     await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0${hooks ? '&keycard=1' : ''}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
@@ -27695,12 +27709,17 @@ async function sceneretentionFlow(browser) {
       class WeakControl {}
       window.__kept = { refs: [], strong: new StrongControl(), weak: new WeakRef(new WeakControl()) };
     });
+    // (No watcher before the first match: the module loads with it.)
+    const watchers0 = await page.evaluate(() => window.__propShotListeners?.() ?? 0);
     /** The visits' scenes or views still in the heap, after two frames and two forced collections. */
     const held = async () => {
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
       return page.evaluate(() => ({
         visits: window.__kept.refs.filter((x) => x.scene.deref() || x.view.deref()).map((x) => x.visit),
+        // (M01d: the match's prediction physics, and the prop-shot watchers back to the page's own.)
+        physics: window.__kept.refs.filter((x) => x.physics?.deref()).map((x) => x.visit),
+        watchers: window.__propShotListeners?.() ?? null,
         strong: !!window.__kept.strong,
         weakCleared: !window.__kept.weak.deref(),
       }));
@@ -27708,7 +27727,7 @@ async function sceneretentionFlow(browser) {
     /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
     const settle = async () => {
       let left = await held();
-      for (let i = 0; i < 8 && left.visits.length; i++) {
+      for (let i = 0; i < 8 && (left.visits.length || left.physics.length); i++) {
         await sleep(1000);
         left = await held();
       }
@@ -27758,7 +27777,7 @@ async function sceneretentionFlow(browser) {
         class HeldSceneTag { constructor(n) { this.n = n; } }
         const v = window.__cs.view;
         v.scene.__heldTag = new HeldSceneTag(n);
-        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v) });
+        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v), physics: window.__cs.local?.physics ? new WeakRef(window.__cs.local.physics) : null });
       }, ++n);
       return true;
     };
@@ -27788,7 +27807,46 @@ async function sceneretentionFlow(browser) {
       return { ...left, workers: page.workers().length };
     };
     const atHome = [];
-    if (hooks) {
+    if (closing) {
+      // M01d: the prediction world is freed last and once. (1) A second welcome over the live match (a server's next
+      // map): the last world goes only after your player was made again on the new one, and play goes on.
+      check(await play(), `${label}: a match from the menu, in play`);
+      const second = await page.evaluate(async () => {
+        const w0 = window.__cs.local.physics;
+        window.__cs.transport.onMessage(window.__welcomeSeen);
+        for (let i = 0; i < 600 && window.__cs.local?.physics === w0; i++) await new Promise((r) => setTimeout(r, 50));
+        const w1 = window.__cs.local?.physics;
+        await new Promise((r) => setTimeout(r, 200));
+        return { replaced: !!w1 && w1 !== w0, oldFreed: !w0.world?.bodies?.raw?.__wbg_ptr, newLive: !!w1?.world?.bodies?.raw?.__wbg_ptr };
+      });
+      const going = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(60000) }).then(() => true, () => false);
+      await frames(page, 10);
+      check(second.replaced && second.oldFreed && second.newLive && going, `${label}: a second welcome: your player on a new prediction world, the last one freed, play goes on (${JSON.stringify({ ...second, going })})`);
+      // (2) Left from inside a frame, then a message for the closed match: the world is freed after that frame, and
+      // nothing reads it after (frame() and onMessage return once closed).
+      await page.evaluate(() => {
+        window.__closing = { world: window.__cs.local.physics, transport: window.__cs.transport };
+        window.__cs.view.scene.onBeforeRenderObservable.addOnce(() => document.getElementById('exitmatch').click());
+      });
+      await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
+      const late = await page.evaluate(async () => {
+        await new Promise((r) => setTimeout(r, 100));
+        const c = window.__closing;
+        let threw = null;
+        try {
+          c.transport.onMessage?.({ t: 'chat', s: 0, text: 'late' });
+        } catch (e) {
+          threw = String(e);
+        }
+        const freed = !c.world.world?.bodies?.raw?.__wbg_ptr;
+        delete window.__closing;
+        return { freed, threw };
+      });
+      check(late.freed && late.threw === null, `${label}: left from inside a frame: the world freed after it, a message for the closed match touches nothing (${JSON.stringify(late)})`);
+      if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
+      await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+      atHome.push({ ...(await settle()), workers: page.workers().length });
+    } else if (hooks) {
       // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
       check(await play(), `${label}: a match from the menu, in play`);
       const card = await page.waitForFunction(() => window.__keyCard?.shown?.() === true, null, { timeout: T(30000) }).then(() => true, () => false);
@@ -27842,6 +27900,7 @@ async function sceneretentionFlow(browser) {
     if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
     check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
     check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
     await cdp.detach().catch(() => {});
     await context.close();
@@ -27849,6 +27908,7 @@ async function sceneretentionFlow(browser) {
   await run('recap and loadout', false);
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
+  await run('a second welcome and a match left mid-frame', false, false, true);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
