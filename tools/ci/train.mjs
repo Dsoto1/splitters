@@ -39,6 +39,13 @@
 // shows them NOT YET with the hold's reason; a train by hand refuses them (the timer leaves them out); and a branch
 // whose merge would bring a held commit in is refused too (left out, for the timer). A holds file that doesn't read
 // stops every train.
+// The hub rule (tools/ci/hubRule.mjs): a branch whose change against main touches packages/server/ or infra/ enters a
+// train only with the owner's go recorded for it ("hubGo" in docs/ci/holds.json, written when its "deploys hub" hold is
+// taken off: branch, sha, the window from/until, the backup, the owner's words). With neither a hold nor a go in force
+// that covers it, a train by hand refuses it, the timer leaves it out and --ready shows it NOT YET. It is asked again
+// at landing, with the clock of that moment: --land refuses (main is not moved, the lock stays yours) when a go has
+// run out, was revoked or a hold arrived since the train was built; --lock refuses a single check branch, or the
+// checkout a hand landing starts from, the same way; --unlock names any hub change main gained under a hand lock.
 //   node tools/ci/train.mjs --after-red --holder X [--apply]
 //                                                  your red train, by the same policy as the timer's
 //                                                  (tools/ci/redTrain.mjs): a re-run of the failed jobs once, then the
@@ -58,6 +65,7 @@ import { E2E_CODE_FILES, E2E_FILES, checkE2e, resolveE2eConflict } from './e2eMe
 import { isDocPath } from '../../e2e/flowMap.mjs';
 import { checkVerdict, liveRuns, slugAt } from './canCheck.mjs';
 import { applyHolds, carriedHold, describeHold, heldCommits, holdOn, readHolds } from './holds.mjs';
+import { fetchForHubRule, hubCheck, hubLanding, hubOnMainSince, readHubGos } from './hubRule.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
 import { DROPPED_PREFIX, droppedKeys, redTrainStep, runFailures, trainBranches, trainNotes } from './redTrain.mjs';
 
@@ -101,6 +109,54 @@ export function runRefusal({ sha, branch, run }) {
   if (run.status !== 'completed') return `the latest CI run on ${branch} is ${run.status}: wait for it (${run.html_url ?? ''})`;
   if (run.conclusion !== 'success') return `the latest CI run on ${branch} ended ${run.conclusion} (${run.html_url ?? ''})`;
   return null;
+}
+
+/**
+ * Is this the one cancelled shape that is no failure? A push run on a check/ branch that GitHub ended "cancelled",
+ * where every job succeeded (or was skipped by its `if`) except one job named `release`, cancelled before it started:
+ * no runner, no steps. That is the shared client-release-check queue at work (ci.yml: GitHub keeps one waiting job per
+ * concurrency group and cancels an older waiting one), and it cost a re-run each time (run 50503169004, attempt 2).
+ * `jobs`: GitHub's answer for the run's jobs ({ total_count, jobs }); a list that isn't the whole run proves nothing.
+ * A release that ran and failed, or was cancelled after it started, is not this; nor is any other job cancelled.
+ */
+export function releaseOnlyCancelled(run, jobs) {
+  if (!run || run.status !== 'completed' || run.conclusion !== 'cancelled') return false;
+  if ((run.event ?? 'push') !== 'push' || !/^check\//.test(run.head_branch ?? '')) return false;
+  const list = jobs?.jobs;
+  if (!Array.isArray(list) || jobs.total_count !== list.length) return false;
+  const release = list.filter((j) => j.name === 'release');
+  if (release.length !== 1) return false;
+  const r = release[0];
+  if (r.conclusion !== 'cancelled' || !Array.isArray(r.steps) || r.steps.length || r.runner_id || r.runner_name) return false;
+  const rest = list.filter((j) => j !== r);
+  return rest.every((j) => j.status === 'completed' && (j.conclusion === 'success' || j.conclusion === 'skipped')) && rest.some((j) => j.conclusion === 'success');
+}
+
+/** The note a run read as green this way carries wherever it is named. */
+export const RELEASE_CANCELLED_NOTE = 'GitHub says cancelled: only its release job, cancelled before it started';
+
+/** `run`, read as green when releaseOnlyCancelled (marked `releaseCancelled`, GitHub's word kept); else `run` itself. */
+export function runWithRelease(run, jobs) {
+  return releaseOnlyCancelled(run, jobs) ? { ...run, conclusion: 'success', releaseCancelled: true, githubConclusion: run.conclusion } : run;
+}
+
+/** The run as GitHub gave it (undoes runWithRelease). */
+export function runAsGitHubSaid(run) {
+  if (!run?.releaseCancelled) return run;
+  const { releaseCancelled, githubConclusion, ...rest } = run;
+  return { ...rest, conclusion: githubConclusion };
+}
+
+/** A fetched run, its jobs asked for only when GitHub says cancelled on a check branch (one more `gh api` call then). */
+function readRun(slug, run) {
+  if (!run || run.status !== 'completed' || run.conclusion !== 'cancelled' || !/^check\//.test(run.head_branch ?? '')) return run;
+  const r = spawnSync('gh', ['api', `repos/${slug}/actions/runs/${run.id}/jobs?per_page=100`], { encoding: 'utf8' });
+  if (r.status !== 0) return run;
+  try {
+    return runWithRelease(run, JSON.parse(r.stdout));
+  } catch {
+    return run;
+  }
 }
 
 /** owner/repo from a GitHub remote URL (https or ssh). */
@@ -175,7 +231,7 @@ export function readyVerdict({ entry, run, latest, tip, onMain, docsSince, lates
   if (onMain) return { ok: false, why: `${short(run.head_sha)} is on main already (landed: take it off the list)` };
   if (!tip) return { ok: false, why: `${entry.branch} is not on origin` };
   if (tip !== run.head_sha && !docsSince) return { ok: false, why: `${entry.branch} moved past the green sha to ${short(tip)} with code changes: check it again` };
-  return { ok: true, why: `green on ${run.head_branch} (run ${run.id})${tip !== run.head_sha ? `; docs only since, at ${short(tip)}` : ''}` };
+  return { ok: true, why: `green on ${run.head_branch} (run ${run.id}${run.releaseCancelled ? `; ${RELEASE_CANCELLED_NOTE}` : ''})${tip !== run.head_sha ? `; docs only since, at ${short(tip)}` : ''}` };
 }
 
 const git = (args, cwd = ROOT) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -212,8 +268,14 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   for (const x of heldNames) console.log(`  left out ${x.b}: ${x.on.why}`);
   names = names.filter((b) => !heldNames.some((x) => x.b === b));
   if (!names.length) die('every branch is held: no train');
+  // The hub rule: a branch that changes packages/server or infra rides only with the owner's go recorded for it.
+  const hubOut = hubRefusals(names, h.holds);
+  if (hubOut.length && !skipConflicts) die(`not merged (the hub rule):\n  ${hubOut.map((x) => x.held).join('\n  ')}\nTake it off the list until its hold and the owner's go are in docs/ci/holds.json.`);
+  for (const x of hubOut) console.log(`  left out ${x.held}`);
+  names = names.filter((b) => !hubOut.some((x) => x.branch === b));
+  if (!names.length) die('every branch is held or changes the hub without the owner\'s go: no train');
   const held = heldCommits(ROOT, h.holds);
-  if (!push) return candidate(names, { push, skipConflicts, held });
+  if (!push) return candidate(names, { push, skipConflicts, held, left: hubOut });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
   // Trains go first (CLAUDE.md, "Landing", item 7), so a full runner queue doesn't stop one; it is said, since the
@@ -227,7 +289,7 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
-    return candidate(names, { push, branch, autoland, skipConflicts, held });
+    return candidate(names, { push, branch, autoland, skipConflicts, held, left: hubOut });
   } catch (e) {
     // Stopped before pushing: the lock goes back.
     lockCall(() => freeLock(ROOT, { holder, now: now() }));
@@ -236,9 +298,27 @@ export function train(branches, { push, holder, autoland = true, skipConflicts =
   }
 }
 
-function candidate(names, { push, branch, autoland = true, skipConflicts = false, held = [] }) {
+/**
+ * The branches the hub rule keeps out (tools/ci/hubRule.mjs): [{ branch, files: [], held: why }], as candidate()'s
+ * skipped entries. A branch that isn't on origin is left to the merge, which names it.
+ */
+function hubRefusals(names, holds, { say = true } = {}) {
+  fetchForHubRule(ROOT, names);
+  const g = readHubGos(ROOT);
+  if (g.errors.length) die(`the holds file doesn't read, so no train (fix it first):\n  ${g.errors.join('\n  ')}`);
+  const out = [];
+  for (const b of names) {
+    if (!gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${b}^{commit}`])) continue;
+    const v = hubCheck(ROOT, { ref: `refs/remotes/origin/${b}`, names: [b], holds, gos: g.gos, now: now(), landing: true });
+    if (!v.ok) out.push({ branch: b, files: [], held: v.why });
+    else if (v.hub && say) console.log(`  ${v.why}`);
+  }
+  return out;
+}
+
+function candidate(names, { push, branch, autoland = true, skipConflicts = false, held = [], left = [] }) {
   const merged = [];
-  const skipped = [];
+  const skipped = [...left];
   git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
   const dir = mkdtempSync(join(tmpdir(), 'train-'));
   try {
@@ -315,15 +395,18 @@ function candidate(names, { push, branch, autoland = true, skipConflicts = false
   }
 }
 
-/** The latest CI (ci.yml) push run on `branch`, or null. */
+/**
+ * The latest CI (ci.yml) push run on `branch`, or null. A check run whose only blemish is a release job cancelled
+ * before it started comes back green (releaseOnlyCancelled), for --ready, --land, Autoland and the timer alike.
+ */
 export function latestRun(slug, branch) {
   const out = execFileSync('gh', ['api', `repos/${slug}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(branch)}&event=push&per_page=1`], { encoding: 'utf8' });
-  return JSON.parse(out).workflow_runs?.[0] ?? null;
+  return readRun(slug, JSON.parse(out).workflow_runs?.[0] ?? null);
 }
 
 function getRun(slug, id) {
   const r = spawnSync('gh', ['api', `repos/${slug}/actions/runs/${id}`], { encoding: 'utf8' });
-  return r.status === 0 ? JSON.parse(r.stdout) : null;
+  return r.status === 0 ? readRun(slug, JSON.parse(r.stdout)) : null;
 }
 
 export const slugOf = () => process.env.GH_REPO || repoSlug(git(['remote', 'get-url', 'origin'])) || die('cannot tell the GitHub repository from origin: set GH_REPO=owner/repo');
@@ -366,7 +449,7 @@ function ready() {
   const landable = [];
   const dropped = droppedFromLock();
   const equal = [];
-  for (const { entry, ok, why, green } of withDropped(applyHolds(checkReady(entries), holds.holds), dropped)) {
+  for (const { entry, ok, why, green } of withHubRule(withDropped(applyHolds(checkReady(entries), holds.holds), dropped), holds.holds)) {
     const extra = [];
     if (ok) {
       extra.push(entry.readyAt ? `ready ${lockAgeOf(entry.readyAt)} ago` : 'no ready time on its line');
@@ -408,6 +491,29 @@ export function droppedFromLock(root = ROOT) {
 /** Ready to land results with a branch dropped from a red train at the same commit turned NOT YET. */
 export function withDropped(results, dropped) {
   return results.map((r) => (r.ok && dropped.includes(`${r.entry.branch}@${String(r.tip ?? '').slice(0, 8)}`) ? { ...r, ok: false, why: `dropped from a red train at ${String(r.tip).slice(0, 8)}: fix it and push (a new commit rides again)` } : r));
+}
+
+/**
+ * The hub rule as main is about to move to `ref` (tools/ci/hubRule.mjs, hubLanding): null, or why it must not.
+ * `branch`: the check branch landing. Reads the holds and the goes afresh, with the clock of this moment.
+ */
+function hubLandingRefusal(ref, branch) {
+  fetchForHubRule(ROOT);
+  const h = readHolds(ROOT);
+  const g = readHubGos(ROOT);
+  if (h.errors.length || g.errors.length) return `the holds file doesn't read (${[...new Set([...h.errors, ...g.errors])].join('; ')}): fix it first`;
+  const v = hubLanding(ROOT, { ref, branch, holds: h.holds, gos: g.gos, now: now() });
+  if (v.ok && v.hub) console.log(`Hub change: ${v.why}`);
+  return v.ok ? null : v.why;
+}
+
+/** Ready to land results with a branch the hub rule keeps out (tools/ci/hubRule.mjs) turned NOT YET. */
+export function withHubRule(results, holds) {
+  const out = hubRefusals([...new Set(results.filter((r) => r.ok).map((r) => r.entry.branch))], holds, { say: false });
+  return results.map((r) => {
+    const x = r.ok && out.find((o) => o.branch === r.entry.branch);
+    return x ? { ...r, ok: false, why: x.held } : r;
+  });
 }
 
 /**
@@ -462,6 +568,9 @@ function land(shaArg, branchArg, holder) {
   const slug = slugOf();
   const refusal = landRefusal({ sha, branch, run: latestRun(slug, branch), isAncestor: gitOk(['merge-base', '--is-ancestor', 'origin/main', sha]) });
   if (refusal) die(`not landing: ${refusal}`);
+  // The hub rule, asked again now: a go that ran out (or was revoked, or a hold that arrived) since the train was built.
+  const hub = hubLandingRefusal(sha, branch);
+  if (hub) die(`not landing: ${hub}\nmain is not moved and the lock stays yours: record the owner's new go and --land again, or --unlock and run the train without that branch.`);
   // A fast-forward: without force, the push itself refuses anything else.
   git(['push', '--quiet', 'origin', `${sha}:refs/heads/main`]);
   console.log(`main fast-forwarded to ${sha.slice(0, 7)} (green on ${branch}); its CI run skips as already green.`);
@@ -502,6 +611,14 @@ function main(argv) {
     if (on('--lock-status')) return console.log(describeLock(lockCall(() => readLock(ROOT)).state, now()));
     if (on('--lock')) {
       const autoland = !on('--no-autoland');
+      // The hub rule, where a landing by lock can be asked: the check branch it names, or (by hand) this checkout,
+      // which is what a hand landing is about to push. Autoland asks again as it lands.
+      const target = branch && trainBranch(branch);
+      if (target) fetchForHubRule(ROOT, [target]);
+      const ref = target ? (gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${target}^{commit}`]) ? `refs/remotes/origin/${target}` : null) : 'HEAD';
+      const head = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+      const hub = ref ? hubLandingRefusal(ref, target || (trainBranch(head) ?? null)) : null;
+      if (hub) die(`not taking the landing lock: ${hub}\nNothing lands under the lock without the owner's go in force.`);
       const r = lockCall(() => takeLock(ROOT, { holder, train: branch ?? 'by hand', now: now(), autoland }));
       const marked = branch && autoland && /^check\//.test(branch)
         ? ` CI lands ${branch} itself when its run is green (Autoland). Already green? Start it: Actions → Autoland → Run workflow.`
@@ -511,6 +628,13 @@ function main(argv) {
     if (on('--force-unlock')) {
       const was = lockCall(() => readLock(ROOT)).state;
       if (was.held) console.warn(`WARNING: forcing the landing lock free: ${describeLock(was, now())}. Make sure that train isn't still landing.`);
+    }
+    // A hand landing can't be stopped here (main is pushed by then): what it brought to the hub is at least said.
+    const before = lockCall(() => readLock(ROOT)).state;
+    if (before.held && !/^check\//.test(before.train ?? '') && before.at) {
+      fetchForHubRule(ROOT);
+      const hubLanded = hubOnMainSince(ROOT, before.at);
+      if (hubLanded.length) console.warn(`WARNING: main gained hub changes (packages/server, infra) while this lock was held: ${hubLanded.map((c) => `${c.sha} ${c.subject}`).join('; ')}. A hand landing isn't checked by the tools: the owner's backup and go must have covered them (docs/PROCESS.md, "The hub rule").`);
     }
     const r = lockCall(() => freeLock(ROOT, { holder, force: on('--force-unlock'), now: now() }));
     return console.log(r.freed ? 'Freed the landing lock.' : 'The landing lock was free.');
