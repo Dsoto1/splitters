@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-20 21:30 UTC, lane B weapons session): SAF01-SMOKE-V, smoke appearance verification (from perf, 2026-12-20), local only
+- Task: GPT MASTER "Safari on Mac" / SAF01: confirm a grenade smoke cloud renders on one build (main 9b987c761), from 9 m and from inside, then again to exercise the cached puff texture (arsenalVisuals.ts ~546-595); matching views captured. Chromium here; the Safari half written as owner steps.
+- Handover: perf keeps capsule timing (recorder fields, the owner's next Safari capture); this item is whole with the weapons session.
+- Session: lane B weapons (session_012no7otFu3kP9chwhuGN8WQ). Branch: wip/notes-b (docs, pictures). Files: docs/perf/2026-12-20-saf01-smoke-verify.md (new) and its folder; a temporary local probe only (not committed). No game code; if a fault turns up it goes to the lead first. Map format: none.
+
 ## Claim (2026-12-20 21:15 UTC, lane B weapons session): RANGE-DUMMY-D, design prep only (docs), the Training Range target dummy as a MapMaker piece **Done 21:40 UTC: docs/weapons/2026-12-20-range-dummy-design.md**
 - Task: RANGE-DUMMY-D (lead, 21:12 UTC): a still or patrolling body, optional armour, no weapon. Docs only; no code until lane B's feature turn and the lead's go.
 - Session: lane B weapons (session_012no7otFu3kP9chwhuGN8WQ). Branch: wip/notes-b. Files: docs/weapons/2026-12-20-range-dummy-design.md (new), this claim, QUEUE's gunplay-gaps line.
