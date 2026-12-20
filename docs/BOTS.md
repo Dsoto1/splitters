@@ -1671,6 +1671,19 @@ about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 b
 within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
+**Its west face (December 2026).** The skyfighter's west face stayed a stuck spot: in the first three minutes of seeds
+1-12 (botParkedHull's measure), 81 stuck events beside it on main aaa6c767d, up to 17 in a seed. Two causes. A goal
+within TOUCH of a hull's side but off the hull (a cover spot up against it) counted as under it, so hullDetour left the
+hull out and the bot walked straight into its corner; such a goal is now gone round to the nearest point just outside
+that margin (`hulls.ts outside`), the last step in from there crossing nothing. And cover spots 0.05-0.4 m off a face
+were taken, which a body's centre never reaches: the bot pushed at them for seconds. Cover now keeps a body's room
+(TOUCH) off a vehicle or a wreck (`coverBlocked`); a turret's footprint only, as before (its gunner's place). Seeds 1-12:
+81 -> 41, most in a seed 17 -> 6; botParkedHull adds seeds 2, 5 and 8 at the same limit of 8 (11, 17 and 10 on main).
+Each half alone doesn't do it (the detour alone: seed 8 still 11). Over whole 8-minute TDMs (`tools/bots/stuckSpots.ts`,
+seeds 1-8) the squares beside the skyfighter go 185 -> 115, but all stuck events 352 -> 404 (seeds 15-77), loops 28 ->
+45: the west bridge's head ((-36, -4) and (-36, 0)) 28 -> 135, bots in a fight whose route ends there because the
+bridge beyond has gone (the stand-in, one corner 2 m off), not held by a hole. That spot was there before (28); bots no
+longer held by the skyfighter reach it more. It comes from the cover half (alone: beside 112, bridge head 113).
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
