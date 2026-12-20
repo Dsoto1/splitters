@@ -20157,11 +20157,14 @@ const FLASHING_PARTS = {
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
   // on to flashing12 after the split's own check, run 50503464908: flashing was still 415 s there, arc to pairtp 336 s.)
   flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire'] },
-  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'] },
+  // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
+  // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
+  // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
+  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
-  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
+  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
