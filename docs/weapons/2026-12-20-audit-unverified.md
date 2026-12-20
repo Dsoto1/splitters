@@ -35,7 +35,7 @@ provenance check, not done here.
 
 **Done, in the code.** The fired look (`view.spent`: the grapple without its claw, `guns/grapple_fired*.glb`) is
 built and shown only for your own viewmodel. `spentFor` is called only from `setViewmodel` and `sharpenViewmodel`
-(view.ts ~3786, ~3998), and `showSpent` only swaps under a kept viewmodel. Another player's gun is built from
+(view.ts ~3786, ~3998), and `spendViewmodel` (view.ts ~3807, "your own gun's fired look") only swaps under a kept viewmodel. Another player's gun is built from
 `def.view.model` (the loaded `guns/grapple.glb`) and is never swapped.
 
 Pictures:
