@@ -2,7 +2,7 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**20 Dec 2026 · 07:26 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** B’s [050526](https://github.com/Dsoto1/splitters/blob/280252986485c4ceee71910a96616b3c5b478a72/docs/QUEUE.md#L542) landed M01 and the CI03 palette split on [280252986](https://github.com/Dsoto1/splitters/commit/280252986485c4ceee71910a96616b3c5b478a72) after the [second attempt](https://github.com/Dsoto1/splitters/actions/runs/50584109259/job/156097879388) passed. [M01c, N01/N02, far-star timing and dusk](MASTER.md#checks-in-progress-or-waiting-for-a-runner) are in CI. [Integrated memory verification](MASTER.md#lane-b-phase-4-follow-up) remains open. Four hub holds remain.
+**20 Dec 2026 · 08:26 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** B holds the lock for [R03 and M01c](MASTER.md#ready-and-outside-main) in train [082235](https://github.com/Dsoto1/splitters/commit/3f97c56258407009b1beafcfd94700fcf4618e47). The [combined CI](https://github.com/Dsoto1/splitters/actions/runs/50601445379) result is pending. Neither fix is on main. [N01/N02](MASTER.md#failed-or-cancelled-checks) is retrying after a shard deadline. [Save wording, dusk and KTX2](MASTER.md#checks-in-progress-or-waiting-for-a-runner) are also in CI. [Integrated memory verification](MASTER.md#lane-b-phase-4-follow-up) remains open. Four hub holds remain.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
@@ -32,7 +32,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Delivery evidence · 20 Dec · 07:26 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The client predates 021824, 041649 and 050526. Hub revision unknown. Preserve backup and deployment approvals.
+**Delivery evidence · 20 Dec · 08:26 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The client predates 021824, 041649 and 050526. Hub revision unknown. Preserve backup and deployment approvals.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
