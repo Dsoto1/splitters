@@ -216,7 +216,7 @@ import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.t
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
@@ -1515,7 +1515,11 @@ export class GameView {
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
       // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
-      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
+        this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
+        spreadOtherKtx2(lateImages);
+      }
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
