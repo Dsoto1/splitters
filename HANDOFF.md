@@ -63,6 +63,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-20 21:20 UTC, the core-feel session): MR02-E, Save As, New and Import with unsaved changes (GPT MASTER "MR02/MR04": "this series excluded Save As, New and Import refusal with drafts"; the lead's order 20:25: harness first), measurement only, on main 9b987c761
 - **Files:** docs/core-feel/2026-12-20-mr02-switches.mjs (new real-page harness) and its write-up. A fix only after a reproduced loss, a failing test and the lead's word.
+- **Done 21:40 UTC: 6/6 on main 9b987c761, nothing lost, no fix.** docs/core-feel/2026-12-20-mr02-switches.md. Two wording observations, no loss: after a refused Save as a copy the screen is already the copy, and the refused-save toast doesn't say a draft was kept.
 - **Cases:** Save As with edits; Save As with the library write refused; New with edits; New with the draft write refused (Stay); Import of an unreadable file with edits; Import of a file with the open map's own id with edits. Each case checks, on a fresh page: the map on screen, its Undo, drafts and saved bytes.
 
 ## Claim (2026-12-20 20:30 UTC, the core-feel session): MR06-X2, a refused move keeps the re-keyed fallback copy (the lead's go 20:25)
