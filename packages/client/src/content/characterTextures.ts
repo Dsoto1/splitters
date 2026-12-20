@@ -6,6 +6,8 @@ import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureCon
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import { uploadSpread } from '../game/charWarmup.ts';
+import { currentCap, noteDeviceCapped } from '../game/deviceBudget.ts';
+import { Ktx2Gate, RestoreList, isHeldGunMap, ktx2Trim, uploadOther, type OtherUpload } from './ktx2Uploads.ts';
 
 /**
  * Characters' textures by distance (Performance round 5, docs/perf/2026-12-03-perf-round5.md). A Meshy character's
@@ -58,10 +60,10 @@ export function capsLevel(width: number, height: number): boolean {
   return Math.max(width, height) > CHARACTER_TEXTURE_FAR;
 }
 
-/** How many of a map's levels to drop so it is at most CHARACTER_TEXTURE_FAR. */
-export function levelsToDrop(sizes: readonly { width: number; height: number }[]): number {
+/** How many of a map's levels to drop so it is at most `cap` (CHARACTER_TEXTURE_FAR by default). */
+export function levelsToDrop(sizes: readonly { width: number; height: number }[], cap = CHARACTER_TEXTURE_FAR): number {
   let k = 0;
-  while (k < sizes.length - 1 && Math.max(sizes[k]!.width, sizes[k]!.height) > CHARACTER_TEXTURE_FAR) k++;
+  while (k < sizes.length - 1 && Math.max(sizes[k]!.width, sizes[k]!.height) > cap) k++;
   return k;
 }
 
@@ -172,11 +174,26 @@ function installCap(): void {
 }
 
 let spreading = false;
+/** Characters first on the transcoder (content/ktx2Uploads.ts); made when the uploads are installed. */
+let gate: Ktx2Gate | null = null;
+/** Where non-character KTX2 maps wait for the card in play (game/lateUploads.ts; null: at once). */
+let otherLate: OtherUpload['late'] = null;
+
+/** Non-character KTX2 maps go to the card in the late pictures' turn (view.ts, with `latemaps` on). */
+export function spreadOtherKtx2(late: NonNullable<OtherUpload['late']>): void {
+  otherLate = late;
+}
 
 /**
  * In play, a character's map goes to the card one a frame (game/charWarmup.ts UploadSpread): its transcode (a worker)
  * finishes when it does, and the upload waits for a frame of its own, so two or three looks coming in together (a near
  * body's sharp copy, a late look) never land in one frame. Off the match (the menu, Character Select) nothing waits.
+ *
+ * Every KTX2 decode takes its turn at the gate (content/ktx2Uploads.ts Ktx2Gate: at most the pool's workers handed
+ * over at once, characters ahead of other maps that haven't waited 2 s in play). Any other KTX2 map (a gun's, a prop's:
+ * none ship yet) goes to the card in the late pictures' turn, your own held gun first
+ * (content/ktx2Uploads.ts). A lost context's rebuild waits for nothing. Every KTX2 file loses the levels over the
+ * device's cap before the transcoder (as a character's over 1024 in a match did already): the same levels reach the card.
  */
 export function installCharacterUploads(): void {
   if (spreading) return;
@@ -186,39 +203,66 @@ export function installCharacterUploads(): void {
     _uploadAsync: Upload;
     _decodeAsync?: (data: unknown, options?: unknown) => Promise<unknown>;
     _createTexture: (data: unknown, tex: InternalTexture, options?: unknown) => void;
+    _engine?: { _contextWasLost?: boolean };
   };
   const upload = proto._uploadAsync;
   // (A Babylon without the decode step apart: left as it is.)
   if (typeof upload !== 'function' || typeof proto._decodeAsync !== 'function') return;
+  const g = (gate = new Ktx2Gate(() => uploadSpread.active, undefined, KhronosTextureContainer2.DefaultNumWorkers));
   proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
-    // In a match, a character map over 1024 loses its sharpest levels before the transcoder, not after it (the decode
-    // step below still checks); its sharp copy (`#sharp`) keeps them.
     const url = tex?.url ?? '';
-    if (matches > 0 && imageSource(url) && data instanceof Uint8Array) {
-      const k = ktx2LevelsOver(data);
-      const smaller = k > 0 ? dropKtx2Levels(data, k) : null;
-      if (smaller) {
-        data = smaller;
-        capped.set(tex, url);
+    // A lost context's rebuild: a map on the restore list (Babylon has cleared `_contextWasLost` by the time a KTX2 map's
+    // upload comes back, so the flag alone never saw one: the KTX2 fixture probe), or the flag if it is still set.
+    const restore = restoring().take(url, performance.now()) || !!this._engine?._contextWasLost;
+    ktx2Urls.add(url);
+    // A character map over 1024 in a match, and any map over the device's cap, loses those levels before the transcoder,
+    // not after it (the decode step below and deviceBudget.ts still check); a character's sharp copy (`#sharp`) keeps them.
+    if (data instanceof Uint8Array) {
+      const trimmed = ktx2Trim(data, url, { inMatch: matches > 0, cap: currentCap() });
+      data = trimmed.data;
+      if (trimmed.character > 0) capped.set(tex, url);
+      if (trimmed.device > trimmed.character) noteDeviceCapped();
+    }
+    const freed = () => (tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null;
+    if (!/\/characters\//.test(url)) {
+      return uploadOther(g, data as Uint8Array, { decode: (d) => this._decodeAsync!(d, options), create: (d) => this._createTexture(d, tex, options), freed, restore, late: otherLate, held: isHeldGunMap(url) });
+    }
+    // Its turn at the gate (characters ahead of other maps that haven't waited the bound); freed meanwhile: none.
+    const decoding = await g.character();
+    if (freed()) return decoding();
+    if (!uploadSpread.active) {
+      try {
+        return await upload.call(this, data, tex, options);
+      } finally {
+        decoding();
       }
     }
-    if (!uploadSpread.active || !/\/characters\//.test(url)) return upload.call(this, data, tex, options);
-    const decoded = await this._decodeAsync!(data, options);
+    let decoded: unknown;
+    try {
+      decoded = await this._decodeAsync!(data, options);
+    } finally {
+      decoding();
+    }
     await uploadSpread.turn();
     // (A texture freed while it waited: nothing to upload into.)
-    if ((tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null) return;
+    if (freed()) return;
     this._createTexture(decoded, tex, options);
   };
 }
 
-/** How many of a KTX2 file's sharpest levels are over CHARACTER_TEXTURE_FAR (from its header; 0 if not KTX2). */
-export function ktx2LevelsOver(file: Uint8Array): number {
+/** For the perf tools: character decodes waiting at the gate or running now. */
+export function charactersDecoding(): number {
+  return gate?.charactersInFlight ?? 0;
+}
+
+/** How many of a KTX2 file's sharpest levels are over `cap` (CHARACTER_TEXTURE_FAR by default; from its header; 0 if not KTX2). */
+export function ktx2LevelsOver(file: Uint8Array, cap = CHARACTER_TEXTURE_FAR): number {
   if (file.byteLength < 48 || file[1] !== 0x4b || file[2] !== 0x54 || file[3] !== 0x58) return 0;
   const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const levels = dv.getUint32(40, true);
   const sizes: { width: number; height: number }[] = [];
   for (let i = 0; i < Math.max(1, levels); i++) sizes.push({ width: Math.max(1, dv.getUint32(20, true) >> i), height: Math.max(1, dv.getUint32(24, true) >> i) });
-  return levels > 1 ? levelsToDrop(sizes) : 0;
+  return levels > 1 ? levelsToDrop(sizes, cap) : 0;
 }
 
 // ---------------------------------------------------------------- per match
@@ -524,4 +568,22 @@ function point(w: BaseTexture, to: InternalTexture): void {
   to.incrementReferences();
   x._texture = to;
   from?.dispose();
+}
+
+/** The KTX2 maps a lost context's restore brings back (content/ktx2Uploads.ts RestoreList; made on first use: the two modules import each other). */
+let restoreList: RestoreList | null = null;
+const restoring = () => (restoreList ??= new RestoreList());
+/** URLs that came in as KTX2 (so the loss counts only KTX2 maps). */
+const ktx2Urls = new Set<string>();
+type TextureCache = { getLoadedTexturesCache(): { url?: string | null }[] };
+const ktx2Alive = (engine: TextureCache) => engine.getLoadedTexturesCache().map((t) => t.url ?? '').filter((u) => ktx2Urls.has(u));
+
+/** The WebGL context was lost (view.ts): the KTX2 maps alive now are the ones its restore brings back. */
+export function ktx2ContextLost(engine: TextureCache): void {
+  restoring().lost(ktx2Alive(engine));
+}
+
+/** The context is back and Babylon has started every texture again (view.ts; its uploads arrive after this). */
+export function ktx2ContextRestored(engine: TextureCache): void {
+  restoring().restored(ktx2Alive(engine), performance.now());
 }

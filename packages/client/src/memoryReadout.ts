@@ -1,5 +1,6 @@
 import { EngineStore } from '@babylonjs/core/Engines/engineStore';
 import { InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
+import { textureBytes } from './textureBytes.ts';
 
 /**
  * The memory readout (docs/PERF_MAPMAKER_TRACE_2026-11-15.md, fix 3a): what the page holds, read once a second by
@@ -61,15 +62,8 @@ export function countWorkers(): void {
   (globalThis as { Worker: typeof Worker }).Worker = CountedWorker;
 }
 
-/**
- * Bytes a texture on the card takes, roughly: four bytes a texel (unless known; a GPU-compressed one, whose format is a
- * GL enum, about one: BC7, ASTC 4x4, ETC2 RGBA), a third more for mip maps, six faces for a cube.
- */
-function textureBytes(t: { width: number; height: number; depth?: number; format?: number; generateMipMaps?: boolean; isCube?: boolean; is3D?: boolean; is2DArray?: boolean; type?: number }): number {
-  const texel = (t.format ?? 0) >= 0x8000 ? 1 : t.type === 1 /* float */ ? 16 : t.type === 2 /* half float */ ? 8 : 4;
-  const layers = t.isCube ? 6 : t.is3D || t.is2DArray ? Math.max(1, t.depth ?? 1) : 1;
-  return t.width * t.height * texel * layers * (t.generateMipMaps ? 4 / 3 : 1);
-}
+/** A texture's bytes on the card, compressed formats at their own size (textureBytes.ts; read by the tests here). */
+export { textureBytes };
 
 /** What the page holds now. */
 export function memorySample(): MemorySample {
