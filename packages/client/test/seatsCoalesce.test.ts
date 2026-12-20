@@ -188,4 +188,79 @@ describe('split screen: the seats message rides with its snapshot', () => {
     expect(takeLifeFacing(view, shown, seat.me?.lf, 1, true, true)).toBe(true);
     expect(view).toEqual({ yaw: 1.5, pitch: 0 });
   });
+
+  // GPT's list (MASTER 20 Dec 03:28 UTC, N01/N02): a scene boundary between a snapshot and its seats, bursts over eight
+  // ticks, hit events, life and vehicle changes.
+  it('a frame between a snapshot and its seats (a scene boundary): the snapshot goes alone, its seats right after, the pair keeps its tick', () => {
+    const { c, out, idle } = rig();
+    c.push(snap(1), 0); // straight through: nothing waiting
+    idle(); // the page draws a frame here
+    c.push(seats(1));
+    c.push(snap(2), 0);
+    idle(); // and here, with snapshot 2 delivered and its seats not yet come
+    c.push(seats(2));
+    expect(out.map(label)).toEqual(['snapshot:1', 'seats:1', 'snapshot:2', 'seats:2']);
+  });
+
+  for (const n of [9, 16, 31, 45, 120]) {
+    it(`a burst of ${n} ticks: one merged delivery and the newest seats, every tick's events kept or made history as in solo`, () => {
+      const split = rig();
+      const solo = rig();
+      for (let t = 1; t <= n; t++) {
+        split.c.push(snap(t), 0);
+        split.c.push(seats(t));
+        solo.c.push(snap(t), 0);
+      }
+      split.idle();
+      solo.idle();
+      expect(split.out.map(label)).toEqual(['snapshot:1', 'seats:1', `snapshot:${n}`, `seats:${n}`]);
+      // The merged snapshot is exactly solo play's for the same ticks (events, history past a second's worth).
+      expect(split.out[2]).toEqual(solo.out[1]);
+      expect(split.c.backlog).toEqual(solo.c.backlog);
+    });
+  }
+
+  it("a hit on seat 2 inside a merged-away tick still reaches the page in the merged snapshot's events", () => {
+    const { c, out, idle } = rig();
+    c.push(snap(1), 0);
+    c.push(seats(1));
+    const hit = { e: 'hurt', s: 6, by: 3, dmg: 20 } as unknown as GameEvent;
+    const kill = { e: 'kill', killer: 3, victim: 6, weapon: 'core.rifle' } as unknown as GameEvent;
+    c.push(snap(2, { ev: [hit] }), 0);
+    c.push(seats(2, { me: me(2, { lf: 1 }) }));
+    c.push(snap(3, { ev: [kill], players: [body(0, 3), body(6, 3, 0)] }), 0);
+    c.push(seats(3, { me: me(3, { lf: 1 }) }));
+    idle();
+    const merged = out[2] as Snapshot;
+    expect(merged.ev).toEqual(expect.arrayContaining([hit, kill]));
+    // The seat sees itself dead in the delivered pair (SeatPlayer reconciles at once on an alive change).
+    expect(merged.players.find((p) => p.s === 6)?.alive).toBe(0);
+    expect((out[3] as Seats).tick).toBe(3);
+  });
+
+  it('leaving a vehicle inside a burst: the delivered seats has no mount, as the host has it at the newest tick', () => {
+    const { c, out, idle } = rig();
+    c.push(snap(1), 0);
+    c.push(seats(1, { me: me(1, { mo: [4, 0, 0], vp: [4, 1] }) }));
+    c.push(snap(2), 0);
+    c.push(seats(2, { me: me(2, { mo: [4, 0, 0], vp: [4, 2] }) }));
+    c.push(snap(3), 0);
+    c.push(seats(3, { me: me(3) }));
+    idle();
+    expect((out[3] as Seats).s[0]!.me?.mo).toBeUndefined();
+    expect((out[3] as Seats).s[0]!.me?.vp).toBeUndefined();
+  });
+
+  it('intermission begun and over inside one burst: the newest phase and life come through, as for the first player in solo', () => {
+    const { c, out, idle } = rig();
+    c.push(snap(1), 0);
+    c.push(seats(1));
+    c.push(snap(2, { phase: 'intermission' }), 0);
+    c.push(seats(2));
+    c.push(snap(3, { phase: 'playing', players: [body(0, 3), { ...body(6, 3), yaw: 0.7 } as PlayerSnapshot] }), 0);
+    c.push(seats(3, { me: me(3, { lf: 12 }) }));
+    idle();
+    expect((out[2] as Snapshot).phase).toBe('playing');
+    expect((out[3] as Seats).s[0]!.me?.lf).toBe(12);
+  });
 });
