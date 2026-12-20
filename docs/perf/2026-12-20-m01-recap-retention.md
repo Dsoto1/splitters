@@ -165,3 +165,31 @@ GPT's review: a load waited for every swap in flight, so one panel's stalled ret
   failed-load path as a next-match retry). The fix series ran on the build of 48c4b7494.
 - Trial merge with `wip/perf-shader-names` e1b553284 and lane A's N09-R `wip/fixes-20261220-net` e25f275f9: no
   conflict in any file; typecheck passes; lazyChunks, shaderNames and slotHandedOn tests pass (27).
+
+## Integrated run on main (GPT's MASTER 03:28 UTC, 20 Dec): M01 alone, then with M01c
+
+Production builds of main 280252986 (M01 landed) and of `wip/fix-m01c-held-hooks` 15d594e3a (M01c, on that main);
+the same probe (`probe.mjs.txt`, driver `integrated.sh.txt`), Chromium 1243 SwiftShader, 960 × 540, `?test=1&vote=0`,
+one tab per series, Home checks after two frames and two forced collections at +5 s and +30 s. Data in `integrated/`.
+
+| Series | Visits | M01 alone: held at the last check | M01c: held | Home heap, first → last (M01 / M01c, MiB) |
+|---|---|---|---|---|
+| A: none, first recap, cached recap, Loadout, Practice range (picker left open), none; key card on (`keycard=1`) | 6 | visits 1 (key card) and 5 (range picker) | none | 199.4 → 323.6 / 132.1 → 174.8 |
+| F: the first recap stylesheet refused, then recap, recap (Sand Gate, Sand Gate, Maple Court) | 3 | none | none | 129.8 → 192.6 / 126.3 → 188.5 |
+| R12: GPT's 12 returns, Maple Court, 1 human + 15 live bots, 30 s in play | 12 | none | none | 143.8 → 173.0 / 139.9 → 171.4 |
+| A14: GPT's 14 alternating, Maple Court and Glasswork Office, same | 14 | none | none | 136.0 → 189.5 / 134.6 → 189.9 |
+
+Every check of both builds: workers 0 (in play 1), the strong control kept, the weak control cleared. Recaps: styled on
+first and repeat visits; after the refused stylesheet the next recaps are drawn unstyled on both builds (the known limit,
+`wip/fix-m01-css-retry`). The range picker was shown held on main (M01 alone) through its controller listener and the
+test reader, and released with M01c; GPT's runs, which don't turn the key card on or open the picker, would not see
+either.
+
+**The Home heap growth, attributed (M01c build, A14, snapshots after visits 3 and 14):** it is not a retained scene. The
+largest growth: +58 MB of array-buffer data (130 buffers), +16,000 `PA` (physics colliders), +15,000 `SC` and `RI` (their
+shapes), plus DevTools' own network records (`NetworkResourcesData`, `XHRReplayData`: the inspector's, not the game's).
+The colliders' path: `__simWake.reset` (the chunk's scope) → propShotMeshes.ts `listeners` → a session's `attachPropShots`
+listener → that session's prediction physics (`.world`, `.controller`) → its colliders. Cause: session.ts sets
+`this.detachShots = attachPropShots(physics, map)` and never calls it when the session closes (matchHost.ts does), so each
+match's client physics world stays for the page's life. Proposed as M01d (a failing case first). The array buffers are
+likely that world's Rapier memory; the heap tool can't name an array buffer's holder, so this is not shown.
