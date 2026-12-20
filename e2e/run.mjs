@@ -28003,9 +28003,9 @@ async function sceneretentionFlow(browser) {
       window.__cs.transport.onMessage({ ...window.__welcomeSeen, rules: { ...window.__welcomeSeen.rules, mode: 'core.tdm' } });
       for (let i = 0; i < 600 && window.__cs.local?.physics === w0; i++) await new Promise((r) => setTimeout(r, 50));
       await new Promise((r) => setTimeout(r, 300));
-      window.__match.mode.phaseEnd = window.__match.tick + 2;
-      const t = window.__match.tick;
-      for (let i = 0; i < 200 && window.__match.tick < t + 30; i++) await new Promise((r) => setTimeout(r, 50));
+      // (The match runs in its worker here: reached through the simulation hook.)
+      const t = await window.__sim.eval(((m) => ((m.mode.phaseEnd = m.tick + 2), m.tick)).toString());
+      for (let i = 0; i < 200 && (await window.__sim.eval(((m) => m.tick).toString())) < t + 30; i++) await new Promise((r) => setTimeout(r, 50));
       return { forts: !!window.__cs.forts, oldFreed: !w0.world?.bodies?.raw?.__wbg_ptr, barriers: window.__cs.view.scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
     });
     await frames(page, 10);
