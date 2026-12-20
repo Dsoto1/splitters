@@ -274,7 +274,7 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   between `gl.finish()` calls): the light 0.14 ms a frame on Medium, 0.41 on High. Medium's shadow pass 0.9 ms cached,
   1.6 ms on a step's frame (45 shadow draws, against 5); High's 0.9 ms cached (21 draws), 3.1 ms on a frame that redraws
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
-  `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
+  `dusk` moment (flashing11) glides four hours of sunset in 1.5 s.
 
 ## Moving clouds and cloud shadows (Look pass 1; map format v64)
 
@@ -1087,7 +1087,7 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, fireball, binbunfx | |
+| `flashing11` | shotlight, fireball, binbunfx | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |

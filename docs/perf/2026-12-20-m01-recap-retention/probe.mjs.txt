@@ -33,8 +33,8 @@ await page.route(/deathRecap.*\.css/, (route) => {
   return route.continue();
 });
 
-await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
-await page.goto(`http://127.0.0.1:${PORT}/?test=1&name=Tester&vote=0`);
+await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: Number(process.env.BOTS ?? 3), skill: process.env.LIVE ? 'normal' : 'easy', scoreLimit: 10000, minutes: 60 })));
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&name=Tester&vote=0${process.env.URLX ?? ''}`);
 await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: 120000 });
 await page.evaluate(() => {
   class StrongCtl {}
@@ -58,7 +58,11 @@ const linkInfo = async () => {
   }
   return { links, listeners };
 };
+let rec_keyCard = null;
 const homeCheck = async (label) => {
+  // CLEAR_TEST_HOOKS=1: drop the test-mode-only `__rangePicker` hook first (production pages never set it).
+  if (process.env.CLEAR_TEST_HOOKS) await page.evaluate(() => delete window.__rangePicker);
+  rec_keyCard = await page.evaluate(() => typeof window.__keyCard);
   await collect();
   const r = await page.evaluate(() => {
     const m = window.__m01;
@@ -70,9 +74,11 @@ const homeCheck = async (label) => {
   });
   const workers = page.workers().length;
   const heap = await cdp.send('Runtime.getHeapUsage');
-  return { label, at: Date.now(), workers, heapMiB: Math.round(heap.usedSize / 1048576 * 10) / 10, ...r, ...(await linkInfo()) };
+  return { label, at: Date.now(), keyCardHook: rec_keyCard, workers, heapMiB: Math.round(heap.usedSize / 1048576 * 10) / 10, ...r, ...(await linkInfo()) };
 };
 
+const SNAPDIR = process.env.SNAP ? mkdtempSync(join(tmpdir(), 'm01snap-')) : null;
+const snaps = [];
 let n = 0;
 for (const v of SEQ) {
   n++;
@@ -80,19 +86,27 @@ for (const v of SEQ) {
   out.visits.push(rec);
   // (The front end reads the saved setup once, at start: its live setup takes the map.)
   await page.evaluate((map) => void (window.__front.setup = { ...window.__front.setup, map }), v.map);
+  if (v.kind === 'range') {
+    await page.evaluate(() => document.getElementById('nav-go').click());
+    await page.waitForSelector('#qp-practice', { timeout: 60000 }).then((h) => h.dispose());
+    await page.evaluate(() => document.getElementById('qp-practice').click());
+  } else {
   await page.evaluate(() => document.getElementById('nav-play').click());
   await page.waitForSelector('#arcade-start', { timeout: 60000 }).then((h) => h.dispose());
   // (The setup reads the saved choice when it opens: pick the map there too.)
   await page.evaluate(() => document.getElementById('arcade-start').click());
+  }
   const t0 = Date.now();
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing' && window.__cs.view?.prewarmed, null, { timeout: 600000, polling: 500 });
   rec.loadS = Math.round((Date.now() - t0) / 1000);
   rec.map = await page.evaluate(() => window.__cs.map);
   await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
-  await sim((m) => {
+  if (!process.env.LIVE) await sim((m) => {
     for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
     m.phaseEndTick = Infinity;
-  });
+  }).catch(() => {});
+  else await sim((m) => void (m.phaseEndTick = Infinity)).catch(() => {});
+  if (process.env.PLAY_S) await sleep(Number(process.env.PLAY_S) * 1000);
   await page.evaluate((n) => {
     class M01SceneTag { constructor(n) { this.n = n; } }
     const v = window.__cs.view;
@@ -117,6 +131,16 @@ for (const v of SEQ) {
     if (process.env.SHOTS && rec.recap) await page.locator('#death-recap').screenshot({ path: `${process.env.SHOTS}/recap-${n}.png`, timeout: 60000 }).catch(() => {});
     await sim((m, me) => void (me.respawnTick = m.tick + 1));
     await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: 60000 }).catch(() => {});
+  } else if (v.kind === 'range') {
+    // The practice range's weapon picker (session.ts wireRangePicker: the `rangePicker` input action, as P or the Guns button).
+    await page.evaluate(() => window.__cs.input.onAction.get('rangePicker')?.());
+    rec.rangeOpen = await page.waitForFunction(() => !document.getElementById('range-picker')?.hidden && [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /rangePicker/.test(l.href)), null, { timeout: 30000 }).then(() => true, () => false);
+    // RANGE_CLOSE=button: closed by its ✕ (the picker's own close); else Escape; RANGE_CLOSE=none: left open.
+    if (process.env.RANGE_CLOSE === 'button') await page.evaluate(() => document.getElementById('rp-close')?.click());
+    else if (process.env.RANGE_CLOSE !== 'none') await page.keyboard.press('Escape').catch(() => {});
+    rec.rangeClosed = await page.waitForFunction(() => document.getElementById('range-picker')?.hidden === true, null, { timeout: 10000 }).then(() => true, () => false);
+    rec.rangeState = await page.evaluate(() => ({ el: !!document.getElementById('range-picker'), hidden: document.getElementById('range-picker')?.hidden ?? null, pause: document.getElementById('pause')?.hidden ?? null, locked: window.__cs?.input?.locked ?? null }));
+    rec.recapShown = false;
   } else if (v.kind === 'gunsmith') {
     // The pause menu's Loadout… panel's code (session.ts drawLoadoutLink warms it; openLoadout loads it).
     rec.gunsmith = await page.evaluate(async () => { const id = window.__cs.view.heldWeapon; await window.__cs.loadout(id); return id; }).catch((e) => `err ${e.message}`);
@@ -137,6 +161,17 @@ for (const v of SEQ) {
   await sleep(Math.max(0, LATE - (Date.now() - home)));
   rec.late = await homeCheck(`+${LATE / 1000}s`);
   rec.late.atS = Math.round((rec.late.at - home) / 100) / 10;
+  if ((process.env.SNAP ?? '').split(',').includes(String(n))) {
+    await collect();
+    const f = join(SNAPDIR, `home-${n}.heapsnapshot`);
+    const w = createWriteStream(f);
+    const onChunk = (p) => w.write(p.chunk);
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await new Promise((r) => w.end(r));
+    snaps.push(f);
+  }
   console.log(JSON.stringify({ n, kind: v.kind, map: rec.map, recap: rec.recap ?? rec.recapShown, recapMs: rec.recapMs, early: rec.early.alive.map((a) => a.visit), late: rec.late.alive.map((a) => a.visit), workers: rec.late.workers, heapMiB: rec.late.heapMiB, strong: rec.late.strong, weakCleared: rec.late.weakCleared, links: rec.late.links.length, listeners: rec.late.listeners.map((l) => l.type) }));
   save();
 }
@@ -159,6 +194,28 @@ if (process.env.HEAP) {
   out.paths = text;
   console.log(text.slice(0, 6000));
   rmSync(d, { recursive: true, force: true });
+}
+if (snaps.length >= 2) {
+  const p = spawn(process.execPath, [join(dir, 'tools/perf/heap-retainers.mjs'), snaps.at(-1), `--diff=${snaps[0]}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let text = '';
+  p.stdout.on('data', (x) => (text += x));
+  p.stderr.on('data', (x) => (text += x));
+  await new Promise((r) => p.on('close', r));
+  out.heapDiff = text;
+  console.log(text.slice(0, 8000));
+  // KEEPSNAP=1: keep the snapshots and print what holds the classes that grew (ATTRIB: comma-separated node names).
+  if (process.env.KEEPSNAP) {
+    for (const name of (process.env.ATTRIB ?? '').split(',').filter(Boolean)) {
+      const q = spawn(process.execPath, [join(dir, 'tools/perf/heap-retainers.mjs'), snaps.at(-1), `--match=${name}`, '--paths=3'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let t = '';
+      q.stdout.on('data', (x) => (t += x));
+      q.stderr.on('data', (x) => (t += x));
+      await new Promise((r) => q.on('close', r));
+      out[`paths_${name}`] = t;
+      console.log(`== what holds ${name}\n${t.slice(0, 6000)}`);
+    }
+    console.log(`snapshots kept: ${snaps.join(' ')}`);
+  } else rmSync(SNAPDIR, { recursive: true, force: true });
 }
 out.finished = new Date().toISOString();
 save();
