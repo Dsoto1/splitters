@@ -36,6 +36,37 @@ the difference is the browser.
 
 This is one more recording for the owner (about 5 minutes) and it settles which half of the list below to do first.
 
+## The Chrome-on-the-same-Mac comparison: what the owner runs, and what each result means
+
+**What it settles.** Whether Safari's main pass is slow because each WebGL draw costs Safari more (per-draw overhead:
+fewer draws and WebGPU pay) or because of the Mac's GPU or our own work (Medium, render scale and MSAA pay, or our CPU
+code). On 19 Dec the main pass took 23.0 ms of which culling 6.9 ms, so **draw submission about 16.1 ms for ~413
+main-pass draws, about 39 µs a draw** (the 55 µs above counts culling in). That figure is what the two browsers compare.
+
+**What the owner runs** (about 15 minutes, one sitting, the same build in both: the menu's version and
+`/build.json`'s sha the same):
+1. The Mac plugged in, other programs closed, the same browser window size in both (on 19 Dec 1496 × 859).
+2. In each browser: Options → Graphics **High**, Render scale **Standard (1 pixel per point)**, Frame cap **none**
+   (Auto can resolve differently per browser; Standard renders the same pixels in both).
+3. Custom match: **St. Jasper's, Team Deathmatch, 63 bots** (as on 19 Dec).
+4. In play, at the spawn: Esc → Settings → Advanced: performance → **Start recording**; stand still facing the same
+   way (the first view after spawning) for **60 s**; **Stop and save**. Take no fight, open no overlay.
+5. Order: **Safari, then Chrome, then Safari again** (the second Safari run shows if the Mac warmed up between runs).
+6. Send the three recordings and one line: anything that froze.
+
+**What we read** (`tools/perf/safari-capture.mjs --recording <file>` on each; the recordings carry the render size, so
+equal pixels are checked):
+
+| Result | What it means | Levers that pay |
+|---|---|---|
+| Chrome's draw submission (main pass less culling) per draw **at most half** Safari's, and Chrome's frame **at least 1.4× faster** with culling and characters about equal | Safari's per-call WebGL cost: the 39 µs is Safari's, not the Mac's | 1 (fewer draws) and 6 (WebGPU). Medium/scale/MSAA help little |
+| Per-draw time and frame time **within 20%** of each other | Not Safari-specific: our CPU work on this Mac, or the GPU. Next: Chrome's GPU timer (the recording's `gpuTimer`, if Chrome offers it on this Mac) and the outside-our-code time | If GPU-bound: 3 and 4 (scale, MSAA, Medium). If CPU: our renderer's own cost (culling 6.9 ms, characters 6.2 ms) before per-draw work |
+| Chrome much faster overall but per-draw time **similar** | The difference is elsewhere: JavaScript speed (culling, characters) or time outside our code (Safari's compositor) | Read the phase split side by side; the Timelines export decides |
+| The two Safari runs differ by more than 15% | Heat or background work moved the numbers | Repeat the set before reading it |
+
+**Limits.** One Mac. Chrome's WebGL also runs on Metal (through ANGLE), so it is a control for Safari's own layer, not
+for Metal itself. Without a GPU timer in either browser the GPU share is inferred from what moves, not measured.
+
 ## The levers
 
 | Lever | Expected gain on Safari | Evidence so far | Cost | Who decides |
@@ -70,7 +101,7 @@ Each item is one recording with the recorder on (Shift+F9 or the Options toggle)
    Export). Every WebGL call of the frame: draws by program (material) and pass. **The programs' names:** the
    recording names a program only if its compile calls are in it, and ours compile at the loading screen; so this
    capture is named when the page is opened with `?glnames=1` (below); without it, read by program identity.
-4. **Chrome on the same Mac, High** (the control above).
+4. **Chrome on the same Mac, High** (the control above; exact steps in "The Chrome-on-the-same-Mac comparison").
 5. **Safari, Medium** at the same scale; then **Safari, High at scale 0.6** (lever 3's numbers).
 6. **Safari, `?renderer=webgpu`** (lever 6's spike).
 
