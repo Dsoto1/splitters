@@ -367,6 +367,11 @@
       "surface": "rebake",
       "pbr": true,
       "textureSize": 1024,
+      "held": true,
+      "plainWorld": true,
+      "heldTriangles": 24000,
+      "heldMaxError": 0.005,
+      "heldBudget": "heldHero",
       "budget": "hero"
     },
     {
