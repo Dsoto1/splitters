@@ -9,7 +9,7 @@ import { builtInSetPieces } from '../../src/map/setPieceLibrary.ts';
 import { setPieceParts } from '../../src/map/setPieces.ts';
 import { applyLookCommand } from '../../src/editor/myLooks.ts';
 import { applyCommand } from '../../src/editor/commands.ts';
-import { placementWithOption, placementWithPart } from '../../src/editor/setPieceEdit.ts';
+import { explodeSetPieceCommand, placementWithOption, placementWithPart, setPieceFromSelection } from '../../src/editor/setPieceEdit.ts';
 import { blockBox, isTilted } from '../../src/map/geometry.ts';
 import type { MapDocument } from '../../src/map/schema.ts';
 
@@ -60,6 +60,12 @@ describe('as-span fixture', () => {
     expect(e[9]!.material).toBe('core.lapis');
     console.log('after restyle', JSON.stringify(d2.setPieces!.find((x) => x.id === 'span_jc')));
   });
+  it('restyle of a worn copy keeps its trim override (Worn Paving) as well as the paint', () => {
+    const cmd = applyLookCommand(doc, ['span_jw'], 'desert', { library: lib });
+    if ('error' in cmd) throw new Error(cmd.error);
+    const e = parts('span_jw', applyCommand(doc, cmd));
+    expect([e[0]!.material, e[3]!.material, e[7]!.material, e[9]!.material]).toEqual(['core.ashlar', 'core.worn_paving', 'core.sandstone_tiles', 'core.lapis']);
+  });
   it('accents off: the three diamonds leave; hiding one part leaves one', () => {
     const p = doc.setPieces!.find((x) => x.id === 'span_jc')!;
     const off = placementWithOption(p, def, 'accents', 'off');
@@ -74,4 +80,21 @@ describe('as-span fixture', () => {
     for (const b of tilted) expect(b.position[1]).toBeGreaterThan(6);
     for (const b of e.filter((x) => !isTilted(blockBox(x)))) expect(b.roll ?? 0).toBe(0);
   });
+});
+
+describe('as-span: explode and save again (the editor round trip for changing a placed piece)', () => {
+  const doc0 = (loadMap(raw, undefined, { forEditing: true }) as { ok: true; map: MapDocument }).map;
+  for (const id of ['span_jc', 'span_dc', 'span_jw']) {
+    it(`${id}: which parts come back as roles`, () => {
+      const ex = explodeSetPieceCommand(doc0, id);
+      if ('error' in ex) throw new Error(ex.error);
+      const d = applyCommand(doc0, ex.command);
+      const p = doc0.setPieces!.find((x) => x.id === id)!;
+      const r = setPieceFromSelection(d, ex.selection, [p.x, p.y, 0], { displayName: 'Span again' });
+      if ('error' in r) throw new Error(r.error);
+      const got = r.definition.parts.map((q) => (q.kind === 'block' ? (typeof q.material === 'object' && q.material ? `role:${q.material.role}` : `literal:${q.material}`) : q.kind));
+      console.log(id, 'pack', r.pack, 'options', r.definition.options ?? null, 'when', r.definition.parts.filter((q) => 'when' in q && q.when).length, JSON.stringify(got));
+      expect(r.definition.parts.length).toBe(11);
+    });
+  }
 });

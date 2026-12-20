@@ -15,6 +15,7 @@ const base = a.base ?? 'http://127.0.0.1:4893', out = a.out ?? '/tmp/as-span-edi
 mkdirSync(out, { recursive: true });
 const mapFile = fileURLToPath(new URL('../../maps/art01_study.json', import.meta.url));
 const log = [];
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const say = (ok, step, detail) => { const line = `${ok ? 'ok  ' : 'FAIL'} ${step}${detail ? ' · ' + JSON.stringify(detail) : ''}`; log.push(line); console.log(line); };
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
@@ -158,12 +159,13 @@ const afterReload = await page.evaluate(() => ({ id: window.__editor.doc.metadat
 await fileItem('ed-open');
 await page.waitForSelector('#ed-open-dialog[open]', { timeout: 10000 });
 const rows = await page.$$eval('#ed-library li button:first-of-type', (bs) => bs.map((b) => b.textContent));
-const row = await page.$(`#ed-library li button:first-of-type:has-text("AS span study")`);
+const row = await page.$(`#ed-library li:not(.draft) button:first-of-type:has-text("AS span study")`);
 if (row) await row.click();
 await page.waitForFunction(() => window.__editor.doc.setPieces?.length === 4, null, { timeout: 60000 }).catch(() => {});
 await frames(5);
 const reopened = await piece('span_jc');
-say(JSON.stringify(reopened) === JSON.stringify(before), '9 reload, File → Open…, the saved map: span_jc as saved', { afterReload, rows: rows.slice(0, 6), reopened });
+const reopenedName = await page.evaluate(() => `${window.__editor.doc.metadata.name}`);
+say(canon(reopened) === canon(before) && reopenedName === 'AS span study', '9 reload, File → Open…, the saved map: span_jc as saved', { afterReload, rows: rows.slice(0, 2), reopenedName, reopened });
 
 // 10. Export, then import the export.
 const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), fileItem('ed-export')]);
@@ -175,6 +177,6 @@ await frames(10);
 await page.waitForSelector('#ed-ask-dialog[open]', { timeout: 3000 }).then(async () => { console.log('import asked', await page.textContent('#ed-ask-title')); await page.click('#ed-ask-1'); }).catch(() => {});
 await page.waitForFunction(() => window.__editor.doc.setPieces?.length === 4, null, { timeout: 60000 }).catch(() => {});
 const again = await piece('span_jc');
-say(JSON.stringify(again) === JSON.stringify(before) && ex.setPieceDefs?.[0]?.options?.length === 1, '10 File → Export file, then Import file… the export: the same placement and the definition with its option', { formatVersion: ex.formatVersion, defs: ex.setPieceDefs?.map((d) => d.id), parts: ex.setPieceDefs?.[0]?.parts?.length, again });
+say(canon(again) === canon(before) && ex.setPieceDefs?.[0]?.options?.length === 1, '10 File → Export file, then Import file… the export: the same placement and the definition with its option', { formatVersion: ex.formatVersion, defs: ex.setPieceDefs?.map((d) => d.id), parts: ex.setPieceDefs?.[0]?.parts?.length, again });
 writeFileSync(`${out}/walkthrough.txt`, log.join('\n') + '\n');
 await browser.close();
