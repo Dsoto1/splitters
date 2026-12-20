@@ -188,7 +188,8 @@ export function readGraphics(rec) {
         const s = str(params[1], swizzles[1]);
         if (s?.startsWith('__tt:')) {
           const [kind, pname, defs = ''] = s.slice(5).split('|');
-          programs.set(id(params[0]), { name: pname || null, defines: defs ? defs.split(',') : [], kind: kind || kindOf(pname, []) });
+          const defines = defs ? defs.split(',') : [];
+          programs.set(id(params[0]), { name: pname || null, defines, kind: kind || kindOf(pname, defines) });
         }
       } else if (name === 'useProgram') {
         program = id(params[0]);
@@ -325,7 +326,7 @@ function selfTest() {
   // Graphics: shaders compiled in the frame for one program, a marker for another, one unnamed; a shadow pass.
   const vs = '#version 300 es\n#define SHADER_NAME vertex:pbr\n#define NUM_BONE_INFLUENCERS 4\n#define NORMAL\nvoid main(){}';
   const fs = '#version 300 es\n#define SHADER_NAME fragment:pbr\n#define ALPHATEST\nvoid main(){}';
-  const data = ['shaderSource', 'attachShader', 'linkProgram', 'useProgram', 'drawElements', 'bindFramebuffer', 'getUniformLocation', 'drawElementsInstanced', vs, fs, '__tt:instanced level and props|standard|INSTANCES'];
+  const data = ['shaderSource', 'attachShader', 'linkProgram', 'useProgram', 'drawElements', 'bindFramebuffer', 'getUniformLocation', 'drawElementsInstanced', vs, fs, '__tt:|default|INSTANCES,NORMAL'];
   const A = (name, params, swizzles = []) => [data.indexOf(name), params, swizzles];
   const g = readGraphics({ type: 'canvas-webgl2', data, frames: [{ duration: 40, actions: [
     A('shaderSource', [100, 8], [16, 3]),

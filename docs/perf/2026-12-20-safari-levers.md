@@ -22,6 +22,8 @@ ranking the same day.
   these numbers (Safari has no GPU timer). 23 ms for ~413 main-pass draws is about 55 µs of main thread a draw,
   which points at the cost of each WebGL call in Safari (it runs WebGL over Metal) rather than at the pixels. That is a
   hypothesis until the control below; no matched Chromium number on the same Mac exists yet.
+- **The 55 µs a draw is a hypothesis until the Chrome-on-the-same-Mac run** (the control below): every gain in the
+  table that depends on a per-draw cost waits on it.
 
 ## The control that decides most of this
 
@@ -67,18 +69,18 @@ Each item is one recording with the recorder on (Shift+F9 or the Options toggle)
 3. **Safari Graphics recording** of one frame (Web Inspector → Graphics → the game's canvas → Record, 1 frame →
    Export). Every WebGL call of the frame: draws by program (material) and pass. **The programs' names:** the
    recording names a program only if its compile calls are in it, and ours compile at the loading screen; so this
-   capture is read by program identity unless the game marks its programs in the recorded frame (proposed below).
+   capture is named when the page is opened with `?glnames=1` (below); without it, read by program identity.
 4. **Chrome on the same Mac, High** (the control above).
 5. **Safari, Medium** at the same scale; then **Safari, High at scale 0.6** (lever 3's numbers).
 6. **Safari, `?renderer=webgpu`** (lever 6's spike).
 
-## Proposed, needs a go: naming programs in a Graphics recording
+## Naming programs in a Graphics recording (`?glnames=1`, lead's go 20 Dec 02:54 UTC; `wip/perf-glnames`)
 
-A small client diagnostic: with `?glnames=1`, at the start of each frame, the view calls
-`gl.getUniformLocation(program, "__tt:<kind>|<shader>|<key defines>")` for every compiled program (a lookup that
+A small client diagnostic: with `?glnames=1`, at the start of each frame, game/glNames.ts calls
+`gl.getUniformLocation(program, "__tt:|<shaders>|<define names>")` for every compiled program (a lookup that
 returns null; the recording keeps the call with its program and our string). The reader already understands it and
-names every draw. Cost: client code in the perf area (view.ts or a small new file), a unit test, no effect without
-the flag. Without it, the Graphics recording still ranks programs by draws and vertices, unnamed.
+names every draw (the kind from the shader's name and defines). One call in engine.ts, a unit test that shows nothing
+is installed without the flag. Without it, the Graphics recording still ranks programs by draws and vertices, unnamed.
 
 ## Limits
 
