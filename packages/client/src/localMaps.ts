@@ -622,14 +622,23 @@ function legacyText(id: string): string | null {
 
 /** A saved map's file, or null. */
 export async function readLocalMap(id: string): Promise<string | null> {
+  return (await readLocalMapResult(id)).text;
+}
+
+/**
+ * A saved map's file; null with `failed` when the browser's read failed (the file may still be there: verify B, 20 Dec,
+ * cases u and v were said as "not found"), null without it when there is none.
+ */
+export async function readLocalMapResult(id: string): Promise<{ text: string | null; failed?: true }> {
   await initLocalMaps();
-  if (pending.has(id)) return pending.get(id) ?? null;
-  if (!db) return legacyText(id);
+  if (pending.has(id)) return { text: pending.get(id) ?? null };
+  if (!db) return { text: legacyText(id) };
   try {
     const row = (await tx('readonly', (_m, files) => files.get(id))) as { text: string } | undefined;
-    return row?.text ?? legacyText(id);
+    return { text: row?.text ?? legacyText(id) };
   } catch {
-    return legacyText(id);
+    const text = legacyText(id);
+    return text !== null ? { text } : { text: null, failed: true };
   }
 }
 
