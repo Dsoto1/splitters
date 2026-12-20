@@ -1726,6 +1726,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/medkit.glb',
+      held: { medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' },
       fallback: 'procedural/medkit',
       viewOffset: [0.22, -0.3, 0.52],
       tracer: '#ffffff',
@@ -1981,6 +1982,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/medkit.glb',
+      held: { medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' },
       fallback: 'procedural/medkit',
       viewOffset: [0.22, -0.3, 0.52],
       tracer: '#7dff9a',

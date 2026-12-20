@@ -1,0 +1,5 @@
+SPEARDIAG before {"tick":12812,"seq":7799,"q":0,"id":"core.spear","mag":1,"cd":0,"raise":0,"semi":false,"reload":0,"frozen":0,"alive":true,"mount":false,"spears":0,"prev":16384,"weapons":["core.knife","core.pistol","core.oil_slicker","core.laser_rifle","core.railgun","core.bubble_blaster","core.swarm","core.disc_launcher","core.arc_caster","core.goo_gun","core.burst_rifle","core.stormvolt","core.lumen","core.repulsion","core.battle_axe","core.rifle","core.spear"]}
+SPEARDIAG after {"tick":13899,"seq":8579,"q":0,"id":"core.spear","mag":1,"cd":0,"raise":0,"semi":false,"spears":0,"prev":16384,"swings":[[12853,7830,30,1,"core.spear"]]}
+FAIL fire pokes with the Spear and keeps it in hand (no spear thrown)
+PASS the Spear is held as its model, and thrown it flies and sticks as that model (held true, thrown true, stuck true, drawn true)
+PASS F3 shows the performance overlay (fps            0  (frame 5060.5 ms, slowest 5% 37882.9 ms, worst 37883 ms) | hitches        8 over 50 ms in the last minute | frame split    sim on a worker · n

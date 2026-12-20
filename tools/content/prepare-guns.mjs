@@ -78,6 +78,8 @@
 // cost 4 MB of video memory a gun and showed nothing more), neither with a lower level of detail (your own gun
 // always draws full detail). The weapon names them in `view.held` (content/weapons). `heldTriangles` (and
 // `heldMaxError`, `heldBudget`): the held copies get their own, finer cut of the download (see the build loop).
+// `plainWorld: true` (with `heldTriangles`): the world copy stays exactly what the entry built before `held` (the
+// Medkit's is the small health pickup too).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -683,14 +685,18 @@ for (const entry of manifest.models) {
   // `frameOf: <out>` (with `align`): built in that earlier entry's exact frame (its turn, scale and centre), so the two
   // models swap in place (the grapple gun loaded and fired: guns.json); both are rebuilt together.
   if (from && entry.frameOf && !placeOf.has(entry.frameOf)) throw new Error(`${entry.out}: build it with ${entry.frameOf} (ONLY=${entry.frameOf},${entry.out})`);
-  let made = from ? await build(from, entry, pack, entry.frameOf ? placeOf.get(entry.frameOf) : null) : null;
+  // `plainWorld` (with `held`): the world copy is built exactly as without `held` (its own maps, sizes and bytes),
+  // so a model that is also a pickup or a world prop keeps its file; only the held tiers come from the held build.
+  const plain = entry.held && entry.plainWorld;
+  let made = from ? await build(from, plain ? { ...entry, held: false } : entry, pack, entry.frameOf ? placeOf.get(entry.frameOf) : null) : null;
+  if (made && plain) made = { ...made, tiers: [{ ...made, tier: 'world' }] };
   if (made) placeOf.set(entry.out, made.place);
   // `heldTriangles` (a Meshy `held` entry): the copies in your own hands are cut far less than everyone else's (their
   // own build of the same download, `heldMaxError`, no lower level of detail), in exactly the world copy's frame (the
   // same turn, scale and centre), so the hold, muzzle and sight numbers carry over. The world copy keeps `triangles`.
   if (made && entry.heldTriangles) {
     const fine = await build(from, { ...entry, triangles: entry.heldTriangles, maxError: entry.heldMaxError ?? entry.maxError, lod: null }, pack, made.place);
-    made = { ...made, tiers: made.tiers.map((t) => (t.tier === 'world' ? t : fine.tiers.find((x) => x.tier === t.tier))) };
+    made = { ...made, tiers: HELD_TIERS.map(({ tier }) => (tier === 'world' ? made.tiers.find((x) => x.tier === 'world') : fine.tiers.find((x) => x.tier === tier))) };
   }
   if (entry.held) {
     // The world copy under the entry's own budget; the held copies under the `held` tier's (sharper maps, more bytes).
