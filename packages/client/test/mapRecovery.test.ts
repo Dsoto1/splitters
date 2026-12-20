@@ -612,7 +612,8 @@ describe('MR04: recovering when the current file does not open', () => {
     t.s.replaceDocument(await starter('map_o', 'Other'));
     const older = t.lib.listVersions('map_x')[1]!;
     expect(await t.s.restoreVersion(older.key, 'map_x')).toBe(false);
-    expect(t.toasts.at(-1)).toMatch(/^Could not read that version \([^)]+\)$/);
+    expect(t.toasts.at(-1)).toMatch(/^Could not read that version \(.+\)$/);
+    expect(t.toasts.at(-1)).not.toMatch(/last save/);
     expect(t.history.doc.metadata.name).toBe('Other');
   });
 
