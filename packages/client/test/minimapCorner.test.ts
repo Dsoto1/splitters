@@ -45,6 +45,18 @@ describe('the corner minimap (HU06)', () => {
     expect(clears()).toBe(4);
   });
 
+  it('redraws when only a dot\'s colour or symbol changes (new team colours, Colour vision)', () => {
+    // The key holds each dot's colour and symbol, so the same teammates in new colours never keep the old drawing.
+    const { map, clears } = corner();
+    map.update(0, 0, 0, [ally(5, 0), ally(-5, 3)]);
+    map.update(0, 0, 0, [{ ...ally(5, 0), color: '#d8263a' }, { ...ally(-5, 3), color: '#d8263a' }]);
+    expect(clears()).toBe(2);
+    map.update(0, 0, 0, [{ ...ally(5, 0), color: '#d8263a', sym: 1 }, { ...ally(-5, 3), color: '#d8263a', sym: 1 }]);
+    expect(clears()).toBe(3);
+    map.update(0, 0, 0, [{ ...ally(5, 0), color: '#d8263a', sym: 1 }, { ...ally(-5, 3), color: '#d8263a', sym: 1 }]);
+    expect(clears()).toBe(3);
+  });
+
   it('keeps a dot on the edge (part of it shows) and every objective', () => {
     // At the circle's edge a dot's half shows: kept. An objective far off is held at the rim: kept.
     expect(inCorner(ally(26, 0), 0, 0, SIZE)).toBe(true);
