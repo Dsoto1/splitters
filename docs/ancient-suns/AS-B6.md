@@ -67,6 +67,16 @@ Both are real bugs: per the lead's rule they go through a claim, a failing test 
    player's own cascade, `Atmosphere.seatShadows`: its casters come from the first map each frame, beside the static
    shadow cache) or whether other maps show it; the next step is a failing test on the cascade's depth for a lit wall.
 
+## WX-SHELTER: gaps 1 and 2 fixed (`wip/fix-weather-shelter-per-view` 130022ade, main 9b987c761; unchecked)
+
+Failing tests first (3cbd6e26f, `packages/client/test/weatherShelter.test.ts`: 3 of 5 fail on main), then the fix: each
+camera keeps its own shelter (roof check, timer, fade) and the check runs whenever the weather has rain or snow (Low
+too); the rain, wind and ambience read the first player's (`View.listenerShelter`), as documented. Same probe on the
+fixture with the fix applied locally: High split, each view by its own roof in both orders (open 0, covered 1), the
+sound by the first player (0 / 1); Low solo, shelter 1 under the roof (rain heard at 0.18), 0 in the open. Pictures:
+`as-b6/wx-shelter-before-after.jpg` (above before, below after; player 2's darker walls are gap 3, untouched).
+`flashing3` (the rain and snow moments) passes on the fix: 0 transitions, recorded every frame.
+
 ## The rest of the list (2026-12-21 ~00:30 UTC)
 
 - **Warnings with sound off and Reduce flashing on (split, both seats, rain, Low and High):** deathmatch, the players
