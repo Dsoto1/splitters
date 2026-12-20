@@ -76,8 +76,8 @@ through and (BUILDING_KIT.md, "Breakable walls") bots still treat it as a wall.
 - Explosives-only barricades and walls against a bot with grenades or rockets: would a bot ever throw at one?
 - A barricade on one of two routes: the route choice, and how long until bots use a reopened way (the navmesh flag
   flips at once, but routes already planned are not re-asked until the bot replans).
-- Doors and gates, logic-opened, locked and team-only, including **closing on a player** (GPT "Next work" 3: "a player
-  in the closing gate"). Next in AS-B1, with portals, ladders, ziplines, pads, movers and alternate routes.
+- Doors and gates: done in part 2 below (closing on a body). Locked and team-only doors' routes, ladders, ziplines
+  against moving blockers and alternate routes are still open (part 2's own list).
 - The planks' out-of-play move on a real map (the official maps are not read here), and with more than one player in
   the cut-off room.
 - Anything drawn: the debris, the remains, Reduce flashing. Those are visual checks; nothing in this study draws.
@@ -96,3 +96,85 @@ through and (BUILDING_KIT.md, "Breakable walls") bots still treat it as a wall.
   to GPT review before any code.
 - **For map makers now (no code):** a passage everyone must use should be a door or a Board barricade, never Breakable
   Planks or a breakable tile wall. A breakable wall makes a firing hole, not a route.
+- **Point 3 is being fixed as NAV-PLANKS** (lead 21:45, fix (b): `wip/fix-nav-planks`; all 90 maps measured, only
+  dustwater and test_coverage change; bot scorecard identical). (a) waits for GR-B2's opening bits (QUEUE, GPT review
+  requests).
+
+# AS-B1 part 2 · things closing on a body: doors and gates, movers, portals, pads
+
+2026-12-20 ~22:40 UTC, same revision (main 9b987c761), same two-room fixture (kit20 `twoRooms`), headless sim, no
+bots unless said. Study only. Files: `as-b1-doors.test.ts`, `as-b1-movers.test.ts`, `as-b1-portals.test.ts`,
+`as-b1-pads.test.ts` (copy into packages/shared/test/, set `ASB1_OUT`); raw rows in `as-b1-rows2.md`. Each run takes
+2–10 s.
+
+## Setup
+
+- **Doors:** a door in the doorway (x 4), styles sliding, portcullis, blast and oak, not auto, starting open; closed
+  by logic (`door_close`, as a button or timer rule sends it). (1) A player standing still 0, 0.5, 0.9, 1.05 or
+  1.3 m east of the door plane for 2 s, then walking away west. (2) A player running east from x -1, with the close
+  sent when the runner is 0.6 to 4.5 m short of the plane, at z -1, 0 and 1 across the doorway. (3) A bot in the
+  doorway.
+- **Movers:** a lift slab (2.4 x 0.3 x 2.4 m) coming down from 2.6 m onto a standing player, at 1 and 3 m/s. A slab
+  (0.5 x 2.5 x 3 m) driven at 1, 3 and 5 m/s to 0.35 m from the room wall, a player standing in the gap. Then the
+  slab parked on the player, who walks out.
+- **Portals:** a pair, room A (front +z) to room B (front -z). The exit spot is clear, or another player stands on it,
+  or a 1 m crate or a 3 x 3 m wall stands on it.
+- **Pads:** a pad straight up under a slab 3 m up; a pad pushing a body at the room wall, and at a 0.25 m block wall.
+
+## Expected
+
+Nothing that closes or moves should crush a player, shut them inside a solid, or move them through a wall. A fast
+mover (a train) may run a player over: that is its design (MOVER_STRIKE_SPEED, 4 m/s).
+
+## Observed
+
+1. **Doors never close on a body.** A door holds wherever it is while a player or NPC (any team, bots included) is
+   within 1.0 m of its plane: the doorway's box (0.6 m deep each side) plus the body's radius (0.4 m). At 1.05 m it
+   closes. Same in all four styles. Once the body leaves, the door closes within 0.6 s.
+2. **A runner gets through if the door is still 0.36 open or more when they reach it** (the close sent 3 m or less
+   before the plane). Sent earlier, the door is 0.28 to 0.06 open on arrival. The runner is stopped by the leaf and
+   **holds the door there for as long as they press on it** (a 0.84 m gap at 0.28, too narrow for a 0.8 m body, at
+   every z). Backing off lets it close. Body-safe; the visible effect is a gate that stops part-shut while someone
+   leans on it.
+3. **Movers slower than 4 m/s pass through a body; they never push it.** The lift came down through a standing
+   player at 1 and 3 m/s. At the bottom the player stood on top of the slab (feet 0.32 m), unhurt. The slab at 1
+   and 3 m/s went into the player against the wall; the player did not move and was unhurt. **Parked on a body, the
+   block lets them walk straight out** (5.2 m west through it in 1 s, or 3.6 m along the wall). At 5 m/s the slab
+   killed the player (4.0 s; the train's run-over).
+4. **Portals put you 0.7 m in front of the exit whatever stands there.** With another player on the exit spot, the
+   two bodies overlap exactly. Players never block each other in the sim: walking straight at a standing player
+   passes through them, closest 0.03 m. So this is no worse than anywhere else. A crate or a wall on the exit spot:
+   you arrive inside it and walk out through it. Walking back re-enters the portal. Nobody is stuck. The validator
+   checks pairs, distance and never-enabled portals, **not what stands at the exit**.
+5. **Pads:** a body launched up stops under the slab (head at 2.95 m, slab at 3.0 m). Pushed at the room wall it
+   stops against it (z 3.08). Pushed at a 0.25 m block wall it stops 0.43 m off its face. No tunnelling, no damage.
+6. **Ziplines (read, not run):** a rider whose body meets something solid is knocked off where they are
+   (`rideZipline`: `headroom`). The validator errors on a line with solid geometry along the cable or the hanging
+   body (`zipline.blocked`). A door or mover block crossing a line in play is not covered by the validator, but the
+   ride's own headroom check drops the rider; not run here.
+
+## Timings
+
+Door close 0.6 s (DOOR.travelSeconds); auto doors close 1.5 s after the last body leaves. Each study file runs in
+under 10 s.
+
+## Not tested yet
+
+- Ladders: a ladder whose top is under a solid, or a door or mover across its top.
+- Ziplines crossed by a door or a mover in play (point 6 is from the code).
+- Locked and team-only doors as routes for bots (bots press buttons: botButtons.test), and auto doors under a crowd.
+- Vehicles in a closing doorway (the guard counts players and NPCs; a parked car's body is not a player). Not run.
+- A real map. Everything here is a fixture.
+
+## The smallest changes that would help (proposals, not made)
+
+- **Portal exits, a MapMaker warning (validator only):** warn when the spot 0.7 m in front of a portal (a body's
+  height and radius) is inside a solid or has no ground under it. Small, no format number. For the lead and GPT
+  review.
+- **Doors held part-shut (design, GPT/owner):** a body leaning on a closing door holds it part-open indefinitely, so a
+  player can keep a logic gate from closing by standing in it. That is the safe choice. Whether objectives that close
+  a gate ("seal the gate") need a different rule (close anyway and push the body out to the near side) is a design
+  question, not a bug.
+- **Movers pass through bodies (design note):** a lift coming down through a player looks wrong but is safe. Pushing
+  bodies would mean crush rules. Recommendation: keep it as is. Map makers: keep lifts' paths clear of standing spots,
+  and make movers that cross a walkway fast (trains) or not at all.
