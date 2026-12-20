@@ -205,3 +205,45 @@ case, including the second welcome `oldFreed` and the match left mid-frame `{"fr
 prop-shot watchers 0/0 at Home, no worker at Home, controls kept/cleared, no page errors); `splitscreen` PASS (138 s), `forts` PASS (66 s),
 `vault` PASS (29 s). The 14-match WebAssembly figures above came from 477698216 (code equal but for the test-mode gate) and are
 setup unverified; the M01-W series measures 786f7fd91 itself.
+
+## M01-W: the workload corrected (20 Dec, 13:05–17:05 UTC; GPT MASTER f47a1cde5, "correct the workload" and "M01c / CI02")
+**What was wrong.** The earlier probe's init script read Node's `process.env` in the page, threw (`process is not defined`) before it saved
+the setup, and the later setup changed only the map: every earlier series played the menu's default bots, skill and teams, and no
+run recorded ticks. Those figures are marked "setup unverified" above and are replaced by this section.
+
+**The corrected probe** (`m01w/probe2.mjs.txt`): every setting reaches the page as an argument; the whole setup is set before each visit
+(map, Team Deathmatch, 15 bots, normal, teams 8 + 8, score and time fixed, the first-match skill rule off); graphics Low, render scale Sharp,
+`govern=0`; any page error stops the run (exit 3; none did). Each visit records the roster and bot skill from the simulation, then GPT's
+windows: 30 s warm-up, then 30 s measured (ticks and frames counted in each). At Home: two forced collections at +4.5 s and at +30 s,
+a held control kept and an unheld one cleared, workers counted. Every worker is recorded by role (its script), when it was made and
+when it was terminated (`window.Worker` wrapped in the page, and Playwright's worker targets). Heap snapshots after visit 3 and the
+last visit; the diff between them. One machine (this container, software rendering), one tab, one run per build and series. Data: `m01w/w-*.json`.
+
+| Build | Series | Visits | Roster every visit | Ticks per 30 s measured (min–max) | Workers at Home (+4.5 s / +30 s) | Old scenes or views held | WebAssembly MiB (visit 1 → 3 → last) | JS heap at Home MiB (visit 1 → 3 → last) | Heap growth visit 3 → last |
+|---|---|---|---|---|---|---|---|---|---|
+| M01 (280252986) | 12 Maple Court | 12 | 1 human + 15 normal bots, 8 v 8 | 1822–1863 | 0 / 0 | 0 | 9.8 → 21.1 → 73.6 | 111.8 → 113.5 → 130.9 | 17.4 MiB (1.93 a visit) |
+| M01 (280252986) | 14 alternating Maple Court / Glasswork Office | 14 | 1 human + 15 normal bots, 8 v 8 | 1822–1860 | 0 / 0 | 0 | 9.7 → 20.4 → 78.4 | 112.4 → 123.4 → 143 | 19.6 MiB (1.78 a visit) |
+| M01c (bb670e48c integrated) | 12 Maple Court | 12 | 1 human + 15 normal bots, 8 v 8 | 1824–1858 | 0 / 0 | 0 | 9.7 → 21.6 → 74.1 | 112.4 → 113.7 → 130.8 | 17.1 MiB (1.9 a visit) |
+| M01c (bb670e48c integrated) | 14 alternating Maple Court / Glasswork Office | 14 | 1 human + 15 normal bots, 8 v 8 | 1827–1882 | 0 / 0 | 0 | 9.8 → 20.8 → 78.4 | 111.1 → 120.7 → 140.4 | 19.7 MiB (1.79 a visit) |
+| M01d (786f7fd91) | 12 Maple Court | 12 | 1 human + 15 normal bots, 8 v 8 | 1821–1858 | 0 / 0 | 0 | 9.7 → 9.7 → 9.8 | 110.3 → 111.1 → 115.8 | 4.7 MiB (0.52 a visit) |
+| M01d (786f7fd91) | 14 alternating Maple Court / Glasswork Office | 14 | 1 human + 15 normal bots, 8 v 8 | 1822–1861 | 0 / 0 | 0 | 9.6 → 9.9 → 10.1 | 111.3 → 120.4 → 126.2 | 5.8 MiB (0.53 a visit) |
+
+**Reading it.** The setup is now proven on every visit (16 combatants, 15 normal bots, about 61 ticks a second). On the builds without
+M01d, WebAssembly memory grows about 5.7 MiB a match (Rapier's world kept by the prop-shot listener), and the JS heap at Home about
+1.8–1.9 MiB a match. With M01d (786f7fd91), WebAssembly is flat (9.6–10.1 MiB over 14 matches) and the heap grows about 0.5 MiB a
+match, flattening (M01d alternating, last five: 125.7, 126.2, 126.2, 126.3, 126.2). No series held an old scene or view at any check.
+
+**What remains on M01d (heap diff, visit 3 → 14, alternating).** By self size: DevTools' network records (`blink::NetworkResourcesData::ResourceData`
++3,924, 1.11 MB) and `blink::XHRReplayData` (+1,472, 0.25 MB): the browser's record of every request, kept because Playwright drives the page
+with its network agent on (the probe also routes one URL). Nothing of the game's own grew: no colliders (`PA`/`SC`/`RI` +0; on M01c +16,016 /
++15,164 / +15,164) and no array buffers (+0; on M01c +57.63 MB, 122 buffers). A run without those records would need a driver without
+Playwright's network agent (raw CDP); not done, so the last ~0.5 MiB a match is attributed to the harness by retainer type only.
+
+**The workers ("M01c / CI02": which two).** Two kinds, by role. (1) The match's own `simWorker`: one per visit, made at the start
+(lives 99–127 s here), terminated at exit, at Home 0 at both checks on every visit of every build. (2) Every other worker is one blob URL:
+Babylon's KTX2 transcoder (`KhronosTextureContainer2` → `AutoReleaseWorkerPool` with `DefaultNumWorkers`, 2 on this machine; built from
+`URL.createObjectURL(new Blob([workerContent]))`; each terminated after 1 s idle, workerPool.js `idleTimeElapsedBeforeRelease: 1000`). They
+come in pairs while textures decode and belong to the page, not the match (M01 alternating: 97 worker events, 14 `simWorker` and 83
+transcoder, each 1–41 s). Two of them were live in play on visits 7 and 12. So CI's "2, 0, 0" at Home (shard 9) and the 2–3 workers in play are
+transcoder workers sampled while decodes (textures still arriving just after exit) ran, gone after their idle second: no leak.
+The retention flow's single Home sample can catch them; sampling worker roles (as here), or again after 2 s, would tell them apart.
