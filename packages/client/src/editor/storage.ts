@@ -7,7 +7,7 @@ import {
   listLocalMaps,
   listVersions,
   readDraftText,
-  readLocalMap,
+  readLocalMapResult,
   readVersionText,
   saveLocalMapChecked,
   writeDraftText,
@@ -203,7 +203,9 @@ export async function saveToLibraryChecked(map: MapDocument, check: Omit<SaveChe
  * play and publishing never pass it, so they still refuse an unfinished map.
  */
 export async function openFromLibrary(id: string, forEditing = false, openWithErrors = false): Promise<{ map: MapDocument } | { issues: ValidationIssue[] }> {
-  const raw = await readLocalMap(id);
+  const read = await readLocalMapResult(id);
+  const raw = read.text;
+  if (read.failed) return { issues: [{ severity: 'error', code: 'storage.unreadable', message: "this browser couldn't read its saved file just now; the map may still be there" }] };
   if (!raw) return { issues: [{ severity: 'error', code: 'storage.missing', message: "map not found in this browser's storage" }] };
   const r = loadMap(raw, undefined, { forEditing, openWithErrors: forEditing && openWithErrors });
   return r.ok ? { map: r.map } : { issues: r.issues };
