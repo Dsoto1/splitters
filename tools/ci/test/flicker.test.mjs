@@ -1,6 +1,6 @@
 // The flicker check's measure (e2e/flicker.mjs): WCAG 2.3.1's general and red flash thresholds on synthetic frames.
 import { describe, expect, it } from 'vitest';
-import { FLICKER_LIMITS, analyseFrames, areaChange, luminance, mostInWindow, redness, transitionsOf } from '../../../e2e/flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, areaChange, fieldStarts, luminance, mostInWindow, redness, transitionsOf } from '../../../e2e/flicker.mjs';
 
 const W = 40;
 const H = 20;
@@ -156,5 +156,56 @@ describe('the flicker measure in a 10° field (a third of the screen each way)',
     const bright = analyseFrames(clip(2, (i, x, y) => (x < 0.2 * W && y < 0.25 * H ? grey(Math.floor((i * 20) / FPS) % 2 ? 235 : 255) : grey(20))), FPS);
     expect(bright.fieldPerSecond).toBe(0);
     expect(bright.pass).toBe(true);
+  });
+});
+
+// FLICK-edge (GPT, FLICK-dim coverage gap): the capture is 160 × 90, so a field is 53 × 30 stepped by 27 and 15. Stepped
+// from the left only, the fields started at 0, 27, 54 and 81 and the last 26 columns (134–159) were in none of them:
+// a flash at the right edge went unseen. The last position on each axis now sits flush with the edge.
+describe('the flicker measure in a 10° field reaches every edge of the capture', () => {
+  const CW = 160;
+  const CH = 90;
+  /** `seconds` of CW × CH frames: a `pw × ph` patch at (`px`, `py`) blinking at 10 Hz in `on`, or held steady. */
+  const patch = (px0, py0, pw, ph, on, steady = false) =>
+    Array.from({ length: 2 * FPS }, (_, i) => {
+      const lit = steady || Math.floor((i * 20) / FPS) % 2 === 0;
+      const px = new Uint8Array(CW * CH * 4);
+      for (let y = 0; y < CH; y++) {
+        for (let x = 0; x < CW; x++) {
+          const c = lit && x >= px0 && x < px0 + pw && y >= py0 && y < py0 + ph ? on : grey(20);
+          px.set([c[0], c[1], c[2], 255], (y * CW + x) * 4);
+        }
+      }
+      return { px, w: CW, h: CH };
+    });
+
+  for (const [name, on] of [['white', grey(255)], ['saturated red', [255, 0, 0]]]) {
+    it(`a 10 Hz ${name} patch reads the same at the left edge, the right edge and the bottom right corner`, () => {
+      const at = (x, y) => analyseFrames(patch(x, y, 24, 30, on), FPS);
+      const read = (r) => (on[1] === 0 ? r.red.fieldPerSecond : r.fieldPerSecond);
+      const leftEdge = at(0, 0);
+      expect(read(leftEdge)).toBeGreaterThan(FLICKER_LIMITS.maxTransitions);
+      expect(leftEdge.pass).toBe(false);
+      for (const r of [at(CW - 24, 0), at(CW - 24, CH - 30)]) {
+        expect(read(r)).toBe(read(leftEdge));
+        expect(r.pass).toBe(false);
+        expect(r.reasons.some((x) => /10° field/.test(x))).toBe(true);
+      }
+    });
+  }
+
+  it('fields start every half a field and the last one sits flush with each edge', () => {
+    expect(fieldStarts(160, 53)).toEqual([0, 27, 54, 81, 107]);
+    expect(fieldStarts(90, 30)).toEqual([0, 15, 30, 45, 60]);
+    expect(fieldStarts(40, 13)).toEqual([0, 7, 14, 21, 27]);
+  });
+
+  it('the same patch held steady at either edge passes', () => {
+    for (const x of [0, CW - 24]) {
+      const r = analyseFrames(patch(x, 0, 24, 30, grey(255), true), FPS);
+      expect(r.fieldPerSecond).toBe(0);
+      expect(r.red.fieldPerSecond).toBe(0);
+      expect(r.pass).toBe(true);
+    }
   });
 });

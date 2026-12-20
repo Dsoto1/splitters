@@ -158,8 +158,8 @@ export function fieldRates(stats, fps, limits = FLICKER_LIMITS) {
   const fh = Math.max(1, Math.round(h / 3));
   let luminance = 0;
   let red = 0;
-  for (let y0 = 0; y0 + fh <= h; y0 += Math.max(1, Math.round(fh / 2))) {
-    for (let x0 = 0; x0 + fw <= w; x0 += Math.max(1, Math.round(fw / 2))) {
+  for (const y0 of fieldStarts(h, fh)) {
+    for (const x0 of fieldStarts(w, fw)) {
       const take = (arr) => {
         const out = new Float32Array(fw * fh);
         for (let y = 0; y < fh; y++) out.set(arr.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + fw), y * fw);
@@ -183,6 +183,18 @@ export function fieldRates(stats, fps, limits = FLICKER_LIMITS) {
     }
   }
   return { luminance, red };
+}
+
+/**
+ * Where a field of `size` starts along an axis of `length`: every half a field from 0, and the last one flush with the far
+ * edge, so no row or column is left out (FLICK-edge: at 160 wide, fields from 0 by 27 stopped at column 133).
+ */
+export function fieldStarts(length, size) {
+  const step = Math.max(1, Math.round(size / 2));
+  const out = [];
+  for (let at = 0; at + size <= length; at += step) out.push(at);
+  if (out.length && out[out.length - 1] !== length - size) out.push(length - size);
+  return out;
 }
 
 /** The most luminance transitions in any second within any 10° field (fieldRates). */
