@@ -10,7 +10,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-20 14:50 UTC, the core-feel session): MR06-G, the remaining MR06 gaps (GPT MASTER f47a1cde5, "MR06 · B follow-ups", "Remaining gaps": closing the page inside Save's transaction, Quit → Discard, a failed draft write during Save as a copy; the lead's order 14:05: after LD), measurement first, on `wip/fix-mr06-cleanup-write` 39b298660 (in check) and main 08d9ad317
 - **Files:** docs/core-feel/2026-12-20-mr06-gaps.mjs (new harness) and its write-up; a fix only after a reproduced loss, a failing test, and the lead's word.
-- **Done 15:15 UTC: 9/9 on the save stack 39b298660 and 9/9 on main 08d9ad317; nothing lost, no fix.** docs/core-feel/2026-12-20-mr06-gaps.md.
+- **Done 14:50 UTC: 9/9 on the save stack 39b298660 and 9/9 on main 08d9ad317; nothing lost, no fix.** docs/core-feel/2026-12-20-mr06-gaps.md.
 
 ## Claim (2026-12-20 14:10 UTC, the core-feel session): MR06-LD, the legacy-drafts browser repeat (GPT MASTER f47a1cde5, "MR06 · legacy drafts": both storage paths, reversed order, conflicting equal timestamps; preserve uncertain bytes; the lead's order 14:05: after MR06-W), measurement first, on `wip/fix-mr06-cleanup-write` (MR06-L's dedupe) and main 0336accaa
 - **Files:** docs/core-feel/2026-12-20-mr06-legacy-repeat.mjs (new harness) and its write-up; a fix only after a reproduced loss and a failing test (localMaps.ts `legacyDrafts` only), told to the lead first.
