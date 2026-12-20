@@ -12,6 +12,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Files:** packages/client/src/game/session.ts (`showRecap`/`hideRecap`, ~L5055-5082 only), possibly a small new packages/client/src/game/recapLoader.ts, e2e/run.mjs (a new flow of mine) and e2e/flowMap.mjs, a unit test, docs/perf. No vite config, no map format, no protocol, no packages/server or infra.
 - **For lane A (session.ts, one writer at a time):** lane B's `wip/perf-shader-names` (in check, run 50558475632; 2 lines after L1012) lands first, then this (L5055-5082). Lane A's N09-R (`wip/fixes-20261220-net`) touches L291 and L3364: no overlap with either; whoever lands second merges main.
 
+## Claim (2026-12-20 01:45 UTC, split-screen session): N01/N02 remedy A as a candidate, `wip/n01-seats-coalesce` (not checked or landed until GPT answers the review request and its reversed-seat run is in; the lead, 01:26)
+- **Files:** client `game/snapshotMerge.ts` (`SnapshotCoalescer`: a `seats` of the held snapshot's tick waits beside it), new `test/seatsCoalesce.test.ts`. Not session.ts, seatPlayer.ts or interpolation.ts.
+- **State:** failing test c634db5e5 then the change 5629c4ef6: 24/24 coalescer tests; split screen probe and the split flows running locally.
+
 ## Claim (2026-12-20 00:55 UTC, split-screen session): N01/N02, split-screen prediction and reconciliation imbalance (investigation), `wip/n01-split-reconcile` (probes only)
 - Owner direction 19 Dec 23:44 UTC via GPT MASTER "Lane B Phase 4 follow-up"; assigned by the lead 00:48. Read: GPT da1d92d91 MASTER, STATUS, PHASE4-SPLIT (Jasper AB trace, BA started 00:37 UTC). Cross-lane check: main ee2c2e276, notes-lead dab57836f.
 - Investigation only: measure before any behaviour change; no dispatch change without the lead's go and a GPT review entry. GPT owns the reversed-seat Phase 4 measurement; this does not repeat its audit (own probes, matched solo/AB/BA, cited against its numbers).
