@@ -1,0 +1,792 @@
+{
+ "started": "2026-12-20T06:48:35.041Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "gunsmith",
+   "map": "sandgate"
+  },
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "none",
+   "map": "sandgate"
+  }
+ ],
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 45,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749371550,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 198.4,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749396404,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 199.4,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 31
+   }
+  },
+  {
+   "n": 2,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 33,
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "absolute"
+   },
+   "recapMs": 1748,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749442268,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 208,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749467014,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 208.4,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 3,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 32,
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "absolute"
+   },
+   "recapMs": 1528,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749512336,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 210,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749537300,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 210.5,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 4,
+   "kind": "gunsmith",
+   "map": "sandgate",
+   "loadS": 31,
+   "gunsmith": "core.rifle",
+   "gunsmithCss": true,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749581764,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 215,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749606748,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 215.3,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 5,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 23,
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749653491,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 325.4,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 5,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.2
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749678508,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 325.7,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 5,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31.2
+   }
+  },
+  {
+   "n": 6,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 29,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797749721126,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 323.4,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 5,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797749745926,
+    "keyCardHook": "object",
+    "workers": 0,
+    "heapMiB": 323.6,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 5,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31.2
+   }
+  }
+ ],
+ "errors": [
+  "process is not defined"
+ ],
+ "paths": "/tmp/m01-m6jAHA/home.heapsnapshot: 16789905 objects (8 s)\n\n2 \u00d7 M01SceneTag\n  path 1: Window [JSGlobalObject] / http://127.0.0 .__keyCard \u2192 Object .shown \u2192 shown .context \u2192 system / Context / scope @14738023 (context this) \u2192 N1 .view \u2192 yx .scene \u2192 pe .__m01tag \u2192 M01SceneTag\n  path 2: none left\n  path 1: Window [JSGlobalObject] / http://127.0.0 .__rangePicker \u2192 a .context \u2192 system / Context / scope @30017235 (context this) \u2192 N1 .view \u2192 yx .scene \u2192 pe .__m01tag \u2192 M01SceneTag\n  path 2: none left\n",
+ "finished": "2026-12-20T06:56:50.454Z"
+}

@@ -20218,11 +20218,14 @@ const FLASHING_PARTS = {
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
   // on to flashing12 after the split's own check, run 50503464908: flashing was still 415 s there, arc to pairtp 336 s.)
   flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire'] },
-  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'] },
+  // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
+  // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
+  // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
+  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
-  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
+  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
@@ -27881,12 +27884,15 @@ async function setupscreensFlow(browser) {
  * recap again (its stylesheet already loaded); each visit's scene and view carry a weak reference and a tag. At Home
  * after each, with forced collections and delays: none of them left, no worker, a strong control kept and a weak one
  * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the next
- * match's recap still shows, and both matches' scenes go too. A scene still held fails with its retaining paths in the log
+ * match's recap still shows, and both matches' scenes go too. Then (M01c) a page with the key card on (`keycard=1`, as a
+ * new player's first matches show it), a Practice range match left with its weapon picker open, and a match whose test
+ * readers were replaced by someone else's: the key card's and the picker's readers and the picker's controller listener
+ * go with their match, someone else's readers stay. A scene still held fails with its retaining paths in the log
  * (tools/perf/heap-retainers.mjs on a snapshot).
  */
 async function sceneretentionFlow(browser) {
   const errors = [];
-  const run = async (label, failCss) => {
+  const run = async (label, failCss, hooks = false) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
     const page = await context.newPage();
     livePages.add(page);
@@ -27898,7 +27904,8 @@ async function sceneretentionFlow(browser) {
       return route.abort();
     });
     await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
-    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0`);
+    // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0${hooks ? '&keycard=1' : ''}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
     const cdp = await context.newCDPSession(page);
     await page.evaluate(() => {
@@ -27947,10 +27954,17 @@ async function sceneretentionFlow(browser) {
     };
     let n = 0;
     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
-    const play = async () => {
-      await page.evaluate(() => document.getElementById('nav-play').click());
-      await page.waitForSelector('#arcade-start', { timeout: T(30000) }).then((h) => h.dispose());
-      await page.evaluate(() => document.getElementById('arcade-start').click());
+    const play = async (range = false) => {
+      if (range) {
+        // The Practice range, from Home's Quick Play.
+        await page.evaluate(() => document.getElementById('nav-go').click());
+        await page.waitForSelector('#qp-practice', { timeout: T(30000) }).then((h) => h.dispose());
+        await page.evaluate(() => document.getElementById('qp-practice').click());
+      } else {
+        await page.evaluate(() => document.getElementById('nav-play').click());
+        await page.waitForSelector('#arcade-start', { timeout: T(30000) }).then((h) => h.dispose());
+        await page.evaluate(() => document.getElementById('arcade-start').click());
+      }
       const ok = await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
       if (!ok) return false;
       await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
@@ -27992,7 +28006,30 @@ async function sceneretentionFlow(browser) {
       return { ...left, workers: page.workers().length };
     };
     const atHome = [];
-    if (!failCss) {
+    if (hooks) {
+      // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
+      check(await play(), `${label}: a match from the menu, in play`);
+      const card = await page.waitForFunction(() => window.__keyCard?.shown?.() === true, null, { timeout: T(30000) }).then(() => true, () => false);
+      check(card, `${label}: the key card shows (keycard=1)`);
+      atHome.push(await home());
+      // (2) The Practice range's weapon picker, still open when the match is left: its controller listener
+      // (inputMode.ts onPadPress) and the test reader `__rangePicker`.
+      check(await play(true), `${label}: the Practice range from Quick Play`);
+      await page.evaluate(() => window.__cs.input.onAction.get('rangePicker')?.());
+      const picker = await page.waitForFunction(() => document.getElementById('range-picker')?.hidden === false, null, { timeout: T(30000) }).then(() => true, () => false);
+      check(picker, `${label}: the weapon picker opens`);
+      atHome.push(await home());
+      // (3) A match whose readers were replaced by someone else's (as the next session's would be): leaving must not
+      // delete what isn't its own.
+      check(await play(), `${label}: a third match`);
+      await page.evaluate(() => {
+        window.__otherKeyCard = window.__keyCard = { other: true };
+        window.__otherRangePicker = window.__rangePicker = () => 'other';
+      });
+      atHome.push(await home());
+      const kept = await page.evaluate(() => ({ keyCard: window.__keyCard === window.__otherKeyCard, rangePicker: window.__rangePicker === window.__otherRangePicker }));
+      check(kept.keyCard && kept.rangePicker, `${label}: leaving keeps readers that belong to someone else (${JSON.stringify(kept)})`);
+    } else if (!failCss) {
       check(await play(), `${label}: a match from the menu, in play`);
       const first = await recap();
       check(!!first && first.position !== 'static', `${label}: downed, the death recap shows, styled (${JSON.stringify(first)})`);
@@ -28029,6 +28066,7 @@ async function sceneretentionFlow(browser) {
   };
   await run('recap and loadout', false);
   await run('a failed stylesheet load', true);
+  await run('the key card and the range picker', false, true);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
