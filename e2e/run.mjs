@@ -13900,41 +13900,6 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     return { kinds, missing: kinds.filter((k) => !warmed[k]?.includes('near') || !warmed[k]?.includes('far')).map((k) => `${k} (${(warmed[k] ?? []).join(',') || 'not warmed'})`) };
   });
   check(rows.kinds.length > 0 && rows.missing.length === 0, `every kind of body in the match was warmed near and far (${rows.kinds.join(', ')}; missing: ${rows.missing.join(', ') || 'none'})`);
-  // WARM-NUS: your own gun's pieces in the two states your view holds them in. At the hip the gun hangs under a
-  // non-uniformly scaled root (opticRoot 1.35 × 1.35 × 1), at full aim under a uniform one: a program differs by that
-  // (Babylon's NONUNIFORMSCALING), so each state must be among the warm-up's. (1) Your own star from the hip: the
-  // railgun's shot (no pack effect: the star alone), its first one built `default +NONUNIFORMSCALING` for
-  // muzzleFlash (weapons' review, docs/perf/2026-12-20-warm-nus-weapons-review.md). (2) Iron sights at full aim (guard).
-  // (A gun outside the loadout builds its own model's programs when it comes into your hands: those are set aside
-  // before each measured moment.)
-  {
-    const held0 = await page.evaluate(() => window.__cs.view.viewWeapon);
-    // (n frames drawn: this function's own `frames` is declared further down.)
-    const drawn = (n) => page.evaluate(() => (window.__nusFrames = 0)).then(() => page.waitForFunction((n) => ++window.__nusFrames > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}));
-    const hold = async (id) => {
-      await page.evaluate((id) => window.__give(id), id);
-      await page.waitForFunction((id) => window.__cs.view.viewWeapon === id && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
-      await drawn(30);
-      await page.evaluate(() => (window.__warmTap.made = []));
-    };
-    const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
-    await hold('core.railgun');
-    const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
-    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
-    const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-    await drawn(30);
-    const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${star.length}: ${star.join('; ') || 'none'})`);
-    await hold('core.pistol');
-    await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
-    const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
-    await drawn(30);
-    const sights = await built();
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-    check(aimed && sights.length === 0, `iron sights at full aim (the view root uniform) build no program the warm-up didn't (${sights.length}: ${sights.join('; ') || 'none'})`);
-    if (held0) await hold(held0);
-  }
   const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
   await holdBots(page);
   await playWithoutMouse(page);
@@ -14135,6 +14100,43 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
   check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}${r.state ? ` state ${r.state.join(' / ')}` : ''}`).join('; ') || 'none'})`);
+  // (After the fight and its checks: the guns given here change your hands, and on the training range the steps
+  // above measure the bots around you as the fight left them.)
+  // WARM-NUS: your own gun's pieces in the two states your view holds them in. At the hip the gun hangs under a
+  // non-uniformly scaled root (opticRoot 1.35 × 1.35 × 1), at full aim under a uniform one: a program differs by that
+  // (Babylon's NONUNIFORMSCALING), so each state must be among the warm-up's. (1) Your own star from the hip: the
+  // railgun's shot (no pack effect: the star alone), its first one built `default +NONUNIFORMSCALING` for
+  // muzzleFlash (weapons' review, docs/perf/2026-12-20-warm-nus-weapons-review.md). (2) Iron sights at full aim (guard).
+  // (A gun outside the loadout builds its own model's programs when it comes into your hands: those are set aside
+  // before each measured moment.)
+  {
+    const held0 = await page.evaluate(() => window.__cs.view.viewWeapon);
+    // (n frames drawn: this function's own `frames` is declared further down.)
+    const drawn = (n) => page.evaluate(() => (window.__nusFrames = 0)).then(() => page.waitForFunction((n) => ++window.__nusFrames > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}));
+    const hold = async (id) => {
+      await page.evaluate((id) => window.__give(id), id);
+      await page.waitForFunction((id) => window.__cs.view.viewWeapon === id && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
+      await drawn(30);
+      await page.evaluate(() => (window.__warmTap.made = []));
+    };
+    const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
+    await hold('core.railgun');
+    const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
+    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+    await drawn(30);
+    const star = await built();
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${star.length}: ${star.join('; ') || 'none'})`);
+    await hold('core.pistol');
+    await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
+    const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    await drawn(30);
+    const sights = await built();
+    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+    check(aimed && sights.length === 0, `iron sights at full aim (the view root uniform) build no program the warm-up didn't (${sights.length}: ${sights.join('; ') || 'none'})`);
+    if (held0) await hold(held0);
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }
