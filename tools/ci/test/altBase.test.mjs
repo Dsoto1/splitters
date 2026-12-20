@@ -65,7 +65,7 @@ describe('the plan against main, on scratch repositories (both parent orders)', 
   mkdirSync(r);
   git(r, 'init', '-q', '-b', 'main');
   // The planner and its rules, as in the repository: select.mjs runs here exactly as on CI.
-  for (const f of ['tools/ci/select.mjs', 'tools/ci/carry.mjs', 'tools/ci/runFlows.mjs', 'e2e/flowMap.mjs', 'e2e/shards.mjs', 'e2e/timings.json', 'packages/server/src/tools/bot-limits.json']) {
+  for (const f of ['tools/ci/select.mjs', 'tools/ci/carry.mjs', 'tools/ci/runFlows.mjs', 'tools/ci/botTools.mjs', 'e2e/flowMap.mjs', 'e2e/shards.mjs', 'e2e/timings.json', 'packages/server/src/tools/bot-limits.json']) {
     mkdirSync(dirname(join(r, f)), { recursive: true });
     copyFileSync(join(repo, f), join(r, f));
   }
