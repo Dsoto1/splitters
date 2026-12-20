@@ -43,7 +43,7 @@ GPT's CI audit (CI04, 2026-12-15) measured branch green → main at a median 122
 node tools/ci/canCheck.mjs --branch check/<name>   # GO (exit 0), WAIT (1, with why), CAN'T TELL (2)
 ```
 
-Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
+Run it right before `git push origin HEAD:check/<name>` (CLAUDE.md, "Landing", items 1 and 7). WAIT when a train (or a hand landing) holds the landing lock, or when 4 check runs are in flight: CI push runs on `check/` branches that are queued, waiting or in progress, both lanes and trains (run 46932668681, stuck queued since 2026-12-08, is left out). A push to a branch whose own run is still going replaces it, so `--branch` keeps it out of the count. It says WAIT first of all when the checkout changes `packages/server` or `infra` and holds.json has neither a hold nor the owner's go for the branch (below, "The hub rule"). A train itself is never stopped by the count (trains first); `train.mjs` prints how many check runs are in flight and warns at 4, since its jobs will queue behind them. Tested in tools/ci/test/canCheck.test.mjs.
 
 ## Green trains land themselves: the Autoland workflow
 
@@ -66,7 +66,7 @@ Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding 
 2. QUEUE's "Ready to land" entries whose green sha the train contains (and main didn't already have) leave the list. One dated line goes at the top of "Done (last week)": `**date** train check/train-… (sha, run N), landed by CI (autoland) for <holder>: \`wip/a\` (notes); \`wip/b\``, or for a single branch `… (green sha, run N on check/x), landed alone by CI (autoland) for <holder>`.
 3. It checks the result's code equals the green commit's (tools/ci/greenTree.mjs), pushes it to main (a fast-forward, never forced), and frees the lock ("landed by CI (autoland): main at …"). CI on main then finds the commit already green and skips the suite, as after a hand landing, and publishes main-latest. Prune branches runs too.
 
-**When it doesn't land,** main is left alone and the reason goes into the lock as a child commit with the same held line plus `Not landed by CI: <reason>`. It is written once per reason, and `--lock-status` shows it. The reasons: the run is red; main moved with code (the paths are named: run the train again); a docs conflict outside the notes; the branch is gone; the push failed; autoland isn't set up. The lock stays the holder's, who fixes, re-runs or drops branches as for any red train (a passing re-run lands it). Waiting cases change nothing: no run yet, the run still going, or a newer push whose run hasn't finished.
+**When it doesn't land,** main is left alone and the reason goes into the lock as a child commit with the same held line plus `Not landed by CI: <reason>`. It is written once per reason, and `--lock-status` shows it. The reasons: the run is red; main moved with code (the paths are named: run the train again); a hub change whose go isn't in force at that moment (expired, revoked, held, or none: below, "The hub rule"); a docs conflict outside the notes; the branch is gone; the push failed; autoland isn't set up. The lock stays the holder's, who fixes, re-runs or drops branches as for any red train (a passing re-run lands it). Waiting cases change nothing: no run yet, the run still going, or a newer push whose run hasn't finished.
 
 **Tokens and settings.** The lock is written with the run's own `GITHUB_TOKEN` (`contents: write`). Its pushes start no workflows, so nothing loops. main is pushed with the repository secret **`AUTOLAND_TOKEN`**: a fine-grained personal access token (or GitHub App token) for this repository with **Contents: read and write** and **Workflows: read and write** (a train that changes `.github/workflows/` can't be pushed without it). A push with `GITHUB_TOKEN` would start neither CI on main (so no main-latest or vX.Y.Z release) nor Prune branches. Without the secret, Autoland never pushes main: it writes "autoland isn't set up" into the lock and the holder lands it with `--land`. main has no branch protection or rulesets today. If some are added, the token's owner must be allowed to push to main directly. The workflow runs from main's copy (workflow_run always does), so it starts working once it has landed.
 
@@ -122,10 +122,45 @@ GPT's CI audit (CI05, 2026-12-15): the v77 hold on `wip/terrain-waterfalls` was 
 
 - **Who reads it.** `train.mjs --ready` (a held entry is `NOT YET` with the hold's reason), every train (`train.mjs` by hand refuses a held branch or a listed dependent; the timer leaves them out), and Autoland (a green train that holds a held commit doesn't land: a hold added while it was checked). Not only by name: a train refuses a branch whose merge brings a held commit in (a dependent nobody listed), and Autoland refuses a train that merged a held branch by name.
 - **Where.** main's copy, plus any hold a `wip/notes-*` branch added since it left main: a hold is notes, rides the next train, and counts at once. A hold a notes branch only still carries (main has taken it off) doesn't count. It is under `docs/`, so adding or clearing a hold runs no CI.
-- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more.
+- **Clearing.** Take the entry out once its `next` step is done and the branch is green again (a fresh check). A held commit that reached main holds nothing more. A "deploys hub" hold comes off with the owner's go written in its place (`hubGo`: its window, the backup, the owner's words; below, "The hub rule"): without it the train refuses the branch, and outside its window nothing lands it.
 - **A file that doesn't read** (bad JSON; a hold with no branch or sha, or no reason) stops every train, `--ready` and Autoland until it is fixed: a typo never drops a hold.
 
 Tested in tools/ci/test/holds.test.mjs (a held branch in the ready list, a dependent listed and not, a hold removed, a notes branch's hold, main moving, Autoland and a late hold).
+
+## The hub rule, checked by the tools (`tools/ci/hubRule.mjs`)
+
+Lane B's request (2026-12-19; GPT's MASTER.md, "CI05 · A owns tooling"): train 091309 landed `wip/bot-weapon-bands`, which changes `packages/server/src/tools/gun-report.ts`, with no "deploys hub" hold and no go. Nothing but the leads' own look at the file list applied the rule (CLAUDE.md, "Hub changes"). Now a branch whose change against main (since their merge base) touches `packages/server/` or `infra/`, tools and tests included, needs one of two records in `docs/ci/holds.json`:
+
+- **A hold on it** (above). It may be checked (`canCheck.mjs` says so and goes on to the lock and the runners); no train takes it.
+- **The owner's go for it**, written by the lead in the same docs commit that takes the hold off:
+
+```json
+{ "holds": [],
+  "hubGo": [ { "branch": "wip/x", "sha": "abc1234",
+               "from": "2026-12-17T15:30:00Z", "until": "2026-12-18T00:00:00Z",
+               "backup": "the owner's backup, 15:27 UTC",
+               "go": "owner: \"Land hub train today\"" } ] }
+```
+
+  All six fields are needed (GPT's review, MASTER.md "CI05 · A": an explicit record of the backup and the go, tied to branch, sha and unchanged hub files, matching the window actually authorized).
+  - **The window** is written out, never worked out from a date: the go counts from `from` up to, not including, `until` (UTC, `YYYY-MM-DDTHH:MM[:SS]Z`). One second before `from` it is "not valid yet"; at `until` it "has expired"; the tools' message says which, with both times. A window longer than 24 hours, an `until` not after `from`, a bare date or a local time doesn't read. "Go for today" is the time of the go to the end of the owner's day, as UTC.
+  - **What it covers:** the branch's hub files as they were at `sha`. Later commits that leave `packages/server` and `infra` alone (a merge of main without hub changes, notes) are covered; a later hub change needs a new go naming its commit.
+  - **Taking it back:** a hold on the branch or the sha (a hold always wins over a go, and counts at once from a notes branch); or `"revoked": "why"` added to the entry in any copy of the file, which cancels that branch-and-sha's go in every copy; or the entry taken out of every copy (main's and each notes branch's).
+
+With neither a hold nor a go in force:
+
+- **Before a check:** `canCheck.mjs` says `WAIT` (exit 1) before it looks at the lock or the runners: write the hold on the notes branch first. It reads the checkout it runs in (HEAD against origin/main) and knows the branch by its own name, `--branch`'s `check/<name>` and `wip/<name>`.
+- **As a train is built:** `train.mjs` by hand stops: `not merged (the hub rule): wip/x changes the hub (…) with no hold and no go in docs/ci/holds.json`. The timer leaves the branch out and trains the rest. `--ready` and the timer's own list show it `NOT YET` with the reason.
+- **At landing, asked again with the clock of that moment** (a go can run out, be revoked, or a hold arrive between a train's push and its landing). A train's hub files are accounted for merge by merge: each merged branch that brought hub files needs its own go in force for the commit the train merged; a single check branch answers for itself.
+  - `train.mjs --land` refuses: `not landing: … the go for wip/x at abc1234 has expired: it ran until …, and it is …`. main is not moved and the lock stays the holder's: record the owner's new go and `--land` again, or `--unlock` and run the train without that branch. (`--land` now refuses a held branch with hub files too; it had no hold check of its own.)
+  - **Autoland** doesn't land: it writes `Not landed by CI: <the same reason>` into the lock, which stays the holder's (`--lock-status` shows it); a new go and Actions → Autoland → Run workflow lands it. For the timer's own train, its next look frees the lock and fails, as for any note that isn't a red run.
+  - `--lock --branch check/<name>` (a single branch for Autoland) is refused before the lock is taken; so is `--lock` by hand when the checkout it runs in changes the hub. `--unlock` after a hand landing warns, naming them, when main gained hub changes under that lock: it can't stop a hand push, only say so.
+
+**Where the goes are read:** main's copy and every `wip/notes-*` branch's, like a hold a notes branch adds. A `hubGo` entry that doesn't read stops trains, `--ready`, landings and canCheck (`CAN'T TELL`) until fixed. A branch stacked on a hub branch changes the hub too and needs its own record. A branch git can't compare with main is refused.
+
+**What it doesn't do.** A push to main made outside these tools (the urgent single-branch path, `git push origin HEAD:main` without `--lock`) isn't seen: main has no branch protection. It reads the two folders only: a hub change made from elsewhere (a shared file the server imports) is still the leads' call, as before. It doesn't deploy and gives no deployment permission: the record is the lead's transcription of the owner's words, and the tools can't check that the backup happened. Old goes can stay in the file: they are inert once expired or landed.
+
+Tested in tools/ci/test/hubRule.test.mjs: the window one second each side of `from`, of `until` and of midnight; revocation by hold, by a revoked entry on another notes branch and by removal; on a scratch repository, in `train.mjs` and `canCheck.mjs` alike, a missing hold, an active hold, the go, a hub file changed after the go's sha and a clean client-only change; and at landing, `--land`, Autoland (a train and a single branch), `--lock`, `--unlock` and the timer's list.
 
 ## A red train: one policy (`tools/ci/redTrain.mjs`)
 
@@ -222,6 +257,30 @@ Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the h
 
 Tested in tools/ci/test/runFlows.test.mjs (a small runner in the same shape, and the real one). Tried on the 60 commits that last edited the runner: every one read as 1 to 13 flows.
 
+## A release job cancelled in the queue is not a red run
+
+Lane B's report (2026-12-19): run 50503169004 on `check/fix-colourvision-redraw` read `cancelled` on its second attempt with every unit, build and e2e job green, and `train.mjs --ready` refused it. Its `release` job (the site package to the `check-builds` release) never started: every check branch shares the concurrency group `client-release-check`, and GitHub keeps one waiting job per group, cancelling an older waiting one when another queues. The group stays shared (GPT's review, MASTER.md "CI06 · publisher change": the publishes change shared assets, so they stay one at a time until overlap is shown safe; that evidence is being built on `wip/ci06-release-overlap`). Instead the tools stop counting that one shape as red (`releaseOnlyCancelled` in tools/ci/train.mjs):
+
+- **The shape.** A push run on a `check/` branch, completed, conclusion `cancelled`, where GitHub's job list for the run (all of it) shows exactly one job named `release` with conclusion `cancelled`, no steps and no runner, and every other job `success` or `skipped`, at least one `success`.
+- **Read as green** wherever a run is fetched (`latestRun`, the run of a Ready to land entry): `--ready` (`green on check/x (run N; GitHub says cancelled: only its release job, cancelled before it started)`), `--land`, Autoland and the train timer. One more `gh api` call, only for a cancelled run on a check branch.
+- **Not that shape, so not green as before:** a release job that ran and failed or timed out; one cancelled after it got a runner or a step; any other job cancelled, failed or unfinished; a run GitHub ended `failure`; a job list that is incomplete or can't be read.
+- **What it costs.** That commit has no build on `check-builds` (testing only; a re-run of the release job publishes it). CI's own "already green" step in ci.yml still reads GitHub's word, so main's run after such a landing tests the change again instead of skipping, and builds the site package itself.
+- `canCheck.mjs` counts live runs only, so nothing changes there.
+
+Tested in tools/ci/test/releaseCancelled.test.mjs (the shape as GitHub gave it for that run, 20 shapes that are not it, and `--ready`, the timer and Autoland on a scratch repository).
+
+## A change to a bot measuring script runs the bot unit tests
+
+Lane B's request (2026-12-19): `tools/bots/*.ts` (group1.ts, walkoffs.ts and the rest) had no rule, so a change to one planned the full suite, perf and the bot scorecard (`wip/bots-group1-counters` was parked on it). They are run by hand with tsx and nothing imports them. Now (`tools/ci/botTools.mjs`, applied by `tools/ci/select.mjs`):
+
+- A change to `tools/bots/<name>.ts` plans the check job (typecheck, as for any change that isn't docs only) and one unit job, `bot tools`: the bot unit tests (`packages/shared/test/bot*`). No browser flow, no perf gate, no scorecard check.
+- Beside other changes it adds nothing to their plan but that one job; when the plan already runs every unit test or the shared package's, not even that.
+- Other files under `tools/bots/` (the `.mjs` tables, a sub-folder) still have no rule: everything.
+- `pnpm typecheck` reads the packages; no tsconfig includes `tools/bots`, so the scripts themselves aren't type-checked by it.
+- The rule is applied in the planner, around `e2e/flowMap.mjs`'s table (flowMap was outside this change's claim): a red train's "which branch selects the failed flow" (tools/ci/redTrain.mjs reads flowMap alone) still counts a script change as selecting every flow. Moving it into flowMap's rules is a follow-up.
+
+Tested in tools/ci/test/botTools.test.mjs (the rule, and the plan `select.mjs --github` writes).
+
 ## A push after a red run keeps the flows that passed
 
 A check run goes red on one flow, the fix is a line in a test, and the next push ran all 16 shards again. Now, on a `check/` branch, the plan job looks at the commits under the pushed one (first parents, up to 30, as far as the nearest one that went green on a check branch). If the nearest has a check run that was red or cancelled, its e2e flows are carried over (`tools/ci/carry.mjs`, `select.mjs --carry-base`):
@@ -242,7 +301,7 @@ GPT's CI audit (CI01): on a branch that merged main, the plan compares against t
 
 - **Only single-branch checks** (`check/<name>`, not `check/train-*`, main, tags, nightly or Run workflow), and only when the commit isn't already green.
 - The plan job's "Already green" step finds the newest commit on main's first-parent line (last 30) that is a strict ancestor of the head and has a successful CI push run (on main or a check branch). The step "CI01 pilot (log only)" then runs the same `select.mjs` against it (`--json-out`) and prints both plans in the log and the run's summary: files, flows, shards, longest shard and the sum, and the flows the alternative would leave out (carried flows counted as run).
-- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `ci.yml`; a rename counts by either path).
+- **Full fallback** (printed as such) on any doubt: no green main under the head in the window, GitHub not answering, an unknown commit, a merge base that isn't that commit, or a change since it to the rules themselves (`select.mjs`, `flowMap.mjs`, `shards.mjs`, `runFlows.mjs`, `carry.mjs`, `botTools.mjs`, `ci.yml`; a rename counts by either path).
 - Only e2e flows are compared: unit tests, perf, bots and MapMaker always follow the real plan. The step never fails the job (`continue-on-error`).
 - **What decides it:** a week of these lines beside the runs' results (docs/ci/2026-12-15-throughput-trial.md). A flow that fails in a run but is missing from the alternative is a missed failure and stops adoption.
 
