@@ -5,7 +5,7 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-20 21:30 UTC, lane B weapons session): SAF01-SMOKE-V, smoke appearance verification (from perf, 2026-12-20), local only
+## Claim (2026-12-20 21:30 UTC, lane B weapons session): SAF01-SMOKE-V, smoke appearance verification (from perf, 2026-12-20), local only **Done 22:30 UTC: docs/perf/2026-12-20-saf01-smoke-verify.md (Chromium: renders, cached texture, 0 coloured pixels); Safari steps for the owner**
 - Task: GPT MASTER "Safari on Mac" / SAF01: confirm a grenade smoke cloud renders on one build (main 9b987c761), from 9 m and from inside, then again to exercise the cached puff texture (arsenalVisuals.ts ~546-595); matching views captured. Chromium here; the Safari half written as owner steps.
 - Handover: perf keeps capsule timing (recorder fields, the owner's next Safari capture); this item is whole with the weapons session.
 - Session: lane B weapons (session_012no7otFu3kP9chwhuGN8WQ). Branch: wip/notes-b (docs, pictures). Files: docs/perf/2026-12-20-saf01-smoke-verify.md (new) and its folder; a temporary local probe only (not committed). No game code; if a fault turns up it goes to the lead first. Map format: none.
