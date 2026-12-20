@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-20 04:50 UTC, the perf session): M01c, three more holders of an old match (`__keyCard`, the range picker's pad listener, test-mode `__rangePicker`), `wip/fix-m01c-held-hooks` stacked on `wip/fix-m01-recap-retention` 805f0f633
+- **Lead 04:46 UTC (go):** found preparing GPT's integrated M01 run, on the M01 fix build, by heap path: (1) `window.__keyCard.shown` → session (production: a real player's early matches show the key card; automation never does unless `?keycard=1`); (2) inputMode.ts `padListeners` → the range picker's pad callback → session (`unpad` runs only when the picker closes); (3) `window.__rangePicker` (test mode only) → session. Cross-lane check 04:50 UTC: main aaa6c767d, notes-lead 934b4e361; no competing claim. Core-feel's css-retry stays in lazyChunks.ts/styleRetry.ts.
+- **Files:** packages/client/src/game/session.ts (`dropTestHooks`: delete `__keyCard` and `__rangePicker` only when they are this session's; the range picker's `unpad` on the session's abort signal, safe after a close), the sceneretention e2e flow or a unit test (a failing case first for each holder, and a newer session's hooks surviving), docs/perf M01 doc. Also: why ✕ and Escape didn't close the range picker headless (reported to the lead separately if players are affected).
+- **Order:** no check until M01 is on main; then GPT's integrated series on main with M01 alone ("before"), then with M01c; both in the M01 doc.
+
 ## Claim (2026-12-20 03:05 UTC, the perf session): `?glnames=1`, names each shader program in a Safari Graphics recording (diagnostic), `wip/perf-glnames` from main b841b5e3c
 - **Lead 02:54 UTC (go, with limits):** off unless `?glnames=1` is in the URL, no extra GL call or allocation when off (a test shows it); diagnostic only (no change to which programs compile or when); own branch; out of session.ts while M01 and shader-names are ahead; prepush, then the check waits for the lead's slot. Cross-lane check 03:05 UTC: main b841b5e3c, notes-lead 58b5c54e7; no claim on engine.ts or a GL naming hook.
 - **Files:** packages/client/src/game/glNames.ts (new: with the flag, at the start of each frame, `gl.getUniformLocation(program, "__tt:|<shader>|<defines>")` for each compiled program, read from the engine's compiled-effects table), packages/client/src/engine.ts (one call where the WebGL2 engine is made), a unit test, tools/perf/safari-capture.mjs (the marker's kind from its defines), docs/perf/2026-12-20-safari-levers.md. No view.ts, no session.ts. engine.ts maps to the full suite in CI.
@@ -251,6 +256,11 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
     - it unwraps itself after that swing, and a `finally` unwraps it and zeroes the cooldown, so the throw step that follows (it waits for cooldown 0) is unchanged;
     - the check stays as it is: cooldown above 0, magazine 1, no spear projectile.
   - Report to the lead before any change.
+- **Done, check held (2026-12-20 04:40 UTC; the lead's go at 04:04):** stacked on `wip/fix-arsenal-melee-reload-step`, now at 6a2e2ce1d, with main aaa6c767d merged; prepush passed.
+  - The new helper `lengthenNext(page, 'reload' | 'swing', {id})`, with `unlengthen`, sits beside meWait. Both steps use it.
+  - For 'swing' it lengthens only a cooldown that a real primary `fire` of that weapon set.
+  - Local arsenal with the fix: the whole flow passes.
+  - With faults injected (not committed), the Spear check fails for a poke that throws the spear, a poke that spends its round, and fire that never swings.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
