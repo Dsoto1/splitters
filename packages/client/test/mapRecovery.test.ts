@@ -1743,3 +1743,44 @@ describe('the fallback drafts cleanup when the drafts list cannot be written', (
     expect(again.listDraftEntries().map((d) => d.name)).toEqual(['Draft B, only in the autosave']);
   });
 });
+
+// MR06-LD (the lead's conditions, 20 Dec): of two old drafts of one map left at the very same time, the second is kept
+// under `<id>~legacy-<n>`; Open… shows it as its own draft and says what it is, and the fallback's cleanup keeps it.
+describe('two old drafts of one map at the same time', () => {
+  const seedTie = async () => {
+    const at = '2026-12-20T09:00:00.000Z';
+    const one = { map: await starter('map_x', 'Tie one'), savedAt: at };
+    const two = { map: await starter('map_x', 'Tie two'), savedAt: at };
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([one]));
+    localStorage.setItem('cs.editor.autosave', JSON.stringify(two));
+  };
+
+  it('Open… lists both, the second saying it is another unsaved copy an older MapMaker left', async () => {
+    await seedTie();
+    const t = await tab(await starter('map_other', 'Other'));
+    t.s.openDialog();
+    const rows = page.get('ed-library')!.children.map((li) => li.children.map((b) => b.innerHTML).join(' '));
+    const one = rows.find((r) => r.includes('Tie one'));
+    const two = rows.find((r) => r.includes('Tie two'));
+    expect(one).toBeDefined();
+    expect(two).toMatch(/another unsaved copy an older MapMaker left at the same moment/);
+    expect(one).not.toMatch(/older MapMaker/);
+  });
+
+  it('without the library, a Save of the first keeps the second, after a reload too', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await seedTie();
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const keys = lib.listDraftEntries().map((d) => d.key).sort();
+    expect(keys).toEqual(['map_x', 'map_x~legacy-2']);
+    const text = (await lib.readDraftText('map_x'))!;
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Tie one', updatedAt: new Date().toISOString() }, text, { base: null, maxFormat: 99999, draft: { key: 'map_x~doc', editRev: 1, adopted: { key: 'map_x', savedAt: '2026-12-20T09:00:00.000Z' } } })).toEqual({ ok: true });
+    vi.resetModules();
+    const again = await import('../src/localMaps.ts');
+    await again.initLocalMaps();
+    expect(again.listDraftEntries().map((d) => d.key)).toEqual(['map_x~legacy-2']);
+    expect(JSON.parse((await again.readDraftText('map_x~legacy-2'))!).metadata.name).toBe('Tie two');
+  });
+});
