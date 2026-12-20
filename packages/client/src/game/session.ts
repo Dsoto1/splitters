@@ -2958,6 +2958,10 @@ export class GameSession {
   exit(reason?: string, how?: 'lost' | 'rejected'): void {
     if (this.closed) return;
     this.closed = true;
+    // Your prediction's physics stops watching for prop shapes first (M01d): the watcher kept every match's physics, its
+    // colliders and its Rapier world, for the page's life. A no-op if no map loaded (and this runs once).
+    this.detachShots?.();
+    this.detachShots = null;
     // A recording running when the match ends is saved, not lost.
     this.stopRecording();
     perfProbe.use('overlay', false);
@@ -3025,10 +3029,6 @@ export class GameSession {
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
     $('pause').hidden = true;
-    // Your prediction's physics stops watching for prop shapes (M01d): the watcher kept every match's physics, its
-    // colliders and its Rapier world, for the page's life. Before the physics goes; nothing to do if no map loaded.
-    this.detachShots?.();
-    this.detachShots = null;
     this.view.dispose();
     this.dropTestHooks();
     // Last, and once: the prediction world (M01d). Nothing reads it after this: frame() and onMessage return once
