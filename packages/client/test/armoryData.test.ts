@@ -59,9 +59,12 @@ describe('armory data', () => {
 
   it('shows the held (sharpest) copy where a gun has one', () => {
     expect(armoryModel(getWeapon('core.smg'))).toBe(getWeapon('core.smg').view.held!.high);
-    // (The Knife has held copies too since weapon replacements batch 4, the Builder since batch 5: the Medkit has none.)
+    // (The Knife has held copies too since weapon replacements batch 4, the Builder since batch 5, the Medkit since
+    // 2026-12-19: every handheld has them; a mounted gun has none.)
     expect(armoryModel(getWeapon('core.knife'))).toBe(getWeapon('core.knife').view.held!.high);
-    expect(armoryModel(getWeapon('core.medkit'))).toBe(getWeapon('core.medkit').view.model);
+    expect(armoryModel(getWeapon('core.medkit'))).toBe('guns/medkit.high.glb');
+    expect(getWeapon('core.mount_mg').view.held).toBeUndefined();
+    expect(armoryModel(getWeapon('core.mount_mg'))).toBe(getWeapon('core.mount_mg').view.model);
   });
 
   it('keeps favourites in storage', () => {
