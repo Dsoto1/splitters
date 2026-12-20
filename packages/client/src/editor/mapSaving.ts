@@ -33,7 +33,7 @@ import {
   type Draft,
   type RefusedSave
 } from './storage.ts';
-import { draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
+import { clearCoveredDraft, draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
 import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
@@ -400,6 +400,10 @@ export class MapSaving {
     this.savedRevision = revision;
     this.app.topBar.updateTopBar();
     this.app.toast(`Saved "${stored.metadata.name}"`);
+    // A draft the autosave wrote while this Save waited lands after its cleanup: cleared, once draft writes in flight
+    // have landed, when it is no newer than the edit saved (verify B, 20 Dec, case o); a later edit's draft stays. (Not
+    // waited for here: the Save is done.)
+    this.draftWrites = this.draftWrites.catch(() => false).then(async (r) => (await clearCoveredDraft(key, revision).catch(() => undefined), r));
     return true;
   }
 

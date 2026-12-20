@@ -635,6 +635,25 @@ export async function readLocalMap(id: string): Promise<string | null> {
 
 let askedPersist = false;
 
+type CoveredDraft = { key: string; editRev: number; adopted?: { key: string; savedAt: string } };
+
+/**
+ * Whether a Save of `d` covers this draft, as IndexedDB's Save clears them: its own draft when no newer than the saved
+ * edit, and the draft it was opened from while still as it was opened. Any other draft (a later edit) stays.
+ */
+const covered = (row: { key: string; editRev?: number; savedAt: string }, d: CoveredDraft) =>
+  row.key === d.key ? (row.editRev ?? Number.POSITIVE_INFINITY) <= d.editRev : !!d.adopted && row.key === d.adopted.key && row.savedAt === d.adopted.savedAt;
+
+/** The fallback's drafts a Save covered, cleared (verify B, 20 Dec, case q: the fallback's Save cleared none). */
+function dropCoveredLegacyDrafts(d: CoveredDraft): void {
+  const all = legacyDrafts();
+  const rest = all.filter((r) => !covered(r, d));
+  if (rest.length === all.length) return;
+  if (rest.length) lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest));
+  else lsRemove(LEGACY_DRAFTS);
+  lsRemove(LEGACY_AUTOSAVE);
+}
+
 /**
  * The localStorage fallback's write: the file under a new key, then the list naming it, and only then the old file
  * goes (MR06: a write that fails part way leaves the last save whole). With `check`, as a checked save.
@@ -660,6 +679,7 @@ function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): S
   }
   if (old && fileKey(old) !== key) lsRemove(fileKey(old));
   if (legacyKey(entry.id) !== key) lsRemove(legacyKey(entry.id));
+  if (check?.draft) dropCoveredLegacyDrafts(check.draft);
   index.set(entry.id, listed);
   announce();
   return { ok: true };
@@ -948,6 +968,40 @@ export async function deleteDraft(key: string): Promise<void> {
   } catch {
     /* gone from the list; the row is tried again at the next delete */
   }
+}
+
+/**
+ * After a Save of edit `editRev`: its draft cleared when no newer than that edit (a later edit's draft stays). For a
+ * draft write the autosave started while the Save waited, which lands after the Save's own cleanup (verify B, 20 Dec,
+ * case o): left, a reload called the player's own save "a newer save". Checked in the write that deletes.
+ */
+export async function clearCoveredDraft(key: string, editRev: number): Promise<void> {
+  await initLocalMaps();
+  const d = { key, editRev };
+  if (!db) return dropCoveredLegacyDrafts(d);
+  const left = legacyLeft.get(key);
+  if (left && covered(left, d)) legacyLeft.delete(key);
+  if (!drafts.has(key)) return;
+  const out = { cleared: false };
+  try {
+    await tx(
+      'readwrite',
+      (_a, _b, all) => {
+        const req = all[DRAFT_META]!.get(key);
+        req.onsuccess = () => {
+          const row = req.result as DraftRow | undefined;
+          if (!row || !covered({ key, editRev: row.editRev, savedAt: row.savedAt }, d)) return;
+          all[DRAFT_META]!.delete(key);
+          all[DRAFT_FILES]!.delete(key);
+          out.cleared = true;
+        };
+      },
+      [DRAFT_META, DRAFT_FILES],
+    );
+  } catch {
+    return;
+  }
+  if (out.cleared && (drafts.get(key)?.editRev ?? Number.POSITIVE_INFINITY) <= editRev) drafts.delete(key);
 }
 
 // ---------------------------------------------------------------- versions (the last saves of each map)
