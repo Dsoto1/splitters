@@ -127,17 +127,21 @@ describe('MR05: the write token', () => {
       expect((await lib.saveLocalMapChecked(entry('Rev DD'), text('Rev DD'), { base: { updatedAt: first.updatedAt, bytes: first.bytes, rev: first.rev }, replace: true, maxFormat: 79 })).ok).toBe(true);
     });
 
-    it(`${store}: with no token on either side, time and size decide as before (an older build's write; today's gap, no wider)`, async () => {
+    it(`${store}: an older build's write (no token) is asked about by a base with one; a base without one goes by time and size`, async () => {
       const { lib, idb } = await open(withDb);
       expect(await save(lib, 'Rev AA', null)).toEqual({ ok: true });
       const first = lib.localMapEntry('map_r')!;
-      // An older build saved over it in the same second, the same size, with no token: a base with a token can't tell.
+      // An older build saved over it in the same second, the same size, with no token. MR06-L: a base with a token asks
+      // (every write here gives one, so a copy without one was not the one it started from); Replace still writes.
       olderBuildWrote(idb);
       vi.resetModules();
       const again = await import('../src/localMaps.ts');
       await again.initLocalMaps();
       expect(again.localMapEntry('map_r')!.rev).toBeUndefined();
-      expect(await save(again, 'Rev BB', { updatedAt: first.updatedAt, bytes: first.bytes, rev: first.rev })).toEqual({ ok: true });
+      const asked = await save(again, 'Rev BB', { updatedAt: first.updatedAt, bytes: first.bytes, rev: first.rev });
+      expect(asked.ok ? null : asked.reason).toBe('conflict');
+      expect(await name(again)).toBe('Rev AA');
+      expect((await again.saveLocalMapChecked(entry('Rev BB'), text('Rev BB'), { base: { updatedAt: first.updatedAt, bytes: first.bytes, rev: first.rev }, replace: true, maxFormat: 79 })).ok).toBe(true);
       // A base with no token (an edit opened by an older build, or from before) against a copy with one: time and size.
       const now = again.localMapEntry('map_r')!;
       expect(now.rev).toEqual(expect.any(String));

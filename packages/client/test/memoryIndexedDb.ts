@@ -49,7 +49,8 @@ export function memoryIndexedDb(opts: { failWrites?: boolean; gate?: (names: str
     },
     transaction: (names: string[], mode: string) => {
       for (const n of names) if (!stores.has(n)) throw new Error(`NotFoundError: ${n}`);
-      const aborting = mode === 'readwrite' && (!!opts.failWrites || !!opts.abortIf?.(names, mode));
+      // (abortIf: a write refused, or a read that fails (mode 'readonly'): the transaction aborts with an error.)
+      const aborting = (mode === 'readwrite' && !!opts.failWrites) || !!opts.abortIf?.(names, mode);
       const before = [...active].filter((a) => (a.mode === 'readwrite' || mode === 'readwrite') && a.names.some((n) => names.includes(n))).map((a) => a.done);
       const start = Promise.all([...before, opts.gate?.(names, mode)]);
       let finish!: () => void;
