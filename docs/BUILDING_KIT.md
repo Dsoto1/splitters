@@ -426,6 +426,10 @@ with the Tiles layer and in the map's picture, and play, Test and the menu's map
   flies out along the hole (no flash, nothing bright: Reduce flashing has nothing to calm), with the wall-break sound.
 - Bots keep treating a broken wall as a wall: it stays in the navmesh (routing through holes waits for the tiled
   navmesh, BOTS.md); they see and shoot through the hole.
+- The play area counts the ground either side of a breakable wall (and of a breakable block, such as Breakable
+  Planks) as one (NAV-PLANKS, 2026-12-20; `NavWorld.joinThrough`): a room whose only way out is one is in play, so the
+  out-of-play return never moves anyone through it. Bots still route round them (docs/ancient-suns/AS-B1.md); a
+  passage everyone must use is better a door or a Board barricade, which the navmesh reopens when broken.
 - The coverage map has two: the north wall of the room at (9, -7), explosives only, and every wall of the shop room at
   (14, 1), 200 health, shots too, its arched window's glass with them.
 
