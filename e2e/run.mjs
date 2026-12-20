@@ -27504,8 +27504,8 @@ async function setupscreensFlow(browser) {
  * at module level). One tab, Sand Gate, three visits from the menu: a death recap, the Loadout… panel's code, a death
  * recap again (its stylesheet already loaded); each visit's scene and view carry a weak reference and a tag. At Home
  * after each, with forced collections and delays: none of them left, no worker, a strong control kept and a weak one
- * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the recap
- * still shows on the next death, and its scene goes too. A scene still held fails with its retaining paths in the log
+ * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the next
+ * match's recap still shows, and both matches' scenes go too. A scene still held fails with its retaining paths in the log
  * (tools/perf/heap-retainers.mjs on a snapshot).
  */
 async function sceneretentionFlow(browser) {
@@ -27632,10 +27632,14 @@ async function sceneretentionFlow(browser) {
       check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
       atHome.push(await home());
     } else {
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
+      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
       check(await play(), `${label}: a match from the menu, in play`);
       const failed = await recap();
-      const second = await recap();
-      check(refused && !!second, `${label}: the recap's stylesheet refused once, the recap shows on the next death (${JSON.stringify({ failed, second })})`);
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      const retried = await recap();
+      check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
       atHome.push(await home());
     }
     const last = atHome.at(-1);
