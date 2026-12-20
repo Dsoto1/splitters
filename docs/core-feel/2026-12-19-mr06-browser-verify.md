@@ -140,3 +140,60 @@ Found, not fixed here (no loss; for the lead to order):
 
 Not exercised: closing the page inside Save's transaction (it is one transaction: all or nothing), the Quit dialog's
 Discard, draft writes failing during Save as a copy.
+
+## Legacy drafts repeat (MR06-LD, 2026-12-20, `wip/fix-mr06-cleanup-write` b7a31a347 and main 0336accaa)
+
+GPT MASTER f47a1cde5, "MR06 · legacy drafts": two drafts of one map left by a very old MapMaker (`cs.editor.drafts` and
+`cs.editor.autosave`, both keyed by the bare map id), on both storage paths, in both orders, and with equal timestamps.
+Harness: [2026-12-20-mr06-legacy-repeat.mjs](2026-12-20-mr06-legacy-repeat.mjs) (a fresh context per case; seeded
+on a blank page of the origin; MapMaker loaded and reloaded; the library's drafts listed and read; localStorage and the
+IndexedDB draft rows read raw; bytes compared exactly). Chrome for Testing, Vite dev servers of both trees.
+
+**Branch 8/12, main 4/12.** MR06-L's dedupe finds the newest in every order on both paths (main misses it whenever the
+newer comes second: the autosave newer than the list, or the second of two list entries). **Equal times fail on both:**
+two drafts of one key with the same time and different bytes keep the first read; the other is gone after the move
+(IndexedDB), or not listed though still stored (no IndexedDB, so the next fallback cleanup drops it).
+
+| Path · arrangement | want | branch | main |
+|---|---|---|---|
+| IndexedDB · autosave newer | newest | PASS | **FAIL** (the older listed, the newer gone) |
+| IndexedDB · list newer | newest | PASS | PASS |
+| IndexedDB · two in the list, newer first | newest | PASS | PASS |
+| IndexedDB · two in the list, older first | newest | PASS | **FAIL** (the newer gone) |
+| IndexedDB · equal times, list and autosave | both | **FAIL** (autosave gone) | **FAIL** (the same) |
+| IndexedDB · equal times, two in the list | both | **FAIL** (second gone) | **FAIL** (the same) |
+| no IndexedDB · autosave newer | newest | PASS | **FAIL** (newer not listed, still stored) |
+| no IndexedDB · list newer | newest | PASS | PASS |
+| no IndexedDB · two in the list, newer first | newest | PASS | PASS |
+| no IndexedDB · two in the list, older first | newest | PASS | **FAIL** (newer not listed, still stored) |
+| no IndexedDB · equal times, list and autosave | both | **FAIL** (autosave not listed, still stored) | **FAIL** (the same) |
+| no IndexedDB · equal times, two in the list | both | **FAIL** (second not listed, still stored) | **FAIL** (the same) |
+
+In the "newest" rows the older draft of the same key is dropped by design (one draft a key, the newer: these are
+earlier autosaves of the same document). Equal times give no order, so GPT's "preserve uncertain bytes" applies: both
+should stay. Only a very old build could leave two drafts of one map; equal times to the millisecond are rarer still.
+
+**Fix** (`wip/fix-mr06-legacy-tie`, failing tests first ef51231f7, mapDrafts.test.ts: 4 cases and a same-bytes control;
+fix 8c6ab9964): `legacyDrafts` keeps both of two drafts of one key with the very same time and different bytes, the
+second under a key of its own (`<id>~legacy-2`, the drafts' usual `<id>~<doc>` form: no row, format or version change);
+identical bytes stay one draft; a newer and an older of one key are unchanged (the newer kept). The harness on it:
+**12/12**, both equal-time cases listed with the same bytes on both paths.
+
+**The lead's conditions (14:20 UTC), on the fix:**
+- *Reachable in Open…*: the second draft is its own row, "Never saved · another unsaved copy an older MapMaker left at
+  the same moment" (mapSaving.ts; a test in mapRecovery.test.ts, failing first; picture
+  docs/core-feel/2026-12-20-save-followups/4-open-tie.png on notes-b).
+- *Survives the fallback cleanup*: without IndexedDB, a Save of the first keeps the second, after a reload too (MR06-W's
+  `keepLegacyDrafts`; test in mapRecovery.test.ts). Without IndexedDB nothing is moved, so the page that finds a tie
+  writes it into the drafts list at once under its own key (and drops the autosave key only once that took; test in
+  mapDrafts.test.ts, failing first): an older build then reads it as an ordinary draft.
+- *Identical bytes still collapse* (mapDrafts.test.ts); *newer/older unchanged* (the harness, 12/12).
+- *What a main build (0336accaa) does with `map_x~legacy-2`*, given the stores exactly as the fixed build left them
+  after one load (Chrome, both paths): lists both, reads "Tie two" with its bytes, a discard of "Tie one" leaves "Tie
+  two", and a reload still lists it. No page errors. It is the drafts' usual `<id>~<doc>` key, which main already reads.
+
+| Path | main lists | reads the copy | after discarding the other | after a reload |
+|---|---|---|---|---|
+| IndexedDB | both | yes, same bytes | the copy stays | the copy stays |
+| no IndexedDB | both | yes, same bytes | the copy stays | the copy stays |
+
