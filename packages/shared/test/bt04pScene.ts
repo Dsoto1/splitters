@@ -16,8 +16,8 @@ export const tdm = (ff?: FF, more: Partial<MatchRules> = {}): MatchRules => ({ .
 export const ffaRules: MatchRules = { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 };
 
 type V = { x: number; y: number; z: number };
-/** A projectile as Match keeps it (sim/match.ts `Projectile`): the fields these tests set or read. */
-export type Shot = { id: number; owner: number; spec: ProjectileSpec; weapon: string; pos: V; vel: V; ticksLeft: number; age: number; stuck?: boolean; armAt?: number; stuckTo?: number; stuckOffset?: V };
+/** A projectile as Match keeps it (sim/match.ts `Projectile`): the fields these tests set or read. Made as `launch` makes it: its shooter (`by`) and their side then. */
+export type Shot = { id: number; owner: number; by: Combatant; side: string | null; spec: ProjectileSpec; weapon: string; pos: V; vel: V; ticksLeft: number; age: number; stuck?: boolean; armAt?: number; stuckTo?: number; stuckOffset?: V };
 export type FireZone = { kind: string; pos: V; radius: number; owner: number; endTick: number };
 export type MineView = { id: number; ours: boolean };
 type Inner = {
@@ -49,13 +49,13 @@ export function bt04p(rules: MatchRules, people: { name: string; team?: string; 
   };
   /** A thrown mine lying armed at `at` (what stepProjectiles leaves once it has landed and armed), laid by `by`. */
   const plant = (by: Combatant, at: [number, number], kind: ThrowableKind = 'mine'): Shot =>
-    add({ owner: by.slot, spec: THROWABLE_DEFS[kind].projectile, weapon: throwableWeaponId(kind), pos: { x: at[0], y: 0.06, z: at[1] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 90 * 60, age: SETTLED, stuck: true, armAt: 0 });
+    add({ owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS[kind].projectile, weapon: throwableWeaponId(kind), pos: { x: at[0], y: 0.06, z: at[1] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 90 * 60, age: SETTLED, stuck: true, armAt: 0 });
   /** A thrown thing of `by`'s lying at `at`, about to go off in `fuse` ticks. */
   const lob = (by: Combatant, kind: ThrowableKind, at: [number, number], fuse: number): Shot =>
-    add({ owner: by.slot, spec: THROWABLE_DEFS[kind].projectile, weapon: throwableWeaponId(kind), pos: { x: at[0], y: 0.1, z: at[1] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: fuse, age: SETTLED });
+    add({ owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS[kind].projectile, weapon: throwableWeaponId(kind), pos: { x: at[0], y: 0.1, z: at[1] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: fuse, age: SETTLED });
   /** A weapon's projectile of `by`'s in the air at `from` (chest height), flying along +x. */
   const flying = (by: Combatant, weapon: string, spec: ProjectileSpec, from: [number, number], age = SETTLED): Shot =>
-    add({ owner: by.slot, spec, weapon, pos: { x: from[0], y: 1.1, z: from[1] }, vel: { x: spec.speed, y: 0, z: 0 }, ticksLeft: Math.round(spec.fuseSeconds * 60), age });
+    add({ owner: by.slot, by, side: by.faction, spec, weapon, pos: { x: from[0], y: 1.1, z: from[1] }, vel: { x: spec.speed, y: 0, z: 0 }, ticksLeft: Math.round(spec.fuseSeconds * 60), age });
   /** (b) and (d): `c` leaves the match (Match.remove, as a host does for a guest who goes); their slot is empty. */
   const leaves = (c: Combatant): number => {
     s.match.remove(c.slot);

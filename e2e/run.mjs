@@ -20922,7 +20922,7 @@ const FLASHING_DAY = {
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
-              m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
+              m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },
             INVERTER_SPEC,
           ).then(() => page.evaluate(() => ((window.__liftsBefore = window.__cs.view.floatLifts), (window.__liftTop = 0)))),
@@ -21925,7 +21925,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
         ].map(([f, gun, at]) => [
           f,
           () =>
-            sim(page, (m, me, [w, spec, at]) => m.explode({ id: 90000 + Math.floor(at[1] * 10), owner: me.slot, weapon: w, spec, pos: { x: at[0], y: at[1], z: at[2] }, vel: { x: 0, y: 0, z: 0 } }, { x: at[0], y: at[1], z: at[2] }), [
+            sim(page, (m, me, [w, spec, at]) => m.explode({ id: 90000 + Math.floor(at[1] * 10), owner: me.slot, by: me, side: me.faction, weapon: w, spec, pos: { x: at[0], y: at[1], z: at[2] }, vel: { x: 0, y: 0, z: 0 } }, { x: at[0], y: at[1], z: at[2] }), [
               `core.${gun}`,
               JSON.parse(readFileSync(new URL(`../content/weapons/${gun}.json`, import.meta.url), 'utf8')).projectile,
               at,
