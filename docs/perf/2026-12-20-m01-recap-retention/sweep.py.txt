@@ -1,0 +1,13 @@
+import re,glob,os,sys
+os.chdir(sys.argv[1])
+res=[]
+for f in glob.glob('*.js'):
+    s=open(f).read()
+    m=re.search(r'm\.f\|\|\(m\.f=(\[[^\]]*\])\)',s)
+    if not m: continue
+    deps=eval(m.group(1))
+    for c in re.finditer(r'(\w+)\((?:async\s*)?\(\)=>\{?[^;]{0,120}?import\("\./([^"]+)"\)[^,]{0,80}?,__vite__mapDeps\(\[([\d,]+)\]\)',s):
+        idx=[int(x) for x in c.group(3).split(',')]
+        css=[os.path.basename(deps[i]) for i in idx if deps[i].endswith('.css')]
+        if css: res.append((f,c.group(2),css,s[max(0,c.start()-90):c.start()].replace('\n',' ')))
+for r in res: print(r[0],'->',r[1],r[2],'\n    before:',r[3][-90:])

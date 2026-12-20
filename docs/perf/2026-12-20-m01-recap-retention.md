@@ -1,0 +1,120 @@
+# M01 · Old match scenes held by a lazy chunk's stylesheet listener (2026-12-20, lane B perf)
+
+Owner direction 19 Dec 23:44 UTC through GPT's MASTER ("Lane B Phase 4 follow-up"); GPT's finding in
+`docs/audits/gpt/PHASE4-ENDURANCE.md` on `wip/gpt-engine-audit` ("M01 · A death recap stylesheet listener retained the
+disposed Office scene", d6d5677b5). Branch `wip/fix-m01-recap-retention`. GPT keeps the independent verification.
+
+## Result
+
+- **Cause, reproduced on main ee2c2e276.** Vite's preload helper (the bundle's `__vitePreload`) adds a chunk's stylesheet
+  to the page head as a `<link>` with `load` and `error` listeners that it never removes. The `error` listener's scope
+  holds the loader the helper was given. The death recap's loader, `() => import('./deathRecap.ts')`, was written
+  inside `GameSession.showRecap`, so it shared that method's closure context, which holds `this`. The first session to
+  show a recap stayed reachable from the page's head for the rest of the page's life, and with it its view and its
+  disposed scene. Later recaps find the link already there and add no listener, so one session is held per stylesheet.
+- **Same mechanism, two more chunks:** the pause menu's Loadout… panel (`gunsmithPanel`, warmed by `drawLoadoutLink`
+  whenever the pause menu shows a gun with attachments, loaded by `openLoadout`) and the practice range's weapon picker
+  (`rangePicker`). Both are loaded from session methods and carry their own stylesheet. The Loadout panel holds its
+  session too (measured below); the range picker is the same code shape and is fixed the same way, but was not
+  measured on its own.
+- **Fix:** `packages/client/src/game/lazyChunks.ts` makes the three loaders at module level, and `session.ts` calls them
+  (5 call sites, one import line). The helper's listeners now close over that module only. What loads, and when, is
+  unchanged, and nothing changes in the build (no Vite config). Each call calls `import()` again (no cached promise),
+  so a failed load is retried on the next call, as before.
+- **Measured (production build, one tab, two forced collections per check, at +5 s and +30 s at Home):** every
+  survivor on main is gone with the fix; at Home after 5 and 8 visits the page heap is 103 and 112 MiB smaller.
+
+| Series (one tab) | main ee2c2e276: survivors at the last check | fix: survivors | Heap at Home after the last visit, main → fix |
+|---|---|---|---|
+| 5 visits: Maple Court; Loadout on Sand Gate; Glasswork Office; recap on Maple Court; recap on Glasswork Office | visits 2 (Loadout) and 4 (first recap) | none | 306.9 → 204.0 MiB |
+| 8 visits: recap Sand Gate; Loadout Maple Court; recap Office; Sand Gate; recap Maple Court; Loadout Office; recap Sand Gate; Maple Court | visits 1 (first recap) and 2 (first Loadout) | none | 328.2 → 216.4 MiB |
+| 3 visits, the first recap stylesheet request refused: recap, recap, recap (Sand Gate, Sand Gate, Maple Court) | visit 1 (the failed load's session; main-fail.json, 2 visits) | none | n/a → 183.8 MiB |
+
+In every check of every run: workers 0 (Playwright's worker list), the strong control kept, the weak control cleared.
+Each held visit was held at +5 s and at +30 s and at every later check; no visit was held on the fix at any check.
+
+## Reproduction (failing case first)
+
+Probe `2026-12-20-m01-recap-retention/probe.mjs.txt` (run as `probe.mjs <repo> <port> <out.json>`, `SEQ`, `OUTDIR`,
+`HEAP=1`, `RECAP_FAIL=1`, `SHOTS`). Fresh Chromium 1243 (SwiftShader), 960 × 540, `?test=1&vote=0`, one tab, every visit
+from the menu (Custom match → Start match; the front end's live setup picks the map), 3 easy bots, TDM, bots' brains
+off once in play. Each visit's scene and view: a `WeakRef` and a tag object (`M01SceneTag`) on the scene. A recap: the
+player downed by a bot through the sim, the recap waited for with its rows, then back in play. A Loadout visit:
+`__cs.loadout(heldWeapon)`, the panel's stylesheet link waited for. Home: Leave match, then two frames and two
+`HeapProfiler.collectGarbage`, at +5 s and +30 s. The page's heap is CDP `Runtime.getHeapUsage` (used size).
+
+On main ee2c2e276 (main-run1.json): visit 1 (no recap) collected; visit 2 (first recap, shown styled) held at +5 s and
++30 s; visit 3 (second recap, the stylesheet already loaded) collected while 2 stayed; visit 4 (no recap) 2 still held.
+The heap snapshot's shortest path to the held tag:
+
+```
+Window → HTMLDocument → ScopedStyleResolver → CSSStyleSheet → <link rel="stylesheet" … deathRecap-….css>
+→ EventTargetData → RegisteredEventListener → V8EventListener .context → 3 contexts .previous
+→ (context e: the helper's loader) .context → (context this: showRecap's) → session .view → view .scene → tag
+```
+
+The Loadout visit's path is the same up to `context this`, then `session .ammoBoxes → .scene` (main-run2.json,
+paths-main-run2.txt). This is GPT's path.
+
+## Regression coverage
+
+- **e2e flow `sceneretention`** (e2e/run.mjs): one tab, a match with a recap, a match loading the Loadout panel, a match
+  with a recap again (stylesheet cached); then a fresh page whose first recap stylesheet request fails, and a next match
+  whose recap shows. At Home after each match, with forced collections and up to 8 s of delays: no old scene or view, no
+  worker, controls kept/cleared. A survivor fails the flow with its retaining paths in the log and artifacts. On main's
+  build it fails ("after 1: [1]; after 2: [1,2]; after 3: [1,2]"; failed-load page "after 1: [1]"); on the fix it passes
+  in 186 s. Mapped from session.ts (every flow), deathRecap.ts/.css and lazyChunks.ts.
+- **Unit test `packages/client/test/lazyChunks.test.ts`:** no file under `packages/client/src/game/` writes a runtime
+  `import()` of a module that imports a stylesheet itself; lazyChunks.ts loads exactly the three. Fails on main (5 sites
+  in session.ts), passes with the fix.
+
+## Sweep: dynamic imports whose chunk carries a stylesheet (whole client, from the fix's bundle)
+
+`2026-12-20-m01-recap-retention/sweep.py.txt` lists every preload call whose dependency list has a `.css` file.
+
+| Import | Made in | Holds | Status |
+|---|---|---|---|
+| deathRecap | session (`showRecap`) | a match session | **fixed** (lazyChunks.ts) |
+| gunsmithPanel | session (`drawLoadoutLink`, `openLoadout`) | a match session | **fixed**, measured |
+| rangePicker | session (`wireRangePicker`, the bracket keys) | a match session | **fixed**, not measured alone |
+| vendor, index stylesheets (in many chunks' lists) | everywhere | nothing: both are in index.html from the start, so the helper finds them and adds no listener | no change |
+| matchCode (and its stylesheet) | main.ts, a module-level loader (`matchCode ??=`) | this module | no change |
+| armory (armory and gunsmithPanel stylesheets) | front end, `frontEnd.ts:1226` (the Armory screen) | the front end (page-lived) and that call's scope: the first Armory screen element | not a match; not fixed; unverified (lane A's file, like M01b) |
+| editorApp (its stylesheet) | main.ts `openEditorNow` | the app (page-lived) and the first editor open's arguments | not a match; not fixed; unverified |
+
+The guard test covers `game/` (match code). The two front-end entries hold page-lived objects and at most one screen's
+or call's scope; they are listed for GPT and lane A, not measured here.
+
+## Recap behaviour (no change but the leak)
+
+- First recap, before and after: styled, same picture (`recap-first-main.png`, `recap-first-fix.png`); damage to shown
+  1.8 s on main and 2.0 s on the fix (one sample each at SwiftShader's ~2 frames a second; the second recap 1.4 and
+  1.5 s): within a frame or so, the same `import()` path.
+- Repeat recaps: styled, on the same and other maps (every recap in the series).
+- **A failed stylesheet load (limit that predates this change):** that match's recap doesn't show (the helper rejects
+  the import when a stylesheet fails); the next recap, in the next match, shows **unstyled**, on main and on the fix
+  alike, because Vite's helper remembers each stylesheet URL it has asked for and never asks again, and the failed link
+  stays in the head. With the fix, the failed match's session is released too (fix-fail.json; on main it stays,
+  main-fail.json).
+- **Smallest remedy, not included:** after a rejected load, the loader would replace the failed `<link>` (no `sheet`)
+  with a fresh one and import again. About a dozen lines in lazyChunks.ts plus an e2e assertion (`position` not
+  `static` on the retry), but it depends on the helper's internal memo and on recognising its link, so it fights the
+  helper. Filed in QUEUE under M01 for GPT.
+
+## Limits
+
+- One renderer (SwiftShader, headless Chromium 1243), one machine, two to eight visits per tab; GPT's endurance runs
+  (12–14 visits, 15 bots) are not repeated here. Timings are not device timings.
+- The heap at Home still grows on the fix, about 3.6 MiB a visit after the third in the 8-visit run (198.6 → 216.4 MiB;
+  main 302.1 → 328.2, about 5.2 MiB a visit with its two sessions held from the start). Nothing in these runs
+  attributes it; first-use caches of maps and chunks are likely but not shown.
+- The range picker's retention is inferred from the code shape and the shared mechanism, not measured alone.
+- GPT's workers and setup-screen (M01b) results are unchanged by this branch and were only re-observed (workers 0).
+
+## Revisions
+
+- main ee2c2e276: reproduction (build copied as `dist-main-ee2c2e276`).
+- `wip/fix-m01-recap-retention`: b0a432549 (flow, failing first), 88381febc (fix and unit test), 48c4b7494 (the flow's
+  failed-load path as a next-match retry). The fix series ran on the build of 48c4b7494.
+- Trial merge with `wip/perf-shader-names` e1b553284 and lane A's N09-R `wip/fixes-20261220-net` e25f275f9: no
+  conflict in any file; typecheck passes; lazyChunks, shaderNames and slotHandedOn tests pass (27).
