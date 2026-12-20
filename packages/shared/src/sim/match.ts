@@ -120,6 +120,7 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
+import { blockOBox, oboxAabb } from './scenarioDefs.ts';
 import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
@@ -1104,6 +1105,11 @@ export class Match {
   private markNav(nav: NavWorld): void {
     nav.markOpenings([...this.scenario.openings(), ...this.scenario.surfaces()], this.scenario.openings().length);
     nav.markLifts(liftLinks(this.map));
+    // (NAV-PLANKS: ground behind something you can break through is in the play area, not cut off.)
+    nav.joinThrough([
+      ...this.map.entities.flatMap((e) => (e.kind === 'block' && e.behaviour === 'breakable' ? [oboxAabb(blockOBox(e))] : [])),
+      ...cachedWallSections(this.map, this.geometry).map((w) => oboxAabb(w.bounds)),
+    ]);
   }
   /** The navmesh came from `opts.nav` (built ahead) or the process's navCache, not built at load. */
   readonly navReused: boolean;
