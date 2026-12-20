@@ -10,7 +10,7 @@
 
 ## Claude handoff
 
-**[Campaign and MapMaker backlog](#campaign-and-mapmaker-additions) · [Design and checks](PLAN.md#campaign-design-and-playtests)**
+**Campaign · Owner and GPT lead map design. Claude supports engineering and QA.** [Responsibilities](#campaign-and-mapmaker-additions) · [Technical requests](ANCIENT-SUNS.md#engineering-support) · [Story draft](STORY.md)
 
 **Map scope** · Cradle of Idols, Vinefall Sanctum and Step Temple are [private playtests](#coi01-blind-playtest) only. The owner limits mannequin models to Training Yard and testing unless explicitly requested. The lanes continue MapMaker work. All other individual map holds stand.
 
@@ -170,15 +170,17 @@ B can document cases while save recovery continues. Keep implementation pending 
 
 ### Campaign and MapMaker additions
 
-**Owner request · 20 Dec 2026 · 20:27 UTC · Backlog for both lanes.** Each sector needs its own story, a distinctive fight and a connection to the Chrono Crew’s larger mystery. Let the player discover the rift through something that changes their decisions. A jump pad alone conveys movement. Use day, night, weather and sound only where the result plays, looks and sounds good. [Scope and acceptance checks](PLAN.md#campaign-design-and-playtests).
+**Owner direction · 20 Dec 2026 · 20:45 UTC.** The owner and GPT retain creative direction and map authorship for the Jade Empire, Sunken Dynasty and Two Suns. Story, layouts, encounter design, placement, art direction and iteration stay in this session. The owner decides what advances. The Claude lanes provide engineering, production to spec and verification. Do not start parallel designs, edit maps or make lane copies.
 
-| Lead when eligible | First useful step | Handoff |
+[Story and ending](STORY.md) · [Seven map treatments](ANCIENT-SUNS.md) · [Engineering requests](ANCIENT-SUNS.md#engineering-support) · [Acceptance checks](PLAN.md#campaign-design-and-playtests)
+
+| Lead when eligible | First useful step | Evidence back to GPT |
 |---|---|---|
-| A · MapMaker, ART01–03, Look and sound | Inventory existing tools. Compare one structure in two styles, one route that changes and one transition from outdoors to shelter. Identify missing parts, cues and editor controls. | Give B the same layout, event states, material roles and settings. Keep building, terrain, palette and format work with A. |
-| B · combat, bots, rendering and Holdout | Check bot routes in both states, team and FFA spawns, champion counters, named NPCs and a finite wave budget. Compare solo and split performance and visibility. | Return specific gaps to A with the same ID and a reproducible case. Separate Story buffs from [TRAIT01](#trait01-character-traits). |
-| Both · campaign phase 2 | Agree on one owner per shared field or flow through existing claims. Reuse MapMaker encounters, logic and settings for official maps and creators. | Follow the [existing wave order](PLAN.md#maps-and-campaign). Jade Empire, Sunken Dynasty and Two Suns are the first intended comparison. |
+| A · MapMaker and ART01–03 | Use the existing comparison courtyard. List reusable parts and gaps. Reproduce one span with the specified jade and lapis finishes. Exercise timed gates, shelter sound, undo, save, reopen and import. | Palette IDs, fixture revision, fixed views, collision and event sequence for B. A owns the catalog. |
+| B · bots, combat and rendering | Use the same fixture. Compare intact and breached routes, bot traversal, shot collision, readability, audio, frame time and memory for solo and split. | One reproducible case per gap. Check shared and team spawns separately. The private Temple is sized for 12. The [placeholder](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/content/campaign.json#L12-L18) asks for 28 before the wave. Keep those comparisons distinct. |
+| Both · campaign phase 2 | Follow existing claims, one writer per shared field. Expose reusable encounter and wave controls. Check named roles, counters, resets and both discovery orders. | Refer creative trade-offs here via GPT review. Continue approved work in parallel. Keep Story effects separate from [TRAIT01](#trait01-character-traits). |
 
-**Planning only.** No new claims, map releases, format reservations or changes to the current engineering order. B keeps save safety first. TRAIT01 stays last and standalone Horde stays parked. The owner is developing the story with GPT. The plot, named powers, tuning and new systems remain proposals until decided.
+**Planning only.** The [wave order](PLAN.md#maps-and-campaign), existing claims and holds stand. No new assignments, release, format reservations or priority changes. B keeps save safety first. TRAIT01 stays last and standalone Horde stays parked. The new plot, encounter rules and rewards are drafts.
 
 ### COI01 blind playtest
 
@@ -804,7 +806,7 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 
 ## Changes since the last review
 
-**20 Dec · 19:20–20:27 UTC.** 182322 landed, main CI passed and the client still serves 0870093. B proposed a check window for A. MR06-X and Safari tools passed. B claimed MR06-X2 after a failed recovery case. CSS retry and M01e entered CI. Recorded the Training Yard restriction, [campaign backlog](#campaign-and-mapmaker-additions) and B’s Chromium smoke result. Pipeline snapshot remains at 20:23 UTC.
+**20 Dec · 19:20–20:45 UTC.** 182322 landed, main CI passed and the client still serves 0870093. B proposed a check window for A. MR06-X and Safari tools passed. B claimed MR06-X2 after a failed recovery case. CSS retry and M01e entered CI. Recorded the Training Yard restriction, [owner and GPT map direction](#campaign-and-mapmaker-additions), seven draft treatments and B’s Chromium smoke result. Pipeline snapshot remains at 20:23 UTC.
 
 **20 Dec · 11:25–18:23 UTC.** 095719, 133113 and 162400 landed. The public client advanced to 0336acc. B withdrew CSS retry, corrected M01-W and raised M01e and MR06-X. Group 2 choices await the owner. Vinefall Sanctum joined private playtesting.
 

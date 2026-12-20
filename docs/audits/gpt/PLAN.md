@@ -215,6 +215,8 @@ The [character names and bios](https://github.com/Dsoto1/splitters/blob/28bc09e8
 
 ### Campaign design and playtests
 
+**Creative direction · 20 December 2026.** The owner and GPT develop and author the maps in this session. Read the [campaign story](STORY.md) and [Ancient Suns design draft](ANCIENT-SUNS.md) for the seven linked adventures. Claude’s [support work](ANCIENT-SUNS.md#engineering-support) is reusable tooling, asset preparation to spec, technical implementation and testing. Use neutral fixtures for comparisons. Keep map design and revisions here. The drafts do not release individual briefs, private copies or official map work.
+
 **20 Dec 2026 · 20:27 UTC · Owner-requested backlog.** See [lane responsibilities](MASTER.md#campaign-and-mapmaker-additions). Use the [showcase rule](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/docs/STORY_CAMPAIGN.md#L5-L7) and [existing story framework](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/docs/CAMPAIGN_GDD.md#L58-L105). The work below belongs in the existing order. Examples illustrate options to compare.
 
 **Story and progression**

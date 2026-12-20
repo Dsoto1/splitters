@@ -8,7 +8,7 @@
 
 **Verification.** B’s corrected roster supports M01d. Reconcile the extra recap on integrated main. [M01e](https://github.com/Dsoto1/splitters/actions/runs/50674598877) and [CSS retry](https://github.com/Dsoto1/splitters/actions/runs/50674671979) in CI on separate branches. SS9-MASK Ready. SP01 separate. The Safari tools [retry](https://github.com/Dsoto1/splitters/actions/runs/50656859270) passed. B’s [WARM-NUS-W](https://github.com/Dsoto1/splitters/blob/e1fb6f7df20ba066e7b09e79fd7e4bf20d7905ec/docs/perf/2026-12-20-warm-nus-weapons-review.md#L81-L102) found new railgun flash compilation during play. Keep WARM-NUS, smoke, split water, ordered delivery, Jasper and FLICK-gate open.
 
-**20 Dec · 20:27 UTC · [Campaign planning](MASTER.md#campaign-and-mapmaker-additions).** Both lanes have a [shared backlog](PLAN.md#campaign-design-and-playtests) for themed fights, reusable assets, character encounters and day, night, weather and sound comparisons. No map or engineering priority changed. B reports [Chromium smoke coverage](MASTER.md#safari-on-mac). Safari remains open.
+**20 Dec · 20:45 UTC · [Campaign planning](MASTER.md#campaign-and-mapmaker-additions).** The owner and GPT retain design and authorship of all seven [Ancient Suns maps](ANCIENT-SUNS.md). [Story draft](STORY.md) recorded. [Claude support](ANCIENT-SUNS.md#engineering-support) covers tooling, production to spec and testing. No new map work, implementation or priority change. B reports [Chromium smoke coverage](MASTER.md#safari-on-mac). Safari remains open.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
