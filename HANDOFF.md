@@ -251,6 +251,11 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
     - it unwraps itself after that swing, and a `finally` unwraps it and zeroes the cooldown, so the throw step that follows (it waits for cooldown 0) is unchanged;
     - the check stays as it is: cooldown above 0, magazine 1, no spear projectile.
   - Report to the lead before any change.
+- **Done, check held (2026-12-20 04:40 UTC; the lead's go at 04:04):** stacked on `wip/fix-arsenal-melee-reload-step`, now at 6a2e2ce1d, with main aaa6c767d merged; prepush passed.
+  - The new helper `lengthenNext(page, 'reload' | 'swing', {id})`, with `unlengthen`, sits beside meWait. Both steps use it.
+  - For 'swing' it lengthens only a cooldown that a real primary `fire` of that weapon set.
+  - Local arsenal with the fix: the whole flow passes.
+  - With faults injected (not committed), the Spear check fails for a poke that throws the spear, a poke that spends its round, and fire that never swings.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
