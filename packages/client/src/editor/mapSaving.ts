@@ -33,7 +33,7 @@ import {
   type Draft,
   type RefusedSave
 } from './storage.ts';
-import { draftKey, localMapEntry, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
+import { clearCoveredDraft, draftKey, localMapEntry, localMapsInDatabase, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
 import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
@@ -64,6 +64,9 @@ interface HeldDocument {
   keepStored: boolean;
 }
 
+/** What MapMaker says, once and in Open…, when it works without the maps library. */
+const NO_LIBRARY = "This window can't open your maps library (the browser's storage for it is off or failed), so saves go to a small fallback and maps saved before don't show here. They aren't lost: they show again where the library opens. Export keeps a copy";
+
 /** Saving and loading the map: drafts kept while unsaved, Save, Quit, New, Open… and replacing the document being edited (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class MapSaving {
   constructor(readonly app: EditorApp) {
@@ -76,6 +79,19 @@ export class MapSaving {
 
   savedRevision = 0;
   autosaveTimer?: number;
+
+  /** Said already that the maps library can't be opened in this window (once a page). */
+  private saidNoLibrary = false;
+
+  /**
+   * Working without the maps library (IndexedDB missing, or it would not open): saves go to localStorage's small
+   * fallback, and maps saved before don't show. Said once (verify B, 20 Dec, cases r-t: nothing was said).
+   */
+  sayIfNoLibrary(): void {
+    if (this.saidNoLibrary || localMapsInDatabase()) return;
+    this.saidNoLibrary = true;
+    this.app.toast(NO_LIBRARY, true);
+  }
 
   // ---------------------------------------------------------------- what is being edited (docs/MAPMAKER_SAVE_RECOVERY.md)
 
@@ -400,6 +416,10 @@ export class MapSaving {
     this.savedRevision = revision;
     this.app.topBar.updateTopBar();
     this.app.toast(`Saved "${stored.metadata.name}"`);
+    // A draft the autosave wrote while this Save waited lands after its cleanup: cleared, once draft writes in flight
+    // have landed, when it is no newer than the edit saved (verify B, 20 Dec, case o); a later edit's draft stays. (Not
+    // waited for here: the Save is done.)
+    this.draftWrites = this.draftWrites.catch(() => false).then(async (r) => (await clearCoveredDraft(key, revision).catch(() => undefined), r));
     return true;
   }
 
@@ -635,6 +655,11 @@ export class MapSaving {
     const dialog = $<HTMLDialogElement>('ed-open-dialog');
     const list = $('ed-library');
     list.replaceChildren();
+    const fallback = $('ed-open-fallback');
+    if (fallback) {
+      fallback.hidden = localMapsInDatabase();
+      fallback.textContent = NO_LIBRARY;
+    }
     // Each row shows the map's picture and plan (loaded and drawn as it scrolls into view).
     // Templates are built-in maps: each loads (its own chunk) when its row is seen or opened.
     const tpl = (id: string) => ({ load: () => loadBuiltInMap(id, { forEditing: true }), shipped: true });
@@ -677,7 +702,8 @@ export class MapSaving {
       let read: Promise<MapDocument | null> | null = null;
       let why: string | null = null;
       const load = () => (read ??= readDraft(draft.key).then((r) => ('map' in r ? r.map : ((why = sayFormatIssue(r.issues[0])), null))));
-      const from = draft.note ? ` · ${draft.note}` : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
+      // (MR06-LD: `<id>~legacy-<n>`, the second of two drafts an older MapMaker left at the very same time: both kept.)
+      const from = draft.note ? ` · ${draft.note}` : /~legacy-\d+$/.test(draft.key) ? ' · another unsaved copy an older MapMaker left at the same moment' : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
       add(`Unsaved draft (${draft.name}, ${when})`, `${inLibrary(draft.id) ? 'Changes not saved to your saved copy' : 'Never saved'}${from}`, () =>
         load().then((map) => {
           if (!map) return void this.app.toast(`Could not open the draft of "${draft.name}"${why ? `: ${why}` : ''}`, true);
