@@ -8,7 +8,10 @@
  *
  * One capture-phase `error` listener on the document, added once when the module loads, records stylesheet links that
  * failed. Before a lazy chunk loads (game/lazyChunks.ts), each recorded link still in the page is swapped for a fresh
- * one with the same address, and the load goes ahead once it has loaded or failed, or after STYLE_RETRY_WAIT_MS at most.
+ * one with the same address. The load waits only for its own chunk's (GPT's review: another panel's stalled retry must
+ * not hold it): a link is the chunk's own when its file is `<chunk>-<hash>.css`, Vite's name for a chunk's stylesheet
+ * (each loader names its chunk); any other (the page's own index or vendor sheet, a name it can't tell) is asked for
+ * again but waited for by no load. It goes ahead once its own have loaded or failed, or after STYLE_RETRY_WAIT_MS.
  * Nothing here holds a session: the record holds links only, and each is dropped when it is swapped or has left the page.
  */
 
@@ -37,6 +40,12 @@ export interface StyleDocument {
  * Past it the panel opens, and the fresh link stays in the page: it styles the panel when it arrives.
  */
 export const STYLE_RETRY_WAIT_MS = 4000;
+
+/** Whether `href`'s file is the stylesheet of one of `chunks` (`<chunk>-<hash>.css`, query and fragment aside). */
+export const ownSheet = (href: string, chunks: readonly string[]): boolean => {
+  const file = href.split(/[?#]/)[0]!.split('/').pop() ?? '';
+  return chunks.some((c) => file.length > c.length + 5 && file.startsWith(`${c}-`) && file.endsWith('.css') && /^[\w-]+$/.test(file.slice(c.length + 1, -4)));
+};
 
 const isStylesheetLink = (t: unknown): t is StyleLink =>
   !!t && typeof t === 'object' && (t as { tagName?: string }).tagName === 'LINK' && (t as StyleLink).rel === 'stylesheet';
@@ -80,8 +89,11 @@ export function styleRetry(doc: StyleDocument, waitMs = STYLE_RETRY_WAIT_MS, isL
     });
 
   return {
-    /** Before a lazy chunk loads: null when no stylesheet has failed (the load goes ahead as it would), else the swaps' end. */
-    retry(): Promise<void> | null {
+    /**
+     * Before the lazy chunk `chunks` names loads: every recorded link swapped; null when none of its own is being asked
+     * for (the load goes ahead as it would), else the end of its own swaps.
+     */
+    retry(chunks: readonly string[]): Promise<void> | null {
       prune();
       if (!failed.size && !swapping.size) return null;
       for (const link of [...failed]) {
@@ -91,7 +103,8 @@ export function styleRetry(doc: StyleDocument, waitMs = STYLE_RETRY_WAIT_MS, isL
         const p = swap(link, href).finally(() => swapping.delete(href));
         swapping.set(href, p);
       }
-      return Promise.all([...swapping.values()]).then(() => undefined);
+      const own = [...swapping].filter(([href]) => ownSheet(href, chunks)).map(([, p]) => p);
+      return own.length ? Promise.all(own).then(() => undefined) : null;
     },
     /** How many failed links are recorded (tests). */
     recorded: () => failed.size,
