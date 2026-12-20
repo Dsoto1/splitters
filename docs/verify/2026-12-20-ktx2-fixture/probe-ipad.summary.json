@@ -1,0 +1,155 @@
+{
+ "texcap": "1024",
+ "given": [
+  [
+   "core.battle_rifle",
+   123067
+  ],
+  [
+   "core.crossbow",
+   126112
+  ],
+  [
+   "core.freeze_ray",
+   129100
+  ],
+  [
+   "core.harpoon_bolter",
+   132288
+  ],
+  [
+   "core.heart_taser",
+   135212
+  ],
+  [
+   "core.goo_gun",
+   137991
+  ],
+  [
+   "core.blunderbuss",
+   140999
+  ],
+  [
+   "core.flare_gun",
+   144352
+  ]
+ ],
+ "heldInPlay": [
+  "guns/combat_knife.medium.glb?v=7dcbf82d3#image1",
+  "guns/combat_knife.medium.glb?v=7dcbf82d3#image0",
+  "guns/combat_knife.medium.glb?v=7dcbf82d3#image2",
+  "guns/glock19.medium.glb?v=7dcbf82d3#image1",
+  "guns/glock19.medium.glb?v=7dcbf82d3#image0",
+  "guns/glock19.medium.glb?v=7dcbf82d3#image2",
+  "guns/ak47_modular.medium.glb?v=7dcbf82d3#image1",
+  "guns/ak47_modular.medium.glb?v=7dcbf82d3#image0",
+  "guns/ak47_modular.medium.glb?v=7dcbf82d3#image2",
+  "guns/scope_rifle.high.glb?v=7dcbf82d3#image1",
+  "guns/scope_rifle.high.glb?v=7dcbf82d3#image0",
+  "guns/scope_rifle.high.glb?v=7dcbf82d3#image2",
+  "guns/scar_modular.medium.glb?v=7dcbf82d3#image1",
+  "guns/scar_modular.medium.glb?v=7dcbf82d3#image0",
+  "guns/scar_modular.medium.glb?v=7dcbf82d3#image2"
+ ],
+ "routedGunModels": 66,
+ "pageErrors": 0,
+ "nonCharacterMaps": {
+  "in": 177,
+  "decodes": 123,
+  "uploads": 123,
+  "inPlay": 0,
+  "bytesBefore": 9665557,
+  "bytesAfter": 9665557,
+  "levelsDroppedForDevice": [
+   1,
+   0
+  ]
+ },
+ "characterMaps": {
+  "in": 128,
+  "wholeUploadsOffMatch": 2,
+  "decodesSpread": 126
+ },
+ "order": {
+  "oDecodeWithCharacterInFlight": 0,
+  "oDecodeInPlayWithOtherRunning": 0,
+  "oDecodeBeforePlayMaxRunning": 120,
+  "oUploadsWithCharacterUploadsWaiting": 0,
+  "firstODecodeMs": 1670,
+  "lastCharacterDecodeEndMs": 193199
+ },
+ "workers": {
+  "cores": 4,
+  "poolCap": 2,
+  "blobWorkersMade": 4,
+  "maxBlobWorkersAlive": 2,
+  "otherWorkers": 1
+ },
+ "card": [
+  {
+   "kind": "1024x1024 0x93b0 inTable true ready true",
+   "n": 41,
+   "readout": 1398101,
+   "exact": 1398128,
+   "readoutVsExact": 0.99998
+  },
+  {
+   "kind": "1024x1024 0x9274 inTable true ready true",
+   "n": 82,
+   "readout": 699051,
+   "exact": 699064,
+   "readoutVsExact": 0.99998
+  },
+  {
+   "kind": "0x0 0x-1 inTable false ready false",
+   "n": 54,
+   "readout": 0,
+   "exact": 64,
+   "readoutVsExact": 0
+  }
+ ],
+ "restore": {
+  "wentAway": true,
+  "back": true,
+  "redrawn": true,
+  "contextState": {
+   "bodies": 63,
+   "rebuilding": 0,
+   "line": "WebGL context lost 1 time: at 05:37:58 UTC, back after 2.6 s, 24 characters still undrawn after 62.2 s"
+  },
+  "oIn": 144,
+  "oInMarkedRestore": 0,
+  "oUploads": 115,
+  "oInToUploadMsMax": 0,
+  "cardAfter": [
+   {
+    "kind": "1024 0x93b0 ready true",
+    "n": 20
+   },
+   {
+    "kind": "1024 0x9274 ready true",
+    "n": 40
+   },
+   {
+    "kind": "1024 0x93b0 ready false",
+    "n": 21
+   },
+   {
+    "kind": "1024 0x9274 ready false",
+    "n": 42
+   },
+   {
+    "kind": "512 0x93b0 ready true",
+    "n": 18
+   },
+   {
+    "kind": "512 0x9274 ready true",
+    "n": 36
+   },
+   {
+    "kind": "0 0x-1 ready false",
+    "n": 84
+   }
+  ]
+ }
+}
