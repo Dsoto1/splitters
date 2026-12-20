@@ -1,0 +1,315 @@
+{
+ "started": "2026-12-20T00:54:06.745Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  }
+ ],
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 41,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797728099542,
+    "workers": 0,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.7
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797728124495,
+    "workers": 0,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 2,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 33,
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "absolute"
+   },
+   "live": {
+    "workers": 1,
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797728172277,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797728197033,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 3,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 31,
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "absolute"
+   },
+   "live": {
+    "workers": 1,
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797728243170,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797728268171,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 4,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 32,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797728311245,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797728336305,
+    "workers": 0,
+    "alive": [
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     {
+      "rel": "modulepreload",
+      "href": "/assets/deathRecap-DvisNeXX.js"
+     },
+     {
+      "rel": "stylesheet",
+      "href": "/assets/deathRecap-DXlP0AVN.css"
+     }
+    ],
+    "listeners": [],
+    "atS": 31
+   }
+  }
+ ],
+ "errors": [],
+ "paths": "/tmp/m01-2Anr6u/home.heapsnapshot: 6069098 objects (4 s)\n\n1 × M01SceneTag\n  path 1: Window / http://127.0.0.1:4610 [5] → HTMLDocument [66] → blink::ScopedStyleResolver [2] → blink::HeapVectorBacking<std::pair<cppgc [10] → CSSStyleSheet [3] → <link rel=\"stylesheet\" crossorigin=\"\" hr [14] → blink::EventTargetData [2] → blink::BasicHeapVector<blink::internal:: [1] → blink::RegisteredEventListener [1] → EventListener [1] → V8EventListener [1] →  .context → system / Context / scope @4119453 .previous → system / Context / scope @5199891 .previous → system / Context / scope @5200639 .previous → system / Context / scope @5200625 (context e) →  .context → system / Context / scope @8863383 (context this) → z1 .view → ux .scene → pe .__m01tag → M01SceneTag\n  path 2: none left\n",
+ "finished": "2026-12-20T00:59:24.548Z"
+}

@@ -20,6 +20,8 @@ export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'cha
 /** The flicker check with two players on the page (split screen: two views, the whole screen measured). */
 export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
+// Colour vision, a setting's match each (e2e/run.mjs COLOURVISION_PARTS; CI03).
+export const COLOURVISION_FLOWS = ['colourvision', 'colourvision2', 'colourvision3'];
 export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', ...SPLIT_FLASHING_FLOWS];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
 export const MAX_NAMED_MAPS = 6;
@@ -32,13 +34,13 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
-  'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'n01probe', 'n01replay',
+  'teams', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'n01probe', 'n01replay', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
 export const RUN_FILE = 'e2e/run.mjs';
-export const FLOW_LISTS = { MAP_FLOWS, CHARACTER_FLOWS, FLASHING_FLOWS, EDITOR_UX_FLOWS };
+export const FLOW_LISTS = { MAP_FLOWS, CHARACTER_FLOWS, FLASHING_FLOWS, EDITOR_UX_FLOWS, COLOURVISION_FLOWS };
 
 /** Maps that have a flow of their own, so the tour leaves them out. */
 export const COVERED_MAPS = new Set(['phase0_arena', 'm3_vault', 'm4_outpost', 'sandgate', 'citadel', 'canyon', COVERAGE_MAP, 'test_breakthrough']);
@@ -71,7 +73,7 @@ const MAP_USERS = {
   void_yard: ['hostcontrols', 'slidepeek', 'dodgeroll'],
   [COVERAGE_MAP]: ['coverage'],
   test_breakthrough: ['breakthrough'],
-  grand_marquee: ['colourvision'],
+  grand_marquee: [...COLOURVISION_FLOWS],
   env_showcase: ['environment'],
   st_johns: ['ipad', 'warmvariants2'],
   iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', 'splitscreen11'],
@@ -247,7 +249,8 @@ const RULES = [
   [/^packages\/client\/src\/game\/(soundCaptions|captionPrefs|prefSync)\.ts$/, ['captions', 'offline', 'splitscreen8'], ['client']],
   // Chat (MULTIPLAYER_PROTOCOL.md section 29): the chat box, mute and quick chat, online and in Host game.
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
-  [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
+  [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap', 'sceneretention'], ['client']],
+  [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
   [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
@@ -286,8 +289,8 @@ const RULES = [
   [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'classes', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', ...FLASHING_FLOWS], ['client']],
   // Colour vision (Options → Accessibility): safe team colours and the team symbols beside them.
-  [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, ['colourvision', 'teams', 'offline'], ['client']],
-  [/^packages\/client\/src\/game\/scoreBoard\.ts$/, ['colourvision', 'teams', 'ctf', 'zombies', 'classes', 'hostcontrols', 'party', 'profiles'], ['client']],
+  [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'offline'], ['client']],
+  [/^packages\/client\/src\/game\/scoreBoard\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'ctf', 'zombies', 'classes', 'hostcontrols', 'party', 'profiles'], ['client']],
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
   [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],

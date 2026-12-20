@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium, devices } from 'playwright';
-import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
@@ -13919,6 +13919,67 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
+  // 3b. The same bot 55 m off, past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
+  // plain star (the flash warmStarFlash warms). At 6 m (step 3) the pack's rig flashes instead, and the fight passed
+  // without the star ever drawn (GPT FINDINGS 19 Dec, "R03 · P2 test gap"). The star counts when its mesh is drawn
+  // (onBeforeDraw), not when asked for; a frame wait that runs out fails; and first, the bot standing there without
+  // firing must draw no star (the control).
+  const starPin = await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    clearInterval(self.__warmPin);
+    self.__warmPin = setInterval(() => {
+      b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+      b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    }, 1000 / 60);
+    b.queue.fire = 0;
+    return { slot: b.slot, alive: b.alive };
+  }, { at: ahead(55) });
+  await page.evaluate((slot) => {
+    const v = window.__cs.view;
+    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, held: null, nearest: null });
+    v.scene.onBeforeRenderObservable.add(() => {
+      st.frames++;
+      // A shot shows the star for 55 ms (view.ts flashUntil): on a slow runner (CI's software GPU, ~2 frames a
+      // second) that falls between two frames and the star is never drawn (run 50541356970). Held a second here, so
+      // a shot is drawn on whatever frame comes next; no shot still enables nothing (the control).
+      const av = v.avatars.get(slot);
+      if (av && st.held !== av) {
+        st.held = av;
+        let until = av.flashUntil ?? 0;
+        Object.defineProperty(av, 'flashUntil', { configurable: true, get: () => until, set: (t) => (until = t > performance.now() ? Math.max(t, performance.now() + 1000) : t) });
+      }
+      const f = av?.flash;
+      if (f && st.hooked !== f) {
+        st.hooked = f;
+        f.onBeforeDrawObservable.add(() => {
+          st.draws++;
+          // How far from the camera it was drawn (the star's range starts at 45 m).
+          const e = v.cameraPosition();
+          const d = Math.round(Math.hypot(f.position.x - e.x, f.position.z - e.z));
+          st.nearest = st.nearest === null ? d : Math.min(st.nearest, d);
+        });
+      }
+    });
+  }, starPin.slot);
+  // The pin moves the bot on the match's next tick and the view follows a snapshot later: wait for its body there.
+  const starFar = await page.waitForFunction((slot) => {
+    const v = window.__cs.view;
+    const a = v.avatars.get(slot);
+    const e = v.cameraPosition();
+    const d = a ? Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z) : 0;
+    return d > 50 ? Math.round(d) : false;
+  }, starPin.slot, { timeout: T(60000), polling: 250 }).then((h) => h.jsonValue(), () => null);
+  check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m)`);
+  await page.evaluate(() => (window.__starTap.frames = 0));
+  const quiet = await page.waitForFunction(() => window.__starTap.frames >= 20, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  const quietDraws = await page.evaluate(() => window.__starTap.draws);
+  check(quiet && quietDraws === 0, `a far bot not firing draws no star (control: ${quiet ? '20 frames' : 'the frames ran out'}, ${quietDraws} star draws)`);
+  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
+  const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
+  await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
+  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest }));
+  check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+  await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
   await frames(30);
@@ -14678,7 +14739,17 @@ async function scoreboardColumns(page) {
  * team's symbol is beside its colour in the kill feed, on the scoreboard, the score bar, the name of whoever you hit
  * and the minimap. A picture of each setting goes to the artifacts as colourvision-<setting>.png (E2E_DSF=2: sharper).
  */
-async function colourvisionFlow(browser) {
+// Each setting's match in its own flow (CI03: the three together took 475-659 s on CI, over select.test's 400 s a flow).
+// Every setting is in exactly one flow, and the flows are flowMap.mjs's COLOURVISION_FLOWS (tools/ci/test/select.test.mjs);
+// the menu's own check goes with the first.
+const COLOURVISION_PARTS = {
+  colourvision: ['default'],
+  colourvision2: ['redgreen'],
+  colourvision3: ['tritan'],
+};
+
+const colourvisionFlow = (name) => async (browser) => {
+  const visions = COLOURVISION_PARTS[name];
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../packages/client/src/game/teamColours.ts', import.meta.url), 'utf8');
   const palette = (name) => [...(src.match(new RegExp(`${name}: \\[([^\\]]+)\\]`))?.[1] ?? '').matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]);
@@ -14699,10 +14770,13 @@ async function colourvisionFlow(browser) {
   await page.click('#nav-options');
   await page.click('.opt-nav [data-tab="accessibility"]');
   const first = await page.$eval('#opt-colour-vision', (s) => ({ value: s.value, options: [...s.options].map((o) => o.value) }));
-  await page.selectOption('#opt-colour-vision', 'redgreen');
-  const saved = await page.evaluate(() => localStorage.getItem('tiletrigger.colourVision'));
-  check(first.value === 'default' && first.options.join() === 'default,redgreen,tritan' && saved === 'redgreen', `Accessibility: Colour vision is Default at first and its choice saves (${JSON.stringify({ first, saved })})`);
-  for (const vision of ['default', 'redgreen', 'tritan']) {
+  check(first.options.join() === 'default,redgreen,tritan', `Accessibility: Colour vision offers Default, Red-green and Tritan (${first.options.join()})`);
+  if (name === 'colourvision') {
+    await page.selectOption('#opt-colour-vision', 'redgreen');
+    const saved = await page.evaluate(() => localStorage.getItem('tiletrigger.colourVision'));
+    check(first.value === 'default' && saved === 'redgreen', `Accessibility: Colour vision is Default at first and its choice saves (${JSON.stringify({ first, saved })})`);
+  }
+  for (const vision of visions) {
     await page.evaluate((v) => localStorage.setItem('tiletrigger.colourVision', v), vision);
     // A page per match (leaving a match asks before unloading).
     await page.close();
@@ -14718,17 +14792,26 @@ async function colourvisionFlow(browser) {
     await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 6, null, { timeout: T(10500) }).catch(() => {});
     // A teammate beside you: the corner's minimap draws only what is inside its circle (about 28 m; HU06), so without
     // one near it may show no teammate at all (CI runs 50285262234, 50295926429). Then its next frame with them.
+    // (Held there, and kept alive, until the minimap is read: placed once, it was free to walk off or be shot before
+    // the read. CI run 50476613632 showed no teammate's dot (redgreen, then tritan on the retry) without saying why;
+    // the check now says where the teammate was and lists every dot in any colour. Open: docs/FLAKES.md.)
     const placed = await sim(page, (m, me) => {
+      clearInterval(self.__cvMate);
       const mate = m.combatants().find((c) => c !== me && c.alive && c.faction === me.faction);
       if (!mate) return null;
-      mate.move = { ...mate.move, pos: { x: me.move.pos.x + 1.5, y: me.move.pos.y + 0.3, z: me.move.pos.z }, velY: 0, grounded: false };
+      const pin = () => {
+        mate.maxHealth = mate.health = 100000;
+        mate.move = { ...mate.move, pos: { x: me.move.pos.x + 1.5, y: me.move.pos.y, z: me.move.pos.z }, velY: 0, vx: 0, vz: 0, grounded: me.move.grounded };
+      };
+      pin();
+      self.__cvMate = setInterval(pin, 1000 / 60);
       return mate.slot;
     }).catch((e) => String(e));
-    await page.waitForFunction(() => {
+    const mateShown = await page.waitForFunction(() => {
       const h = window.__cs.hud;
       const mine = h.teamIndex(window.__cs.slot);
       return (h.minimap.last ?? '').split('|').slice(1).some((b) => b.endsWith(`,${mine}`));
-    }, null, { timeout: T(10000), polling: 250 }).catch(() => {});
+    }, null, { timeout: T(10000), polling: 250 }).then(() => true, () => false);
     // Two kill lines (one each way) and a hit on an enemy, through the HUD as the match shows them (the feed's lines
     // go after 5 s: read and pictured straight away).
     const seen = await page.evaluate(() => {
@@ -14755,7 +14838,13 @@ async function colourvisionFlow(browser) {
       bar: [...document.querySelectorAll('#scorebar small svg.tsym')].map((s) => s.dataset.sym),
       target: document.querySelector('#target-name svg.tsym')?.dataset.sym ?? '',
       minimap: window.__cs.hud.minimap.last ?? '',
+      minimapShown: window.__cs.hud.minimap.shown,
     }));
+    const mateAt = await sim(page, (m, me, slot) => {
+      clearInterval(self.__cvMate);
+      const c = m.slots[slot];
+      return c ? { alive: c.alive, d: +Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z).toFixed(1) } : null;
+    }, placed).catch((e) => String(e));
     hud.feed = seen.feed;
     await page.screenshot({ path: `${ARTIFACTS}/colourvision-${vision}.png`, timeout: T(90000) }).catch(() => {});
     const want = vision === 'default' ? ['#d8263a', '#e8b830'] : safe[vision].slice(0, 2);
@@ -14765,11 +14854,11 @@ async function colourvisionFlow(browser) {
     check(hud.groups.join() === '▲,●' && hud.marks.length >= 6 && hud.marks.every((x) => sym.includes(x) || x === '★' || x === '◆'), `${vision}: the scoreboard's teams and rows have their symbols (${hud.groups.join(' ')}; ${hud.marks.join('')})`);
     check(hud.bar.length === 2 && hud.target === sym[seen.foeTeam], `${vision}: the score bar and the name of whoever you hit have the symbols (${hud.bar.join(' ')}; ${hud.target})`);
     const blips = hud.minimap.split('|').slice(1).filter((b) => b.includes(want[seen.mine]));
-    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')}; teammate placed beside you: ${placed})`);
+    check(blips.length >= 1 && blips.every((b) => b.endsWith(`,${seen.mine}`)), `${vision}: teammates on the minimap in the team's colour, as its symbol (${blips.length} blips: ${blips.slice(0, 2).join(' ')}; teammate placed beside you: ${placed}, ${JSON.stringify(mateAt)}; seen by the minimap's wait: ${mateShown}; minimap shown: ${hud.minimapShown}; every dot, any colour: ${hud.minimap.split('|').slice(1, 5).join(' ') || 'none'})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
-}
+};
 
 async function teamsFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
@@ -27654,6 +27743,167 @@ async function setupscreensFlow(browser) {
 }
 
 /**
+ * Old match scenes are let go at Home (M01, docs/audits/gpt/PHASE4-ENDURANCE.md on wip/gpt-engine-audit;
+ * docs/perf/2026-12-20-m01-recap-retention.md). A lazy chunk with its own stylesheet (the death recap, the pause menu's
+ * Loadout… panel, the range picker) loads through Vite's preload helper, which leaves `load` and `error` listeners on
+ * the stylesheet's <link> for the page's whole life; the listener's scope holds the loader it was given, and a loader
+ * made inside a session method held that session, its view and its disposed scene (game/lazyChunks.ts now makes them
+ * at module level). One tab, Sand Gate, three visits from the menu: a death recap, the Loadout… panel's code, a death
+ * recap again (its stylesheet already loaded); each visit's scene and view carry a weak reference and a tag. At Home
+ * after each, with forced collections and delays: none of them left, no worker, a strong control kept and a weak one
+ * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the next
+ * match's recap still shows, and both matches' scenes go too. A scene still held fails with its retaining paths in the log
+ * (tools/perf/heap-retainers.mjs on a snapshot).
+ */
+async function sceneretentionFlow(browser) {
+  const errors = [];
+  const run = async (label, failCss) => {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let refused = !failCss;
+    await page.route(/deathRecap[^/]*\.css/, (route) => {
+      if (refused) return route.continue();
+      refused = true;
+      return route.abort();
+    });
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
+    const cdp = await context.newCDPSession(page);
+    await page.evaluate(() => {
+      class StrongControl {}
+      class WeakControl {}
+      window.__kept = { refs: [], strong: new StrongControl(), weak: new WeakRef(new WeakControl()) };
+    });
+    /** The visits' scenes or views still in the heap, after two frames and two forced collections. */
+    const held = async () => {
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+      return page.evaluate(() => ({
+        visits: window.__kept.refs.filter((x) => x.scene.deref() || x.view.deref()).map((x) => x.visit),
+        strong: !!window.__kept.strong,
+        weakCleared: !window.__kept.weak.deref(),
+      }));
+    };
+    /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
+    const settle = async () => {
+      let left = await held();
+      for (let i = 0; i < 8 && left.visits.length; i++) {
+        await sleep(1000);
+        left = await held();
+      }
+      return left;
+    };
+    const holders = async () => {
+      mkdirSync(ARTIFACTS, { recursive: true });
+      const dir = mkdtempSync(join(tmpdir(), 'sceneretention-'));
+      const file = join(dir, 'home.heapsnapshot');
+      const out = createWriteStream(file);
+      const onChunk = (p) => out.write(p.chunk);
+      cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+      cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      await new Promise((r) => out.end(r));
+      const tool = fileURLToPath(new URL('../tools/perf/heap-retainers.mjs', import.meta.url));
+      const p = spawn(process.execPath, [tool, file, '--match=HeldSceneTag', '--paths=2'], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let text = '';
+      p.stdout.on('data', (d) => (text += d));
+      await new Promise((r) => p.on('close', r));
+      rmSync(dir, { recursive: true, force: true });
+      const report = text.split('\n').filter((l) => /×|path/.test(l)).join('\n');
+      writeFileSync(`${ARTIFACTS}/sceneretention-${label}-retainers.txt`, report);
+      console.log(`sceneretention (${label}): what holds the old scenes:\n${report}`);
+    };
+    let n = 0;
+    /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
+    const play = async () => {
+      await page.evaluate(() => document.getElementById('nav-play').click());
+      await page.waitForSelector('#arcade-start', { timeout: T(30000) }).then((h) => h.dispose());
+      await page.evaluate(() => document.getElementById('arcade-start').click());
+      const ok = await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+      if (!ok) return false;
+      await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+      // Nobody fights back, and the match doesn't end while we look.
+      await sim(page, (m) => {
+        for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+      });
+      await page.evaluate((n) => {
+        class HeldSceneTag { constructor(n) { this.n = n; } }
+        const v = window.__cs.view;
+        v.scene.__heldTag = new HeldSceneTag(n);
+        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v) });
+      }, ++n);
+      return true;
+    };
+    /** Downed by a bot: the recap, styled (its stylesheet's position), with rows; then back in play. */
+    const recap = async () => {
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        me.armor = 0;
+        me.health = me.maxHealth;
+        m.damage(me, 500, f, 'core.rifle', true);
+        me.respawnTick = m.tick + 60 * 60;
+      });
+      const shown = await page.waitForFunction(() => {
+        const r = document.getElementById('death-recap');
+        return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 1 ? { rows: r.querySelectorAll('.dr-row').length, position: getComputedStyle(r).position } : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+      await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      return shown;
+    };
+    const home = async () => {
+      await page.evaluate(() => document.getElementById('exitmatch').click());
+      await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
+      if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
+      await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+      const left = await settle();
+      return { ...left, workers: page.workers().length };
+    };
+    const atHome = [];
+    if (!failCss) {
+      check(await play(), `${label}: a match from the menu, in play`);
+      const first = await recap();
+      check(!!first && first.position !== 'static', `${label}: downed, the death recap shows, styled (${JSON.stringify(first)})`);
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      // The pause menu's Loadout… panel's code (session.ts openLoadout; drawLoadoutLink warms it as the pause menu shows).
+      await page.evaluate(() => window.__cs.loadout(window.__cs.view.heldWeapon));
+      const linked = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /gunsmithPanel/.test(l.href)), null, { timeout: T(30000) }).then(() => true, () => false);
+      check(linked, `${label}: the Loadout… panel's code and stylesheet load`);
+      atHome.push(await home());
+      check(await play(), `${label}: a third match`);
+      const again = await recap();
+      check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
+      atHome.push(await home());
+    } else {
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
+      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
+      check(await play(), `${label}: a match from the menu, in play`);
+      const failed = await recap();
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      const retried = await recap();
+      check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
+      atHome.push(await home());
+    }
+    const last = atHome.at(-1);
+    const none = atHome.every((h) => h.visits.length === 0);
+    if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
+    check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
+    check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
+    await cdp.detach().catch(() => {});
+    await context.close();
+  };
+  await run('recap and loadout', false);
+  await run('a failed stylesheet load', true);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
  * One-tap Play (owner's request, 2026-11-29; frontEnd.ts playNow, main.ts prefetchPlay; docs/LOADING.md "One-tap
  * Play"): the main menu's first entry, Play, names the match it starts; while the menu sits idle the match is preloaded
  * (its map, a match worker with its navmesh built, its weapon files); one click goes straight into it (no panel), on
@@ -30846,7 +31096,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, n01probe: n01probeFlow, n01replay: n01replayFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, n01probe: n01probeFlow, n01replay: n01replayFlow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

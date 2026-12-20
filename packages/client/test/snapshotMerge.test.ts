@@ -304,3 +304,46 @@ describe('what an age-based catch-up keeps (BR03 regression coverage)', () => {
     expect(h.got.flatMap((m) => (m.t === 'snapshot' ? m.ev : [])).filter((e) => e.e === 'shot')).toHaveLength(20);
   });
 });
+
+describe('a slot handed straight on while the page is behind (a far player in a big match)', () => {
+  const spawnOf = (s: number) => ({ e: 'spawn', s }) as unknown as GameEvent;
+
+  it('does not carry the pose of the one before under the newer tick', () => {
+    // Slot 4 is far away: sent in the older snapshot, held back in the newer one, where someone else took the slot.
+    const a = snap(16, { players: [player(0, 1), player(4, 9)], ev: [] });
+    const b = snap(18, { players: [player(0, 2)], hold: [4, 6], ev: [spawnOf(4)] });
+    const m = mergeSnapshots(a, b);
+    expect(m.players.map((p) => p.s)).toEqual([0]);
+    expect(m.hold).toEqual([4, 6]);
+    // The spawn already merged in, a third snapshot still holding the slot back: no pose to carry either.
+    const m2 = mergeSnapshots(m, snap(20, { players: [player(0, 3)], hold: [4, 6], ev: [] }));
+    expect(m2.players.map((p) => p.s)).toEqual([0]);
+    // Someone held back who did not change is still carried.
+    const c = mergeSnapshots(snap(16, { players: [player(0, 1), player(6, 5)], ev: [] }), b);
+    expect(c.players.map((p) => [p.s, p.p[0]])).toEqual([
+      [0, 2],
+      [6, 5],
+    ]);
+    expect(c.hold).toEqual([4]);
+  });
+
+  it('the newcomer is not drawn where the one before stood, from the merged snapshot on', async () => {
+    const { Interpolator, spawnedIn } = await import('../src/game/interpolation.ts');
+    const interp = new Interpolator();
+    const at = (tick: number) => (tick / 60) * 1000;
+    const push = (s: Snapshot, now: number) => interp.push(s.tick, s.players, s.pr, s.hold, now, spawnedIn(s.ev));
+    // On time up to tick 14 (slot 4 comes every fourth snapshot, at x = 9); then the page is busy and 16 to 22 arrive
+    // as one: 16 still has the one before, 18 is where the slot changed hands, and 18 to 22 hold the slot back.
+    push(snap(8, { players: [player(0, 0), player(4, 9)], ev: [] }), at(8));
+    for (const t of [10, 12, 14]) push(snap(t, { players: [player(0, 0)], hold: [4], ev: [] }), at(t));
+    let burst = snap(16, { players: [player(0, 0), player(4, 9)], ev: [] });
+    burst = mergeSnapshots(burst, snap(18, { players: [player(0, 0)], hold: [4], ev: [spawnOf(4)] }));
+    for (const t of [20, 22]) burst = mergeSnapshots(burst, snap(t, { players: [player(0, 0)], hold: [4], ev: [] }));
+    push(burst, at(22));
+    // Drawn at the burst's tick and after (six behind): the one before is gone, the newcomer has sent no pose yet.
+    for (const t of [22, 23]) expect(interp.sample(at(t + 6)).find((p) => p.slot === 4)).toBeUndefined();
+    // Their first pose, 3 m from where the one before stood: theirs alone.
+    push(snap(24, { players: [player(0, 0), player(4, 12)], ev: [] }), at(24));
+    expect(interp.sample(at(24 + 6)).find((p) => p.slot === 4)?.x).toBe(12);
+  });
+});
