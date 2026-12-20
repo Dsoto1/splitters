@@ -206,6 +206,50 @@ describe('drafts in IndexedDB', () => {
       }
     });
 
+  // MR06-DUP (the lead, 20 Dec 20:48; docs/core-feel/2026-12-20-mr06-interrupted.md): a load that wrote the drafts and
+  // closed before removing the old keys. The next load read the same-time copy again as a tie and kept it a second time
+  // under the next key (`~legacy-3`, the same bytes). It is one draft; a copy with other bytes is still kept.
+  for (const path of ['no IndexedDB', 'IndexedDB'] as const)
+    for (const third of [false, true])
+      it(`after an interrupted cleanup (${path}), a re-read same-time copy stays one draft${third ? '; other bytes are still kept' : ''}`, async () => {
+        if (path === 'no IndexedDB') vi.stubGlobal('indexedDB', undefined);
+        const at = new Date('2026-12-20T09:00:00.000Z');
+        const names = async (L: typeof import('../src/localMaps.ts')) =>
+          (await Promise.all(L.listDraftEntries().filter((d) => d.id === 'x').map(async (d) => JSON.parse((await L.readDraftText(d.key ?? d.id))!).metadata.name as string))).sort();
+        const load = async () => {
+          vi.resetModules();
+          const L = await import('../src/localMaps.ts');
+          await L.initLocalMaps();
+          return L;
+        };
+        if (path === 'IndexedDB') {
+          const first = await load();
+          vi.setSystemTime(at);
+          expect(await first.writeDraftText('x', 'In IndexedDB', JSON.stringify(draftMap('x', 'In IndexedDB')))).toBe(true);
+          vi.useRealTimers();
+          localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'Other'), savedAt: at.toISOString() }]));
+        } else {
+          localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'One'), savedAt: at.toISOString() }]));
+          localStorage.setItem('cs.editor.autosave', JSON.stringify({ map: draftMap('x', 'Other'), savedAt: at.toISOString() }));
+        }
+        // The interrupted load: removing the old keys does nothing.
+        const remove = localStorage.removeItem.bind(localStorage);
+        const spy = vi.spyOn(localStorage, 'removeItem').mockImplementation((k: string) => {
+          if (!/^cs\.editor\.(drafts|autosave)$/.test(k)) remove(k);
+        });
+        const want = path === 'IndexedDB' ? ['In IndexedDB', 'Other'] : ['One', 'Other'];
+        expect(await names(await load())).toEqual(want);
+        spy.mockRestore();
+        if (third) {
+          // Another tab's copy at that time, other bytes, arrives before the next load: kept as well.
+          localStorage.setItem('cs.editor.autosave', JSON.stringify({ map: draftMap('x', 'Third'), savedAt: at.toISOString() }));
+          want.push('Third');
+          want.sort();
+        }
+        expect(await names(await load())).toEqual(want);
+        expect(await names(await load())).toEqual(want);
+      });
+
   it('the same old draft in both keys stays one draft', async () => {
     const same = { map: draftMap('x', 'Same'), savedAt: '2026-12-20T09:00:00.000Z' };
     localStorage.setItem('cs.editor.drafts', JSON.stringify([same]));
