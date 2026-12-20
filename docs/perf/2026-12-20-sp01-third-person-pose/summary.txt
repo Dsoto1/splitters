@@ -1,0 +1,57 @@
+== v1/step-fp-20hz.json
+speed 5.22 drawnVsJudged {"med":0.028,"max":0.059} as_ms {"med":5.528,"max":11.649} drawnVsPrediction 0.622
+rounds 8 hit 6 HIT0 HIT0 HIT0 wall HIT0 HIT0 HIT0 wall
+== v1/step-fp-30hz.json
+speed 5.22 drawnVsJudged {"med":0,"max":0} as_ms {"med":0.01,"max":0.014} drawnVsPrediction 0.522
+rounds 8 hit 8 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0
+== v1/step-fp-60hz.json
+speed 5.22 drawnVsJudged {"med":0.035,"max":0.044} as_ms {"med":6.661,"max":8.701} drawnVsPrediction 0.557
+rounds 0 hit 0 
+== v1/step-tp-20hz.json
+speed 5.22 drawnVsJudged {"med":0.777,"max":0.777} as_ms {"med":148.933,"max":153.491} drawnVsPrediction 0.006
+rounds 0 hit 0 
+== v1/step-tp-30hz.json
+speed 5.22 drawnVsJudged {"med":0.478,"max":0.478} as_ms {"med":91.555,"max":94.363} drawnVsPrediction 0.044
+rounds 0 hit 0 
+== v1/step-tp-60hz.json
+speed 5.22 drawnVsJudged {"med":0.559,"max":0.559} as_ms {"med":107.142,"max":110.431} drawnVsPrediction 0.05
+rounds 0 hit 0 
+== step-fp-20hz.json
+speed 5.22 drawnVsJudged {"med":0.028,"max":0.059} as_ms {"med":5.528,"max":11.649} drawnVsPrediction 0.622
+rounds 8 hit 6 HIT0 HIT0 wall wall HIT0 HIT0 HIT0 HIT0
+== step-fp-60hz-off-0.25.json
+speed 5.22 drawnVsJudged {"med":0,"max":0.016} as_ms {"med":0.015,"max":3.075} drawnVsPrediction 0.609
+rounds 8 hit 4 HIT0 HIT0 wall wall HIT0 HIT0 wall wall
+== step-fp-60hz-off0.25.json
+speed 5.22 drawnVsJudged {"med":0.038,"max":0.047} as_ms {"med":7.361,"max":9.294} drawnVsPrediction 0.56
+rounds 8 hit 8 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0
+== step-fp-60hz-y1.65.json
+speed 5.22 drawnVsJudged {"med":0,"max":0.016} as_ms {"med":0.015,"max":3.075} drawnVsPrediction 0.609
+rounds 8 hit 8 HIT1 HIT1 HIT1 HIT1 HIT1 HIT1 HIT1 HIT1
+== step-fp-60hz.json
+speed 5.22 drawnVsJudged {"med":0,"max":0.017} as_ms {"med":0.06,"max":3.435} drawnVsPrediction 0.609
+rounds 8 hit 8 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0
+== step-tp-20hz-off-0.25.json
+speed 5.22 drawnVsJudged {"med":0.743,"max":0.743} as_ms {"med":142.4,"max":146.758} drawnVsPrediction 0.04
+rounds 8 hit 8 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0
+== step-tp-20hz-off0.25.json
+speed 5.22 drawnVsJudged {"med":0.546,"max":0.546} as_ms {"med":104.567,"max":107.767} drawnVsPrediction 0.063
+rounds 8 hit 8 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3
+== step-tp-20hz.json
+speed 5.22 drawnVsJudged {"med":0.769,"max":0.769} as_ms {"med":147.233,"max":151.739} drawnVsPrediction 0.014
+rounds 8 hit 8 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3
+== step-tp-30hz.json
+speed 5.22 drawnVsJudged {"med":0.66,"max":0.66} as_ms {"med":126.422,"max":130.297} drawnVsPrediction 0.036
+rounds 8 hit 8 HIT0 HIT3 HIT3 HIT3 HIT0 HIT3 HIT3 HIT3
+== step-tp-60hz-off-0.25.json
+speed 5.22 drawnVsJudged {"med":0.536,"max":0.536} as_ms {"med":102.609,"max":105.759} drawnVsPrediction 0.073
+rounds 8 hit 8 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0 HIT0
+== step-tp-60hz-off0.25.json
+speed 5.22 drawnVsJudged {"med":0.485,"max":0.485} as_ms {"med":92.842,"max":95.693} drawnVsPrediction 0.037
+rounds 8 hit 4 wall HIT3 wall HIT3 wall HIT3 wall HIT3
+== step-tp-60hz-y1.65.json
+speed 5.22 drawnVsJudged {"med":0.518,"max":0.518} as_ms {"med":99.309,"max":102.358} drawnVsPrediction 0.004
+rounds 8 hit 8 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3
+== step-tp-60hz.json
+speed 5.22 drawnVsJudged {"med":0.568,"max":0.568} as_ms {"med":108.809,"max":112.148} drawnVsPrediction 0.041
+rounds 8 hit 8 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3 HIT3
