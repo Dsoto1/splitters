@@ -276,3 +276,18 @@ Found in GPT's M01d checks (world replacement, above). **Reach: low**: only a se
 **Failing case first** (6a2cff4a0, d94cce250; the sceneretention flow): Fort Wars at fort_meadow from the address, the session's welcome replayed over it. On main 087009347's build (no fix; checked in the bundle): (1) Forts → Forts: `{"replaced":true,"barriers":2,"panels":2}` (the last client never disposed); (2) Forts → Team Deathmatch: `{"forts":true,"oldFreed":true,"barriers":1,"panels":2}` with page errors `Cannot read properties of undefined (reading 'createCollider')` (the old client building on the world M01d freed) and `(reading 'step')`. A standalone run of the same steps agreed (2 barriers and 2 panels, the old client kept).
 **Fix** (505daed34): at the welcome, before the map's states are made again, `this.forts?.dispose(); this.forts = null;` (the old client's colliders come off the last world while it is still live: M01d frees it a turn later). **After** (built from d94cce250): (1) `{"replaced":true,"barriers":1,"panels":1}`, (2) `{"forts":false,"oldFreed":true,"barriers":0,"panels":0,"errors":[]}`; sceneretention PASS (359 s, every case) and forts PASS (60 s), no page errors. No protocol or behaviour change. Prepush passed on 42daa47a9 (main 9b987c761 merged).
 (An earlier "before" run at 18:57 that passed is void: an interrupted build was still writing the fixed bundle into the dist it served.)
+
+### M01-W on main 087009347 (M01d landed): before M01d vs main (lead's ask, 17:22 UTC)
+Same probe, settings and windows as above, on a build of main 087009347 itself; one run per series and case, this container. No page errors. Data: `m01w/w-main087-*.json`, `m01w/c-main087-*.json`.
+
+| Build | Series or case | Visits | Roster | Ticks per 30 s measured | Old scenes held at Home | Workers at Home | WebAssembly MiB (first → 3 → last) | JS heap at Home MiB (first → 3 → last) | Heap growth visit 3 → last |
+|---|---|---|---|---|---|---|---|---|---|
+| M01 (280252986, before M01d) | 12 Maple Court | 12 | 1 + 15 normal, 8 v 8 | 1822–1863 | 0 | 0 | 9.8 → 21.1 → 73.6 | 111.8 → 113.5 → 130.9 | 17.4 (1.93 a visit) |
+| M01 (280252986, before M01d) | 14 alternating | 14 | 1 + 15 normal, 8 v 8 | 1822–1860 | 0 | 0 | 9.7 → 20.4 → 78.4 | 112.4 → 123.4 → 143 | 19.6 (1.78 a visit) |
+| main 087009347 | 12 Maple Court | 12 | 1 + 15 normal, 8 v 8 | 1822–1848 | 0 | 0 | 9.8 → 9.8 → 9.8 | 111.3 → 111.8 → 115.8 | 4.0 (0.44 a visit) |
+| main 087009347 | 14 alternating | 14 | 1 + 15 normal, 8 v 8 | 1823–1878 | 0 | 0 | 10.3 → 10.3 → 10.3 | 109.8 → 118.3 → 125.3 | 7.0 (0.64 a visit) |
+| main 087009347 | case: open | 7 | | | 0 | 0 | 15.3 → 15.3 | | recap absolute |
+| main 087009347 | case: closed | 2 | | | 0 | 0 | 10.6 → 14.9 | | recap n/a |
+| main 087009347 | case: fail | 3 | | | 0 | 0 | 15.3 → 15.3 | | recap static |
+
+**Reading it.** On main, WebAssembly memory is flat (9.8 MiB over 12 Maple returns, 10.3 MiB over 14 alternating visits) against 73.6 and 78.4 MiB before M01d; no case holds an old scene or leaves a worker at Home (the key card and the picker, open or closed, as on M01c). The JS heap at Home grows 4.0 and 7.0 MiB from visit 3 (0.44 and 0.64 a match) against 17.4 and 19.6 before, and flattens (alternating, last six: 123.4–125.5). Heap diff visit 3 → 14 (alternating): DevTools' network records (`NetworkResourcesData` +3,935, 1.11 MB; `XHRReplayData` +1,472, 0.25 MB), `(object elements)` +2.61 MB with 1,692 fewer of them (existing arrays' backing stores grown, not new objects held), no colliders, no array buffers. The recap shows unstyled after a refused stylesheet (core-feel's css-retry, separate).
