@@ -124,7 +124,7 @@ describe('ART01: Red Clay and River Silt in the library', () => {
     expect(terrainMaterialFor(CLAY)).toBe(terrainMaterialFor('core.packed_dirt'));
   });
 
-  it('River Silt plays as sand underfoot and under fire (Desert Sand\'s surface type and ballistic class); it grows what dirt grows', () => {
+  it('River Silt plays as sand: Desert Sand\'s surface type, ballistic class and behaviour kind', () => {
     const sand = coreMaterials.get('core.pbr_sand')!;
     expect(silt.surface).toBe('sand');
     expect(silt.surface).toBe(sand.surface);
@@ -132,10 +132,9 @@ describe('ART01: Red Clay and River Silt in the library', () => {
     expect(surfaceMaterial(SILT)).toBe('soil');
     expect(surfaceMaterial(SILT)).toBe(surfaceMaterial('core.pbr_sand'));
     // The behaviour kind (plants, the Environment brush, the ground past the border) is set by the pattern, not left
-    // to the colour guess: a river bank, not a dune.
-    expect(terrainMaterialFor(SILT)).toBe('dirt');
-    // A recolour keeps the kind (it goes by the pattern).
-    expect(terrainMaterialFor(CLAY)).toBe('dirt');
+    // to the colour guess (its dark brown would guess otherwise).
+    expect(terrainMaterialFor(SILT)).toBe('sand');
+    expect(terrainMaterialFor(SILT)).toBe(terrainMaterialFor('core.pbr_sand'));
   });
 
   it('paint, save and reopen as themselves, beside Rippled Sand, in the current format', () => {
