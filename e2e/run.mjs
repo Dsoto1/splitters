@@ -27647,14 +27647,19 @@ async function sceneretentionFlow(browser) {
       check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
       atHome.push(await home());
     } else {
-      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
-      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows, styled
+      // (M01-css-retry: Vite's helper never asks for a stylesheet again once it failed, so lazyChunks.ts puts a fresh
+      // <link> in place of the failed one before the next load; before that, this recap was drawn unstyled).
       check(await play(), `${label}: a match from the menu, in play`);
       const failed = await recap();
       atHome.push(await home());
       check(await play(), `${label}: a second match`);
       const retried = await recap();
       check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
+      check(!!retried && retried.position !== 'static', `${label}: that recap is styled: its stylesheet was asked for again (${JSON.stringify(retried)})`);
+      const links = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
+      // (A refused <link> still gets an empty sheet in Chrome: its rules say whether it loaded.)
+      check(links.length === 1 && links[0] > 0, `${label}: one stylesheet link for the recap, with its rules (the failed one replaced, not added to; rules per link: ${JSON.stringify(links)})`);
       atHome.push(await home());
     }
     const last = atHome.at(-1);
