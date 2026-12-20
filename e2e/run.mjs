@@ -23567,6 +23567,81 @@ async function n01probeFlow(browser) {
   await ctx.close();
 }
 
+// N01/N02 replay (GPT MASTER 03:28 UTC): a clear path in both seat orders, per seat: applied commands (host lastSeq,
+// queue, the next queued input), host position and a wall check ahead, the client's predicted position, corrections.
+// Env: N01R_ORDER (AB|BA), N01R_LANES ("x1,z1;x2,z2"), N01R_SECS (walk), N01R_MAP, N01R_BOTS.
+async function n01replayFlow(browser) {
+  const order = process.env.N01R_ORDER ?? 'AB';
+  const map = process.env.N01R_MAP ?? 'grand_marquee';
+  const secs = Number(process.env.N01R_SECS ?? 12);
+  const lanes = (process.env.N01R_LANES ?? '-24,6;24,6').split(';').map((s) => s.split(',').map(Number));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${CLIENT}/?offline=${map}&gamemode=core.tdm&bots=${Number(process.env.N01R_BOTS ?? 0)}&test=1&god=1&name=Tester&seats=2`, { waitUntil: 'domcontentloaded', timeout: T(90000) });
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (window.__couch?.seats?.length ?? 0) >= 1 && window.__couch.seats.every((o) => o.seat.slot >= 0 && o.seat.local?.alive), null, { timeout: T(180000), polling: 250 });
+  await playWithoutMouse(page);
+  const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].seat.slot]);
+  if (process.env.N01R_SCAN) {
+    const [z0, z1] = process.env.N01R_SCAN.split(',').map(Number);
+    const clear = await sim(page, (m, me, a) => { const out = []; for (let x = -60; x <= 60; x += 1) { let ok = true; for (const y of [0.3, 1, 1.6]) for (const dx of [-0.6, 0, 0.6]) if (!m.physics.lineOfSight({ x: x + dx, y: me.move.pos.y + y, z: a[0] }, { x: x + dx, y: me.move.pos.y + y, z: a[1] })) ok = false; if (ok) out.push(x); } return out; }, [z0, z1]);
+    console.log(`N01REPLAY_SCAN ${JSON.stringify({ z: [z0, z1], groundY: await sim(page, (m, me) => me.move.pos.y), clear })}`);
+  }
+  // AB: the primary on lane 1, seat 2 on lane 2; BA: swapped.
+  const laneOf = order === 'AB' ? [lanes[0], lanes[1]] : [lanes[1], lanes[0]];
+  const place = (yaw) =>
+    sim(page, (m, me, a) => a.slots.map((s, i) => { const c = m.slots[s]; c.move = { ...c.move, pos: { x: a.lanes[i][0], y: c.move.pos.y + 0.05, z: a.lanes[i][1] }, vx: 0, vz: 0, velY: 0, grounded: false }; c.yaw = a.yaw; return [c.move.pos.x, c.move.pos.z]; }), { slots, lanes: laneOf, yaw });
+  const inputs = `[window.__cs.input, ...window.__couch.seats.map((o) => o.seat.input)]`;
+  const setYaw = (yaw) => page.evaluate(([y, src]) => { for (const i of eval(src)) { i.yaw = y; i.pitch = 0; } }, [yaw, inputs]);
+  const walk = (on) => page.evaluate(([on, src]) => { for (const i of eval(src)) on ? i.keys.add('KeyW') : i.keys.delete('KeyW'); }, [on, inputs]);
+  // Instrument both seats' reconcile: every correction with its size and time.
+  await page.evaluate(() => {
+    const seats = [window.__cs.local, window.__couch.seats[0].seat.local];
+    const R = (window.__n01r = { corr: [[], []], calls: [0, 0], t0: performance.now() });
+    seats.forEach((l, i) => {
+      const orig = l.reconcile.bind(l);
+      l.reconcile = (...a) => { const c0 = l.corrections; orig(...a); R.calls[i]++; if (l.corrections > c0) R.corr[i].push([Math.round(performance.now() - R.t0), +l.lastCorrection.toFixed(3), a[1]]); };
+    });
+  });
+  // Facing: find the yaw that walks +z (calibrate once), then place and walk.
+  let yaw = 0;
+  await setYaw(yaw); await place(yaw);
+  await page.waitForTimeout(1500);
+  const z0 = await sim(page, (m, me, s) => m.slots[s].move.pos.z, slots[0]);
+  await walk(true); await page.waitForTimeout(1500); await walk(false);
+  const z1 = await sim(page, (m, me, s) => m.slots[s].move.pos.z, slots[0]);
+  if (z1 < z0) yaw = Math.PI;
+  await setYaw(yaw); await place(yaw);
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => { const R = window.__n01r; R.corr = [[], []]; R.calls = [0, 0]; R.t0 = performance.now(); });
+  const samples = [];
+  const sample = async (t) => {
+    const host = await sim(page, (m, me, a) => a.slots.map((s) => { const c = m.slots[s]; const p = c.move.pos; const f = { x: Math.sin(c.yaw ?? 0), z: Math.cos(c.yaw ?? 0) }; const eye = { x: p.x, y: p.y + 1, z: p.z }; const q = c.queue?.[0]; return { p: [+p.x.toFixed(2), +p.z.toFixed(2)], seq: c.lastSeq, q: c.queue?.length ?? -1, next: q ? JSON.stringify(q).slice(0, 80) : null, alive: c.alive, clearAhead: [1, -1].map((d) => m.physics.lineOfSight(eye, { x: eye.x + d * f.x * 1.2, y: eye.y, z: eye.z + d * f.z * 1.2 })) }; }), { slots });
+    const client = await page.evaluate(() => [window.__cs.local, window.__couch.seats[0].seat.local].map((l) => ({ p: [+l.state.pos.x.toFixed(2), +l.state.pos.z.toFixed(2)], sent: l.inputSeq, corr: l.corrections })));
+    samples.push({ t, host, client });
+  };
+  await walk(true);
+  const start = Date.now();
+  while (Date.now() - start < secs * 1000) { await sample(Date.now() - start); await page.waitForTimeout(200); }
+  await walk(false);
+  await page.waitForTimeout(1500);
+  await sample(Date.now() - start);
+  const R = await page.evaluate(() => window.__n01r);
+  const seatOut = [0, 1].map((i) => {
+    const h = samples.map((s) => s.host[i]);
+    const c = samples.map((s) => s.client[i]);
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let stuck = 0, run = 0, stuckAt = null;
+    for (let k = 1; k < h.length; k++) { if (d(h[k].p, h[k - 1].p) < 0.05 && h[k].seq > h[k - 1].seq) { run++; if (run > stuck) { stuck = run; stuckAt = h[k].p; } } else run = 0; }
+    return { seat: i === 0 ? 'primary' : 'seat2', slot: slots[i], lane: laneOf[i], from: h[0].p, to: h.at(-1).p, moved: +d(h[0].p, h.at(-1).p).toFixed(2), seq: [h[0].seq, h.at(-1).seq], sent: [c[0].sent, c.at(-1).sent], maxQueue: Math.max(...h.map((x) => x.q)), blockedAhead: [h.filter((x) => !x.clearAhead[0]).length, h.filter((x) => !x.clearAhead[1]).length], samples: h.length, longestStill: stuck, stuckAt, maxHostClientGap: +Math.max(...samples.map((s) => d(s.host[i].p, s.client[i].p))).toFixed(2), endGap: +d(h.at(-1).p, c.at(-1).p).toFixed(3), reconciles: R.calls[i], corrections: R.corr[i].length, maxCorrection: Math.max(0, ...R.corr[i].map((x) => x[1])), alive: h.every((x) => x.alive) };
+  });
+  console.log(`N01REPLAY ${JSON.stringify({ order, map, secs, yaw, lanes: laneOf, seats: seatOut, nextInput: samples[Math.floor(samples.length / 2)].host.map((x) => x.next), backlog: await page.evaluate(() => window.__sim?.backlog ?? null) })}`);
+  console.log(`N01REPLAY_TRACE ${JSON.stringify(samples.map((s) => [s.t, s.host.map((x) => [...x.p, x.seq, x.q, x.clearAhead[0] ? 1 : 0]), s.client.map((x) => [...x.p, x.corr])]))}`);
+  check(errors.length === 0, `n01 replay: no page errors (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+}
+
 /**
  * Split screen, step 2 (docs/SPLIT_SCREEN.md): two players on one screen in a match on this machine. `?seats=2` sits
  * the second player (the Players tab does in the menus); tests drive it with `window.__autoInput1`.
@@ -30771,7 +30846,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, n01probe: n01probeFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, n01probe: n01probeFlow, n01replay: n01replayFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
