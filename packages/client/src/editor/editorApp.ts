@@ -1,3 +1,4 @@
+import { toastMs } from './toastTime';
 import { playTestBots } from './playTestBots.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -1377,7 +1378,7 @@ export class EditorApp {
     el.classList.toggle('err', error);
     el.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), error ? 3500 : 2000);
+    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), toastMs(message, error));
   }
 
   // ---------------------------------------------------------------- the test surface
