@@ -1713,9 +1713,8 @@ Each half alone doesn't do it (the detour alone: seed 8 still 11). Over whole 8-
 seeds 1-8) the squares beside the skyfighter go 185 -> 115, but all stuck events 352 -> 404 (seeds 15-77), loops 28 ->
 45: the west bridge's head ((-36, -4) and (-36, 0)) 28 -> 135. That spot was there before (28); bots no longer held by
 the skyfighter reach it more (it comes from the cover half: alone, beside 112, bridge head 113). Its cause was teammates
-crowding the bridge's end (Crowds, "Pushed back by its own side"); with that fixed too, seeds 1-8 against main
-ac521f110: all stuck events 352 -> 278 (a seed 15-72 -> 20-53; seeds 1, 4 and 6 a few over main's, the rest under),
-loops 28 -> 19; beside the skyfighter 192 -> 98, the bridge head 28 -> 58 (top cells).
+crowding the bridge's end (Crowds, "Pushed back by its own side", with the whole-match numbers of the three fixes that
+land together).
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
@@ -1731,12 +1730,13 @@ cancel: three teammates on the end of Sky Islands' west bridge, in front of a fo
 sum's direction then swung round with each tick's centimetres (π apart a tick on), the fight's eased moves averaged that
 to standing still, and its stuck checks fired every window, threw away its route, cover and goals and planned sidesteps
 (a minute on end; the bridge head had 135 of the 404 stuck events in seeds 1-8). Now, the sum under `SEPARATE_CANCEL`
-(0.35 of a unit way), it keeps to its own way (bodies pass through each other). Waiting there instead (at most a second)
-was tried: stuck events fell further (136) but Diamond Park's flag captures went 9 -> 2 in six 90 s CTFs (carriers and
-their escorts in a crowd held up); keeping its way leaves them at 9. `botCrowdPush.test.ts`. Sky Islands, 8-minute
-TDMs, seeds 1-8 (`tools/bots/stuckSpots.ts`, which now reports the ticks): with the parked-hull fix (above), all stuck
-events 352 -> 278, loops 28 -> 19; through its own side 37-96 s of bot time a match (of 3,840). Kills a bot (seeds 1-4,
-walkoffs) and the scorecard as below.
+(0.35 of a unit way), it keeps to its own way (bodies pass through each other); and for half a second after
+(`SEPARATE_PASS_TICKS`) a push that turns it back is let go too, its sideways part kept as a travelling bot's, so two
+fighting bots meeting dead in line in a 1 m corridor pass in 61-64 ticks (main 64-71) instead of see-sawing where the
+push cancels (177). Tried and dropped: waiting there (at most a second; Diamond Park's flag captures 9 -> 2 in six 90 s
+CTFs, carriers and escorts held up in a crowd), and letting every push that turns a fighting bot back go (captures 9 ->
+3). As built: Diamond Park, 12 CTFs of 90 s, captures 18 -> 15 (0-2 a match either way). `botCrowdPush.test.ts` (the
+bridge-head moment, the corridor both ways). RESULTS16
 
 ## Low roofs and large bodies (Bot AI Phase C follow-up, part 2)
 The navmesh is built for the standard 1.8 m body. Ground with less headroom than a large body (2.12 m) stands in, and
