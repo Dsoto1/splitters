@@ -610,7 +610,11 @@ export interface Combatant {
   ice?: number;
   /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
   float?: { t: number; total: number; height: number } | undefined;
-  statusBy: number | null;
+  /**
+   * Who started the burn, poison or ice on them and the side they did it for (a Zone's or a round's `by` and `side`,
+   * BT04-P): it goes on by their rules (Match.firedBy) and is credited only while they are still in their place.
+   */
+  statusBy: { by: Combatant; side: string | null } | null;
   statusWeapon: string;
   queue: PlayerInput[];
   lastSeq: number;
@@ -756,7 +760,14 @@ interface Zone {
   /** When it came (smoke billows out from then: smokeRadius). */
   start: number;
   endTick: number;
+  /** Its shooter's slot, as events name them (only while they are still in their place: Match.shotSlot). */
   owner: number;
+  /**
+   * Who made it and the side they made it for, as the Projectile it came from (BT04-P): it burns, poisons and pulls by
+   * their rules (Match.firedBy) and is credited only while they are still in their place, whoever has the slot now.
+   */
+  by: Combatant;
+  side: string | null;
   weapon: string;
 }
 
@@ -1777,13 +1788,13 @@ export class Match {
    * else null: no credit, ammo back, steering or facing for whoever has their slot now (BT04-P). firedBy is what it
    * goes by for who it strikes, trips on and hurts.
    */
-  private shooterHere(p: Projectile): Combatant | null {
+  private shooterHere(p: { by: Combatant; side: string | null }): Combatant | null {
     const by = this.firedBy(p);
     return this.here(by) ? by : null;
   }
 
   /** The slot a projectile's events name: its shooter's while they are here, else -1 (as `impact`: nobody's). */
-  private shotSlot(p: Projectile): number {
+  private shotSlot(p: { owner: number; by: Combatant; side: string | null }): number {
     return this.shooterHere(p) ? p.owner : -1;
   }
 
@@ -5050,7 +5061,8 @@ export class Match {
       if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
       else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
-    c.statusBy = by && this.here(by) ? by.slot : null;
+    // Kept even once they have left or changed side (firedBy stands in): damage() credits only one still here.
+    c.statusBy = by ? { by, side: by.faction } : null;
     c.statusWeapon = weapon;
   }
 
@@ -6165,7 +6177,7 @@ export class Match {
     if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
-    if (spec.zone) this.spawnZone(spec.zone, at, p.owner, p.weapon);
+    if (spec.zone) this.spawnZone(spec.zone, at, p, p.weapon);
     if (spec.cluster) {
       // Bomblets thrown out and up all round.
       for (let i = 0; i < spec.cluster.count; i++) {
@@ -7926,7 +7938,8 @@ export class Match {
     return this.physics.lineOfSight(a, b) && !smokeBlocks(a, b, this.smokeClouds());
   }
 
-  private spawnZone(spec: ZoneSpec, at: Vec3, owner: number, weapon: string): void {
+  private spawnZone(spec: ZoneSpec, at: Vec3, from: { owner: number; by: Combatant; side: string | null }, weapon: string): void {
+    const { owner, by, side } = from;
     let pos = at;
     // Puddles, flames and smoke settle on the floor below (smoke billows up from where the grenade lies); toxic
     // clouds and fields stay where they burst.
@@ -7935,14 +7948,16 @@ export class Match {
       if (down) pos = { x: at.x, y: at.y + 0.3 - down.dist, z: at.z };
     }
     const endTick = this.tick + Math.round(spec.seconds * TICK_RATE);
-    // A fresh splash on top of a puddle of the same kind just tops it up.
-    const same = this.zones.find((z) => z.kind === spec.kind && distance(z.pos, pos) < spec.radius * 0.5);
+    // A fresh splash on top of a puddle of the same kind, for the same side, just tops it up (and it is the newer
+    // shooter's). One for another side lays its own: a zone never changes side in its life (BT04-P).
+    const same = this.zones.find((z) => z.kind === spec.kind && z.side === side && distance(z.pos, pos) < spec.radius * 0.5);
     if (same) {
       same.endTick = Math.max(same.endTick, endTick);
       same.owner = owner;
+      same.by = by;
       return;
     }
-    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, weapon });
+    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, by, side, weapon });
     if (this.zones.length > MAX_ZONES) this.zones.shift();
   }
 
@@ -7966,8 +7981,8 @@ export class Match {
       }
       if (z.kind === 'singularity') {
         // The field collapses with a bang.
-        this.pendingEvents.push({ e: 'explode', s: z.owner, p: tuple(z.pos), r: 5, w: z.weapon });
-        this.splash(z.pos, 5, 90, 20, this.actor(z.owner) ?? null, z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
+        this.pendingEvents.push({ e: 'explode', s: this.shotSlot(z), p: tuple(z.pos), r: 5, w: z.weapon });
+        this.splash(z.pos, 5, 90, 20, this.firedBy(z), z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
         this.ignite(z.pos, 5);
       }
     }
@@ -7979,7 +7994,7 @@ export class Match {
       for (const z of this.zones) {
         // Smoke only hides (smokeClouds): nothing happens to whoever stands in it.
         if (z.kind === 'smoke' || !inZone(z, c.move.pos)) continue;
-        const owner = this.actor(z.owner) ?? null;
+        const owner = this.firedBy(z);
         switch (z.kind) {
           case 'fire':
             this.applyStatus(c, { kind: 'burn', seconds: 2 }, owner, z.weapon);
@@ -8024,7 +8039,7 @@ export class Match {
   private stepStatuses(): void {
     for (const c of this.actors()) {
       if (!c.alive) continue;
-      const by = c.statusBy === null ? null : (this.actor(c.statusBy) ?? null);
+      const by = c.statusBy && this.firedBy(c.statusBy);
       if (c.burnTicks > 0) {
         c.burnTicks--;
         this.damage(c, BURN_DPS / TICK_RATE, by, c.statusWeapon);

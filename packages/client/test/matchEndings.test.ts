@@ -194,7 +194,7 @@ describe('ME01: the whole final tick counts, then the result', () => {
 function burning(c: Combatant, by: Combatant): void {
   c.health = 0.01;
   c.burnTicks = 1;
-  c.statusBy = by.slot;
+  c.statusBy = { by, side: by.faction };
   c.statusWeapon = 'core.flamethrower';
 }
 
