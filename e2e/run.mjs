@@ -25143,12 +25143,14 @@ async function splitposeFlow(browser) {
   // Rounds the second player fires: what each one struck (the match's own trace: zone 0 torso, 1 head, 3 arms).
   await sim(page, (m, me, who) => {
     for (const c of [me, m.slots[who]]) c.health = 1e6;
+    // (The match's bots out of the way, far off the map: only the two players here.)
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
     globalThis.__rounds = [];
     for (const fn of ['bulletSegment', 'flyTick']) {
       const inner = m[fn];
       m[fn] = function (b) {
         const r = inner.apply(this, arguments);
-        if (r && b.owner === who) globalThis.__rounds.push({ born: b.born, victim: r.victim ? r.victim.slot : null, zone: r.zone });
+        if (r && b.owner === who) globalThis.__rounds.push({ born: b.born, victim: r.victim ? r.victim.slot : null, zone: r.zone, at: [+r.at.x.toFixed(1), +r.at.y.toFixed(1), +r.at.z.toFixed(1)] });
         return r;
       };
     }
@@ -25173,7 +25175,7 @@ async function splitposeFlow(browser) {
   const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
     window.__frameClock.step(FT);
     const at = window.__drawnFor[1];
-    const cam = window.__couch.seats[0].seat.camera;
+    const cam = window.__cs.view.seats[1]?.camera;
     if (at && cam) {
       const e = cam.globalPosition;
       const dx = at[0] - e.x, dy = at[1] + y - e.y, dz = at[2] - e.z;
@@ -25205,7 +25207,7 @@ async function splitposeFlow(browser) {
     const rounds = await sim(page, (m, me, from) => globalThis.__rounds.slice(from), from);
     const by = new Map();
     for (const r of rounds) if (!by.has(r.born) || r.victim === first) by.set(r.born, r.victim === first ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
-    return { struck: [...by.values()], gap };
+    return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
   };
   const tp = await third(true);
   const chest = await run(1.15);
@@ -25214,7 +25216,7 @@ async function splitposeFlow(browser) {
   const chestFp = await run(1.15);
   const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
   check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
-  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck })})`);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends })})`);
   check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);
   check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
