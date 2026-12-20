@@ -21323,6 +21323,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       localWhiteQ: { rgb: '255,255,255', alpha: 1, box: [0.06, 0.08, 0.2, 0.25] },
       white: { rgb: '255,255,255', alpha: 1 },
       redLocal: { rgb: '255,0,0', alpha: 1, box: [0.06, 0.08, 0.16, 0.16] },
+      redLocalQ: { rgb: '255,0,0', alpha: 1, box: [0.06, 0.08, 0.2, 0.25] },
     };
     const name = process.env.E2E_FLASH_SYNTH;
     if (name) {
