@@ -1723,6 +1723,8 @@ export class GameView {
   setSeats(n: number): void {
     const want = seatCountFor(n);
     if (want === this.seats.length) return;
+    // (A seat that goes stops setting its own; the frame sets them again.)
+    this.bodyBack.clear();
     // Each seat's haze is kept per view from here (or on the scene again): start from the scene's own fog.
     for (const seat of this.seats) this.withSeat(seat, () => this.dryFogNow());
     if (want < this.seats.length) {
@@ -1936,6 +1938,25 @@ export class GameView {
 
   /** The per-view hooks while there is more than one seat (laySeats): their removal. */
   private seatHook: (() => void) | null = null;
+  /**
+   * Split screen, this frame: a local player drawn for themselves in third person (at their prediction), by slot, with
+   * the seat whose own view that is and the way back from their prediction to the match's delayed copy of them (where
+   * the screen's other players' rounds are judged: lag compensation by view tick). The other seats' views draw them
+   * there (`beforeSeatDrawn`), their own at their prediction (SP01, docs/SPLIT_SCREEN.md).
+   */
+  private bodyBack = new Map<number, { seat: number; dx: number; dy: number; dz: number }>();
+  /** The shifts `beforeSeatDrawn` made for the view being drawn, undone by `afterSeatDrawn`. */
+  private bodyShifted: { root: TransformNode; dx: number; dy: number; dz: number }[] = [];
+
+  /**
+   * Split screen: where the other views draw the local player `slot`, whose own view (seat `seat`) has them at their
+   * prediction this frame: `judged` is the match's delayed copy, `drawn` where their character is posed. Null clears it
+   * (first person, seated, dead, one view). Drawing only: nothing about where rounds are judged changes.
+   */
+  setBodyBack(slot: number, seat: number, judged: { x: number; y: number; z: number } | null, drawn?: { x: number; y: number; z: number }): void {
+    if (!judged || !drawn || this.seats.length < 2) return void this.bodyBack.delete(slot);
+    this.bodyBack.set(slot, { seat, dx: judged.x - drawn.x, dy: judged.y - drawn.y, dz: judged.z - drawn.z });
+  }
   /** The scene's own fog and sky while a seat's haze is over them for its draw (beforeSeatDrawn). */
   private fogHeld: { mode: number; color: Color3; density: number } | null = null;
   private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
@@ -1971,6 +1992,15 @@ export class GameView {
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    // Another seat's player in third person: drawn here where the match judges this view's rounds against them (the
+    // delayed copy), not a step ahead at their prediction, where their own view has them.
+    for (const [slot, b] of this.bodyBack) {
+      if (b.seat === seat.index) continue;
+      const a = this.avatars.get(slot);
+      if (!a) continue;
+      a.root.position.addInPlaceFromFloats(b.dx, b.dy, b.dz);
+      this.bodyShifted.push({ root: a.root, dx: b.dx, dy: b.dy, dz: b.dz });
+    }
     this.glassForView(cam);
     // Its own eye's exposure (the first seat's: this.eye).
     (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
@@ -2002,6 +2032,9 @@ export class GameView {
   }
 
   private afterSeatDrawn(cam: Camera): void {
+    // (Third-person players moved back for this view: at their prediction again for the next.)
+    for (const s of this.bodyShifted) s.root.position.addInPlaceFromFloats(-s.dx, -s.dy, -s.dz);
+    this.bodyShifted.length = 0;
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
     // (Their own turret: back on its tripod for the views after this one.)

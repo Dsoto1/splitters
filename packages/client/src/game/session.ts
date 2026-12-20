@@ -5813,8 +5813,11 @@ export class GameSession {
     // your character where the match's delayed copy has it, as they see everyone's: their rounds are judged against
     // what they were shown (lag compensation), and a body drawn ahead of that could not be hit where it was drawn.
     const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
+    // (Split screen, third person: the delayed copy, kept for the other views, which draw your character there: SP01.)
+    const judged = mine && bodyDrawn && this.others.length ? { x: mine.x, y: mine.y, z: mine.z } : null;
     if (mine && local && (bodyDrawn || !this.others.length)) Object.assign(mine, ownPose(local, this.drawnPos, this.input.yaw, this.input.pitch), { shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     const self = bodyDrawn ? mine : undefined;
+    this.view.setBodyBack(this.slot, 0, judged, mine);
     // In a seat: the pose riderPlacement put on your seat of the vehicle as drawn (seated and holding as every rider
     // is), turned where you look now rather than where the server last had you.
     const rider = bodyDrawn && this.seat ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
