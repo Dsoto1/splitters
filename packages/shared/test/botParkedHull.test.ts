@@ -12,12 +12,13 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 // worst spot. Now cover is never under a still hull and the way to a spot beside one goes round it.
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the west island", () => {
+/** Stuck events beside the parked skyfighter in the first three minutes of a TDM on Sky Islands with this seed. */
+function stuckBeside(seed: number): number {
   const map = loadMap(readFileSync(new URL('../../../maps/sky_islands.json', import.meta.url), 'utf8'));
   if (!map.ok) throw new Error('Sky Islands does not load');
   const setup = normalizeSetup({ map: 'sky_islands', mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map.map))!;
   const { rules, fill } = rulesFromSetup(setup, map.map);
-  const match = new Match(map.map, rules, 1);
+  const match = new Match(map.map, rules, seed);
   const dealer = new ProfileDealer();
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const m = match as Any;
@@ -44,7 +45,17 @@ it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the
     };
   }
   for (let t = 0; t < 60 * 180; t++) match.step();
-  expect(stuck).toBeLessThanOrEqual(STUCK_MOST);
+  return stuck;
+}
+
+it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the west island", () => {
+  expect(stuckBeside(1)).toBeLessThanOrEqual(STUCK_MOST);
+}, 300000);
+
+// Its west face (the side away from the island's middle): cover and retreat steps toward a spot past the hull pressed
+// into it. On main aaa6c767d seeds 2, 5 and 8 had 11, 17 and 10 such stuck events (docs/BOTS.md, "Parked vehicles").
+it.each([2, 5, 8])("nor against its west face (seed %i)", (seed) => {
+  expect(stuckBeside(seed)).toBeLessThanOrEqual(STUCK_MOST);
 }, 300000);
 
 /** Stuck events beside the hull in the first three minutes of seed 1: 23 before, 3 now. */
