@@ -160,6 +160,52 @@ describe('drafts in IndexedDB', () => {
       expect(await names(third)).toEqual(['In localStorage']);
     });
 
+  // MR06-X's further cases (GPT MASTER 20 Dec: "add an unreadable record, refused write and intervening edit").
+  for (const kind of ['IndexedDB file unreadable at the move', 'the move refused, then allowed', 'an edit of the map between'] as const)
+    it(`a same-time draft in both stores, other bytes: ${kind}`, async () => {
+      let refuseWrites = false;
+      let refuseReads = false;
+      const gated = memoryIndexedDb({ abortIf: (names, mode) => (mode === 'readwrite' ? refuseWrites : refuseReads && names.includes('draftFiles')) });
+      freshBrowser(gated);
+      const at = new Date('2026-12-20T09:00:00.000Z');
+      const first = await import('../src/localMaps.ts');
+      await first.initLocalMaps();
+      vi.setSystemTime(at);
+      expect(await first.writeDraftText('x', 'In IndexedDB', JSON.stringify(draftMap('x', 'In IndexedDB')))).toBe(true);
+      vi.useRealTimers();
+      localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'In localStorage'), savedAt: at.toISOString() }]));
+      const names = async (L: typeof first) => (await Promise.all(L.listDraftEntries().filter((d) => d.id === 'x').map(async (d) => JSON.parse((await L.readDraftText(d.key ?? d.id)) ?? 'null')?.metadata?.name ?? `(unreadable ${d.key})`))).sort();
+      const load = async () => {
+        vi.resetModules();
+        const L = await import('../src/localMaps.ts');
+        await L.initLocalMaps();
+        return L;
+      };
+      if (kind === 'IndexedDB file unreadable at the move') {
+        refuseReads = true;
+        await load();
+        refuseReads = false;
+        expect(await names(await load())).toEqual(['In IndexedDB', 'In localStorage']);
+      } else if (kind === 'the move refused, then allowed') {
+        refuseWrites = true;
+        const L = await load();
+        expect(await names(L)).toEqual(['In IndexedDB', 'In localStorage']);
+        expect(localStorage.getItem('cs.editor.drafts')).not.toBe(null);
+        refuseWrites = false;
+        const M = await load();
+        expect(await names(M)).toEqual(['In IndexedDB', 'In localStorage']);
+        expect(localStorage.getItem('cs.editor.drafts')).toBe(null);
+      } else {
+        // The move refused; the map edited in this tab (its draft written once writes go through); the fallback copy stays.
+        refuseWrites = true;
+        const L = await load();
+        refuseWrites = false;
+        expect(await L.writeDraftText('x', 'In IndexedDB', JSON.stringify(draftMap('x', 'Edited')))).toBe(true);
+        expect(await names(L)).toEqual(['Edited', 'In localStorage']);
+        expect(await names(await load())).toEqual(['Edited', 'In localStorage']);
+      }
+    });
+
   it('the same old draft in both keys stays one draft', async () => {
     const same = { map: draftMap('x', 'Same'), savedAt: '2026-12-20T09:00:00.000Z' };
     localStorage.setItem('cs.editor.drafts', JSON.stringify([same]));

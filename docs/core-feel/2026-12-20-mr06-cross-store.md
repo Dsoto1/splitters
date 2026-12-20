@@ -27,3 +27,20 @@ No storage format, IndexedDB version or row shape change.
 | a newer fallback copy (+1 ms) | `map_x` = the fallback's bytes | the same | – |
 
 Unit: 131/131 over the save tests (mapDrafts, localMaps, mapRecovery, mapSaveGuard, saveMigration, toastTime); tsc clean.
+
+## MR06-X2: the move refused, then the map edited (20 Dec, `wip/fix-mr06-x2`)
+GPT asked for an unreadable record, a refused write and an intervening edit. Unit probes on MR06-X e42ae0fbb:
+- **IndexedDB's file unreadable at the move: pass.** The copy is kept under its own key; both are listed after a reload.
+- **The move refused, then allowed: pass.** Both are listed while it is refused and the fallback keys are kept; at the next load the copy moves and the keys go.
+- **An intervening edit: fail.** While the move is refused, the copy is listed as `map_x~legacy-2`, but only in memory; localStorage still holds it under `map_x`. After an edit of `map_x` and a reload, IndexedDB's `map_x` is newer, so the fallback read as an older version of the map and was dropped.
+
+Fix (30c27d6c9): when the move is refused, a copy given a key of its own is written back into `cs.editor.drafts` under that key (`keepLegacyDrafts`, as MR06-LD does without IndexedDB). No format or row change.
+
+Real page, the harness's new case (IndexedDB write transactions refused during one load, then the map edited and reloaded):
+| build | result | the new case |
+|---|---|---|
+| main 9b987c761 | 4/9 | the copy is gone at the refused startup already |
+| MR06-X e42ae0fbb | 8/9 | listed at the refused startup; gone after the edit and reload |
+| MR06-X2 | **9/9** | after the edit and reload: `map_x` = Edited and `map_x~legacy-2` = the fallback's bytes, both in IndexedDB |
+
+Not changed (for GPT review, notes-b): a bare-id fallback draft older than IndexedDB's copy, with other bytes, is still treated as superseded.
