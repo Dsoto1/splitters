@@ -341,4 +341,12 @@ main) rewrote the list without the covered draft, ignored whether the write took
   the rewrite is refused, both keys stay as they were, so the covered draft A also stays (it shows as unsaved changes
   again: kept rather than risk another draft). No format, key or row change.
 - Tests: 133/133 across the save test files.
+- **Real page** (Chrome, dev servers of both branches, `indexedDB` removed and `setItem` of `cs.editor.drafts` refused by
+  an init script during the action only; seeded as above, then a reload; library calls in the page; a reload after):
+
+  | Case | before (save follow-ups ab4d99039) | with MR06-W 0bae98ccf |
+  |---|---|---|
+  | Save of A, list refused | Save ok; after reload: A only, **B lost** | Save ok; A and B, B byte for byte |
+  | Discard of A, list refused | A only, **B lost** | A and B, B byte for byte |
+  | Control, list writable: Save of A | B only, B byte for byte | B only, B byte for byte |
 
