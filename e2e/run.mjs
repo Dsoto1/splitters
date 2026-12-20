@@ -13959,6 +13959,67 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   }, { at: ahead(6), yaw: aim.yaw });
   await frames(45);
   await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0));
+  // 3b. The same bot 55 m off, past the pack flash's range (view.ts REMOTE_FLASH_RANGE, 45 m), so its shots show the
+  // plain star (the flash warmStarFlash warms). At 6 m (step 3) the pack's rig flashes instead, and the fight passed
+  // without the star ever drawn (GPT FINDINGS 19 Dec, "R03 · P2 test gap"). The star counts when its mesh is drawn
+  // (onBeforeDraw), not when asked for; a frame wait that runs out fails; and first, the bot standing there without
+  // firing must draw no star (the control).
+  const starPin = await sim(page, (m, me, a) => {
+    const b = m.combatants().filter((c) => c.kind === 'bot')[1];
+    clearInterval(self.__warmPin);
+    self.__warmPin = setInterval(() => {
+      b.move = { ...b.move, pos: { x: a.at[0], y: me.move.pos.y, z: a.at[2] }, vx: 0, vz: 0, velY: 0, grounded: true };
+      b.queue.yaw = Math.atan2(me.move.pos.x - b.move.pos.x, me.move.pos.z - b.move.pos.z);
+    }, 1000 / 60);
+    b.queue.fire = 0;
+    return { slot: b.slot, alive: b.alive };
+  }, { at: ahead(55) });
+  await page.evaluate((slot) => {
+    const v = window.__cs.view;
+    const st = (window.__starTap = { slot, draws: 0, frames: 0, hooked: null, held: null, nearest: null });
+    v.scene.onBeforeRenderObservable.add(() => {
+      st.frames++;
+      // A shot shows the star for 55 ms (view.ts flashUntil): on a slow runner (CI's software GPU, ~2 frames a
+      // second) that falls between two frames and the star is never drawn (run 50541356970). Held a second here, so
+      // a shot is drawn on whatever frame comes next; no shot still enables nothing (the control).
+      const av = v.avatars.get(slot);
+      if (av && st.held !== av) {
+        st.held = av;
+        let until = av.flashUntil ?? 0;
+        Object.defineProperty(av, 'flashUntil', { configurable: true, get: () => until, set: (t) => (until = t > performance.now() ? Math.max(t, performance.now() + 1000) : t) });
+      }
+      const f = av?.flash;
+      if (f && st.hooked !== f) {
+        st.hooked = f;
+        f.onBeforeDrawObservable.add(() => {
+          st.draws++;
+          // How far from the camera it was drawn (the star's range starts at 45 m).
+          const e = v.cameraPosition();
+          const d = Math.round(Math.hypot(f.position.x - e.x, f.position.z - e.z));
+          st.nearest = st.nearest === null ? d : Math.min(st.nearest, d);
+        });
+      }
+    });
+  }, starPin.slot);
+  // The pin moves the bot on the match's next tick and the view follows a snapshot later: wait for its body there.
+  const starFar = await page.waitForFunction((slot) => {
+    const v = window.__cs.view;
+    const a = v.avatars.get(slot);
+    const e = v.cameraPosition();
+    const d = a ? Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z) : 0;
+    return d > 50 ? Math.round(d) : false;
+  }, starPin.slot, { timeout: T(60000), polling: 250 }).then((h) => h.jsonValue(), () => null);
+  check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m)`);
+  await page.evaluate(() => (window.__starTap.frames = 0));
+  const quiet = await page.waitForFunction(() => window.__starTap.frames >= 20, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
+  const quietDraws = await page.evaluate(() => window.__starTap.draws);
+  check(quiet && quietDraws === 0, `a far bot not firing draws no star (control: ${quiet ? '20 frames' : 'the frames ran out'}, ${quietDraws} star draws)`);
+  await sim(page, (m) => (m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 2));
+  const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
+  await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
+  const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest }));
+  check(starDrawn && star.nearestM > 45, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify(star)})`);
+  await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
   await sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), ahead(Math.min(7, aim.dist - 0.5), 0.3));
   await frames(30);
