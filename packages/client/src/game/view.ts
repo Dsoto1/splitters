@@ -159,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash, warmStarFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -216,7 +216,7 @@ import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.t
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
@@ -392,6 +392,8 @@ const SHIELD_GLOW_PEAK = 0.08;
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
+  flashShown?: boolean;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -480,6 +482,8 @@ interface Avatar {
   muzzle?: { node: TransformNode; local: Vector3 };
   /** Muzzle flash shown until this time. */
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn). */
+  flashShown?: boolean;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -1516,7 +1520,11 @@ export class GameView {
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
       // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
-      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
+        this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
+        spreadOtherKtx2(lateImages);
+      }
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
@@ -1585,8 +1593,15 @@ export class GameView {
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
-    const lost = engine.onContextLostObservable.add(() => noteContextLost());
-    const back = engine.onContextRestoredObservable.add(() => this.contextRestored());
+    // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
+    const lost = engine.onContextLostObservable.add(() => {
+      ktx2ContextLost(engine);
+      noteContextLost();
+    });
+    const back = engine.onContextRestoredObservable.add(() => {
+      ktx2ContextRestored(engine);
+      this.contextRestored();
+    });
     this.scene.onDisposeObservable.addOnce(() => {
       engine.onContextLostObservable.remove(lost);
       engine.onContextRestoredObservable.remove(back);
@@ -3398,6 +3413,7 @@ export class GameView {
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
+    set.flashShown = false;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -7921,7 +7937,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    const on = now < (a.flashUntil ?? 0) && !!a.muzzle;
+    // starFlashOn first, so a shot fired before the muzzle was known doesn't light it later.
+    const on = starFlashOn(a, now) && !!a.muzzle;
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);
