@@ -121,6 +121,11 @@ uniform sampler2D mirrorSampler;
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
 #endif
+#if defined(MIRROR) || defined(SCENE_DEPTH)
+// 1 with one view; 0 with more (split screen): the mirror and the scene depth are drawn for the first seat's eye only,
+// so the views read neither (the baked depth and the sky, as on Medium; WaterVisuals.setCameras).
+uniform float oneEye;
+#endif
 
 vec3 aces(vec3 x) {
   x *= 1.15;
@@ -140,7 +145,7 @@ void main(void) {
   float depthHere = vDepth;
 #if defined(SCENE_DEPTH) && !defined(EMISSIVE)
   float sceneZ = texture2D(depthSampler, screen).r;
-  if (sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
+  if (oneEye > 0.5 && sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
 #ifdef EMISSIVE
   // Lava and acid: two layers of noise drifting against each other, a dark crust over glowing seams.
@@ -184,8 +189,10 @@ void main(void) {
 #endif
 #ifdef MIRROR
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
-  vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
-  refl = mix(refl, m.rgb, m.a);
+  if (oneEye > 0.5) {
+    vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
+    refl = mix(refl, m.rgb, m.a);
+  }
 #endif
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
   float deep = 1.0 - exp(-depthHere / clarity);
@@ -257,6 +264,10 @@ export class WaterVisuals {
   private mirrorY = 0;
   /** The liquid materials that show the mirror (their bodies in view keep it drawn: mirrorFor). */
   private readonly mirrorMaterials = new WeakSet<ShaderMaterial>();
+  /** The materials that read the mirror or the scene depth (their `oneEye`: setCameras). */
+  private readonly eyeMaterials = new Set<ShaderMaterial>();
+  /** One view drawn (false: split screen, setCameras). */
+  private oneView = true;
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
   private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
@@ -500,7 +511,7 @@ export class WaterVisuals {
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
       attributes: ['position', 'depth', ...(river?.falls ? ['uv', 'fall'] : [])],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls'],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : [])],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -534,6 +545,11 @@ export class WaterVisuals {
     if (sky) this.followSky(m, sky);
     if (mirror) m.setTexture('mirrorSampler', mirror);
     if (sceneDepth) m.setTexture('depthSampler', sceneDepth.getDepthMap());
+    if (mirror || sceneDepth) {
+      m.setFloat('oneEye', this.oneView ? 1 : 0);
+      this.eyeMaterials.add(m);
+      m.onDisposeObservable.addOnce(() => this.eyeMaterials.delete(m));
+    }
     m.onBindObservable.add(() => this.bind(m));
     this.materials.push(m);
     return m;
@@ -637,7 +653,7 @@ export class WaterVisuals {
       this.scene.onBeforeRenderObservable.add(() => {
         const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
         const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
-        const want = waterInView(users, cams) ? 1 : 0;
+        const want = this.oneView && waterInView(users, cams) ? 1 : 0;
         if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
@@ -655,6 +671,7 @@ export class WaterVisuals {
       this.depth = null;
     }
     if (this.depth) this.depthNearWater(this.depth);
+    if (this.depth && !this.oneView && !wholeSceneDepth(this.depth)) this.depth.enabled = false;
     return this.depth;
   }
 
@@ -767,6 +784,23 @@ export class WaterVisuals {
   }
 
   /** Every liquid's mesh (automation and measurements). */
+  /**
+   * The cameras the world is drawn for (split screen: one a seat; the game view's laySeats). The mirror and the scene
+   * depth are each drawn once a frame, for the first seat's eye: in the other views they showed the first seat's
+   * surroundings and took its depth for theirs (white shallows across deep water; WM01,
+   * docs/perf/2026-12-20-split-mirror.md). With more than one view the water reads its baked depth and reflects the
+   * sky, as on Medium, and neither is drawn. One view again: as before. A depth map the height fog reads whole is the
+   * fog's (SkyEffects folds the mist with more than one view) and is left as it is.
+   */
+  setCameras(cameras: readonly Camera[]): void {
+    const one = new Set(cameras).size <= 1;
+    if (one === this.oneView) return;
+    this.oneView = one;
+    for (const m of this.eyeMaterials) m.setFloat('oneEye', one ? 1 : 0);
+    if (this.depth && !wholeSceneDepth(this.depth)) this.depth.enabled = one;
+    // (The mirror's own watch, mirrorFor, stops and starts it from the next frame.)
+  }
+
   surfaces(): Mesh[] {
     return this.scene.meshes.filter((m): m is Mesh => m instanceof Mesh && m.material instanceof ShaderMaterial && m.material.name.startsWith('liquid_'));
   }
