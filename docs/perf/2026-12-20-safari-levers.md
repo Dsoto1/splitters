@@ -91,6 +91,12 @@ draws' vertex and instance counts (in the reader's table) are what tell a thin-i
 
 ## Limits
 
+- **The F3 overlay's first frame** (the weapons session, docs/perf/2026-12-20-arsenal-long-frame.md on
+  `wip/perf-arsenal-long-frame`): the first frame after the overlay opens can record the page's age as its length.
+  The 19 Dec capture doesn't contain one: its worst frame is 301 ms (`frameMax` per second at most 301), its first
+  hitch 60 ms at 0.12 s, and the recording was started from the recorder, not the overlay. A capture taken with the
+  overlay opened during it should drop a first hitch of minutes until `wip/fix-perf-probe-first-frame` lands.
+
 - One Safari capture so far (one map, one machine). The per-draw explanation is a hypothesis until the Chrome control.
 - The two Safari export formats are read from WebKit's Web Inspector shapes and tested on synthetic files
   (`--self-test`); the first real export may need a field name fixed (a field read wrongly shows as zeros, not as a
