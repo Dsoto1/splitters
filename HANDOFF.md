@@ -214,6 +214,11 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
   - the assertions stay as they are;
   - FLAKES.md gets a "Root-caused" note;
   - prepush; check held. It rides lane B's next train.
+- **Done, check held (2026-12-20 04:05 UTC):** `wip/fix-arsenal-melee-reload-step` at d29ebba32; prepush passed with main b841b5e3c (plan: tools unit tests, the arsenal flow).
+  - Local arsenal with the change: the quick melee check passes.
+  - With injected faults (not committed), it fails "broken false" both ways: with `cancelReload` doing nothing, and with a break that fills the magazine.
+  - The same local runs also fail "fire pokes with the Spear" (all three runs; it fails on main locally too). Not part of this branch; reported to the lead.
+  - The fill run also failed the damage numbers (on) check once (a known slow-page case; FLAKES Root-caused, 2026-12-17).
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
