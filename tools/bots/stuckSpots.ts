@@ -22,7 +22,6 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const CELL = 4;
 const cellOf = (x: number, z: number) => `${Math.floor(x / CELL) * CELL},${Math.floor(z / CELL) * CELL}`;
 const events: Any[] = [];
-const waitRuns: { seed: number; slot: number; ticks: number; x: number; z: number }[] = [];
 for (const seed of seeds) {
   const setup = normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map))!;
   const { rules, fill } = rulesFromSetup(setup, map);
@@ -39,8 +38,7 @@ for (const seed of seeds) {
     const lastIn: Any = {};
     const th = b.think.bind(b);
     const hist: Any[] = [];
-    let run = 0;
-    b.think = (v: Any) => { const w0 = b.crowdWaits; const i = th(v); if (b.crowdWaits > w0) { run++; } else if (run) { waitRuns.push({ seed, slot: c.slot, ticks: run, x: r1(v.self.pos.x), z: r1(v.self.pos.z) }); run = 0; } if (i) { lastIn.doing = i.doing ?? b.lastDoing; } lastIn.view = v; hist.push({ hf: b.hullFreeUntil - v.tick, hp: b.hullPass ? [r1(b.hullPass.pos.x), r1(b.hullPass.pos.z)] : null, pi: b.pathIndex, pl: b.path.length, p: [r1(v.self.pos.x), r1(v.self.pos.z)], yaw: r1(b.yaw), hs: b.holeStops, doing: i?.doing, f: i?.forward ?? 0, r: i?.right ?? 0, crouch: !!i?.crouch, unwedge: !!b.unwedge }); if (hist.length > 90) hist.shift(); return i; };
+    b.think = (v: Any) => { const i = th(v); if (i) { lastIn.doing = i.doing ?? b.lastDoing; } lastIn.view = v; hist.push({ hf: b.hullFreeUntil - v.tick, hp: b.hullPass ? [r1(b.hullPass.pos.x), r1(b.hullPass.pos.z)] : null, pi: b.pathIndex, pl: b.path.length, p: [r1(v.self.pos.x), r1(v.self.pos.z)], yaw: r1(b.yaw), hs: b.holeStops, doing: i?.doing, f: i?.forward ?? 0, r: i?.right ?? 0, crouch: !!i?.crouch, unwedge: !!b.unwedge }); if (hist.length > 90) hist.shift(); return i; };
     b.checkStuck = (view: Any, moving: boolean) => {
       const before = b.stuckCount, loopsBefore = b.stuckLoops;
       const pre = { path: (b.path as Any[]).slice(b.pathIndex, b.pathIndex + 3).map((q: Any) => [r1(q.x), r1(q.y), r1(q.z)]), goal: b.goal, cover: b.cover, hullPass: b.hullPass ? [r1(b.hullPass.pos.x), r1(b.hullPass.pos.z)] : null, move: [r1(b.moveX), r1(b.moveZ)] };
@@ -59,10 +57,9 @@ for (const seed of seeds) {
   }
   for (let t = 0; t < capMin * 60 * TICK_RATE; t++) { match.step(); if (m.ended ?? m.over) break; }
   const mine = events.filter((e) => e.seed === seed);
-  // (Waits behind its own side: ticks a bot held still with its teammates' push against its way; BotBrain.crowdWaits.)
-  const waits = m.combatants().reduce((n: number, c: Any) => n + (c.bot?.crowdWaits ?? 0), 0);
-  const runs = waitRuns.filter((w) => w.seed === seed).map((w) => w.ticks / TICK_RATE).sort((a, b) => b - a);
-  console.error(`seed ${seed}: stuck ${mine.length}, loops ${mine.filter((e) => e.loop).length}, crowd waits ${(waits / TICK_RATE).toFixed(1)} s (${runs.length} waits, longest ${runs.slice(0, 3).map((t) => t.toFixed(1)).join(', ')} s; over 5 s: ${runs.filter((t) => t > 5).length})`);
+  // (Through its own side: ticks a bot kept to its way with its teammates' push against it; BotBrain.crowdKeeps.)
+  const keeps = m.combatants().reduce((n: number, c: Any) => n + (c.bot?.crowdKeeps ?? 0), 0);
+  console.error(`seed ${seed}: stuck ${mine.length}, loops ${mine.filter((e) => e.loop).length}, kept its way through its side ${(keeps / TICK_RATE).toFixed(1)} s`);
 }
 if (cellArg) {
   for (const e of events) if (cellOf(e.x, e.z) === cellArg) console.log(JSON.stringify(e));

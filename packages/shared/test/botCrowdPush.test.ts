@@ -1,5 +1,5 @@
-// Teammates close ahead push a fighting bot back along its own way (BotBrain.separate): it waits, rather than taking a
-// way that swings round with every centimetre (docs/BOTS.md, "Pushed back by its own side"). Sky Islands' west bridge
+// Teammates close ahead push a fighting bot back along its own way (BotBrain.separate): it keeps to its way (bodies
+// pass through each other), rather than taking a way that swings round with every centimetre (docs/BOTS.md, "Pushed back by its own side"). Sky Islands' west bridge
 // head, seed 1 (tools/bots/stuckSpots.ts): three teammates on the bridge's end in front of a fourth whose route led
 // through them; their pushes summed to its way's opposite, the sum's direction turned with each tick's centimetres,
 // its eased moves averaged to standing still, and its stuck checks threw away its route and goals a minute on end.
@@ -20,7 +20,7 @@ const crowd = [
 const angle = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 describe('pushed back by its own side (BotBrain.separate)', () => {
-  it('fighting, with its teammates\' push against its way: it waits, the same from one centimetre to the next', () => {
+  it('fighting, with its teammates\' push against its way: it keeps to its way, the same from one centimetre to the next', () => {
     const b = brain();
     const ways: (number | null)[] = [];
     for (let i = 0; i < 25; i++) {
@@ -34,17 +34,10 @@ describe('pushed back by its own side (BotBrain.separate)', () => {
     expect(spread, `ways ${JSON.stringify(ways.map((w) => w && Math.round(w * 100) / 100))}`).toBeLessThan(0.5);
   });
 
-  it('it waits a second at most, then keeps to its own way (the stuck checks see it as before); a wait starts afresh', () => {
+  it('it keeps to its own way, not standing (a wait held flag carriers in a crowd: Diamond Park captures 9 -> 2 in six matches)', () => {
     const b = brain();
-    const at = (tick: number) => b.separate(view(v3(-33.01, -1.5), crowd, tick), 1.15, false);
-    for (let t = 0; t < TICK_RATE; t++) expect(at(5000 + t), `tick ${t}`).toBeNull();
-    expect(at(5000 + TICK_RATE)).toBe(1.15);
-    expect(at(5000 + TICK_RATE + 1)).toBe(1.15);
-    // Its way clear (nobody near) for a tick: the next push against it is a new wait.
-    expect(b.separate(view(v3(0, 50), crowd, 5100), 1.15, false)).toBe(1.15);
-    expect(at(5101)).toBeNull();
-    // Two bots each with the other on its way (Sky Islands seed 3: two waits of 71 s before the bound).
-    expect(b.crowdWaits).toBe(TICK_RATE + 1);
+    for (let t = 0; t < 40; t++) expect(b.separate(view(v3(-33.01, -1.5), crowd, 5000 + t), 1.15, false)).toBe(1.15);
+    expect(b.crowdKeeps).toBe(40);
   });
 
   it('a teammate beside it still bends its way off, as before; one pressing on it with no way of its own still moves it', () => {
