@@ -13,7 +13,7 @@ type Seats = Extract<ServerMessage, { t: 'seats' }>;
 const body = (s: number, tick: number, alive = 1): PlayerSnapshot =>
   ({ s, p: [tick, 0, 0], yaw: tick / 100, pitch: 0, hp: 100, ar: 0, alive, w: 1, vy: 0, g: 1 }) as unknown as PlayerSnapshot;
 
-const me = (tick: number, extra: Partial<PrivateState> = {}): PrivateState => ({ inv: [[1, 30, 90, 0]], rl: 0, rs: 0, lf: 1, ...extra });
+const me = (_tick: number, extra: Partial<PrivateState> = {}): PrivateState => ({ inv: [[1, 30, 90, 0]], rl: 0, rs: 0, lf: 1, ...extra }) as PrivateState;
 
 const snap = (tick: number, extra: Partial<Snapshot> = {}): Snapshot => ({
   t: 'snapshot',
