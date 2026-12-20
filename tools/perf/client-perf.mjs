@@ -47,8 +47,9 @@
 // those of CharacterAnimator (setDormant: real changes only).
 // PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
 // PERF_PROPCELLS=1 counts the merged prop squares' level changes and the index lists they set again unchanged (R05).
-// PERF_AT=x,z,yaw;x,z,yaw;... (PERF_SEATS mode): each seat put at that point (the nearest walkable) and held at that heading
-// (radians), in seat order, instead of PERF_PLACE and turning.
+// PERF_AT=x,z,yaw[,pitch];... (PERF_SEATS mode): each seat put at that point (the nearest walkable) and held at that heading
+// (radians; a pitch too if given), in seat order, instead of PERF_PLACE and turning. PERF_SHOTS=<folder> then also saves
+// a picture of the screen at the end of the measurement.
 // PERF_MIRROR=1 (PERF_SEATS mode): the water mirror's passes a frame, the camera each was drawn for, its draws and time a pass
 // (High's still water; `PERF_QUERY=perfoff=watermirror` measures without it: docs/perf/2026-12-20-split-mirror.md).
 // PERF_UNASSIGNED=1 prints the stacks of the draws the accounting leaves unassigned (counted).
@@ -482,7 +483,7 @@ async function measureSeats(id, ctx, page, errors) {
           [s1, s2, ...(more ?? [])].forEach((s, i) => {
             const c = s === undefined ? null : m.slots[s];
             const w = atList[i];
-            if (c && w) at(c, { x: w[0], y: 50, z: w[1] });
+            if (c && w) at(c, { x: w[0], y: 0, z: w[1] });
           });
           return 1;
         }
@@ -519,9 +520,13 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => {
         // PERF_AT: each seat held at its own heading instead.
         if (atList) {
-          if (window.__cs.local?.state && atList[0]) window.__cs.input.yaw = atList[0][2];
+          const aim = (input, w) => {
+            input.yaw = w[2];
+            if (w[3] !== undefined) input.pitch = w[3];
+          };
+          if (window.__cs.local?.state && atList[0]) aim(window.__cs.input, atList[0]);
           (window.__couch?.seats ?? []).forEach((o, i) => {
-            if (o.seat?.input && atList[i + 1]) o.seat.input.yaw = atList[i + 1][2];
+            if (o.seat?.input && atList[i + 1]) aim(o.seat.input, atList[i + 1]);
           });
           return;
         }
@@ -769,6 +774,18 @@ async function measureSeats(id, ctx, page, errors) {
       let mirThis = 0;
       let mirT = 0;
       let mirD = 0;
+      // The scene depth maps too (High's water reads one: waterVisuals.ts sceneDepth), each pass and the camera it is drawn from.
+      const depth = { maps: [], passes: 0, eyes: {} };
+      if (mirrorOn) for (const [key, r] of Object.entries(scene._depthRenderer ?? {})) {
+        const map = r.getDepthMap?.();
+        if (!map) continue;
+        depth.maps.push({ key, camera: map.activeCamera?.name ?? r._camera?.name ?? '(scene)', onlyActive: !!r.useOnlyInActiveCamera });
+        obs.push([map.onBeforeRenderObservable, map.onBeforeRenderObservable.add(() => {
+          depth.passes++;
+          const eye = map.activeCamera?.name ?? scene.activeCamera?.name ?? '(none)';
+          depth.eyes[eye] = (depth.eyes[eye] ?? 0) + 1;
+        })]);
+      }
       if (mirror) {
         obs.push([scene.onBeforeRenderObservable, scene.onBeforeRenderObservable.add(() => {
           mir.frames++;
@@ -832,6 +849,7 @@ async function measureSeats(id, ctx, page, errors) {
         // T03: the scene's shared targets (drawn before any camera), draws no pass owns, and the cameras' order(s).
         account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, unassignedStacks: [...unassignedStacks].sort((a, b) => b[1] - a[1]).slice(0, 4), drawsPerFrame: account.drawsPerFrame, orders: account.orders },
         propCells: propCells ? { ...cells, seconds, frames } : null,
+        depth: mirrorOn ? { ...depth, perFrame: depth.passes / Math.max(1, frames) } : null,
         mirror: mirrorOn ? { ...mir, cameraOrder: (scene.activeCameras ?? []).map((c) => c.name), perFrame: mir.passes / Math.max(1, mir.frames), drawsPerPass: mir.draws / Math.max(1, mir.passes), msPerPass: mir.ms / Math.max(1, mir.passes) } : null,
         calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
         callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
@@ -910,6 +928,7 @@ async function measureSeats(id, ctx, page, errors) {
   const r1 = (x) => (x === undefined || x === null ? '-' : (Math.round(x * 10) / 10).toString());
   const st = stats.stats ?? {};
   const draws = stats.cameras.reduce((a, c) => a + c.draws, 0);
+  if (process.env.PERF_SHOTS) await page.screenshot({ path: `${process.env.PERF_SHOTS}/${id}-${GRAPHICS}-seats${SEATS}${QUERY ? `-${QUERY.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '')}` : ''}.png`, timeout: 180000 }).catch((e) => console.log(`  picture failed: ${e.message}`));
   const row = `| ${id} | ${GRAPHICS} | ${SEATS} | ${SEATS > 1 ? place : '-'} | ${govern} | ${stats.players} | ${r1(st.median)} | ${r1(st.p95)} | ${r1(st.p99)} | ${r1(st.low1)} | ${st.over50 ?? '-'} | ${r1(st.js)} | ${r1(st.render)} | ${r1(draws)} | ${stats.cameras.map((c) => r1(c.draws)).join(' + ')} | ${stats.cameras.map((c) => r1(c.active)).join(' + ')} | ${stats.cameras.map((c) => r1(c.tris / 1e6)).join(' + ')} M | ${r1(g.MinorGC?.msPerS ?? 0)} / ${r1(g.MajorGC?.msPerS ?? 0)} | ${stats.frames} |`;
   console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
   console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
@@ -921,6 +940,7 @@ async function measureSeats(id, ctx, page, errors) {
     console.log(`  prop squares (R05): showLevels ${c.calls} calls (${r1(c.calls / c.seconds)} a second, ${r1(c.calls / Math.max(1, c.frames))} a frame), ${r1(c.ms)} ms in all, longest ${r1(c.maxMs)} ms; index lists set ${c.sets} (most in one call ${c.perCallMax}), the same as before ${c.same} (${r1(c.sameBytes / 1024)} KB), changed ${c.sets - c.same} (${r1(c.changedBytes / 1024)} KB)`);
   }
   for (const [st, n] of stats.account?.unassignedStacks ?? []) console.log(`  unassigned draw (${n}): ${st}`);
+  if (stats.depth) console.log(`  scene depth: ${stats.depth.maps.map((d) => `${d.key} for ${d.camera}${d.onlyActive ? ' (only while it is the active camera)' : ''}`).join(', ') || 'none'}; ${stats.depth.perFrame.toFixed(2)} passes a frame, drawn for ${Object.entries(stats.depth.eyes).map(([k, v]) => `${k} ×${v}`).join(', ') || '-'}`);
   if (stats.mirror) {
     const m = stats.mirror;
     console.log(m.found ? `  water mirror: ${m.perFrame.toFixed(2)} passes a frame (most ${m.most} in one frame; ${m.framesWith} of ${m.frames} frames drew it), ${m.drawsPerPass.toFixed(1)} draws and ${m.msPerPass.toFixed(2)} ms a pass, ${m.list} meshes in its list; drawn for ${Object.entries(m.eyes).map(([k, v]) => `${k} ×${v}`).join(', ')}; views in order ${m.cameraOrder.join(', ') || '(one camera)'}` : '  water mirror: none in this scene');

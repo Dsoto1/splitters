@@ -1,0 +1,5 @@
+| saltmarsh_harbor | high | 1 | - | 0 | 11 | 1167.9 | 1361.7 | 1361.7 | 0.7 | 18 | 15.8 | 47.8 | 323.6 | 323.6 | 197.8 | 0.6 M | 2.8 / 0.9 | 18 | 
+  per camera: camera: 30 ms (targets 9.6 ms, 134.8 draws), 323.6 draws, 197.8 active (own 0), 11 post; shared before the cameras 2.1 ms; seats - m apart
+  water mirror: 1.00 passes a frame (most 1 in one frame; 18 of 19 frames drew it), 18.0 draws and 1.66 ms a pass, 18 meshes in its list; drawn for camera ×19; views in order (one camera)
+| Map | Graphics | Seats | Seat 2 | Governor | Players | Median ms | p95 | p99 | 1 % low fps | Over 50 ms | JS ms | Render ms | Draws | Draws per camera | Active meshes per camera | Triangles per camera | GC ms/s (minor / full) | Frames |
+| saltmarsh_harbor | high | 1 | - | 0 | 11 | 1167.9 | 1361.7 | 1361.7 | 0.7 | 18 | 15.8 | 47.8 | 323.6 | 323.6 | 197.8 | 0.6 M | 2.8 / 0.9 | 18 |
