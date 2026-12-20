@@ -135,6 +135,8 @@ One lesson at a time. Begin with Balam and Aurelio. Keep the Boglurker optional.
 
 ### The arena
 
+[First scaled route study and playtest plan](TWO-SUNS.md) · Owner and GPT draft. The distances are planning estimates.
+
 From one spawn, a stepped temple and a broken aqueduct frame a sandstone pyramid. From the other, its matching aqueduct has been repaired in copper. The same cut stone appears under different ornament. At the fault the two halves fit together, right down to a chip on the third step. The player can recognize the route at a sprint.
 
 | Crossing | Advantage | Price and counter |
@@ -186,13 +188,33 @@ Inside the plate is the serial number of the Crew’s wrecked transport. Its mai
 
 ### First handoff
 
-Use the existing [ART01–03 comparison courtyard](PLAN.md#mapmaker-art-direction) when eligible. It has a watercourse, three steps, a gateway and a shaded gallery. Keep the camera, geometry and collision identical. No new campaign map, copy of a private build or competing mockup is needed.
+**Owner kickoff · 20 December 2026.** Start the technical studies in parallel within the [existing ART01–03 scope](MASTER.md#mapmaker-art-collections). The leads still control claims, capacity and implementation order. A study can start alongside engineering under the [study rules](https://github.com/Dsoto1/splitters/blob/eb4cb180a167866bc141ea10d26c8b69c9c0ef19/docs/QUEUE.md#L142-L143). Preserve P0/P1 coverage, save safety and all owner holds. No duplicated work, new map, private export, asset order, release or format change. The [first route sketch](TWO-SUNS.md) is for the owner and GPT. Neither lane needs to build it.
 
-| Lead | Return first | What it lets us decide |
+**First evidence back.** Use the same item ID in the existing lane notes. Name the responsible person, revision, work already covered, first result or specific blocker and next action. Tag the other lane’s dependency by ID. Use GPT review for conflicts or a design trade-off. Keep approved fixes moving while awaiting an answer.
+
+#### Lane A
+
+Own the catalog and MapMaker work. Start by checking the actual state of ART01-a, including any existing study, check or landing. Reuse the [comparison courtyard](PLAN.md#mapmaker-art-direction) and B’s existing camera stops. Keep its watercourse, three steps, pale walking surface, gateway and shaded gallery. No private map is required.
+
+**Reference supplied here.** Vinefall’s private Aqueduct of the Rainbird has one cell across two levels. Its 25 fixed-material blocks use seven finishes. The feet leave 3.80 m between them. The flat underside at the centre is 6.20 m above the anchor and the upper surface is at 8 m. These are geometry measurements using [block coordinates](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/shared/src/map/geometry.ts#L902-L914). Clearance still needs a movement test. A plain arch matching the opening is enough. Keep the centerline, floor, collision and camera fixed while comparing the finishes.
+
+| Region | First comparison | What to preserve |
 |---|---|---|
-| A · catalog and MapMaker | A list of working palette IDs, gaps and exact steps to reproduce that courtyard in the existing two finishes. Use the same arch and aqueduct span. Separate base stone, edge, ornament and wear. Compare the pale path and silt bank against jade and lapis. Save, reopen, undo and import. | Whether the same geometry can carry both identities without custom code or a hand-painted duplicate for every theme. |
-| B · combat and runtime | On the same revision, measure the plain courtyard first. Compare one real opening with an intact and broken standalone barrier. Record bot route, aim, projectile collision, occupant safety and round reset. Return the first failing case. | Whether a breach can carry a required flank or should only change a sightline. |
-| A and B · evidence | A gives B the fixture revision, settings and event sequence. B returns matched solo and split views in both seat orders, Low and High, frame times, memory and visual limitations. A supplies repeatable sound settings. B checks the mix with one player indoors and the other outside. | Which materials, sightlines, weather and sounds survive on target hardware. Preserve a quiet clear-weather control. |
+| Structural piers and span | Use the existing stone role. Compare [Jungle Ruins](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/content/styles/jungle.json#L5-L23) carved stone with [Desert City](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/content/styles/desert.json#L5-L24) ashlar. | The silhouette, foot gap and overhang. Check material effects on penetration and impacts separately. |
+| Cap, edge and water lip | Compare trim and floor roles against a fixed pale path. Test clean and worn edges separately. | Keep readable steps and the waterline clear at prone height. |
+| Three inset diamonds | Treat as a removable accent group. Keep their 45° roll, hand paint and facing on the reference. A simple angled test block suffices. | Check that an intentional placement override survives restyling and that trim never becomes an accidental ramp. |
+
+1. Return a short list of working palette IDs, unavailable controls and the exact steps for changing style, overriding one accent, undoing, saving, reopening and importing. [Per-part paint wins](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/shared/src/map/setPieces.ts#L451-L456). [Literal block materials and roles resolve differently](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/shared/src/map/setPieces.ts#L566-L578). Identify the first actual missing editor operation before recommending a new field.
+2. Give B the neutral fixture revision, dimensions, host settings, camera coordinates and paired views early. Then demonstrate a pickup opening a timed shortcut and a separate encounter clearing an objective with current tools. Keep an unconditional route through the sample. Record the smallest reproducible gap.
+
+#### Lane B
+
+Own the runtime checks. Start independently with existing fixtures and prior ART01 measurements. While A prepares its comparison, test a real passage with a standalone barricade present, broken and reset. Compare against a permanently open passage. A broken tile wall is a useful negative control because its navigation may stay closed. Record what a bot can see, shoot through and actually traverse, including when a player occupies the doorway at reset.
+
+**One failure to look for.** The private Crossbow and Stormvolt pickups open shortcuts for 12 and 18 seconds. Neither pickup is fixed. [Weapon sets can change the item](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/shared/src/sim/weaponSets.ts#L154-L175) while the [event identifies the pickup](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/shared/src/sim/match.ts#L8358-L8367). Compare normal, mixed, unavailable and bot-claimed pickups on a neutral sample. Confirm a player can still finish the objective. Test a different team collecting the prize and a full-health winner unable to take a heal. Track encounter completion separately from reward collection.
+
+When A’s settings arrive, reuse that exact comparison. Record both solo and split seat orders, Low and High, with a clear quiet control and one weather preset. Put one listener outdoors and the other under cover. Check the same warnings with sound off and Reduce flashing on. Report actual hardware, memory, frame times, readability and audio limits. Separate software runs from hardware evidence. Return one reproducible example per gap. Leave the catalog to A.
+
 
 ### Next work in dependency order
 
