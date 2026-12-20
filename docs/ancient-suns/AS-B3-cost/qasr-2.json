@@ -1,0 +1,171 @@
+[map budget] Qasr Medina: NPCs spawning faster than 32 a second or 256 a minute: spawns wait
+[map budget] Qasr Medina: NPCs spawning faster than 32 a second or 256 a minute: spawns wait
+{
+ "map": "qasr_medina",
+ "warm": 180,
+ "ticks": 600,
+ "node": "v22.23.5",
+ "rows": [
+  {
+   "name": "6v6 bots, no NPCs",
+   "npcsAlive": {
+    "mean": 0,
+    "max": 0
+   },
+   "tickMs": {
+    "p50": 0.9,
+    "p95": 1.6,
+    "max": 3.07
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 1977.1,
+    "playersMean": 12,
+    "topFields": [
+     "players 1576",
+     "score 254",
+     "pk 31",
+     "sc 18"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + 3 named (boglurker, hyena, warlord)",
+   "npcsAlive": {
+    "mean": 3,
+    "max": 3
+   },
+   "tickMs": {
+    "p50": 0.89,
+    "p95": 1.45,
+    "max": 2.79
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 2115.9,
+    "playersMean": 12,
+    "topFields": [
+     "players 1576",
+     "score 246",
+     "np 142",
+     "pk 36"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + capped squad 8 (+named)",
+   "npcsAlive": {
+    "mean": 11,
+    "max": 11
+   },
+   "tickMs": {
+    "p50": 1.27,
+    "p95": 2.1,
+    "max": 3.75
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 2494.9,
+    "playersMean": 12,
+    "topFields": [
+     "players 1568",
+     "np 515",
+     "score 249",
+     "pk 43"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + waves to 16 alive",
+   "npcsAlive": {
+    "mean": 16,
+    "max": 16
+   },
+   "tickMs": {
+    "p50": 1.48,
+    "p95": 2.32,
+    "max": 3.68
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 2754.7,
+    "playersMean": 12,
+    "topFields": [
+     "players 1566",
+     "np 759",
+     "score 256",
+     "pk 41"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + waves to 32 alive",
+   "npcsAlive": {
+    "mean": 32,
+    "max": 32
+   },
+   "tickMs": {
+    "p50": 1.4,
+    "p95": 2.04,
+    "max": 3.86
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 3461.6,
+    "playersMean": 12,
+    "topFields": [
+     "players 1573",
+     "np 1500",
+     "score 253",
+     "pr 22"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + waves to 48 alive",
+   "npcsAlive": {
+    "mean": 48,
+    "max": 48
+   },
+   "tickMs": {
+    "p50": 1.36,
+    "p95": 2.82,
+    "max": 5.22
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 4197.7,
+    "playersMean": 12,
+    "topFields": [
+     "np 2246",
+     "players 1551",
+     "score 254",
+     "pk 26"
+    ]
+   }
+  },
+  {
+   "name": "6v6 + waves to 64 alive",
+   "npcsAlive": {
+    "mean": 64,
+    "max": 64
+   },
+   "tickMs": {
+    "p50": 2.27,
+    "p95": 3.2,
+    "max": 4.79
+   },
+   "overBudget16": 0,
+   "snapshot": {
+    "bytesMean": 5071.7,
+    "playersMean": 12,
+    "topFields": [
+     "np 3004",
+     "players 1594",
+     "score 260",
+     "pk 63"
+    ]
+   }
+  }
+ ]
+}
