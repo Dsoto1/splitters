@@ -47,6 +47,8 @@
 // those of CharacterAnimator (setDormant: real changes only).
 // PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
 // PERF_PROPCELLS=1 counts the merged prop squares' level changes and the index lists they set again unchanged (R05).
+// PERF_AT=x,z,yaw;x,z,yaw;... (PERF_SEATS mode): each seat put at that point (the nearest walkable) and held at that heading
+// (radians), in seat order, instead of PERF_PLACE and turning.
 // PERF_MIRROR=1 (PERF_SEATS mode): the water mirror's passes a frame, the camera each was drawn for, its draws and time a pass
 // (High's still water; `PERF_QUERY=perfoff=watermirror` measures without it: docs/perf/2026-12-20-split-mirror.md).
 // PERF_UNASSIGNED=1 prints the stacks of the draws the accounting leaves unassigned (counted).
@@ -450,7 +452,7 @@ async function measureSeats(id, ctx, page, errors) {
   }
   // Both players kept alive; placed as PERF_PLACE asks (in the match's own thread or worker: window.__sim.eval).
   await page.evaluate(
-    ([where, every]) => {
+    ([where, every, atList]) => {
       const slots = [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)];
       const run = (fn, arg) => window.__sim?.eval(fn.toString(), arg).catch(() => 0);
       const keep = (m, _me, ss) => {
@@ -467,7 +469,7 @@ async function measureSeats(id, ctx, page, errors) {
       setInterval(() => run(keep, slots), 100);
       // Seat 2 beside seat 1 (near), at the spawn farthest from it (far); in a fight, seat 1 beside a living bot first.
       const put = (m, _me, a) => {
-        const [s1, s2, mode, k, more] = a;
+        const [s1, s2, mode, k, more, atList] = a;
         const one = m.slots[s1];
         const two = s2 === undefined ? null : m.slots[s2];
         if (!one) return 0;
@@ -475,6 +477,15 @@ async function measureSeats(id, ctx, page, errors) {
           const q = m.nav.closestPoint(p, { x: 4, y: 10, z: 4 });
           if (q) c.move = { ...c.move, pos: { x: q.x, y: q.y + 0.05, z: q.z }, velY: 0, grounded: true };
         };
+        // PERF_AT: every seat at its own point, in seat order (the mode's placing left out).
+        if (atList) {
+          [s1, s2, ...(more ?? [])].forEach((s, i) => {
+            const c = s === undefined ? null : m.slots[s];
+            const w = atList[i];
+            if (c && w) at(c, { x: w[0], y: 50, z: w[1] });
+          });
+          return 1;
+        }
         if (mode === 'fight') {
           const others = m.combatants().filter((c) => c.alive && c !== one && c !== two && !c.mount);
           const o = others[k % Math.max(1, others.length)];
@@ -500,12 +511,20 @@ async function measureSeats(id, ctx, page, errors) {
         return 1;
       };
       let k = 0;
-      const step = () => run(put, [slots[0], slots[1], where, k++, slots.slice(2)]);
+      const step = () => run(put, [slots[0], slots[1], where, k++, slots.slice(2), atList]);
       step();
       setInterval(step, (where === 'fight' ? every : 5) * 1000);
       // Each seat turns a quarter turn a second, the second the other way.
       const t0 = performance.now();
       setInterval(() => {
+        // PERF_AT: each seat held at its own heading instead.
+        if (atList) {
+          if (window.__cs.local?.state && atList[0]) window.__cs.input.yaw = atList[0][2];
+          (window.__couch?.seats ?? []).forEach((o, i) => {
+            if (o.seat?.input && atList[i + 1]) o.seat.input.yaw = atList[i + 1][2];
+          });
+          return;
+        }
         const a = ((performance.now() - t0) / 1000) * (Math.PI / 2);
         if (window.__cs.local?.state) window.__cs.input.yaw = a;
         (window.__couch?.seats ?? []).forEach((o, i) => {
@@ -513,7 +532,7 @@ async function measureSeats(id, ctx, page, errors) {
         });
       }, 16);
     },
-    [place, roam],
+    [place, roam, process.env.PERF_AT ? process.env.PERF_AT.split(';').map((w) => w.split(',').map(Number)) : null],
   );
   // Settled first: right after the start a slow machine's match worker runs seconds behind, every seat holds up to 120
   // unacknowledged inputs and each reconcile replays them all (St. Jasper's, two seats, software rendering: minutes of
