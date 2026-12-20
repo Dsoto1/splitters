@@ -2,7 +2,7 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**20 Dec 2026 · 04:28 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** [021824](https://github.com/Dsoto1/splitters/blob/aaa6c767dad47a9872a1f1b8b9d014d171159671/docs/QUEUE.md#L539) brought star draw coverage, shader names and tank progress to [aaa6c767d](https://github.com/Dsoto1/splitters/commit/aaa6c767dad47a9872a1f1b8b9d014d171159671). [N09-R2 is in train 041649](MASTER.md#ready-and-outside-main). B merged newer main code into M01 and the palette split after both passed CI. Refresh their listings. [FLICK-dim guidance](MASTER.md#flick-dim) preserves current safety checks. Four holds remain.
+**20 Dec 2026 · 05:24 UTC · [Rolling pipeline](MASTER.md#rolling-pipeline).** [041649](https://github.com/Dsoto1/splitters/blob/ac521f11021eab58fb612d6f9e18dd615d4e8467/docs/QUEUE.md#L538) brought N09-R2 to [ac521f110](https://github.com/Dsoto1/splitters/commit/ac521f11021eab58fb612d6f9e18dd615d4e8467). [Immediate reuse verification](MASTER.md#other-lane-priorities) remains open. [B’s 050526](https://github.com/Dsoto1/splitters/commit/770ca7a5c177d21e84745b4934a7dc1024465193) checks the M01 recap fix and CI03 palette split. [M01c and N01/N02](MASTER.md#lane-b-phase-4-follow-up) have local evidence only. Four holds remain.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 
@@ -32,7 +32,7 @@ Use branch `wip/gpt-engine-audit` in `Dsoto1/splitters`. Its purpose is independ
 
 **Owner decision · 16 Dec 2026 · 02:46 UTC.** The owner approved [GR-A2 for Lane A](MASTER.md#lane-coordination). Scope covers implementation and testing of the deployment monitor. The hub hold and separate production approval remain in force.
 
-**Delivery evidence · 20 Dec · 04:28 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The public sample still shows the build before 021824. Independent acceptance remains open. Hub revision unknown. Preserve backup and deployment approvals.
+**Delivery evidence · 20 Dec · 05:23 UTC.** The [official client asset](MASTER.md#how-to-read-and-refresh-this-list) identifies [b841b5e3c](https://github.com/Dsoto1/splitters/commit/b841b5e3c5bc97839da43dedd16acf80c2ea0926). The client predates both 021824 and 041649. Hub revision unknown. Preserve backup and deployment approvals.
 
 **Completed.** Three parallel source reviews at [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). The [changes since the design review](https://github.com/Dsoto1/splitters/compare/43d6a48fc7054d708ec0a5efc022886d4926d456...16500426c294e6a869b9d9dc9a52b2f6e7a53676) add the release, camera test and rejoin work at [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). That comparison predates the Lake and Ramp landing. The main menu baseline image changed. Review the proposed interaction against the integrated picker before any implementation.
 
@@ -184,7 +184,7 @@ Maple B recorded 299 valid intervals over 50 ms and Jasper B recorded 61. Sustai
 
 **[Phase 4 local testing complete](PHASE4.md) · 20 December 2026, 03:14 UTC.** Four investigations closed on [main d6d5677b5](https://github.com/Dsoto1/splitters/commit/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4) with a separate [N09 retest on 13707caad](PHASE4-RECOVERY.md). [Jasper seat reversal](PHASE4-SPLIT.md) confirmed that the primary seat reconciled on every delivered public snapshot at either location. Most of the extra seat’s delay occurred after delivery. All 120 paired synthetic requests reached the same recorded scene end on both seats. Drift rules out fixed-view ratios. The software renderer cannot establish device latency.
 
-**Remaining engineering checks.** Verify release of the [M01 retained scene](PHASE4-ENDURANCE.md) against a no-recap control. Check [N05 host accounting](PHASE4-NETWORK.md) at send time and preserve tick and life boundaries when evaluating N01/N02 batching. [Loading](PHASE4-LOADING.md) closed with 12 matched pairs. Target-device frame pacing, physical latency and character placeholder duration remain separate questions.
+**Remaining engineering checks.** Verify release of the [M01 retained scene](PHASE4-ENDURANCE.md) against a no-recap control, then isolate [B’s M01c cases](https://github.com/Dsoto1/splitters/blob/d378e1ca15ce01f511f36134683dccfa88300478/docs/QUEUE.md#L52) on the same workload. Check [N05 host accounting](PHASE4-NETWORK.md) at send time and preserve tick and life boundaries when evaluating N01/N02 batching. [Loading](PHASE4-LOADING.md) closed with 12 matched pairs. Target-device frame pacing, physical latency and character placeholder duration remain separate questions.
 
 ## Three parallel investigations · Completed independently of Phase 3
 
