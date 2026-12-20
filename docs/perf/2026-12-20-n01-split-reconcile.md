@@ -1,0 +1,119 @@
+# N01/N02: split screen's reconcile imbalance (2026-12-20, lane B)
+
+Investigation only: nothing here changes what the game does. Probe and test live on `wip/n01-split-reconcile`; the remedy at the end is a proposal for the lead and a GPT review, not a change.
+
+## What GPT saw (PHASE4-SPLIT.md, AB order)
+
+In a two-seat couch match the session's own player (the primary seat) reconciled about 280 times as often as the second seat (6,221 against 22 in ordinary play; 37,822 against 122 with induced stalls), while both sent the same 330 inputs. GPT measures the reversed order (BA); this note does not repeat it.
+
+## Cause
+
+Four pieces of code, read together:
+
+1. **The host sends `seats` after every snapshot.** `MatchHost` (packages/client/src/game/matchHost.ts:450): `if (this.seats.size) this.sink.local({ t: 'seats', tick: match.tick, s: this.seatStates(match) })`, right after the snapshot of that tick. Solo play has no seats and sends none.
+2. **The coalescer flushes before any non-snapshot message.** `SnapshotCoalescer.push` (packages/client/src/game/snapshotMerge.ts:138): a message that isn't a snapshot first delivers what is held, then itself. The first snapshot of a burst goes straight through and arms the flush; later ones are merged. With a `seats` after every snapshot, nothing is ever held long enough to merge: in split screen **every snapshot is delivered on its own**, however far behind the page is.
+3. **The session reconciles its own player before any non-snapshot message.** `Session.onMessage` (packages/client/src/game/session.ts:3063): `if (msg.t !== 'snapshot') this.reconcileLocal();`. The snapshot case only stores `toReconcile` (reconciling at once only for a fresh life, an alive/dead change, a vehicle). So the stored reconcile runs at the next `seats`: **once per snapshot** for the primary.
+4. **A SeatPlayer reconciles once per frame.** `SeatPlayer.state` (packages/client/src/game/seatPlayer.ts:388) pairs the `seats` half with the snapshot half of the same tick and stores the newest; `SeatPlayer.frame` reconciles it (line ~752). So the second seat reconciles **once per frame** whatever the backlog.
+
+So the imbalance follows the **role** (the session's own player against a SeatPlayer), not the screen slot: nothing on this path reads the slot. In solo play the same primary reconciles once per frame, because nothing flushes the coalescer between snapshots.
+
+The deterministic test `packages/client/test/n01Coalesce.probe.test.ts` feeds the real `SnapshotCoalescer` 30 snapshots in one burst, with and without a `seats` after each, and models the session's rule: solo delivers 2 and reconciles the primary once; split delivers all 30 and reconciles it 30 times.
+
+## Measurements
+
+The probe flow (`n01probe` in e2e/run.mjs on this branch only, not for landing) starts a grand_marquee match with bots, solo or with a second seat, walks every seat forward (`KeyW`) and wraps each seat's `LocalPlayer.reconcile` and the transport's `onMessage`. Phases: warm (match start), ordinary (N s), stalls (N s with a 250 ms busy loop every second), done. Per seat and phase: reconcile calls, time spent in them, distinct ACKs, corrections (error over 1 cm while alive), mean and largest error, inputs pending; per phase: frames, delivery time per message kind; the coalescer's counters (`__sim.backlog`).
+
+Machine: this container's SwiftShader, about 1 frame a second with two views (the page is always behind, which is the case GPT's numbers describe). The counts scale with how far behind the page is; the ratios are what carry over.
+
+### 30 s, 7 bots, walking (one run each)
+
+| | seat | phase | reconciles | ms in them | ms per call | distinct ACKs | corrections |
+|---|---|---|---|---|---|---|---|
+| solo | primary | warm | 3 | 0.1 | 0.03 | 1 | 0 |
+| solo | primary | ordinary | 71 | 8.8 | 0.12 | 42 | 0 |
+| solo | primary | stalls | 91 | 17.1 | 0.19 | 79 | 0 |
+| split | primary | warm | 311 | 580.5 | 1.87 | 44 | 0 |
+| split | primary | ordinary | 1,256 | 318.7 | 0.25 | 154 | 0 |
+| split | primary | stalls | 945 | 122.3 | 0.13 | 131 | 0 |
+| split | seat 2 (slot 6) | warm | 6 | 11.9 | 1.98 | 6 | 0 |
+| split | seat 2 (slot 6) | ordinary | 29 | 4.3 | 0.15 | 28 | 0 |
+| split | seat 2 (slot 6) | stalls | 27 | 2.5 | 0.09 | 27 | 0 |
+
+Frames: solo 39 ordinary, 65 stalls; split 29, 28. Coalescer: solo merged 1,757 snapshots by the end of warm and 3,615 by the end; split merged 29 by the end of warm and **still 29 at the end** (nothing merged in play), with late deliveries 5 → 45.
+
+### Delivery time by message kind (8 s split run, 7 bots)
+
+| phase | snapshots | their time | seats messages | their time (includes the primary's reconcile) |
+|---|---|---|---|---|
+| warm | 256 | 6.0 ms | 256 | 298.4 ms |
+| ordinary | 360 | 27.7 ms | 360 | 55.2 ms |
+| stalls | 290 | 17.6 ms | 290 | 39.6 ms |
+
+### 30 s per phase, 7 and 23 bots, walking (second matched set, one run each)
+
+| bots | | seat | phase | reconciles | ms in them | ms per call | distinct ACKs | inputs pending (mean) | corrections (largest) |
+|---|---|---|---|---|---|---|---|---|---|
+| 7 | solo | primary | ordinary | 68 | 4.5 | 0.07 | 46 | 9 | 0 |
+| 7 | solo | primary | stalls | 85 | 15.4 | 0.18 | 66 | 13 | 0 |
+| 7 | split | primary | warm | 263 | 293.0 | 1.11 | 36 | 83 | 0 |
+| 7 | split | primary | ordinary | 1,025 | 90.4 | 0.09 | 143 | 4 | 0 |
+| 7 | split | primary | stalls | 939 | 234.4 | 0.25 | 125 | 8 | 3 (2.8 m) |
+| 7 | split | seat 2 (slot 6) | ordinary | 29 | 1.5 | 0.05 | 29 | 18 | 0 |
+| 7 | split | seat 2 (slot 6) | stalls | 25 | 2.7 | 0.11 | 25 | 18 | 0 |
+| 23 | solo | primary | ordinary | 63 | 1.7 | 0.03 | 31 | 7 | 0 |
+| 23 | solo | primary | stalls | 72 | 13.8 | 0.19 | 53 | 13 | 0 |
+| 23 | split | primary | warm | 623 | 1,286.7 | 2.07 | 64 | 120 | 0 |
+| 23 | split | primary | ordinary | **1,780** | **1,947.7** | 1.09 | 210 | 71 | 2 (7.2 m) |
+| 23 | split | primary | stalls | 936 | 244.7 | 0.26 | 103 | 10 | 0 |
+| 23 | split | seat 2 (slot 22) | warm | 15 | 31.6 | 2.11 | 15 | 120 | 0 |
+| 23 | split | seat 2 (slot 22) | ordinary | 36 | 46.8 | 1.30 | 36 | 82 | 3 (29 m) |
+| 23 | split | seat 2 (slot 22) | stalls | 22 | 8.2 | 0.37 | 20 | 18 | 2 (2.4 m) |
+
+Frames (ordinary/stalls): 7 bots solo 39/56, split 29/28; 23 bots solo 31/43, split 35/22. Coalescer merges by the end: solo 3,273 and 3,345; split 25 and 29 (the same as at the end of warm: nothing merged in play). Late deliveries (over 1 s old) at the end: solo 20 and 39, split 42 and 33.
+
+Delivery time, 23 bots split, ordinary: 1,780 snapshots in 216.5 ms; 1,780 `seats` in 1,963.2 ms, almost all of it the primary's reconcile. Solo at 23 bots delivered 103 (merged) snapshots in 126.2 ms over the same phase.
+
+With 23 bots the seats were shot at: both moved off their straight line (positions per phase), so the corrections there come from hits, deaths and respawns as well as prediction; the probe doesn't tell them apart.
+
+## Answers
+
+- **Why the seats differ:** `SnapshotCoalescer.push` flushing on the host's per-tick `seats`, and `Session.onMessage` reconciling before every non-snapshot message, against `SeatPlayer.frame`'s once-a-frame reconcile (above).
+- **Primary slot or role:** role. The second seat in these runs had slot 6 and the session's player slot 0; nothing on the path reads the slot. GPT's BA run tests the same thing from the other side.
+- **Is the CPU real:** it depends on how many inputs are pending, which grows with how far behind the page is. With 7 bots in ordinary play it is small (0.05–0.25 ms a call; 90–320 ms over 30 s). With **23 bots it is real: the primary spent 1.95 s of a 30 s phase reconciling (1,780 calls, 71 inputs pending on average), seat 2 47 ms and solo play 1.7 ms**; at match start (warm) the primary spent 0.3–1.3 s against seat 2's 3–32 ms. Each extra reconcile replays the whole pending list, so the cost is calls × pending, and both rise together when the page falls behind: the extra work arrives exactly when the page can least afford it.
+- **The bigger cost is lost coalescing:** in split screen every backlog snapshot is handled in full (scenario, players, events) instead of being merged; the solo run merged 3,615 in the same time the split run merged none. The coalescer's catch-up is simply off in split screen.
+- **Prediction error:** none excessive from prediction itself. Walking unhindered (7 bots, ordinary) every seat had 0 corrections and both moved the same distance. The corrections seen came where the seats were in the fight (7 bots stalls: primary 3, largest 2.8 m; 23 bots: primary 2, largest 7.2 m; seat 2 5, largest 29 m, which is a respawn's size), so they are hits and deaths, not one seat predicting worse than the other. Seat 2 reconciling once a frame did not show more error than the primary reconciling per snapshot.
+- **Ordinary against induced stalls:** the ratio holds in both (primary ≈ snapshots delivered, seat 2 ≈ frames); stalls lower the primary's per-call cost because fewer inputs are pending between snapshots that arrive together.
+
+## Remedy (proposal; needs the lead's go and a GPT review before any change)
+
+Smallest safe change: **let `seats` ride with its snapshot through the coalescer** instead of flushing it.
+
+- In `SnapshotCoalescer.push`, a `seats` message whose tick equals the snapshot just pushed (held or delivered) is held beside it: while snapshots are merging, keep only the newest `seats`, and deliver it right after the merged snapshot on flush. Any other non-snapshot message still flushes first, as now.
+- Result: in a backlog the primary reconciles once per delivered (merged) snapshot, as in solo; the coalescer merges in split screen again.
+
+What it must keep:
+
+- **Authoritative state and tick pairing:** `SeatPlayer.pair` matches the `seats` half to the snapshot half by tick. A merged snapshot carries the newest tick, and the newest `seats` has that same tick, so pairing holds; older `seats` are only dropped when their snapshot was merged away (the seat would have taken only the newest anyway).
+- **Vehicles:** the snapshot case's immediate reconcile in a vehicle is untouched; a merged snapshot still carries the vehicle state.
+- **Respawn facing (N03) and intermission (N04):** fresh life and alive/dead changes still reconcile at once in the snapshot case; `mergeSnapshots` already keeps life changes and the phase. Needs an e2e check of both in split screen.
+- **ACKs:** each seat's ACK comes from the newest `seats` (seat) or snapshot (`msg.ack`, primary); merging keeps the newest, which is what reconcile uses.
+- Events: `mergeSnapshots` already keeps or historicises events as in solo.
+
+Alternative, smaller but narrower: skip `reconcileLocal()` for `seats` in `Session.onMessage` (the frame reconciles). It removes the extra reconciles but leaves coalescing off in split screen, so it fixes the cheaper half.
+
+Tests the change would carry: n01Coalesce turned into a real test (split delivers one merged snapshot and one `seats` with the same tick), the splitscreen e2e flows, couch respawn facing and intermission.
+
+## Limits
+
+- One run per cell on SwiftShader at about 1 fps; the counts depend on how far behind the page is. Real GPUs at 60 fps would see the same pattern only when behind (a hitch, a tab switch, match start).
+- Walking straight gives no prediction error to correct; turning, jumping and collisions were not measured.
+- Message age wasn't timed per message; the coalescer's late count (deliveries over 1 s old) stands in.
+- BA order is GPT's run; not repeated here.
+
+## Raw output and how to run it again
+
+`docs/perf/2026-12-20-n01-split-reconcile/`: `results-a.jsonl` (first matched set, 7 bots), `results-b.jsonl` (second set, 7 and 23 bots, with delivery times and positions), `split-8s-delivery.log` (the 8 s run). The probe flow is `n01probe` in e2e/run.mjs on `wip/n01-split-reconcile` only (it is not meant to land):
+
+    N01_BOTS=23 N01_SEATS=2 N01_SECS=30 N01_WALK=1 E2E_ONLY=n01probe node e2e/run.mjs
+
+(`N01_SEATS=1` for solo, `N01_STALL_MS` for the stall length, `N01_MAP` for another map.)

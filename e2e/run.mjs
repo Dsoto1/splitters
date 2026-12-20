@@ -23484,6 +23484,89 @@ async function slowStartPart(browser, hubPort) {
   }
 }
 
+// N01/N02 probe flow (not committed to a landing branch). Inserted into e2e/run.mjs as n01probeFlow.
+// Env: N01_SEATS (1|2), N01_MAP, N01_SECS (per phase), N01_STALL_MS, N01_WALK (1: both seats walk forward/back).
+async function n01probeFlow(browser) {
+  const seats = Number(process.env.N01_SEATS ?? 2);
+  const map = process.env.N01_MAP ?? 'grand_marquee';
+  const secs = Number(process.env.N01_SECS ?? 30);
+  const stallMs = Number(process.env.N01_STALL_MS ?? 250);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${CLIENT}/?offline=${map}&gamemode=core.tdm&bots=${Number(process.env.N01_BOTS ?? 7)}&test=1&god=1&name=Tester${seats > 1 ? `&seats=${seats}` : ''}`, { waitUntil: 'domcontentloaded', timeout: T(90000) });
+  await page.waitForFunction((n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || ((window.__couch?.seats?.length ?? 0) >= n - 1 && window.__couch.seats.every((o) => o.seat.slot >= 0 && o.seat.local?.alive))), seats, { timeout: T(180000), polling: 250 });
+  await playWithoutMouse(page);
+  await page.waitForTimeout(5000);
+  // Instrument every seat's LocalPlayer.reconcile, the transport's deliveries (by kind), and frames.
+  await page.evaluate(() => {
+    const cs = window.__cs;
+    const seats = [{ name: 'primary', slot: cs.slot, local: cs.local }, ...(window.__couch?.seats ?? []).map((o, i) => ({ name: `seat${i + 1}`, slot: o.seat.slot, local: o.seat.local }))];
+    const P = (window.__n01 = { seats: [], frames: 0, msgs: {}, phase: 'warm', t0: performance.now() });
+    for (const s of seats) {
+      const rec = { name: s.name, slot: s.slot, calls: 0, ms: 0, maxMs: 0, acks: new Set(), ticks: [], corr: 0, errSum: 0, errMax: 0, byPhase: {} };
+      P.seats.push(rec);
+      const orig = s.local.reconcile.bind(s.local);
+      s.local.reconcile = (server, ack, me, tick) => {
+        const c0 = s.local.corrections;
+        const pend = s.local.pending?.length ?? s.local.pendingInputs?.length ?? -1;
+        const t = performance.now();
+        orig(server, ack, me, tick);
+        const dt = performance.now() - t;
+        const ph = (rec.byPhase[P.phase] ??= { calls: 0, ms: 0, maxMs: 0, acks: new Set(), corr: 0, errSum: 0, errMax: 0, pend: 0 });
+        for (const o of [rec, ph]) {
+          o.calls++; o.ms += dt; o.maxMs = Math.max(o.maxMs, dt); o.acks.add(ack);
+          if (s.local.corrections > c0) { o.corr++; o.errSum += s.local.lastCorrection; o.errMax = Math.max(o.errMax, s.local.lastCorrection); }
+        }
+        ph.pend += pend;
+      };
+    }
+    const tr = cs.transport;
+    const raf = () => { P.frames++; (P.framesBy ??= {})[P.phase] = ((P.framesBy ??= {})[P.phase] ?? 0) + 1; requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+    P.deliv = {};
+    if (tr && typeof tr.onMessage === 'function') {
+      const om = tr.onMessage;
+      tr.onMessage = (m) => {
+        const t = performance.now();
+        om(m);
+        const dt = performance.now() - t;
+        const k = `${P.phase}:${m.t === 'snapshot' || m.t === 'seats' ? m.t : 'other'}`;
+        const d = (P.deliv[k] ??= { n: 0, ms: 0, max: 0 });
+        d.n++; d.ms += dt; d.max = Math.max(d.max, dt);
+      };
+    }
+    P.pos = (ph) => { (P.posBy ??= {})[ph] = seats.map((s) => { const p = s.local.state?.pos ?? s.local.pos; return p ? [+p.x.toFixed(2), +p.z.toFixed(2)] : null; }); };
+    P.hooked = { transport: !!tr, onMessage: typeof tr?.onMessage };
+    P.backlog0 = JSON.parse(JSON.stringify(window.__sim?.backlog ?? null));
+  });
+  const walk = process.env.N01_WALK === '1';
+  const setWalk = (on) => page.evaluate((on) => { const cs = window.__cs; for (const inp of [cs.input, ...(window.__couch?.seats ?? []).map((o) => o.seat.input)]) { const k = inp.keys; if (!k) continue; if (on) k.add('KeyW'); else k.delete('KeyW'); } }, on);
+  const phase = (p) => page.evaluate((p) => { window.__n01.pos(p); window.__n01.phase = p; }, p);
+  // Ordinary play.
+  await phase('ordinary');
+  if (walk) await setWalk(true);
+  await page.waitForTimeout(secs * 1000);
+  // Induced stalls: the page thread held stallMs every second.
+  await phase('stalls');
+  const end = Date.now() + secs * 1000;
+  while (Date.now() < end) {
+    await page.evaluate((ms) => { const t = performance.now(); while (performance.now() - t < ms) {} }, stallMs);
+    await page.waitForTimeout(1000 - stallMs);
+  }
+  await phase('done');
+  if (walk) await setWalk(false);
+  const out = await page.evaluate(() => {
+    const P = window.__n01;
+    const seatOut = P.seats.map((r) => ({ name: r.name, slot: r.slot, byPhase: Object.fromEntries(Object.entries(r.byPhase).map(([k, v]) => [k, { calls: v.calls, ms: +v.ms.toFixed(1), msPerCall: +(v.ms / Math.max(1, v.calls)).toFixed(3), maxMs: +v.maxMs.toFixed(2), distinctAcks: v.acks.size, corrections: v.corr, meanErr: +(v.errSum / Math.max(1, v.corr)).toFixed(3), maxErr: +v.errMax.toFixed(3), meanPending: +(v.pend / Math.max(1, v.calls)).toFixed(1) }])) }));
+    return { seats: seatOut, frames: P.framesBy, deliv: Object.fromEntries(Object.entries(P.deliv).map(([k, v]) => [k, { n: v.n, ms: +v.ms.toFixed(1), max: +v.max.toFixed(1) }])), pos: P.posBy, backlog0: P.backlog0, backlog: window.__sim?.backlog ?? null, hooked: P.hooked };
+  });
+  console.log(`N01PROBE ${JSON.stringify({ seats, map, secs, stallMs, walk, ...out })}`);
+  check(errors.length === 0, `n01 probe: no page errors (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+}
+
 /**
  * Split screen, step 2 (docs/SPLIT_SCREEN.md): two players on one screen in a match on this machine. `?seats=2` sits
  * the second player (the Players tab does in the menus); tests drive it with `window.__autoInput1`.
@@ -30688,7 +30771,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, n01probe: n01probeFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
