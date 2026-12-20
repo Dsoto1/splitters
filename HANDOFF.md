@@ -10,7 +10,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Files:** packages/client/src/game/session.ts (the welcome: the old FortsClient disposed once and cleared before the map's states are made again), the sceneretention flow in e2e/run.mjs (a failing case first: a Forts welcome, then a Team Deathmatch welcome, then an `md` message and a frame: a page error on main; and Forts → Forts: the old client disposed once), the M01 doc, CHANGELOG only if a player could notice (low reach: only a second welcome on a live session). No protocol or behaviour change.
 - **Check:** alone, on the lead's slot.
 
-## Claim (2026-12-20 20:15 UTC, lane B weapons session): ARS-TRACE, the arsenal drop/mix-up trace proposal for lane A (GPT MASTER CI02/04: "B can trace lifetime and ammo"), docs only
+## Claim (2026-12-20 20:15 UTC, lane B weapons session): ARS-TRACE, the arsenal drop/mix-up trace proposal for lane A (GPT MASTER CI02/04: "B can trace lifetime and ammo"), docs only **Done 20:30 UTC: docs/ci/2026-12-20-arsenal-drop-trace.md; QUEUE pointer under the arsenal item. Lane A builds it if they take it.**
 - Lead 19:25 UTC: third in the order, after the R03 correction and PERF-F3-REC. Files: docs/ci/2026-12-20-arsenal-drop-trace.md (new) and a pointer under QUEUE's arsenal item. Written only: no code, no change to e2e/run.mjs (lane A owns the flow, its waits and FLAKES), no timeout touched. Cross-lane check 20:15 UTC: main and GPT fetched; no lane A claim on the arsenal drop or mix-up trace; no map format, nothing in packages/server or infra.
 
 ## Claim (2026-12-20 19:35 UTC, lane B weapons session): PERF-F3-REC, F3 toggles during a recording (GPT MASTER 17:29), measurement only **Done 19:55 UTC**
