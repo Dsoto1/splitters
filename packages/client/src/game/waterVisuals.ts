@@ -787,7 +787,7 @@ export class WaterVisuals {
   /**
    * The cameras the world is drawn for (split screen: one a seat; the game view's laySeats). The mirror and the scene
    * depth are each drawn once a frame, for the first seat's eye: in the other views they showed the first seat's
-   * surroundings and took its depth for theirs (white shallows across deep water; WM01,
+   * surroundings and took its depth for theirs (white shallows across deep water; WS01,
    * docs/perf/2026-12-20-split-mirror.md). With more than one view the water reads its baked depth and reflects the
    * sky, as on Medium, and neither is drawn. One view again: as before. A depth map the height fog reads whole is the
    * fog's (SkyEffects folds the mist with more than one view) and is left as it is.

@@ -1,5 +1,5 @@
 /**
- * High's water in split screen (WM01, docs/perf/2026-12-20-split-mirror.md). The water mirror and the scene depth the
+ * High's water in split screen (WS01, docs/perf/2026-12-20-split-mirror.md). The water mirror and the scene depth the
  * water reads are each drawn once a frame, for one camera: the first seat's. Seats 2-4 sampled them in their own
  * views, so their water reflected the first seat's surroundings and took the first seat's depth for its own: white
  * "shallows" across a deep harbour wherever the first seat's view said shallow. With two or more views the water
@@ -50,7 +50,7 @@ const mirrorOf = (s: Scene) => s.customRenderTargets.find((t) => t.name === 'wat
 const depthsOf = (s: Scene) => Object.values((s as unknown as { _depthRenderer?: Record<string, DepthRenderer> })._depthRenderer ?? {});
 const eyeOf = (m: unknown) => (m as { _floats: Record<string, number> })._floats.oneEye;
 
-describe("High's water in split screen (WM01)", () => {
+describe("High's water in split screen (WS01)", () => {
   it('one view: the mirror is drawn while the water is in view and the scene depth is read, as before', () => {
     const h = harbour();
     views(h, [h.one]);
