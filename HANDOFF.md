@@ -191,6 +191,11 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - **Why I misread it:** the earlier reads came at 20 s, and one at 120 s, while a prepush or a build ran beside them, so software rendering was slower still. Reading `__cs.view` from outside may also land on whichever seat View.seat was left on (the split-screen session's point). No bug to pass on.
 - **Memory, from the same runs, still stands:** two views share one set of held textures (glock19's six textures with one or two views; held nodes 3 → 6, one per seat).
 
+## Arsenal "a quick melee press breaks a reload": real or a slow-run artefact? (lane B, the weapons session; claimed 2026-12-20 03:15 UTC; the lead 03:10; investigation only)
+- Checked first: notes-lead has no claim on melee or reload, and GPT MASTER is unchanged since 01:21. The check fails locally on main b841b5e3c and on wip/ktx2-loader-prep, and is not in docs/FLAKES.md.
+- Plan: run the step 5 times on main and read what the flow waits on. Then report one of: (a) a real gameplay bug, with a failing unit test; (b) the flow waits on time rather than a condition, with a proposed condition and no threshold loosened; (c) not reproducible. Report to the lead before any fix.
+- Files if a fix follows: weapons files only (shared sim weapons/melee, e2e/run.mjs's arsenal step). No session.ts.
+
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
 - Four fixes, a failing test first for each:
