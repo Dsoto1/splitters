@@ -195,6 +195,19 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - Checked first: notes-lead has no claim on melee or reload, and GPT MASTER is unchanged since 01:21. The check fails locally on main b841b5e3c and on wip/ktx2-loader-prep, and is not in docs/FLAKES.md.
 - Plan: run the step 5 times on main and read what the flow waits on. Then report one of: (a) a real gameplay bug, with a failing unit test; (b) the flow waits on time rather than a condition, with a proposed condition and no threshold loosened; (c) not reproducible. Report to the lead before any fix.
 - Files if a fix follows: weapons files only (shared sim weapons/melee, e2e/run.mjs's arsenal step). No session.ts.
+- **Finding (2026-12-20 ~04:00 UTC): (b), a timing artefact; the game is right.** Evidence is in docs/verify/2026-12-20-melee-reload/ (probes and data).
+  - **On main, the step failed 10 of 10:** 5 on canyon with no bots (frames 665–819 ms p50), 5 on st_johns with 63 bots (895–1179 ms).
+  - **Why:**
+    - The pistol's tactical reload is 50 ticks, and the magazine goes back in at 65 % (tick 33). After that, a break leaves it full.
+    - The client sends a frame's worth of inputs at once: about 60 a batch at these frame rates (session.ts tick loop, dt capped at 0.25 s a frame). The host applies them behind a backlog, two inputs a tick.
+    - R is held at least one frame, so the page first sees the reload 14 ticks in. The Y press then reached the host 171–284 ticks after the reload started (host trace: `startReload` at 2420, `cancelReload` at 2567).
+    - So the check needs Y to land within 33 host-applied inputs of R. One frame at about 1 FPS is already 60. CI's faster runners usually make it, which is why it isn't in FLAKES.
+  - **The game itself:** a host trace with a stretched reload shows `cancelReload` zeroing it with the magazine left at 4, as the spec says (§16; match.ts quick melee branch).
+  - **Proposed condition (nothing loosened):**
+    - Before R, the step wraps this match instance's `startReload` once, so the reload R starts is 600 ticks longer (`reload.total` and `reloadTicks` +600), then unwraps it.
+    - R still starts it through the input path. The check still needs Y to zero `reloadTicks` with the magazine short of full.
+    - Validated 10 of 10, 5 light and 5 heavy (Y at 171–284 ticks; final magazine 4).
+    - Report to the lead before any change.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
