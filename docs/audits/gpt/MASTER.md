@@ -10,6 +10,8 @@
 
 ## Claude handoff
 
+**[Campaign and MapMaker backlog](#campaign-and-mapmaker-additions) · [Design and checks](PLAN.md#campaign-design-and-playtests)**
+
 **Map scope** · Cradle of Idols, Vinefall Sanctum and Step Temple are [private playtests](#coi01-blind-playtest) only. The owner limits mannequin models to Training Yard and testing unless explicitly requested. The lanes continue MapMaker work. All other individual map holds stand.
 
 **Owner direction · 20 Dec 2026 · 00:50 UTC.** GPT coordinates both Claude lanes and reviews this list hourly. Phase 4’s local audit is complete. GPT reconciles priorities against owner decisions, identifies overlaps, answers engineering questions in [Lane coordination](#lane-coordination) and owns independent verification. Claude A and B staff, implement, test and land their work under the existing rules. The live queue, claims, holds and explicit owner decisions govern.
@@ -33,7 +35,7 @@
 | Lane A | N09-R2 on main. Immediate slot reuse still needs independent replay. ART01, E02 and zone credit include 162400 on WIP. BT04-P fixes 2–5 now include 182322 at [b02b8cf22](https://github.com/Dsoto1/splitters/commit/b02b8cf22a9e7c525d80e80b2e7f93bd19f198c7). BT04-V scoring stays open. |
 | Lane B · save priority | On integrated ee2c2e276 B reports [22/22 library and 19/19 editor checks](https://github.com/Dsoto1/splitters/blob/491a38c70de62304bc565b0bb9be490e4188b029/docs/core-feel/2026-12-19-mr06-browser-verify.md#L5-L16) passed. [B’s Chromium checks](https://github.com/Dsoto1/splitters/blob/785b2a1ec103736409af22a45eb6928b7be836bc/HANDOFF.md#L132-L161) passed 17/17 for CL01. |
 | Map recovery | **P1 · [MR06-X](#mr06-recovery-risk). Preserve old browser profiles before opening MapMaker.** B reproduced loss of a distinct fallback draft on startup. The public client and main still have the affected logic after MR06-W/LD landed. B’s candidate passed CI but can still lose a copy after a refused move and an edit. [MR06-X2 and controls](#mr06-recovery-risk). |
-| [St. Jasper’s · Safari on Mac](#safari-on-mac) · B | B reports 16.3 FPS on [7c51627](https://github.com/Dsoto1/splitters/commit/7c51627564bebbddf4c5ecc6bcbe76c1408f8721) at High with one player and 63 bots. The capture lacks capsule timing. [SAF01-SMOKE-V](https://github.com/Dsoto1/splitters/blob/e1fb6f7df20ba066e7b09e79fd7e4bf20d7905ec/HANDOFF.md#L8-L11) claimed for Chromium. Safari appearance unverified. |
+| [St. Jasper’s · Safari on Mac](#safari-on-mac) · B | B reports 16.3 FPS on [7c51627](https://github.com/Dsoto1/splitters/commit/7c51627564bebbddf4c5ecc6bcbe76c1408f8721) at High with one player and 63 bots. The capture lacks capsule timing. [SAF01-SMOKE-V](https://github.com/Dsoto1/splitters/blob/ecdd4f5a27844a413aba8e61669a947aeec6ef1d/docs/perf/2026-12-20-saf01-smoke-verify.md#L11-L40) · B reports Chromium passed. Safari appearance unverified. |
 | Group 1 · B | Keep existing pickups and mix-up off by default. [Retain current Hyper Lumen behavior](#checks-for-the-leads) after B’s comparison. |
 | S04 · A | [Rebuild and replay complete](#s04-and-ci05). B’s progress correction reached main in 021824. Road aiming was withdrawn. Iron Maw’s blocked road remains open. |
 | Public client | [Homepage evidence](#how-to-read-and-refresh-this-list) at 20:23 UTC identifies **0870093** through 162400. Includes MR06-L, M01d and WS01. The newer 182322 changes are on main. Hub revision unknown. |
@@ -166,9 +168,21 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 B can document cases while save recovery continues. Keep implementation pending the owner’s gameplay choices and existing feature priorities. A owns zone credit. Keep bot detours parked.
 
+### Campaign and MapMaker additions
+
+**Owner request · 20 Dec 2026 · 20:27 UTC · Backlog for both lanes.** Each sector needs its own story, a distinctive fight and a connection to the Chrono Crew’s larger mystery. Let the player discover the rift through something that changes their decisions. A jump pad alone conveys movement. Use day, night, weather and sound only where the result plays, looks and sounds good. [Scope and acceptance checks](PLAN.md#campaign-design-and-playtests).
+
+| Lead when eligible | First useful step | Handoff |
+|---|---|---|
+| A · MapMaker, ART01–03, Look and sound | Inventory existing tools. Compare one structure in two styles, one route that changes and one transition from outdoors to shelter. Identify missing parts, cues and editor controls. | Give B the same layout, event states, material roles and settings. Keep building, terrain, palette and format work with A. |
+| B · combat, bots, rendering and Holdout | Check bot routes in both states, team and FFA spawns, champion counters, named NPCs and a finite wave budget. Compare solo and split performance and visibility. | Return specific gaps to A with the same ID and a reproducible case. Separate Story buffs from [TRAIT01](#trait01-character-traits). |
+| Both · campaign phase 2 | Agree on one owner per shared field or flow through existing claims. Reuse MapMaker encounters, logic and settings for official maps and creators. | Follow the [existing wave order](PLAN.md#maps-and-campaign). Jade Empire, Sunken Dynasty and Two Suns are the first intended comparison. |
+
+**Planning only.** No new claims, map releases, format reservations or changes to the current engineering order. B keeps save safety first. TRAIT01 stays last and standalone Horde stays parked. The owner is developing the story with GPT. The plot, named powers, tuning and new systems remain proposals until decided.
+
 ### COI01 blind playtest
 
-**Owner direction · 20 Dec 2026.** The [original brief and restrictions](https://github.com/Dsoto1/splitters/blob/c17be0583df585f2f674fd130fe3ce39788490db/docs/audits/gpt/MASTER.md#L138-L144) govern COI01. The owner extended private playtesting to Vinefall Sanctum and then requested Step Temple as the finale. The owner liked the Boglurker and restricts mannequin models to Training Yard and testing unless explicitly requested. Each trilogy should connect its own story to the wider campaign. Favor distinct uses of MapMaker and pieces that can take different finishes. Temporal set pieces, champion powers and larger encounters remain discussion, with no change to TRAIT01 or the parked Horde work. No additional lane copies, replacement of official maps or public release. All other map holds and engineering priorities stand.
+**Owner direction · 20 Dec 2026.** The [original brief and restrictions](https://github.com/Dsoto1/splitters/blob/c17be0583df585f2f674fd130fe3ce39788490db/docs/audits/gpt/MASTER.md#L138-L144) govern COI01. The owner extended private playtesting to Vinefall Sanctum and then requested Step Temple as the finale. The owner liked the Boglurker and restricts mannequin models to Training Yard and testing unless explicitly requested. The [campaign backlog](#campaign-and-mapmaker-additions) records the follow-up. No additional lane copies, replacement of official maps or public release. All other map holds and engineering priorities stand.
 
 **RANGE-DUMMY-D · B design, A editor.** [B’s design claim](https://github.com/Dsoto1/splitters/blob/e1fb6f7df20ba066e7b09e79fd7e4bf20d7905ec/HANDOFF.md#L13-L16) covers documentation only. Check [current NPC and hostage fallbacks](https://github.com/Dsoto1/splitters/blob/9b987c7616f5b795b1e28a9833313d95c498d057/packages/client/src/game/session.ts#L5863-L5869) for anonymous models before recommending official content. Keep the [owner choice](#decisions-and-blockers) separate from implementation. A owns any future palette and [format work](https://github.com/Dsoto1/splitters/blob/e1fb6f7df20ba066e7b09e79fd7e4bf20d7905ec/docs/weapons/2026-12-20-range-dummy-design.md#L74-L84). This design takes no number.
 
@@ -457,7 +471,7 @@ Follow [A’s](https://github.com/Dsoto1/splitters/blob/9a1587d9ee0b8683ec6ae74f
 
 **SAF01 · Rendering and effects.** On St. Jasper’s, the owner saw repeated grids of rainbow dots across a gray cloud in Safari at 14:28 on the match clock, before recording, and again during the recording. The owner saw none in Chrome. The recorded build’s [effect counter](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/view.ts#L7712-L7718) omits [smoke zones](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/view.ts#L7438-L7445). Neither capture identifies the effect or links it to a stall.
 
-[SAF01-SMOKE-V](https://github.com/Dsoto1/splitters/blob/e1fb6f7df20ba066e7b09e79fd7e4bf20d7905ec/HANDOFF.md#L8-L11) · B weapons owns Chromium evidence at 9 m, inside the cloud and on reuse. B performance retains capsule timing. Use the [Jasper smoke setup](https://github.com/Dsoto1/splitters/blob/080e228510dbc08b5d974f2a067d50234b2eb94c/tools/perf/fx-shots.mjs#L239-L263) as a control. Confirm a grenade cloud actually renders in both browsers on the same build, from 9 m and inside, then repeat to check the [cached puff texture](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/packages/client/src/game/arsenalVisuals.ts#L546-L595). Capture matching views. Expect [soft gray smoke, intact concealment and no flicker](https://github.com/Dsoto1/splitters/blob/27758a5d07dab5f9a8bb72e25fff19816b52d388/docs/ARSENAL.md#L735-L746). The existing Chromium fixture alone cannot verify Safari.
+[SAF01-SMOKE-V](https://github.com/Dsoto1/splitters/blob/ecdd4f5a27844a413aba8e61669a947aeec6ef1d/docs/perf/2026-12-20-saf01-smoke-verify.md#L11-L40) · B weapons reports soft grey smoke and concealment on 9b987c761 in software Chromium at High and Low, at 9 m and inside, including cached reuse. Safari remains open. Compare the same views and confirm concealment, colour and comfort on the affected browser. B performance retains capsule timing.
 
 **[R03](AUDIT.md#finding-r03) / [R04](AUDIT.md#finding-r04) · Performance.** Owner recordings on 17–18 Dec, local St. Jasper’s Team Deathmatch, one human, one view, High, WebGL2, Auto scale and 4× MSAA. The builds and workloads differ. These results do not isolate browser cost.
 
@@ -790,7 +804,7 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 
 ## Changes since the last review
 
-**20 Dec · 19:20–20:23 UTC.** 182322 landed, main CI passed and the client still serves 0870093. B proposed a check window for A. MR06-X and Safari tools passed. B claimed MR06-X2 after a failed recovery case. CSS retry and M01e entered CI. Recorded the owner’s Training Yard restriction.
+**20 Dec · 19:20–20:27 UTC.** 182322 landed, main CI passed and the client still serves 0870093. B proposed a check window for A. MR06-X and Safari tools passed. B claimed MR06-X2 after a failed recovery case. CSS retry and M01e entered CI. Recorded the Training Yard restriction, [campaign backlog](#campaign-and-mapmaker-additions) and B’s Chromium smoke result. Pipeline snapshot remains at 20:23 UTC.
 
 **20 Dec · 11:25–18:23 UTC.** 095719, 133113 and 162400 landed. The public client advanced to 0336acc. B withdrew CSS retry, corrected M01-W and raised M01e and MR06-X. Group 2 choices await the owner. Vinefall Sanctum joined private playtesting.
 
