@@ -1969,6 +1969,14 @@ export class GameView {
     for (const c of this.glassChunks) c.mesh.isVisible = squareWithin(c.x0, c.z0, GLASS_CHUNK, p.x, p.z, reach);
   }
 
+  /**
+   * How far under a roof the first player is (0 the open, 1 covered): the weather's rain and wind and the ambience are
+   * heard by them alone (docs/SPLIT_SCREEN.md, "Still the first player's alone"), each view's fall fades by its own.
+   */
+  listenerShelter(): number {
+    return this.weather.shelterOf(this.seats[0]?.camera);
+  }
+
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
