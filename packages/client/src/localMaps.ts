@@ -874,6 +874,9 @@ function legacyDrafts(): LegacyDraft[] {
     if (same >= 0 && out[same]!.savedAt === savedAt && out[same]!.text !== text) {
       // (MR06-LD, 20 Dec: the very same time and different bytes give no order: both are kept, this one under a key of
       // its own, `<id>~<doc or legacy>-<n>`, the drafts' usual key form. It was dropped, the first read winning.)
+      // (MR06-DUP, 20 Dec: the same bytes already kept under a key of their own, by a load that wrote the list and
+      // closed before removing the old autosave, stay one draft. Other bytes are never skipped.)
+      if (out.some((o) => o.id === id && o.text === text)) return;
       legacyTieRead = true;
       for (let n = 2; ; n++) {
         doc = `${doc ?? 'legacy'}-${n}`;
@@ -934,6 +937,18 @@ async function moveLegacyDrafts(): Promise<void> {
   // under a key of its own, as two such drafts in localStorage do (legacyDrafts). The same bytes stay one draft; a copy
   // that can't be read to compare is kept too.)
   const taken = new Set([...drafts.keys(), ...legacy.map((d) => d.key)]);
+  const superseded = new Set<LegacyDraft>();
+  const keptElsewhere = async (d: LegacyDraft): Promise<boolean> => {
+    for (const [key, e] of drafts) {
+      if (key === d.key || e.id !== d.id || e.bytes !== d.text.length) continue;
+      try {
+        if (((await tx('readonly', (f) => f.get(key), [DRAFT_FILES])) as { text: string } | undefined)?.text === d.text) return true;
+      } catch {
+        /* unreadable: not the same as far as we know */
+      }
+    }
+    return false;
+  };
   let rekeyed = false;
   for (const d of legacy) {
     if (drafts.get(d.key)?.savedAt !== d.savedAt) continue;
@@ -944,6 +959,12 @@ async function moveLegacyDrafts(): Promise<void> {
       theirs = undefined;
     }
     if (theirs === d.text) continue;
+    // (MR06-DUP, 20 Dec: a copy an interrupted load already moved under a key of its own, its old keys left behind, is
+    // that draft again: not kept a second time. Only the very same bytes; other bytes are kept as above.)
+    if (await keptElsewhere(d)) {
+      superseded.add(d);
+      continue;
+    }
     const base = d.doc ?? 'legacy';
     let n = 2;
     while (taken.has(draftKey(d.id, `${base}-${n}`))) n++;
@@ -952,7 +973,7 @@ async function moveLegacyDrafts(): Promise<void> {
     taken.add(d.key);
     rekeyed = true;
   }
-  const moving = legacy.filter((d) => !drafts.has(d.key) || drafts.get(d.key)!.savedAt < d.savedAt);
+  const moving = legacy.filter((d) => !superseded.has(d) && (!drafts.has(d.key) || drafts.get(d.key)!.savedAt < d.savedAt));
   try {
     if (moving.length)
       await tx('readwrite', (_a, _b, all) => void moving.forEach(({ text, ...e }) => (all[DRAFT_META]!.put(draftRow(e)), all[DRAFT_FILES]!.put({ id: e.key, text }))), [DRAFT_META, DRAFT_FILES]);
