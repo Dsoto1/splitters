@@ -1,3 +1,4 @@
+import { testMode } from '../testMode.ts';
 import { PropShotShapes, propShotFiles, type MapDocument, type PhysicsWorld, type ShotMesh } from '@tiletrigger/shared';
 
 /**
@@ -24,10 +25,10 @@ export function offerPropMesh(file: string, mesh: ShotMesh): void {
   for (const l of listeners) l(file, mesh);
 }
 
-/** Every model offered so far, and each one offered from now on (until the returned stop): the page hands them to a match worker. */
-// Tests and perf runs: how many watch the shapes (each match's prediction and the browser host's; M01d).
-(globalThis as unknown as { __propShotListeners: () => number }).__propShotListeners = () => listeners.size;
+// Test mode only: how many watch the shapes (each match's prediction and the browser host's; M01d's retention check).
+if (testMode()) (globalThis as unknown as { __propShotListeners: () => number }).__propShotListeners = () => listeners.size;
 
+/** Every model offered so far, and each one offered from now on (until the returned stop): the page hands them to a match worker. */
 export function watchPropMeshes(each: (file: string, mesh: ShotMesh) => void): () => void {
   for (const [f, m] of meshes) each(f, m);
   listeners.add(each);
