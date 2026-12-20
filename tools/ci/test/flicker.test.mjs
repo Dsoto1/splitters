@@ -108,3 +108,50 @@ describe('the flicker measure', () => {
     expect(slow.pass).toBe(true);
   });
 });
+
+// FLICK-gate (docs/perf/2026-12-20-flick-dim-field.md): WCAG 2.3.1 counts a flash over a quarter of any 10° field, not
+// only of the screen. A fast blink confined to a small part of the screen is a flash there, white or red. Test-only
+// fixtures: no shipped effect is drawn here.
+describe('the flicker measure in a 10° field (a third of the screen each way)', () => {
+  /** A box `[x, y, w, h]` (fractions of the screen) blinking at 10 Hz (on 2 frames, off 1, at 30 fps) over a dark scene. */
+  const blink = (box, on) => (i, x, y) => (Math.floor((i * 20) / FPS) % 2 === 0 && x >= box[0] * W && x < (box[0] + box[2]) * W && y >= box[1] * H && y < (box[1] + box[3]) * H ? on : grey(20));
+  /** 5 % of the screen at its top left: about half of one 10° field, under a quarter of the screen. */
+  const fivePercent = [0, 0, 0.2, 0.25];
+
+  it('a 10 Hz white blink over 5 % of the screen fails in its field', () => {
+    const r = analyseFrames(clip(2, blink(fivePercent, grey(255))), FPS);
+    expect(r.perSecond).toBe(0); // a quarter of the screen never changed
+    expect(r.fieldPerSecond).toBeGreaterThan(FLICKER_LIMITS.maxTransitions);
+    expect(r.pass).toBe(false);
+    expect(r.reasons.some((x) => /10° field/.test(x) && /luminance/.test(x))).toBe(true);
+  });
+
+  it('a 10 Hz saturated-red blink over 5 % of the screen fails in its field, as red', () => {
+    const r = analyseFrames(clip(2, blink(fivePercent, [255, 0, 0])), FPS);
+    expect(r.red.perSecond).toBe(0); // red over a quarter of the screen: none
+    expect(r.red.onsets).toEqual([]);
+    expect(r.red.fieldPerSecond).toBeGreaterThan(FLICKER_LIMITS.maxTransitions);
+    expect(r.pass).toBe(false);
+    expect(r.reasons.some((x) => /10° field/.test(x) && /red/.test(x))).toBe(true);
+  });
+
+  it('the same box steady, blinking slowly, or too small for a quarter of any field passes', () => {
+    const steady = analyseFrames(clip(2, (i, x, y) => (x < 0.2 * W && y < 0.25 * H ? grey(255) : grey(20))), FPS);
+    expect(steady.pass).toBe(true);
+    expect(steady.fieldPerSecond).toBe(0);
+    // Once a second (two transitions a second): within the limit in any field.
+    const slow = analyseFrames(clip(3, (i, x, y) => ((i % FPS) < FPS / 2 && x < 0.2 * W && y < 0.25 * H ? grey(255) : grey(20))), FPS);
+    expect(slow.fieldPerSecond).toBeLessThanOrEqual(FLICKER_LIMITS.maxTransitions);
+    expect(slow.pass).toBe(true);
+    // One pixel in four of a field's quarter: no quarter of any field changes.
+    const speck = analyseFrames(clip(2, blink([0, 0, 0.05, 0.1], grey(255))), FPS);
+    expect(speck.fieldPerSecond).toBe(0);
+    expect(speck.pass).toBe(true);
+  });
+
+  it('between bright states, in a field, is still not a flash', () => {
+    const bright = analyseFrames(clip(2, (i, x, y) => (x < 0.2 * W && y < 0.25 * H ? grey(Math.floor((i * 20) / FPS) % 2 ? 235 : 255) : grey(20))), FPS);
+    expect(bright.fieldPerSecond).toBe(0);
+    expect(bright.pass).toBe(true);
+  });
+});
