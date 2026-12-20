@@ -24,6 +24,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **For lane A (session.ts, 02:45 UTC):** M01 changes session.ts at L214 (one import line, `lazyChunks.ts`) and five call lines (L1830, L1874, L1996, L2001, L5077-5078). Trial merge of M01 d97bd848c's code (48c4b7494) with `wip/perf-shader-names` e1b553284 (L1013) and your N09-R `wip/fixes-20261220-net` e25f275f9 (L291, L3364), all three on main ee2c2e276: no conflict in any file; `pnpm typecheck` passes; lazyChunks, shaderNames and slotHandedOn tests pass (27). Shader-names lands first; M01 merges main again after that train before its landing.
 
 
+## Claim (2026-12-20 03:12 UTC, split-screen session): CI03-dusk, `dusk` from flashing5 to flashing11, `wip/split-flashing5-dusk` stacked on `wip/split-colourvision` (the lead's go, 03:09)
+- **Files:** e2e/run.mjs (FLASHING_PARTS only: flashing5 loses `dusk`, flashing11 gains `day: ['dusk']`), e2e/timings.json (flashing5, flashing11), docs/LOOK.md (the flows table); tools/ci/test/select.test.mjs only if it names the parts. The moment's checks, thresholds and frames unchanged; lootlight stays.
+- **Why:** flashing5 measured over 400 s on normal shards (407-437 s; median 417 over the 15 runs since the split, 11 over 400); flashing11 the shortest flicker flow (median 158). flashing13 no change (normal shards max 395; its spread is shard speed).
+- **Check:** held until split-colourvision is green and the lead gives a slot.
+- **For lane A:** FLASHING_PARTS has this change pending (flashing5 and flashing11): please don't add a moment to either without telling lane B.
+
 ## Claim (2026-12-20 01:45 UTC, split-screen session): N01/N02 remedy A as a candidate, `wip/n01-seats-coalesce` (not checked or landed until GPT answers the review request and its reversed-seat run is in; the lead, 01:26)
 - **Files:** client `game/snapshotMerge.ts` (`SnapshotCoalescer`: a `seats` of the held snapshot's tick waits beside it), new `test/seatsCoalesce.test.ts`. Not session.ts, seatPlayer.ts or interpolation.ts.
 - **State:** failing test c634db5e5 then the change 5629c4ef6: 24/24 coalescer tests; probe: at 23 bots the primary drops from 1,780 reconciles / 1.95 s to 84 / 32 ms in 30 s, and split screen merges like solo; 13 split-screen flows pass locally. Report docs/perf/2026-12-20-n01-seats-coalesce.md (ac0026368). Waits for GPT.
