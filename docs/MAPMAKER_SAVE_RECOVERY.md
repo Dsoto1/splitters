@@ -186,9 +186,8 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   another time or size, and now also where the base and the stored copy both have a token and they differ: it only adds
   refusals. Not in the map file, so not in Exports or published maps. Compatibility: no database version, store or
   index change (an older build opens the database without an upgrade, tested); an older build ignores the field, and
-  its own write leaves the row without one, so the next check falls back to time and size. What that still misses
-  (unchanged from before, not wider): two saves in one second of the same size where one of them came from an older
-  build.
+  its own write leaves the row without one. Since MR06-L (2026-12-20, below) a base with a token finding a copy
+  without one is asked about (an older build wrote it); a base without one goes by time and size.
 - **Recovered drafts' keys** (2026-12-19): a map file found under no list, or a fallback copy kept as a draft, is keyed
   `<map id>~unlisted <time> <its localStorage key> <hash>` (`fallback …` for the second) instead of by map id and time
   alone. Draft keys are opaque to readers; drafts already recovered keep their keys.
@@ -285,4 +284,69 @@ mapRecovery.test.ts and localMaps.test.ts; the counts fail on main d6d5677b5).
   already recovered is compared with the stored draft's bytes in the move's write, and only files written or found
   there, still unlisted and unchanged, are cleared. Tests: one scan, across scans, a failed write keeps both files
   and the next page brings both back (3 fail on main); control a second apart (passes on both).
+
+## MR06-L: older tabs without a write token (2026-12-20, lane B, the core-feel session)
+
+GPT MASTER "MR06 recovery risk" ("older clients can still lack a revision token"); the lead's go 20 Dec 09:32 UTC;
+`wip/fix-mr06-legacy-token`. Failing tests first (033ae9d1d, fbc8e53fe: 4 fail on main 280252986), fix ecd9e89c4
+(`movedFrom` and `honourFallbackDeletes` in localMaps.ts only). No IndexedDB version, store or row shape change, no
+protocol change, nothing in the map file.
+
+- **An older build's Save of the same time and size.** A tab of a build before write tokens writes none. A current
+  tab whose edit started from a copy with a token, finding the copy at that same time and size but without a token,
+  went over it without a word (the check needed a token on both sides). Every write of this build gives a token and the
+  move into IndexedDB keeps it, so a token-less copy under a tokened base was written by someone else: it now moved,
+  and the Save asks ("saved somewhere else": Replace, Save As, or keep it), in IndexedDB and the fallback.
+- **An older build's delete note.** A note without a token (id, time, length only) deleted any copy of that time and
+  length, a newer Save of the same time and length included (a fresh page found nothing). Now a note without a token
+  doesn't delete a copy that has one. **Trade-off:** a map an older build's tab deleted (without IndexedDB) can come
+  back, when a current tab had moved that copy in; the player deletes it again. A Save is never lost for it. A note
+  and copy both without a token go by time and length, as before.
+- **No false question** (tests, all pass on main and with the fix): a copy from before tokens that nobody else wrote,
+  opened and saved twice (both stores); a current tab's Saves after its own and after a reload (both stores); a
+  fallback copy from before tokens moved into IndexedDB; the first Save after an upgrade from a draft whose base has
+  no token, with and without a token on the copy.
+- **Older builds keep working.** Nothing they read changed; their Saves are checked by their own code as before. A
+  current tab may now ask where an older one saved in between, never refuses its own copy. One question that can
+  still come without a real conflict: a build before MR05 moving a current build's fallback copy into IndexedDB drops
+  its token (that older move didn't carry it), so a current tab still holding that copy as its base is asked once;
+  Replace or Save As carries on.
+
+## Save follow-ups from the editor's real-page checks (2026-12-20, lane B, the core-feel session)
+
+From docs/core-feel/2026-12-19-mr06-browser-verify.md, "Verify B" (on `wip/fix-mr06-legacy-token`); the lead's order
+of 20 Dec 11:02 UTC; `wip/fix-save-followups`, a failing test before each fix (mapRecovery.test.ts). Nothing was lost in
+these; they said the wrong thing.
+
+- **No draft equal to the save after a Save (o, q).** The autosave timer could fire while a slow Save waited: its draft
+  (the edit being saved) landed after the Save's cleanup, and the next visit called the player's own save "a newer save"
+  (its next Save then asked "Saved somewhere else"). After a Save, once draft writes in flight land, its own draft is
+  cleared when no newer than the edit saved (`clearCoveredDraft`, checked in the deleting write); a later edit's draft
+  stays. The localStorage fallback's Save now clears the drafts it covers, as IndexedDB's does (it cleared none).
+- **A failed read says so (u, v).** `readLocalMapResult` tells a failed read from a missing file; Open… says "this
+  browser couldn't read its saved file just now; the map may still be there". A missing file still says not found.
+- **Working without the maps library is said (r–t).** With no IndexedDB, or one that would not open, MapMaker says
+  once (and Open… says) that saves go to a small fallback and maps saved before don't show here, and that they aren't
+  lost. No storage or flow change.
+
+## MR06-W: the fallback's draft cleanup when the drafts list can't be written (2026-12-20, lane B, the core-feel session)
+GPT's static review (MASTER f47a1cde5, "MR06 · possible loss on write failure"). Without IndexedDB, drafts live in
+localStorage: the list `cs.editor.drafts`, and the single autosave key `cs.editor.autosave` older versions wrote (read
+into the list). A Save's cleanup (`dropCoveredLegacyDrafts`, save follow-ups) and a discard (`deleteDraft`, also on
+main) rewrote the list without the covered draft, ignored whether the write took, and then removed the autosave key.
+- **Reproduced** (mapRecovery.test.ts, "the fallback drafts cleanup when the drafts list cannot be written"): draft A in
+  the list, a different draft B only in the autosave key, the list's rewrite refused (quota). After a Save of A, and
+  after A's discard, a reload found no B (`null`). Control: with the list writable, A goes and B stays.
+- **Fix** (`keepLegacyDrafts`): the autosave key is removed only once the list holding what remains was written. When
+  the rewrite is refused, both keys stay as they were, so the covered draft A also stays (it shows as unsaved changes
+  again: kept rather than risk another draft). No format, key or row change.
+- Tests: 133/133 across the save test files.
+- **Real page** (Chrome, dev servers of both branches, `indexedDB` removed and `setItem` of `cs.editor.drafts` refused by
+  an init script during the action only; seeded as above, then a reload; library calls in the page; a reload after):
+
+  | Case | before (save follow-ups ab4d99039) | with MR06-W 0bae98ccf |
+  |---|---|---|
+  | Save of A, list refused | Save ok; after reload: A only, **B lost** | Save ok; A and B, B byte for byte |
+  | Discard of A, list refused | A only, **B lost** | A and B, B byte for byte |
+  | Control, list writable: Save of A | B only, B byte for byte | B only, B byte for byte |
 

@@ -69,6 +69,8 @@ let idb: ReturnType<typeof memoryIndexedDb>;
  * a transaction that also writes other stores (a Save) goes through.
  */
 let abortStores: string[] = [];
+/** Read-only transactions on these stores fail (a read error: verify B, 20 Dec, cases u and v). */
+let failReads: string[] = [];
 /** Write transactions on these stores wait for this while set (a slow write, another tab's transaction); `only`: those on no other store. */
 let hold: { stores: string[]; only: boolean; until: Promise<void> } | null = null;
 /** A write transaction is waiting on the hold (holdWrites): the code under test got as far as that write. */
@@ -84,12 +86,13 @@ let onRead: { store: string; run: () => void } | null = null;
 
 beforeEach(() => {
   abortStores = [];
+  failReads = [];
   hold = null;
   slowReads = 0;
   onRead = null;
   page.clear();
   idb = memoryIndexedDb({
-    abortIf: (names, mode) => mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n)),
+    abortIf: (names, mode) => (mode === 'readwrite' && abortStores.length > 0 && names.every((n) => abortStores.includes(n))) || (mode === 'readonly' && failReads.some((n) => names.includes(n))),
     gate: (names, mode) => (readStarts(names, mode), slowReads) && mode === 'readonly' ? new Promise<void>((r) => setTimeout(r, slowReads)) : (hold && mode === 'readwrite' && (hold.only ? names.every((n) => hold!.stores.includes(n)) : names.some((n) => hold!.stores.includes(n))) ? ((holdReached = true), hold.until) : undefined),
   });
   freshBrowser(idb);
@@ -252,6 +255,49 @@ describe('MR01: a slow Save and a later draft', () => {
     await settle();
     expect(t.s.isDirty()).toBe(true);
     expect((await whatAFreshPageFinds('map_x')).all).toContain('Later');
+  });
+
+  // Verify B (2026-12-20, case o): the autosave timer fired while a slow Save waited; its draft (the very edit saved) was
+  // written after the Save's cleanup, so a reload said "a newer save is in your maps" about the player's own save.
+  it('a slow Save the autosave fires into leaves no draft equal to the save', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Mine');
+    t.s.scheduleAutosave();
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    await settle(600);
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    expect(t.s.isDirty()).toBe(false);
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+  });
+
+  // Verify B (case q): the localStorage fallback's Save left the draft it covered.
+  it('the localStorage fallback: a Save clears the draft it covers, and keeps a later one', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    t.rename('Mine');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    expect(await t.s.save()).toBe(true);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+    // Control: a draft newer than the Save (a later edit) stays.
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const key = 'map_x~later';
+    expect(await lib.writeDraftText('map_x', 'Later', JSON.stringify({ ...(await starter('map_x', 'Later')) }), { session: 's', base: null, doc: 'later', editRev: 9 })).toBe(true);
+    const doc = await starter('map_x', 'Mine again');
+    const entry = lib.localMapEntry('map_x')!;
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Mine again', updatedAt: new Date(Date.parse(entry.updatedAt) + 1000).toISOString() }, JSON.stringify(doc), { base: { updatedAt: entry.updatedAt, bytes: entry.bytes, rev: entry.rev }, maxFormat: 99999, draft: { key, editRev: 8 } })).toEqual({ ok: true });
+    expect(lib.listDraftEntries().map((d) => d.name)).toContain('Later');
   });
 
   // MR01 (P0), the other order: the draft write is still in flight when Save finishes; Save's delete runs after it.
@@ -1095,8 +1141,26 @@ describe('MR06: a fallback delete acted on by a page opening while another tab s
       expect((await staleDelete('none', true, 'draftMeta', false, () => {})).saved).toBe('Older');
     });
 
-    it('a note without a token (an older build\'s) deletes by time and length, as before', async () => {
-      expect((await staleDelete('none', false, 'draftMeta', false, (n) => void delete n.rev)).saved).toBe(null);
+    // (MR06-L: a copy that has a token is not matched by a note without one; see below. A copy without one is.)
+    it('a note without a token (an older build\'s) deletes a copy without one by time and length, as before', async () => {
+      const untokened = (n: { rev?: string }) => {
+        delete n.rev;
+        delete (idb.stores.get('meta')!.get('map_x') as { rev?: string }).rev;
+      };
+      expect((await staleDelete('none', false, 'draftMeta', false, untokened)).saved).toBe(null);
+    });
+
+    // MR06-L (the lead's go 20 Dec 09:32 UTC): a note without a token can't tell the deleted copy from a Save of the same
+    // time and length that has one (an older build's tab deleting a copy a current tab saved, or saved over). The copy
+    // stays: a deleted map can come back, and no Save is lost.
+    it('MR06-L: a note without a token leaves a copy that has one', async () => {
+      const found = await staleDelete('none', false, 'draftMeta', false, (n) => void delete n.rev);
+      expect(found.saved).toBe('First');
+    });
+
+    it('MR06-L: a note without a token leaves a later Save of the same time and length', async () => {
+      const same = await staleDelete('before', false, 'draftMeta', true, (n) => void delete n.rev);
+      expect([same.saved, same.text === same.laterText]).toEqual(['Later', true]);
     });
 
     it('a note whose token is not the copy\'s leaves the copy', async () => {
@@ -1168,6 +1232,184 @@ describe('MR05: a stale edit of the same time and length', () => {
     vi.stubGlobal('indexedDB', undefined);
     await sameSecond();
   });
+});
+
+// Verify B (2026-12-20, cases u-w): a read of the saved file that fails was told as "not found", though the map may
+// still be there; a file that really is missing still says so.
+describe('a saved file that cannot be read', () => {
+  it('a read that fails says it failed and that the map may still be there', async () => {
+    const t = await tab(await starter('map_x', 'Beta'));
+    expect(await t.s.save()).toBe(true);
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const storage = await import('../src/editor/storage.ts');
+    failReads = ['files'];
+    const r = await storage.openFromLibrary('map_x', true);
+    failReads = [];
+    expect('issues' in r).toBe(true);
+    const msg = 'issues' in r ? r.issues[0]!.message : '';
+    expect(msg).toMatch(/couldn't (be )?read/);
+    expect(msg).toMatch(/may still be there/);
+    expect(msg).not.toMatch(/not found/);
+    // The file is untouched.
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Beta');
+  });
+
+  it('a file that is not there still says it was not found', async () => {
+    const t = await tab(await starter('map_x', 'Beta'));
+    expect(await t.s.save()).toBe(true);
+    idb.stores.get('files')!.delete('map_x');
+    vi.resetModules();
+    const storage = await import('../src/editor/storage.ts');
+    const r = await storage.openFromLibrary('map_x', true);
+    expect('issues' in r ? r.issues[0]!.message : '').toMatch(/not found/);
+  });
+});
+
+// Verify B (2026-12-20, cases r-t): without IndexedDB, or when it would not open, MapMaker worked from the small
+// localStorage fallback without a word: the library looked empty and Save said "Saved".
+describe('working without the maps library', () => {
+  const said = (t: Awaited<ReturnType<typeof tab>>) => t.toasts.filter((m) => /maps library/.test(m));
+  it('MapMaker says once that it is working without the maps library, and Open… says so too', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const t = await tab(await starter('map_x', 'Alpha'));
+    const s = t.s as unknown as { sayIfNoLibrary?: () => void };
+    s.sayIfNoLibrary?.();
+    s.sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(1);
+    expect(said(t)[0]).toMatch(/not lost|aren't (lost|deleted)/);
+    t.s.openDialog();
+    expect(page.get('ed-open-fallback')?.hidden).toBe(false);
+    // Save still works, into the fallback, and the notice isn't said again.
+    t.rename('Saved without the library');
+    expect(await t.s.save()).toBe(true);
+    s.sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(1);
+    expect(t.toasts.at(-1)).toBe('Saved "Saved without the library"');
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Saved without the library');
+  });
+
+  it('with the library, nothing is said', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    (t.s as unknown as { sayIfNoLibrary?: () => void }).sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(0);
+    t.s.openDialog();
+    expect(page.get('ed-open-fallback')?.hidden ?? true).toBe(true);
+  });
+});
+
+// MR06-L (GPT MASTER "MR06 recovery risk": older clients can still lack a revision token; the lead's go 20 Dec 09:32 UTC).
+// A tab of a build before write tokens (MR05) writes none: its Save of the same time and length as the copy a current tab
+// started from passed that tab's check (both tokens needed), and the current tab's Save went over it without a word.
+describe('MR06-L: a save by an older build, which writes no token', () => {
+  afterEach(() => void vi.useRealTimers());
+  /** Map `id`'s saved copy as an older build leaves it: no write token, in both stores (IndexedDB and the fallback's list). */
+  function writtenByAnOlderBuild(id: string): void {
+    const row = idb.stores.get('meta')?.get(id) as { rev?: string } | undefined;
+    if (row) delete row.rev;
+    const listed = localStorage.getItem('cs.maps.index');
+    if (listed === null) return;
+    const list = JSON.parse(listed) as { id: string; rev?: string }[];
+    for (const e of list) if (e.id === id) delete e.rev;
+    localStorage.setItem('cs.maps.index', JSON.stringify(list));
+  }
+
+  /** Tab A saves `Rev AA`; tab B opens it; an older build's tab saves `Rev BB` over it; B saves `Rev CC`: one second, one size. */
+  async function olderBetween() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
+    const a = await tab(await starter('map_x', 'Rev AA'));
+    expect(await a.s.save()).toBe(true);
+    vi.resetModules();
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(await openSaved(b, 'map_x', 'Rev AA')).toBe(true);
+    a.rename('Rev BB');
+    expect(await a.s.save()).toBe(true);
+    writtenByAnOlderBuild('map_x');
+    b.rename('Rev CC');
+    const saving = b.s.save();
+    await asked(saving);
+    expect(page.get('ed-ask-msg')!.textContent).toMatch(/saved somewhere else/);
+    vi.useRealTimers();
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Rev BB');
+  }
+
+  it('IndexedDB: a Save from a token over an older build\'s copy of the same time and length asks', async () => {
+    await olderBetween();
+  });
+
+  it('the localStorage fallback: the same asks', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await olderBetween();
+  });
+
+  // No question where nothing else saved. A copy from before tokens, opened and saved twice (the first Save writes the
+  // first token; the second goes by it).
+  async function savedTwice(open: Awaited<ReturnType<typeof tab>>) {
+    expect(await openSaved(open, 'map_x', 'Old')).toBe(true);
+    for (const name of ['Edit 1', 'Edit 2']) {
+      open.rename(name);
+      expect(await open.s.save()).toBe(true);
+      expect(page.get('ed-ask-dialog')?.open ?? false, `${name}: no question`).toBe(false);
+    }
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Edit 2');
+  }
+
+  for (const store of ['IndexedDB', 'the localStorage fallback'] as const) {
+    it(`${store}: a copy saved before tokens that nobody else wrote saves without a question`, async () => {
+      if (store !== 'IndexedDB') vi.stubGlobal('indexedDB', undefined);
+      const a = await tab(await starter('map_x', 'Old'));
+      expect(await a.s.save()).toBe(true);
+      writtenByAnOlderBuild('map_x');
+      vi.resetModules();
+      await savedTwice(await tab(await starter('map_blank', 'Blank')));
+    });
+
+    it(`${store}: a current tab's Saves after its own, and after a reload, ask nothing`, async () => {
+      if (store !== 'IndexedDB') vi.stubGlobal('indexedDB', undefined);
+      const a = await tab(await starter('map_x', 'Old'));
+      expect(await a.s.save()).toBe(true);
+      a.rename('Again');
+      expect(await a.s.save()).toBe(true);
+      vi.resetModules();
+      await savedTwice(await tab(await starter('map_blank', 'Blank')));
+    });
+  }
+
+  it('a fallback copy from before tokens, moved into IndexedDB, saves without a question', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab(await starter('map_x', 'Old'));
+    expect(await a.s.save()).toBe(true);
+    writtenByAnOlderBuild('map_x');
+    vi.resetModules();
+    vi.stubGlobal('indexedDB', idb);
+    const b = await tab(await starter('map_blank', 'Blank'));
+    expect(b.lib.localMapEntry('map_x')?.rev, 'moved in as it was: no token').toBeUndefined();
+    await savedTwice(b);
+  });
+
+  // The first Save after the build changes under a tab: its draft's base was taken by the older build (no token), the
+  // copy it started from is stored with one (or none): time and size decide, as before. No question.
+  for (const tokened of [true, false]) {
+    it(`the first Save after an upgrade, from a draft whose base has no token (the copy ${tokened ? 'has one' : 'has none'}), asks nothing`, async () => {
+      const t = await tab(await starter('map_x', 'Old'));
+      expect(await t.s.save()).toBe(true);
+      if (!tokened) writtenByAnOlderBuild('map_x');
+      t.rename('Drafted');
+      t.s.flushDraft();
+      expect(await t.s.draftWrites).toBe(true);
+      for (const row of idb.stores.get('draftMeta')!.values()) delete (row as { base?: { rev?: string } }).base?.rev;
+      vi.resetModules();
+      const again = await tab(await starter('map_blank', 'Blank'), t.session);
+      expect(await again.s.resume({ id: 'map_x', name: 'Drafted' })).toBe(true);
+      expect(again.history.doc.metadata.name).toBe('Drafted');
+      again.rename('Saved after the upgrade');
+      expect(await again.s.save()).toBe(true);
+      expect(page.get('ed-ask-dialog')?.open ?? false).toBe(false);
+      expect((await whatAFreshPageFinds('map_x')).saved).toBe('Saved after the upgrade');
+    });
+  }
 });
 
 // GPT QA48 18 Dec 13:18 UTC (MASTER.md "Repair and acceptance"): map files under no list, recovered as drafts, were
@@ -1433,5 +1675,112 @@ describe('since the fix', () => {
     const kept = again.lib.listVersions('map_x').find((v) => v.note);
     expect(kept?.note).toBe("couldn't be opened");
     expect(await again.lib.readVersionText(kept!.key)).toBe(broken);
+  });
+});
+
+// MR06-W (GPT MASTER f47a1cde5, "MR06 · possible loss on write failure"): without the database, a draft is in the drafts
+// list (A) and a different one only in the old autosave key (B). A Save of A, or A's deletion, rewrites the list and
+// removes the autosave key; when the list's rewrite is refused (quota), B must still be there, byte for byte.
+describe('the fallback drafts cleanup when the drafts list cannot be written', () => {
+  let listRefused = false;
+  const seed = async () => {
+    const real = memoryStorage();
+    vi.stubGlobal('localStorage', {
+      ...real,
+      get length() {
+        return real.length;
+      },
+      getItem: (k: string) => real.getItem(k),
+      key: (i: number) => real.key(i),
+      removeItem: (k: string) => real.removeItem(k),
+      clear: () => real.clear(),
+      setItem: (k: string, v: string) => {
+        if (listRefused && k === 'cs.editor.drafts') throw new Error('QuotaExceededError');
+        real.setItem(k, v);
+      },
+    });
+    vi.stubGlobal('indexedDB', undefined);
+    listRefused = false;
+    const a = JSON.stringify(await starter('map_x', 'Draft A'));
+    const b = JSON.stringify(await starter('map_y', 'Draft B, only in the autosave'));
+    const t0 = Date.now() - 60_000;
+    localStorage.setItem('cs.editor.drafts', `[{"map":${a},"savedAt":"${new Date(t0).toISOString()}","doc":"a","editRev":1}]`);
+    localStorage.setItem('cs.editor.autosave', `{"map":${b},"savedAt":"${new Date(t0 + 1000).toISOString()}"}`);
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(lib.listDraftEntries().map((d) => d.name).sort()).toEqual(['Draft A', 'Draft B, only in the autosave']);
+    return { lib, a, b };
+  };
+  const bAfterReload = async () => {
+    listRefused = false;
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    return lib.readDraftText('map_y');
+  };
+
+  it('a Save of A whose drafts-list rewrite is refused keeps B', async () => {
+    const { lib, a, b } = await seed();
+    listRefused = true;
+    const saved = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Draft A', updatedAt: new Date().toISOString() }, a, { base: null, maxFormat: 99999, draft: { key: 'map_x~a', editRev: 1 } });
+    expect(saved).toEqual({ ok: true });
+    expect(await bAfterReload()).toBe(b);
+  });
+
+  it('deleting A when the drafts-list rewrite is refused keeps B', async () => {
+    const { lib, b } = await seed();
+    listRefused = true;
+    await lib.deleteDraft('map_x~a');
+    expect(await bAfterReload()).toBe(b);
+  });
+
+  it('control: with the list writable, a Save of A clears A and keeps B', async () => {
+    const { lib, a, b } = await seed();
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Draft A', updatedAt: new Date().toISOString() }, a, { base: null, maxFormat: 99999, draft: { key: 'map_x~a', editRev: 1 } })).toEqual({ ok: true });
+    expect(await bAfterReload()).toBe(b);
+    const again = await import('../src/localMaps.ts');
+    expect(again.listDraftEntries().map((d) => d.name)).toEqual(['Draft B, only in the autosave']);
+  });
+});
+
+// MR06-LD (the lead's conditions, 20 Dec): of two old drafts of one map left at the very same time, the second is kept
+// under `<id>~legacy-<n>`; Open… shows it as its own draft and says what it is, and the fallback's cleanup keeps it.
+describe('two old drafts of one map at the same time', () => {
+  const seedTie = async () => {
+    const at = '2026-12-20T09:00:00.000Z';
+    const one = { map: await starter('map_x', 'Tie one'), savedAt: at };
+    const two = { map: await starter('map_x', 'Tie two'), savedAt: at };
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([one]));
+    localStorage.setItem('cs.editor.autosave', JSON.stringify(two));
+  };
+
+  it('Open… lists both, the second saying it is another unsaved copy an older MapMaker left', async () => {
+    await seedTie();
+    const t = await tab(await starter('map_other', 'Other'));
+    t.s.openDialog();
+    const rows = page.get('ed-library')!.children.map((li) => li.children.map((b) => b.innerHTML).join(' '));
+    const one = rows.find((r) => r.includes('Tie one'));
+    const two = rows.find((r) => r.includes('Tie two'));
+    expect(one).toBeDefined();
+    expect(two).toMatch(/another unsaved copy an older MapMaker left at the same moment/);
+    expect(one).not.toMatch(/older MapMaker/);
+  });
+
+  it('without the library, a Save of the first keeps the second, after a reload too', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await seedTie();
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const keys = lib.listDraftEntries().map((d) => d.key).sort();
+    expect(keys).toEqual(['map_x', 'map_x~legacy-2']);
+    const text = (await lib.readDraftText('map_x'))!;
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Tie one', updatedAt: new Date().toISOString() }, text, { base: null, maxFormat: 99999, draft: { key: 'map_x~doc', editRev: 1, adopted: { key: 'map_x', savedAt: '2026-12-20T09:00:00.000Z' } } })).toEqual({ ok: true });
+    vi.resetModules();
+    const again = await import('../src/localMaps.ts');
+    await again.initLocalMaps();
+    expect(again.listDraftEntries().map((d) => d.key)).toEqual(['map_x~legacy-2']);
+    expect(JSON.parse((await again.readDraftText('map_x~legacy-2'))!).metadata.name).toBe('Tie two');
   });
 });

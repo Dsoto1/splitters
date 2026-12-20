@@ -1906,6 +1906,7 @@ export class GameView {
     this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.scenario.liquids.setCameras(cameras);
     this.vfx.share = this.budget.effects;
     this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
