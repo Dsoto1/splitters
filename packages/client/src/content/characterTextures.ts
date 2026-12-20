@@ -7,7 +7,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import { uploadSpread } from '../game/charWarmup.ts';
 import { currentCap, noteDeviceCapped } from '../game/deviceBudget.ts';
-import { Ktx2Gate, isHeldGunMap, ktx2Trim, uploadOther, type OtherUpload } from './ktx2Uploads.ts';
+import { Ktx2Gate, RestoreList, isHeldGunMap, ktx2Trim, uploadOther, type OtherUpload } from './ktx2Uploads.ts';
 
 /**
  * Characters' textures by distance (Performance round 5, docs/perf/2026-12-03-perf-round5.md). A Meshy character's
@@ -222,8 +222,10 @@ export function installCharacterUploads(): void {
   const g = (gate = new Ktx2Gate(() => uploadSpread.active));
   proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
     const url = tex?.url ?? '';
-    // (Read before anything waits: Babylon's rebuild of a lost context calls this from inside the rebuild.)
-    const restore = !!this._engine?._contextWasLost;
+    // A lost context's rebuild: a map on the restore list (Babylon has cleared `_contextWasLost` by the time a KTX2 map's
+    // upload comes back, so the flag alone never saw one: the KTX2 fixture probe), or the flag if it is still set.
+    const restore = restoring().take(url, performance.now()) || !!this._engine?._contextWasLost;
+    ktx2Urls.add(url);
     // A character map over 1024 in a match, and any map over the device's cap, loses those levels before the transcoder,
     // not after it (the decode step below and deviceBudget.ts still check); a character's sharp copy (`#sharp`) keeps them.
     const kind = /\/characters\//.test(url) ? 'c' : 'o';
@@ -594,4 +596,22 @@ function point(w: BaseTexture, to: InternalTexture): void {
   to.incrementReferences();
   x._texture = to;
   from?.dispose();
+}
+
+/** The KTX2 maps a lost context's restore brings back (content/ktx2Uploads.ts RestoreList; made on first use: the two modules import each other). */
+let restoreList: RestoreList | null = null;
+const restoring = () => (restoreList ??= new RestoreList());
+/** URLs that came in as KTX2 (so the loss counts only KTX2 maps). */
+const ktx2Urls = new Set<string>();
+type TextureCache = { getLoadedTexturesCache(): { url?: string | null }[] };
+const ktx2Alive = (engine: TextureCache) => engine.getLoadedTexturesCache().map((t) => t.url ?? '').filter((u) => ktx2Urls.has(u));
+
+/** The WebGL context was lost (view.ts): the KTX2 maps alive now are the ones its restore brings back. */
+export function ktx2ContextLost(engine: TextureCache): void {
+  restoring().lost(ktx2Alive(engine));
+}
+
+/** The context is back and Babylon has started every texture again (view.ts; its uploads arrive after this). */
+export function ktx2ContextRestored(engine: TextureCache): void {
+  restoring().restored(ktx2Alive(engine), performance.now());
 }

@@ -5,8 +5,10 @@
  *
  * - **Characters first on the transcoder.** Babylon has one page-wide pool of workers, first come first served. A
  *   non-character map's decode waits while any character map's decode is queued or running (before the gate too:
- *   the warm-up waits for bodies). In play, also one at a time. A lost context's rebuild never waits: the restore
- *   wants every map back at once.
+ *   the warm-up waits for bodies). In play, also one at a time, and at most OTHER_WAIT_MS (2 s, real time) behind
+ *   characters: then it goes anyway, your own held gun first (a slow page's characters keep coming for minutes).
+ *   A lost context's rebuild never waits: the restore wants every map back at once. It is known by the maps alive at
+ *   the loss (RestoreList), as Babylon clears `_contextWasLost` before a KTX2 map's upload comes back.
  * - **Its upload goes in the late pictures' turn** (game/lateUploads.ts LateImages): behind character maps waiting
  *   for a frame, within each frame's budget, at once before the gate. Your own held gun goes at the head of that queue.
  *   A rebuild goes at once.
@@ -15,13 +17,35 @@
  */
 import { CHARACTER_TEXTURE_FAR, dropKtx2Levels, imageSource, ktx2LevelsOver } from './characterTextures.ts';
 
-/** Who goes next on the transcoder: characters first, a non-character map one at a time in play. */
+/**
+ * In play, how long a non-character map waits for character decodes at most (real time, not frames) before it goes
+ * anyway, one at a time, your own held gun first. On a slow page character maps keep coming for minutes (the KTX2
+ * fixture probe: 54 gun maps, your own among them, never reached the card in 130 s), and you would hold a gun with
+ * no paint. 2 s is a guess at what a player notices on their own gun, until it is measured on hardware.
+ */
+export const OTHER_WAIT_MS = 2000;
+
+/** The gate's clock (real time) and timer: the page's own, a hand-moved one in the tests. */
+export interface GateClock {
+  now(): number;
+  later(fn: () => void, ms: number): void;
+}
+const pageClock: GateClock = { now: () => performance.now(), later: (fn, ms) => void setTimeout(fn, ms) };
+
+/**
+ * Who goes next on the transcoder: characters first, a non-character map one at a time in play. In play a map that has
+ * waited OTHER_WAIT_MS goes even while character decodes are in flight (characters still go ahead of every map that
+ * hasn't waited that long); off the match (the loading screen) maps wait for every character.
+ */
 export class Ktx2Gate {
   private characters = 0;
   private running = 0;
-  private readonly waiting: (() => void)[] = [];
+  private readonly waiting: { go: () => void; since: number; held: boolean }[] = [];
 
-  constructor(private readonly inPlay: () => boolean) {}
+  constructor(
+    private readonly inPlay: () => boolean,
+    private readonly clock: GateClock = pageClock,
+  ) {}
 
   /** Character decodes queued or running. */
   get charactersInFlight(): number {
@@ -46,13 +70,20 @@ export class Ktx2Gate {
   }
 
   /**
-   * A non-character decode's turn: resolves when no character decode is in flight and, in play, no other of its own
-   * runs; `restore` (a lost context's rebuild) at once. Call what it resolves to when the decode ends.
+   * A non-character decode's turn: resolves when no character decode is in flight (or, in play, it has waited
+   * OTHER_WAIT_MS) and, in play, no other of its own runs; your own held gun (`held`) before other maps; `restore` (a
+   * lost context's rebuild) at once. Call what it resolves to when the decode ends.
    */
-  async other(restore: boolean): Promise<() => void> {
+  async other(restore: boolean, held = false): Promise<() => void> {
     if (restore) return () => {};
-    if (this.mayGo()) this.running++;
-    else await new Promise<void>((go) => this.waiting.push(go));
+    const entry = { go: () => {}, since: this.clock.now(), held };
+    const turn = new Promise<void>((go) => (entry.go = go));
+    // Your own held gun ahead of every other map waiting.
+    const at = held ? this.waiting.findIndex((w) => !w.held) : -1;
+    this.waiting.splice(at === -1 ? this.waiting.length : at, 0, entry);
+    this.next();
+    if (this.waiting.includes(entry) && this.inPlay()) this.clock.later(() => this.next(), OTHER_WAIT_MS);
+    await turn;
     let ended = false;
     return () => {
       if (ended) return;
@@ -62,16 +93,78 @@ export class Ktx2Gate {
     };
   }
 
-  private mayGo(): boolean {
-    return this.characters === 0 && (this.running === 0 || !this.inPlay());
+  /** May this waiting map go now? */
+  private mayGo(w: { since: number }): boolean {
+    const play = this.inPlay();
+    if (play && this.running > 0) return false;
+    return this.characters === 0 || (play && this.clock.now() - w.since >= OTHER_WAIT_MS);
   }
 
   private next(): void {
-    while (this.waiting.length && this.mayGo()) {
+    for (;;) {
+      const i = this.waiting.findIndex((w) => this.mayGo(w));
+      if (i < 0) return;
+      const [w] = this.waiting.splice(i, 1);
       this.running++;
-      this.waiting.shift()!();
+      w!.go();
     }
   }
+}
+
+/** How long after a restore the maps it waits for may still come back (then what is left is dropped). */
+export const RESTORE_SETTLE_MS = 30_000;
+
+/**
+ * The KTX2 maps a lost context's restore brings back (AbstractEngine._restoreEngineAfterContextLost rebuilds every
+ * texture and clears `_contextWasLost` in the same tick; a map's upload arrives later, when the flag reads false).
+ * - `lost`: the KTX2 maps alive at the loss, by URL, counted (two textures can share one). A map disposed earlier isn't
+ *   on it, so a later ordinary load of its URL is ordinary.
+ * - `restored`: the context is back; the list keeps only the maps still alive (one disposed while it was away never
+ *   comes back).
+ * - `take`: an upload of a URL on the list is a restore (and comes off it). Before `restored` nothing is.
+ * The restore has settled when the list is empty, or RESTORE_SETTLE_MS after `restored` at the latest: then what is left
+ * (a map whose load failed) is dropped. A second loss starts the list again from the maps alive then.
+ */
+export class RestoreList {
+  private counts = new Map<string, number>();
+  private restoredAt: number | null = null;
+
+  get size(): number {
+    let n = 0;
+    for (const c of this.counts.values()) n += c;
+    return n;
+  }
+
+  lost(urls: Iterable<string>): void {
+    this.counts = tally(urls);
+    this.restoredAt = null;
+  }
+
+  restored(urls: Iterable<string>, now: number): void {
+    const alive = tally(urls);
+    for (const [u, c] of this.counts) {
+      const keep = Math.min(c, alive.get(u) ?? 0);
+      if (keep > 0) this.counts.set(u, keep);
+      else this.counts.delete(u);
+    }
+    this.restoredAt = now;
+  }
+
+  take(url: string, now: number): boolean {
+    if (this.restoredAt === null) return false;
+    if (now - this.restoredAt > RESTORE_SETTLE_MS) this.counts.clear();
+    const c = this.counts.get(url) ?? 0;
+    if (c <= 0) return false;
+    if (c === 1) this.counts.delete(url);
+    else this.counts.set(url, c - 1);
+    return true;
+  }
+}
+
+function tally(urls: Iterable<string>): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const u of urls) m.set(u, (m.get(u) ?? 0) + 1);
+  return m;
 }
 
 /** A held tier of a gun (`<name>.medium.glb`, `<name>.high.glb`): the copy in your own hands. */
@@ -95,7 +188,7 @@ export interface OtherUpload {
 
 /** Decode in the transcoder's turn, then upload in the late pictures' turn (both at once for a rebuild). */
 export async function uploadOther(gate: Ktx2Gate, data: Uint8Array, u: OtherUpload): Promise<void> {
-  const release = await gate.other(u.restore);
+  const release = await gate.other(u.restore, u.held);
   let decoded: unknown;
   try {
     decoded = await u.decode(data);

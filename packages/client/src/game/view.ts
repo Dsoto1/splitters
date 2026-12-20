@@ -216,7 +216,7 @@ import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.t
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
@@ -1589,8 +1589,15 @@ export class GameView {
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
-    const lost = engine.onContextLostObservable.add(() => noteContextLost());
-    const back = engine.onContextRestoredObservable.add(() => this.contextRestored());
+    // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
+    const lost = engine.onContextLostObservable.add(() => {
+      ktx2ContextLost(engine);
+      noteContextLost();
+    });
+    const back = engine.onContextRestoredObservable.add(() => {
+      ktx2ContextRestored(engine);
+      this.contextRestored();
+    });
     this.scene.onDisposeObservable.addOnce(() => {
       engine.onContextLostObservable.remove(lost);
       engine.onContextRestoredObservable.remove(back);
