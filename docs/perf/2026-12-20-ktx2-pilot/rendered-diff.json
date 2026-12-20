@@ -1,0 +1,170 @@
+[
+ {
+  "asset": "plasma_rifle_high",
+  "shot": "hand",
+  "variant": "uastc",
+  "psnr": 48.9,
+  "ssim": 0.9962
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "shot": "hand",
+  "variant": "etc1s",
+  "psnr": 44.3,
+  "ssim": 0.9945
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 48.6,
+  "ssim": 0.999
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 40.3,
+  "ssim": 0.9987
+ },
+ {
+  "asset": "scrapfire_high",
+  "shot": "hand",
+  "variant": "uastc",
+  "psnr": 44.4,
+  "ssim": 0.993
+ },
+ {
+  "asset": "scrapfire_high",
+  "shot": "hand",
+  "variant": "etc1s",
+  "psnr": 40.6,
+  "ssim": 0.9797
+ },
+ {
+  "asset": "scrapfire_high",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 47.7,
+  "ssim": 0.9983
+ },
+ {
+  "asset": "scrapfire_high",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 41.7,
+  "ssim": 0.997
+ },
+ {
+  "asset": "glock19_world",
+  "shot": "m1",
+  "variant": "uastc",
+  "psnr": 54.7,
+  "ssim": 0.9987
+ },
+ {
+  "asset": "glock19_world",
+  "shot": "m1",
+  "variant": "etc1s",
+  "psnr": 52.6,
+  "ssim": 0.9986
+ },
+ {
+  "asset": "glock19_world",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 57.9,
+  "ssim": 0.999
+ },
+ {
+  "asset": "glock19_world",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 56,
+  "ssim": 0.999
+ },
+ {
+  "asset": "weapons_cache",
+  "shot": "m1",
+  "variant": "uastc",
+  "psnr": 46.8,
+  "ssim": 0.9931
+ },
+ {
+  "asset": "weapons_cache",
+  "shot": "m1",
+  "variant": "etc1s",
+  "psnr": 42,
+  "ssim": 0.9877
+ },
+ {
+  "asset": "weapons_cache",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 49.8,
+  "ssim": 0.9974
+ },
+ {
+  "asset": "weapons_cache",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 46.1,
+  "ssim": 0.9962
+ },
+ {
+  "asset": "sf_wall_astra",
+  "shot": "m1",
+  "variant": "uastc",
+  "psnr": 50.1,
+  "ssim": 0.9972
+ },
+ {
+  "asset": "sf_wall_astra",
+  "shot": "m1",
+  "variant": "etc1s",
+  "psnr": 48.7,
+  "ssim": 0.9958
+ },
+ {
+  "asset": "sf_wall_astra",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 46.6,
+  "ssim": 0.9957
+ },
+ {
+  "asset": "sf_wall_astra",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 44.7,
+  "ssim": 0.9932
+ },
+ {
+  "asset": "airliner_shell",
+  "shot": "m5",
+  "variant": "uastc",
+  "psnr": 45.8,
+  "ssim": 0.9948
+ },
+ {
+  "asset": "airliner_shell",
+  "shot": "m5",
+  "variant": "etc1s",
+  "psnr": 41.6,
+  "ssim": 0.9906
+ },
+ {
+  "asset": "airliner_shell",
+  "shot": "far",
+  "variant": "uastc",
+  "psnr": 51.8,
+  "ssim": 0.9994
+ },
+ {
+  "asset": "airliner_shell",
+  "shot": "far",
+  "variant": "etc1s",
+  "psnr": 48.8,
+  "ssim": 0.9991
+ }
+]

@@ -1,0 +1,5882 @@
+[
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 404,
+   "ready": 404,
+   "shown": 447,
+   "finish": 0,
+   "glMs": 107.1,
+   "glMaxCall": 63.1,
+   "longestTask": 63,
+   "longestGap": 117,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 5,
+     "ms": 107.1,
+     "max": 63.1
+    },
+    "generateMipmap": {
+     "calls": 5,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 276,
+   "ready": 276,
+   "shown": 535,
+   "finish": 0,
+   "glMs": 96.6,
+   "glMaxCall": 62.8,
+   "longestTask": 238,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 96.6,
+     "max": 62.8
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 34996223,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 332,
+   "ready": 332,
+   "shown": 361,
+   "finish": 0,
+   "glMs": 94.7,
+   "glMaxCall": 57.4,
+   "longestTask": 80,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 5,
+     "ms": 94.7,
+     "max": 57.4
+    },
+    "generateMipmap": {
+     "calls": 5,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 254,
+   "ready": 254,
+   "shown": 505,
+   "finish": 0,
+   "glMs": 112.8,
+   "glMaxCall": 74.2,
+   "longestTask": 218,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 112.8,
+     "max": 74.2
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 34996223,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 385,
+   "ready": 385,
+   "shown": 423,
+   "finish": 0,
+   "glMs": 115.8,
+   "glMaxCall": 74.3,
+   "longestTask": 74,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 5,
+     "ms": 115.8,
+     "max": 74.3
+    },
+    "generateMipmap": {
+     "calls": 5,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 306,
+   "ready": 306,
+   "shown": 569,
+   "finish": 0,
+   "glMs": 125.3,
+   "glMaxCall": 84.2,
+   "longestTask": 240,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 125.3,
+     "max": 84.2
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 34996223,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 416,
+   "ready": 416,
+   "shown": 449,
+   "finish": 0,
+   "glMs": 8,
+   "glMaxCall": 3.8,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    43,
+    62,
+    13,
+    48
+   ],
+   "workerInits": [
+    25,
+    25
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 7.8,
+     "max": 3.8
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 235,
+   "ready": 235,
+   "shown": 591,
+   "finish": 0,
+   "glMs": 7.7,
+   "glMaxCall": 3.8,
+   "longestTask": 333,
+   "longestGap": 333,
+   "medianGap": 17,
+   "decodes": [
+    16,
+    23,
+    10,
+    47
+   ],
+   "workerInits": [
+    25,
+    25
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0.2,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 7.5,
+     "max": 3.8
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 8781823,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 343,
+   "ready": 343,
+   "shown": 381,
+   "finish": 0,
+   "glMs": 7.8,
+   "glMaxCall": 4,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    41,
+    15,
+    8,
+    80
+   ],
+   "workerInits": [
+    17,
+    23
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 7.7,
+     "max": 4
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 260,
+   "ready": 260,
+   "shown": 570,
+   "finish": 0,
+   "glMs": 6.8,
+   "glMaxCall": 3.8,
+   "longestTask": 283,
+   "longestGap": 300,
+   "medianGap": 17,
+   "decodes": [
+    13,
+    19,
+    8,
+    53
+   ],
+   "workerInits": [
+    17,
+    23
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 6.8,
+     "max": 3.8
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 8781823,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 425,
+   "ready": 425,
+   "shown": 468,
+   "finish": 0,
+   "glMs": 4.8,
+   "glMaxCall": 2.2,
+   "longestTask": 0,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    50,
+    9,
+    17,
+    84
+   ],
+   "workerInits": [
+    18,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 4.7,
+     "max": 2.2
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 236,
+   "ready": 236,
+   "shown": 561,
+   "finish": 0,
+   "glMs": 12,
+   "glMaxCall": 9.7,
+   "longestTask": 302,
+   "longestGap": 300,
+   "medianGap": 17,
+   "decodes": [
+    10,
+    17,
+    15,
+    59
+   ],
+   "workerInits": [
+    18,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 12,
+     "max": 9.7
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 8781823,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 410,
+   "ready": 410,
+   "shown": 450,
+   "finish": 0,
+   "glMs": 15.4,
+   "glMaxCall": 6.5,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    25,
+    109,
+    32,
+    177
+   ],
+   "workerInits": [
+    23,
+    26
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 15.2,
+     "max": 6.5
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.2,
+     "max": 0.2
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 155,
+   "ready": 155,
+   "shown": 412,
+   "finish": 0,
+   "glMs": 0.7,
+   "glMaxCall": 0.2,
+   "longestTask": 239,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    15,
+    26,
+    21,
+    51
+   ],
+   "workerInits": [
+    23,
+    26
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 0.7,
+     "max": 0.2
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37492,
+    "mips": true,
+    "bytes": 699051
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 5286571,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 355,
+   "ready": 355,
+   "shown": 381,
+   "finish": 0,
+   "glMs": 5,
+   "glMaxCall": 3.4,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    25,
+    105,
+    14,
+    168
+   ],
+   "workerInits": [
+    17,
+    24
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 4.9,
+     "max": 3.4
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 176,
+   "ready": 176,
+   "shown": 405,
+   "finish": 0,
+   "glMs": 4.4,
+   "glMaxCall": 3.2,
+   "longestTask": 208,
+   "longestGap": 200,
+   "medianGap": 17,
+   "decodes": [
+    13,
+    24,
+    18,
+    56
+   ],
+   "workerInits": [
+    17,
+    24
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 4.4,
+     "max": 3.2
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37492,
+    "mips": true,
+    "bytes": 699051
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 5286571,
+  "errors": []
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 540,
+   "ready": 540,
+   "shown": 578,
+   "finish": 0,
+   "glMs": 9.7,
+   "glMaxCall": 7.8,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    34,
+    167,
+    240,
+    51
+   ],
+   "workerInits": [
+    26,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 9.6,
+     "max": 7.8
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 183,
+   "ready": 183,
+   "shown": 475,
+   "finish": 0,
+   "glMs": 0.8,
+   "glMaxCall": 0.3,
+   "longestTask": 270,
+   "longestGap": 267,
+   "medianGap": 17,
+   "decodes": [
+    31,
+    38,
+    6,
+    54
+   ],
+   "workerInits": [
+    26,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 44,
+     "ms": 0.8,
+     "max": 0.3
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image3",
+    "width": 1024,
+    "height": 1024,
+    "format": 37492,
+    "mips": true,
+    "bytes": 699051
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "plasma_rifle_orange.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 5286571,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 272,
+   "ready": 272,
+   "shown": 306,
+   "finish": 0,
+   "glMs": 93,
+   "glMaxCall": 63,
+   "longestTask": 69,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 92.9,
+     "max": 63
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0.1,
+     "max": 0.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 214,
+   "ready": 214,
+   "shown": 399,
+   "finish": 0,
+   "glMs": 93.1,
+   "glMaxCall": 61.9,
+   "longestTask": 173,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 93.1,
+     "max": 61.9
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 29403818,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 300,
+   "ready": 300,
+   "shown": 325,
+   "finish": 0,
+   "glMs": 102.8,
+   "glMaxCall": 67.9,
+   "longestTask": 73,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 102.8,
+     "max": 67.9
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 215,
+   "ready": 215,
+   "shown": 436,
+   "finish": 0,
+   "glMs": 94.3,
+   "glMaxCall": 64.9,
+   "longestTask": 205,
+   "longestGap": 200,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 94.2,
+     "max": 64.9
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0.1,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 29403818,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 304,
+   "ready": 304,
+   "shown": 338,
+   "finish": 0,
+   "glMs": 93.3,
+   "glMaxCall": 64.3,
+   "longestTask": 65,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 93.3,
+     "max": 64.3
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 193,
+   "ready": 193,
+   "shown": 385,
+   "finish": 0,
+   "glMs": 82.7,
+   "glMaxCall": 55.3,
+   "longestTask": 174,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 82.7,
+     "max": 55.3
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 29403818,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 299,
+   "ready": 299,
+   "shown": 328,
+   "finish": 0,
+   "glMs": 3.6,
+   "glMaxCall": 2.4,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    36,
+    33,
+    37
+   ],
+   "workerInits": [
+    21,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 3.5,
+     "max": 2.4
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 178,
+   "ready": 178,
+   "shown": 454,
+   "finish": 0,
+   "glMs": 5.2,
+   "glMaxCall": 2.1,
+   "longestTask": 262,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    13,
+    2,
+    43
+   ],
+   "workerInits": [
+    21,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 5.2,
+     "max": 2.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 7383722,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 330,
+   "ready": 330,
+   "shown": 359,
+   "finish": 2,
+   "glMs": 5.9,
+   "glMaxCall": 2.4,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    33,
+    57,
+    37
+   ],
+   "workerInits": [
+    20,
+    23
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 5.8,
+     "max": 2.4
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 232,
+   "ready": 232,
+   "shown": 509,
+   "finish": 0,
+   "glMs": 6.6,
+   "glMaxCall": 2.9,
+   "longestTask": 259,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    21,
+    16,
+    72
+   ],
+   "workerInits": [
+    20,
+    23
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 6.6,
+     "max": 2.9
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 7383722,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 392,
+   "ready": 392,
+   "shown": 429,
+   "finish": 0,
+   "glMs": 20.7,
+   "glMaxCall": 11.8,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    31,
+    50,
+    49
+   ],
+   "workerInits": [
+    39,
+    47
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 20.5,
+     "max": 11.8
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 246,
+   "ready": 246,
+   "shown": 547,
+   "finish": 0,
+   "glMs": 2.6,
+   "glMaxCall": 1.6,
+   "longestTask": 282,
+   "longestGap": 267,
+   "medianGap": 17,
+   "decodes": [
+    19,
+    18,
+    70
+   ],
+   "workerInits": [
+    39,
+    47
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 2.6,
+     "max": 1.6
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 7383722,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 419,
+   "ready": 419,
+   "shown": 454,
+   "finish": 0,
+   "glMs": 1.2,
+   "glMaxCall": 0.6,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    57,
+    13,
+    172
+   ],
+   "workerInits": [
+    28,
+    29
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0.2,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 0.9,
+     "max": 0.6
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 133,
+   "ready": 133,
+   "shown": 389,
+   "finish": 0,
+   "glMs": 7.2,
+   "glMaxCall": 6.3,
+   "longestTask": 240,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    13,
+    10,
+    59
+   ],
+   "workerInits": [
+    28,
+    29
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 7.2,
+     "max": 6.3
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 4587520,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 334,
+   "ready": 334,
+   "shown": 359,
+   "finish": 0,
+   "glMs": 12,
+   "glMaxCall": 5.9,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    54,
+    12,
+    165
+   ],
+   "workerInits": [
+    25,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 11.9,
+     "max": 5.9
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 188,
+   "ready": 189,
+   "shown": 473,
+   "finish": 0,
+   "glMs": 0.6,
+   "glMaxCall": 0.3,
+   "longestTask": 249,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    31,
+    3,
+    102
+   ],
+   "workerInits": [
+    25,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 0.6,
+     "max": 0.3
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 4587520,
+  "errors": []
+ },
+ {
+  "asset": "scrapfire_high",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 576,
+   "ready": 576,
+   "shown": 608,
+   "finish": 1,
+   "glMs": 6,
+   "glMaxCall": 5,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    89,
+    16,
+    280
+   ],
+   "workerInits": [
+    62,
+    63
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 5.9,
+     "max": 5
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 171,
+   "ready": 171,
+   "shown": 424,
+   "finish": 0,
+   "glMs": 2.6,
+   "glMaxCall": 1.8,
+   "longestTask": 232,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    13,
+    15,
+    76
+   ],
+   "workerInits": [
+    62,
+    63
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 33,
+     "ms": 2.6,
+     "max": 1.8
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image2",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   },
+   {
+    "url": "scrapfire.high.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 4587520,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 141,
+   "ready": 141,
+   "shown": 175,
+   "finish": 0,
+   "glMs": 13.1,
+   "glMaxCall": 7.9,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 13.1,
+     "max": 7.9
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 74,
+   "ready": 74,
+   "shown": 290,
+   "finish": 0,
+   "glMs": 16.4,
+   "glMaxCall": 9,
+   "longestTask": 198,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 16.4,
+     "max": 9
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 3189418,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 160,
+   "ready": 160,
+   "shown": 194,
+   "finish": 0,
+   "glMs": 12.3,
+   "glMaxCall": 7.4,
+   "longestTask": 0,
+   "longestGap": 67,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 12.3,
+     "max": 7.4
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 70,
+   "ready": 70,
+   "shown": 316,
+   "finish": 0,
+   "glMs": 10.6,
+   "glMaxCall": 6.1,
+   "longestTask": 224,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 10.6,
+     "max": 6.1
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 3189418,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 159,
+   "ready": 159,
+   "shown": 187,
+   "finish": 4,
+   "glMs": 11.5,
+   "glMaxCall": 7,
+   "longestTask": 0,
+   "longestGap": 67,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 4,
+     "ms": 11.4,
+     "max": 7
+    },
+    "generateMipmap": {
+     "calls": 4,
+     "ms": 0.1,
+     "max": 0.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 131,
+   "ready": 131,
+   "shown": 381,
+   "finish": 0,
+   "glMs": 21.5,
+   "glMaxCall": 14.7,
+   "longestTask": 227,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 3,
+     "ms": 21.5,
+     "max": 14.7
+    },
+    "generateMipmap": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 3189418,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 174,
+   "ready": 174,
+   "shown": 209,
+   "finish": 0,
+   "glMs": 2.2,
+   "glMaxCall": 2.1,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    27,
+    27,
+    7
+   ],
+   "workerInits": [
+    16,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 2.2,
+     "max": 2.1
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 74,
+   "ready": 74,
+   "shown": 342,
+   "finish": 0,
+   "glMs": 0.3,
+   "glMaxCall": 0.1,
+   "longestTask": 254,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    15,
+    15,
+    2
+   ],
+   "workerInits": [
+    16,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.3,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 830122,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 255,
+   "ready": 255,
+   "shown": 296,
+   "finish": 0,
+   "glMs": 0.8,
+   "glMaxCall": 0.2,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    28,
+    10,
+    73
+   ],
+   "workerInits": [
+    23,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.6,
+     "max": 0.2
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.2,
+     "max": 0.2
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 55,
+   "ready": 55,
+   "shown": 304,
+   "finish": 0,
+   "glMs": 0.4,
+   "glMaxCall": 0.1,
+   "longestTask": 237,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    9,
+    6,
+    1
+   ],
+   "workerInits": [
+    23,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.4,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 830122,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 172,
+   "ready": 172,
+   "shown": 210,
+   "finish": 0,
+   "glMs": 2.1,
+   "glMaxCall": 1.3,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    27,
+    2,
+    38
+   ],
+   "workerInits": [
+    17,
+    21
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 2,
+     "max": 1.3
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 39,
+   "ready": 39,
+   "shown": 249,
+   "finish": 0,
+   "glMs": 0.2,
+   "glMaxCall": 0.1,
+   "longestTask": 186,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [
+    3,
+    3,
+    1
+   ],
+   "workerInits": [
+    17,
+    21
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.2,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 830122,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 386,
+   "ready": 386,
+   "shown": 416,
+   "finish": 0,
+   "glMs": 1.5,
+   "glMaxCall": 0.9,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    49,
+    49,
+    137
+   ],
+   "workerInits": [
+    31,
+    32
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 1.3,
+     "max": 0.9
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.2,
+     "max": 0.2
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 74,
+   "ready": 74,
+   "shown": 308,
+   "finish": 0,
+   "glMs": 0.2,
+   "glMaxCall": 0.1,
+   "longestTask": 222,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [
+    9,
+    9,
+    20
+   ],
+   "workerInits": [
+    31,
+    32
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.2,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 655360,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 303,
+   "ready": 303,
+   "shown": 326,
+   "finish": 0,
+   "glMs": 2.4,
+   "glMaxCall": 1,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    21,
+    32,
+    97
+   ],
+   "workerInits": [
+    21,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 2.2,
+     "max": 1
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.2,
+     "max": 0.2
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 108,
+   "ready": 108,
+   "shown": 354,
+   "finish": 0,
+   "glMs": 0.2,
+   "glMaxCall": 0.1,
+   "longestTask": 230,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [
+    16,
+    4,
+    20
+   ],
+   "workerInits": [
+    21,
+    30
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.1,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 655360,
+  "errors": []
+ },
+ {
+  "asset": "glock19_world",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 291,
+   "ready": 291,
+   "shown": 325,
+   "finish": 0,
+   "glMs": 0.3,
+   "glMaxCall": 0.1,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    42,
+    11,
+    131
+   ],
+   "workerInits": [
+    29,
+    39
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 0.2,
+     "max": 0.1
+    },
+    "texImage2D": {
+     "calls": 1,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "generateMipmap": {
+     "calls": 1,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 130,
+   "ready": 130,
+   "shown": 404,
+   "finish": 0,
+   "glMs": 2.4,
+   "glMaxCall": 1.4,
+   "longestTask": 262,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    27,
+    7,
+    85
+   ],
+   "workerInits": [
+    29,
+    39
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 3,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 29,
+     "ms": 2.4,
+     "max": 1.4
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "glock19.glb?v=da1e115ae#image2",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image0",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "glock19.glb?v=da1e115ae#image1",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "",
+    "width": 128,
+    "height": 64,
+    "format": 5,
+    "mips": true,
+    "bytes": 43691
+   }
+  ],
+  "cardBytes": 655360,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 221,
+   "ready": 221,
+   "shown": 294,
+   "finish": 0,
+   "glMs": 105.1,
+   "glMaxCall": 68.4,
+   "longestTask": 109,
+   "longestGap": 200,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 105.1,
+     "max": 68.4
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 131,
+   "ready": 131,
+   "shown": 299,
+   "finish": 0,
+   "glMs": 77,
+   "glMaxCall": 50.1,
+   "longestTask": 161,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 77,
+     "max": 50.1
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 200,
+   "ready": 200,
+   "shown": 282,
+   "finish": 0,
+   "glMs": 83.1,
+   "glMaxCall": 55.9,
+   "longestTask": 90,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 83.1,
+     "max": 55.9
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 145,
+   "ready": 145,
+   "shown": 316,
+   "finish": 0,
+   "glMs": 78.3,
+   "glMaxCall": 52.4,
+   "longestTask": 160,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 78.2,
+     "max": 52.4
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0.1,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 228,
+   "ready": 228,
+   "shown": 313,
+   "finish": 0,
+   "glMs": 87.9,
+   "glMaxCall": 57.9,
+   "longestTask": 99,
+   "longestGap": 200,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 87.9,
+     "max": 57.9
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 160,
+   "ready": 160,
+   "shown": 330,
+   "finish": 0,
+   "glMs": 80.3,
+   "glMaxCall": 52.9,
+   "longestTask": 156,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 80.3,
+     "max": 52.9
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 264,
+   "ready": 264,
+   "shown": 298,
+   "finish": 0,
+   "glMs": 3.1,
+   "glMaxCall": 2.1,
+   "longestTask": 52,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    36,
+    71
+   ],
+   "workerInits": [
+    16,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.1,
+     "max": 2.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 135,
+   "ready": 135,
+   "shown": 404,
+   "finish": 0,
+   "glMs": 1,
+   "glMaxCall": 0.5,
+   "longestTask": 258,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    11,
+    29
+   ],
+   "workerInits": [
+    16,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 1,
+     "max": 0.5
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 262,
+   "ready": 262,
+   "shown": 277,
+   "finish": 0,
+   "glMs": 3.7,
+   "glMaxCall": 2.5,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    35,
+    61
+   ],
+   "workerInits": [
+    18,
+    18
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.7,
+     "max": 2.5
+    }
+   }
+  },
+  "warm": {
+   "loaded": 129,
+   "ready": 129,
+   "shown": 399,
+   "finish": 0,
+   "glMs": 1.1,
+   "glMaxCall": 0.6,
+   "longestTask": 254,
+   "longestGap": 250,
+   "medianGap": 17,
+   "decodes": [
+    11,
+    30
+   ],
+   "workerInits": [
+    18,
+    18
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 1.1,
+     "max": 0.6
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 339,
+   "ready": 339,
+   "shown": 363,
+   "finish": 0,
+   "glMs": 4.3,
+   "glMaxCall": 3.1,
+   "longestTask": 60,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    62,
+    79
+   ],
+   "workerInits": [
+    27,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 4.3,
+     "max": 3.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 168,
+   "ready": 168,
+   "shown": 416,
+   "finish": 0,
+   "glMs": 3.9,
+   "glMaxCall": 2.3,
+   "longestTask": 232,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    17,
+    51
+   ],
+   "workerInits": [
+    27,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.9,
+     "max": 2.3
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 447,
+   "ready": 447,
+   "shown": 474,
+   "finish": 0,
+   "glMs": 3.7,
+   "glMaxCall": 3.6,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    74,
+    226
+   ],
+   "workerInits": [
+    34,
+    40
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.7,
+     "max": 3.6
+    }
+   }
+  },
+  "warm": {
+   "loaded": 213,
+   "ready": 213,
+   "shown": 445,
+   "finish": 0,
+   "glMs": 6.5,
+   "glMaxCall": 5.8,
+   "longestTask": 215,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    37,
+    128
+   ],
+   "workerInits": [
+    34,
+    40
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 6.5,
+     "max": 5.8
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 369,
+   "ready": 369,
+   "shown": 395,
+   "finish": 0,
+   "glMs": 1,
+   "glMaxCall": 0.4,
+   "longestTask": 53,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    51,
+    181
+   ],
+   "workerInits": [
+    27,
+    34
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 1,
+     "max": 0.4
+    }
+   }
+  },
+  "warm": {
+   "loaded": 167,
+   "ready": 167,
+   "shown": 334,
+   "finish": 0,
+   "glMs": 3.5,
+   "glMaxCall": 2.6,
+   "longestTask": 157,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [
+    30,
+    92
+   ],
+   "workerInits": [
+    27,
+    34
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.5,
+     "max": 2.6
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ },
+ {
+  "asset": "weapons_cache",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 337,
+   "ready": 337,
+   "shown": 380,
+   "finish": 0,
+   "glMs": 1.7,
+   "glMaxCall": 0.6,
+   "longestTask": 0,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    48,
+    159
+   ],
+   "workerInits": [
+    25,
+    26
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 1.7,
+     "max": 0.6
+    }
+   }
+  },
+  "warm": {
+   "loaded": 104,
+   "ready": 104,
+   "shown": 281,
+   "finish": 2,
+   "glMs": 0.6,
+   "glMaxCall": 0.2,
+   "longestTask": 160,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [
+    9,
+    42
+   ],
+   "workerInits": [
+    25,
+    26
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 0.6,
+     "max": 0.2
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "weapons_cache.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 66,
+   "ready": 66,
+   "shown": 111,
+   "finish": 0,
+   "glMs": 16.5,
+   "glMaxCall": 3.3,
+   "longestTask": 0,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 16.5,
+     "max": 3.3
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 52,
+   "ready": 52,
+   "shown": 191,
+   "finish": 0,
+   "glMs": 15.7,
+   "glMaxCall": 3.7,
+   "longestTask": 131,
+   "longestGap": 133,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 15.7,
+     "max": 3.7
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   }
+  ],
+  "cardBytes": 8039080,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 80,
+   "ready": 80,
+   "shown": 127,
+   "finish": 1,
+   "glMs": 15.5,
+   "glMaxCall": 3.1,
+   "longestTask": 0,
+   "longestGap": 67,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 15.5,
+     "max": 3.1
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 50,
+   "ready": 50,
+   "shown": 196,
+   "finish": 0,
+   "glMs": 15.3,
+   "glMaxCall": 3.6,
+   "longestTask": 127,
+   "longestGap": 133,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 15.3,
+     "max": 3.6
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   }
+  ],
+  "cardBytes": 8039080,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 69,
+   "ready": 69,
+   "shown": 134,
+   "finish": 0,
+   "glMs": 15.4,
+   "glMaxCall": 3.4,
+   "longestTask": 0,
+   "longestGap": 67,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 15.4,
+     "max": 3.4
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 48,
+   "ready": 48,
+   "shown": 218,
+   "finish": 0,
+   "glMs": 15.9,
+   "glMaxCall": 4.4,
+   "longestTask": 156,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 8,
+     "ms": 15.9,
+     "max": 4.4
+    },
+    "generateMipmap": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 5,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 5,
+    "mips": true,
+    "bytes": 1398101
+   }
+  ],
+  "cardBytes": 8039080,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 124,
+   "ready": 124,
+   "shown": 166,
+   "finish": 0,
+   "glMs": 2.9,
+   "glMaxCall": 1.8,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    24,
+    3,
+    4,
+    33,
+    1,
+    3,
+    1,
+    6
+   ],
+   "workerInits": [
+    19,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 2.9,
+     "max": 1.8
+    }
+   }
+  },
+  "warm": {
+   "loaded": 39,
+   "ready": 39,
+   "shown": 246,
+   "finish": 0,
+   "glMs": 0.6,
+   "glMaxCall": 0.1,
+   "longestTask": 183,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [
+    1,
+    1,
+    2,
+    5,
+    5,
+    2,
+    3,
+    1
+   ],
+   "workerInits": [
+    19,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 0.5,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   }
+  ],
+  "cardBytes": 2009768,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 116,
+   "ready": 116,
+   "shown": 146,
+   "finish": 0,
+   "glMs": 0.3,
+   "glMaxCall": 0.1,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    17,
+    1,
+    3,
+    11,
+    33,
+    2,
+    3,
+    2
+   ],
+   "workerInits": [
+    17,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 0.3,
+     "max": 0.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 35,
+   "ready": 35,
+   "shown": 214,
+   "finish": 0,
+   "glMs": 0.4,
+   "glMaxCall": 0.1,
+   "longestTask": 168,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [
+    2,
+    2,
+    2,
+    3,
+    1,
+    2,
+    2,
+    3
+   ],
+   "workerInits": [
+    17,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 0.3,
+     "max": 0.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   }
+  ],
+  "cardBytes": 2009768,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 122,
+   "ready": 122,
+   "shown": 164,
+   "finish": 0,
+   "glMs": 1.8,
+   "glMaxCall": 1.6,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    23,
+    23,
+    14,
+    2,
+    4,
+    11,
+    2,
+    2
+   ],
+   "workerInits": [
+    15,
+    25
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.8,
+     "max": 1.6
+    }
+   }
+  },
+  "warm": {
+   "loaded": 56,
+   "ready": 56,
+   "shown": 278,
+   "finish": 0,
+   "glMs": 1.5,
+   "glMaxCall": 1,
+   "longestTask": 200,
+   "longestGap": 200,
+   "medianGap": 17,
+   "decodes": [
+    3,
+    10,
+    8,
+    5,
+    7,
+    3,
+    5,
+    4
+   ],
+   "workerInits": [
+    15,
+    25
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0.1,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.4,
+     "max": 1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37808,
+    "mips": true,
+    "bytes": 349525
+   }
+  ],
+  "cardBytes": 2009768,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 277,
+   "ready": 277,
+   "shown": 312,
+   "finish": 0,
+   "glMs": 2.4,
+   "glMaxCall": 1.8,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    137,
+    130,
+    13,
+    44,
+    32,
+    3,
+    6,
+    14
+   ],
+   "workerInits": [
+    16,
+    24
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 2.4,
+     "max": 1.8
+    }
+   }
+  },
+  "warm": {
+   "loaded": 43,
+   "ready": 43,
+   "shown": 213,
+   "finish": 0,
+   "glMs": 1.3,
+   "glMaxCall": 0.4,
+   "longestTask": 151,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [
+    1,
+    1,
+    3,
+    2,
+    9,
+    10,
+    2,
+    8
+   ],
+   "workerInits": [
+    16,
+    24
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0.2,
+     "max": 0.1
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.1,
+     "max": 0.4
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   }
+  ],
+  "cardBytes": 1135958,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 248,
+   "ready": 248,
+   "shown": 282,
+   "finish": 0,
+   "glMs": 1.6,
+   "glMaxCall": 1.1,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    21,
+    24,
+    1,
+    69,
+    11,
+    13,
+    19,
+    130
+   ],
+   "workerInits": [
+    28,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.6,
+     "max": 1.1
+    }
+   }
+  },
+  "warm": {
+   "loaded": 66,
+   "ready": 66,
+   "shown": 287,
+   "finish": 0,
+   "glMs": 1.8,
+   "glMaxCall": 1.2,
+   "longestTask": 199,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [
+    3,
+    4,
+    3,
+    6,
+    10,
+    8,
+    10,
+    5
+   ],
+   "workerInits": [
+    28,
+    28
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.8,
+     "max": 1.2
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   }
+  ],
+  "cardBytes": 1135958,
+  "errors": []
+ },
+ {
+  "asset": "sf_wall_astra",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 209,
+   "ready": 209,
+   "shown": 244,
+   "finish": 0,
+   "glMs": 0.7,
+   "glMaxCall": 0.5,
+   "longestTask": 0,
+   "longestGap": 17,
+   "medianGap": 17,
+   "decodes": [
+    27,
+    4,
+    109,
+    6,
+    91,
+    1,
+    20,
+    16
+   ],
+   "workerInits": [
+    17,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 0.7,
+     "max": 0.5
+    }
+   }
+  },
+  "warm": {
+   "loaded": 43,
+   "ready": 43,
+   "shown": 218,
+   "finish": 0,
+   "glMs": 1.5,
+   "glMaxCall": 0.9,
+   "longestTask": 151,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [
+    2,
+    2,
+    1,
+    1,
+    7,
+    9,
+    1,
+    10
+   ],
+   "workerInits": [
+    17,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 8,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 77,
+     "ms": 1.5,
+     "max": 0.9
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image0",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image1",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image2",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image3",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image4",
+    "width": 256,
+    "height": 256,
+    "format": 37808,
+    "mips": true,
+    "bytes": 87381
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image5",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image6",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   },
+   {
+    "url": "sf_wall_astra.glb?v=da1e115ae#image7",
+    "width": 512,
+    "height": 512,
+    "format": 37492,
+    "mips": true,
+    "bytes": 174763
+   }
+  ],
+  "cardBytes": 1135958,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "shipped",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 181,
+   "ready": 181,
+   "shown": 263,
+   "finish": 0,
+   "glMs": 75.2,
+   "glMaxCall": 51.6,
+   "longestTask": 95,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 75.2,
+     "max": 51.6
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 129,
+   "ready": 130,
+   "shown": 335,
+   "finish": 0,
+   "glMs": 76.9,
+   "glMaxCall": 55.5,
+   "longestTask": 197,
+   "longestGap": 267,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 76.9,
+     "max": 55.5
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "shipped",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 199,
+   "ready": 199,
+   "shown": 280,
+   "finish": 0,
+   "glMs": 84.9,
+   "glMaxCall": 59.2,
+   "longestTask": 104,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 84.9,
+     "max": 59.2
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 120,
+   "ready": 120,
+   "shown": 296,
+   "finish": 0,
+   "glMs": 73.2,
+   "glMaxCall": 49.2,
+   "longestTask": 160,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 73.2,
+     "max": 49.2
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "shipped",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 183,
+   "ready": 183,
+   "shown": 264,
+   "finish": 0,
+   "glMs": 81.4,
+   "glMaxCall": 58.3,
+   "longestTask": 104,
+   "longestGap": 183,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 81.4,
+     "max": 58.3
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "warm": {
+   "loaded": 123,
+   "ready": 123,
+   "shown": 280,
+   "finish": 0,
+   "glMs": 73.6,
+   "glMaxCall": 51.1,
+   "longestTask": 143,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [],
+   "workerInits": [],
+   "workers": 0,
+   "gl": {
+    "texImage2D": {
+     "calls": 2,
+     "ms": 73.6,
+     "max": 51.1
+    },
+    "generateMipmap": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 5,
+    "mips": true,
+    "bytes": 5592405
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 5,
+    "mips": true,
+    "bytes": 22369621
+   }
+  ],
+  "cardBytes": 27962026,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "uastc",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 376,
+   "ready": 376,
+   "shown": 407,
+   "finish": 0,
+   "glMs": 11.7,
+   "glMaxCall": 5,
+   "longestTask": 65,
+   "longestGap": 67,
+   "medianGap": 17,
+   "decodes": [
+    76,
+    98
+   ],
+   "workerInits": [
+    45,
+    46
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 11.7,
+     "max": 5
+    }
+   }
+  },
+  "warm": {
+   "loaded": 126,
+   "ready": 126,
+   "shown": 386,
+   "finish": 0,
+   "glMs": 3.3,
+   "glMaxCall": 2.4,
+   "longestTask": 247,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    10,
+    37
+   ],
+   "workerInits": [
+    45,
+    46
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.3,
+     "max": 2.4
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "uastc",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 348,
+   "ready": 348,
+   "shown": 363,
+   "finish": 0,
+   "glMs": 3.8,
+   "glMaxCall": 2.5,
+   "longestTask": 59,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    64,
+    105
+   ],
+   "workerInits": [
+    28,
+    33
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.8,
+     "max": 2.5
+    }
+   }
+  },
+  "warm": {
+   "loaded": 128,
+   "ready": 128,
+   "shown": 366,
+   "finish": 0,
+   "glMs": 7.1,
+   "glMaxCall": 2.7,
+   "longestTask": 227,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    12,
+    31
+   ],
+   "workerInits": [
+    28,
+    33
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 7.1,
+     "max": 2.7
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "uastc",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 286,
+   "ready": 286,
+   "shown": 306,
+   "finish": 0,
+   "glMs": 5.2,
+   "glMaxCall": 2.2,
+   "longestTask": 53,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    62,
+    90
+   ],
+   "workerInits": [
+    20,
+    22
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 5.2,
+     "max": 2.2
+    }
+   }
+  },
+  "warm": {
+   "loaded": 139,
+   "ready": 139,
+   "shown": 378,
+   "finish": 0,
+   "glMs": 2.1,
+   "glMaxCall": 1.7,
+   "longestTask": 231,
+   "longestGap": 233,
+   "medianGap": 17,
+   "decodes": [
+    12,
+    38
+   ],
+   "workerInits": [
+    20,
+    22
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 2.1,
+     "max": 1.7
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37808,
+    "mips": true,
+    "bytes": 5592405
+   }
+  ],
+  "cardBytes": 6990506,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "etc1s",
+  "run": 0,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 289,
+   "ready": 289,
+   "shown": 315,
+   "finish": 0,
+   "glMs": 3,
+   "glMaxCall": 2.3,
+   "longestTask": 0,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    43,
+    134
+   ],
+   "workerInits": [
+    15,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3,
+     "max": 2.3
+    }
+   }
+  },
+  "warm": {
+   "loaded": 143,
+   "ready": 143,
+   "shown": 332,
+   "finish": 0,
+   "glMs": 7.5,
+   "glMaxCall": 5.1,
+   "longestTask": 170,
+   "longestGap": 167,
+   "medianGap": 17,
+   "decodes": [
+    54,
+    83
+   ],
+   "workerInits": [
+    15,
+    17
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 7.5,
+     "max": 5.1
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "etc1s",
+  "run": 1,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 330,
+   "ready": 330,
+   "shown": 343,
+   "finish": 0,
+   "glMs": 1,
+   "glMaxCall": 0.3,
+   "longestTask": 0,
+   "longestGap": 33,
+   "medianGap": 17,
+   "decodes": [
+    52,
+    149
+   ],
+   "workerInits": [
+    16,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 1,
+     "max": 0.3
+    }
+   }
+  },
+  "warm": {
+   "loaded": 102,
+   "ready": 102,
+   "shown": 264,
+   "finish": 0,
+   "glMs": 3.2,
+   "glMaxCall": 2.6,
+   "longestTask": 154,
+   "longestGap": 150,
+   "medianGap": 17,
+   "decodes": [
+    9,
+    36
+   ],
+   "workerInits": [
+    16,
+    20
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 3.2,
+     "max": 2.6
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ },
+ {
+  "asset": "airliner_shell",
+  "variant": "etc1s",
+  "run": 2,
+  "idleMedianGap": 17,
+  "cold": {
+   "loaded": 309,
+   "ready": 309,
+   "shown": 324,
+   "finish": 0,
+   "glMs": 5.5,
+   "glMaxCall": 2.8,
+   "longestTask": 58,
+   "longestGap": 50,
+   "medianGap": 17,
+   "decodes": [
+    45,
+    144
+   ],
+   "workerInits": [
+    18,
+    21
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 5.5,
+     "max": 2.8
+    }
+   }
+  },
+  "warm": {
+   "loaded": 142,
+   "ready": 142,
+   "shown": 384,
+   "finish": 0,
+   "glMs": 0.8,
+   "glMaxCall": 0.3,
+   "longestTask": 220,
+   "longestGap": 217,
+   "medianGap": 17,
+   "decodes": [
+    14,
+    57
+   ],
+   "workerInits": [
+    18,
+    21
+   ],
+   "workers": 2,
+   "gl": {
+    "texStorage2D": {
+     "calls": 2,
+     "ms": 0,
+     "max": 0
+    },
+    "compressedTexSubImage2D": {
+     "calls": 23,
+     "ms": 0.8,
+     "max": 0.3
+    }
+   }
+  },
+  "card": [
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image1",
+    "width": 1024,
+    "height": 1024,
+    "format": 37808,
+    "mips": true,
+    "bytes": 1398101
+   },
+   {
+    "url": "airliner_shell.glb?v=da1e115ae#image0",
+    "width": 2048,
+    "height": 2048,
+    "format": 37492,
+    "mips": true,
+    "bytes": 2796203
+   }
+  ],
+  "cardBytes": 4194304,
+  "errors": []
+ }
+]

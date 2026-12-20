@@ -461,3 +461,8 @@ pictures.
 - **Encode time for the whole set** is extrapolated (527 s for the sample's 52 models on a busy machine).
 - Tools reading built guns' or props' pictures after the change (`prop-atlas.mjs`, `surfaces.mjs`,
   `prepare-*`'s own re-reads) were listed by grep, not run against a KTX2 file; they would need `readPicture`.
+
+## Pilot proposal
+
+Six assets, three forms each, measured (transfer, card memory, first use, pictures in the hand and at distance), with a
+per-asset recommendation and what does not fit today's budgets: `docs/perf/2026-12-20-ktx2-pilot.md`.

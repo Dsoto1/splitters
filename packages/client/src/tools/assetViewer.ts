@@ -86,6 +86,31 @@ export async function openAssetViewer(engine: AbstractEngine, canvas: HTMLCanvas
       const d = await k._decodeAsync(bytes, {});
       return { ms: performance.now() - t0, format: d.transcodedFormat, levels: d.mipmaps.length, bytes: d.mipmaps.reduce((s, m) => s + (m.data?.byteLength ?? 0), 0) };
     },
+    // PROTO (pilot, tools/proto/ktx2-pilot.mjs): load one model the way the game does (its own ModelLibrary, so nothing is
+    // reused), timed: file loaded, every new texture ready, three frames drawn after that, then the card's queue emptied.
+    __protoLoad: async (path: string) => {
+      const lib = new ModelLibrary(scene);
+      const before = new Set(engine.getLoadedTexturesCache());
+      const frame = () => new Promise<void>((ok) => scene.onAfterRenderObservable.addOnce(() => ok()));
+      const t0 = performance.now();
+      const root = await lib.instantiate(path, `proto_${performance.now() | 0}`);
+      const loaded = performance.now() - t0;
+      const mine = () => engine.getLoadedTexturesCache().filter((t) => !before.has(t));
+      while (!mine().every((t) => t.isReady)) await frame();
+      const ready = performance.now() - t0;
+      for (let i = 0; i < 3; i++) await frame();
+      const shown = performance.now() - t0;
+      const f0 = performance.now();
+      (engine as unknown as { _gl: WebGL2RenderingContext })._gl.finish();
+      const finish = performance.now() - f0;
+      const BPT: Record<number, number> = { 37492: 0.5, 37496: 1, 36196: 0.5, 37808: 1, 36492: 1, 33776: 0.5, 33779: 1 };
+      const textures = mine().map((t) => ({ url: (t.url || '').replace(/^.*\//, ''), width: t.width, height: t.height, format: t.format, mips: t.generateMipMaps, bytes: Math.round(t.width * t.height * (BPT[t.format] ?? 4) * (t.generateMipMaps ? 4 / 3 : 1)) }));
+      (window as unknown as { __protoFree: () => Promise<void> }).__protoFree = async () => {
+        root.dispose();
+        (await lib.load(path)).dispose();
+      };
+      return { loaded, ready, shown, finish, textures };
+    },
   });
   (window as unknown as { __assetsReady: boolean }).__assetsReady = true;
 

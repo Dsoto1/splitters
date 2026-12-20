@@ -1,0 +1,182 @@
+[
+ {
+  "asset": "plasma_rifle_high",
+  "file": "models/guns/plasma_rifle_orange.high.glb",
+  "variant": "shipped",
+  "budget": 9000000,
+  "tier": "heldHero",
+  "bytes": 2866224,
+  "gzip": 1996129,
+  "brotli": 1882742
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "file": "models/guns/plasma_rifle_orange.high.glb",
+  "variant": "uastc",
+  "budget": 9000000,
+  "tier": "heldHero",
+  "bytes": 6111700,
+  "gzip": 5242622,
+  "brotli": 5125057
+ },
+ {
+  "asset": "plasma_rifle_high",
+  "file": "models/guns/plasma_rifle_orange.high.glb",
+  "variant": "etc1s",
+  "budget": 9000000,
+  "tier": "heldHero",
+  "bytes": 3679424,
+  "gzip": 2810988,
+  "brotli": 2696695
+ },
+ {
+  "asset": "scrapfire_high",
+  "file": "models/guns/scrapfire.high.glb",
+  "variant": "shipped",
+  "budget": 4500000,
+  "tier": "held",
+  "bytes": 1595672,
+  "gzip": 1455643,
+  "brotli": 1435644
+ },
+ {
+  "asset": "scrapfire_high",
+  "file": "models/guns/scrapfire.high.glb",
+  "variant": "uastc",
+  "budget": 4500000,
+  "tier": "held",
+  "bytes": 5482776,
+  "gzip": 5340104,
+  "brotli": 5322946
+ },
+ {
+  "asset": "scrapfire_high",
+  "file": "models/guns/scrapfire.high.glb",
+  "variant": "etc1s",
+  "budget": 4500000,
+  "tier": "held",
+  "bytes": 2413520,
+  "gzip": 2271919,
+  "brotli": 2252620
+ },
+ {
+  "asset": "glock19_world",
+  "file": "models/guns/glock19.glb",
+  "variant": "shipped",
+  "budget": 1600000,
+  "tier": "hero",
+  "bytes": 509872,
+  "gzip": 373586,
+  "brotli": 328552
+ },
+ {
+  "asset": "glock19_world",
+  "file": "models/guns/glock19.glb",
+  "variant": "uastc",
+  "budget": 1600000,
+  "tier": "hero",
+  "bytes": 799560,
+  "gzip": 662585,
+  "brotli": 616547
+ },
+ {
+  "asset": "glock19_world",
+  "file": "models/guns/glock19.glb",
+  "variant": "etc1s",
+  "budget": 1600000,
+  "tier": "hero",
+  "bytes": 698760,
+  "gzip": 561836,
+  "brotli": 515924
+ },
+ {
+  "asset": "weapons_cache",
+  "file": "props/weapons_cache.glb",
+  "variant": "shipped",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 1595372,
+  "gzip": 1354359,
+  "brotli": 1275345
+ },
+ {
+  "asset": "weapons_cache",
+  "file": "props/weapons_cache.glb",
+  "variant": "uastc",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 4578980,
+  "gzip": 4336488,
+  "brotli": 4257538
+ },
+ {
+  "asset": "weapons_cache",
+  "file": "props/weapons_cache.glb",
+  "variant": "etc1s",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 2347660,
+  "gzip": 2106949,
+  "brotli": 2026790
+ },
+ {
+  "asset": "sf_wall_astra",
+  "file": "props/sf_wall_astra.glb",
+  "variant": "shipped",
+  "budget": 400000,
+  "tier": "default (props)",
+  "bytes": 117492,
+  "gzip": 94611,
+  "brotli": 94639
+ },
+ {
+  "asset": "sf_wall_astra",
+  "file": "props/sf_wall_astra.glb",
+  "variant": "uastc",
+  "budget": 400000,
+  "tier": "default (props)",
+  "bytes": 396984,
+  "gzip": 381598,
+  "brotli": 378581
+ },
+ {
+  "asset": "sf_wall_astra",
+  "file": "props/sf_wall_astra.glb",
+  "variant": "etc1s",
+  "budget": 400000,
+  "tier": "default (props)",
+  "bytes": 204836,
+  "gzip": 188211,
+  "brotli": 186059
+ },
+ {
+  "asset": "airliner_shell",
+  "file": "props/airliner_shell.glb",
+  "variant": "shipped",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 1379892,
+  "gzip": 1138823,
+  "brotli": 1043298
+ },
+ {
+  "asset": "airliner_shell",
+  "file": "props/airliner_shell.glb",
+  "variant": "uastc",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 3887740,
+  "gzip": 3646655,
+  "brotli": 3551030
+ },
+ {
+  "asset": "airliner_shell",
+  "file": "props/airliner_shell.glb",
+  "variant": "etc1s",
+  "budget": 1600000,
+  "tier": "hero (props)",
+  "bytes": 2076836,
+  "gzip": 1835973,
+  "brotli": 1739427
+ }
+]
