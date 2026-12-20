@@ -264,3 +264,55 @@ describe('split screen: the seats message rides with its snapshot', () => {
     expect((out[3] as Seats).s[0]!.me?.lf).toBe(12);
   });
 });
+
+describe('with lane A spawn guard (N09-R2): a held-back slot handed on mid-burst while seats ride along', () => {
+  const spawnOf = (s: number) => ({ e: 'spawn', s }) as unknown as GameEvent;
+
+  it('the merged snapshot draws no old pose for the new slot holder, seat 2 still gets the newest seats, the order holds', () => {
+    const { c, out, idle } = rig();
+    // Tick 1: slot 9 (far) is sent. Ticks 2-12: slot 9 held back; at tick 5 someone new took slot 9.
+    // Slot 7 is held back from tick 2 on and never changes hands: it keeps its last pose.
+    c.push(snap(1, { players: [body(0, 1), body(6, 1), body(7, 1), body(9, 1)] }), 0);
+    c.push(seats(1));
+    for (let t = 2; t <= 12; t++) {
+      c.push(snap(t, { players: [body(0, t), body(6, t)], hold: [7, 9], ev: t === 5 ? [spawnOf(9)] : [] }), 0);
+      c.push(seats(t, t === 5 ? { me: me(t, { lf: 2 }) } : {}));
+    }
+    idle();
+    expect(out.map(label)).toEqual(['snapshot:1', 'seats:1', 'snapshot:12', 'seats:12']);
+    const merged = out[2] as Snapshot;
+    // Slot 9's old pose (tick 1) is not carried under tick 12; slot 7's is, and it is no longer held back.
+    expect(merged.players.map((p) => p.s).sort((a, b) => a - b)).toEqual([0, 6]);
+    // The first delivery already drew 7 and 9 at tick 1, so the merge (ticks 2-12) has no older pose of them to carry.
+    expect(merged.hold).toEqual([7, 9]);
+    // The spawn of the new slot holder still arrives, once.
+    expect(merged.ev.filter((e) => e.e === 'spawn' && (e as unknown as { s: number }).s === 9)).toHaveLength(1);
+    // Seat 2's share: the newest tick, its ack, its private state (whole: newest wins).
+    const s = out[3] as Seats;
+    expect(s.tick).toBe(12);
+    expect(s.s[0]!.ack).toBe(12);
+  });
+
+  it('when the old pose is inside the burst, the guard still drops it for a handed-on slot and keeps it for one that was not', () => {
+    const { c, out, idle } = rig();
+    c.push(snap(1), 0);
+    c.push(seats(1));
+    // Tick 2 (first of the merged run) sends 7 and 9; then both held back; slot 9 changes hands at tick 6.
+    c.push(snap(2, { players: [body(0, 2), body(6, 2), body(7, 2), body(9, 2)] }), 0);
+    c.push(seats(2));
+    for (let t = 3; t <= 10; t++) {
+      c.push(snap(t, { players: [body(0, t), body(6, t)], hold: [7, 9], ev: t === 6 ? [spawnOf(9)] : [] }), 0);
+      c.push(seats(t));
+    }
+    idle();
+    expect(out.map(label)).toEqual(['snapshot:1', 'seats:1', 'snapshot:10', 'seats:10']);
+    const merged = out[2] as Snapshot;
+    expect(merged.players.map((p) => [p.s, p.p[0]])).toEqual([
+      [0, 10],
+      [6, 10],
+      [7, 2],
+    ]);
+    expect(merged.hold).toEqual([9]);
+    expect((out[3] as Seats).s[0]!.ack).toBe(10);
+  });
+});
