@@ -74,6 +74,7 @@ Study only: no map edited, no map format number, no game code changed.
    - Dustwater: 83–137 against 114–103.
    - Control TDM on cedar_lane, dustwater, market_town and iron_compound: tide won or tied 11 of 12 the tool's way.
    - **Every team score, win rate or per-team hold from bot-report is skewed toward tide until the tool deals per side.** Its spawn, pace, route and objective counts are not per team and stand.
+   - **So per-team bot-report scores from before the fix are invalid** (any doc, baseline or study that reads them). Lead's call 22:41: not built here (packages/server is under the hub hold); GPT review AS-B4-DEAL and a "For lane A" line in HANDOFF. The hill numbers above were measured with bots dealt per side, not with bot-report's deal.
 5. **Late joins are safe:**
    - every joiner alive on their first tick;
    - **none killed within 3 s standing still** (108 joins);
