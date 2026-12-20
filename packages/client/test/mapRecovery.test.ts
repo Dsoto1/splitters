@@ -1677,3 +1677,69 @@ describe('since the fix', () => {
     expect(await again.lib.readVersionText(kept!.key)).toBe(broken);
   });
 });
+
+// MR06-W (GPT MASTER f47a1cde5, "MR06 · possible loss on write failure"): without the database, a draft is in the drafts
+// list (A) and a different one only in the old autosave key (B). A Save of A, or A's deletion, rewrites the list and
+// removes the autosave key; when the list's rewrite is refused (quota), B must still be there, byte for byte.
+describe('the fallback drafts cleanup when the drafts list cannot be written', () => {
+  let listRefused = false;
+  const seed = async () => {
+    const real = memoryStorage();
+    vi.stubGlobal('localStorage', {
+      ...real,
+      get length() {
+        return real.length;
+      },
+      getItem: (k: string) => real.getItem(k),
+      key: (i: number) => real.key(i),
+      removeItem: (k: string) => real.removeItem(k),
+      clear: () => real.clear(),
+      setItem: (k: string, v: string) => {
+        if (listRefused && k === 'cs.editor.drafts') throw new Error('QuotaExceededError');
+        real.setItem(k, v);
+      },
+    });
+    vi.stubGlobal('indexedDB', undefined);
+    listRefused = false;
+    const a = JSON.stringify(await starter('map_x', 'Draft A'));
+    const b = JSON.stringify(await starter('map_y', 'Draft B, only in the autosave'));
+    const t0 = Date.now() - 60_000;
+    localStorage.setItem('cs.editor.drafts', `[{"map":${a},"savedAt":"${new Date(t0).toISOString()}","doc":"a","editRev":1}]`);
+    localStorage.setItem('cs.editor.autosave', `{"map":${b},"savedAt":"${new Date(t0 + 1000).toISOString()}"}`);
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(lib.listDraftEntries().map((d) => d.name).sort()).toEqual(['Draft A', 'Draft B, only in the autosave']);
+    return { lib, a, b };
+  };
+  const bAfterReload = async () => {
+    listRefused = false;
+    vi.resetModules();
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    return lib.readDraftText('map_y');
+  };
+
+  it('a Save of A whose drafts-list rewrite is refused keeps B', async () => {
+    const { lib, a, b } = await seed();
+    listRefused = true;
+    const saved = await lib.saveLocalMapChecked({ id: 'map_x', name: 'Draft A', updatedAt: new Date().toISOString() }, a, { base: null, maxFormat: 99999, draft: { key: 'map_x~a', editRev: 1 } });
+    expect(saved).toEqual({ ok: true });
+    expect(await bAfterReload()).toBe(b);
+  });
+
+  it('deleting A when the drafts-list rewrite is refused keeps B', async () => {
+    const { lib, b } = await seed();
+    listRefused = true;
+    await lib.deleteDraft('map_x~a');
+    expect(await bAfterReload()).toBe(b);
+  });
+
+  it('control: with the list writable, a Save of A clears A and keeps B', async () => {
+    const { lib, a, b } = await seed();
+    expect(await lib.saveLocalMapChecked({ id: 'map_x', name: 'Draft A', updatedAt: new Date().toISOString() }, a, { base: null, maxFormat: 99999, draft: { key: 'map_x~a', editRev: 1 } })).toEqual({ ok: true });
+    expect(await bAfterReload()).toBe(b);
+    const again = await import('../src/localMaps.ts');
+    expect(again.listDraftEntries().map((d) => d.name)).toEqual(['Draft B, only in the autosave']);
+  });
+});
