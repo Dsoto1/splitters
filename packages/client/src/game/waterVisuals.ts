@@ -27,6 +27,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /**
  * Better liquids. Water (and swamp, and tinted water) is one small shader:
@@ -491,7 +492,8 @@ export class WaterVisuals {
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
     // (A river falls along its way: no one height to mirror the scene in; it reflects the sky.)
-    const mirror = !emissive && !this.editor && !river && this.quality === 'high' ? this.mirrorFor(top, area) : null;
+    // (`?perfoff=watermirror`: no mirror, the sky picture only, as on Medium; for measuring its cost.)
+    const mirror = !emissive && !this.editor && !river && this.quality === 'high' && perfOn('watermirror') ? this.mirrorFor(top, area) : null;
     // Lava and acid take their bank glow from the baked depth, as on Medium. (Lava is opaque, so the scene depth held its
     // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
     // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
