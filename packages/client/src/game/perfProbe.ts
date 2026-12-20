@@ -119,6 +119,10 @@ export const perfProbe = {
     if (this.on && !was) {
       this.lastFrame = 0;
       this.pending = null;
+      // And it may come on inside a frame (the F3 overlay does: session.ts checks `on` at the frame's top, then shows
+      // the overlay): that frame was never begun, so its close would measure from a stale `frameStart` (0, the
+      // page's age, or the last frame before it went off). Only a begun frame is closed (PERF-F3).
+      this.open = false;
     }
   },
   frames: [] as FrameSample[],
@@ -132,6 +136,8 @@ export const perfProbe = {
   lastFrame: 0,
   /** Start of the frame being measured, and its render time. */
   frameStart: 0,
+  /** A frame was begun since the probe came on, and not closed yet: only that frame is closed and recorded. */
+  open: false,
   render: 0,
   /** This frame's per-system ms and counts so far. */
   sys: new Array<number>(SYS_NAMES.length).fill(0),
@@ -189,8 +195,18 @@ export const perfProbe = {
     this.sim = this.ticks = this.batch = this.msg = 0;
     this.frameStart = now;
     this.render = 0;
+    this.open = true;
   },
   endFrame(end: number, counts?: unknown): void {
+    if (!this.open) {
+      // The probe came on inside this frame: none of it was measured from its start. Drop what it counted.
+      this.sim = this.ticks = this.batch = this.msg = 0;
+      this.render = 0;
+      this.sys.fill(0);
+      this.n.fill(0);
+      return;
+    }
+    this.open = false;
     const total = end - this.frameStart;
     if (this.trace) {
       this.mark('tt:frame', this.frameStart, end);
@@ -212,6 +228,7 @@ export const perfProbe = {
     this.n.fill(0);
     this.lastFrame = 0;
     this.pending = null;
+    this.open = false;
   },
 };
 

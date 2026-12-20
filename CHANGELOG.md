@@ -7,8 +7,18 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker, opening for the first time after a very old version, keeps both of two unsaved drafts of one map saved at the very same moment, instead of one.
+- Fixed: MapMaker without its maps library (browser storage off) no longer loses an older unsaved draft when the browser refuses to rewrite its drafts list during a Save or a discard.
+- Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.
+- Fixed: MapMaker says a saved map couldn't be read just now (it may still be there) instead of "not found".
+- MapMaker says when this window can't open your maps library (browser storage off or failed) and saves go to a small fallback, instead of showing an empty library without a word.
+- Fixed: MapMaker, opening for the first time after a very old version, now keeps the newer of two unsaved drafts of one map that version left, instead of sometimes the older.
+- Fixed: in MapMaker, a Save over a map that a tab of an older version saved at the very same moment and size now asks first instead of replacing it, and an older tab's delete no longer deletes a newer save of that map.
 
+- The performance overlay (F3) and its copied report no longer show a "worst frame" as long as the time since the page opened (or since F3 was last closed).
+- Fixed: in split screen at High, the other players' water no longer turns white or shows Player 1's reflection (it reads its own depth and the sky, as at Medium).
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
+- Muzzle flashes up close (yours and nearby players') now show for every shot when frames are very slow (under 8 FPS), instead of a shot sometimes flashing nothing.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
 - Fixed: MapMaker's messages about a saved map that can't be opened now say it is missing from this browser's storage (not "local storage"), and a Restore whose version and the map's last save both fail says both.
@@ -20,6 +30,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with friendly fire on, a bullet fired through a teammate no longer skips them and hits the enemy behind just because that teammate had a bullet of their own in the air.
 - Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
 - Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
+- Fixed: rockets, grenades, mines and discs keep the side they were fired, thrown or laid for: a player who takes a leaver's place no longer gets their kills or steers their guided rocket, and a mine no longer changes side (or blows up former teammates) when the one who laid it leaves or changes team.
 - Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
 - Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
 - Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.
