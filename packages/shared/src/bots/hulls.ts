@@ -37,8 +37,8 @@ export function stillHull(m: MountView): boolean {
   return m.kind !== 'vehicle' || (m.speed ?? 0) < HULL_STILL;
 }
 
-/** Whether `p` is on a still hull's footprint (within a body's radius of it, at its height): no body gets there. `skip`: a mount's index to leave out (the one being boarded). */
-export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1): boolean {
+/** Whether `p` is on a still hull's footprint (within `pad`, a body's radius unless given, of it, at its height): no body gets there. `skip`: a mount's index to leave out (the one being boarded). */
+export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1, pad: number = PLAYER.radius): boolean {
   for (const m of hulls) {
     const half = m.half;
     if (!half || m.index === skip || !stillHull(m)) continue;
@@ -48,7 +48,7 @@ export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1): boo
     if (Math.abs(dx) > half[0] + half[2] + 1 || Math.abs(dz) > half[0] + half[2] + 1) continue;
     const c = Math.cos(m.yaw);
     const s = Math.sin(m.yaw);
-    if (Math.abs(dx * c - dz * s) < half[0] + PLAYER.radius && Math.abs(dx * s + dz * c) < half[2] + PLAYER.radius) return true;
+    if (Math.abs(dx * c - dz * s) < half[0] + pad && Math.abs(dx * s + dz * c) < half[2] + pad) return true;
   }
   return false;
 }
@@ -91,6 +91,17 @@ export interface HullWay {
 }
 
 /**
+ * The margin round a hull that a way starting at (ax, az) (in the hull's frame) is tested against: TOUCH, or, for a body
+ * already within TOUCH of its side (it stands beside it, its radius off), the half of it that the "up against" test
+ * uses. Tested against TOUCH from there, every way from where it stands started inside the margin and counted as
+ * blocked: no way round ('none'), and the bot walked on into the hull (Sky Islands' parked skyfighter, a bot beside
+ * its end pushing along it for seconds), or a way straight off the hull counted as going into it.
+ */
+function nearMargin(ax: number, az: number, half: readonly number[]): number {
+  return Math.abs(ax) < half[0]! + TOUCH && Math.abs(az) < half[2]! + TOUCH ? TOUCH * 0.5 : TOUCH;
+}
+
+/**
  * The way round the nearest still hull that the next HULL_LOOK metres from `me` toward `to` run into: the corner to
  * head for; 'beyond' when `to` is under the hull and the way straight on to `w.beyond` is clear (on past `to`);
  * 'none' when one is in the way and no way round is clear (plugging a passage); null when no hull is in the way.
@@ -122,16 +133,19 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
     const az = (me.x - m.pos.x) * s + (me.z - m.pos.z) * c;
     // Already up against (or in) it: the corners are no help from there; the stuck recovery steps aside.
     if (Math.abs(ax) < half[0] + TOUCH * 0.5 && Math.abs(az) < half[2] + TOUCH * 0.5) continue;
-    // Going to something beside it (not under it): it isn't in the way.
+    // Going to something beside it is no reason to leave it out: the straight way there can still cut through it (cover
+    // behind a parked skyfighter, round its end from where the bot stands). Before, a goal within a corner's reach of
+    // the hull's side left the hull out, and bots on Sky Islands' west island walked into the parked skyfighter's
+    // corner and pushed there; the segment test below decides.
     const gx = (to.x - m.pos.x) * c - (to.z - m.pos.z) * s;
     const gz = (to.x - m.pos.x) * s + (to.z - m.pos.z) * c;
     const inside = Math.abs(gx) < half[0] + TOUCH && Math.abs(gz) < half[2] + TOUCH;
-    if (!inside && Math.abs(gx) < half[0] + ROUND + 0.3 && Math.abs(gz) < half[2] + ROUND + 0.3) continue;
     // (Under it, and nothing beyond: the goal itself is under a hull, nothing to go round to.)
     if (inside && !w.beyond) continue;
     const bx = (ex - m.pos.x) * c - (ez - m.pos.z) * s;
     const bz = (ex - m.pos.x) * s + (ez - m.pos.z) * c;
-    const t = segmentEntersBox(ax, az, bx, bz, half[0] + TOUCH, half[2] + TOUCH);
+    const near = nearMargin(ax, az, half);
+    const t = segmentEntersBox(ax, az, bx, bz, half[0] + near, half[2] + near);
     if (t >= 0 && t < bestT) {
       bestT = t;
       best = m;
@@ -146,10 +160,13 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
   const world = (x: number, z: number): Vec3 => ({ x: best.pos.x + x * c + z * s, y: me.y, z: best.pos.z - x * s + z * c });
   const blocked = (x0: number, z0: number, x1: number, z1: number) => segmentEntersBox(x0, z0, x1, z1, half[0] + TOUCH, half[2] + TOUCH) >= 0;
   const [ax, az] = local(me);
+  // (Legs from where it stands: by the margin it stands within; see nearMargin.)
+  const near = nearMargin(ax, az, half);
+  const blockedFromMe = (x1: number, z1: number) => segmentEntersBox(ax, az, x1, z1, half[0] + near, half[2] + near) >= 0;
   // The route's corner under the hull: round it to the first corner beyond; straight there when nothing's in the way.
   const goal = under ? w.beyond! : to;
   const [gx, gz] = local(goal);
-  if (under && !blocked(ax, az, gx, gz) && w.ok(me, goal)) return 'beyond';
+  if (under && !blockedFromMe(gx, gz) && w.ok(me, goal)) return 'beyond';
   const hx = half[0] + ROUND;
   const hz = half[2] + ROUND;
   // Corners in order round the hull: neighbours are k ± 1.
@@ -159,7 +176,7 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
   for (let k = 0; k < 4; k++) {
     const kx = cx[k]!;
     const kz = cz[k]!;
-    if (blocked(ax, az, kx, kz)) continue;
+    if (blockedFromMe(kx, kz)) continue;
     const p = world(kx, kz);
     // Left (+1) or right (-1) of the way.
     const side = wx * (p.z - me.z) - wz * (p.x - me.x) > 0 ? 1 : -1;
