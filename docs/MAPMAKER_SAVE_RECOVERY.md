@@ -186,9 +186,8 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   another time or size, and now also where the base and the stored copy both have a token and they differ: it only adds
   refusals. Not in the map file, so not in Exports or published maps. Compatibility: no database version, store or
   index change (an older build opens the database without an upgrade, tested); an older build ignores the field, and
-  its own write leaves the row without one, so the next check falls back to time and size. What that still misses
-  (unchanged from before, not wider): two saves in one second of the same size where one of them came from an older
-  build.
+  its own write leaves the row without one. Since MR06-L (2026-12-20, below) a base with a token finding a copy
+  without one is asked about (an older build wrote it); a base without one goes by time and size.
 - **Recovered drafts' keys** (2026-12-19): a map file found under no list, or a fallback copy kept as a draft, is keyed
   `<map id>~unlisted <time> <its localStorage key> <hash>` (`fallback …` for the second) instead of by map id and time
   alone. Draft keys are opaque to readers; drafts already recovered keep their keys.
@@ -286,3 +285,29 @@ mapRecovery.test.ts and localMaps.test.ts; the counts fail on main d6d5677b5).
   there, still unlisted and unchanged, are cleared. Tests: one scan, across scans, a failed write keeps both files
   and the next page brings both back (3 fail on main); control a second apart (passes on both).
 
+## MR06-L: older tabs without a write token (2026-12-20, lane B, the core-feel session)
+
+GPT MASTER "MR06 recovery risk" ("older clients can still lack a revision token"); the lead's go 20 Dec 09:32 UTC;
+`wip/fix-mr06-legacy-token`. Failing tests first (033ae9d1d, fbc8e53fe: 4 fail on main 280252986), fix ecd9e89c4
+(`movedFrom` and `honourFallbackDeletes` in localMaps.ts only). No IndexedDB version, store or row shape change, no
+protocol change, nothing in the map file.
+
+- **An older build's Save of the same time and size.** A tab of a build before write tokens writes none. A current
+  tab whose edit started from a copy with a token, finding the copy at that same time and size but without a token,
+  went over it without a word (the check needed a token on both sides). Every write of this build gives a token and the
+  move into IndexedDB keeps it, so a token-less copy under a tokened base was written by someone else: it now moved,
+  and the Save asks ("saved somewhere else": Replace, Save As, or keep it), in IndexedDB and the fallback.
+- **An older build's delete note.** A note without a token (id, time, length only) deleted any copy of that time and
+  length, a newer Save of the same time and length included (a fresh page found nothing). Now a note without a token
+  doesn't delete a copy that has one. **Trade-off:** a map an older build's tab deleted (without IndexedDB) can come
+  back, when a current tab had moved that copy in; the player deletes it again. A Save is never lost for it. A note
+  and copy both without a token go by time and length, as before.
+- **No false question** (tests, all pass on main and with the fix): a copy from before tokens that nobody else wrote,
+  opened and saved twice (both stores); a current tab's Saves after its own and after a reload (both stores); a
+  fallback copy from before tokens moved into IndexedDB; the first Save after an upgrade from a draft whose base has
+  no token, with and without a token on the copy.
+- **Older builds keep working.** Nothing they read changed; their Saves are checked by their own code as before. A
+  current tab may now ask where an older one saved in between, never refuses its own copy. One question that can
+  still come without a real conflict: a build before MR05 moving a current build's fallback copy into IndexedDB drops
+  its token (that older move didn't carry it), so a current tab still holding that copy as its base is asked once;
+  Replace or Save As carries on.
