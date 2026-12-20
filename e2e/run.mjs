@@ -27623,12 +27623,17 @@ async function sceneretentionFlow(browser) {
       class WeakControl {}
       window.__kept = { refs: [], strong: new StrongControl(), weak: new WeakRef(new WeakControl()) };
     });
+    // (No watcher before the first match: the module loads with it.)
+    const watchers0 = await page.evaluate(() => window.__propShotListeners?.() ?? 0);
     /** The visits' scenes or views still in the heap, after two frames and two forced collections. */
     const held = async () => {
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
       return page.evaluate(() => ({
         visits: window.__kept.refs.filter((x) => x.scene.deref() || x.view.deref()).map((x) => x.visit),
+        // (M01d: the match's prediction physics, and the prop-shot watchers back to the page's own.)
+        physics: window.__kept.refs.filter((x) => x.physics?.deref()).map((x) => x.visit),
+        watchers: window.__propShotListeners?.() ?? null,
         strong: !!window.__kept.strong,
         weakCleared: !window.__kept.weak.deref(),
       }));
@@ -27636,7 +27641,7 @@ async function sceneretentionFlow(browser) {
     /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
     const settle = async () => {
       let left = await held();
-      for (let i = 0; i < 8 && left.visits.length; i++) {
+      for (let i = 0; i < 8 && (left.visits.length || left.physics.length); i++) {
         await sleep(1000);
         left = await held();
       }
@@ -27686,7 +27691,7 @@ async function sceneretentionFlow(browser) {
         class HeldSceneTag { constructor(n) { this.n = n; } }
         const v = window.__cs.view;
         v.scene.__heldTag = new HeldSceneTag(n);
-        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v) });
+        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v), physics: window.__cs.local?.physics ? new WeakRef(window.__cs.local.physics) : null });
       }, ++n);
       return true;
     };
@@ -27770,6 +27775,7 @@ async function sceneretentionFlow(browser) {
     if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
     check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
     check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
     await cdp.detach().catch(() => {});
     await context.close();

@@ -25,6 +25,9 @@ export function offerPropMesh(file: string, mesh: ShotMesh): void {
 }
 
 /** Every model offered so far, and each one offered from now on (until the returned stop): the page hands them to a match worker. */
+// Tests and perf runs: how many watch the shapes (each match's prediction and the browser host's; M01d).
+(globalThis as unknown as { __propShotListeners: () => number }).__propShotListeners = () => listeners.size;
+
 export function watchPropMeshes(each: (file: string, mesh: ShotMesh) => void): () => void {
   for (const [f, m] of meshes) each(f, m);
   listeners.add(each);
