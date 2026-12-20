@@ -106,9 +106,13 @@ enemies, never under its former teammates (friendly fire off), and under the one
 changed team; bots read it as that side's. A thrower who spectates and comes back is a new combatant: their earlier
 mines and grenades are nobody's. Its events (`explode`, `land`, `bounce`, `float`, `knock`) name no shooter (`s` -1)
 once they have gone, and nothing it hits (vehicles, ammo boxes, the map's destructibles) remembers whoever has the
-slot. Still by the slot (open, later BT04-P fixes): fire, toxic and goo fields and burning (`Zone.owner`,
-`statusBy`), the credit for a fall after a disc's shove (`knockedBy`), whom a sticky grenade rides on (`stuckTo`), and
-a built sentry when its builder changes team.
+slot. Fire, toxic and goo fields and the Singularity's collapse (BT04-P fix 2; `Zone.by` and `side`) are their
+maker's the same way, and so are the burn, poison and ice they leave on someone (`statusBy`: `{ by, side }`): they go
+on as lit, hurting whom the maker's side could hurt, credited to nobody once the maker has gone or changed team. A
+splash on a field of the same kind tops it up only for the same side (and the field is then the newer thrower's);
+another side's lays a field of its own. Still by the slot (open, later BT04-P fixes): the credit for a fall after a
+disc's shove (`knockedBy`), whom a sticky grenade rides on (`stuckTo`), and a built sentry when its builder changes
+team.
 
 ## Player caps
 
