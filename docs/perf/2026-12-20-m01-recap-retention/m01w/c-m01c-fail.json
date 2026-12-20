@@ -1,0 +1,1648 @@
+{
+ "started": "2026-12-20T17:52:08.915Z",
+ "seq": [
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "maple_court"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": ""
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 33,
+   "roster": {
+    "tick": 1781,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.4,
+    "ticks": 1814,
+    "frames": 176,
+    "long": 0,
+    "maxMs": 267,
+    "start": {
+     "tick": 1818,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3632,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.4,
+    "ticks": 1814,
+    "frames": 186,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 3676,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5490,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle33 HP leftBoglurkerAssault Rifle951 hit ",
+    "styled": "static"
+   },
+   "recapMs": 957,
+   "live": {
+    "workers": 2,
+    "roles": {
+     "targets": [
+      "simWorker-CWwM35_A.js",
+      "1b9f6956-caed-41bb-aa1c-4223e1fb58c7"
+     ],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797789236936,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 107,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797789262267,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 107.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 2,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 21,
+   "roster": {
+    "tick": 1257,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1822,
+    "frames": 158,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 1289,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3111,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.6,
+    "ticks": 1823,
+    "frames": 168,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 3153,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 4976,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "static"
+   },
+   "recapMs": 955,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-CWwM35_A.js"
+     ],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797789356439,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": 221663,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 23.1,
+    "workers": 0,
+    "heapMiB": 106,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797789381873,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": 221663,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 23.1,
+    "workers": 0,
+    "heapMiB": 106.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 3,
+   "kind": "recap",
+   "map": "maple_court",
+   "loadS": 28,
+   "roster": {
+    "tick": 1722,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 31,
+    "ticks": 1839,
+    "frames": 95,
+    "long": 0,
+    "maxMs": 533,
+    "start": {
+     "tick": 1778,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3617,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 31.1,
+    "ticks": 1841,
+    "frames": 92,
+    "long": 0,
+    "maxMs": 483,
+    "start": {
+     "tick": 3696,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5537,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "static"
+   },
+   "recapMs": 1678,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-CWwM35_A.js"
+     ],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": 221663,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 254031,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 278809,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 277812,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797789489678,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": 221663,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 254031,
+       "ended": 354600,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 278809,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 277812,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 24.3,
+    "workers": 0,
+    "heapMiB": 135.1,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797789514995,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3330,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 2194,
+       "ended": 3433,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 2392,
+       "ended": 101767,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10240,
+       "ended": 31174,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 10241,
+       "ended": 29644,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 38612,
+       "ended": 40822,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 74654,
+       "ended": 76683,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 76683,
+       "ended": 78752,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 98052,
+       "ended": 100258,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 134177,
+       "ended": 221663,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137558,
+       "ended": 150828,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 137559,
+       "ended": 152575,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170877,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 170878,
+       "ended": 173442,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 186802,
+       "ended": 188861,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 192287,
+       "ended": 194380,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 196567,
+       "ended": 198806,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 205071,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 202674,
+       "ended": 204887,
+       "collected": true
+      },
+      {
+       "url": "simWorker-CWwM35_A.js",
+       "made": 254031,
+       "ended": 354600,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 278809,
+       "collected": true
+      },
+      {
+       "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+       "made": 259593,
+       "ended": 277812,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 24.3,
+    "workers": 0,
+    "heapMiB": 135.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789131130,
+   "closed": 1797789132265
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789131131,
+   "closed": 1797789132361
+  },
+  {
+   "url": "simWorker-CWwM35_A.js",
+   "made": 1797789131404,
+   "closed": 1797789230701
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789139978,
+   "closed": 1797789160107
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789139979,
+   "closed": 1797789158577
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789167920,
+   "closed": 1797789169752
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789203909,
+   "closed": 1797789205615
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789205932,
+   "closed": 1797789207684
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789227353,
+   "closed": 1797789229188
+  },
+  {
+   "url": "simWorker-CWwM35_A.js",
+   "made": 1797789263128,
+   "closed": 1797789350599
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789267212,
+   "closed": 1797789279761
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789267213,
+   "closed": 1797789281510
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789300277,
+   "closed": 1797789302374
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789300277,
+   "closed": 1797789302374
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789316105,
+   "closed": 1797789317792
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789321565,
+   "closed": 1797789323312
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789325857,
+   "closed": 1797789327735
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789331994,
+   "closed": 1797789334001
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789331994,
+   "closed": 1797789333817
+  },
+  {
+   "url": "simWorker-CWwM35_A.js",
+   "made": 1797789382988,
+   "closed": 1797789483529
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789389194,
+   "closed": 1797789407740
+  },
+  {
+   "url": "1b9f6956-caed-41bb-aa1c-4223e1fb58c7",
+   "made": 1797789389194,
+   "closed": 1797789406741
+  }
+ ],
+ "cssRefused": true,
+ "finished": "2026-12-20T17:58:35.236Z"
+}
