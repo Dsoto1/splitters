@@ -404,8 +404,15 @@ programs closed.
 4. **Medium:** graphics **Medium**, **60 s**, a recording (Start recording, then Stop and save).
 5. **Render scale:** back to High, render scale **Performance**, **60 s**, a recording.
 6. If still on the Mac: the **18 Dec** recording file.
+7. **Graphics, one frame, High** (added 20 Dec, docs/perf/2026-12-20-safari-levers.md): during a High run, Develop →
+   Show Web Inspector → **Graphics** → the game's canvas → **Record** with frame count **1** → **Export**. Every WebGL
+   call of one frame: the draws by program and pass.
+8. **Chrome on the same Mac, High** (the control): the same match, spot and window in Chrome, **60 s**, a recording.
+   It says whether Safari's 23 ms main pass is Safari's per-draw cost or the Mac's GPU.
+9. **WebGPU, High:** the page opened with `?renderer=webgpu` added to its address, **60 s**, a recording, and a note of
+   anything drawn wrong (white materials, effects in the wrong place).
 
-**Send:** the files (4 recordings, 2 .har, 1 Timelines export, optionally the 18 Dec file), and a line per run: when the
+**Send:** the files (6 recordings, 2 .har, 1 Timelines export, 1 Graphics export, optionally the 18 Dec file), and a line per run: when the
 last capsule went, and whether anything froze.
 
 **What each one answers:**
@@ -416,6 +423,11 @@ last capsule went, and whether anything froze.
 | 3 | Where the frame's 43 ms of work and 15 ms outside it go: Safari's own split of script, rendering and compositing, including the ~17 ms of draw submission. |
 | 4 | The prediction above: about 19–20 FPS if the outside time is CPU-side; 22+ means it was GPU work (MSAA, ambient occlusion, bloom). |
 | 5 | Whether pixels matter: the number behind any render-scale or MSAA step (the owner's call). |
+| 7 | The main pass's draws by program (material) and pass, ranked: which kinds to merge or instance first. |
+| 8 | Safari against Chrome on the same GPU: per-draw cost (fewer draws, WebGPU pay) or GPU time (scale, MSAA, Medium pay). |
+| 9 | Whether Safari's WebGPU runs our scene and how fast: the first step of the WebGPU question (the owner's decision). |
+
+All of it is read by `tools/perf/safari-capture.mjs` (`--recording`, `--trace`, `--timelines`, `--graphics`) on `wip/perf-safari-levers`.
 
 ## What to do (about 20 minutes)
 
