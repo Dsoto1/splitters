@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 /** How far back main's first-parent line is searched for a green commit under the head. */
 export const WINDOW = 30;
 /** The files whose change makes two plans incomparable (the rules themselves). */
-export const RULE_FILES = ['tools/ci/select.mjs', 'e2e/flowMap.mjs', 'e2e/shards.mjs', 'tools/ci/runFlows.mjs', 'tools/ci/carry.mjs', '.github/workflows/ci.yml'];
+export const RULE_FILES = ['tools/ci/select.mjs', 'e2e/flowMap.mjs', 'e2e/shards.mjs', 'tools/ci/runFlows.mjs', 'tools/ci/carry.mjs', 'tools/ci/botTools.mjs', '.github/workflows/ci.yml'];
 
 /** Is this push a single-branch check (the pilot's only case)? */
 export const singleBranchCheck = (ref, event = 'push') => event === 'push' && /^refs\/heads\/check\//.test(ref ?? '') && !/^refs\/heads\/check\/train-/.test(ref);

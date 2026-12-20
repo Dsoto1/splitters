@@ -47,7 +47,7 @@ import { isDocPath } from '../../e2e/flowMap.mjs';
 import { LOCK_BRANCH, describeLock, freeLock, lockAge, readLock } from './landingLock.mjs';
 import { applyHolds, readHolds } from './holds.mjs';
 import { DROPPED_PREFIX, droppedKeys, implicated, runFailures, trainBranches } from './redTrain.mjs';
-import { checkReady, latestRun, readyEntries, slugOf, train, withDropped } from './train.mjs';
+import { checkReady, latestRun, readyEntries, slugOf, train, withDropped, withHubRule } from './train.mjs';
 
 export const TIMER_HOLDER = 'train timer';
 /** A train starts with this many landable branches... */
@@ -205,7 +205,7 @@ function look({ dryRun, recover = false }) {
         return 1;
       }
       const lockLog = gitOk(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${LOCK_BRANCH}`]) ? git(['log', '-60', '--format=%B', `refs/remotes/origin/${LOCK_BRANCH}`]).split('\n') : [];
-      for (const { entry, ok, why, greenAt, tip } of withDropped(applyHolds(checkReady(entries), holds.holds), droppedKeys(lockLog))) {
+      for (const { entry, ok, why, greenAt, tip } of withHubRule(withDropped(applyHolds(checkReady(entries), holds.holds), droppedKeys(lockLog)), holds.holds)) {
         console.log(`${ok ? 'LANDABLE' : 'NOT YET '}  ${entry.branch ?? entry.line.slice(0, 60)}  ${why}`);
         if (ok && !landable.some((l) => l.branch === entry.branch)) landable.push({ branch: entry.branch, tip, greenAt });
       }
