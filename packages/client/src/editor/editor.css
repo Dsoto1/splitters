@@ -217,6 +217,7 @@ dialog { border-top: 3px solid var(--cyan); }
 #ed-tr-materials .ground-base-icon { display: block; font-size: 22px; line-height: 32px; text-align: center; color: var(--cyan); }
 #ed-tr-create button, #ed-tr-edit > button { width: 100%; margin: 6px 0; }
 .ed-note { color: var(--muted); font-size: 11px; line-height: 1.4; margin: 4px 0 8px; }
+.ed-note.warn { background: #3d3418; border: 1px solid #6e5b22; border-radius: 6px; padding: 6px 8px; color: var(--warning); font-size: 12px; }
 /* Map properties → Time of day & weather (skyWeatherSection.ts). */
 .ed-skyweather .sub-h { margin-top: 6px; }
 .ed-skyweather .row > input[type='checkbox'] { margin-left: auto; }
