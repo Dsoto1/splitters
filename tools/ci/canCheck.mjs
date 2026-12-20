@@ -13,9 +13,16 @@
 // nothing to the count: name it with --branch and it is not counted against you.
 //
 // A lock held "by hand" (a hand landing, no check branch) counts as a train too: main is about to move.
+//
+// The hub rule (tools/ci/hubRule.mjs; CLAUDE.md, "Hub changes"): when this checkout's change against origin/main touches
+// packages/server/ or infra/, it says wait unless docs/ci/holds.json (main's copy, or a notes branch's) has a hold on
+// the branch (it may be checked; it won't land) or the owner's go for it. The branch is known by its own name, by
+// --branch's check/<name> and by wip/<name>. Asked first, since no wait cures it: the hold has to be written.
 // It only reads (the lock branch and `gh api`). Tested in tools/ci/test/canCheck.test.mjs.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readHolds } from './holds.mjs';
+import { hubCheck, readHubGos } from './hubRule.mjs';
 import { describeLock, readLock } from './landingLock.mjs';
 import { repoSlug } from './train.mjs';
 
@@ -64,6 +71,19 @@ export function liveRuns(slug, gh = (path) => execFileSync('gh', ['api', path], 
   return inFlightRuns(all);
 }
 
+/**
+ * The hub rule for the checkout at `root` (its HEAD against origin/main; fetches main and the notes branches):
+ * { ok, hub, why }, or { errors } when the holds file doesn't read. `branch`: the check branch about to be pushed.
+ */
+export function hubRuleHere(root, branch = null, now = new Date()) {
+  const holds = readHolds(root);
+  const gos = readHubGos(root);
+  if (holds.errors.length || gos.errors.length) return { errors: [...new Set([...holds.errors, ...gos.errors])] };
+  const head = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  const names = [...new Set([head !== 'HEAD' && /^(wip|check|claude)\//.test(head) ? head : null, branch, branch ? branch.replace(/^check\//, 'wip/') : null].filter(Boolean))];
+  return hubCheck(root, { ref: 'HEAD', names, holds: holds.holds, gos: gos.gos, now });
+}
+
 /** The slug of `root`'s origin (GH_REPO first). */
 export function slugAt(root) {
   if (process.env.GH_REPO) return process.env.GH_REPO;
@@ -81,13 +101,23 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   const root = process.env.TRAIN_ROOT || fileURLToPath(new URL('../../', import.meta.url));
   try {
+    const now = process.env.LANDING_LOCK_NOW ? new Date(process.env.LANDING_LOCK_NOW) : new Date();
+    const hub = hubRuleHere(root, branch, now);
+    if (hub.errors) {
+      console.log(`CAN'T TELL: the holds file doesn't read (${hub.errors.join('; ')}): fix it first.`);
+      process.exit(2);
+    }
+    if (!hub.ok) {
+      console.log(`WAIT: ${hub.why}. Write the hold on your notes branch, then check.`);
+      process.exit(1);
+    }
+    if (hub.hub) console.log(`Hub change: ${hub.why}.${hub.held ? ' It may be checked; it does not land until the hold is lifted on the owner\'s go.' : ''}`);
     const slug = slugAt(root);
     const runs = slug ? liveRuns(slug) : null;
     if (!runs) {
       console.log('CAN\'T TELL: GitHub did not answer (gh api): count the runs on the Actions page before pushing.');
       process.exit(2);
     }
-    const now = process.env.LANDING_LOCK_NOW ? new Date(process.env.LANDING_LOCK_NOW) : new Date();
     const v = checkVerdict({ lock: readLock(root).state, runs, branch, now });
     console.log(`${v.ok ? 'GO' : 'WAIT'}: ${v.why}.`);
     process.exit(v.ok ? 0 : 1);

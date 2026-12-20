@@ -486,6 +486,7 @@ export type GameEvent =
    * Drawn as its impact (the Blaster X-42's energy splash and scorch, a nail's sparks, an arrow's splinters) with the
    * weapon's Impact sound.
    */
+  // (`s` -1 on `land`, `bounce`, `float`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }

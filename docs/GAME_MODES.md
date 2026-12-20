@@ -96,8 +96,19 @@ assist, award hit, hit marker or career entry for anyone, least of all for whoev
 a bot took over where it stood, and a shooter who died before it landed are still its shooter and get the kill. A
 shooter who changed team before it landed: the round stays on the old side, credited to nobody. With friendly fire
 on, who a round can hit is worked out for its own shooter (a teammate standing in the line of fire takes it whether
-or not they have a round of their own in the air). Rockets, grenades, mines, fire and other thrown or planted things
-still go by the slot (open: the same rule should reach them).
+or not they have a round of their own in the air).
+
+The same rule covers **projectiles** (BT04-P fix 1; `Projectile.by` and `side`; `packages/shared/test/bt04p*.test.ts`,
+one file per source; docs/match/2026-12-20-bt04p-sources.md): rockets (a guided one flies on straight, steered by no
+one, once its shooter has gone), grenades and other throwables, mines, a disc in the air, and what they spawn (cluster
+bomblets, an airstrike's bombs, a split disc). A mine keeps the side it was laid for: it trips under that side's
+enemies, never under its former teammates (friendly fire off), and under the one who laid it once they have left or
+changed team; bots read it as that side's. A thrower who spectates and comes back is a new combatant: their earlier
+mines and grenades are nobody's. Its events (`explode`, `land`, `bounce`, `float`, `knock`) name no shooter (`s` -1)
+once they have gone, and nothing it hits (vehicles, ammo boxes, the map's destructibles) remembers whoever has the
+slot. Still by the slot (open, later BT04-P fixes): fire, toxic and goo fields and burning (`Zone.owner`,
+`statusBy`), the credit for a fall after a disc's shove (`knockedBy`), whom a sticky grenade rides on (`stuckTo`), and
+a built sentry when its builder changes team.
 
 ## Player caps
 
