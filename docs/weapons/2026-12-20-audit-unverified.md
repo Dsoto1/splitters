@@ -42,11 +42,16 @@ Pictures:
 - [grapple-own-before-firing-after.jpg](2026-12-20-audit-unverified/grapple-own-before-firing-after.jpg): your own
   grapple before, at the shot and after. The view reported `spentShown: core.grapple` from the shot on, so your own
   gun takes the spent look.
-- **Not obtained: a picture of another player holding the grapple.** The probe made a bot hold it 4 m ahead (sim:
-  `bot: core.grapple, dist: 4`). The client view didn't show that bot where the sim put it, and its avatar reported
-  no weapon node in the frames read. So the picture shows a bot about 12 m off, without the grapple visible. I
-  stopped there rather than build a remote-view harness. A real two-player check (split screen: seat 1 fires the
-  grapple while seat 2 watches) would settle it in pictures. The code path above settles it for the build.
+- **Another player holding the grapple: drawn, and still held after a shot** (corrected 21:35 UTC; the first
+  reading was the probe's own mistake). A bot held the grapple 4 m ahead (sim: `bot: core.grapple, dist: 4`). The
+  client's view of it: avatar `weaponSlot 41`, its animator holding `held_41`, visible, `d = 4`. The earlier "no
+  weapon node" came from reading `a.weaponNode`, which stays empty when an animator holds the gun (the animator keeps
+  it in its own `weapon`), and the bot "12 m off" was a misjudged distance. After the bot's fire input (held 400 ms),
+  the animator still held `held_41` 1, 4, 12 and 30 frames on, the same animator throughout, and nothing called
+  `hold()` (it was wrapped to log every call; none). So a remote grapple keeps its plain held look; the spent look
+  is your own viewmodel's only, as above. No picture: the gun is dark against the dark creature at this size, so a
+  picture would show nothing the numbers don't. The numbers above don't confirm the shot itself left the gun, only
+  that the fire input was held.
 
 ## Not changed
 
