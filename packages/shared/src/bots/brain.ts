@@ -657,8 +657,8 @@ const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
 const SEPARATE_MAX = 0.8;
 /**
- * Its way and its teammates' push summed to under this (a unit way): they push it back along it, and it keeps to its own
- * way (bodies pass through each other) rather than the remainder's (BotBrain.separate). Below it the sum's direction is
+ * Its way and its teammates' push summed to under this along its way (a unit way): they push it back along it, and it
+ * keeps to its way (bodies pass through each other), only the push's sideways part kept (BotBrain.separate). Below it the sum's direction is
  * noise: on Sky Islands' west bridge head it swung round with each tick's centimetres, the eased moves averaged to
  * standing still, and the stuck checks threw away a fighting bot's route and goals a minute on end (docs/BOTS.md,
  * "Pushed back by its own side").
@@ -6999,10 +6999,18 @@ export class BotBrain {
         pz *= SEPARATE_MAX / push;
       }
     }
-    // (Pushed back along its way: on its way through them, not wherever the remainder points.)
-    if (hypot(wx + px, wz + pz) < SEPARATE_CANCEL) {
+    // (Pushed back along its way, or turned back: on its way through them, as a travelling bot is (the push's backward
+    // part dropped, its sideways part kept), not wherever the remainder points.)
+    if ((wx + px) * wx + (wz + pz) * wz < SEPARATE_CANCEL) {
       this.crowdKeeps++;
-      return moveYaw;
+      const back = px * wx + pz * wz;
+      px -= back * wx;
+      pz -= back * wz;
+      const push = hypot(px, pz);
+      if (push > SEPARATE_MAX) {
+        px *= SEPARATE_MAX / push;
+        pz *= SEPARATE_MAX / push;
+      }
     }
     return Math.atan2(wx + px, wz + pz);
   }
