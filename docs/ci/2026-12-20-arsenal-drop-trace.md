@@ -124,3 +124,47 @@ received is 7650: the transport or the page fell behind; the drop was not droppe
   under the software renderer, if lane A wants that before building.
 - **Run 50598104970's mix-up red** cannot be split after the fact: the log has only the combined line. The next
   red needs part C to be read.
+
+## Measured: the host's pace, and how drops leave (lane B weapons, 21:30 UTC)
+
+The lead asked for this at 20:35 UTC. It is measurement only: no game or test code. The probe is
+docs/verify/2026-12-20-arsenal-pace/paceprobe.mjs and the rows are in results.jsonl.
+- The page is the arsenal flow's: Rockfall Canyon, Standard weapons, bots on, `god=1`, built from the weapons batch
+  4639e6e37, software GL, 960×540.
+- CPU throttling (CDP) was set to 1×, 4× and 8×.
+- For each setting, 20 s of samples are taken. Then a bot is killed holding a rifle with 7 + 23, as the flow does,
+  and the drop is sampled once a second. Rows 1–3 come from the first probe, which had no taker log. Rows 4–5 log
+  every `takeDrop`, test-side: the probe wraps the match's method from `sim()`.
+
+| run | page FPS | host ticks / wall s | inputs / wall s | drop drawn by the client | drop left the host | how |
+|---|---|---|---|---|---|---|
+| 1× | 1.51 | 57.8 | 22.6 | at 2 s, every sample | **31 s** (1845 ticks; its life is 1800) | **expiry** |
+| 4× | 1.28 | 57.9 | 19.2 | never | 2 s (119 ticks) | (not logged) |
+| 8× | 0.86 | 57.4 | 13.4 | never | 3 s (106 ticks) | (not logged) |
+| 4× | 1.33 | 59.1 | 20.0 | at 2 s, every sample | 27 s (1543 ticks) | **a bot took it all** (slot 9, left 0 + 0) |
+| 8× | 0.93 | 57.8 | 14.6 | **never** | 3 s (101 ticks) | **a bot took it all** (slot 9, near the body) |
+
+What this shows:
+1. **The host keeps real time.** It runs 57–59 ticks a wall second (out of 60) at every throttle, while the page
+   draws about 1 FPS and sends 13–23 inputs a second. It is in its own worker (`MatchHost`, a `setTimeout` loop),
+   so the page's slow frames don't slow it. **A drop's 30 match seconds are about 30 wall seconds, the same length
+   as the check's T(10000) on CI.** Any delay before the client draws it eats into a window that ends with the
+   wait.
+2. **Bots take drops.** Bots fighting nearby walk over the body and take the whole gun (`collectPickups` →
+   `takeDrop`, spent, removed). Twice that happened within 1.7–2 s of the drop falling, before the client had drawn
+   it: exactly CI's `drawn drops []`. The rows without a taker log (4×, 8× in rows 2–3) look the same.
+3. **Expiry happens too**, at 30–31 s, when nothing takes it.
+
+So the red attempt is fully explained by the host: the drop was gone, taken or expired, before the client drew
+it. No transport or render stall is needed. Stages B–D of the QUEUE counters are then only needed if a red run with
+trace A shows the drop still on the host.
+
+Test-side fixes for lane A to weigh (they own the step, so this is not a decision):
+- **(a)** In the `fell` sim call, keep the drop for the check: `d.until = m.tick + 3600`, and no bot takes it. The
+  second can be done by moving the other bots off for the step, as the flow already sets `speedMul`, or by testing
+  the drop at a spot no bot reaches.
+- **(b)** The taker log above, as the trace: the first red line then names the exit.
+- Neither lengthens a wait.
+
+The flow's own drop sits at the player's feet (x 8, z −71, you at about −78) with bots fighting you, so a bot
+stepping on it is likely. My probe killed bots wherever they were.

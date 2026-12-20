@@ -11,6 +11,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Check:** alone, on the lead's slot.
 
 ## Claim (2026-12-20 20:15 UTC, lane B weapons session): ARS-TRACE, the arsenal drop/mix-up trace proposal for lane A (GPT MASTER CI02/04: "B can trace lifetime and ammo"), docs only **Done 20:30 UTC: docs/ci/2026-12-20-arsenal-drop-trace.md; QUEUE pointer under the arsenal item. Lane A builds it if they take it.**
+- **For lane A (21:30 UTC): the host pace is measured, don't repeat it.** docs/ci/2026-12-20-arsenal-drop-trace.md, "Measured": host 57–59 ticks/wall s at 1×/4×/8× throttle (page 0.9–1.5 FPS); drops left by expiry (31 s) or a bot taking them (twice in under 2 s, undrawn). Probe and rows: docs/verify/2026-12-20-arsenal-pace/.
 - Lead 19:25 UTC: third in the order, after the R03 correction and PERF-F3-REC. Files: docs/ci/2026-12-20-arsenal-drop-trace.md (new) and a pointer under QUEUE's arsenal item. Written only: no code, no change to e2e/run.mjs (lane A owns the flow, its waits and FLAKES), no timeout touched. Cross-lane check 20:15 UTC: main and GPT fetched; no lane A claim on the arsenal drop or mix-up trace; no map format, nothing in packages/server or infra.
 
 ## Claim (2026-12-20 19:35 UTC, lane B weapons session): PERF-F3-REC, F3 toggles during a recording (GPT MASTER 17:29), measurement only **Done 19:55 UTC**
