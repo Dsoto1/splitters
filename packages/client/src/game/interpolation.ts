@@ -1,4 +1,4 @@
-import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, angleDelta, weaponByCode, type PlayerSnapshot, type WeaponDefinition } from '@tiletrigger/shared';
+import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, angleDelta, weaponByCode, type GameEvent, type PlayerSnapshot, type WeaponDefinition } from '@tiletrigger/shared';
 import { perfOn } from './perfSwitches.ts';
 import { netProbe } from './netProbe.ts';
 
@@ -41,6 +41,19 @@ interface Frame {
   projectiles: Map<number, ProjectileSample>;
   /** Players still in the match but left out of this snapshot (far away, big matches). */
   hold?: Set<number>;
+  /**
+   * Slots a `spawn` event of this snapshot names (spawnedIn). A slot handed straight on (a player joining over a bot,
+   * a bot filling a leaver's place) is never seen empty, so the spawn is the only word that whoever stood there is no
+   * longer the one in it: a living pose from before is not carried or blended across it (sample).
+   */
+  spawned?: Set<number>;
+}
+
+/** The slots a snapshot's `spawn` events name (Interpolator.push's `spawned`), or undefined when there are none. */
+export function spawnedIn(events: readonly GameEvent[] | undefined): number[] | undefined {
+  let out: number[] | undefined;
+  if (events) for (const e of events) if (e.e === 'spawn') (out ??= []).push(e.s);
+  return out;
 }
 
 export interface RemotePose {
@@ -107,8 +120,11 @@ export class Interpolator {
   /** Snapshots in a row that came far later than the estimate. */
   private lateRun = 0;
 
-  /** `hold`: slots left out of this snapshot to save bandwidth; they are drawn from the frames that had them. */
-  push(tick: number, players: PlayerSnapshot[], projectiles: readonly (readonly number[])[] = [], hold?: readonly number[], now: number = performance.now()): void {
+  /**
+   * `hold`: slots left out of this snapshot to save bandwidth; they are drawn from the frames that had them.
+   * `spawned`: slots this snapshot's `spawn` events name (spawnedIn).
+   */
+  push(tick: number, players: PlayerSnapshot[], projectiles: readonly (readonly number[])[] = [], hold?: readonly number[], now: number = performance.now(), spawned?: readonly number[]): void {
     if (tick <= this.latestTick && this.frames.length) return;
     if (perfOn('netgarbage')) {
       // Filled in place: the map-of-pairs form made a two-element array per player and per projectile, every snapshot
@@ -121,6 +137,7 @@ export class Interpolator {
       if (hold?.length) frame.hold = new Set(hold);
       this.frames.push(frame);
     } else this.frames.push({ tick, players: new Map(players.map((p) => [p.s, p])), projectiles: new Map(projectiles.map(([id, x, y, z, v, owner]) => [id!, [x!, y!, z!, v ?? 0, owner ?? -1]])), ...(hold?.length ? { hold: new Set(hold) } : {}) });
+    if (spawned?.length) this.frames[this.frames.length - 1]!.spawned = new Set(spawned);
     this.latestTick = tick;
     const offset = tick - (now / 1000) * TICK_RATE;
     // Far ahead of the estimate: we fell behind (a stall here), catch up at once. Far behind it: one
@@ -217,13 +234,28 @@ export class Interpolator {
     for (const [slot, pb] of b.players) {
       // In b but held back from a (far away): blend between the frames that have them, like the rest held back.
       if (a !== b && a.hold?.has(slot)) held.push(slot);
-      else pairs.push([slot, a.players.get(slot), pb, t]);
+      else {
+        // A spawn in b with someone alive in a: a new occupant of the slot (or a round starting over). Never blended
+        // from where the one before stood, however near. (A death and respawn is not blended either: the alive check.)
+        const pa = a.players.get(slot);
+        pairs.push([slot, pa?.alive && a !== b && b.spawned?.has(slot) ? undefined : pa, pb, t]);
+      }
     }
     for (const slot of held) {
       let f0: Frame | undefined;
       let fa: Frame | undefined;
       let fb: Frame | undefined;
+      let cut = false;
       for (const f of this.frames) {
+        // A spawn while the last pose we have is alive: someone else has the slot from here (it changed hands between
+        // two snapshots, so no frame shows it empty), or the round started over. Before the draw time, what came
+        // earlier is forgotten, as at the empty frame below (the newcomer waits for a pose of their own). After it,
+        // the one on screen is not blended towards the newcomer (`cut`). A spawn after a death is the same player's
+        // next life and is left as it was: their body lies where it fell until their first pose comes.
+        if (f.spawned?.has(slot) && fa?.players.get(slot)!.alive) {
+          if (f.tick <= renderTick) f0 = fa = undefined;
+          else cut = true;
+        }
         if (!f.players.has(slot)) {
           // Held back: still there, drawn from the frames that have them.
           if (f.hold?.has(slot)) continue;
@@ -255,6 +287,11 @@ export class Interpolator {
       const pa = (fa ?? fb)?.players.get(slot);
       const pb = (fb ?? fa)?.players.get(slot);
       if (!pa || !pb) continue;
+      if (cut && fb) {
+        // The newcomer's pose is here: theirs alone (as a jump of over 6 m always was), however near the two stood.
+        pairs.push([slot, undefined, pb, 1]);
+        continue;
+      }
       const span = fa && fb ? fb.tick - fa.tick : 0;
       pairs.push([slot, pa, pb, span > 0 ? Math.max(0, Math.min(1, (renderTick - fa!.tick) / span)) : 1]);
     }
