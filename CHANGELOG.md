@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+
+- Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
+- Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
 - Fixed: after a death recap or the pause menu's Loadout panel, leaving the match no longer keeps that match in memory for the rest of the session (about 50 MB each in our tests).
 - Fixed: if the death recap's (or the Loadout panel's) look failed to download once, it now loads again the next time instead of showing unstyled for the rest of the session.
 - Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
