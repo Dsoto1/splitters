@@ -328,3 +328,17 @@ these; they said the wrong thing.
 - **Working without the maps library is said (r–t).** With no IndexedDB, or one that would not open, MapMaker says
   once (and Open… says) that saves go to a small fallback and maps saved before don't show here, and that they aren't
   lost. No storage or flow change.
+
+## MR06-W: the fallback's draft cleanup when the drafts list can't be written (2026-12-20, lane B, the core-feel session)
+GPT's static review (MASTER f47a1cde5, "MR06 · possible loss on write failure"). Without IndexedDB, drafts live in
+localStorage: the list `cs.editor.drafts`, and the single autosave key `cs.editor.autosave` older versions wrote (read
+into the list). A Save's cleanup (`dropCoveredLegacyDrafts`, save follow-ups) and a discard (`deleteDraft`, also on
+main) rewrote the list without the covered draft, ignored whether the write took, and then removed the autosave key.
+- **Reproduced** (mapRecovery.test.ts, "the fallback drafts cleanup when the drafts list cannot be written"): draft A in
+  the list, a different draft B only in the autosave key, the list's rewrite refused (quota). After a Save of A, and
+  after A's discard, a reload found no B (`null`). Control: with the list writable, A goes and B stays.
+- **Fix** (`keepLegacyDrafts`): the autosave key is removed only once the list holding what remains was written. When
+  the rewrite is refused, both keys stay as they were, so the covered draft A also stays (it shows as unsaved changes
+  again: kept rather than risk another draft). No format, key or row change.
+- Tests: 133/133 across the save test files.
+

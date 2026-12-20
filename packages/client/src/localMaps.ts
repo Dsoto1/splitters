@@ -659,8 +659,18 @@ function dropCoveredLegacyDrafts(d: CoveredDraft): void {
   const all = legacyDrafts();
   const rest = all.filter((r) => !covered(r, d));
   if (rest.length === all.length) return;
-  if (rest.length) lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest));
-  else lsRemove(LEGACY_DRAFTS);
+  keepLegacyDrafts(rest);
+}
+
+/**
+ * The fallback's drafts list rewritten as `rest`, and only once that took, the old autosave key (read into it) removed.
+ * MR06-W (GPT, 20 Dec): a refused rewrite (quota) went on to remove the autosave key, and a draft kept only there was
+ * lost; now both keys stay as they were (the cleared draft too: kept rather than risk another).
+ */
+function keepLegacyDrafts(rest: LegacyDraft[]): void {
+  if (rest.length) {
+    if (!lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest))) return;
+  } else lsRemove(LEGACY_DRAFTS);
   lsRemove(LEGACY_AUTOSAVE);
 }
 
@@ -972,10 +982,7 @@ export async function writeDraftText(id: string, name: string, text: string, own
 export async function deleteDraft(key: string): Promise<void> {
   await initLocalMaps();
   if (legacyLeft.delete(key) || !db) {
-    const rest = legacyDrafts().filter((d) => d.key !== key);
-    if (rest.length) lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest));
-    else lsRemove(LEGACY_DRAFTS);
-    lsRemove(LEGACY_AUTOSAVE);
+    keepLegacyDrafts(legacyDrafts().filter((d) => d.key !== key));
   }
   if (!db || !drafts.has(key)) return;
   drafts.delete(key);

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker without its maps library (browser storage off) no longer loses an older unsaved draft when the browser refuses to rewrite its drafts list during a Save or a discard.
 - Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.
 - Fixed: MapMaker says a saved map couldn't be read just now (it may still be there) instead of "not found".
 - MapMaker says when this window can't open your maps library (browser storage off or failed) and saves go to a small fallback, instead of showing an empty library without a word.
