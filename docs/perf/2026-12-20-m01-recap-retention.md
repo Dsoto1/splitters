@@ -198,3 +198,10 @@ the last five). **What is left is the test harness's, not the game's:** the (b) 
 has no growing game object; the growth is DevTools' own records (`blink::NetworkResourcesData::ResourceData` +4,115,
 `XHRReplayData` +1,500, the Network domain Playwright keeps on) and objects held by DevTools' console global handles.
 A player's page has neither. One machine, one renderer; GPT's own 12- and 14-return runs are its independent check.
+
+### M01d on 786f7fd91 (the listener counter only in test mode, GPT review): local proofs again (20 Dec, 13:30 UTC)
+`pnpm prepush` passed on 786f7fd91 (origin/main 0336accaa merged). Built from it, one browser at a time: `sceneretention` PASS (358 s; every
+case, including the second welcome `oldFreed` and the match left mid-frame `{"freed":true,"threw":null}`, physics let go and
+prop-shot watchers 0/0 at Home, no worker at Home, controls kept/cleared, no page errors); `splitscreen` PASS (138 s), `forts` PASS (66 s),
+`vault` PASS (29 s). The 14-match WebAssembly figures above came from 477698216 (code equal but for the test-mode gate) and are
+setup unverified; the M01-W series measures 786f7fd91 itself.
