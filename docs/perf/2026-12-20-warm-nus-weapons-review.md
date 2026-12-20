@@ -78,10 +78,39 @@ Possible warm-ups, perf's choice:
 | GodotVfx effects (impacts, blasts, accents) | ShaderMaterials on thin-instanced meshes; the warm-up plays each effect out of sight as a fight does (`vfx.warm`). |
 | Muzzle lights | Clustered container: no shader change by design (flashLights.ts header). |
 
+## Evidence: built in play? (main 9b987c761, local, lead's 20:50 ask)
+
+warmvariants on a fresh build of main 9b987c761, with a temporary print after the warm-up settles (not committed:
+docs/verify/2026-12-20-warm-nus-weapons/nusprobe.patch). The print uses the flow's own program tap
+(`__warmTap.made`): a program built after the warm-up is "built in play". Run 2 passed in 71 s
+(run2.txt). Run 1's aim step didn't aim (`buttons: 8` without `zoom: true`), so only its railgun case counts
+(run1.txt).
+
+| case | state in play | built in play | program |
+|---|---|---|---|
+| Baseline: pistol held at the hip, 30 frames | opticRoot (1.351, 1.351, 1), gun NUS on, like the warm-up | **no** | none |
+| (a) Pistol at full iron-sight aim (`__autoInput = {buttons: 8, zoom: true}`) | opticRoot (1, 1, 1), gun NUS **off** | **no** | none |
+| (b) Railgun fired from the hip | own star `muzzleFlash` on, NUS on, parent `viewRoot` | **yes** (both runs) | `default` + NONUNIFORMSCALING, users `muzzleFlash \| muzzleFlashMat` |
+| (b) same shot, run 1 only | — | **yes, once** (not in run 2) | `scopeGlint+scopeGlint`, no program of these shaders before the fight, users `scopeGlint_2 \| scopeGlint` |
+
+So **gap 2 is real** and **gap 1 doesn't reproduce**: the uniform variant of the held gun's material is already
+built before the fight (probably by a world copy with the same defines). Gap 1 is worth at most a guard case, not
+a fix. The scope glint is a third, intermittent case: the railgun's scope glint can reach its first draw in the
+fight (it was seen once in two runs; the trigger is not named).
+
+## Checked after writing, no gap
+
+- **First-person arms**: parented to the camera, not `viewRoot`; the root is scaled uniformly
+  (`scaling.setAll(scale)`, firstPersonArms.ts:28; view.ts:4063).
+- **Casing and debris thin batches**: the ThinBatch base meshes have no parent (view.ts:6925, 6968) and draw thin
+  instances. The source state decides, and it is uniform.
+
 ## Not checked
 
-- **The first-person hands/arms.** Whether they hang under `viewRoot` (CharacterAnimator.gripExternal). If they
-  do, they share gap 1.
-- **Casing and debris thin batches.** Their parenting. They are warmed by `warmBatches` on the stage; I did not
-  check whether play parents them under a scaled node.
-- **Clip-plane passes** (water reflections). A render-pass state rather than a mesh state, so left out.
+- **Clip-plane passes** (water reflections): these are a render-pass state, not a mesh state, so they were left out.
+
+## Who writes the failing cases
+
+Perf is the only writer of warmvariants. Cases that fail on main: the railgun hip star (`default`
++NONUNIFORMSCALING). Optional: a guard case for full aim, and the scope glint if it can be made to happen
+every time.
