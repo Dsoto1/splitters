@@ -45,8 +45,8 @@ The goo is an effect an existing NPC already inflicts: the Cyclops's `core.goo_g
 | **Expiry** | Exactly **2.5 s** (150 ticks). A new hit **refreshes it to a full 2.5 s** (it never stacks: `max`), so one steady shooter keeps a target slowed indefinitely. Slowed speed **0.55×** (4.98 → 2.73 m in 1 s). |
 | **Reset** | Death doesn't clear it until the respawn, which does (`slowTicks` 0). Nothing carries across lives. The same goo on an NPC (a player's Goo Gun on a Hyena Warrior) slows it alike. |
 
-**For a named champion with a temporary effect:** the engine's statuses (burn, poison, slow, chill/freeze with its
-immunity window, float) all expire by timer, refresh rather than stack, and clear on respawn. That makes them safe
+**For a named champion with a temporary effect:** burn, poison and slow expire by timer and refresh rather than
+stack (`applyStatus`: `max`); those and freeze, ice and float clear on respawn (read from code; only slow measured). That makes them safe
 building blocks. The gap is the counter: none has a cleanse, and a refreshed status from one steady shooter is a
 lock (E1 at 10 m). A champion's effect is fairer with a cooldown between applications or an immunity window after
 it ends. Frost already has such a window (`freezeImmuneUntil`); slow, burn and poison don't. That is a design
