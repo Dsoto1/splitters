@@ -247,3 +247,9 @@ come in pairs while textures decode and belong to the page, not the match (M01 a
 transcoder, each 1–41 s). Two of them were live in play on visits 7 and 12. So CI's "2, 0, 0" at Home (shard 9) and the 2–3 workers in play are
 transcoder workers sampled while decodes (textures still arriving just after exit) ran, gone after their idle second: no leak.
 The retention flow's single Home sample can catch them; sampling worker roles (as here), or again after 2 s, would tell them apart.
+
+### GPT's M01d checks (by reading main 087009347; browser pending)
+- **Split ownership:** every further seat's local player is made from the first's current world (session.ts `makeLocal`: `new LocalPlayer(first.physics)`), after the welcome has replaced it; no seat keeps an older world.
+- **Early and double exit:** `exit()` returns at once when closed; before the welcome there is no world to free (`predictWorld` null).
+- **Late mesh delivery:** shot meshes stop reaching the world first (the listener detached at the start of close). Covers, ammo boxes, ice, mounts and Forts touch physics only in `apply`/`frame` (message and frame paths, which return once closed); their model loads' `.then` are view-only.
+- **World replacement, one gap (M01e):** on a second welcome every map state is made again on the new world except the Forts client (session.ts:3315 makes it only when the new mode is Forts and never disposes the old one). Forts → another mode keeps the old client bound to the old world, which M01d frees a turn later: its next `apply`/`frame` would touch freed Rapier memory. Forts → Forts drops the old one undisposed. Reach: low; a server map change ('travel') and a reconnect each make a new session, so only a second welcome on a live session (the sceneretention replay) reaches it. Fixed on `wip/fix-m01e-forts-rewelcome`, failing case first.

@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-20 17:55 UTC, the perf session): M01e, a second welcome keeps the old Forts client on the freed prediction world, `wip/fix-m01e-forts-rewelcome` from main 087009347
+- **Lead 17:48 UTC (go, ahead of Jasper):** from GPT's M01d checks (world replacement). Cross-lane check 17:55 UTC: main 087009347 (HANDOFF claims), notes-b; no other claim on session.ts's welcome path or fortsClient.ts.
+- **Files:** packages/client/src/game/session.ts (the welcome: the old FortsClient disposed once and cleared before the map's states are made again), the sceneretention flow in e2e/run.mjs (a failing case first: a Forts welcome, then a Team Deathmatch welcome, then an `md` message and a frame: a page error on main; and Forts → Forts: the old client disposed once), the M01 doc, CHANGELOG only if a player could notice (low reach: only a second welcome on a live session). No protocol or behaviour change.
+- **Check:** alone, on the lead's slot.
+
 ## Claim (2026-12-20 17:35 UTC, lane B weapons session): G2-DESIGN, Group 2 design prep (Barrier Foam, Rewind Mine, EMP), docs only
 - **Lead 17:28 UTC (go):** docs only; name what each kind needs from lane A (projectile identity: `by`/`side` and mine triggers, BT04-P; hazards and zone damage; the terrain catalog), without designing lane A's side; every gameplay rule not already the owner's is an open owner question with a recommendation. Lane A's claims re-read (main HANDOFF lane A section, MASTER 15:27): no overlap with weapons; BT04-P's mine trigger and `ours` are the base the Rewind Mine would stand on.
 - **Files:** docs/weapons/2026-12-20-group2-design.md (one section per kind: owner decisions so far, sim rules against today's code, what lane A's code must give, the in-house look, Reduce flashing and the flicker moment, bots, map-maker exposure, tests, build order, open owner questions). No code, no content, no map format, nothing in packages/server or infra. On notes-b.
