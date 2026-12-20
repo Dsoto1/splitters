@@ -208,6 +208,12 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
     - R still starts it through the input path. The check still needs Y to zero `reloadTicks` with the magazine short of full.
     - Validated 10 of 10, 5 light and 5 heavy (Y at 171–284 ticks; final magazine 4).
     - Report to the lead before any change.
+- **Fix claimed (2026-12-20 03:32 UTC; the lead's go at 03:30):** `wip/fix-arsenal-melee-reload-step`, the arsenal step in e2e/run.mjs and docs/FLAKES.md only, no game code. Conditions:
+  - the wrap is undone in a finally;
+  - the step must fail with the reload cancel removed, and with the magazine wrongly filled on a break;
+  - the assertions stay as they are;
+  - FLAKES.md gets a "Root-caused" note;
+  - prepush; check held. It rides lane B's next train.
 
 ## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
 - Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
