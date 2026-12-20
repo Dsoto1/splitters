@@ -211,6 +211,7 @@ import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.t
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
+import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -288,7 +289,7 @@ import { EYE_BOX, SCOPE_FEEL, type EyeBox, freshBreath, freshEyeBox, stepBreath,
 import type { GlintSource } from './scopeGlint.ts';
 import { plantHintFor } from './plantHint.ts';
 import { markerSetting } from './crosshair.ts';
-import { Interpolator, type RemotePose } from './interpolation.ts';
+import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
@@ -1010,6 +1011,8 @@ export class GameSession {
       samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
       // Body readiness (bodyReadiness.ts): read here, for the recording only, once a second while it runs.
       bodies: this.view.bodyReadiness(),
+      // The shader programs built since the last read, named (shaderNames.ts), for the recording only.
+      newShaders: (seen: Set<string>, t: number) => this.view.newShaders(seen, t),
       warmUp: ((w) => ({
         ms: this.view.prewarmed?.ms ?? null,
         beforePlay: w.doneAt === null ? (w.playAt === null ? null : false) : w.playAt === null || w.doneAt <= w.playAt,
@@ -1826,7 +1829,7 @@ export class GameSession {
       if (this.picker || this.pickerLoading) return this.picker;
       this.pickerLoading = true;
       try {
-        const { RangePicker } = await import('./rangePicker.ts');
+        const { RangePicker } = await loadRangePicker();
         if (this.closed) return null;
         this.picker = new RangePicker($('hud'), {
           held,
@@ -1870,7 +1873,7 @@ export class GameSession {
         } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
           e.preventDefault();
           const dir = e.code === 'BracketRight' ? 1 : -1;
-          void import('./rangePicker.ts').then((m) => {
+          void loadRangePicker().then((m) => {
             const id = m.stepWeapon(held(), dir);
             pick(id);
             this.hud.pickup(getWeapon(id).displayName);
@@ -1992,12 +1995,12 @@ export class GameSession {
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
-    if (has) void import('../frontend/gunsmithPanel.ts');
+    if (has) void loadGunsmithPanel();
     if (this.loadoutFor && (!has || this.loadoutFor !== def?.id)) this.closeLoadout();
   }
 
   private async openLoadout(id: string): Promise<void> {
-    const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
+    const { gunsmithPicks } = await loadGunsmithPanel();
     const panel = $('pause-gunsmith');
     const def = this.pauserWeapon();
     if (!def || def.id !== id || this.closed) return;
@@ -3361,7 +3364,7 @@ export class GameSession {
         for (const p of msg.players) this.hp.set(p.s, p.hp / PLAYER.maxHealth);
         for (const n of msg.np) this.hp.set(n[0], n[6] / 100);
         for (const n of msg.np) this.npcInfo.set(n[0], { role: n[7], faction: n[8], size: n[11] ?? 1 });
-        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold);
+        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold, undefined, spawnedIn(msg.ev));
         if (netProbe.on) {
           const at = netProbe.inputAt.get(msg.ack);
           if (at !== undefined) {
@@ -5073,7 +5076,8 @@ export class GameSession {
       if (n === this.recapShown && !this.closed) m.showDeathRecap($('hud'), view);
     };
     if (this.recapModule) draw(this.recapModule);
-    else void import('./deathRecap.ts').then(draw, () => undefined);
+    // (A loader made at module level: one written here kept this session alive from the stylesheet's link, M01.)
+    else void loadDeathRecap().then(draw, () => undefined);
   }
 
   private hideRecap(): void {
