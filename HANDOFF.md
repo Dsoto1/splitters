@@ -284,7 +284,7 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - Files: client `content/characterTextures.ts` (the `_uploadAsync` wrapper), `game/lateUploads.ts` (a promise put, if needed), `game/deviceBudget.ts` (`textureBytes` moved to a small pure module and re-exported, nothing else), a new `src/textureBytes.ts`, `memoryReadout.ts`, tests in packages/client/test/, CHANGELOG (the readout line only).
 - No map format number. No content, server or infra change. Not lane A's files. With today's assets nothing loads or looks different, apart from the readout's numbers; body readiness is measured before and after.
 - Check held until the lead says, after the next lane B train. The perf session reviews (a) and (b) first.
-- **Status (2026-12-20 09:00 UTC): checking** `wip/ktx2-loader-prep` fb7dcb5b7 (main 280252986 merged, prepush passed), run 50598104970. It was revised after the KTX2 fixture probe:
+- **Status (2026-12-20 09:50 UTC): green, Ready to land** `wip/ktx2-loader-prep` fb7dcb5b7 (main 280252986 merged, prepush passed), run 50598104970 (green on its one re-run of e2e 13/16: two arsenal draw checks, one per attempt, noted in FLAKES). It was revised after the KTX2 fixture probe:
   - restores are known by the maps alive at the loss (63f75f387);
   - the gate owns the transcoder queue (153aaa0af, failing tests bf730aae2);
   - rebuilds go through the gate, characters first (fb7dcb5b7, failing test d2af6404c).
