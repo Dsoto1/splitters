@@ -19,7 +19,7 @@ const ROLES = Object.keys(NPC_ROLE_SPECS) as (keyof typeof NPC_ROLE_SPECS)[];
 /** A 5 × 1 row of 8 m rooms (x = 0..32), open end to end: 25 m of clear floor along x. */
 function lane(role: string, at: number, rooms = 5): MapDocument {
   const tiles = [];
-  for (let x = 0; x < rooms; x++) tiles.push({ id: `room_${x}`, tile: 'core.room', x, y: 0, z: 0, rotation: 0 });
+  for (let x = 0; x < rooms; x++) tiles.push({ id: `room_${x}`, tile: 'core.room', x, y: 0, z: 0, rotation: 0 as const });
   const map = makeMap(tiles, [[0, 0, 0]]);
   map.entities.push({ id: 'enc_tell', kind: 'encounter', position: [at, 0, 0], yaw: -Math.PI / 2, faction: 'syndicate', roster: { trooper: 0, gunner: 0, heavy: 0, [role]: 1 }, activeCap: 1, reinforcements: 0, perPlayer: 0, respawnSeconds: 4, radius: 1, order: 'attack', orderTarget: null, startActive: true, difficulty: 'normal' } as EncounterEntity);
   return map;
