@@ -14,11 +14,13 @@
 //            (tools/ci/altBase.mjs) compares two of them
 //
 // A change to e2e/run.mjs runs the flows it touches, not every flow (tools/ci/runFlows.mjs).
+// A change to a bot measuring script (tools/bots/*.ts) runs typecheck and the bot unit tests (tools/ci/botTools.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { FLOW_LISTS, FLOWS, RUN_FILE, selectForPaths, unitJobs, unitTestPaths } from '../../e2e/flowMap.mjs';
 import { loadTimings, planShards, withNamedMaps } from '../../e2e/shards.mjs';
+import { BOT_TOOL_TESTS, selectWithBotTools, unitJobsWith, unitPathsWith } from './botTools.mjs';
 import { carriedFlows, passedIn } from './carry.mjs';
 import { changedRunFlows } from './runFlows.mjs';
 
@@ -63,7 +65,7 @@ function runFlowsSince(ref) {
 /** selectForPaths, the runner's change read by its flows where it can be. Returns the selection and that reading. */
 function selectSince(ref, paths) {
   const run = ref && paths.includes(RUN_FILE) ? runFlowsSince(ref) : null;
-  const s = selectForPaths(paths, mapIds, { tour, runFlows: run && !run.full ? run.flows : null });
+  const s = selectWithBotTools(paths, (rest) => selectForPaths(rest, mapIds, { tour, runFlows: run && !run.full ? run.flows : null }));
   if (run?.full) s.reasons = s.reasons.map((r) => (r.startsWith(`${RUN_FILE}:`) ? `${RUN_FILE}: ${run.reason}` : r));
   return { sel: s, run };
 }
@@ -95,12 +97,13 @@ const toRun = sel.flows.filter((f) => !carried.includes(f));
 const timings = withNamedMaps(loadTimings(), sel.maps);
 const shards = planShards(toRun, timings, { order: FLOWS });
 const matrix = shards.map((s, i) => ({ index: i + 1, of: shards.length, flows: s.flows.join(','), seconds: Math.round(s.seconds), maps: s.flows.includes('maps') ? sel.maps.join(',') : '' }));
-const units = unitJobs(sel.unit);
+const units = unitJobsWith(sel, unitJobs(sel.unit));
+const unitPaths = sel.unit === 'all' ? [] : unitPathsWith(sel, unitTestPaths(sel.unit));
 
 const lines = [
   `Changed files: ${files === null ? '(not compared)' : files.length}`,
   `Full suite: ${sel.full ? 'yes' : 'no'}${sel.reasons.length ? ` (${sel.reasons.slice(0, 5).join('; ')}${sel.reasons.length > 5 ? '; …' : ''})` : ''}`,
-  `Unit tests: ${sel.unit === 'all' ? 'all' : sel.unit.length ? sel.unit.join(', ') : 'none'}${units.length ? ` (${units.length} jobs)` : ''}`,
+  `Unit tests: ${sel.unit === 'all' ? 'all' : [...sel.unit, ...(sel.botToolTests ? [`the bot unit tests (${BOT_TOOL_TESTS}*; ${sel.botTools.join(', ')})`] : [])].join(', ') || 'none'}${units.length ? ` (${units.length} jobs)` : ''}`,
   ...(run && !run.full ? [`${RUN_FILE}: the flows its change touches (${run.flows.length}): ${run.flows.join(', ') || 'none'}`] : []),
   ...(carryLine ? [`Carried over from the earlier run: ${carryLine}`] : []),
   `E2E flows (${toRun.length}): ${toRun.join(', ') || 'none'}${sel.maps.length ? ` (map tour of ${sel.maps.join(', ')} only)` : ''}`,
@@ -124,7 +127,7 @@ if (flag('--github')) {
     flows: toRun.join(','),
     shards: JSON.stringify(matrix),
     // 'all', 'none', or the vitest paths to run.
-    unit: sel.unit === 'all' ? 'all' : sel.unit.length ? unitTestPaths(sel.unit).join(' ') : 'none',
+    unit: sel.unit === 'all' ? 'all' : unitPaths.length ? unitPaths.join(' ') : 'none',
     // The unit-test jobs' matrix: [{ name, args }] (vitest arguments).
     unit_jobs: JSON.stringify(units),
     perf: String(sel.perf),
