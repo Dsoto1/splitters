@@ -389,6 +389,10 @@ export function initLocalMaps(): Promise<void> {
     listenToOtherTabs();
     if (!db) {
       index = new Map(legacyIndex().map((e) => [e.id, e]));
+      // (MR06-LD: a same-time tie found in place is written at once under its own key, so an older build reading the
+      // drafts list finds both; and the autosave key goes only once that took: keepLegacyDrafts.)
+      const all = legacyDrafts();
+      if (legacyTieRead) keepLegacyDrafts(all);
       return;
     }
     await readLists();
@@ -623,18 +627,56 @@ function legacyText(id: string): string | null {
 
 /** A saved map's file, or null. */
 export async function readLocalMap(id: string): Promise<string | null> {
+  return (await readLocalMapResult(id)).text;
+}
+
+/**
+ * A saved map's file; null with `failed` when the browser's read failed (the file may still be there: verify B, 20 Dec,
+ * cases u and v were said as "not found"), null without it when there is none.
+ */
+export async function readLocalMapResult(id: string): Promise<{ text: string | null; failed?: true }> {
   await initLocalMaps();
-  if (pending.has(id)) return pending.get(id) ?? null;
-  if (!db) return legacyText(id);
+  if (pending.has(id)) return { text: pending.get(id) ?? null };
+  if (!db) return { text: legacyText(id) };
   try {
     const row = (await tx('readonly', (_m, files) => files.get(id))) as { text: string } | undefined;
-    return row?.text ?? legacyText(id);
+    return { text: row?.text ?? legacyText(id) };
   } catch {
-    return legacyText(id);
+    const text = legacyText(id);
+    return text !== null ? { text } : { text: null, failed: true };
   }
 }
 
 let askedPersist = false;
+
+type CoveredDraft = { key: string; editRev: number; adopted?: { key: string; savedAt: string } };
+
+/**
+ * Whether a Save of `d` covers this draft, as IndexedDB's Save clears them: its own draft when no newer than the saved
+ * edit, and the draft it was opened from while still as it was opened. Any other draft (a later edit) stays.
+ */
+const covered = (row: { key: string; editRev?: number; savedAt: string }, d: CoveredDraft) =>
+  row.key === d.key ? (row.editRev ?? Number.POSITIVE_INFINITY) <= d.editRev : !!d.adopted && row.key === d.adopted.key && row.savedAt === d.adopted.savedAt;
+
+/** The fallback's drafts a Save covered, cleared (verify B, 20 Dec, case q: the fallback's Save cleared none). */
+function dropCoveredLegacyDrafts(d: CoveredDraft): void {
+  const all = legacyDrafts();
+  const rest = all.filter((r) => !covered(r, d));
+  if (rest.length === all.length) return;
+  keepLegacyDrafts(rest);
+}
+
+/**
+ * The fallback's drafts list rewritten as `rest`, and only once that took, the old autosave key (read into it) removed.
+ * MR06-W (GPT, 20 Dec): a refused rewrite (quota) went on to remove the autosave key, and a draft kept only there was
+ * lost; now both keys stay as they were (the cleared draft too: kept rather than risk another).
+ */
+function keepLegacyDrafts(rest: LegacyDraft[]): void {
+  if (rest.length) {
+    if (!lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest))) return;
+  } else lsRemove(LEGACY_DRAFTS);
+  lsRemove(LEGACY_AUTOSAVE);
+}
 
 /**
  * The localStorage fallback's write: the file under a new key, then the list naming it, and only then the old file
@@ -661,6 +703,7 @@ function fallbackWrite(entry: LocalMapEntry, text: string, check?: SaveCheck): S
   }
   if (old && fileKey(old) !== key) lsRemove(fileKey(old));
   if (legacyKey(entry.id) !== key) lsRemove(legacyKey(entry.id));
+  if (check?.draft) dropCoveredLegacyDrafts(check.draft);
   index.set(entry.id, listed);
   announce();
   return { ok: true };
@@ -810,22 +853,37 @@ type LegacyDraft = DraftEntry & { text: string };
  * Drafts in localStorage (before IndexedDB, a move not yet written, or no IndexedDB): `[{ map, savedAt, session?,
  * base?, doc?, editRev? }]`, untrusted.
  */
+/** Whether the last read of localStorage's drafts found a same-time tie (MR06-LD), kept under a key of its own. */
+let legacyTieRead = false;
+
 function legacyDrafts(): LegacyDraft[] {
   const out: LegacyDraft[] = [];
+  legacyTieRead = false;
   const add = (d: unknown) => {
     const r = d as ({ map?: { metadata?: { id?: unknown; name?: unknown } }; savedAt?: unknown } & Partial<DraftOwner>) | null;
     const id = r?.map?.metadata?.id;
     if (typeof id !== 'string') return;
     const session = typeof r!.session === 'string' ? r!.session : undefined;
-    const key = typeof r!.doc === 'string' ? draftKey(id, r!.doc) : id;
+    let doc = typeof r!.doc === 'string' ? r!.doc : undefined;
+    let key = doc !== undefined ? draftKey(id, doc) : id;
     const savedAt = typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString();
+    const text = JSON.stringify(r!.map);
     // (One draft a key, as before: the newer of two. MR06 verify B, 20 Dec: the first read kept its place whatever its
     // time, so an old autosave newer than the drafts list's entry was dropped, and the move then removed both keys.)
     const same = out.findIndex((o) => o.key === key);
-    if (same >= 0 && out[same]!.savedAt >= savedAt) return;
-    if (same >= 0) out.splice(same, 1);
+    if (same >= 0 && out[same]!.savedAt === savedAt && out[same]!.text !== text) {
+      // (MR06-LD, 20 Dec: the very same time and different bytes give no order: both are kept, this one under a key of
+      // its own, `<id>~<doc or legacy>-<n>`, the drafts' usual key form. It was dropped, the first read winning.)
+      legacyTieRead = true;
+      for (let n = 2; ; n++) {
+        doc = `${doc ?? 'legacy'}-${n}`;
+        key = draftKey(id, doc);
+        if (!out.some((o) => o.key === key)) break;
+        doc = typeof r!.doc === 'string' ? r!.doc : undefined;
+      }
+    } else if (same >= 0 && out[same]!.savedAt >= savedAt) return;
+    else if (same >= 0) out.splice(same, 1);
     const name = typeof r!.map!.metadata!.name === 'string' ? (r!.map!.metadata!.name as string) : id;
-    const text = JSON.stringify(r!.map);
     out.push({
       key,
       id,
@@ -835,7 +893,7 @@ function legacyDrafts(): LegacyDraft[] {
       text,
       ...(session ? { session } : {}),
       ...(r!.base && typeof r!.base === 'object' && typeof r!.base.updatedAt === 'string' ? { base: r!.base } : {}),
-      ...(typeof r!.doc === 'string' ? { doc: r!.doc } : {}),
+      ...(doc !== undefined ? { doc } : {}),
       ...(typeof r!.editRev === 'number' ? { editRev: r!.editRev } : {}),
     });
   };
@@ -943,10 +1001,7 @@ export async function writeDraftText(id: string, name: string, text: string, own
 export async function deleteDraft(key: string): Promise<void> {
   await initLocalMaps();
   if (legacyLeft.delete(key) || !db) {
-    const rest = legacyDrafts().filter((d) => d.key !== key);
-    if (rest.length) lsSet(LEGACY_DRAFTS, legacyDraftsJson(rest));
-    else lsRemove(LEGACY_DRAFTS);
-    lsRemove(LEGACY_AUTOSAVE);
+    keepLegacyDrafts(legacyDrafts().filter((d) => d.key !== key));
   }
   if (!db || !drafts.has(key)) return;
   drafts.delete(key);
@@ -955,6 +1010,40 @@ export async function deleteDraft(key: string): Promise<void> {
   } catch {
     /* gone from the list; the row is tried again at the next delete */
   }
+}
+
+/**
+ * After a Save of edit `editRev`: its draft cleared when no newer than that edit (a later edit's draft stays). For a
+ * draft write the autosave started while the Save waited, which lands after the Save's own cleanup (verify B, 20 Dec,
+ * case o): left, a reload called the player's own save "a newer save". Checked in the write that deletes.
+ */
+export async function clearCoveredDraft(key: string, editRev: number): Promise<void> {
+  await initLocalMaps();
+  const d = { key, editRev };
+  if (!db) return dropCoveredLegacyDrafts(d);
+  const left = legacyLeft.get(key);
+  if (left && covered(left, d)) legacyLeft.delete(key);
+  if (!drafts.has(key)) return;
+  const out = { cleared: false };
+  try {
+    await tx(
+      'readwrite',
+      (_a, _b, all) => {
+        const req = all[DRAFT_META]!.get(key);
+        req.onsuccess = () => {
+          const row = req.result as DraftRow | undefined;
+          if (!row || !covered({ key, editRev: row.editRev, savedAt: row.savedAt }, d)) return;
+          all[DRAFT_META]!.delete(key);
+          all[DRAFT_FILES]!.delete(key);
+          out.cleared = true;
+        };
+      },
+      [DRAFT_META, DRAFT_FILES],
+    );
+  } catch {
+    return;
+  }
+  if (out.cleared && (drafts.get(key)?.editRev ?? Number.POSITIVE_INFINITY) <= editRev) drafts.delete(key);
 }
 
 // ---------------------------------------------------------------- versions (the last saves of each map)
