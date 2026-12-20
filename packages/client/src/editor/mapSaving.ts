@@ -820,7 +820,14 @@ export class MapSaving {
   async restoreVersion(key: string, id: string, wanted: () => boolean = () => true): Promise<boolean> {
     const read = await readVersion(key);
     if (!('map' in read)) {
-      this.app.toast(`Could not read that version (${sayFormatIssue(read.issues[0])})`, true);
+      // (Wording, the editor real-page run on ee2c2e276) When the map's last save can't be opened either, both are
+      // said: the version alone read as if the map itself were fine. Only reads; nothing is written.
+      const current = await openFromLibrary(id, true, true);
+      this.app.toast(
+        `Could not read that version (${sayFormatIssue(read.issues[0])})` +
+          ('map' in current ? '' : `, and the last save of this map can't be opened either (${sayFormatIssue(current.issues[0])}). It stays in this browser`),
+        true,
+      );
       return false;
     }
     const map = read.map;
