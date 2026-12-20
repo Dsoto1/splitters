@@ -702,7 +702,8 @@ export class MapSaving {
       let read: Promise<MapDocument | null> | null = null;
       let why: string | null = null;
       const load = () => (read ??= readDraft(draft.key).then((r) => ('map' in r ? r.map : ((why = sayFormatIssue(r.issues[0])), null))));
-      const from = draft.note ? ` · ${draft.note}` : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
+      // (MR06-LD: `<id>~legacy-<n>`, the second of two drafts an older MapMaker left at the very same time: both kept.)
+      const from = draft.note ? ` · ${draft.note}` : /~legacy-\d+$/.test(draft.key) ? ' · another unsaved copy an older MapMaker left at the same moment' : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
       add(`Unsaved draft (${draft.name}, ${when})`, `${inLibrary(draft.id) ? 'Changes not saved to your saved copy' : 'Never saved'}${from}`, () =>
         load().then((map) => {
           if (!map) return void this.app.toast(`Could not open the draft of "${draft.name}"${why ? `: ${why}` : ''}`, true);
