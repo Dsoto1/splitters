@@ -176,6 +176,17 @@ Checked before publishing: origin/main 7c5162756, wip/notes-lead 057890196 (lane
 - **Why I misread it:** the earlier reads came at 20 s, and one at 120 s, while a prepush or a build ran beside them, so software rendering was slower still. Reading `__cs.view` from outside may also land on whichever seat View.seat was left on (the split-screen session's point). No bug to pass on.
 - **Memory, from the same runs, still stands:** two views share one set of held textures (glock19's six textures with one or two views; held nodes 3 → 6, one per seat).
 
+## KTX2 loader prep, `wip/ktx2-loader-prep` (lane B, the weapons session; claimed 2026-12-20 02:30 UTC; the lead's 02:19 message, step 1 of docs/perf/2026-12-20-ktx2-feasibility.md)
+- Checked first: main b841b5e3c, notes-lead and notes-b claims. These files have no open claim: the DS01–DS04 claim on deviceBudget.ts landed (ef8de5738), and the char-warmup and late-maps claims landed.
+- Four fixes, a failing test first for each:
+  - (a) in play, compressed non-character uploads wait behind characters in `LateImages`;
+  - (b) one non-character KTX2 decode at a time in play, never during a lost context's rebuild;
+  - (c) any KTX2 file trimmed to `currentCap()` before the transcoder;
+  - (d) `memoryReadout.ts` counts compressed formats by their real size.
+- Files: client `content/characterTextures.ts` (the `_uploadAsync` wrapper), `game/lateUploads.ts` (a promise put, if needed), `game/deviceBudget.ts` (`textureBytes` moved to a small pure module and re-exported, nothing else), a new `src/textureBytes.ts`, `memoryReadout.ts`, tests in packages/client/test/, CHANGELOG (the readout line only).
+- No map format number. No content, server or infra change. Not lane A's files. With today's assets nothing loads or looks different, apart from the readout's numbers; body readiness is measured before and after.
+- Check held until the lead says, after the next lane B train. The perf session reviews (a) and (b) first.
+
 ## KTX-P1 feasibility, read and measure only (lane B, the weapons session; claimed 2026-12-20 02:12 UTC; from the lead's 02:10 message, per GPT MASTER 01:21 "B should confirm KTX-P1 feasibility before A starts pipeline work")
 - Checked first: main b841b5e3c, notes-lead (QUEUE KTX-R1..R5, KTX-P1), notes-b, GPT MASTER. Lane A's study is docs/perf/2026-12-20-ktx2-pilot.md on `proto/ktx2-model-maps` 50718dd67, and that branch is lane A's.
 - Scope: reading and headless measuring only. No code on a landing branch, no conversion, no budget change (the 1.6 MB limit stays). Lane A keeps `ktx2.mjs` and the pipeline.
