@@ -140,3 +140,36 @@ Found, not fixed here (no loss; for the lead to order):
 
 Not exercised: closing the page inside Save's transaction (it is one transaction: all or nothing), the Quit dialog's
 Discard, draft writes failing during Save as a copy.
+
+## Legacy drafts repeat (MR06-LD, 2026-12-20, `wip/fix-mr06-cleanup-write` b7a31a347 and main 0336accaa)
+
+GPT MASTER f47a1cde5, "MR06 · legacy drafts": two drafts of one map left by a very old MapMaker (`cs.editor.drafts` and
+`cs.editor.autosave`, both keyed by the bare map id), on both storage paths, in both orders, and with equal timestamps.
+Harness: [2026-12-20-mr06-legacy-repeat.mjs](2026-12-20-mr06-legacy-repeat.mjs) (a fresh context per case; seeded
+on a blank page of the origin; MapMaker loaded and reloaded; the library's drafts listed and read; localStorage and the
+IndexedDB draft rows read raw; bytes compared exactly). Chrome for Testing, Vite dev servers of both trees.
+
+**Branch 8/12, main 4/12.** MR06-L's dedupe finds the newest in every order on both paths (main misses it whenever the
+newer comes second: the autosave newer than the list, or the second of two list entries). **Equal times fail on both:**
+two drafts of one key with the same time and different bytes keep the first read; the other is gone after the move
+(IndexedDB), or not listed though still stored (no IndexedDB, so the next fallback cleanup drops it).
+
+| Path · arrangement | want | branch | main |
+|---|---|---|---|
+| IndexedDB · autosave newer | newest | PASS | **FAIL** (the older listed, the newer gone) |
+| IndexedDB · list newer | newest | PASS | PASS |
+| IndexedDB · two in the list, newer first | newest | PASS | PASS |
+| IndexedDB · two in the list, older first | newest | PASS | **FAIL** (the newer gone) |
+| IndexedDB · equal times, list and autosave | both | **FAIL** (autosave gone) | **FAIL** (the same) |
+| IndexedDB · equal times, two in the list | both | **FAIL** (second gone) | **FAIL** (the same) |
+| no IndexedDB · autosave newer | newest | PASS | **FAIL** (newer not listed, still stored) |
+| no IndexedDB · list newer | newest | PASS | PASS |
+| no IndexedDB · two in the list, newer first | newest | PASS | PASS |
+| no IndexedDB · two in the list, older first | newest | PASS | **FAIL** (newer not listed, still stored) |
+| no IndexedDB · equal times, list and autosave | both | **FAIL** (autosave not listed, still stored) | **FAIL** (the same) |
+| no IndexedDB · equal times, two in the list | both | **FAIL** (second not listed, still stored) | **FAIL** (the same) |
+
+In the "newest" rows the older draft of the same key is dropped by design (one draft a key, the newer: these are
+earlier autosaves of the same document). Equal times give no order, so GPT's "preserve uncertain bytes" applies: both
+should stay. Only a very old build could leave two drafts of one map; equal times to the millisecond are rarer still.
+
