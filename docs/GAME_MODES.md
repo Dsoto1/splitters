@@ -86,6 +86,19 @@ MatchAwards.forget), so someone who joins in a bot's place starts fresh (no Long
 kills, no Revenge on them for the bot's); a person away whose place is held keeps theirs when they take it back
 (audit BT04).
 
+**A round in flight is its shooter's** (audit A3 / BT04; `Match.firedBy`, `Match.here`;
+`packages/shared/test/roundsInFlight.test.ts`): a bullet still in the air when its shooter leaves the match keeps
+flying by their rules, on the team they fired it for. It hits their enemies, passes their former teammates with
+friendly fire off (hurts them as the setting says with it on), respects spawn protection, and does the damage it
+would have done. Nobody is credited: the death has no killer in the feed, and there is no kill, team point, streak,
+assist, award hit, hit marker or career entry for anyone, least of all for whoever has the shooter's slot by then
+(the `impact` event names no shooter: `s` is -1, with no `q`). A shooter whose place is held and taken back, a body
+a bot took over where it stood, and a shooter who died before it landed are still its shooter and get the kill. A
+shooter who changed team before it landed: the round stays on the old side, credited to nobody. With friendly fire
+on, who a round can hit is worked out for its own shooter (a teammate standing in the line of fire takes it whether
+or not they have a round of their own in the air). Rockets, grenades, mines, fire and other thrown or planted things
+still go by the slot (open: the same rule should reach them).
+
 ## Player caps
 
 Each map has a **recommended** and a **most** player count for every mode it plays (free-for-all and team modes;
