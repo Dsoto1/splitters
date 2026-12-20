@@ -1,0 +1,1115 @@
+{
+ "started": "2026-12-20T11:04:19.866Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "glasswork_office"
+  }
+ ],
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 50,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797764753906,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 141.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797764778717,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 142.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 47,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797764867671,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 168.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797764892716,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 169.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 3,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 34,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797764968898,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 168.1,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797764993669,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 168.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 4,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 57,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765104538,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 170,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.2
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765129190,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 170.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 5,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 45,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765219506,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 170.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765244232,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 171.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 6,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 54,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765344215,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 173.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765369192,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 174,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31
+   }
+  },
+  {
+   "n": 7,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 51,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765466415,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 174.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765491256,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 175,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 8,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 62,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765598949,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 176.3,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765623929,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 176.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31
+   }
+  },
+  {
+   "n": 9,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 51,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765721530,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 177.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765746409,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 178.3,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 10,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 54,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765846111,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 177.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765871060,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 178.3,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31
+   }
+  },
+  {
+   "n": 11,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 51,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797765967880,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 178.1,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797765992702,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 178.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31
+   }
+  },
+  {
+   "n": 12,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 61,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797766098774,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 179.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797766123604,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 179.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 13,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 52,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797766221013,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 179.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797766245964,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 180.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31
+   }
+  },
+  {
+   "n": 14,
+   "kind": "none",
+   "map": "glasswork_office",
+   "loadS": 67,
+   "recapShown": false,
+   "live": {
+    "workers": 2,
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797766359610,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 179.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 6.2
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797766384324,
+    "keyCardHook": "undefined",
+    "wasmMiB": 10,
+    "workers": 0,
+    "heapMiB": 180.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  }
+ ],
+ "errors": [
+  "process is not defined"
+ ],
+ "heapDiff": "/tmp/m01snap-hTbivA/home-14.heapsnapshot: 2295461 objects (3 s)\n\nGrew most since /tmp/m01snap-hTbivA/home-3.heapsnapshot (by self size):\n      1.50 MB  +   -966  (245620)  (array) (object elements)\n      1.16 MB  +   4115  (5646)  (native) blink::NetworkResourcesData::ResourceData\n      0.31 MB  +    819  (5917)  (native) system / WeakArrayList\n      0.25 MB  +   1500  (1913)  (native) blink::XHRReplayData\n      0.07 MB  +      2  (1428)  (array) (object properties)\n      0.07 MB  +     32  (8612)  (array) \n      0.06 MB  +      0  (1)  (native) blink::HeapHashTableBacking<blink::HashTable<cppgc::internal::BasicMember<const b\n      0.02 MB  +    318  (488)  (native) DOMRectReadOnly\n      0.02 MB  +    300  (5760)  (native) WebGLUniformLocation\n      0.01 MB  +     89  (150)  (native) LayoutShift\n      0.01 MB  +    482  (31095)  x\n      0.01 MB  +    315  (194941)  Object\n      0.01 MB  +      3  (11)  (native) blink::ImageResource\n      0.01 MB  +    138  (3746)  Float64Array\n      0.01 MB  +    138  (6532)  ArrayBuffer\n      0.01 MB  +    419  (2427)  (native) system / ProtectedFixedArray\n      0.01 MB  +    159  (244)  (native) LayoutShiftAttribution\n      0.01 MB  +     39  (1206)  (native) blink::ImmutableCSSPropertyValueSet\n      0.01 MB  +     49  (652)  (native) blink::UniqueElementData\n      0.01 MB  +     17  (204)  (native) blink::ComputedStyleBase::StyleSurroundData\n      0.00 MB  +     18  (274)  (native) blink::SimpleFontData\n      0.00 MB  +     21  (252)  (native) blink::ComputedStyleBase::StyleBoxData\n      0.00 MB  +    419  (2425)  (native) system / SharedFunctionInfoWrapper\n      0.00 MB  +      0  (1)  (native) system / CppGCManaged (WasmNativeModule)\n      0.00 MB  +     23  (301)  (native) blink::CachedMatchedProperties\n",
+ "paths_Object": "/tmp/m01snap-hTbivA/home-14.heapsnapshot: 2295461 objects (3 s)\n\n194941 \u00d7 Object\n  path 1: (Global handles) .1 / DevTools console \u2192 Object\n  path 2: (Global handles) .1 / DevTools console \u2192 Object\n  path 3: (Global handles) .1 / DevTools console \u2192 Object\n  path 1: (Global handles) .2 / DevTools console \u2192 Object\n  path 2: (Global handles) .2 / DevTools console \u2192 Object\n  path 3: (Global handles) .2 / DevTools console \u2192 Object\n  path 1: (Global handles) .3 / DevTools console \u2192 Object\n  path 2: (Global handles) .3 / DevTools console \u2192 Object\n  path 3: (Global handles) .3 / DevTools console \u2192 Object\n",
+ "paths_Array": "/tmp/m01snap-hTbivA/home-14.heapsnapshot: 2295461 objects (3 s)\n\n249910 \u00d7 Array\n  path 1: (Global handles) .107 \u2192 Array\n  path 2: (Global handles) .107 \u2192 Array\n  path 3: (Global handles) .107 \u2192 Array\n  path 1: (Global handles) .185 \u2192 Array\n  path 2: (Global handles) .185 \u2192 Array\n  path 3: (Global handles) .185 \u2192 Array\n  path 1: (Global handles) .395 \u2192 Array\n  path 2: (Global handles) .395 \u2192 Array\n  path 3: (Global handles) .395 \u2192 Array\n",
+ "finished": "2026-12-20T11:33:35.413Z"
+}
