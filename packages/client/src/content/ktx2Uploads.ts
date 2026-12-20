@@ -28,6 +28,11 @@ export class Ktx2Gate {
     return this.characters;
   }
 
+  /** Non-character decodes running (for the KTX2 probe's trace). */
+  get othersRunning(): number {
+    return this.running;
+  }
+
   /** A character's decode starts: call what this returns when it ends (once; later calls do nothing). */
   character(): () => void {
     this.characters++;

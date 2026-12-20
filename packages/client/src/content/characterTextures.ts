@@ -173,6 +173,18 @@ function installCap(): void {
   };
 }
 
+/**
+ * For the KTX2 probe (docs/verify/2026-12-20-ktx2-fixture/ on notes-b): a page that sets `window.__ktx2Trace = []` gets
+ * each KTX2 map's steps pushed there, `[step, ms, url, ...]`: `in` (kind c/o, restore, bytes before and after the trim,
+ * levels dropped for the device), `d0`/`d1` (a decode starts, with character decodes in flight and non-character ones
+ * running, and ends), `up` (a non-character map goes to the card, with character uploads still waiting) and `c0`/`c1` (a
+ * character map's whole upload off the match). Nothing is kept otherwise.
+ */
+function trace(...e: unknown[]): void {
+  const t = (globalThis as { __ktx2Trace?: unknown[][] }).__ktx2Trace;
+  if (t) t.push([e[0], Math.round(performance.now()), ...e.slice(1)]);
+}
+
 let spreading = false;
 /** Characters first on the transcoder (content/ktx2Uploads.ts); made when the uploads are installed. */
 let gate: Ktx2Gate | null = null;
@@ -214,29 +226,48 @@ export function installCharacterUploads(): void {
     const restore = !!this._engine?._contextWasLost;
     // A character map over 1024 in a match, and any map over the device's cap, loses those levels before the transcoder,
     // not after it (the decode step below and deviceBudget.ts still check); a character's sharp copy (`#sharp`) keeps them.
+    const kind = /\/characters\//.test(url) ? 'c' : 'o';
     if (data instanceof Uint8Array) {
+      const before = data.byteLength;
       const trimmed = ktx2Trim(data, url, { inMatch: matches > 0, cap: currentCap() });
+      trace('in', url, kind, restore, before, trimmed.data.byteLength, trimmed.device);
       data = trimmed.data;
       if (trimmed.character > 0) capped.set(tex, url);
       if (trimmed.device > trimmed.character) noteDeviceCapped();
     }
     const freed = () => (tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null;
     if (!/\/characters\//.test(url)) {
-      return uploadOther(g, data as Uint8Array, { decode: (d) => this._decodeAsync!(d, options), create: (d) => this._createTexture(d, tex, options), freed, restore, late: otherLate, held: isHeldGunMap(url) });
+      const decode = async (d: Uint8Array) => {
+        trace('d0', url, g.charactersInFlight, g.othersRunning);
+        try {
+          return await this._decodeAsync!(d, options);
+        } finally {
+          trace('d1', url);
+        }
+      };
+      const create = (d: unknown) => {
+        trace('up', url, uploadSpread.pending);
+        this._createTexture(d, tex, options);
+      };
+      return uploadOther(g, data as Uint8Array, { decode, create, freed, restore, late: otherLate, held: isHeldGunMap(url) });
     }
     const decoding = g.character();
     if (!uploadSpread.active) {
+      trace('c0', url);
       try {
         return await upload.call(this, data, tex, options);
       } finally {
         decoding();
+        trace('c1', url);
       }
     }
     let decoded: unknown;
+    trace('d0', url, g.charactersInFlight, g.othersRunning);
     try {
       decoded = await this._decodeAsync!(data, options);
     } finally {
       decoding();
+      trace('d1', url);
     }
     await uploadSpread.turn();
     // (A texture freed while it waited: nothing to upload into.)
