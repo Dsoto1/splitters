@@ -630,9 +630,13 @@ export interface Combatant {
   /** Classes: the player's class and its ability state, and the class's movement multiplier. */
   cls?: ClassState;
   classSpeed?: number;
-  /** Disc Arena: a power disc's throws left, and who last knocked this player about (credit for a fall). */
+  /** Disc Arena: a power disc's throws left. */
   discPower?: { kind: DiscPower; shots: number };
-  knockedBy?: { slot: number; tick: number; weapon: string };
+  /**
+   * Who last shoved this player (a disc, Overdrive, a harpoon) and the side they did it for: credit for a fall soon
+   * after, by their rules then (Match.firedBy) and only while they are still in their place (BT04-P).
+   */
+  knockedBy?: { by: Combatant; side: string | null; tick: number; weapon: string };
   /** Tick it last spawned (or the round began): Disc Arena's spawn guard. */
   spawnedAt?: number;
   /** Spawn protection runs until this tick (0: none, or dropped by firing): Match.shielded. */
@@ -4957,7 +4961,7 @@ export class Match {
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
-    if (owner && owner !== victim) victim.knockedBy = { slot: owner.slot, tick: this.tick, weapon: p.weapon };
+    if (owner && owner !== victim) victim.knockedBy = { by: owner, side: p.side, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
     this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
   }
@@ -4965,7 +4969,8 @@ export class Match {
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
   private fallKill(c: Combatant): void {
     const k = c.knockedBy;
-    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.actor(k.slot) : undefined;
+    // The shover's, on the side they shoved for, only while they are still here: never whoever has their slot now.
+    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.shooterHere(k) : null;
     c.knockedBy = undefined;
     if (by && by !== c && this.hostile(by, c)) this.kill(c, by, k!.weapon);
     else this.kill(c, null, 'core.fall');
@@ -4998,7 +5003,7 @@ export class Match {
       const [ux, uz] = h > 0.05 ? [dx / h, dz / h] : [Math.sin(c.yaw), Math.cos(c.yaw)];
       o.bumpedAt = this.tick;
       o.move = { ...o.move, vx: (o.move.vx ?? 0) + ux * OVERDRIVE_PUSH, vz: (o.move.vz ?? 0) + uz * OVERDRIVE_PUSH, velY: Math.max(o.move.velY, OVERDRIVE_LIFT), grounded: false };
-      o.knockedBy = { slot: c.slot, tick: this.tick, weapon: OVERDRIVE_WEAPON };
+      o.knockedBy = { by: c, side: c.faction, tick: this.tick, weapon: OVERDRIVE_WEAPON };
       o.hurtAt = this.tick;
       this.pendingEvents.push({ e: 'knock', s: c.slot, t: o.slot });
       if (OVERDRIVE_DAMAGE > 0) this.damage(o, OVERDRIVE_DAMAGE, c, OVERDRIVE_WEAPON);
@@ -5093,7 +5098,7 @@ export class Match {
     c.reel = { by: by.slot, left, ticks: HARPOON_PULL_MAX_TICKS, last: { x: c.move.pos.x, z: c.move.pos.z }, weapon };
     this.reeling = true;
     // A fall while reeled in (off a ledge) is the harpoon's.
-    c.knockedBy = { slot: by.slot, tick: this.tick, weapon };
+    c.knockedBy = { by, side: by.faction, tick: this.tick, weapon };
     const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, left);
     c.move = { ...c.move, vx, vz };
     if (!had || had.by !== by.slot) this.pendingEvents.push({ e: 'reel', s: by.slot, t: c.slot, on: 1 });
