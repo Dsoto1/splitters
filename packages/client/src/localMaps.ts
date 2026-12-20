@@ -389,6 +389,10 @@ export function initLocalMaps(): Promise<void> {
     listenToOtherTabs();
     if (!db) {
       index = new Map(legacyIndex().map((e) => [e.id, e]));
+      // (MR06-LD: a same-time tie found in place is written at once under its own key, so an older build reading the
+      // drafts list finds both; and the autosave key goes only once that took: keepLegacyDrafts.)
+      const all = legacyDrafts();
+      if (legacyTieRead) keepLegacyDrafts(all);
       return;
     }
     await readLists();
@@ -849,8 +853,12 @@ type LegacyDraft = DraftEntry & { text: string };
  * Drafts in localStorage (before IndexedDB, a move not yet written, or no IndexedDB): `[{ map, savedAt, session?,
  * base?, doc?, editRev? }]`, untrusted.
  */
+/** Whether the last read of localStorage's drafts found a same-time tie (MR06-LD), kept under a key of its own. */
+let legacyTieRead = false;
+
 function legacyDrafts(): LegacyDraft[] {
   const out: LegacyDraft[] = [];
+  legacyTieRead = false;
   const add = (d: unknown) => {
     const r = d as ({ map?: { metadata?: { id?: unknown; name?: unknown } }; savedAt?: unknown } & Partial<DraftOwner>) | null;
     const id = r?.map?.metadata?.id;
@@ -866,6 +874,7 @@ function legacyDrafts(): LegacyDraft[] {
     if (same >= 0 && out[same]!.savedAt === savedAt && out[same]!.text !== text) {
       // (MR06-LD, 20 Dec: the very same time and different bytes give no order: both are kept, this one under a key of
       // its own, `<id>~<doc or legacy>-<n>`, the drafts' usual key form. It was dropped, the first read winning.)
+      legacyTieRead = true;
       for (let n = 2; ; n++) {
         doc = `${doc ?? 'legacy'}-${n}`;
         key = draftKey(id, doc);
