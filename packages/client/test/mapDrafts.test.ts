@@ -64,6 +64,32 @@ describe('drafts in IndexedDB', () => {
     expect(idb.stores.get('draftFiles')!.size).toBe(2);
   });
 
+  // MR06 verify B (2026-12-20, case m): both old keys holding a draft of one map, the autosave the newer. The drafts list
+  // was read first and won whatever its time; the move then removed both keys, so the newer edit was gone.
+  for (const withDb of [true, false]) {
+    it(`of two old drafts of one map, the newer is the one kept (${withDb ? 'moved into IndexedDB' : 'without IndexedDB'})`, async () => {
+      if (!withDb) vi.stubGlobal('indexedDB', undefined);
+      localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'List draft (older)'), savedAt: '2026-12-20T09:00:00.000Z' }]));
+      localStorage.setItem('cs.editor.autosave', JSON.stringify({ map: draftMap('x', 'Autosave (newer)'), savedAt: '2026-12-20T09:05:00.000Z' }));
+      const lib = await import('../src/localMaps.ts');
+      await lib.initLocalMaps();
+      expect(lib.listDraftEntries().filter((d) => d.id === 'x').map((d) => d.name)).toEqual(['Autosave (newer)']);
+      expect(JSON.parse((await lib.readDraftText('x'))!).metadata.name).toBe('Autosave (newer)');
+      if (!withDb) return;
+      vi.resetModules();
+      const again = await import('../src/localMaps.ts');
+      await again.initLocalMaps();
+      expect(JSON.parse((await again.readDraftText('x'))!).metadata.name).toBe('Autosave (newer)');
+    });
+  }
+
+  it('of two entries of one map in the old drafts list, the newer is kept wherever it is listed', async () => {
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'Older'), savedAt: '2026-12-20T09:00:00.000Z' }, { map: draftMap('x', 'Newer'), savedAt: '2026-12-20T09:05:00.000Z' }]));
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(JSON.parse((await lib.readDraftText('x'))!).metadata.name).toBe('Newer');
+  });
+
   it('keeps reading localStorage drafts when the move is refused, and a refused write says false', async () => {
     const failing = memoryIndexedDb({ failWrites: true });
     freshBrowser(failing);
