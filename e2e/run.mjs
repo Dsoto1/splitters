@@ -27581,7 +27581,10 @@ async function setupscreensFlow(browser) {
  * recap again (its stylesheet already loaded); each visit's scene and view carry a weak reference and a tag. At Home
  * after each, with forced collections and delays: none of them left, no worker, a strong control kept and a weak one
  * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the next
- * match's recap still shows, and both matches' scenes go too. A scene still held fails with its retaining paths in the log
+ * match's recap still shows, and both matches' scenes go too. Then (M01c) a page with the key card on (`keycard=1`, as a
+ * new player's first matches show it), a Practice range match left with its weapon picker open, and a match whose test
+ * readers were replaced by someone else's: the key card's and the picker's readers and the picker's controller listener
+ * go with their match, someone else's readers stay. A scene still held fails with its retaining paths in the log
  * (tools/perf/heap-retainers.mjs on a snapshot).
  */
 async function sceneretentionFlow(browser) {
