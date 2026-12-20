@@ -4383,6 +4383,60 @@
    "found": true,
    "ballistic": "soil",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.red_clay",
+    "displayName": "Red Clay",
+    "category": "Ground",
+    "pattern": "clay",
+    "base": "#ad5738",
+    "accent": "#7d3a24",
+    "scale": 4,
+    "shine": 0.05,
+    "surface": "dirt"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "dirt"
+  },
+  {
+   "material": {
+    "id": "core.river_silt",
+    "displayName": "River Silt",
+    "category": "Ground",
+    "pattern": "silt",
+    "base": "#7d5a50",
+    "accent": "#5e4138",
+    "scale": 4,
+    "shine": 0.12,
+    "surface": "sand"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "dirt"
   }
  ],
  "palette": [
@@ -4541,7 +4595,9 @@
   "core.tactile_paving",
   "core.graffiti_brick",
   "core.damaged_plaster",
-  "core.rippled_sand"
+  "core.rippled_sand",
+  "core.red_clay",
+  "core.river_silt"
  ],
  "themes": [
   {

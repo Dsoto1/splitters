@@ -1,6 +1,7 @@
 /**
- * ART01 Natural Terrain, the first library ground: Rippled Sand (`core.rippled_sand`, pattern `ripples`). A new
- * ground is an addition only: it plays as sand, sits at the end of the library and of the Desert Ground theme's list,
+ * ART01 Natural Terrain, the first library grounds: Rippled Sand (`core.rippled_sand`, pattern `ripples`), then Red
+ * Clay (`core.red_clay`, `clay`, plays as dirt) and River Silt (`core.river_silt`, `silt`, plays as sand). A new
+ * ground is an addition only: it sits at the end of the library and of the Ground themes' lists that offer it first,
  * and nothing that was there before moves (old maps resolve grounds by id and through the Ground themes' bases and
  * order). Painting it in MapMaker is one undo step, survives export and reopening, and leaves the ground's shape
  * (what collision is built from) alone.
@@ -31,6 +32,16 @@ import {
 } from '../src/index.ts';
 
 const ID = 'core.rippled_sand';
+const CLAY = 'core.red_clay';
+const SILT = 'core.river_silt';
+/** ART01's grounds in the order they were appended to the library. */
+const ADDED = [ID, CLAY, SILT];
+/** What each Ground theme gained (appended in this order); the others gained nothing. */
+const THEME_ADDED: Readonly<Record<string, readonly string[]>> = {
+  'ground.desert': [ID, CLAY, SILT],
+  'ground.moorland': [CLAY, SILT],
+  'ground.woodland': [CLAY],
+};
 
 /** The Ground themes as they were before ART01 (origin/main 7c5162756): id, base, grounds, in order. */
 const THEMES_BEFORE: readonly [string, string, readonly string[]][] = [
@@ -54,10 +65,10 @@ describe('ART01: Rippled Sand in the library', () => {
   it('is a Ground material painted by its own pattern, appended to the library and the pattern list', () => {
     expect(def).toMatchObject({ displayName: 'Rippled Sand', category: 'Ground', pattern: 'ripples', base: '#b98f56', accent: '#93703f', scale: 3 });
     expect(def.texture).toBeUndefined();
-    expect(CORE_MATERIALS.at(-1)!.id).toBe(ID);
-    expect(PATTERN_IDS.at(-1)).toBe('ripples');
+    expect(CORE_MATERIALS.slice(-3).map((m) => m.id)).toEqual(ADDED);
+    expect(PATTERN_IDS.slice(-3)).toEqual(['ripples', 'clay', 'silt']);
     expect(isGroundMaterial(ID)).toBe(true);
-    expect(GROUND_MATERIALS.at(-1)).toBe(ID);
+    expect(GROUND_MATERIALS.slice(-3)).toEqual(ADDED);
   });
 
   it('plays as sand: the surface type and ballistic class of Desert Sand, and the sand behaviour kind', () => {
@@ -75,17 +86,89 @@ describe('ART01: Rippled Sand in the library', () => {
 
   it('moves nothing that was there: every earlier ground keeps its place, every Ground theme its base and order', () => {
     const ground = CORE_MATERIALS.filter((m) => m.category === 'Ground').map((m) => m.id);
-    expect(ground).toEqual([...GROUNDS_BEFORE, ID]);
+    expect(ground).toEqual([...GROUNDS_BEFORE, ...ADDED]);
     expect(GROUND_THEMES.map((g) => [g.id, g.base])).toEqual(THEMES_BEFORE.map(([id, base]) => [id, base]));
     for (const [id, , grounds] of THEMES_BEFORE) {
       const now = GROUND_THEMES.find((g) => g.id === id)!.grounds;
       expect(now.slice(0, grounds.length), id).toEqual(grounds);
-      expect(now.slice(grounds.length), id).toEqual(id === 'ground.desert' ? [ID] : []);
+      expect(now.slice(grounds.length), id).toEqual(THEME_ADDED[id] ?? []);
     }
     // The other sand-coloured grounds behave as they did.
     expect(terrainMaterialFor('core.pbr_sand')).toBe('sand');
     expect(terrainMaterialFor('core.pbr_dusty_road')).toBe('dirt');
     expect(terrainMaterialFor('core.packed_dirt')).toBe('dirt');
+  });
+});
+
+describe('ART01: Red Clay and River Silt in the library', () => {
+  const clay = coreMaterials.get(CLAY)!, silt = coreMaterials.get(SILT)!;
+
+  it('are Ground materials painted by their own patterns (no texture, no tint of their own)', () => {
+    expect(clay).toMatchObject({ displayName: 'Red Clay', category: 'Ground', pattern: 'clay', base: '#ad5738', accent: '#7d3a24', scale: 4, shine: 0.05 });
+    expect(silt).toMatchObject({ displayName: 'River Silt', category: 'Ground', pattern: 'silt', base: '#7d5a50', accent: '#5e4138', scale: 4, shine: 0.12 });
+    for (const def of [clay, silt]) {
+      expect(def.texture).toBeUndefined();
+      expect(isGroundMaterial(def.id)).toBe(true);
+      expect(groundStyle(def.id)).toEqual({ material: def, tint: null });
+    }
+  });
+
+  it('Red Clay plays as dirt: Packed Dirt\'s surface type, ballistic class and behaviour kind', () => {
+    const dirt = coreMaterials.get('core.packed_dirt')!;
+    expect(clay.surface).toBe('dirt');
+    expect(clay.surface).toBe(dirt.surface);
+    expect(clay.ballistic).toBeUndefined();
+    expect(surfaceMaterial(CLAY)).toBe('soil');
+    expect(surfaceMaterial(CLAY)).toBe(surfaceMaterial('core.packed_dirt'));
+    expect(terrainMaterialFor(CLAY)).toBe('dirt');
+    expect(terrainMaterialFor(CLAY)).toBe(terrainMaterialFor('core.packed_dirt'));
+  });
+
+  it('River Silt plays as sand underfoot and under fire (Desert Sand\'s surface type and ballistic class); it grows what dirt grows', () => {
+    const sand = coreMaterials.get('core.pbr_sand')!;
+    expect(silt.surface).toBe('sand');
+    expect(silt.surface).toBe(sand.surface);
+    expect(silt.ballistic).toBeUndefined();
+    expect(surfaceMaterial(SILT)).toBe('soil');
+    expect(surfaceMaterial(SILT)).toBe(surfaceMaterial('core.pbr_sand'));
+    // The behaviour kind (plants, the Environment brush, the ground past the border) is set by the pattern, not left
+    // to the colour guess: a river bank, not a dune.
+    expect(terrainMaterialFor(SILT)).toBe('dirt');
+    // A recolour keeps the kind (it goes by the pattern).
+    expect(terrainMaterialFor(CLAY)).toBe('dirt');
+  });
+
+  it('paint, save and reopen as themselves, beside Rippled Sand, in the current format', () => {
+    const m = new MapActions({ ...newMapDocument('Art01b', new Date(0)), terrain: newTerrain(64, 2, [0, 0], 'ground.desert') });
+    const before = m.doc.terrain!;
+    m.brush('paint', -20, 0, { radius: 5, ground: CLAY });
+    const one = m.doc.terrain!;
+    expect(one.grounds).toEqual([CLAY]);
+    expect(one.heights).toEqual(before.heights);
+    const cmd: EditCommand = { kind: 'setTerrain', before, after: one };
+    expect(applyCommand(applyCommand(m.doc, invertCommand(cmd)), cmd).terrain).toEqual(one);
+    expect(applyCommand(m.doc, invertCommand(cmd)).terrain).toEqual(before);
+    m.brush('paint', 0, 0, { radius: 5, ground: SILT });
+    m.brush('paint', 20, 0, { radius: 5, ground: ID });
+    const t = m.doc.terrain!;
+    expect(t.grounds).toEqual([CLAY, SILT, ID]);
+    for (const [k, id] of [[1, CLAY], [2, SILT], [3, ID]] as const) expect(cellGround(t, t.materials.indexOf(k))).toBe(id);
+    const text = m.exportJson(new Date(0));
+    expect(JSON.parse(text).formatVersion).toBe(MAP_FORMAT_VERSION);
+    const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
+    if (!r.ok) throw new Error(r.issues[0]?.message);
+    expect(r.map.terrain!.grounds).toEqual([CLAY, SILT, ID]);
+    expect(r.map.terrain!.materials).toEqual(t.materials);
+  });
+
+  it('each takes one of the terrain\'s 16 ground slots like any other ground', () => {
+    for (const [id, name] of [[CLAY, 'Red Clay'], [SILT, 'River Silt']] as const) {
+      const m = new MapActions({ ...newMapDocument('Art01b', new Date(0)), terrain: newTerrain(64, 2, [0, 0], 'ground.desert') });
+      const others = GROUND_MATERIALS.filter((g) => !ADDED.includes(g) && g !== 'core.pbr_sand').slice(0, MAX_GROUNDS);
+      others.forEach((g, k) => m.brush('paint', -28 + (k % 8) * 8, k < 8 ? -16 : 16, { radius: 2, ground: g }));
+      expect(m.doc.terrain!.grounds).toHaveLength(MAX_GROUNDS);
+      expect(() => m.brush('paint', 0, 0, { radius: 2, ground: id })).toThrow(`This terrain already uses 16 grounds: no room for ${name}`);
+    }
   });
 });
 
