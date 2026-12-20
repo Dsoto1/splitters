@@ -1631,6 +1631,33 @@ tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in
 one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
 there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
 11 -> 1.
+
+**Off a slab in time (December 2026).** On main after the open holes (b841b5e3c), eight 8-minute TDMs on Sky Islands
+(seeds 1-8) still had 68 falls with the slab going under the bot (within 0.1 s) of 278. A trace of each (every bot's
+think, the last 400 ticks) showed bots that did step off, but too late: all were on the slab 0.85-1.5 s with its
+timer running; some were held still by the hole-ahead stop while stepping off, some crouched in a fight (2.4 m/s),
+the rest crossed on for the fixed 0.45 s and then had too little left, or headed for sound ground 4-6 m away when the
+slab had 0.9 s in all. Now (`BotBrain.offGiveWay`), on a floor that is going:
+- it crosses on only while the time the floor has left covers the way to its edge along the bot's way at a run, with
+  0.15 s to spare (`edgeAlong`, `GIVE_WAY_SPARE_TICKS`; a floor nobody has stepped on keeps the 0.45 s);
+- stepping off is a must, whatever the fight: full pace, standing, no strafe and no fight easing (its aim is kept);
+  the hole-ahead stop doesn't hold it, and its way off is looked at again each tick, a new spot picked if a hole now
+  lies across it;
+- the spot (`stepOffTo`) comes after another such floor nearer when the bot can't reach it before the floor goes
+  (mid-bridge: the next slab), turning back counts for less than with time to spare, and ground with a drop beside it
+  (`dropBeside`: no ground 0.9 m off in one of eight ways) comes after ground all round: a first try picked the lip
+  beside a bridge's end, and the fight then took bots off it (falls there 4 -> 12).
+Same eight matches: falls with the slab going under 68 -> 18, off a slab still standing 54 -> 18, into ground already
+gone 14 -> 3, thrown 21 -> 14, all falls 278 -> 200. Falls with no such floor under them 121 -> 147 (dodging 23 -> 38),
+none of them within 2 s of a step off or of standing on a slab (most of the rise on the west island by its
+trapdoors, (-40, 10): 18 -> 33, none after a step off; bots living longer; QUEUE "Sky Islands: edge walk-offs"). Kills a bot 11.76 -> 11.78 (seeds 10.2-14.0), bots stuck 352 -> 371 (seeds 15-72), route searches that
+failed 54.0% -> 51.6%. `botSlabGoing.test.ts` (seed 2, two minutes: falls with the floor gone at most 6 ticks before
+take-off 6 -> 1; it holds at most 2). The scorecard (`bot-report --check`) is the same but for timings; maps without such floors
+run as before (the code only runs on one). Other maps with such floors (Cinder Foundry, Underdrain, Serpent Gorge; 180 s
+CTF, seeds 1-2) differ only as matches take another course; Cinder Foundry over more seeds: kills a match 61.8 (14
+seeds, 34-75) -> 56.6 (10 seeds, 42-64), and bots stuck at its upper floor's stair top (8, 8, 20; bots that spawn up
+there, 8 m over any crumbling floor) in 2 of 10 seeds against 2 of 14 on main, but more of them (40 and 69 against 3 and
+3): an existing spot that only some matches reach.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
