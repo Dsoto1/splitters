@@ -5,12 +5,17 @@
 //   node tools/proto/art01a-paths.mjs        -> docs/design/art/art01a-paths/path-art01_study-<jt|jp|st|sp>.json
 // pos is where the seat's feet go; yaw 0 looks along +z, pitch is down when negative (as lane B's paths).
 import { writeFileSync } from 'node:fs';
-export const Q = { jt: [-30, -30], jp: [30, -30], st: [-30, 30], sp: [30, 30] };
+export const Q = { jt: [-30, -30], jp: [30, -30], st: [-30, 30], sp: [30, 30], jc: [-32, -88], dc: [32, -88], jw: [-32, -152], dw: [32, -152] };
+// proto/as-span: the span courtyards (jc dc jw dw) take the same stops, plus `span`: at the foot of the steps looking
+// up at the span (its approach face, the three diamonds, the cap).
+const SPAN_KEYS = new Set(['jc', 'dc', 'jw', 'dw']);
 const r = (v) => Math.round(v * 1000) / 1000;
 const look = (p, q) => r(Math.atan2(q[0] - p[0], q[1] - p[1]));
 export function stops([x, z]) {
   const sunken = z > 0; // Sunken's silt is a narrow strip, widest at the courtyard's back
+  const span = Object.entries(Q).some(([k, c]) => SPAN_KEYS.has(k) && c[0] === x && c[1] === z);
   return [
+    ...(span ? [{ name: 'span', pos: [x, 0.1, z + 3], yaw: 0, pitch: 0.32, note: 'on the path 5 m before the first step, looking up at the span: approach face, diamonds, cap' }] : []),
     { name: 'approach', pos: [x, 0.1, z - 9], yaw: 0, pitch: -0.05, note: 'on the limestone path, 22 m from the gateway, looking at it' },
     { name: 'covered', pos: [x, 0.9, z + 13.4], yaw: look([0, 13.4], [-6, -14]), pitch: -0.12, note: 'inside the gateway (under its lintel), eye height, looking back over the path toward the bank' },
     { name: 'overhead', pos: [x - 4, 30, z - 6], yaw: 0, pitch: -1.35, hold: true, note: '30 m over the bank-to-path strip, looking down' },
