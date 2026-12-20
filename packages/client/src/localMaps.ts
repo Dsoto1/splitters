@@ -818,14 +818,19 @@ function legacyDrafts(): LegacyDraft[] {
     if (typeof id !== 'string') return;
     const session = typeof r!.session === 'string' ? r!.session : undefined;
     const key = typeof r!.doc === 'string' ? draftKey(id, r!.doc) : id;
-    if (out.some((o) => o.key === key)) return;
+    const savedAt = typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString();
+    // (One draft a key, as before: the newer of two. MR06 verify B, 20 Dec: the first read kept its place whatever its
+    // time, so an old autosave newer than the drafts list's entry was dropped, and the move then removed both keys.)
+    const same = out.findIndex((o) => o.key === key);
+    if (same >= 0 && out[same]!.savedAt >= savedAt) return;
+    if (same >= 0) out.splice(same, 1);
     const name = typeof r!.map!.metadata!.name === 'string' ? (r!.map!.metadata!.name as string) : id;
     const text = JSON.stringify(r!.map);
     out.push({
       key,
       id,
       name,
-      savedAt: typeof r!.savedAt === 'string' ? r!.savedAt : new Date(0).toISOString(),
+      savedAt,
       bytes: text.length,
       text,
       ...(session ? { session } : {}),
