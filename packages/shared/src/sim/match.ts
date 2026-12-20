@@ -674,8 +674,11 @@ interface Projectile {
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
   bounces?: number;
-  /** Sticky projectiles riding on a player: whose, and where on them. */
-  stuckTo?: number;
+  /**
+   * Sticky projectiles riding on a player: who (the person, not their slot: it never jumps to whoever takes the slot
+   * after them, BT04-P), and where on them.
+   */
+  stuckTo?: Combatant;
   stuckOffset?: Vec3;
   /** Arena discs: an extra disc (triple throws, splits) that doesn't come back to its thrower. */
   extra?: boolean;
@@ -5469,9 +5472,9 @@ export class Match {
       const by = this.firedBy(p);
       const owner = this.here(by) ? by : null;
       if (p.stuckTo !== undefined) {
-        // Riding on a player until the fuse runs out (it stays where they fell if they die).
-        const host = this.actor(p.stuckTo);
-        if (host?.alive) p.pos = add(host.move.pos, p.stuckOffset!);
+        // Riding on a player until the fuse runs out (it stays where they fell if they die, or where they were if they left).
+        const host = p.stuckTo;
+        if (host.alive && this.here(host)) p.pos = add(host.move.pos, p.stuckOffset!);
         if (--p.ticksLeft <= 0) this.explode(p, p.pos);
         else keep.push(p);
         continue;
@@ -5579,7 +5582,7 @@ export class Match {
           // Sticks to the player it hits and rides along until it goes off.
           if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
           if (spec.status) this.applyStatus(victim, spec.status, by, p.weapon);
-          p.stuckTo = victim.slot;
+          p.stuckTo = victim;
           // On the body itself, not out on the hit shapes' margin (HITBOX_MARGIN): at most a quarter metre from its middle.
           const ox = at.x - victim.move.pos.x;
           const oz = at.z - victim.move.pos.z;
