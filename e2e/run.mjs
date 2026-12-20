@@ -24964,41 +24964,44 @@ async function splitRide(browser, map, { assist = null, graphics = null } = {}) 
     }
     return false;
   };
-  const state = () => page.evaluate(() => {
-    const cs = window.__cs;
-    const o = window.__couch.seats[0];
-    const view = cs.view;
-    const huds = [...document.querySelectorAll('#hud')];
-    const hud = (h) => {
-      const prompt = h.querySelector('#prompt');
-      const vehicle = h.querySelector('#vehicle-hp');
-      return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
-    };
-    const of = (i, local, slot) => {
-      view.useSeat(i);
-      const c = view.camera.globalPosition;
-      const cam = { x: c.x, y: c.y, z: c.z };
-      const mask = view.camera.layerMask;
-      const interior = view.cockpitInteriorShown();
-      const held = view.viewWeapon ?? null;
-      // (Their gun and arms hang under this: off in third person, scoped in, dead, and in the chase view.)
-      const arms = view.viewRoot.isEnabled();
-      view.useSeat(0);
-      const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
-      const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
-      const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
-      const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
-      const a = view.avatars.get(slot);
-      // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
-      const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
-      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), cam, eye: { x: local.eye.x, y: local.eye.y, z: local.eye.z }, interior, held, arms, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
-    };
-    return {
-      first: { view: cs.rideView(), third: cs.thirdPerson(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
-      second: { ...o.rideState(), tp: o.viewState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
-      saved: localStorage.getItem('tiletrigger.vehicleCamera'),
-    };
-  });
+  // Read just after a frame is drawn, so what it says is what the cameras drew with: between frames a model that has
+  // just loaded (the character replacing its capsule, a gun) is on the default layer until the next frame's maskSeats
+  // puts it on its seat's (view.ts, before every draw), and a read there saw a body no camera ever drew (SS9-MASK).
+  const state = () => page.evaluate(() => new Promise((resolve) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => resolve((() => {
+      const cs = window.__cs;
+      const o = window.__couch.seats[0];
+      const view = cs.view;
+      const huds = [...document.querySelectorAll('#hud')];
+      const hud = (h) => {
+        const prompt = h.querySelector('#prompt');
+        const vehicle = h.querySelector('#vehicle-hp');
+        return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
+      };
+      const of = (i, local, slot) => {
+        view.useSeat(i);
+        const c = view.camera.globalPosition;
+        const cam = { x: c.x, y: c.y, z: c.z };
+        const mask = view.camera.layerMask;
+        const interior = view.cockpitInteriorShown();
+        const held = view.viewWeapon ?? null;
+        // (Their gun and arms hang under this: off in third person, scoped in, dead, and in the chase view.)
+        const arms = view.viewRoot.isEnabled();
+        view.useSeat(0);
+        const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
+        const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
+        const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
+        const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
+        const a = view.avatars.get(slot);
+        // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
+        const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
+        return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), cam, eye: { x: local.eye.x, y: local.eye.y, z: local.eye.z }, interior, held, arms, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
+      };
+      return {
+        first: { view: cs.rideView(), third: cs.thirdPerson(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
+        second: { ...o.rideState(), tp: o.viewState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
+        saved: localStorage.getItem('tiletrigger.vehicleCamera'),
+      };
+  })()))));
   /** Their camera has the view `want` of their ride (null: on foot). */
   const view2 = (want) => page.waitForFunction((want) => window.__couch.seats[0].rideState().view === want, want, { timeout: T(15000) }).then(() => true, () => false);
   /** The cockpit's interior is (or is not) drawn for seat `i`'s camera. */
