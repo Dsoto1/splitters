@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Bots on a crumbling bridge get off a slab that is about to go in time (at a run, standing, to ground they can reach), so far fewer fall with it: on Sky Islands, falls 278 to 200 in eight matches.
 - Bots no longer push against the side of a parked vehicle on their way to cover beside it (Sky Islands' skyfighter): they go round it and take cover a body's width off it.
 - Bots crowded by teammates in front of them in a fight go on their way instead of jittering on the spot and giving up where they were going (Sky Islands' west bridge).
+- Fixed: after a death recap or the pause menu's Loadout panel, leaving the match no longer keeps that match in memory for the rest of the session (about 50 MB each in our tests).
 - Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
 - Fixed: in matches of more than 32 players, someone who joined in a bot's place (or a bot that took a leaver's) could show for an instant where the one before stood when the connection hiccuped, or glide a few metres from there; they now appear only where they are.
 - Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
