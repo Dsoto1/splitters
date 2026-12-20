@@ -78,3 +78,19 @@ As coalescer tests (`packages/client/test/seatsCoalesce.test.ts`, 17 in all):
 - One run per cell; frames per phase differ between runs (22–35), so the counts are compared as rates, not exactly.
 - In both candidate runs seat 2 stopped moving forward in the last phase (7 bots at y 39.6, 23 bots at y 8.1). Its ACKs kept advancing (the host applied its inputs) and it had no corrections (the host's position agreed with its prediction), so the host's own simulation stopped it: a wall or a body in its path (spawns differ run to run). The coalescer only orders what reaches the page; it can't change what the host simulates. Not otherwise proven.
 - `snapshotMerge.ts` maps to every e2e flow: the full set runs only in a check run, after GPT's answer.
+
+## With lane A's spawn guard (main ac521f110 merged, 07b2f9ce)
+
+- Merged clean: lane A's N09-R2 guard in `mergeSnapshots` and the held `seats` in `SnapshotCoalescer` both kept.
+- Two more coalescer tests for N09-R2 with seats riding along (19 in `seatsCoalesce.test.ts`): a held-back far slot handed on to a newcomer mid-burst draws no old pose under the merged tick, an unchanged held-back slot keeps its pose, the spawn arrives once, and seat 2 gets the newest `seats` right after the merged snapshot. With the guard's spawn line removed, the second test fails.
+- Split flows on this build, locally: flashingSplit, splitscreen, splitscreen2, splitscreen3 and splitscreen5 pass.
+- Replay with 23 bots, clear lanes x ±48, 25 s (`replay/combined-bots.txt`):
+
+| Order | Seat | Moved | Inputs applied / sent | Host queue | Wall ahead | Reconciles | Corrections |
+|---|---|---|---|---|---|---|---|
+| AB | primary | 38.90 m | 495 / 495 | 0 | none | 116 | 0 |
+| AB | seat 2 | 36.61 m | 495 / 495 | 0 | none | 38 | 0 |
+| BA | primary | 38.97 m | 495 / 495 | 0 | none | 111 | 0 |
+| BA | seat 2 | 36.14 m | 495 / 495 | 0 | none | 38 | 0 |
+
+  Backlog merged 3,475 (AB) and 3,813 (BA), at most 31 into one delivery; no page errors. The replay does not count held-back slots or their spawns; the tests above cover that case.
