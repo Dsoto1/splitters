@@ -573,6 +573,49 @@ describe('MR04: recovering when the current file does not open', () => {
     expect(t.s.isDirty()).toBe(true);
   });
 
+  // Wording (the editor real-page run on ee2c2e276, docs/core-feel/2026-12-19-mr06-browser-verify.md): a missing file
+  // was said to be "not found in local storage", though maps are kept in IndexedDB; and a Restore whose version and
+  // whose map's last save both fail named only the version.
+  it("a missing file is said to be missing from this browser's storage, not \"local storage\"", async () => {
+    const t = await twoSaves();
+    idb.stores.get('files')!.delete('map_x');
+    t.s.replaceDocument(await starter('map_o', 'Other'));
+    expect(await openSaved(t, 'map_x', 'Beta')).toBe(true);
+    const said = t.toasts.at(-1)!;
+    expect(said).toMatch(/The last save of "Beta" can't be opened \(map not found in this browser's storage\)/);
+    expect(said).not.toMatch(/local storage/);
+  });
+
+  it("Restore says when the map's last save can't be opened either, not only the version", async () => {
+    const t = await twoSaves();
+    const files = idb.stores.get('files')!;
+    const row = files.get('map_x') as { id: string; text: string };
+    files.set('map_x', { ...row, text: row.text.slice(0, 200) });
+    const versions = idb.stores.get('versionFiles')!;
+    for (const [k, v] of versions) versions.set(k, { ...(v as { text: string }), text: (v as { text: string }).text.slice(0, 120) });
+    const before = { files: JSON.stringify([...files]), versions: JSON.stringify([...versions]) };
+    t.s.replaceDocument(await starter('map_o', 'Other'));
+    const older = t.lib.listVersions('map_x')[1]!;
+    expect(await t.s.restoreVersion(older.key, 'map_x')).toBe(false);
+    const said = t.toasts.at(-1)!;
+    expect(said).toMatch(/^Could not read that version \(.+\), and the last save of this map can't be opened either \(.+\)\. It stays in this browser$/);
+    // Nothing opened, nothing written.
+    expect(t.history.doc.metadata.name).toBe('Other');
+    expect(JSON.stringify([...files])).toBe(before.files);
+    expect(JSON.stringify([...versions])).toBe(before.versions);
+  });
+
+  it("Restore of an unreadable version of a map that opens names only the version (control)", async () => {
+    const t = await twoSaves();
+    const versions = idb.stores.get('versionFiles')!;
+    for (const [k, v] of versions) versions.set(k, { ...(v as { text: string }), text: (v as { text: string }).text.slice(0, 120) });
+    t.s.replaceDocument(await starter('map_o', 'Other'));
+    const older = t.lib.listVersions('map_x')[1]!;
+    expect(await t.s.restoreVersion(older.key, 'map_x')).toBe(false);
+    expect(t.toasts.at(-1)).toMatch(/^Could not read that version \([^)]+\)$/);
+    expect(t.history.doc.metadata.name).toBe('Other');
+  });
+
   // MR04 on main: a truncated draft fell back to the saved copy without saying so. E01 says it.
   it('a reload whose draft is truncated says the draft could not be opened (E01 covers it)', async () => {
     const t = await twoSaves();
