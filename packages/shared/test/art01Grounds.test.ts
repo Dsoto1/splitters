@@ -104,7 +104,7 @@ describe('ART01: Red Clay and River Silt in the library', () => {
   const clay = coreMaterials.get(CLAY)!, silt = coreMaterials.get(SILT)!;
 
   it('are Ground materials painted by their own patterns (no texture, no tint of their own)', () => {
-    expect(clay).toMatchObject({ displayName: 'Red Clay', category: 'Ground', pattern: 'clay', base: '#ad5738', accent: '#7d3a24', scale: 4, shine: 0.05 });
+    expect(clay).toMatchObject({ displayName: 'Red Clay', category: 'Ground', pattern: 'clay', base: '#ad5738', accent: '#7d3a24', scale: 6, shine: 0.05 });
     expect(silt).toMatchObject({ displayName: 'River Silt', category: 'Ground', pattern: 'silt', base: '#7d5a50', accent: '#5e4138', scale: 4, shine: 0.12 });
     for (const def of [clay, silt]) {
       expect(def.texture).toBeUndefined();

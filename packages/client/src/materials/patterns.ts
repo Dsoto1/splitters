@@ -642,9 +642,10 @@ function cellEdge(u: number, v: number, n: number, seed: number): number {
   return Math.sqrt(d2) - Math.sqrt(d1);
 }
 /**
- * Red clay (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): dry clay. A mottle that swings lighter than
+ * Red clay (ART01 Natural Terrain; designed for 128 px over 4 m, laid over 6 m by the material's scale so the repeat
+ * shows less from above): dry clay. A mottle that swings lighter than
  * the base as well as darker (sun-bleached dusty patches against damper ones), drying cracks in patches (plates about
- * 0.8 m over about a third of the surface, never a closed net, so it doesn't read as paving), each dark at the core
+ * a fifth of the repeat, over about a third of the surface, never a closed net, so it doesn't read as paving), each dark at the core
  * with a pale curled lip beside it, the cracked ground a little paler, and pale and dark grit.
  */
 function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {

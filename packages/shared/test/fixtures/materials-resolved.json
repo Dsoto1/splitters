@@ -4392,7 +4392,7 @@
     "pattern": "clay",
     "base": "#ad5738",
     "accent": "#7d3a24",
-    "scale": 4,
+    "scale": 6,
     "shine": 0.05,
     "surface": "dirt"
    },

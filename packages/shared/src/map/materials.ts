@@ -133,7 +133,7 @@ export const PATTERN_IDS = [
   'spalled_plaster',
   /** ART01 Natural Terrain: wind-rippled sand, asymmetric ripples with wandering crests (128 px over 3 m). */
   'ripples',
-  /** ART01 Natural Terrain: dry red clay, a mottle paler and darker than the base, drying cracks in patches (128 px over 4 m). */
+  /** ART01 Natural Terrain: dry red clay, a mottle paler and darker than the base, drying cracks in patches (128 px, laid over 6 m). */
   'clay',
   /** ART01 Natural Terrain: smooth wet river silt, faint crossing flow lines, a few pebbles (128 px over 4 m). */
   'silt',
