@@ -125,6 +125,41 @@ describe('drafts in IndexedDB', () => {
     expect(localStorage.getItem('cs.editor.autosave')).toBe(null);
   });
 
+  // MR06-LD across stores (GPT MASTER, 20 Dec: "a tie across two stores remains untested"): IndexedDB already holds a
+  // draft of the map at the very same time as a localStorage draft with other bytes (an older tab's fallback write).
+  // Neither is newer, so neither may go: both are listed and read, after a reload too, and discarding one keeps the
+  // other. The controls: the same bytes stay one draft; a newer localStorage copy is the one kept, as before.
+  for (const kind of ['other bytes', 'the same bytes', 'a newer fallback copy'] as const)
+    it(`a localStorage draft at the same time as IndexedDB's copy of that map: ${kind}`, async () => {
+      const at = new Date('2026-12-20T09:00:00.000Z');
+      const first = await import('../src/localMaps.ts');
+      await first.initLocalMaps();
+      vi.setSystemTime(at);
+      expect(await first.writeDraftText('x', 'In IndexedDB', JSON.stringify(draftMap('x', 'In IndexedDB')))).toBe(true);
+      vi.useRealTimers();
+      const fallback = kind === 'the same bytes' ? draftMap('x', 'In IndexedDB') : draftMap('x', 'In localStorage');
+      const savedAt = kind === 'a newer fallback copy' ? '2026-12-20T09:00:00.001Z' : at.toISOString();
+      localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: fallback, savedAt }]));
+      vi.resetModules();
+      const lib = await import('../src/localMaps.ts');
+      await lib.initLocalMaps();
+      const names = async (L: typeof lib) => (await Promise.all(L.listDraftEntries().filter((d) => d.id === 'x').map(async (d) => JSON.parse((await L.readDraftText(d.key ?? d.id))!).metadata.name as string))).sort();
+      const want = kind === 'other bytes' ? ['In IndexedDB', 'In localStorage'] : kind === 'the same bytes' ? ['In IndexedDB'] : ['In localStorage'];
+      expect(await names(lib)).toEqual(want);
+      vi.resetModules();
+      const again = await import('../src/localMaps.ts');
+      await again.initLocalMaps();
+      expect(await names(again)).toEqual(want);
+      if (kind !== 'other bytes') return;
+      // Discarding one keeps the other, after a reload too.
+      await again.deleteDraft(again.listDraftEntries().find((d) => d.name === 'In IndexedDB')!.key ?? 'x');
+      expect(await names(again)).toEqual(['In localStorage']);
+      vi.resetModules();
+      const third = await import('../src/localMaps.ts');
+      await third.initLocalMaps();
+      expect(await names(third)).toEqual(['In localStorage']);
+    });
+
   it('the same old draft in both keys stays one draft', async () => {
     const same = { map: draftMap('x', 'Same'), savedAt: '2026-12-20T09:00:00.000Z' };
     localStorage.setItem('cs.editor.drafts', JSON.stringify([same]));
