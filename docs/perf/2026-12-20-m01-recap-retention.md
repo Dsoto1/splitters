@@ -146,3 +146,47 @@ listener → that session's prediction physics (`.world`, `.controller`) → its
 `this.detachShots = attachPropShots(physics, map)` and never calls it when the session closes (matchHost.ts does), so each
 match's client physics world stays for the page's life. Proposed as M01d (a failing case first). The array buffers are
 likely that world's Rapier memory; the heap tool can't name an array buffer's holder, so this is not shown.
+
+## M01d: each match's prediction physics world kept for the page's life (fixed on `wip/fix-m01d-physics-release`)
+
+**Cause.** session.ts attached its prediction `PhysicsWorld` to propShotMeshes.ts' watchers (`attachPropShots`) and
+called the detach only when the next map came, never on close; the watcher (a module-level `Set`) kept every match's
+physics, its ~1,700 colliders, its character controller and its Rapier world. Heap path (M01c build, 14 alternating):
+`__simWake.reset` (the chunk's scope) → `listeners` → the session's listener → `.world` / `.controller` → colliders.
+Rapier's own memory (WebAssembly) was the array-buffer growth GPT's Home trend picked up.
+
+**Fix.** (a) The detach at the start of close (once; nothing to do before a map loaded). (b) The prediction world freed
+last and once: at close a turn after the last frame (`setTimeout` 0), after FortsClient's colliders are removed; on a
+second welcome (a server's next map) after your player, the couch seats and the map's states were made on the new one.
+Guards that keep anything from reading a freed world: `frame()` and `onMessage` return once closed, the session's timers
+check `closed` or go through `exit()`, its listeners go with the abort signal. No holder keeps the world past close by
+design (checked: LocalPlayer, couch seats' LocalPlayers, ScenarioState, MountState, CoverState, AmmoBoxState, IceBlocks,
+FortsClient, VehiclePrediction).
+
+**Tests, failing first.** sceneretention: a WeakRef on each visit's prediction world and the watcher count
+(`__propShotListeners`): on M01c every match's world held at Home ([1], [1,2], [1,2,3]; watchers 1, 2, 3); with (a)
+none, watchers 0. A fourth part: a second welcome over the live match (recorded as the worker delivers it, played
+again) and a match left from inside a frame with a message given to it after: on (a) the old worlds not freed
+(`oldFreed` false, `freed` false); with (b) freed, play going on, nothing thrown, no page errors. Flows using the holders,
+locally on the (b) build: splitscreen, forts, vault pass; arsenal and vehicles fail the same checks on main's build here
+(local environment), no page errors anywhere.
+
+**Before and after, the same controls** (owner's request): one tab, production builds, Chromium 1243 SwiftShader,
+960 × 540, `?test=1&vote=0`; 14 matches alternating Maple Court and Glasswork Office from the menu, 1 human and 15
+live bots, 30 s in play; at Home two frames and two forced collections per check, checks at +5 s and +30 s (the late one
+in the table); a strong control kept and a weak control cleared at every check; WebAssembly memory as the summed
+`byteLength` of every instantiated module's exported memory, JS heap as CDP `Runtime.getHeapUsage`. Data in `m01d/`.
+
+| Build | Matches | Bots | Collections per check | Old scenes held | Workers at Home | WebAssembly MiB (visit 1 → 3 → 14) | JS heap MiB at Home (visit 1 → 3 → 14) |
+|---|---|---|---|---|---|---|---|
+| M01c (main 280252986 + M01c) | 14 | 15 | 2 | none | 0 | 9.4 → 20.5 → 78.2 | 141.7 → 165.2 → 194.0 |
+| M01d (a), detach only | 14 | 15 | 2 | none | 0 | 9.7 → 9.9 → 9.9 | 134.4 → 154.7 → 178.2 |
+| M01d (b), detach and free | 14 | 15 | 2 | none | 0 | 10.0 → 10.0 → 10.0 | 142.8 → 168.6 → 180.2 |
+
+WebAssembly: +5.3 MiB a match before, flat after; (a) alone already stops it (Rapier's `FinalizationRegistry` frees a
+world once nothing holds its wrapper), (b) makes it certain rather than up to the collector. JS heap, visits 3 → 14:
++28.8 MiB before (2.6 a visit), +11.6 MiB with (b) (1.05 a visit, flattening: 178.3, 178.6, 179.8, 180.2, 180.2 over
+the last five). **What is left is the test harness's, not the game's:** the (b) build's heap diff between visits 3 and 14
+has no growing game object; the growth is DevTools' own records (`blink::NetworkResourcesData::ResourceData` +4,115,
+`XHRReplayData` +1,500, the Network domain Playwright keeps on) and objects held by DevTools' console global handles.
+A player's page has neither. One machine, one renderer; GPT's own 12- and 14-return runs are its independent check.
