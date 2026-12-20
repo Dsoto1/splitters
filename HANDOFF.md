@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-20 21:15 UTC, lane B weapons session): RANGE-DUMMY-D, design prep only (docs), the Training Range target dummy as a MapMaker piece
+- Task: RANGE-DUMMY-D (lead, 21:12 UTC): a still or patrolling body, optional armour, no weapon. Docs only; no code until lane B's feature turn and the lead's go.
+- Session: lane B weapons (session_012no7otFu3kP9chwhuGN8WQ). Branch: wip/notes-b. Files: docs/weapons/2026-12-20-range-dummy-design.md (new), this claim, QUEUE's gunplay-gaps line.
+- Dependencies: lane A owns the terrain/prop catalog and MapMaker integration; the doc names what it would need from them and designs none of it. Map format: none taken (the doc says whether one would be needed).
+
 ## Claim (2026-12-20 23:35 UTC, lane B weapons session): WARM-NUS-W, read-only review for perf's WARM-NUS (weapons-side effect meshes whose program depends on mesh state) **Done 23:55 UTC; evidence on main 9b987c761 added (6c854c848): railgun hip star built in play (yes), full aim no, scopeGlint once, arms and batches no gap; perf writes the warmvariants cases**
 - Lead 20:30 UTC. docs/perf/2026-12-20-warm-nus-weapons-review.md, no code. **For perf:** two gaps, both under the first-person `viewRoot` (`opticRoot` is (1.35, 1.35, 1) at the hip with the gun lens, (1, 1, 1) at full iron-sight aim): (1) the held gun's programs are warmed in one NONUNIFORMSCALING state only; (2) your own star flash (railgun, guns without a pack effect) is warmed on the uniform stage but drawn non-uniform at the hip. warmvariants catches neither (it never aims or fires the railgun). Two failing cases and warm-up options in the doc (predicted from the code, not run). The rig, far star, sparks, chips, dust, streaks, holes and GodotVfx were checked and have no gap.
 
