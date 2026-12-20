@@ -86,7 +86,21 @@ The [coalescer](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c6
 
 All 21 complete T01 intervals matched their prior scene and exceeded 50 ms. Median / p95 / maximum were 9,224.2 / 11,014.7 / 11,706.7 ms on SwiftShader. **Exclude this run from fixed-view ratios.** A stayed in place. B exceeded 1 m on 11/21 views and reached 84.07 m displacement without a life change. Both yaw errors stayed below 0.002 rad. [Blast movement](https://github.com/Dsoto1/splitters/blob/d6d5677b5e77b224b8dd4c60667cfdcddb888ce4/packages/shared/src/sim/match.ts#L7982-L7989) can precede damage checks. The trace did not identify the cause of this displacement.
 
-**Induced window excluded before capture · 21:43:20 UTC.** A moved 5.71 m on the first placement. B moved 30.98, 23.23 and 20.68 m on the remaining attempts. Retry only the missing induced window with up to 12 pre-capture attempts. Keep the same thresholds and six settling scenes, record every rejected placement and accept the first valid one. Reverse the seat order with the same assist setting, then finish solo B. The AB induced retry started at 22:52:33 UTC. Three and four seats remain projections.
+**Induced window excluded before capture · 21:43:20 UTC.** A moved 5.71 m on the first placement. B moved 30.98, 23.23 and 20.68 m on the remaining attempts.
+
+**Induced retry · 19 Dec 2026, 23:29:13–23:51:30 UTC including drain.** The first placement passed after six settling scenes and three recorder scenes. On the same d6d5677b5 build, both seats completed 60 simultaneous synthetic trials, 20 each with 0, 100 and 250 ms holds. The 121 paired T01 intervals measured 10,797.4 / 12,537 / 13,354.8 ms (median / p95 / maximum). Of 5,925 boxes per camera, A excluded 2,342 and B excluded 3,185, skipping 4,570 and 6,192 meshes respectively. A stayed within 0.084 m. B moved at least 1 m in 81/121 frames and as far as 85.80 m. Exclude fixed-view ratios. Keep these trials separate from ordinary play.
+
+**N01 / N02.** All 37,822 public snapshots and 37,822 extra-seat messages reached delivery in order. Every primary reconciliation matched the ordered public tick and ACK, with 552 distinct ACKs. In 37,814 cases the companion message immediately preceded the primary reconciliation. In eight, both seats reconciled between snapshot and companion. The extra seat reconciled 122 times with 122 distinct ACKs. Each seat posted 1,830 inputs including 60 nonneutral ones. Reconciliation counts measure calls, not commands applied.
+
+| Hold (ms) | Median primary ACK (ms) | Median extra ACK (ms) | Median absolute ACK gap (ms) | Shared later scene median / p95 (ms) |
+|---|---:|---:|---:|---:|
+| 0 | 10,200.2 | 20,677.4 | 10,477.2 | 20,886.4 / 23,978.5 |
+| 100 | 10,637.2 | 21,233.6 | 10,647.1 | 21,418.6 / 24,064.6 |
+| 250 | 10,301.8 | 20,763 | 10,284.4 | 20,942.3 / 24,712 |
+
+Times start at the software request. The recorded later scene matched across seats in all 60 trials. A shared scene boundary cannot establish when either seat saw a response. SwiftShader frame variation exceeds the holds. These results cannot estimate physical latency or Mac performance.
+
+**20 Dec · 00:37:49 UTC.** BA started after the Phase 3 review at audit 4804c36f6. [Current main ee2c2e276](https://github.com/Dsoto1/splitters/commit/ee2c2e276a1b57125e1dccb4865dcae915a88f92) descends from the retained test pin. Rechecked 1,886 source files, 4,753 assets and the served bundle. Compare by slot and site before attributing the imbalance. Solo B follows BA. Three and four seats remain projections.
 
 ### Original offline controls · 15 December
 
