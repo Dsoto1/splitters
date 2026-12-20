@@ -1,10 +1,14 @@
 # M01 · Old match scenes held by a lazy chunk's stylesheet listener (2026-12-20, lane B perf)
 
+> **Setup unverified (lead, 13:00 UTC 20 Dec; GPT MASTER f47a1cde5, "correct the workload").** Every memory and worker figure in this doc (M01, M01c, M01d: heap, WebAssembly, array buffers, colliders, workers) came from a probe whose page setup failed (`process is not defined` in its init script), so the bots, their skill and the teams were the menu's defaults, not the 15 live bots stated, and advancing ticks were not recorded. Quote none of them as proven until the M01-W rerun (probe2: settings as arguments, page errors fatal, roster, skill, ticks and worker roles recorded) replaces them. Retention findings (which objects held an old scene, by heap path) are unaffected in kind but are re-measured there too.
+
 Owner direction 19 Dec 23:44 UTC through GPT's MASTER ("Lane B Phase 4 follow-up"); GPT's finding in
 `docs/audits/gpt/PHASE4-ENDURANCE.md` on `wip/gpt-engine-audit` ("M01 · A death recap stylesheet listener retained the
 disposed Office scene", d6d5677b5). Branch `wip/fix-m01-recap-retention`. GPT keeps the independent verification.
 
 ## Result
+
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
 
 - **Cause, reproduced on main ee2c2e276.** Vite's preload helper (the bundle's `__vitePreload`) adds a chunk's stylesheet
   to the page head as a `<link>` with `load` and `error` listeners that it never removes. The `error` listener's scope
@@ -121,6 +125,8 @@ or call's scope; they are listed for GPT and lane A, not measured here.
 
 ## Integrated run on main (GPT's MASTER 03:28 UTC, 20 Dec): M01 alone, then with M01c
 
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
+
 Production builds of main 280252986 (M01 landed) and of `wip/fix-m01c-held-hooks` 15d594e3a (M01c, on that main);
 the same probe (`probe.mjs.txt`, driver `integrated.sh.txt`), Chromium 1243 SwiftShader, 960 × 540, `?test=1&vote=0`,
 one tab per series, Home checks after two frames and two forced collections at +5 s and +30 s. Data in `integrated/`.
@@ -148,6 +154,8 @@ match's client physics world stays for the page's life. Proposed as M01d (a fail
 likely that world's Rapier memory; the heap tool can't name an array buffer's holder, so this is not shown.
 
 ## M01d: each match's prediction physics world kept for the page's life (fixed on `wip/fix-m01d-physics-release`)
+
+> **Setup unverified:** the figures in this section are from the probe whose setup failed (see the note at the top); the M01-W rerun replaces them.
 
 **Cause.** session.ts attached its prediction `PhysicsWorld` to propShotMeshes.ts' watchers (`attachPropShots`) and
 called the detach only when the next map came, never on close; the watcher (a module-level `Set`) kept every match's
