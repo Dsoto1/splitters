@@ -27572,6 +27572,167 @@ async function setupscreensFlow(browser) {
 }
 
 /**
+ * Old match scenes are let go at Home (M01, docs/audits/gpt/PHASE4-ENDURANCE.md on wip/gpt-engine-audit;
+ * docs/perf/2026-12-20-m01-recap-retention.md). A lazy chunk with its own stylesheet (the death recap, the pause menu's
+ * Loadout… panel, the range picker) loads through Vite's preload helper, which leaves `load` and `error` listeners on
+ * the stylesheet's <link> for the page's whole life; the listener's scope holds the loader it was given, and a loader
+ * made inside a session method held that session, its view and its disposed scene (game/lazyChunks.ts now makes them
+ * at module level). One tab, Sand Gate, three visits from the menu: a death recap, the Loadout… panel's code, a death
+ * recap again (its stylesheet already loaded); each visit's scene and view carry a weak reference and a tag. At Home
+ * after each, with forced collections and delays: none of them left, no worker, a strong control kept and a weak one
+ * cleared (the collection works). Then a fresh page whose first request for the recap's stylesheet fails: the next
+ * match's recap still shows, and both matches' scenes go too. A scene still held fails with its retaining paths in the log
+ * (tools/perf/heap-retainers.mjs on a snapshot).
+ */
+async function sceneretentionFlow(browser) {
+  const errors = [];
+  const run = async (label, failCss) => {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let refused = !failCss;
+    await page.route(/deathRecap[^/]*\.css/, (route) => {
+      if (refused) return route.continue();
+      refused = true;
+      return route.abort();
+    });
+    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
+    const cdp = await context.newCDPSession(page);
+    await page.evaluate(() => {
+      class StrongControl {}
+      class WeakControl {}
+      window.__kept = { refs: [], strong: new StrongControl(), weak: new WeakRef(new WeakControl()) };
+    });
+    /** The visits' scenes or views still in the heap, after two frames and two forced collections. */
+    const held = async () => {
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+      return page.evaluate(() => ({
+        visits: window.__kept.refs.filter((x) => x.scene.deref() || x.view.deref()).map((x) => x.visit),
+        strong: !!window.__kept.strong,
+        weakCleared: !window.__kept.weak.deref(),
+      }));
+    };
+    /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
+    const settle = async () => {
+      let left = await held();
+      for (let i = 0; i < 8 && left.visits.length; i++) {
+        await sleep(1000);
+        left = await held();
+      }
+      return left;
+    };
+    const holders = async () => {
+      mkdirSync(ARTIFACTS, { recursive: true });
+      const dir = mkdtempSync(join(tmpdir(), 'sceneretention-'));
+      const file = join(dir, 'home.heapsnapshot');
+      const out = createWriteStream(file);
+      const onChunk = (p) => out.write(p.chunk);
+      cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+      cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      await new Promise((r) => out.end(r));
+      const tool = fileURLToPath(new URL('../tools/perf/heap-retainers.mjs', import.meta.url));
+      const p = spawn(process.execPath, [tool, file, '--match=HeldSceneTag', '--paths=2'], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let text = '';
+      p.stdout.on('data', (d) => (text += d));
+      await new Promise((r) => p.on('close', r));
+      rmSync(dir, { recursive: true, force: true });
+      const report = text.split('\n').filter((l) => /×|path/.test(l)).join('\n');
+      writeFileSync(`${ARTIFACTS}/sceneretention-${label}-retainers.txt`, report);
+      console.log(`sceneretention (${label}): what holds the old scenes:\n${report}`);
+    };
+    let n = 0;
+    /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
+    const play = async () => {
+      await page.evaluate(() => document.getElementById('nav-play').click());
+      await page.waitForSelector('#arcade-start', { timeout: T(30000) }).then((h) => h.dispose());
+      await page.evaluate(() => document.getElementById('arcade-start').click());
+      const ok = await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+      if (!ok) return false;
+      await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+      // Nobody fights back, and the match doesn't end while we look.
+      await sim(page, (m) => {
+        for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+      });
+      await page.evaluate((n) => {
+        class HeldSceneTag { constructor(n) { this.n = n; } }
+        const v = window.__cs.view;
+        v.scene.__heldTag = new HeldSceneTag(n);
+        window.__kept.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v) });
+      }, ++n);
+      return true;
+    };
+    /** Downed by a bot: the recap, styled (its stylesheet's position), with rows; then back in play. */
+    const recap = async () => {
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        me.armor = 0;
+        me.health = me.maxHealth;
+        m.damage(me, 500, f, 'core.rifle', true);
+        me.respawnTick = m.tick + 60 * 60;
+      });
+      const shown = await page.waitForFunction(() => {
+        const r = document.getElementById('death-recap');
+        return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 1 ? { rows: r.querySelectorAll('.dr-row').length, position: getComputedStyle(r).position } : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+      await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      return shown;
+    };
+    const home = async () => {
+      await page.evaluate(() => document.getElementById('exitmatch').click());
+      await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
+      if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
+      await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+      const left = await settle();
+      return { ...left, workers: page.workers().length };
+    };
+    const atHome = [];
+    if (!failCss) {
+      check(await play(), `${label}: a match from the menu, in play`);
+      const first = await recap();
+      check(!!first && first.position !== 'static', `${label}: downed, the death recap shows, styled (${JSON.stringify(first)})`);
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      // The pause menu's Loadout… panel's code (session.ts openLoadout; drawLoadoutLink warms it as the pause menu shows).
+      await page.evaluate(() => window.__cs.loadout(window.__cs.view.heldWeapon));
+      const linked = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /gunsmithPanel/.test(l.href)), null, { timeout: T(30000) }).then(() => true, () => false);
+      check(linked, `${label}: the Loadout… panel's code and stylesheet load`);
+      atHome.push(await home());
+      check(await play(), `${label}: a third match`);
+      const again = await recap();
+      check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
+      atHome.push(await home());
+    } else {
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
+      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
+      check(await play(), `${label}: a match from the menu, in play`);
+      const failed = await recap();
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      const retried = await recap();
+      check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
+      atHome.push(await home());
+    }
+    const last = atHome.at(-1);
+    const none = atHome.every((h) => h.visits.length === 0);
+    if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
+    check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
+    check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
+    await cdp.detach().catch(() => {});
+    await context.close();
+  };
+  await run('recap and loadout', false);
+  await run('a failed stylesheet load', true);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
  * One-tap Play (owner's request, 2026-11-29; frontEnd.ts playNow, main.ts prefetchPlay; docs/LOADING.md "One-tap
  * Play"): the main menu's first entry, Play, names the match it starts; while the menu sits idle the match is preloaded
  * (its map, a match worker with its navmesh built, its weapon files); one click goes straight into it (no panel), on
@@ -30764,7 +30925,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
