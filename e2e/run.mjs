@@ -119,6 +119,46 @@ async function meWait(page, fn, arg, seconds, ms = T(90000)) {
 }
 
 /**
+ * Make the next short state the game itself sets for your player last `steps` inputs longer, on the host, so a step
+ * can see it on a slow page. A page drawing a frame a second sends 40-60 inputs in one go (measured in the arsenal
+ * flow, 2026-12-20), and the host takes them faster than the step polls, so a pistol's 50-tick reload passed its
+ * "magazine in" point, and the Spear's 30-input swing cooldown came and went, between two polls (docs/FLAKES.md,
+ * "Root-caused"). Only a state the game's own call just set is lengthened, once, and the wrap then takes itself off:
+ *   - 'reload': the reload `startReload` starts (its run and `reloadTicks`);
+ *   - 'swing': the cooldown a primary swing of melee weapon `id` set before `fire` (nothing if the game didn't swing).
+ * The step undoes it in a `finally` with `unlengthen`, and resets the state itself there.
+ */
+async function lengthenNext(page, what, { id, steps = 600 } = {}) {
+  await sim(page, (m, me, a) => {
+    const method = a.what === 'reload' ? 'startReload' : 'fire';
+    const orig = m[method];
+    const wrap = function (c, ...rest) {
+      const out = orig.call(this, c, ...rest);
+      let done = false;
+      if (c === me && a.what === 'reload' && c.reload) {
+        c.reload.total += a.steps;
+        c.reloadTicks += a.steps;
+        done = true;
+      } else if (c === me && a.what === 'swing' && !rest[0]?.alt && c.fireCooldown > 0 && c.weapons.get(c.current)?.def.id === a.id) {
+        c.fireCooldown += a.steps;
+        done = true;
+      }
+      if (done && m[method] === wrap) delete m[method];
+      return out;
+    };
+    wrap.lengthened = true;
+    m[method] = wrap;
+  }, { what, id, steps });
+}
+
+/** Take off any wrap `lengthenNext` left (the state it may have lengthened is the step's to reset). */
+async function unlengthen(page) {
+  await sim(page, (m) => {
+    for (const method of ['startReload', 'fire']) if (m[method]?.lengthened) delete m[method];
+  }).catch(() => {});
+}
+
+/**
  * Bots stand still and hold fire (their inputs keep their aim but lose movement and buttons), whatever path
  * the bot's input came by (thinking, steering, coasting): flows that place a bot in front of you get it there
  * and keep it there (a bot held by speedMul alone thinks it is stuck and jumps), nobody else shoots it, and a
@@ -16871,10 +16911,29 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   check(started && full, `auto-reload: the pistol emptied, its reload starts by itself and fills the magazine (started ${started}, full ${full})`);
   // A quick melee press breaks a reload: R with rounds left, then Y (auto-reload off here: past "magazine out" it
   // would start the reload again once Y is let go).
+  // The reload R starts is made 600 ticks longer (lengthenNext), on the host and from its first tick, so Y lands while the magazine
+  // is still out of the gun at any frame rate. (The pistol's own 50 ticks put the magazine back in at tick 33; on a
+  // slow page a frame sends about 60 inputs at once, so held R alone reached that before Y could land: 10 of 10
+  // failed locally at 0.7-1.2 s frames, docs/FLAKES.md "Root-caused".) R still starts it by input, and the check is
+  // the same: Y zeroes the reload with the magazine short of full.
   await page.evaluate(() => localStorage.setItem('tiletrigger.autoReload', '0'));
   await sim(page, (m, me) => (me.weapons.get(me.current).mag = 4));
-  const reloading = await holdUntil(page, 4, (m, me) => me.reloadTicks > 0, null, 2);
-  const broke = reloading && await holdUntil(page, 2048, (m, me) => me.reloadTicks === 0 && me.weapons.get(me.current).mag < me.weapons.get(me.current).def.magazine, null, 1);
+  let reloading = false;
+  let broke = false;
+  try {
+    await lengthenNext(page, 'reload');
+    reloading = await holdUntil(page, 4, (m, me) => me.reloadTicks > 0, null, 2);
+    broke = reloading && await holdUntil(page, 2048, (m, me) => me.reloadTicks === 0 && me.weapons.get(me.current).mag < me.weapons.get(me.current).def.magazine, null, 1);
+  } finally {
+    // Undone whatever happened: no later step gets a long reload (the wrap, if R never started one, and the reload).
+    await unlengthen(page);
+    await sim(page, (m, me) => {
+      if (me.reloadTicks > 0) {
+        me.reload = null;
+        me.reloadTicks = 0;
+      }
+    }).catch(() => {});
+  }
   check(reloading && broke, `a quick melee press breaks a reload where it is (reloading ${reloading}, broken ${broke})`);
   await page.evaluate(() => {
     window.__autoInput = { buttons: 0 };
@@ -17190,9 +17249,19 @@ async function arsenalFlow(browser) {
   await meWait(page, (m, me) => me.weapons.get(me.current)?.def.id === 'core.spear' && me.raiseTicks === 0 && me.fireCooldown === 0, null, 3);
   const spearHeld = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((x) => x.name.startsWith('view_core.spear') && x.isEnabled() && x.getTotalVertices() > 1000), null, { timeout: T(20000) }).then(() => true, () => false);
   // Fire pokes (owner, 2026-11-18): a melee strike, the spear stays in hand; right mouse (32) throws it.
-  await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
-  const poked = await meWait(page, (m, me) => me.fireCooldown > 0 && me.weapons.get(me.current)?.mag === 1 && !m.projectiles.some((p) => p.spec.visual === 'spear'), null, 10);
-  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // The swing's 30-input cooldown is made 600 longer (lengthenNext: on a slow page it came and went between two polls,
+  // docs/FLAKES.md "Root-caused"); the swing is still the game's own, from fire held, and the check is the same.
+  let poked = false;
+  try {
+    await lengthenNext(page, 'swing', { id: 'core.spear' });
+    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    poked = await meWait(page, (m, me) => me.fireCooldown > 0 && me.weapons.get(me.current)?.mag === 1 && !m.projectiles.some((p) => p.spec.visual === 'spear'), null, 10);
+  } finally {
+    // Undone whatever happened: the throw below waits for the cooldown to end.
+    await page.evaluate(() => (window.__autoInput = { buttons: 0 })).catch(() => {});
+    await unlengthen(page);
+    await sim(page, (m, me) => (me.fireCooldown = 0)).catch(() => {});
+  }
   check(poked, 'fire pokes with the Spear and keeps it in hand (no spear thrown)');
   await meWait(page, (m, me) => me.fireCooldown === 0, null, 3);
   await page.evaluate(() => (window.__autoInput = { buttons: 32 }));
