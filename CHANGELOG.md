@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
+- Muzzle flashes up close (yours and nearby players') now show for every shot when frames are very slow (under 8 FPS), instead of a shot sometimes flashing nothing.
 - Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
 - Fixed: MapMaker's messages about a saved map that can't be opened now say it is missing from this browser's storage (not "local storage"), and a Restore whose version and the map's last save both fail says both.
