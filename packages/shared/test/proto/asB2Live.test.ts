@@ -70,6 +70,22 @@ function courtyard(extra: { entities?: MapEntity[]; logic?: Partial<MapDocument[
   return map;
 }
 
+/**
+ * AS-B2 follow-up (GPT MASTER c72f1df63): the same courtyard, but the gate is opened by reaching the Stormvolt's spot,
+ * not by taking the pickup. A plain `zone` (who: any) sits on the pickup; WHEN Players enter zone, IF the gate is
+ * locked (so a second entry inside the window neither restarts nor extends it), DO the same unlock/open/timer. The
+ * pickup stays as the lure and is whatever the host's settings make it. Existing pieces only, no new field.
+ */
+function courtyardZone(): MapDocument {
+  const map = courtyard();
+  map.entities.push({ id: 'zn_storm', kind: 'zone', position: [8, 0, 8], yaw: 0, size: [3, 3, 3], who: 'any', count: 1, startEnabled: true } as MapEntity);
+  const r = map.logic.rules.find((x) => x.id === 'r_storm_open')!;
+  r.name = 'reaching the stormvolt spot opens the gate';
+  r.when = { event: 'zone_enter', target: 'zn_storm' } as typeof r.when;
+  r.if = [{ type: 'door', target: 'gate_1', op: '==', value: 0, state: 'locked' }];
+  return map;
+}
+
 function braceHall(brace: MapEntity): MapDocument {
   const map = makeMap(
     [
@@ -140,8 +156,7 @@ const carries = (c: Combatant, weapon: string) => [...c.weapons.values()].some((
  * A live match of bots only (the human parked outside the rooms, never hit): who takes the two shortcut pickups, how
  * soon, how often the windows are open, and who walks through the gate while it is open.
  */
-function liveBots(rules: MatchRules, seed: number, bots: { team?: string }[], seconds: number) {
-  const map = courtyard();
+function liveBots(rules: MatchRules, seed: number, bots: { team?: string }[], seconds: number, map: MapDocument = courtyard()) {
   const match = new Match(loaded(map), rules, seed);
   const me = match.addHuman('observer')!;
   const d = new Driver(match, me);
@@ -154,6 +169,19 @@ function liveBots(rules: MatchRules, seed: number, bots: { team?: string }[], se
   let lastGateTaker: Combatant | undefined;
   const side = new Map<number, number>();
   const total = sec(seconds);
+  const opens: { t: number; slot: number | null; team: string | undefined }[] = [];
+  const zoneEnters: number[] = [];
+  const sc = match.scenario as unknown as { fire(ev: string, id: string | null, s: number | null): void };
+  const fire = sc.fire.bind(sc);
+  sc.fire = (ev, id, s) => {
+    if (ev === 'door_opened' && id === 'gate_1') {
+      const c = match.combatants().find((x) => x.slot === s);
+      opens.push({ t: +(match.tick / TICK_RATE).toFixed(1), slot: s, team: c?.faction ?? undefined });
+      if (map.entities.some((e) => e.id === 'zn_storm')) lastGateTaker = c;
+    }
+    if (ev === 'zone_enter' && id === 'zn_storm') zoneEnters.push(match.tick);
+    fire(ev, id, s);
+  };
   for (let t = 0; t < total; t++) {
     me.move = { pos: { x: -40, y: 0, z: -40 }, velY: 0, grounded: true };
     me.health = me.maxHealth ?? 100;
@@ -162,7 +190,7 @@ function liveBots(rules: MatchRules, seed: number, bots: { team?: string }[], se
       if (ev.e !== 'pickup' || !ev.id.startsWith('pk_')) continue;
       const c = match.combatants().find((x) => x.slot === ev.s);
       takes.push({ t: +(match.tick / TICK_RATE).toFixed(1), id: ev.id, item: ev.item, slot: ev.s, team: c?.faction ?? undefined });
-      if (ev.id === 'pk_stormvolt') lastGateTaker = c;
+      if (ev.id === 'pk_stormvolt' && !map.entities.some((e) => e.id === 'zn_storm')) lastGateTaker = c;
     }
     const open = gateOpen(match);
     if (open) gateTicks++;
@@ -180,7 +208,7 @@ function liveBots(rules: MatchRules, seed: number, bots: { team?: string }[], se
     }
   }
   const first = (id: string) => takes.find((x) => x.id === id)?.t ?? null;
-  return { takes, first: { crossbow: first('pk_crossbow'), stormvolt: first('pk_stormvolt') }, gateOpenFrac: +(gateTicks / total).toFixed(3), portalsOnFrac: +(portalTicks / total).toFixed(3), crossings };
+  return { takes, opens, zoneEnters: zoneEnters.length, first: { crossbow: first('pk_crossbow'), stormvolt: first('pk_stormvolt'), gate: opens[0]?.t ?? null }, gateOpenFrac: +(gateTicks / total).toFixed(3), portalsOnFrac: +(portalTicks / total).toFixed(3), crossings };
 }
 
 describe('AS-B2 · pickup-timed shortcuts under live play', () => {
@@ -353,5 +381,124 @@ describe('AS-B2 · reward apart from completion, live', () => {
     log('B8 reward taken', takes, 'times in ~2 min; var_reward', sc.variable('var_reward'));
     expect(takes).toBeGreaterThan(1);
     expect(sc.variable('var_reward')).toBe(1);
+  });
+});
+
+describe('AS-B2 follow-up · a shared shortcut opened by reaching the pickup spot (zone), with the ordinary route', () => {
+  const report = (tag: string, r: ReturnType<typeof liveBots> & { seed: number }) => {
+    const per = (id: string) => r.takes.filter((x) => x.id === id).length;
+    const sameSide = r.crossings.filter((c) => c.team === c.takerTeam).length;
+    const opensByTeam = r.opens.reduce<Record<string, number>>((a, x) => ((a[String(x.team)] = (a[String(x.team)] ?? 0) + 1), a), {});
+    log(tag, { seed: r.seed, first: r.first, opens: r.opens.length, opensByTeam, zoneEnters: r.zoneEnters, stormvoltTakes: per('pk_stormvolt'), gateOpenFrac: r.gateOpenFrac, gateCrossings: r.crossings.length, crossingsByOpener: r.crossings.filter((c) => c.byTaker).length, crossingsOpenerSide: sameSide, crossingsOtherSide: r.crossings.length - sameSide });
+  };
+
+  it('Z1 bots claiming, free-for-all: how soon and how often bots open the gate by walking onto the spot (B1 for comparison: pickup-driven)', () => {
+    const rules = { ...rulesForMode(loaded(courtyard()), 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0 } as MatchRules;
+    for (const seed of [11, 12, 13]) {
+      const r = { seed, ...liveBots(rules, seed, [{}, {}, {}, {}], 180, courtyardZone()) };
+      report('Z1 ffa zone', r);
+      expect(r.opens.length).toBeGreaterThan(0);
+      // Every opening is by someone on the spot: the zone's entrant is the door's instigator.
+      expect(r.opens.every((o) => o.slot !== null)).toBe(true);
+    }
+  });
+
+  it('Z2 bots claiming, two teams: which side opens the shared gate and which side uses it (B2 for comparison)', () => {
+    const rules = { ...rulesForMode(loaded(courtyard()), 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 } as MatchRules;
+    for (const seed of [21, 22, 23]) {
+      const r = { seed, ...liveBots(rules, seed, [{ team: 'embers' }, { team: 'tide' }, { team: 'embers' }, { team: 'tide' }], 180, courtyardZone()) };
+      report('Z2 tdm zone', r);
+      expect(r.opens.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('Z3 unavailable pickups: the host\'s weapon settings still decide the pickup, and the spot opens the gate in every one', () => {
+    const base = rulesForMode(loaded(courtyard()), 'core.deathmatch');
+    const cases: { name: string; rules: MatchRules; fixed?: boolean; disabled?: boolean; gone?: boolean }[] = [
+      { name: 'standard', rules: base },
+      { name: 'mix-up', rules: { ...base, mixPickups: true } as MatchRules },
+      { name: 'medieval set', rules: { ...base, weaponSet: 'medieval' } as MatchRules },
+      { name: 'medieval set, kept fixed', rules: { ...base, weaponSet: 'medieval' } as MatchRules, fixed: true },
+      { name: 'scifi set, kept fixed', rules: { ...base, weaponSet: 'scifi' } as MatchRules, fixed: true },
+      { name: 'spears only', rules: { ...base, weapons: 'spears' } as MatchRules },
+      { name: 'pickup disabled by logic', rules: base, disabled: true },
+      { name: 'pickup already taken (respawning)', rules: base, gone: true },
+    ];
+    const out: Record<string, { item: string | null; gate: boolean; sameItemAsPickupMap: boolean; rules: string }> = {};
+    for (const c of cases) {
+      const run = (map: MapDocument) => {
+        if (c.fixed) for (const e of map.entities) if (e.kind === 'pickup') (e as Extract<MapEntity, { kind: 'pickup' }>).keepFixed = true;
+        if (c.disabled) map.logic.rules.push(rule({ id: 'r_no_storm', when: { event: 'match_start', target: null }, do: [act('disable', { target: 'pk_stormvolt' })] }));
+        const d = begin(map, c.rules);
+        if (c.gone) {
+          // Someone else took it first (zone off for that, so the gate stays shut) and is gone; the pickup is respawning.
+          const other = d.match.addHuman('other')!;
+          d.run(2);
+          const en = (d.match.scenario as unknown as { setEnabled(id: string, on: boolean): void }).setEnabled.bind(d.match.scenario);
+          const zone = map.entities.find((e) => e.id === 'zn_storm');
+          if (zone) en('zn_storm', false);
+          stepOn(d, [8, 0, 8], other);
+          stepOn(d, [-30, 0, -30], other);
+          d.run(sec(20));
+          if (zone) en('zn_storm', true);
+          d.run(2);
+        }
+        const before = d.of('pickup').length;
+        stepOn(d, [8, 0, 8]);
+        d.run(sec(1));
+        const taken = d.of('pickup').slice(before).find((p) => p.id === 'pk_stormvolt');
+        return { item: taken?.item ?? null, gate: gateOpen(d.match), rules: `${d.match.rules.weaponSet ?? '-'} / ${d.match.rules.weapons ?? '-'} / mix ${d.match.rules.mixPickups ?? false}` };
+      };
+      const z = run(courtyardZone());
+      const p = run(courtyard());
+      out[c.name] = { item: z.item, gate: z.gate, sameItemAsPickupMap: z.item === p.item, rules: z.rules };
+      log('Z3', c.name, out[c.name], 'pickup-driven gate:', p.gate);
+    }
+    for (const v of Object.values(out)) {
+      expect(v.gate).toBe(true);
+      expect(v.sameItemAsPickupMap).toBe(true);
+    }
+    expect(out['spears only']!.item).toBeNull();
+  });
+
+  it('Z4 reset: the window is the timer\'s, re-entry inside it changes nothing, it re-arms after, and a restart puts it back', () => {
+    const d = begin(courtyardZone());
+    const sc = d.match.scenario;
+    stepOn(d, [8, 0, 8]);
+    const opened = d.match.tick;
+    expect(gateOpen(d.match) || sc.doorOpen('gate_1')! > 0).toBe(true);
+    // Leave and come back 10 s in: the IF (gate locked) is false, so the timer is not restarted.
+    stepOn(d, [0, 0, 8]);
+    d.run(sec(10));
+    stepOn(d, [8, 0, 8]);
+    let shut = -1;
+    for (let t = 0; t < sec(30) && shut < 0; t++) { d.input(); if (sc.doorOpen('gate_1') === 0) shut = d.match.tick; }
+    const windowS = (shut - opened) / TICK_RATE;
+    // Still standing on the spot when it shut: no new entry, no reopening.
+    d.run(sec(3));
+    const whileStanding = sc.doorOpen('gate_1');
+    // Step off and on again: re-armed.
+    stepOn(d, [0, 0, 8]);
+    stepOn(d, [8, 0, 8]);
+    d.run(sec(1));
+    const reopened = gateOpen(d.match);
+    // Restart mid-window: the gate, timer and zone go back to the map's start.
+    d.match.restartMatch();
+    d.run(2);
+    const afterRestart = { open: sc.doorOpen('gate_1'), phase: d.match.phase };
+    let firstOpenAfter = -1;
+    const t0 = d.match.tick;
+    for (let t = 0; t < sec(25) && firstOpenAfter < 0; t++) { d.input(); if (gateOpen(d.match)) firstOpenAfter = d.match.tick; }
+    stepOn(d, [8, 0, 8]);
+    d.run(sec(1));
+    const opensAfterRestart = gateOpen(d.match);
+    log('Z4', { opensOnEntryAfterRestart: opensAfterRestart, windowS: +windowS.toFixed(2), whileStandingAfterShut: whileStanding, reopenedOnReentry: reopened, afterRestart, openedAgainWithinS: firstOpenAfter < 0 ? null : +((firstOpenAfter - t0) / TICK_RATE).toFixed(2), mePosAfterRestart: [d.me.move.pos.x, d.me.move.pos.z].map((v) => +v.toFixed(1)) });
+    expect(windowS).toBeGreaterThan(17.5);
+    expect(windowS).toBeLessThan(19.5);
+    expect(whileStanding).toBe(0);
+    expect(reopened).toBe(true);
+    expect(afterRestart.open).toBe(0);
+    expect(firstOpenAfter).toBe(-1);
+    expect(opensAfterRestart).toBe(true);
   });
 });
