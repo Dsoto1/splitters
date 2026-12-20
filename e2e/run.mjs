@@ -24886,7 +24886,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map, { assist = null } = {}) {
+async function splitRide(browser, map, { assist = null, graphics = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -24900,6 +24900,7 @@ async function splitRide(browser, map, { assist = null } = {}) {
   // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
   // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
   if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
+  if (graphics) await page.addInitScript((g) => localStorage.setItem('tiletrigger.graphics', g), graphics);
   await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
@@ -25184,6 +25185,57 @@ async function splitlampsFlow(browser) {
   check(!!lamps && lamps.lamps >= 20 && lamps.layers >= 2, `Halcyon Station's lamps are clustered, more than one layer of the lamp mask (${JSON.stringify({ lamps, eye })})`);
   check(halves.some((v) => Math.max(v.top, v.bottom) > 25), `the lamps light the rooms the players look at (${JSON.stringify(halves)})`);
   check(halves.every((v) => Math.abs(v.top - v.bottom) <= 4 + 0.12 * Math.max(v.top, v.bottom)), `from the same eye, the top and bottom views are lit alike by the lamps in every direction (screen brightness of each half, 0-255: ${JSON.stringify(halves)})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+// WS01 (2026-12-20): High's water in two views. The water's mirror and its scene depth were drawn once a frame from
+// Player 1's eye, so with Player 1 turned away Player 2's basin read white (Player 1's depth said "shallow" everywhere).
+// With two views the water uses the baked depth and the sky, as at Medium: Player 2's basin reads the same whichever
+// way Player 1 looks. (docs/SPLIT_SCREEN.md, "Water at High"; the unit: client/test/splitWater.test.ts.)
+async function splitwaterFlow(browser) {
+  const { context, page, errs, second, look } = await splitRide(browser, 'saltmarsh_harbor', { graphics: 'high' });
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  // Both on the harbour's edge looking over the basin (Player 1 at x -30, Player 2 at x 10, both facing +z).
+  const placed = await sim(page, (m, me, [who]) => {
+    const at = (c, x, z) => {
+      const q = m.nav.closestPoint({ x, y: 0, z }, { x: 4, y: 10, z: 4 });
+      if (q) c.move = { pos: { x: q.x, y: q.y + 0.05, z: q.z }, velY: 0, grounded: true };
+      return !!q;
+    };
+    return at(me, -30, -4) && at(m.slots[who], 10, -4);
+  }, [second]);
+  const { PNG } = await import('pngjs');
+  const seat2 = async (yaw1) => {
+    await look(0, yaw1, -0.15);
+    await look(1, 0, -0.15);
+    await frames(10);
+    const shot = await page.screenshot();
+    if (process.env.SPLIT_PICS) (await import('node:fs')).writeFileSync(`${process.env.SPLIT_PICS}/splitwater-${yaw1 ? 'away' : 'facing'}.png`, shot);
+    const png = PNG.sync.read(shot);
+    // The basin in Player 2's view (the bottom half): the middle of its width, the lower part of its height.
+    const h = png.height / 2;
+    let sum = 0, pale = 0, n = 0;
+    for (let y = Math.round(h + h * 0.55); y < h + h * 0.8; y += 2) for (let x = Math.round(png.width * 0.3); x < png.width * 0.7; x += 2) {
+      const i = (y * png.width + x) * 4;
+      const [r, g, b] = [png.data[i], png.data[i + 1], png.data[i + 2]];
+      sum += (r + g + b) / 3; n++;
+      if ((r + g + b) / 3 > 140 && Math.max(r, g, b) - Math.min(r, g, b) < 40) pale++;
+    }
+    return { mean: +(sum / n).toFixed(1), pale: +(pale / n).toFixed(3) };
+  };
+  const facing = await seat2(0);
+  const away = await seat2(Math.PI);
+  const water = await page.evaluate(() => {
+    const scene = window.__cs.view.scene;
+    const mirror = scene.customRenderTargets.find((t) => t.name === 'waterMirror');
+    const depth = Object.values(scene._depthRenderer ?? {});
+    return { mirror: mirror ? mirror.refreshRate : null, depthOn: depth.filter((d) => d.enabled).length, views: scene.activeCameras?.length ?? 0 };
+  });
+  check(placed && water.views === 2, `both players stand on Saltmarsh Harbour's edge in two views (${JSON.stringify({ placed, water })})`);
+  check(water.mirror === null || water.mirror === 0, `with two views the water's mirror is not drawn (${JSON.stringify(water)})`);
+  check(water.depthOn === 0, `with two views the water's scene depth is off (${JSON.stringify(water)})`);
+  check(away.pale <= Math.min(0.4, facing.pale + 0.15), `Player 2's basin stays water whichever way Player 1 looks, not white (the basin in Player 2's view: brightness 0-255 and the share of pale grey-white; on main with Player 1 turned away 0.76 against 0.19: ${JSON.stringify({ facing, away })})`);
   check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
 }
@@ -31105,7 +31157,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
