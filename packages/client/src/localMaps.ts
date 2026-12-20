@@ -929,6 +929,27 @@ let legacyLeft: Map<string, LegacyDraft> = new Map();
 async function moveLegacyDrafts(): Promise<void> {
   const legacy = legacyDrafts();
   if (!legacy.length) return;
+  // (MR06-LD across stores, 20 Dec, GPT MASTER: a localStorage draft at the very time of IndexedDB's copy of its key, with
+  // other bytes, gives no order either; it was skipped as not newer, then its keys removed, and it was gone. It moves
+  // under a key of its own, as two such drafts in localStorage do (legacyDrafts). The same bytes stay one draft; a copy
+  // that can't be read to compare is kept too.)
+  const taken = new Set([...drafts.keys(), ...legacy.map((d) => d.key)]);
+  for (const d of legacy) {
+    if (drafts.get(d.key)?.savedAt !== d.savedAt) continue;
+    let theirs: string | undefined;
+    try {
+      theirs = ((await tx('readonly', (f) => f.get(d.key), [DRAFT_FILES])) as { text: string } | undefined)?.text;
+    } catch {
+      theirs = undefined;
+    }
+    if (theirs === d.text) continue;
+    const base = d.doc ?? 'legacy';
+    let n = 2;
+    while (taken.has(draftKey(d.id, `${base}-${n}`))) n++;
+    d.doc = `${base}-${n}`;
+    d.key = draftKey(d.id, d.doc);
+    taken.add(d.key);
+  }
   const moving = legacy.filter((d) => !drafts.has(d.key) || drafts.get(d.key)!.savedAt < d.savedAt);
   try {
     if (moving.length)
