@@ -111,6 +111,20 @@ describe('drafts in IndexedDB', () => {
         expect(await names(again)).toEqual(['One', 'Two']);
       });
 
+  // (The lead's condition: an older build reading the stores must find the kept copy. Without IndexedDB nothing is moved,
+  // so the page that finds the tie writes it at once, under its own key, as an older build's drafts list reads it.)
+  it('without IndexedDB, a page that finds two old drafts at the same time writes both into the drafts list at once', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const at = '2026-12-20T09:00:00.000Z';
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('x', 'One'), savedAt: at }]));
+    localStorage.setItem('cs.editor.autosave', JSON.stringify({ map: draftMap('x', 'Two'), savedAt: at }));
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    const list = JSON.parse(localStorage.getItem('cs.editor.drafts')!) as { map: { metadata: { name: string } }; doc?: string }[];
+    expect(list.map((d) => [d.map.metadata.name, d.doc ?? null])).toEqual([['One', null], ['Two', 'legacy-2']]);
+    expect(localStorage.getItem('cs.editor.autosave')).toBe(null);
+  });
+
   it('the same old draft in both keys stays one draft', async () => {
     const same = { map: draftMap('x', 'Same'), savedAt: '2026-12-20T09:00:00.000Z' };
     localStorage.setItem('cs.editor.drafts', JSON.stringify([same]));
