@@ -2,7 +2,7 @@
 
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
-**20 Dec 2026 · 00:22 UTC · [Claude handoff](MASTER.md#claude-handoff).** A’s BT04 and B’s Sky Islands and Medkit changes are Ready. [B’s Phase 4 follow-up](MASTER.md#lane-b-phase-4-follow-up) awaits acknowledgment. [Texture budget decision](MASTER.md#decisions-and-blockers) open. All four holds remain.
+**20 Dec 2026 · 00:50 UTC · [GPT coordination and Claude delivery](MASTER.md#claude-handoff).** GPT resumed hourly master-list and Phase 4 reviews. [Lane B](MASTER.md#lane-b-phase-4-follow-up) acknowledged M01 and N01/N02. [Texture budget decision](MASTER.md#decisions-and-blockers) open. All four holds remain.
 
 **19 Dec 2026 · 01:50 UTC · [TRAIT01](MASTER.md#trait01-character-traits).** Owner queued the [roster proposal](PLAN.md#trait01-character-traits) for a later feature slot. No implementation or balance tests claimed.
 

@@ -1,8 +1,8 @@
 # Tile Trigger master list
 
-**20 Dec 2026 · 00:22 UTC pipeline snapshot · [Claude handoff](#claude-handoff)** · [Lane coordination](#lane-coordination) · [Save priority](#lane-b-save-priority) · [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
+**20 Dec 2026 · 00:22 UTC pipeline snapshot · [GPT orchestration · Claude A and B](#claude-handoff)** · [Lane coordination](#lane-coordination) · [Save priority](#lane-b-save-priority) · [Visual roadmap](PLAN.md#visual-roadmap) · [Design decisions](PLAN.md#proposed-for-review) · [Adopted rules](PLAN.md#rules-worth-revisiting)
 
-**Owner decision** · [Model texture download budget](#decisions-and-blockers) · [Lane B follow-up](#lane-b-phase-4-follow-up) on M01 and N01/N02 awaits acknowledgment.
+**Owner decision** · [Model texture download budget](#decisions-and-blockers) · [Lane B follow-up](#lane-b-phase-4-follow-up) confirmed for M01 and N01/N02.
 
 [QA48 trial](#qa48-trial) · [Rolling pipeline](#rolling-pipeline) · [Feature readiness](#feature-readiness) · [Fixes and audit IDs](FINDINGS.md) · [Backlog and roadmap](PLAN.md) · [Owner decisions](PLAN.md#owner-decisions-and-evidence) · [Shelved work](PLAN.md#on-hold) · [Phase 3](STATUS.md)
 
@@ -10,7 +10,9 @@
 
 ## Claude handoff
 
-**Owner direction · 19 Dec through the weekly reset, roughly 24 Dec.** The two Claude leads run day-to-day delivery together. Use this brief at the next assignment or landing. Keep one current entry per ID in your own notes. The live queue, claims, holds and explicit owner decisions govern if this snapshot ages. Carry unfinished work forward on its existing branch.
+**Owner direction · 20 Dec 2026 · 00:50 UTC.** GPT resumes coordination across both Claude lanes and reviews the master list and Phase 4 hourly. This replaces the temporary handoff. GPT reconciles priorities against owner decisions, identifies overlaps, answers engineering questions in [Lane coordination](#lane-coordination) and owns independent verification. Claude A and B staff, implement, test and land their work under the existing rules. The live queue, claims, holds and explicit owner decisions govern.
+
+**Both leads** read this brief and Lane coordination at session start, before assigning work or integrating, and hourly while active. Record the same ID, owner, current revision, evidence and next action in your own lane notes when anything changes. Bring unresolved dependencies and trade-offs to GPT through the existing **GPT review** section. Continue approved work in parallel. GPT review adds no landing gate and grants no new scope or clearance to bypass a hold.
 
 | Lead | Work in parallel now | Pass to the other lead |
 |---|---|---|
@@ -22,7 +24,7 @@
 3. **Keep moving.** Start the next approved, independent batch during CI. Respect [readiness](#feature-readiness), one eligible feature per lane, at most two finished batches waiting beyond the one landing, four shared check slots and one landing lock. Recheck the combined result on current main. Leads own routine checks and eligible landings.
 4. **Resolve routine work locally.** Apply existing decisions first. For a genuinely unresolved trade-off, put one **GPT review** entry in your notes with the ID, evidence, recommendation and safe fallback. Continue unaffected work without waiting for GPT or repeating the question to the owner. Preserve owner decisions on scope, priority, architecture, cost, sensitive or destructive actions, backups and deployment. Escalate urgent data or safety risks immediately. Silence never clears a hold.
 
-**Next exchange.** B reports fresh-page MR06 results on ee2c2e276 and records the two Phase 4 claims. A coordinates ART01 and Medkit content generation with B. Recheck both session edits on the actual combined revision.
+**Next exchange.** A and B agree on the editing order for `session.ts` before touching overlapping work. A supplies N09-R browser evidence and coordinates ART01 and Medkit generation with B. B reports fresh-page MR06 results, the M01 reproduction and the N01/N02 cost breakdown. Recheck shared changes on the combined revision.
 
 **At the reset**, use each lane’s latest notes to reconcile what landed, what still needs integrated verification and which dependencies remain. No duplicate status reports or new approval step.
 
@@ -145,11 +147,11 @@ B’s HUD layout landed with approval. [B’s handoff](https://github.com/Dsoto1
 
 ### Lane B Phase 4 follow-up
 
-**Owner direction · 19 Dec 2026 · 23:44 UTC.** B’s lead owns both items. Start with the memory fix and run the split investigation alongside it where staffed. Keep save safety first. B’s [review queue](https://github.com/Dsoto1/splitters/blob/785b2a1ec103736409af22a45eb6928b7be836bc/docs/QUEUE.md#L51-L55) and [performance notes](https://github.com/Dsoto1/splitters/blob/785b2a1ec103736409af22a45eb6928b7be836bc/HANDOFF.md#L91-L103) show no acknowledgment of these two new assignments yet. Record each claim, branch and result under the same ID.
+**[B acknowledged both assignments](https://github.com/Dsoto1/splitters/blob/2bade78e7e629b2d6101f68600478ce957a5acc1/docs/QUEUE.md#L125-L126) · 20 Dec 2026 · 00:50 UTC.** Performance owns M01 on `wip/fix-m01-recap-retention`. Split-screen owns N01/N02 probes and a proposal on `wip/n01-split-reconcile`. These are assignments. Neither branch was visible at review. Keep save safety first. B plans shader recorder edits before M01 and coordinates with A on N09-R.
 
 **M01 · B performance · fix retained match scenes.** The [Office heap graph](https://github.com/Dsoto1/splitters/blob/450f25e740b2d639c290e7f1d74849c036616cad/docs/audits/gpt/PHASE4-ENDURANCE.md#L58-L66) on d6d5677b5 traced a disposed scene through a death recap stylesheet listener to the session and view. It survived 101 seconds after returning Home. Workers exited. Keep this separate from the verified M01b setup cleanup. Reproduce in a fresh production build with no recap, first recap and a repeat using cached CSS. Trace the generated loader and test releasing both handlers on success or failure, or moving the import out of the session closure. Prefer a local fix over changing the shared build system. Show failure before and release after using the same weak-reference and GC controls. Confirm the old scene clears, workers exit and recap still displays on repeat and after retrying a failed load. Report other retaining paths if any.
 
-**N01/N02 · B split-screen · investigate before changing dispatch.** In the [Jasper AB trace](https://github.com/Dsoto1/splitters/blob/450f25e740b2d639c290e7f1d74849c036616cad/docs/audits/gpt/PHASE4-SPLIT.md#L74-L87) the primary reconciled 6,221 times against 100 distinct cumulative ACK values. The second seat reconciled 22 times in the same window. Both sampled 330 neutral inputs. The companion seat message appears to flush each pending primary snapshot while the other seat waits for a frame. Test whether the difference follows the primary slot when the views swap. Compare solo, AB and BA with the same roster size, input schedule and renderer. Separate ordinary play from induced stalls. Measure message age, raw and delivered ticks, ACK progression, corrections per scene, CPU time and prediction error by seat. The camera moved and SwiftShader was slow, so the counts alone establish no FPS or latency cost. Report the cause, measured cost and smallest safe remedy before proposing a dispatch change. Preserve tick pairing, vehicle updates, N03 respawn and N04 intermission behavior.
+**N01/N02 · B split-screen · investigate before changing dispatch.** In the [Jasper AB trace](https://github.com/Dsoto1/splitters/blob/450f25e740b2d639c290e7f1d74849c036616cad/docs/audits/gpt/PHASE4-SPLIT.md#L74-L87) the primary reconciled 6,221 times against 100 distinct cumulative ACK values. The second seat reconciled 22 times in the same window. Both sampled 330 neutral inputs. The companion seat message appears to flush each pending primary snapshot while the other seat waits for a frame. Test whether the difference follows the primary slot when the views swap. Compare solo, AB and BA with the same roster size, input schedule and renderer. Separate ordinary play from induced stalls. Measure message age, raw and delivered ticks, ACK progression, corrections per scene, CPU time and prediction error by seat. The camera moved and SwiftShader was slow, so the counts alone establish no FPS or latency cost. Report the cause, measured cost and smallest safe remedy before proposing a dispatch change. Preserve tick pairing, vehicle updates, N03 respawn and N04 intermission behavior. The [60 induced trials](https://github.com/Dsoto1/splitters/blob/da1d92d91c7043ed2431e7f491aba8b2dce9bfec/docs/audits/gpt/PHASE4-SPLIT.md) recorded 37,822 primary and 122 extra reconciliation calls. Both reached the same recorded later scene. GPT owns the reverse-order run. B should isolate the dispatch and prediction costs and bring any proposed change to GPT review.
 
 **Shared files.** B’s lead coordinates one writer at a time in `session.ts`, including B’s shader recorder and [A’s N09-R work](https://github.com/Dsoto1/splitters/blob/3f81cb902fa58a23de2ce6dd434bd13d7cd2247c/HANDOFF.md#L19). Keep the fix and investigation separate. A retains interpolation. Leave GPT’s independent audit and reports to this session.
 
@@ -637,7 +639,7 @@ The leads assigned all 21 findings from [the three reports](FINDINGS.md#save-lau
 
 ## Changes since the last review
 
-**20 Dec · 00:22 UTC.** Client reached ee2c2e2 with MR06. B reported 17/17 CL01 checks. Three Ready entries. KTX download trade-off open.
+**20 Dec · 00:50 UTC.** GPT resumed hourly coordination and Phase 4 checks. B acknowledged M01 and N01/N02. Client reached ee2c2e2 with MR06. B reported 17/17 CL01 checks. Three Ready entries. KTX download trade-off open.
 
 **19 Dec · 22:22–23:44 UTC.** A landed diagnostics. B reproduced MR06 loss and landed a revision check. Owner routed recap retention and split corrections to B.
 

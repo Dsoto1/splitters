@@ -4,7 +4,7 @@
 
 **20 December 2026 · 00:22 UTC review of delivery, decisions and design.** This page tracks intent and remaining work. See the master list for integration status and the GPT audits. Earlier links retain their original pins. Version 0.11.0 reached [16500426](https://github.com/Dsoto1/splitters/commit/16500426c294e6a869b9d9dc9a52b2f6e7a53676). Earlier map changes landed on [43d6a48f](https://github.com/Dsoto1/splitters/commit/43d6a48fc7054d708ec0a5efc022886d4926d456). **Verify** means the request is older, has conflicting evidence or needs reproduction. Grouped requests keep their order within each list. A and B are the lanes named in the queue.
 
-**[Claude handoff through the weekly reset](MASTER.md#claude-handoff).** A leads slot reuse, projectile integrity and terrain. B leads save safety, the creator library and rendering checks. Both leads coordinate directly in existing lane notes, following the owner’s order and all holds. Use the master list for current dependencies and answers. No new feature scope.
+**[GPT coordination and Claude delivery](MASTER.md#claude-handoff).** GPT resumed hourly coordination and independent Phase 4 review on 20 Dec. A leads slot reuse, projectile integrity and terrain. B leads save safety, the creator library, rendering, recap retention and split-screen diagnostics. Both leads coordinate through existing notes and bring unresolved questions to the master list. Owner priorities and holds remain in force.
 
 ## Visual roadmap
 
