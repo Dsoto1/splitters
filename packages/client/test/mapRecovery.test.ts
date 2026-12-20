@@ -1281,6 +1281,13 @@ describe('working without the maps library', () => {
     expect(said(t)[0]).toMatch(/not lost|aren't (lost|deleted)/);
     t.s.openDialog();
     expect(page.get('ed-open-fallback')?.hidden).toBe(false);
+    // Save still works, into the fallback, and the notice isn't said again.
+    t.rename('Saved without the library');
+    expect(await t.s.save()).toBe(true);
+    s.sayIfNoLibrary?.();
+    expect(said(t)).toHaveLength(1);
+    expect(t.toasts.at(-1)).toBe('Saved "Saved without the library"');
+    expect((await whatAFreshPageFinds('map_x')).saved).toBe('Saved without the library');
   });
 
   it('with the library, nothing is said', async () => {
