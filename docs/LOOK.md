@@ -1017,6 +1017,10 @@ apart in the browser (each part of High's post-process turned off in turn), thre
 
 Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
+## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
+
+On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.

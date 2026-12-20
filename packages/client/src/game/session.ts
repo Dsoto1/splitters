@@ -572,6 +572,8 @@ export class GameSession {
   }
   /** Ends bullets' shot shapes for your prediction's physics (game/propShotMeshes.ts). */
   private detachShots: (() => void) | null = null;
+  /** Your prediction's physics world (M01d): freed once, last, when the session closes or the next map's world replaces it. */
+  private predictWorld: PhysicsWorld | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
   private livedBefore = false;
   /** Spawns, portals, jump pads and ziplines read off movement, for their effects (gameplayFxWatch.ts). */
@@ -2956,6 +2958,10 @@ export class GameSession {
   exit(reason?: string, how?: 'lost' | 'rejected'): void {
     if (this.closed) return;
     this.closed = true;
+    // Your prediction's physics stops watching for prop shapes first (M01d): the watcher kept every match's physics, its
+    // colliders and its Rapier world, for the page's life. A no-op if no map loaded (and this runs once).
+    this.detachShots?.();
+    this.detachShots = null;
     // A recording running when the match ends is saved, not lost.
     this.stopRecording();
     perfProbe.use('overlay', false);
@@ -3025,6 +3031,12 @@ export class GameSession {
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();
+    // Last, and once: the prediction world (M01d). Nothing reads it after this: frame() and onMessage return once
+    // closed, the session's timers check `closed` or go through exit(), its listeners went with the abort signal and the
+    // map's states were disposed above (FortsClient's colliders before this). A turn later, after a frame still running.
+    const world = this.predictWorld;
+    this.predictWorld = null;
+    if (world) setTimeout(() => world.free(), 0);
     // The scoreboards' rows stay in the page (#scoreboard, the pause menu's Match tab) until the next match draws its
     // own, and their click listeners reach this session: the whole ended match stayed in memory under MapMaker (about
     // 290 MB on Iron Maw, docs/PERF_EDITOR_IDLE_2026-11-24.md). Emptied as the match goes.
@@ -3306,6 +3318,11 @@ export class GameSession {
         this.hud.npcName = (id) => this.npcLook(id)?.label;
         this.couchInfo = { teams, mode: MODE_LABELS[msg.rules.mode] ?? '', map: loaded.map.metadata.name };
         this.sitCouch();
+        // The last map's prediction world, now that nothing points at it (M01d): your local player, the couch seats and
+        // the map's states were all made again on this one above. Freed a turn later, after any frame still running.
+        const lastWorld = this.predictWorld;
+        this.predictWorld = physics;
+        if (lastWorld && lastWorld !== physics) setTimeout(() => lastWorld.free(), 0);
         this.updatePause();
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
