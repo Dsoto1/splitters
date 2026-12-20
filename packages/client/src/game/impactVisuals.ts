@@ -673,17 +673,23 @@ export class ImpactVisuals {
     if (this.puffs.length >= MAX_PUFFS) return;
     let mat = this.puffMats.get(hex);
     if (!mat) {
-      mat = new StandardMaterial(`puff_${hex}`, this.scene);
-      mat.diffuseColor = Color3.FromHexString(hex);
-      mat.specularColor = Color3.Black();
-      if (glow) mat.emissiveColor = Color3.FromHexString(hex);
-      mat.alpha = glow ? 0.85 : 0.55;
+      mat = this.puffMaterial(`puff_${hex}`, hex, glow);
       this.puffMats.set(hex, mat);
     }
     const mesh = this.takePuff(mat);
     mesh.position.set(at.x, at.y, at.z);
     mesh.scaling.setAll(size * 0.3);
     this.puffs.push({ mesh, age: 0, life, grow: size, rise, base: size * 0.3, ...(drift ? { drift: new Vector3(drift.x, drift.y, drift.z) } : {}) });
+  }
+
+  /** A puff's material: its colour, lit, see-through (glowing ones in their own colour too). */
+  private puffMaterial(name: string, hex: string, glow: boolean): StandardMaterial {
+    const mat = new StandardMaterial(name, this.scene);
+    mat.diffuseColor = Color3.FromHexString(hex);
+    mat.specularColor = Color3.Black();
+    if (glow) mat.emissiveColor = Color3.FromHexString(hex);
+    mat.alpha = glow ? 0.85 : 0.55;
+    return mat;
   }
 
   private takePuff(mat: StandardMaterial): Mesh {
@@ -712,7 +718,9 @@ export class ImpactVisuals {
    * The loading gate's warm-up (GameView.prewarm): the holes' programs as a fight draws them, thin-instanced, the
    * level's material and a prop look's (docs/perf/2026-12-18-r03-shaders-after-gate.md: with no hole yet the level's
    * mesh had only been drawn without its instances, and a prop's holes not at all, so the first shots built both). Each
-   * draws one hole of zero size (an all-zero matrix: nothing on screen) until the returned end.
+   * draws one hole of zero size (an all-zero matrix: nothing on screen) until the returned end. And a puff in a puff's
+   * own material (its pool's warm-up drew it in the dust's, instance-coloured: St. Jasper's first smoking blast built
+   * the plain one), a speck at the stage.
    */
   warmDraw(): () => void {
     if (this.holes.isDisposed()) return () => undefined;
@@ -725,9 +733,18 @@ export class ImpactVisuals {
     prop.alwaysSelectAsActiveMesh = true;
     prop.metadata = { castsNoShadow: true };
     prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    const puffMat = this.puffMaterial('puff_warm', '#808080', false);
+    const puff = this.takePuff(puffMat);
+    puff.position.set(0, 0, 0);
+    puff.scaling.setAll(0.001);
+    puff.alwaysSelectAsActiveMesh = true;
     return () => {
       if (!this.holes.isDisposed() && this.holeCount === 0) this.holes.thinInstanceCount = 0;
       prop.dispose();
+      puff.alwaysSelectAsActiveMesh = false;
+      puff.material = null;
+      if (!puff.isDisposed()) this.puffPool.give(puff);
+      puffMat.dispose();
     };
   }
 

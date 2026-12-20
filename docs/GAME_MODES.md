@@ -86,6 +86,30 @@ MatchAwards.forget), so someone who joins in a bot's place starts fresh (no Long
 kills, no Revenge on them for the bot's); a person away whose place is held keeps theirs when they take it back
 (audit BT04).
 
+**A round in flight is its shooter's** (audit A3 / BT04; `Match.firedBy`, `Match.here`;
+`packages/shared/test/roundsInFlight.test.ts`): a bullet still in the air when its shooter leaves the match keeps
+flying by their rules, on the team they fired it for. It hits their enemies, passes their former teammates with
+friendly fire off (hurts them as the setting says with it on), respects spawn protection, and does the damage it
+would have done. Nobody is credited: the death has no killer in the feed, and there is no kill, team point, streak,
+assist, award hit, hit marker or career entry for anyone, least of all for whoever has the shooter's slot by then
+(the `impact` event names no shooter: `s` is -1, with no `q`). A shooter whose place is held and taken back, a body
+a bot took over where it stood, and a shooter who died before it landed are still its shooter and get the kill. A
+shooter who changed team before it landed: the round stays on the old side, credited to nobody. With friendly fire
+on, who a round can hit is worked out for its own shooter (a teammate standing in the line of fire takes it whether
+or not they have a round of their own in the air).
+
+The same rule covers **projectiles** (BT04-P fix 1; `Projectile.by` and `side`; `packages/shared/test/bt04p*.test.ts`,
+one file per source; docs/match/2026-12-20-bt04p-sources.md): rockets (a guided one flies on straight, steered by no
+one, once its shooter has gone), grenades and other throwables, mines, a disc in the air, and what they spawn (cluster
+bomblets, an airstrike's bombs, a split disc). A mine keeps the side it was laid for: it trips under that side's
+enemies, never under its former teammates (friendly fire off), and under the one who laid it once they have left or
+changed team; bots read it as that side's. A thrower who spectates and comes back is a new combatant: their earlier
+mines and grenades are nobody's. Its events (`explode`, `land`, `bounce`, `float`, `knock`) name no shooter (`s` -1)
+once they have gone, and nothing it hits (vehicles, ammo boxes, the map's destructibles) remembers whoever has the
+slot. Still by the slot (open, later BT04-P fixes): fire, toxic and goo fields and burning (`Zone.owner`,
+`statusBy`), the credit for a fall after a disc's shove (`knockedBy`), whom a sticky grenade rides on (`stuckTo`), and
+a built sentry when its builder changes team.
+
 ## Player caps
 
 Each map has a **recommended** and a **most** player count for every mode it plays (free-for-all and team modes;

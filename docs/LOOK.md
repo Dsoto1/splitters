@@ -274,7 +274,7 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   between `gl.finish()` calls): the light 0.14 ms a frame on Medium, 0.41 on High. Medium's shadow pass 0.9 ms cached,
   1.6 ms on a step's frame (45 shadow draws, against 5); High's 0.9 ms cached (21 draws), 3.1 ms on a frame that redraws
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
-  `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
+  `dusk` moment (flashing11) glides four hours of sunset in 1.5 s.
 
 ## Moving clouds and cloud shadows (Look pass 1; map format v64)
 
@@ -1017,6 +1017,10 @@ apart in the browser (each part of High's post-process turned off in turn), thre
 
 Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
+## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
+
+On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -1077,12 +1081,19 @@ the scenes its moments need:
 
 | Flow | Night scene | Day scene |
 |---|---|---|
-| `flashing` | arc, fence, blast, cookoff, pairtp | |
+| `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight, fireball, binbunfx, chemburst | |
-| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
+| `flashing3` | rain, snow, loot, fixtures | |
+| `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
-| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent); water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader), on High graphics (`dayHigh`: on Low, the flows' default, water is a plain surface; until 2026-12-15 the moment was played on Low and measured only that; on High it measures 0 transitions a second too); waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
+| `flashing6` | | clouds, cloudsun, noticed, repulsion, inverter, without uniform buffers (a Mac Chrome user agent) |
+| `flashing7` | | water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader), on High graphics (`dayHigh`: on Low, the flows' default, water is a plain surface; until 2026-12-15 the moment was played on Low and measured only that; on High it measures 0 transitions a second too) |
+| `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
+| `flashing9` | farblast, stormvolt, lumen | |
+| `flashing10` | status, bolts, barrels, oilfire | |
+| `flashing11` | shotlight, fireball, binbunfx | dusk |
+| `flashing12` | chemburst, cookoff, pairtp | |
+| `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
@@ -1090,6 +1101,12 @@ the scenes its moments need:
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
 what moved from its first frame to its last instead.
+A moment's subject must clear that line by itself, with the camera still: `farblast` (2026-12-19, CI03) pinned you
+0.13 m above the ground, so your own prediction fell a tick or two between pins and its correction jolted the camera
+mid-recording; the jolt carried the check (0.27-0.45 % off, failing below 0.3 %), and stood on the ground its blasts
+49.5 m off read 0.26 % every run. They now go off 35-39 m away, left of the gun, still in the far-blast ramp (25-60 m):
+about 1 % off, 0.7 % on. A moment that draws scattered pieces seeds them (`GodotVfx.seedDraws`, which also counts the
+effects' shader time and phases from that point), so every run draws the same picture.
 
 **Split screen (`flashingSplit`, `flashingSplit2`, `flashingSplit3`: three flows since 2026-12-12, as one it ran 11 to 15
 minutes on CI; docs/SPLIT_SCREEN.md, "Reduce flashing").** The same scenes with two players on the
@@ -1102,8 +1119,10 @@ a place there too. Measured 2026-12-11 (SwiftShader, 480x270, setting on): 0 to 
 moment, against the limit of 6.
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
-list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is
-(`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
+list in `FLASHING_PARTS` (a moment in no flow fails the check), and to its scene's list in the pinned list of
+`tools/ci/test/select.test.mjs` ("the flicker check plays every moment once"): that unit test fails if a moment is in no
+flow or in two, so moving moments between flows (to keep each under 400 s, CI03) can't drop or repeat one. Every flow
+is mapped wherever the check is (`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
 
 MapMaker makes a night scene with its own edits (two dark rooms, one lit by a red alarm light blinking four times a
 second, an Arc Turret, an electric fence); in play the brightest moments are
@@ -1214,6 +1233,7 @@ holder, Elimination's counts); on the minimap and the whole-map view teammates (
 symbol, kept upright as the map turns. Over heads the markers already differ by shape (an ally's diamond, an enemy's
 downward triangle). Free-for-all names have none.
 
-Neither part adds light or movement, so the flicker check is unchanged. The e2e flow `colourvision` sets the option,
-plays Grand Marquee's Team Deathmatch in each setting and checks the colours and symbols; `E2E_DSF=2` makes its
+Neither part adds light or movement, so the flicker check is unchanged. The e2e flows `colourvision`, `colourvision2` and
+`colourvision3` (a setting each: Default with the option's own check, Red-green, Tritan; e2e/run.mjs
+`COLOURVISION_PARTS`) set the option, play Grand Marquee's Team Deathmatch and check the colours and symbols; `E2E_DSF=2` makes its
 pictures (`colourvision-<setting>.png`) sharp.

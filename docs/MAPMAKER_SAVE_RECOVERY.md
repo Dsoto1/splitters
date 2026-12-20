@@ -101,6 +101,38 @@ Rules:
    "kept as a draft". If it fails, the current map and its Undo stay. New (`switchTo()`) puts the new map in at once
    and holds the one left, with its Undo, until its draft is stored; if that fails MapMaker asks the same question,
    and Stay puts the held map back with its Undo. (MR02)
+   **An edit made during the switch is kept too** (QA48, 2026-12-18, MR02 again: an edit made while the draft was
+   written, or while the next map was read, was in neither map). `leaveCurrent()` writes the draft again until the map
+   being left (its document and revision) no longer changes in the wait; a failed write asks about the map as it is
+   now. Open… and Restore of another map read the next map first, then leave, then switch with no wait between the
+   last check and the switch (`swapTo()`); Import switches straight after `leaveCurrent()`. A Restore whose Versions…
+   dialog was closed before it finished is dropped. A map still changing after `LEAVE_ROUNDS` (4) more writes stays
+   open with a toast, its newest draft stored (the switch is called off rather than looping). `packages/client/test/mapSwap.test.ts`.
+
+### MR02 and MR04 retest (2026-12-19, `wip/fix-mr02-swap`; GPT's list, MASTER.md "MR02 · B, urgent" and "MR04 · B", and the lead's adversarial pass)
+
+On the fix over main d6d5677b5, in `packages/client/test/mapSwap.test.ts` (failing first on main: 46f1e6924, 2759f2c54)
+and `mapRecovery.test.ts`, on the real MapSaving, storage.ts and localMaps.ts over the in-memory IndexedDB.
+
+| Case | Result |
+| --- | --- |
+| Delayed write: edit while Open's draft write is held | kept: a fresh page finds the edit as the left map's draft |
+| Delayed reads: edit while the next map's card and file are read (from a dirty map, from a clean one) | kept (both) |
+| Import: edit while its draft write is held | kept |
+| Restore of another map: edit during the draft write; during the next map's card read | kept (both) |
+| Escape during Restore (both dialogs closed while it waits) | dropped: the map being edited stays, with its Undo |
+| Failed write of the late edit | asked; Stay keeps the map, the edit and its Undo |
+| Storage full at Open | asked; Stay keeps the map, Discard switches |
+| Fresh page after a switch with a late edit | the left map: saved copy, versions and its draft (which resumes, dirty, with the edit); the opened map: its saved copy |
+| No edit in the wait (control) | as before: one draft, the next map clean |
+| Edits that never stop during the leave | switch called off after 4 more writes; map stays with its Undo, newest draft stored |
+| Two Opens in a row, edit in the wait | the second map open, clean; the first not left with a draft; the edit kept |
+| Undo during the wait | the draft is the map as undone |
+| MR04: only the current file missing | Open opens the newest kept version as unsaved changes, writes nothing; both versions restore dirty; the file stays missing |
+| MR04: no kept version opens either | says so, with how many it tried |
+| MR04: truncated (corrupt) file; truncated draft; unfinished map (no spawn) | unchanged and passing (`mapRecovery.test.ts`, "MR04: recovering when the current file does not open") |
+| MR04: healthy file | opens as saved (the controls above) |
+| e2e on the built fix: `mapmakerRecovery` (Stay, drafts, save-as-copy through the real page), `editor` | pass (37 s, 302 s) |
 5. **A newer format is never written over.** Its bytes stay as they are; MapMaker offers Save a copy (a new id). The
    map's list row records `formatVersion`, so the check needs no file read; a row from before this reads it from
    the file once, inside the same transaction. (MR05)
@@ -108,6 +140,10 @@ Rules:
    a map that fits the format opens even with errors, which MapMaker lists. Play and publishing stay strict. A save
    that replaces a file that couldn't be opened first keeps that file's bytes as a version marked "couldn't be
    opened", so Export can still take them. (MR04)
+   **A missing file's versions open too** (QA48, MR04 again): Open read the versions only when the file was there but
+   unreadable, so with the file row gone it said none of its kept versions opens while both did. It now reads the
+   history first and opens the newest version that opens, as unsaved changes (nothing written until Save); when none
+   does, it says how many it tried.
 7. **The localStorage fallback keeps both copies.** A fallback save writes its file under a new key and the list
    last; the old file is removed only after the list write succeeded, so a failure leaves the old save whole. The move
    back into IndexedDB never drops a copy that differs from the database's: the newer save goes in as the map (the
@@ -143,6 +179,18 @@ open on an older build, and a blocked open falls back to localStorage today, whi
   match; a corrupt or unparsable note is ignored, never thrown.
   Compatibility: an additive key; older builds ignore it, and the index and file formats are unchanged. It isn't a map
   file to the unlisted-file scan (`cs.map.` is their prefix).
+
+- **Map rows and fallback list entries: a write token** (`rev`, MR05, 2026-12-19; `wip/fix-mr06-delete`): an optional
+  random string, new with every write of the file (the `meta` row, a `cs.maps.index` entry; the move from localStorage
+  keeps the file's). The editor's base for a Save (`SaveBase`) carries it too. A checked Save is refused as before on
+  another time or size, and now also where the base and the stored copy both have a token and they differ: it only adds
+  refusals. Not in the map file, so not in Exports or published maps. Compatibility: no database version, store or
+  index change (an older build opens the database without an upgrade, tested); an older build ignores the field, and
+  its own write leaves the row without one. Since MR06-L (2026-12-20, below) a base with a token finding a copy
+  without one is asked about (an older build wrote it); a base without one goes by time and size.
+- **Recovered drafts' keys** (2026-12-19): a map file found under no list, or a fallback copy kept as a draft, is keyed
+  `<map id>~unlisted <time> <its localStorage key> <hash>` (`fallback …` for the second) instead of by map id and time
+  alone. Draft keys are opaque to readers; drafts already recovered keep their keys.
 
 ## Migration: nothing a player has is lost
 
@@ -209,3 +257,96 @@ No map format change and no IndexedDB version bump. Lane B owns it.
 3. Switching maps waits for the draft (Open, New, Import, Restore, Quit become asynchronous).
 4. MapMaker opens saved maps that don't validate yet (play and publish unchanged).
 5. The localStorage fallback writes each save under a new key.
+
+## MR06 delete, MR05 write token and recovery keys (2026-12-19, lane B, the core-feel session)
+
+GPT QA48 (FINDINGS.md 18 Dec 13:18 and 17:24 UTC; MASTER.md "MR06 · B, urgent", "MR05 · P1 remains open", "Repair and
+acceptance"), on `wip/fix-mr06-delete`. Each failing test was committed before its fix (packages/client/test/
+mapRecovery.test.ts and localMaps.test.ts; the counts fail on main d6d5677b5).
+
+- **A fallback delete acted on while another tab saves (MR06).** A page opening while a fallback delete note is kept
+  (`honourFallbackDeletes`) went by the card it read as it opened, then deleted the map with all its versions, or put
+  the version before it back. Another tab's Save in between (a checked Save over that very copy) was erased: a fresh
+  page found nothing, or the older version over it. Now the stored row, the version list and the older version's file
+  are read in the one readwrite transaction that deletes or restores, which acts only while the row is still the deleted
+  copy (id, time, size); a version saved after it is never dropped. Tests: the Save as the page reads its drafts list and
+  as it reads its versions list, on the delete and the restore paths (3 fail on main), and the controls: Save before
+  the page opens, and no Save, where the delete or the restore is done.
+- **A stale edit of the same time and size (MR05).** Two saves in one clock second of the same length passed the
+  check by time and size, so a stale edit went over the save in between without a word (the fallback kept no copy).
+  Now each write has a token (above). Tests: two MapMaker tabs in one second, equal lengths: the stale Save asks and
+  the save in between stays, in IndexedDB and the fallback (2 fail on main); the token's mixed cases (same token
+  saves, another refused, Replace writes, no token on either side leaves time and size, the token never lets through
+  what they refuse), no database change, no token in the file.
+- **Recovered files with the same map and time (recovery keys).** Map files under no list became drafts keyed by map id
+  and time: two of one map saved in one second came back as one draft (one scan), or the second was skipped as already
+  recovered (a later scan), and cleanup deleted both files. Now each file is its own draft (its key and bytes), one
+  already recovered is compared with the stored draft's bytes in the move's write, and only files written or found
+  there, still unlisted and unchanged, are cleared. Tests: one scan, across scans, a failed write keeps both files
+  and the next page brings both back (3 fail on main); control a second apart (passes on both).
+
+## MR06-L: older tabs without a write token (2026-12-20, lane B, the core-feel session)
+
+GPT MASTER "MR06 recovery risk" ("older clients can still lack a revision token"); the lead's go 20 Dec 09:32 UTC;
+`wip/fix-mr06-legacy-token`. Failing tests first (033ae9d1d, fbc8e53fe: 4 fail on main 280252986), fix ecd9e89c4
+(`movedFrom` and `honourFallbackDeletes` in localMaps.ts only). No IndexedDB version, store or row shape change, no
+protocol change, nothing in the map file.
+
+- **An older build's Save of the same time and size.** A tab of a build before write tokens writes none. A current
+  tab whose edit started from a copy with a token, finding the copy at that same time and size but without a token,
+  went over it without a word (the check needed a token on both sides). Every write of this build gives a token and the
+  move into IndexedDB keeps it, so a token-less copy under a tokened base was written by someone else: it now moved,
+  and the Save asks ("saved somewhere else": Replace, Save As, or keep it), in IndexedDB and the fallback.
+- **An older build's delete note.** A note without a token (id, time, length only) deleted any copy of that time and
+  length, a newer Save of the same time and length included (a fresh page found nothing). Now a note without a token
+  doesn't delete a copy that has one. **Trade-off:** a map an older build's tab deleted (without IndexedDB) can come
+  back, when a current tab had moved that copy in; the player deletes it again. A Save is never lost for it. A note
+  and copy both without a token go by time and length, as before.
+- **No false question** (tests, all pass on main and with the fix): a copy from before tokens that nobody else wrote,
+  opened and saved twice (both stores); a current tab's Saves after its own and after a reload (both stores); a
+  fallback copy from before tokens moved into IndexedDB; the first Save after an upgrade from a draft whose base has
+  no token, with and without a token on the copy.
+- **Older builds keep working.** Nothing they read changed; their Saves are checked by their own code as before. A
+  current tab may now ask where an older one saved in between, never refuses its own copy. One question that can
+  still come without a real conflict: a build before MR05 moving a current build's fallback copy into IndexedDB drops
+  its token (that older move didn't carry it), so a current tab still holding that copy as its base is asked once;
+  Replace or Save As carries on.
+
+## Save follow-ups from the editor's real-page checks (2026-12-20, lane B, the core-feel session)
+
+From docs/core-feel/2026-12-19-mr06-browser-verify.md, "Verify B" (on `wip/fix-mr06-legacy-token`); the lead's order
+of 20 Dec 11:02 UTC; `wip/fix-save-followups`, a failing test before each fix (mapRecovery.test.ts). Nothing was lost in
+these; they said the wrong thing.
+
+- **No draft equal to the save after a Save (o, q).** The autosave timer could fire while a slow Save waited: its draft
+  (the edit being saved) landed after the Save's cleanup, and the next visit called the player's own save "a newer save"
+  (its next Save then asked "Saved somewhere else"). After a Save, once draft writes in flight land, its own draft is
+  cleared when no newer than the edit saved (`clearCoveredDraft`, checked in the deleting write); a later edit's draft
+  stays. The localStorage fallback's Save now clears the drafts it covers, as IndexedDB's does (it cleared none).
+- **A failed read says so (u, v).** `readLocalMapResult` tells a failed read from a missing file; Open… says "this
+  browser couldn't read its saved file just now; the map may still be there". A missing file still says not found.
+- **Working without the maps library is said (r–t).** With no IndexedDB, or one that would not open, MapMaker says
+  once (and Open… says) that saves go to a small fallback and maps saved before don't show here, and that they aren't
+  lost. No storage or flow change.
+
+## MR06-W: the fallback's draft cleanup when the drafts list can't be written (2026-12-20, lane B, the core-feel session)
+GPT's static review (MASTER f47a1cde5, "MR06 · possible loss on write failure"). Without IndexedDB, drafts live in
+localStorage: the list `cs.editor.drafts`, and the single autosave key `cs.editor.autosave` older versions wrote (read
+into the list). A Save's cleanup (`dropCoveredLegacyDrafts`, save follow-ups) and a discard (`deleteDraft`, also on
+main) rewrote the list without the covered draft, ignored whether the write took, and then removed the autosave key.
+- **Reproduced** (mapRecovery.test.ts, "the fallback drafts cleanup when the drafts list cannot be written"): draft A in
+  the list, a different draft B only in the autosave key, the list's rewrite refused (quota). After a Save of A, and
+  after A's discard, a reload found no B (`null`). Control: with the list writable, A goes and B stays.
+- **Fix** (`keepLegacyDrafts`): the autosave key is removed only once the list holding what remains was written. When
+  the rewrite is refused, both keys stay as they were, so the covered draft A also stays (it shows as unsaved changes
+  again: kept rather than risk another draft). No format, key or row change.
+- Tests: 133/133 across the save test files.
+- **Real page** (Chrome, dev servers of both branches, `indexedDB` removed and `setItem` of `cs.editor.drafts` refused by
+  an init script during the action only; seeded as above, then a reload; library calls in the page; a reload after):
+
+  | Case | before (save follow-ups ab4d99039) | with MR06-W 0bae98ccf |
+  |---|---|---|
+  | Save of A, list refused | Save ok; after reload: A only, **B lost** | Save ok; A and B, B byte for byte |
+  | Discard of A, list refused | A only, **B lost** | A and B, B byte for byte |
+  | Control, list writable: Save of A | B only, B byte for byte | B only, B byte for byte |
+

@@ -148,6 +148,12 @@ export function summarise(rec, worstN = 8) {
     roster: rec.match?.roster ?? null,
     teamSizes: rec.match?.teamSizes ?? null,
     messages: col('msgs') < 0 ? null : ((n) => ({ n, ageAvg: n ? rows.reduce((t, r) => t + (r[col('msgs')] > 0 ? r[col('msgAgeAvg')] * r[col('msgs')] : 0), 0) / n : null, ageMax: most('msgAgeMax') }))(sum('msgs')),
+    // Body readiness (recordings from 2026-12-19, GPT MASTER.md "Safari on Mac"): the most characters standing as a
+    // capsule and on screen in any second, the oldest capsule, the seconds with one on screen, the most uploads waiting,
+    // and the loading gate's warm-up against the start of play (null before).
+    bodies: col('capsules') < 0 ? null : { capsulesMost: most('capsules'), inViewMost: most('capsulesInView'), oldestMs: most('capsuleOldestMs'), secondsInView: rows.filter((r) => r[col('capsulesInView')] > 0).length, uploadsWaitingMost: most('uploadsWaiting'), warmUp: rec.warmUp ?? null },
+    // The shader programs built while recording, named (shaderNames.ts); null in an older recording.
+    shadersBuilt: Array.isArray(rec.shadersBuilt) ? { count: rec.shadersBuilt.length, byShader: Object.entries(rec.shadersBuilt.reduce((m, x) => ((m[`${x.shader} ${x.users[0] ?? '?'}`] = (m[`${x.shader} ${x.users[0] ?? '?'}`] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 8) } : null,
     poseReports: rec.poseReports ? rec.poseReports.map((r) => `${r.reason} ${r.forMs} ms (${r.state ?? '?'}${r.fromPool ? ', from the pool' : ''}${r.lod ? `, ${r.lod}` : ''}${r.awaitingPose ? ', awaiting its pose' : ''})`) : null,
     hitches: { count: rec.hitchCount - dropped, perMinute: ((rec.hitchCount - dropped) / Math.max(1, rec.seconds)) * 60, over100: hitches.filter((h) => h.dt > 100).length, over250: hitches.filter((h) => h.dt > 250).length, worst, places: [...cells.values()].sort((a, b) => b.sum - a.sum).slice(0, worstN) },
   };
@@ -196,6 +202,8 @@ const args = process.argv.slice(2);
       s.messages?.n ? `worker messages ${s.messages.n}, mean age ${s.messages.ageAvg.toFixed(1)} ms, oldest ${s.messages.ageMax.toFixed(0)} ms` : '',
       s.tab ? `tab hidden ${s.tab.hiddenMs.toFixed(0)} ms, ${s.tab.visChanges} visibility and ${s.tab.focusChanges} focus changes` : '',
       s.poseReports ? `pose check: ${s.poseReports.length ? s.poseReports.join('; ') : 'nothing'}` : '',
+      s.shadersBuilt ? `shaders built while recording: ${s.shadersBuilt.count}${s.shadersBuilt.count ? ` (${s.shadersBuilt.byShader.map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ')})` : ''}` : '',
+      s.bodies ? `capsules: at most ${s.bodies.capsulesMost} standing, ${s.bodies.inViewMost} on screen, ${s.bodies.secondsInView} s with one on screen, the oldest ${(s.bodies.oldestMs / 1000).toFixed(1)} s; uploads waiting at most ${s.bodies.uploadsWaitingMost}${s.bodies.warmUp ? `; warm-up ${s.bodies.warmUp.beforePlay === null ? 'not finished' : s.bodies.warmUp.beforePlay ? 'finished before play' : `finished ${((s.bodies.warmUp.afterPlayMs ?? 0) / 1000).toFixed(1)} s into play`}` : ''}` : '',
     ].filter(Boolean);
     if (bits.length) console.log(`  ${label ? `${label}: ` : ''}${bits.join('; ')}`);
   }

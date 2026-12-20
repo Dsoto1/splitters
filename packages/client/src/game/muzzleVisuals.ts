@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -67,6 +68,25 @@ export function createStarFlash(scene: Scene, name: string, size: number): Mesh 
   return plane;
 }
 
+/**
+ * The loading gate's warm-up of a star flash (createStarFlash: a far player's flash past the pack's range or in a
+ * crowd): a speck on the stage, kicked as a fired flash is. A kick turns the shared texture, so Babylon reads its UVs
+ * through the texture's matrix, a program of its own; an unturned warm star built the other one (e2e warmvariants2).
+ * The end takes it away; the texture is every flash's and stays.
+ */
+export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number): () => void {
+  const star = createStarFlash(scene, name, size);
+  star.parent = stage;
+  kickFlash(star, 1);
+  star.scaling.setAll(0.002);
+  star.alwaysSelectAsActiveMesh = true;
+  star.setEnabled(true);
+  return () => {
+    star.material?.dispose(false, false);
+    star.dispose();
+  };
+}
+
 /** A new random look for the next flash; `opacity` scales how strongly it shows (Reduce flashing: dimmer). */
 export function kickFlash(flash: Mesh, scale: number, opacity = 1): void {
   flash.scaling.setAll(scale * (0.75 + Math.random() * 0.5));
@@ -74,4 +94,16 @@ export function kickFlash(flash: Mesh, scale: number, opacity = 1): void {
   mat.alpha = opacity;
   const tex = mat.diffuseTexture as DynamicTexture | null;
   if (tex) tex.wAng = Math.random() * Math.PI * 2;
+}
+
+/**
+ * Whether a remote gun's plain star is drawn this frame: while `now < flashUntil`, and in any case
+ * on the first drawn frame after a shot (`flashShown` false, cleared by the shot that kicks it), so a
+ * frame longer than the star's 55 ms (Safari at 16 FPS) still shows it once rather than never. At
+ * normal frame rates it is on for the same frames as before; never brighter or longer than one frame.
+ */
+export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean }, now: number): boolean {
+  const on = now < (fx.flashUntil ?? 0) || fx.flashShown === false;
+  if (on) fx.flashShown = true;
+  return on;
 }

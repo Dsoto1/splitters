@@ -159,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -216,8 +216,10 @@ import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.t
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
-import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
+import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
+import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
+import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -390,6 +392,8 @@ const SHIELD_GLOW_PEAK = 0.08;
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
+  flashShown?: boolean;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -478,6 +482,8 @@ interface Avatar {
   muzzle?: { node: TransformNode; local: Vector3 };
   /** Muzzle flash shown until this time. */
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn). */
+  flashShown?: boolean;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -522,6 +528,8 @@ interface Avatar {
   alive?: boolean;
   /** The pose check: when its body was put in it (built bodies: when the model came in). */
   bodyAt?: number;
+  /** When it first stood (the perf recorder's body readiness: how long its capsule has stood; bodyReadiness.ts). */
+  standAt?: number;
   /** After a lost WebGL context came back: its body's maps are still being rebuilt, so its capsule stands in (contextRestored). */
   rebuilding?: boolean;
   /** More than one seat: the layer bit its meshes are on while it is a seat's own character (GameView.maskAvatar). */
@@ -1512,7 +1520,11 @@ export class GameView {
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
       // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
-      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
+        this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
+        spreadOtherKtx2(lateImages);
+      }
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
@@ -1581,8 +1593,15 @@ export class GameView {
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
-    const lost = engine.onContextLostObservable.add(() => noteContextLost());
-    const back = engine.onContextRestoredObservable.add(() => this.contextRestored());
+    // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
+    const lost = engine.onContextLostObservable.add(() => {
+      ktx2ContextLost(engine);
+      noteContextLost();
+    });
+    const back = engine.onContextRestoredObservable.add(() => {
+      ktx2ContextRestored(engine);
+      this.contextRestored();
+    });
     this.scene.onDisposeObservable.addOnce(() => {
       engine.onContextLostObservable.remove(lost);
       engine.onContextRestoredObservable.remove(back);
@@ -1807,6 +1826,53 @@ export class GameView {
     return eyes[nearestEye(eyes, at.x, at.y, at.z)]!;
   }
 
+  /**
+   * The perf recorder's body readiness (bodyReadiness.ts), read once a second while it records and not otherwise: the
+   * characters standing as a capsule, those in any seat's view, the oldest one's age and the uploads waiting.
+   */
+  bodyReadiness(): BodyReadiness {
+    const planes = this.worldPlanes();
+    return readBodies(
+      this.avatars.values(),
+      performance.now(),
+      (a) => {
+        // (The capsule's centre as last drawn: the node's own cached position, nothing made.)
+        const at = a.placeholder.getAbsolutePosition();
+        return inAnyView(planes, at.x, at.y, at.z, PLAYER.height / 2);
+      },
+      uploadSpread.pending,
+    );
+  }
+
+  /**
+   * The perf recorder's shader programs built since it last looked (shaderNames.ts), named and marked in `seen`; read
+   * once a second while it records. Who draws with one is looked for only for a new program.
+   */
+  newShaders(seen: Set<string>, t: number): ShaderBuilt[] {
+    const fx = (this.scene.getEngine() as unknown as { _compiledEffects?: Record<string, unknown> })._compiledEffects;
+    if (!fx) return [];
+    const scene = this.scene;
+    return nameNewShaders(Object.keys(fx), seen, t, (key) => {
+      const e = fx[key];
+      const users: string[] = [];
+      for (const m of scene.meshes) {
+        for (const sm of m.subMeshes ?? []) {
+          const wrappers = (sm as unknown as { _drawWrappers?: ({ effect?: unknown } | undefined)[] })._drawWrappers ?? [];
+          if (wrappers.some((w) => w?.effect === e)) {
+            users.push(`${m.name}|${sm.getMaterial()?.name ?? '-'}`);
+            break;
+          }
+        }
+        if (users.length >= 2) return users;
+      }
+      for (const mt of scene.materials) {
+        if ((mt as unknown as { _drawWrapper?: { effect?: unknown } })._drawWrapper?.effect === e) users.push(`material ${mt.name}`);
+        if (users.length >= 2) break;
+      }
+      return users;
+    });
+  }
+
   /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
   private worldPlanes(): Plane[][] {
     return this.worldCameras().map((cam) => Frustum.GetPlanes(cam.getTransformationMatrix()));
@@ -1837,6 +1903,7 @@ export class GameView {
     this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.scenario.liquids.setCameras(cameras);
     this.vfx.share = this.budget.effects;
     this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
     // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
@@ -2403,26 +2470,30 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage)];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
-    const making = chosen.then((list) => Promise.all(
-      list.map((spec, i) =>
-        this.characters.create(spec, `prewarm_${i}`).then(
-          (ch) => {
-            if (stage.isDisposed()) return void ch.dispose();
-            ch.root.parent = stage;
-            // (With the warm-up's choice, every other body stands past the distance where bodies draw their low-detail
-            // meshes, so those meshes' programs are built too: the first body to walk that far built them mid-fight.)
-            if (warmOn && i % 2 === 1) spot(ch.root, i, -WARM_FAR_ROW);
-            else spot(ch.root, i, 0);
-            for (const g of ch.clips.values()) g.stop();
-            return ch;
-          },
-          () => undefined,
+    const making = chosen.then((chosenList) => {
+      // (With the warm-up's choice, each kind of surface has a body near and one past the distance where bodies draw
+      // their low-detail meshes, so those meshes' programs are built too: the first body to walk that far built them
+      // mid-fight. game/charWarmup.ts warmupPlaces.)
+      const places = warmOn ? warmupPlaces(chosenList, (s) => this.characters.surfaceKind(s)) : chosenList.map((spec) => ({ spec, far: false }));
+      const list = places.map((p) => p.spec);
+      return Promise.all(
+        places.map(({ spec, far }, i) =>
+          this.characters.create(spec, `prewarm_${i}`).then(
+            (ch) => {
+              if (stage.isDisposed()) return void ch.dispose();
+              ch.root.parent = stage;
+              spot(ch.root, i, far ? -WARM_FAR_ROW : 0);
+              for (const g of ch.clips.values()) g.stop();
+              return ch;
+            },
+            () => undefined,
+          ),
         ),
-      ),
-    ).then((made) => ({ list, made })));
+      ).then((made) => ({ list, made, places }));
+    });
     // The effects meanwhile (they don't wait for the characters' files), ended as soon as their shaders are built.
     let effects = 0;
     try {
@@ -2445,7 +2516,7 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [{ list: warmed, made }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made, places }, held] = await Promise.all([making, Promise.all(gunCopies)]);
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
@@ -2482,12 +2553,20 @@ export class GameView {
     for (const ch of made) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
-    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length };
+    // Each kind of surface's rows (tests: e2e warmvariants checks every body in the match has its kind near and far).
+    const rows: Record<string, string[]> = {};
+    places.forEach(({ spec, far }, i) => {
+      if (!made[i]) return;
+      const k = this.characters.surfaceKind(spec);
+      const r = (rows[k] ??= []);
+      if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
+    });
+    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
     return this.prewarmed.shaders;
   }
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
-  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number } | null = null;
+  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
 
   /** After `n` rendered frames (or `ms` at most: a hidden tab renders none). */
   private afterFrames(n: number, ms: number): Promise<void> {
@@ -3029,14 +3108,23 @@ export class GameView {
    * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
    * went elsewhere, else its hole is kept with it for the match's word.
    */
-  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound; def?: WeaponDefinition }): void {
     if (o.round?.dropped) return;
     const hole = this.landRound(o);
     if (o.round) landed(o.round, hole);
   }
 
-  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
+  /**
+   * What happens where a round lands (see shotVisual): the hole it left, if any. A gun with an impact look of its own
+   * (`view.impact`, the Weapon Manager's Ballistics choice) lands as that projectile look does (projectileLand), calm
+   * under Reduce flashing as it is there; it leaves no hole for its round to keep.
+   */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
+    const look = o.def?.view.impact;
+    if (look) {
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      return null;
+    }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
@@ -3326,6 +3414,7 @@ export class GameView {
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
+    set.flashShown = false;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -5664,7 +5753,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
         if (a.retired || root.isDisposed()) return ch.dispose();
@@ -6844,6 +6933,35 @@ export class GameView {
     return chunk;
   }
 
+  /**
+   * The loading gate's warm-up (prewarm): the spent cases' and debris' batches as play draws them (thin instances, the
+   * debris coloured per piece), one piece of zero size each (nothing on screen) until the returned end. Their first
+   * pieces in a fight built these programs (e2e warmvariants2). And a far player's star flash (createStarFlash: the
+   * flash a bot's gun shows past the pack's flash range or in a crowd), a speck on the stage, so the first far bot
+   * firing doesn't build it (warmStarFlash: kicked, as a fired one is).
+   */
+  private warmBatches(stage: TransformNode): () => void {
+    const casings = this.casingBatch();
+    const shell = casings.add(new Vector3(0, 0, 0));
+    const chunk = this.debrisChunk('#ffffff', 0);
+    const batches = [casings, this.debrisBatch].filter((b): b is ThinBatch => !!b);
+    for (const b of batches) {
+      b.flush();
+      b.mesh.alwaysSelectAsActiveMesh = true;
+    }
+    const endStar = warmStarFlash(this.scene, stage, 'prewarm_star_flash', 0.55);
+    return () => {
+      endStar();
+      casings.remove(shell);
+      this.debrisBatch?.remove(chunk);
+      for (const b of batches) {
+        if (b.mesh.isDisposed()) continue;
+        b.mesh.alwaysSelectAsActiveMesh = false;
+        b.flush();
+      }
+    };
+  }
+
   /** Spent cases: thin instances of one brass case (throwCasing). */
   private casings: ThinBatch | null = null;
 
@@ -7820,7 +7938,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    const on = now < (a.flashUntil ?? 0) && !!a.muzzle;
+    // starFlashOn first, so a shot fired before the muzzle was known doesn't light it later.
+    const on = starFlashOn(a, now) && !!a.muzzle;
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);

@@ -163,8 +163,8 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.obsidian_rifle', 25, 0.7583333333333334),
   weapon('core.bamboo_rockets', 35, 0.8416666666666668),
   weapon('core.frost_bore', 30, 0.8),
-  weapon('core.stormvolt', 30, 0.8, false),
-  weapon('core.lumen', 30, 0.8, false),
-  weapon('core.repulsion', 30, 0.8, false),
-  { id: 'core.inverter_mines', displayName: 'Gravity Inverters', effect: { kind: 'throwable', throwable: 'inverter', count: 2 }, respawnSeconds: 30, botValue: 0.45, rolls: false },
+  weapon('core.stormvolt', 30, 0.8),
+  weapon('core.lumen', 30, 0.8),
+  weapon('core.repulsion', 30, 0.8),
+  { id: 'core.inverter_mines', displayName: 'Gravity Inverters', effect: { kind: 'throwable', throwable: 'inverter', count: 2 }, respawnSeconds: 30, botValue: 0.45 },
 ];

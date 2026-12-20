@@ -224,7 +224,11 @@ stuck. A bot driver that is getting nowhere while moving (circling a spot it
 can't drive out of, a boat at a shore it can't climb) gives up too: the
 route left must shrink by 10 m every 12 s (`DRIVE_MIN_PROGRESS`,
 `DRIVE_PROGRESS_SECONDS`), or it gets out and leaves that vehicle alone a
-while, as when stuck. `test/botRiders.test.ts`: a player drives two bots
+while, as when stuck. (The route left is measured from the vehicle along its
+route, from the next point on: measuring the whole stored route from its first
+point made a tank on a route it kept, each refresh not fitting, read as getting
+nowhere while it closed on its goal at 11 m/s; Iron Maw CTF seed 6 on 7a6df0c22,
+`test/tankGiveUps.test.ts`, docs/perf/2026-12-19-s04-vehicle-compare.md.) `test/botRiders.test.ts`: a player drives two bots
 over Iron Maw for 60 s (stops included): they stay; on fire, or wrecked to a
 quarter, both are out within 1.5 s; parked, they leave after 8 s.
 
@@ -860,6 +864,70 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
 - **Tests:** `smoke.test.ts` (a bot fires across an open yard and not through a cloud; a hurt bot in the open throws
   smoke between itself and the enemy; a Tactical bot bounding toward the enemy's flag across open ground sends smoke
   ahead, an Arena bot, which never bounds, doesn't).
+
+## The Hyper Lumen in a match (December 2026)
+With the group 1 weapons in random spawns (2026-12-18), bots were measured with the Lumen in mixed-up matches
+(`tools/bots/group1.ts`: Cinder Foundry, Standard set, the host's mix-up on, 4 seeds, 8 min). They took it and fired
+it, but hit with 4 of 113 shots (the Gilded Pistol: about 30 %): letting go fires, and they let go into cover. The line of
+fire was asked only as a charge started, so a target that stepped behind something took the shot into the wall, and a
+target out of sight a tick (its fire held) let the charge go at once. Now a charged bot lets go only lined up with a
+clear line, holding at most a second past the charge it wanted for that, and keeps its charge through a moment out of
+sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kills 2 → 5 over the 4 seeds. The Lumen is
+the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
+Repulsion Cannon kills by shoving (above).
+
+**Bots still let go into cover, on purpose (QA48 P2, 2026-12-19; not changed).** GPT's whole-match check found that a
+bot whose target stepped behind a wall or into smoke let the Lumen go at 20-27 % charge into it: on every tick the bot
+isn't firing on purpose (target out of sight, waiting, sprinting) the brain sets the fire button up, and letting go
+fires. A fix that holds the charge through the loss was built and measured (`wip/fix-lumen-hold`, unlanded: a match test,
+`BotBrain.keepCharge`, a settle after reacquiring) and it costs the bots a third of their Lumen hits. Pharaoh's Reach,
+15 seeds with a Lumen taken, shots let go by kind (shots, hit rate, mean charge):
+
+| Version | Lined up | Let go (target lost) | Held, then timed out | All hits |
+|---|---|---|---|---|
+| main | 659, 29 %, 0.35 | 200, 12 %, 0.22 | 6, 0 % | 213 of 865 |
+| hold through the loss | 517, 24 %, 0.45 | 40, 0 % | 62, 6 %, 0.94 | 128 |
+| hold + settle, 2 s | 539, 24 %, 0.40 | 63, 3 % | 45, 0 %, 0.90 | 132 |
+| hold + settle, 0.5 s | 465, 28 %, 0.41 | 32, 3 % | 89, 6 %, 0.75 | 136 of 586 |
+
+The Lumen's rate of fire is its charge time. On main a bot that loses its line spends a cheap low charge (one in eight
+still lands: cover is often partial or brief) and is charging again at once; holding spends that time waiting for a
+target that often doesn't come back. The settle brought the lined-up hit rate back to main's, but no hold length kept the
+total. So the early let-go stays. A narrower version (hold only above half charge, at most about a quarter second, and only
+when what blocks the line is near the target) is possible if the look is wanted at a measured cost. `tools/bots/group1.ts`
+on that branch counts hits and charge per shot. Cinder Foundry (8 seeds) showed no difference
+(main 407 shots, 67 hits, 21 kills; hold 397, 69, 22), but its Lumen counts are small.
+
+## Jump pads (December 2026)
+
+Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before
+this they walked that link as two ordinary corners. The pad (PAD_RADIUS 1.1 m) throws you before you reach the start
+corner, so a bot in the air kept steering back toward it for the whole flight; air control moves a pad's landing
+about 6 m, and it came down short. On Void Yard, whose islands sit over nothing, that was 220 of 342 fall-outs in
+four 16-bot matches. Most of the rest came 1.5–3.6 s after a flight steered back onto the platform: its corners on
+the island had been passed over in the air, so it walked on toward them, off the edge.
+
+Now the match tells bots where the pads are (`BotWorldView.pads`, only on maps that have them, so the others play
+as before), and `watchPadFlight`:
+
+- **Thrown:** off the ground within PAD_TAKEOFF_S (0.5 s) of standing within PAD_TAKEOFF_REACH of a pad's middle
+  (its radius + 0.6 m, the step that put it on), a bot lets its input go until it lands, and its route's corners
+  wait (passing over them isn't walking them). The pad carries it to where padFlight says it comes down. This goes
+  on under a canopy: a bot's opens by itself on a long drop, and steered for its goal it glided past the landing
+  (Sky Islands' tower pad). A flight ends after PAD_FLIGHT_MAX_S (6 s), landed or not.
+- **Down:** on from the corner of its route still ahead that it came down within PAD_ROUTE_REACH (3 m) of, on its
+  level; none (short, long, knocked off its way), and it plans again (`padReplans`).
+
+Measured with `tools/bots/walkoffs.ts` (every fall out of the world: the bot's last takeoff, what it was doing, a pad
+under it, a throw, its route's corners and its steering in the air), four seeds, 8 minutes, 16 normal bots:
+
+| Map | Fall-outs before | After | Pad flights | Walk-offs ≤ 4 s after a pad |
+|---|---|---|---|---|
+| Void Yard | 342 (65–104 a match) | 16 (3–5) | 220 → 4 | 102 → 0 |
+| Sky Islands | 973 | 973 | 2 → 0 | 1 → 4 |
+
+Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
+them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
 
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
@@ -1524,10 +1592,49 @@ The navmesh is fixed for the match and has breakable props and free blocks that 
 movers' blocks, as they start (a mover's at its first point). Doors and walls that block paths were openings already
 (flag bits routes keep out of when shut). Now the ground bots stand on that can go is too: the tops of breakable props,
 of free blocks and of movers' blocks that aren't lifts (`Scenario.surfaces`: bridges, trapdoors, crumbling floors,
-drawbridges) get flag bits after the openings' (14 in all, shared), and a few times a second the match tells the navmesh
-which are gone now (`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point;
-`NavWorld.setGone`). Every route search keeps off gone ground (except the polygon it starts or ends on: a bot riding a
-button-called lift), and a bot whose route was planned before plans again. When the ground comes back, so do the routes.
+drawbridges) are tracked too, and a few times a second the match tells the navmesh which are gone now
+(`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point; `NavWorld.setGone`). Every route
+search keeps off gone ground, and a bot whose route was planned before plans again. When the ground comes back, so do
+the routes.
+
+**One bit for all of it (December 2026).** The navmesh's polygon flags are 16 bits (Detour): bit 0 walkable, bits
+1–14 openings (one each, since each is shut or open per team: `Scenario.openingsShut`), bit 15 `LIFT_FLAG`. Before,
+surfaces took one bit each after the openings, 14 in all with them, and the rest went untracked: Sky Islands has 28
+surfaces (its west bridge got none) and its bots' routes went on over the fallen slabs. Now gone ground is one bit
+shared by every surface, whatever their number: the first bit the map's openings leave free (`NavWorld.goneFlag`).
+`setGone` counts, per polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if
+its middle is over the surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into
+polygons longer than one slab, whose middles may be over none: such a polygon goes when any slab under it does). A map
+with 14 or more openings has no bit free: its doors keep all 14 and its gone ground stays untracked, exactly as before
+(ten maps; QUEUE GR-B2; `navGone.test.ts` pins Iron Coast). A route that starts or ends on a gone polygon starts from
+the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
+bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
+let gone ground in.
+**Not standing on it (December 2026).** Routes keeping off ground that has gone left the ground about to go: on Sky
+Islands, after the change above, 210 of 483 falls in four 8-minute TDMs were a bridge's slab going under a bot that stood
+on it (207 standing still: fighting 89, no route 98). A floor that gives way when stepped on (a crumbling floor or a
+trapdoor with a step trigger) goes a set time after the first foot (0.9 s on Sky Islands' bridges), so a bot no longer
+stands on one: the match hands bots the ones standing and when each goes once stepped on (`Scenario.giveWayFloors`,
+`BotWorldView.giveWay`), and `BotBrain.offGiveWay` crosses one on its route at full pace for at most 0.45 s (and only
+while it has longer than that left), else steps off by the nearest way (`stepOffTo`): sound ground first (a few
+metres round, on the ground and walked to straight), or with a way it means to go the way on, slab by slab across a
+bridge of them, never onto one that is already going. Off one, it doesn't step onto one that is going: it waits, and
+the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
+483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
+
+**Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
+bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
+a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
+there. The match now also hands bots the floors that give way that are gone (`Scenario.holeFloors`,
+`BotWorldView.holes`): a step toward one (0.6 and 1.1 m ahead, within 0.3 m of its edge for a body's width, with
+nothing a metre under it) is held that tick, a strafe turning round (`BotBrain.holeAhead`, after the move is smoothed,
+beside the Gravity Inverter check); backing off counts a hole as no ground; and a step off a slab that's going picks
+a spot whose straight way crosses no hole. Same four matches: falls onto ground already gone 121 -> 13, all falls
+278 -> 119, kills a bot up on each seed; the scorecard holds. Going along the hole's edge instead of holding was
+tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in a window) rose 266 -> 359, mostly at
+one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
+there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
+11 -> 1.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
@@ -1548,6 +1655,22 @@ into, nor for a goal under a hull. The match hands every bot on foot the hulls (
 carrier, whose `mounts` are left out. When no way round is clear (a hull plugging a passage), the stuck recovery is as
 before. `bot-report` prints hulls walked round and stuck recoveries within a metre of a still hull; `BOT_OFF=hulls`
 plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
+
+**Cover beside a parked hull (December 2026).** Sky Islands' worst stuck spot was beside the skyfighter parked on its west
+island (-34.5, 6.8): bots in a fight took cover behind it, and cover behind a hull was mostly under it (findCover takes
+any navmesh point, and the navmesh doesn't know of mounts), and on the way to a spot beside it they walked into its
+side and pushed there. Three faults, all fixed: findCover leaves out a spot on a still hull's footprint
+(`CoverQuery.blocked`, `BotBrain.inHull`; the footprint itself, not a body's radius round it, so the spot behind a
+turret where its gunner stands is still cover and a bot taking it gets in); hullDetour no longer leaves a hull out when
+the goal is within a corner's reach of it (the straight way there can still cut through it); and from a body standing
+within TOUCH of its side, the legs from where it stands are tested against half that margin (before, each started
+inside the margin, counted as blocked, and the answer was "no way round"). Measured with `tools/bots/stuckSpots.ts
+sky_islands` (stuck events by 4 m square, with what the bot was after and the hulls near it), 8-minute TDMs: seeds 1-4
+298 → 144 stuck events (stuck loops 29 → 12), seeds 5-8 431 → 208 (43 → 16); the squares beside the skyfighter 266 →
+about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 before), mostly bots in a fight closing on cover at its side
+within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
+under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
+events beside the skyfighter before, 3 now), botHulls.test.ts.
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
@@ -2075,6 +2198,8 @@ kill as bots fire it, measured in the shared sim by `pnpm gun-report` (`shared/s
 
 **Not measured yet: how far a bot stands.** `preferredRange` keeps `botRange`. The measured version (`botEdge`) kept
 CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (docs/GUNPLAY_AUDIT.md, "G4").
+
+**All 77 guns measured (2026-12-19, docs/bots/2026-12-19-measured-bands.md).** A gun that kills at no distance is named in `BOT_TTK_UNMEASURED`, not given an all-null curve, which would have scored it -1 everywhere. The sweep fires the Hyper Lumen as bots charge it (`botChargeTicks`). One curve is held at an older measurement until the owner decides: the Heavy Revolver, in `BOT_TTK_HELD`.
 
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each

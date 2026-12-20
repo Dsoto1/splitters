@@ -644,7 +644,15 @@ export interface Combatant {
 
 interface Projectile {
   id: number;
+  /** Its shooter's slot, as events and the snapshot name them (only while they are still in their place: Match.shotSlot). */
   owner: number;
+  /**
+   * Who fired, threw or laid it, and the team they did it for (their faction then), as a Bullet's (audit A3 / BT04-P):
+   * it goes by their rules (Match.firedBy) and lands for them only while they are still in their place (Match.here).
+   * What a projectile spawns (bomblets, an airstrike's bombs, a split disc, a disc left lying) is the same shooter's.
+   */
+  by: Combatant;
+  side: string | null;
   spec: ProjectileSpec;
   /** Weapon (or thrown equipment) credited for kills. */
   weapon: string;
@@ -684,6 +692,15 @@ interface Projectile {
  */
 interface Bullet {
   owner: number;
+  /**
+   * Who fired it: the shooter themselves, not their slot (audit A3 / BT04). A round lands for them only while they
+   * are still in their place (Match.here); once they have left the match it lands for nobody, whoever has their slot.
+   * It still flies by their rules (Match.firedBy): who it can hit, friendly fire, spawn protection and damage are as
+   * if they stood there.
+   */
+  by: Combatant;
+  /** The team they fired it for (their faction then): a round keeps its side whatever its shooter does next. */
+  side: string | null;
   trig: Trigger;
   /** Muzzle point (for falloff and the impact event). */
   origin: Vec3;
@@ -1732,6 +1749,42 @@ export class Match {
 
   actor(id: number): Combatant | undefined {
     return id >= NPC_ID_BASE ? this.npcs.get(id) : (this.slots[id] ?? undefined);
+  }
+
+  /**
+   * Is `c` still in their place in the match? Not once they have left it (Match.remove), even with someone new in
+   * their slot: a newcomer is a new combatant. A body a bot plays for an away player, or took over where it stood
+   * (setAway, handToBot), and a player back in theirs (comeBack) are the same combatant throughout.
+   */
+  private here(c: Combatant): boolean {
+    return this.actor(c.slot) === c;
+  }
+
+  /**
+   * Whose rules a round in flight goes by (audit A3 / BT04): its shooter's, on the team they fired it for. Usually
+   * the shooter themselves. One who has left the match still stands for their round (the combatant is kept by it:
+   * their team, stats and boosts as they left), so it passes their former teammates with friendly fire off, hurts
+   * them by the setting with it on, and hits their enemies, as it would have; it is credited to nobody (damage and
+   * kill ask `here`). One who has changed team since stands in as they were on the old team (a copy, so no credit either).
+   */
+  private firedBy(b: { by: Combatant; side: string | null }): Combatant {
+    if (b.by.faction !== b.side) b.by = { ...b.by, faction: b.side };
+    return b.by;
+  }
+
+  /**
+   * A projectile's shooter while they are still in their place (case a: dead or respawned in it, the same combatant),
+   * else null: no credit, ammo back, steering or facing for whoever has their slot now (BT04-P). firedBy is what it
+   * goes by for who it strikes, trips on and hurts.
+   */
+  private shooterHere(p: Projectile): Combatant | null {
+    const by = this.firedBy(p);
+    return this.here(by) ? by : null;
+  }
+
+  /** The slot a projectile's events name: its shooter's while they are here, else -1 (as `impact`: nobody's). */
+  private shotSlot(p: Projectile): number {
+    return this.shooterHere(p) ? p.owner : -1;
   }
 
   /** Recent NPC spawn ticks (the per-second and per-minute spawn budgets). */
@@ -3034,6 +3087,9 @@ export class Match {
     const cap = every > 1 ? Math.ceil(thinkers / every) + BOT_THINK_SLACK : Infinity;
     let thoughts = 0;
     const deferredBefore = this.botDeferred;
+    // Floors that give way when stood on (crumbling floors, trapdoors): bots don't stand on them.
+    const giveWay = this.scenario.giveWayFloors();
+    const holes = this.scenario.holeFloors();
     const deferred = new Set<number>();
     const n = actors.length;
     const from = every > 1 && n ? (this.tick * 7) % n : 0;
@@ -3094,6 +3150,9 @@ export class Match {
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
+        pads: this.pads.length ? this.pads : undefined,
+        giveWay: giveWay.length ? giveWay : undefined,
+        holes: holes.length ? holes : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
@@ -3684,8 +3743,8 @@ export class Match {
   /** Disc Arena: a bot sidesteps and hops an enemy disc about to hit it, and never walks off the edge. */
   private dodgeDiscs(c: Combatant, input: PlayerInput): void {
     const floorAt = (p: Vec3) => this.physics.raycastHit({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }, 6) !== null;
-    const discs = this.projectiles.filter((p) => p.spec.disc && p.owner !== c.slot && !p.stuck).map((p) => ({ pos: p.pos, vel: p.vel, owner: this.actor(p.owner) }));
-    const threats = discs.filter((d) => !d.owner || this.hostile(d.owner, c));
+    const discs = this.projectiles.filter((p) => p.spec.disc && !p.stuck).map((p) => ({ pos: p.pos, vel: p.vel, owner: this.firedBy(p) }));
+    const threats = discs.filter((d) => d.owner !== c && this.hostile(d.owner, c));
     if (threats.length && dodgeDisc(input, { pos: c.move.pos, yaw: input.yaw, grounded: c.move.grounded }, threats, floorAt)) return;
     keepOnDeck(input, { ...c.move, padFlight: !!c.padFlight }, floorAt);
   }
@@ -4610,6 +4669,8 @@ export class Match {
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
+      by: shooter,
+      side: shooter.faction,
       spec,
       weapon,
       pos: add(eye, scale(aim, 0.5)),
@@ -4871,7 +4932,7 @@ export class Match {
     const eye = this.eyeOf(shooter);
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
       const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
-      this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
+      this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
   }
@@ -4879,15 +4940,15 @@ export class Match {
   /** A disc struck a player: shove them along its flight (credit for a fall), maybe freeze them. */
   private discHit(victim: Combatant, p: Projectile, dir: Vec3): void {
     const disc = p.spec.disc!;
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     // Just spawned: the disc glances off.
     if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE) return;
-    if (p.spec.status) this.applyStatus(victim, p.spec.status, owner ?? null, p.weapon);
+    if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
     if (owner && owner !== victim) victim.knockedBy = { slot: owner.slot, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
-    this.pendingEvents.push({ e: 'knock', s: p.owner, t: victim.slot });
+    this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
   }
 
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
@@ -4989,7 +5050,7 @@ export class Match {
       if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
       else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
-    c.statusBy = by?.slot ?? null;
+    c.statusBy = by && this.here(by) ? by.slot : null;
     c.statusWeapon = weapon;
   }
 
@@ -5386,7 +5447,10 @@ export class Match {
     for (const p of this.projectiles) {
       const spec = p.spec;
       p.age++;
-      const owner = this.actor(p.owner);
+      // Whose rules it goes by (`by`: who it strikes, trips on, hurts and how), and its shooter while still here
+      // (`owner`: credit, ammo back, steering). Not whoever has their slot now (audit A3 / BT04-P).
+      const by = this.firedBy(p);
+      const owner = this.here(by) ? by : null;
       if (p.stuckTo !== undefined) {
         // Riding on a player until the fuse runs out (it stays where they fell if they die).
         const host = this.actor(p.stuckTo);
@@ -5408,7 +5472,7 @@ export class Match {
       }
       if (p.stuck && p.popped) {
         // Shot (popMine): a mine goes off, a Gravity Inverter breaks.
-        if (spec.float) this.pendingEvents.push({ e: 'float', s: p.owner, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
+        if (spec.float) this.pendingEvents.push({ e: 'float', s: owner ? p.owner : -1, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
         else this.explode(p, p.pos);
         continue;
       }
@@ -5426,7 +5490,8 @@ export class Match {
           if (--p.ticksLeft > 0) keep.push(p);
           continue;
         }
-        const near = armed && this.actors().some((c) => c.alive && (!owner || c !== owner) && (!owner || this.hostile(owner, c)) && distance(chest(c.move.pos), p.pos) <= trigger);
+        // (Its side's: the one who laid it, gone or on another team since, is no exception: BT04-P.)
+        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && distance(chest(c.move.pos), p.pos) <= trigger);
         if (near || --p.ticksLeft <= 0) {
           this.explode(p, p.pos);
           continue;
@@ -5435,10 +5500,10 @@ export class Match {
         continue;
       }
       if (p.walking) {
-        if (this.walk(p, owner ?? null)) keep.push(p);
+        if (this.walk(p, by)) keep.push(p);
         continue;
       }
-      if (spec.homing && owner) this.steer(p, owner, spec.homing, !!spec.heal);
+      if (spec.homing) this.steer(p, by, spec.homing, !!spec.heal);
       if (spec.guided && owner?.alive) this.guide(p, owner, spec.guided.turnRate);
       if (spec.drag) p.vel = scale(p.vel, Math.max(0, 1 - spec.drag * TICK_DT));
       p.vel = { x: p.vel.x, y: p.vel.y - spec.gravity * TICK_DT, z: p.vel.z };
@@ -5459,7 +5524,7 @@ export class Match {
         continue;
       }
       // Grenades and rockets fly through breakable glass, shattering it (sim/glass.ts).
-      if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, p.owner);
+      if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, owner ? p.owner : null);
       // (and pop the shootable mines it flies into: Match.shootMines)
       if (len > 0) this.shootMines(p.pos, dir, wall?.dist ?? len);
       let hitDist = wall?.dist ?? null;
@@ -5468,11 +5533,11 @@ export class Match {
       let onShield = false;
       for (const c of this.actors()) {
         // Your own discs never hit you.
-        if (!c.alive || (c === owner && (p.age < OWNER_GRACE_TICKS || spec.disc))) continue;
+        if (!c.alive || (c === by && (p.age < OWNER_GRACE_TICKS || spec.disc))) continue;
         // A healing slime touches only teammates (not its owner); everything else harms only those it can hurt.
         if (spec.heal) {
-          if (!owner || c === owner || this.hostile(owner, c)) continue;
-        } else if (owner && c !== owner && !this.canHurt(owner, c)) continue;
+          if (c === by || this.hostile(by, c)) continue;
+        } else if (c !== by && !this.canHurt(by, c)) continue;
         const d = rayTarget(p.pos, dir, this.shotBody(c), len, PROJECTILE_THICKNESS);
         if (d !== null && d <= len && (hitDist === null || d < hitDist)) {
           hitDist = d;
@@ -5485,7 +5550,7 @@ export class Match {
         if (victim && spec.retrievable) {
           // A spear: through them, then it drops at their feet for someone to pick up.
           this.landEvent(p, at, victim);
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
           const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 4);
           p.pos = { x: at.x, y: down ? at.y + 0.2 - down.dist + 0.1 : victim.move.pos.y + 0.1, z: at.z };
           p.vel = { x: 0, y: 0, z: 0 };
@@ -5495,8 +5560,8 @@ export class Match {
         }
         if (victim && spec.sticky === 'any') {
           // Sticks to the player it hits and rides along until it goes off.
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
-          if (spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
+          if (spec.status) this.applyStatus(victim, spec.status, by, p.weapon);
           p.stuckTo = victim.slot;
           // On the body itself, not out on the hit shapes' margin (HITBOX_MARGIN): at most a quarter metre from its middle.
           const ox = at.x - victim.move.pos.x;
@@ -5509,7 +5574,7 @@ export class Match {
         if (!victim && wall && spec.walker && wall.normal.y > 0.6) {
           // Landed: off it goes, the way it was thrown.
           const h = hypot(p.vel.x, p.vel.z);
-          p.heading = h > 0.1 ? { x: p.vel.x / h, y: 0, z: p.vel.z / h } : { x: Math.sin(owner?.yaw ?? 0), y: 0, z: Math.cos(owner?.yaw ?? 0) };
+          p.heading = h > 0.1 ? { x: p.vel.x / h, y: 0, z: p.vel.z / h } : { x: Math.sin(by.yaw), y: 0, z: Math.cos(by.yaw) };
           p.pos = add(at, scale(wall.normal, 0.05));
           p.vel = { x: 0, y: 0, z: 0 };
           p.walking = true;
@@ -5539,14 +5604,14 @@ export class Match {
           this.landEvent(p, at, null, true);
           // A grenade (anything bouncing but a disc, which rings on its own) knocking on the surface: heard by everyone
           // (sound pass 2), only for a real knock, not a roll.
-          if (!spec.disc && -vn >= BOUNCE_SOUND_SPEED) this.pendingEvents.push({ e: 'bounce', s: p.owner, w: p.weapon, p: tuple(at), n: Math.round(-vn * 10) / 10 });
+          if (!spec.disc && -vn >= BOUNCE_SOUND_SPEED) this.pendingEvents.push({ e: 'bounce', s: owner ? p.owner : -1, w: p.weapon, p: tuple(at), n: Math.round(-vn * 10) / 10 });
           p.vel = scale({ x: p.vel.x - 2 * vn * n.x, y: p.vel.y - 2 * vn * n.y, z: p.vel.z - 2 * vn * n.z }, spec.bounce);
           p.pos = add(at, scale(n, 0.05));
           p.bounces = (p.bounces ?? 0) + 1;
           if (spec.disc?.split && p.bounces === 1) {
             // A splitting disc: two more fly off either side of the bounce.
             const plain = { ...spec, disc: { push: spec.disc.push, lift: spec.disc.lift } };
-            for (const v of splitVelocities(p.vel)) this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, spec: plain, weapon: p.weapon, pos: { ...p.pos }, vel: v, ticksLeft: p.ticksLeft, age: p.age, bounces: 1, extra: true });
+            for (const v of splitVelocities(p.vel)) this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, by: p.by, side: p.side, spec: plain, weapon: p.weapon, pos: { ...p.pos }, vel: v, ticksLeft: p.ticksLeft, age: p.age, bounces: 1, extra: true });
           }
           if (--p.ticksLeft <= 0 || (spec.maxBounces !== undefined && p.bounces > spec.maxBounces)) this.explode(p, p.pos);
           else keep.push(p);
@@ -5566,15 +5631,15 @@ export class Match {
           this.explode(p, at);
           continue;
         }
-        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
+        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
         // A lightning bolt (the Stormvolt): it leaps on from the player it struck (not from a shield).
         // (Thrown things fly under their throwable's id, not a weapon's: only a weapon's bolt can chain.)
         const bolt = victim && owner && !onShield && spec.impactDamage ? CORE_WEAPONS[p.weapon] : undefined;
         if (bolt?.chain && victim && owner) this.chainLightning(owner, bolt, victim.slot, at, spec.impactDamage, true);
         // (The shot: the tick it left the gun, the same for every shard of one blast.)
-        if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon, this.tick - p.age);
+        if (victim && spec.status) this.applyStatus(victim, spec.status, by, p.weapon, this.tick - p.age);
         if (victim && spec.pull && owner && !onShield) this.startReel(victim, owner, p.weapon);
-        if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, p.owner);
+        if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, owner ? p.owner : null);
         this.landEvent(p, at, victim);
         this.explode(p, at);
         continue;
@@ -5594,7 +5659,7 @@ export class Match {
   private capProjectiles(): void {
     let excess = this.projectiles.length - RESOURCE_BUDGETS.activeProjectiles;
     this.budgetWarning('projectiles', `over ${RESOURCE_BUDGETS.activeProjectiles} projectiles in flight: the oldest are removed`);
-    const human = (p: Projectile) => this.slots[p.owner]?.kind === 'human';
+    const human = (p: Projectile) => p.by.kind === 'human';
     const drop = new Set<Projectile>();
     for (const pass of [false, true]) {
       for (const p of this.projectiles) {
@@ -5646,7 +5711,7 @@ export class Match {
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
       const dir = this.roundDir(shooter, def, aim, spread, p);
-      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
+      const b: Bullet = { owner: shooter.slot, by: shooter, side: shooter.faction, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5689,43 +5754,42 @@ export class Match {
     if (!this.bullets.length) return;
     const keep: Bullet[] = [];
     // Who each bullet can hit, built once per side for the pass (nobody moves during it): in a
-    // big fight hundreds of rounds are in the air from dozens of shooters on two sides.
-    const targets = new Map<number | string, ShotTargets>();
+    // big fight hundreds of rounds are in the air from dozens of shooters on two sides. A side shares one list only
+    // while its rounds pass its own (friendly fire off: the same enemies for all of them). With friendly fire on, or
+    // no teams, who a round can hit depends on who fired it (everyone but its own shooter, and never an NPC's
+    // teammate), so each shooter has their own: a teammate's round in the air first must not lend its list, which
+    // leaves that teammate out, to a round fired through them (audit A3 / BT04: shot order chose who was hit).
+    const perShooter = (this.rules.friendlyFire ?? 'off') !== 'off';
+    const targets = new Map<Combatant | string, ShotTargets>();
     for (const b of this.bullets) {
       if (b.born === this.tick) {
         keep.push(b);
         continue;
       }
-      const side = this.actor(b.owner)?.faction;
-      const key = side === null || side === undefined ? b.owner : side;
+      const by = this.firedBy(b);
+      const key = perShooter || by.faction === null ? by : by.faction;
       let list = targets.get(key);
-      if (!list) targets.set(key, (list = this.liveTargets(b.owner)));
+      if (!list) targets.set(key, (list = this.targetsFor(by, 0)));
       const end = this.flyTick(b, list);
       if (!end) {
         keep.push(b);
         continue;
       }
-      const owner = this.actor(b.owner) ?? null;
+      // A round whose shooter has left (or changed team) lands for nobody (audit A3 / BT04): no kill, streak, hit or
+      // marker for whoever has their slot now, so the event names no shooter (-1, as a trap's shot does) and no input
+      // of theirs. What it does to whom it strikes is still by its shooter's rules (firedBy).
+      const owner = this.here(by) ? by : null;
       this.pendingEvents.push({
-        e: 'impact', s: b.owner, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
+        e: 'impact', s: owner ? b.owner : -1, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
-        ...(end.victim && this.armouredFor(end.victim, owner) ? { ar: 1 as const } : {}),
+        ...(end.victim && this.armouredFor(end.victim, by) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
-        ...(b.q !== undefined ? { q: b.q } : {}),
+        ...(owner && b.q !== undefined ? { q: b.q } : {}),
       });
-      this.bulletHit(owner, b.trig, end);
+      this.bulletHit(by, b.trig, end);
     }
     this.bullets = keep;
-  }
-
-  /** Living actors a bullet of `owner`'s can hit, where they are now (allies are passed through unless friendly fire is on, as with every shot). */
-  private liveTargets(owner: number): ShotTargets {
-    const shooter = this.actor(owner);
-    if (shooter) return this.targetsFor(shooter, 0);
-    return this.actors()
-      .filter((o) => o.alive && o.slot !== owner && !this.sheltered(o))
-      .map((o) => this.shotBody(o));
   }
 
   /** One tick of flight (BULLET_SUBSTEPS segments). Returns where it ended, or null while it flies on. */
@@ -5804,7 +5868,7 @@ export class Match {
       b.scale *= kept;
     }
     // Breakable glass before whatever stops it shatters, and the round goes on a little weaker (GLASS.passDamage).
-    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), b.owner);
+    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), this.here(b.by) ? b.owner : null);
     this.shootMines(a, u, Math.min(best, len));
     if (panes) {
       b.scale *= GLASS.passDamage ** panes;
@@ -5812,7 +5876,7 @@ export class Match {
     }
     if (victim) {
       const at = add(a, scale(u, best));
-      const gp = this.gunplayFor(this.actor(b.owner), getWeapon(b.trig.id));
+      const gp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       const damage = b.trig.damage * this.zoneScale(gp, zone) * this.bulletFalloff(b, gp, best, len) * b.scale;
       return { at, victim: this.actor(victim.slot) ?? null, zone, damage, dir: u };
     }
@@ -5822,11 +5886,11 @@ export class Match {
       const spec = MATERIAL_BALLISTICS[mat];
       // The round hurts what it strikes: vehicles, turrets and sandbags as any shot does; doors, crates and
       // glass by their material (glass shatters, concrete barely chips).
-      const owner = this.actor(b.owner) ?? null;
-      const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
-      const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
+      const owner = this.here(b.by) ? b.by : null;
+      const raw = this.boosted(b.by, b.trig.damage * b.scale);
+      const wgp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
-      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner, { at, dir: u });
+      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, owner ? b.owner : null, { at, dir: u });
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
       const n = wall.normal;
       const grazing = Math.asin(Math.min(1, Math.abs(u.x * n.x + u.y * n.y + u.z * n.z)));
@@ -5967,7 +6031,7 @@ export class Match {
   private landEvent(p: Projectile, at: Vec3, victim: Combatant | null, bounce = false): void {
     const spec = p.spec;
     if (spec.splashRadius > 0 || spec.zone || spec.cover || spec.ammoBox || spec.cluster || spec.airstrike || spec.ignites) return;
-    this.pendingEvents.push({ e: 'land', s: p.owner, w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
+    this.pendingEvents.push({ e: 'land', s: this.shotSlot(p), w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
   }
 
   /** Whether projectile `p`'s splash at `at` goes out as an `explode` event: blasts always, a stream's small splashes thinned. */
@@ -5988,7 +6052,7 @@ export class Match {
       // Off the ground now: no step-down snapping them back onto it.
       c.move = { ...c.move, grounded: false };
     }
-    this.pendingEvents.push({ e: 'float', s: p.owner, p: tuple(p.pos), t: on.map((c) => c.slot), n: total, h: f.height });
+    this.pendingEvents.push({ e: 'float', s: this.shotSlot(p), p: tuple(p.pos), t: on.map((c) => c.slot), n: total, h: f.height });
   }
 
   /**
@@ -6038,13 +6102,14 @@ export class Match {
    */
   private minesFor(c: Combatant, planted: readonly Projectile[]): MineView[] {
     return planted.map((p) => {
-      const owner = this.actor(p.owner);
+      // The side it was laid for, whoever has its layer's slot now (BT04-P).
+      const by = this.firedBy(p);
       return {
         id: p.id,
         pos: p.pos,
         reach: p.spec.mine!.triggerRadius,
         armed: this.tick >= (p.armAt ?? 0),
-        ours: p.owner === c.slot || (!!owner && !this.hostile(owner, c)),
+        ours: by === c || !this.hostile(by, c),
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
       };
@@ -6078,7 +6143,8 @@ export class Match {
 
   private explode(p: Projectile, at: Vec3): void {
     const spec = p.spec;
-    const owner = this.actor(p.owner) ?? null;
+    const by = this.firedBy(p);
+    const owner = this.here(by) ? by : null;
     if (spec.disc) {
       // Its flight is over: the disc drops to the ground there for anyone to pick up, like ammo (extras just
       // vanish). Over the void it goes back to its thrower, and so does one left lying (stepProjectiles).
@@ -6095,8 +6161,8 @@ export class Match {
     // A stream's small splash close behind the last one sent for its shooter isn't sent (the clients would draw none for
     // it: sim/smallSplash.ts); the bots still hear the stream by the ones sent. Its damage, status, zone and fire are as
     // ever, below.
-    if (spec.splashRadius > 0 && this.splashSent(p, at)) this.pendingEvents.push({ e: 'explode', s: p.owner, p: tuple(at), r: spec.splashRadius, w: p.weapon });
-    if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, owner, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
+    if (spec.splashRadius > 0 && this.splashSent(p, at)) this.pendingEvents.push({ e: 'explode', s: owner ? p.owner : -1, p: tuple(at), r: spec.splashRadius, w: p.weapon });
+    if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
     if (spec.zone) this.spawnZone(spec.zone, at, p.owner, p.weapon);
@@ -6106,17 +6172,17 @@ export class Match {
         const a = ((i + this.rng() * 0.6) / spec.cluster.count) * Math.PI * 2;
         const up = 0.55 + this.rng() * 0.35;
         const out = Math.sqrt(1 - up * up);
-        this.spawnProjectile(p.owner, spec.cluster.spec, p.weapon, { x: at.x, y: at.y + 0.2, z: at.z }, scale({ x: Math.cos(a) * out, y: up, z: Math.sin(a) * out }, spec.cluster.speed));
+        this.spawnProjectile(p, spec.cluster.spec, p.weapon, { x: at.x, y: at.y + 0.2, z: at.z }, scale({ x: Math.cos(a) * out, y: up, z: Math.sin(a) * out }, spec.cluster.speed));
       }
     }
     if (spec.airstrike) {
       // Bombs in a line along the thrower's facing, falling from high above the marker.
-      const yaw = owner?.yaw ?? 0;
+      const yaw = by.yaw;
       const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
       const n = spec.airstrike.count;
       for (let i = 0; i < n; i++) {
         const off = (i - (n - 1) / 2) * spec.airstrike.spacing;
-        this.spawnProjectile(p.owner, spec.airstrike.bomb, p.weapon, { x: at.x + f.x * off, y: at.y + spec.airstrike.height + i * 1.5, z: at.z + f.z * off }, { x: 0, y: -8, z: 0 });
+        this.spawnProjectile(p, spec.airstrike.bomb, p.weapon, { x: at.x + f.x * off, y: at.y + spec.airstrike.height + i * 1.5, z: at.z + f.z * off }, { x: 0, y: -8, z: 0 });
       }
       this.pendingEvents.push({ e: 'msg', text: 'Airstrike inbound!', secs: 3 });
     }
@@ -6126,7 +6192,7 @@ export class Match {
 
   /** A sandbag wall on the ground where it landed, square to the thrower; nothing when someone stands in the way. */
   private deployCover(p: Projectile, at: Vec3, cover: NonNullable<ProjectileSpec['cover']>): void {
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     // Back off a wall it struck so the bags sit in front of it.
     const back = { x: -Math.sin(yaw) * 0.35, z: -Math.cos(yaw) * 0.35 };
@@ -6353,8 +6419,15 @@ export class Match {
     return resupplyReach(m.def.resupply!, m.pos, m.yaw, c.move.pos) !== null;
   }
 
-  private spawnProjectile(owner: number, spec: ProjectileSpec, weapon: string, pos: Vec3, vel: Vec3): void {
-    this.projectiles.push({ id: this.nextProjectileId++, owner, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
+  /**
+   * What projectile `from` spawns (bomblets, an airstrike's bombs): its shooter's, on its side. (A slot: one made now
+   * by whoever is in it, on their side: tests and the e2e flows' harness.)
+   */
+  private spawnProjectile(from: Projectile | number, spec: ProjectileSpec, weapon: string, pos: Vec3, vel: Vec3): void {
+    const made = typeof from === 'number' ? this.actor(from) : undefined;
+    const src = made ? { owner: made.slot, by: made, side: made.faction } : typeof from === 'number' ? null : from;
+    if (!src) return;
+    this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
   /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
@@ -6656,7 +6729,7 @@ export class Match {
 
   /** An Ammo Box Kit lands: a box on the ground there, square to the thrower; their older one goes. */
   private deployBox(p: Projectile, at: Vec3): void {
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     const back = { x: -Math.sin(yaw) * 0.4, z: -Math.cos(yaw) * 0.4 };
     const from = { x: at.x + back.x, y: at.y + 0.4, z: at.z + back.z };
@@ -6669,8 +6742,9 @@ export class Match {
       if (owner?.alive && !owner.throwable) owner.throwable = { kind: 'ammo_box', count: 1 };
       return;
     }
-    for (const old of this.boxes.filter((b) => b.kind === 'deployed' && b.owner === p.owner)) this.removeBox(old);
-    this.addBox('deployed', pos, yaw, p.owner);
+    // (A kit thrown by one who has left since: a box of nobody's; it takes none of the newcomer's in their slot.)
+    if (owner) for (const old of this.boxes.filter((b) => b.kind === 'deployed' && b.owner === p.owner)) this.removeBox(old);
+    this.addBox('deployed', pos, yaw, owner ? p.owner : null);
   }
 
   /**
@@ -7986,23 +8060,26 @@ export class Match {
       if (status && c.alive) this.applyStatus(c, status, owner, weapon);
     }
     const boost = owner && owner.damageTicks > 0 ? DAMAGE_BOOST : 1;
+    // Mounts, boxes and the map's destructibles remember who hit them (wrecks and cook-offs credit them later): only
+    // an owner still here (a blast of one who has left is nobody's: BT04-P). The mode's pieces go by their side.
+    const credit = owner && this.here(owner) ? owner : null;
     for (const m of this.mounts) {
       if (!m.alive) continue;
       const centre = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
       const d = Math.max(0, distance(at, centre) - Math.min(m.def.half[0], m.def.half[2]));
-      if (d <= radius) this.damageMount(m, (damage + (edge - damage) * (d / radius)) * boost, owner, false, 'blast', weapon);
+      if (d <= radius) this.damageMount(m, (damage + (edge - damage) * (d / radius)) * boost, credit, false, 'blast', weapon);
     }
     for (const b of [...this.boxes]) {
       if (!b.body) continue;
       const d = Math.max(0, distance(at, { x: b.pos.x, y: b.pos.y + AMMO_BOX_HALF[1], z: b.pos.z }) - AMMO_BOX_HALF[2]);
-      if (d <= radius) this.damageBox(b, (damage + (edge - damage) * (d / radius)) * boost, owner);
+      if (d <= radius) this.damageBox(b, (damage + (edge - damage) * (d / radius)) * boost, credit);
     }
     for (const cv of [...this.covers]) {
       const d = Math.max(0, distance(at, { x: cv.pos.x, y: cv.pos.y + cv.half.y, z: cv.pos.z }) - cv.half.x);
       // Bags soak blasts well: explosives are the way through, just slower than you'd like. A planted shield takes them plain.
       if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.kind ? 1 : 1.5));
     }
-    this.scenario.splash(at, radius, damage * boost, edge * boost, owner?.slot ?? null, this.physics);
+    this.scenario.splash(at, radius, damage * boost, edge * boost, credit?.slot ?? null, this.physics);
     this.mode?.splash?.(at, radius, damage * boost, edge * boost, owner);
   }
 
@@ -8059,6 +8136,10 @@ export class Match {
   /** Apply damage through armor and the attacker's damage boost. */
   private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
+    // Whoever gets the credit: the attacker while they are still in their place. A round in flight whose shooter has
+    // left (firedBy) is still theirs for every rule below (friendly fire, spawn protection, their damage), and
+    // nobody's for the rest: no marker, damage number, assist, heal or kill for whoever has their slot (A3 / BT04).
+    const credit = attacker && this.here(attacker) ? attacker : null;
     // Overdrive: nothing hurts them (a fall out of the map still kills).
     if (victim.power.overdrive > 0) return;
     // Shut inside a sealed vehicle (the Tank): nothing from outside reaches the crew; they die with it (destroyMount).
@@ -8109,10 +8190,10 @@ export class Match {
       }
     }
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
-    if (attacker && attacker !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: attacker.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
+    if (credit && credit !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: credit.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
     const armoured = dmg < hit || modeArmour < 1;
     // Vampire: a share of what the hit took off them (never more than they had) comes back to the attacker.
-    if (attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
+    if (credit && attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
       attacker.health = Math.min(attacker.maxHealth, attacker.health + took * VAMPIRE_SHARE);
     }
@@ -8120,11 +8201,11 @@ export class Match {
     if (victim.kind === 'human' && hit > 0) {
       const list = (victim.taken ??= []);
       while (list.length && (list[0]![0] < this.tick - RECAP_SECONDS * TICK_RATE || list.length >= 64)) list.shift();
-      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
+      list.push([this.tick, credit && credit !== victim ? credit.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
-    if (attacker && attacker !== victim) {
+    if (credit && attacker && attacker !== victim) {
       // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
       if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
       const k = victim.size;
@@ -8133,7 +8214,7 @@ export class Match {
     }
     // A hard hit knocks a zipline rider off the line (keeping the ride's momentum).
     if (victim.move.zip !== undefined && dmg >= ZIP.knockDamage) victim.move = leaveZipline(this.ziplines, victim.move);
-    if (victim.health <= 0) this.kill(victim, attacker === victim ? null : attacker, weapon, head);
+    if (victim.health <= 0) this.kill(victim, credit === victim ? null : credit, weapon, head);
   }
 
   /**
@@ -8173,6 +8254,9 @@ export class Match {
     // A death counts once (match integrity): a body already down (or waiting for its spawn wave) is no kill, death,
     // score, award or feed line again, whichever path reached it (a hit, a fall, a wreck, the respawn key).
     if (!victim.alive) return;
+    // A killer who has left the match (their round, blast or wreck landed after): the death counts, for nobody. Never
+    // whoever has their slot now (A3 / BT04).
+    if (killer && !this.here(killer)) killer = null;
     victim.hold = undefined;
     this.leaveMount(victim, false);
     victim.alive = false;
@@ -9803,7 +9887,7 @@ export class Match {
       players: this.playerSnapshots(),
       score: this.scores(),
       ev: events,
-      pr: this.projectiles.map((p) => (p.muzzle && p.age < MUZZLE_NAMED_TICKS && STREAM_VISUALS.has(p.spec.visual) ? [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual), p.owner] : [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual)])),
+      pr: this.projectiles.map((p) => (p.muzzle && p.age < MUZZLE_NAMED_TICKS && STREAM_VISUALS.has(p.spec.visual) && this.shooterHere(p) ? [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual), p.owner] : [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual)])),
       pk: this.pickups.filter((p) => !p.enabled || p.ruledOut || this.tick < p.availableAt).map((p) => p.id),
       ...(this.pickups.some((p) => p.item !== p.placed) ? { pw: this.pickupItems() } : {}),
       ...(this.drops.length ? { dw: this.dropSnapshots() } : {}),

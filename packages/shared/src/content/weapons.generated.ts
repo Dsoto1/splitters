@@ -1726,6 +1726,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/medkit.glb',
+      held: { medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' },
       fallback: 'procedural/medkit',
       viewOffset: [0.22, -0.3, 0.52],
       tracer: '#ffffff',
@@ -1981,6 +1982,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/medkit.glb',
+      held: { medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' },
       fallback: 'procedural/medkit',
       viewOffset: [0.22, -0.3, 0.52],
       tracer: '#7dff9a',
@@ -4141,7 +4143,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: Fires lightning bolts in threes; a bolt that hits jumps to one more enemy nearby. Strong into groups.
-  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: about five bursts from cold. A map pickup only for now (rolls: false).
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: about five bursts from cold. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).
   // model: The owner's own Meshy Stormvolt Blaster (Meshy, owned; owner's Drive, 2026-11-10); the kit arc caster is the fallback.
   // hold: Started from the Blaster X-42's; to be set with the grip tool against the model.
   'core.stormvolt': {
@@ -4200,7 +4202,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A marksman beam you charge: hold to charge, let go to fire. A full charge to the head kills; the trace gives you away.
-  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): charge on release (`charge`: up to 60 ticks, 1 s; let go to fire, damage from a quarter at a tap to all at a full charge). 95 at full to the body (no kill on 100 health), ×2.2 to the head (209: a kill through full armour); the owner: a full charge kills only with a headshot. A tap does about 24. The trace lingers, pale violet, its width and life scaled by the charge. Vents heat instead of reloading: five shots from cold. A map pickup only for now (rolls: false).
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): charge on release (`charge`: up to 60 ticks, 1 s; let go to fire, damage from a quarter at a tap to all at a full charge). 95 at full to the body (no kill on 100 health), ×2.2 to the head (209: a kill through full armour); the owner: a full charge kills only with a headshot. A tap does about 24. The trace lingers, pale violet, its width and life scaled by the charge. Vents heat instead of reloading: five shots from cold. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).
   // model: The owner's own Meshy Hyper Lumen Rifle X (Meshy, owned; owner's Drive, 2026-11-11); the kit railgun is the fallback.
   // hold: Measured on the model: the pistol grip at z -0.19, the handguard's underside about 0 from z 0.12 to 0.36, the butt at -0.475.
   'core.lumen': {
@@ -4242,7 +4244,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A cone of force: shoves everyone in front of you back and up, off ledges and out of cover. Three blasts that come back by themselves.
-  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): an 8 m, 40° cone (`cone`): everyone in it in sight is thrown back and up (9 m/s out, 4 up at 2 m or nearer, a third of that at 8 m) and takes 15 (as much less with the distance); a shield held toward it braces (less than half the throw). Thrown grenades and armed mines in the cone fly too (a planted mine comes loose). A quarter-second wind-up first (a rising wail: hear it, keep away). Three blasts, one back every 4 s by itself (`recharge`): no reloads, no reserve. Nearly invisible (owner: "like Banshee"): the air ripples out along the cone. A map pickup only for now (rolls: false).
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): an 8 m, 40° cone (`cone`): everyone in it in sight is thrown back and up (9 m/s out, 4 up at 2 m or nearer, a third of that at 8 m) and takes 15 (as much less with the distance); a shield held toward it braces (less than half the throw). Thrown grenades and armed mines in the cone fly too (a planted mine comes loose). A quarter-second wind-up first (a rising wail: hear it, keep away). Three blasts, one back every 4 s by itself (`recharge`): no reloads, no reserve. Nearly invisible (owner: "like Banshee"): the air ripples out along the cone. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).
   // model: The owner's own Meshy Repulsion Cannon (Meshy, owned; owner's Drive, the newer upload of 2026-11-27); the kit plasma gun is the fallback.
   // hold: Measured on the model: the pistol grip at z -0.27, the barrel's underside about 0.01-0.03 from z 0.16 to 0.36, the back of the receiver at -0.4 (no stock).
   'core.repulsion': {

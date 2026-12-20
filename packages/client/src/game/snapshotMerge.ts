@@ -57,9 +57,12 @@ export function mergeSnapshots(older: Snapshot, newer: Snapshot): Snapshot {
   const sc = mergeScenario(older.sc, newer.sc);
   if (sc) out.sc = sc;
   if (newer.md && !newer.md.fp && older.md?.fp) out.md = { ...newer.md, fp: older.md.fp };
-  // Interest management: players the newer one held back are still drawn from the older one.
+  // Interest management: players the newer one held back are still drawn from the older one. Not one whose slot
+  // spawned since (the newer one's events): the older pose is whoever had the slot before, or their last life, and
+  // under the newer tick it would be drawn as the newcomer's (they stay held back until a pose of their own comes).
   if (newer.hold?.length) {
     const have = new Set(newer.players.map((p) => p.s));
+    for (const e of newer.ev) if (e.e === 'spawn') have.add(e.s);
     const kept = older.players.filter((p) => newer.hold!.includes(p.s) && !have.has(p.s));
     if (kept.length) {
       out.players = [...newer.players, ...kept];
@@ -109,11 +112,17 @@ export const LATE_MS = 1000;
  * the purely visual events of what is waiting are dropped (as in a hidden
  * tab), so catching up doesn't fire every shot of the last minute at once (a person's word on their own rounds is
  * kept, marked late: `lateEvents`).
- * Other messages first flush what is waiting, so the order between them is kept.
+ * Other messages first flush what is waiting, so the order between them is kept. Split screen's `seats` (the further
+ * seats' share of a tick, sent right after its snapshot: matchHost.ts) rides with the held snapshot of its tick
+ * instead, so a backlog merges there too (N01/N02, docs/perf/2026-12-20-n01-split-reconcile.md): the newest is
+ * delivered right after the merged snapshot; one whose snapshot was merged away is dropped (ack and private state are
+ * whole each time, the newest wins, as for the first player's own `me` in mergeSnapshots).
  */
 export class SnapshotCoalescer {
   readonly backlog: SnapshotBacklog = { merged: 0, most: 0, late: 0 };
   private held: Snapshot | null = null;
+  /** The `seats` of the held snapshot's tick, delivered right after it. */
+  private heldSeats: Extract<ServerMessage, { t: 'seats' }> | null = null;
   private count = 0;
   /** The oldest stamp (`at`) of what is held (Infinity: none, or none stamped). */
   private heldAt = Infinity;
@@ -136,6 +145,10 @@ export class SnapshotCoalescer {
    * snapshot over LATE_MS old loses its visual events (history), and a delivery whose oldest is over it is late.
    */
   push(m: ServerMessage, at?: number): void {
+    if (m.t === 'seats' && this.held && m.tick === this.held.tick) {
+      this.heldSeats = m;
+      return;
+    }
     if (m.t !== 'snapshot') {
       this.flush();
       this.deliver(m);
@@ -158,6 +171,8 @@ export class SnapshotCoalescer {
     const t0 = performance.now();
     const held = this.held && this.count >= LATE_SNAPSHOTS ? { ...this.held, ev: history(this.held.ev) } : this.held;
     this.held = held ? mergeSnapshots(held, m) : m;
+    // The held tick's seats belongs to a snapshot merged away now: the new tick's own follows.
+    this.heldSeats = null;
     this.count++;
     if (at !== undefined) this.heldAt = Math.min(this.heldAt, at);
     snapshotTotals.mergeMs += performance.now() - t0;
@@ -179,7 +194,10 @@ export class SnapshotCoalescer {
       snapshotTotals.most = Math.max(snapshotTotals.most, n);
     }
     this.noteDelivery(n > LATE_SNAPSHOTS || age >= LATE_MS, Math.max(age, (n / PER_SECOND) * 1000));
+    const seats = this.heldSeats;
+    this.heldSeats = null;
     this.deliver(m);
+    if (seats) this.deliver(seats);
   }
 
   /** A snapshot delivery, late or not: a run of late ones (one stall) counts once. */
@@ -198,6 +216,7 @@ export class SnapshotCoalescer {
   /** Drop anything waiting (the match is over). */
   clear(): void {
     this.held = null;
+    this.heldSeats = null;
     this.count = 0;
     this.heldAt = Infinity;
   }

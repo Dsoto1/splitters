@@ -7,11 +7,53 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker, opening for the first time after a very old version, keeps both of two unsaved drafts of one map saved at the very same moment, instead of one.
+- Fixed: MapMaker without its maps library (browser storage off) no longer loses an older unsaved draft when the browser refuses to rewrite its drafts list during a Save or a discard.
+- Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.
+- Fixed: MapMaker says a saved map couldn't be read just now (it may still be there) instead of "not found".
+- MapMaker says when this window can't open your maps library (browser storage off or failed) and saves go to a small fallback, instead of showing an empty library without a word.
+- Fixed: MapMaker, opening for the first time after a very old version, now keeps the newer of two unsaved drafts of one map that version left, instead of sometimes the older.
+- Fixed: in MapMaker, a Save over a map that a tab of an older version saved at the very same moment and size now asks first instead of replacing it, and an older tab's delete no longer deletes a newer save of that map.
+
+- The performance overlay (F3) and its copied report no longer show a "worst frame" as long as the time since the page opened (or since F3 was last closed).
+- Fixed: in split screen at High, the other players' water no longer turns white or shows Player 1's reflection (it reads its own depth and the sky, as at Medium).
+- Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
+- Muzzle flashes up close (yours and nearby players') now show for every shot when frames are very slow (under 8 FPS), instead of a shot sometimes flashing nothing.
+- Fixed: a new player's first matches (with the key card) and a Practice range left with the weapon picker open no longer stay in memory after the match.
+- The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
+- Fixed: MapMaker's messages about a saved map that can't be opened now say it is missing from this browser's storage (not "local storage"), and a Restore whose version and the map's last save both fail says both.
+- Fixed: after a death recap or the pause menu's Loadout panel, leaving the match no longer keeps that match in memory for the rest of the session (about 50 MB each in our tests).
+- Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
+- Fixed: in matches of more than 32 players, someone who joined in a bot's place (or a bot that took a leaver's) could show for an instant where the one before stood when the connection hiccuped, or glide a few metres from there; they now appear only where they are.
+- Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
+- The Medkit and the Medi-Beam look slightly sharper in your own hands on Medium and High (finer latches and edges).
+- Fixed: with friendly fire on, a bullet fired through a teammate no longer skips them and hits the enemy behind just because that teammate had a bullet of their own in the air.
+- Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
+- Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
+- Fixed: rockets, grenades, mines and discs keep the side they were fired, thrown or laid for: a player who takes a leaver's place no longer gets their kills or steers their guided rocket, and a mine no longer changes side (or blows up former teammates) when the one who laid it leaves or changes team.
+- Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
+- Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
+- Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.
+- Fixed: MapMaker keeps a change you make while Open, Import or Restore is switching maps (it was lost), and a Restore you close before it finishes no longer replaces your map. A saved map whose file is missing opens from its newest kept version instead of saying none opens.
+- **Weapon Manager:** the owner can choose a gun's round (its family's, another family's profile, or hitscan) and how its rounds land (the surface's own, or one of the projectiles' looks, like the Blaster X-42's energy scorch).
+- Bots now know how well every gun kills at each distance (43 of 77 had never been measured, the Hyper Lumen among them), so they pick and switch guns better, the newer ones included.
+- Fixed: bots no longer stand on crumbling floors and trapdoors until they give way: they cross them at a run or step off (on Sky Islands, falls through a bridge's slabs down by 85%).
+- Fixed: bots no longer walk into the gap a fallen bridge slab or trapdoor leaves while fighting or backing off (on Sky Islands, bots falling off the map down by more than half).
+- Fixed: bots no longer take cover under a parked vehicle and push against its side, and walk round it to cover beside it (on Sky Islands, bots stuck by the parked skyfighter down by more than half).
+- **The group 1 weapons join random spawns:** the Stormvolt, Hyper Lumen and Repulsion Cannon can turn up wherever a special weapon rolls (a random special pickup, the host's mix-up, the Mixed set), and the Gravity Inverters in the Mixed, Sci-fi and Chaos sets' grenades; bots now let a charged Lumen shot go only with a clear line to you.
+- Fixed: bots driving vehicles no longer cause a stutter when they pick a new route: the check that the vehicle fits along it is spread over a few ticks.
+- Fixed: bots no longer walk onto a crumbling bridge's fallen slabs (on Sky Islands half as many bots fall to their deaths), on maps with any number of floors that give way.
+- Fixed: the first enemy soldier (or hostage) seen far off could stutter as it was first drawn, and a character whose look nobody else wore could do the same far away; they're prepared while the match loads now.
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
+- Fixed: a match's first spent cases, debris, smoke puffs and far players' muzzle flashes could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
+- Fixed: on a phone held sideways, Start in the match setup sat 8 px from the screen's bottom edge; it now keeps 16 px (more above a home indicator).
+- Fixed: bots no longer fight a jump pad's push in mid-air and fall short (on Void Yard most bot deaths were falls off its pads), and plan their way again when they come down off it.
 - **Bots and the Repulsion Cannon:** bots use it to shove you off edges and into hazards (they'll fire it from further out when that would finish you), never blast a teammate with it, and sidestep when they hear yours winding up.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - Fixed: a match's first bullet holes, blood and scorch marks, smoke cloud, arc beam and sight glass could stutter as they were first drawn (most in Safari); they're prepared while the match loads now.
 - Fixed: in MapMaker without browser storage, a map deleted while another tab was moving the library came back; a stale Save made in the same instant as another tab's could replace it; and a map file from a newer version could be saved over when its version came late in the file.
 - Fixed: leaving Custom match (Back, or a match started from it) no longer keeps its old screen in memory.
+- **MapMaker: trim from the style.** A building made of parts takes its style's trim, drawn only: string courses at each floor, a plinth, skirting inside, sills and lintels, a cornice under the roof and pilasters on long walls (Collegiate Gothic, Imperial Arena, Urban & Civilian and Medieval Village, each with its own set); a style file chooses its kinds.
 - **Bots use the Gravity Inverter:** they pick it up, drop one in front of you when you rush them and lay one in a doorway they hold. They also no longer know where your Gravity Inverters are until they've seen one, and shoot one that's in their way.
 - **The HUD does less each frame**: the corner minimap stops redrawing for players off its edge, a split-screen seat's hidden scorebar isn't worked out, and unchanged objective, ping and hint markers aren't rewritten.
 - **MapMaker: a storey in another style.** Change style's scope "One storey of a building" (or the storey's row on the building's card) puts one storey in a style of its own, kept by every linked copy and a saved structure; Medieval Village now builds its upper storeys in timber and plaster over stone.
@@ -43,6 +85,7 @@ made only on a commit that passed CI on a check branch.
 - **Coming back to a tab no longer fires a stray action:** a key pressed just before switching tabs, minimizing or letting go of the mouse (Space, F, V…) no longer jumps, uses or dodges once you click back in.
 - **Phones: a touch the system cancels doesn't jump or throw:** a swipe-in gesture or call cancelling your thumb on the pad's middle no longer counts as a tap, and a cancelled Throw is called off.
 - **Match endings are fair to the last tick:** everything scored in a match's final moment counts before the winner is named (a draw when it ends level), so the scoreboard, the winner and your career always agree and player order never decides it; in Capture the Flag, a flag returned or taken in that same moment counts before a capture.
+- **Bots no longer stand stuck pushing against an edge:** a bot held where it stands (on the side edge of a sloped slab, such as Fernwood Moon's walkway ramp) backs off the way it can move after 2 s and finds its way again, instead of pushing there for the rest of the match.
 - **A player joining in a bot's place no longer changes who wins:** the bot's kills stay with its team, in Team Deathmatch's score and in Capture the Flag's overtime tie-break on kills.
 - **A capture just before the host leaves still counts:** the friend standing by to take over hears of every score change, overtime and the match's end at once, not up to 3 s later.
 - **Capture the Flag overtime survives the host leaving:** a match handed on to a friend in overtime stays in overtime, so the next capture still wins and the flag-time tie-break still decides when it runs out (before, the new host played on as if it were normal time).
@@ -101,6 +144,7 @@ made only on a commit that passed CI on a check branch.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** to the nearest colour every team can tell apart.
 - **Custom match: Random team names**: a team card's Random (or Random teams for all of them) gives a team one of 20 ready-made teams, its name, colour and emblem, never one close in colour to another team's (the cards fit six and eight teams on a desktop and a phone); in the match the emblem is the team's symbol and its three-letter tag shows in the kill feed, on a crowded scoreboard and on a phone's score bar.
 - **Custom match: team colours from a free colour wheel** (drag or tap it, or step Hue, Light and Colour with the − and + or a controller's left and right; twenty quick colours and the hex too): a colour too close to another team's (also as your Colour vision setting sees it) is marked, with a one-click **Nudge** that turns its hue to the nearest colour every team can tell apart, as bright as it was.
+- On a phone, the match setup marks the top of its settings while they are scrolled (a line under the tabs and a short fade), so a row passing under the tabs no longer looks like part of them.
 
 ## 0.11.0 (2026-12-15)
 - **Back into a full game after a dropped connection:** your browser now takes its old place even when the server is full, instead of being sent to the menu with "server full"; if someone else got in first, the menu says the server filled up and to try again. Opening the game in a second tab moves you there and the first tab says so, and someone the server refuses can no longer knock you out with your browser's key.

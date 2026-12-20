@@ -9,6 +9,8 @@ import { TOLL_MS, TOLL_SECONDS, tabSlowingTold } from './tabToll.ts';
 import { snapshotTotals } from './snapshotMerge.ts';
 import { poseReportCount, poseReports } from './poseCheck.ts';
 import { takeDeliveryAge } from './deliveryAge.ts';
+import type { BodyReadiness } from './bodyReadiness.ts';
+import { SHADERS_NAMED_MAX, type ShaderBuilt } from './shaderNames.ts';
 
 /**
  * Level 2 of the performance tools (docs/PERF_TOOLS.md): a whole match recorded while "Record performance" is
@@ -59,6 +61,15 @@ export interface RecorderContext {
   teamSizes?: number[] | null;
   /** High's multisampling: what was chosen and what the pipeline holds now (atmosphere.ts; 1: none, FXAA). */
   samples?: { chosen: number; pipeline: number } | null;
+  /** Characters standing as a capsule, those on screen, the oldest one's age and the uploads waiting (bodyReadiness.ts). */
+  bodies?: BodyReadiness | null;
+  /** The shader programs built since the last read, named (shaderNames.ts; view.newShaders), marking them in `seen`. */
+  newShaders?: ((seen: Set<string>, t: number) => ShaderBuilt[]) | null;
+  /**
+   * The loading gate's warm-up: how long it took (ms), whether it finished before play started (null: not yet known)
+   * and how long after play it finished (ms; 0 before).
+   */
+  warmUp?: { ms: number | null; beforePlay: boolean | null; afterPlayMs: number | null } | null;
 }
 
 /** The memory readout's figures in each second's row (fix 3a), in order. */
@@ -127,6 +138,12 @@ const SECOND_FIELDS = [
   'msgAgeMaxKind',
   'msgAgeMaxTick',
   'msgAgeMaxSeat',
+  // From 2026-12-19 (GPT MASTER.md "Safari on Mac"): characters standing as a capsule at the second's end, those on
+  // screen, the oldest one's age (ms) and the uploads waiting for a frame (bodyReadiness.ts; -1: not read).
+  'capsules',
+  'capsulesInView',
+  'capsuleOldestMs',
+  'uploadsWaiting',
 ];
 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -224,6 +241,9 @@ export class PerfRecorder {
   private frames = 0;
   private shaders0 = -1;
   private shadersAt = 0;
+  /** The programs known so far (the first read marks those built before the recording), and the new ones named. */
+  private readonly shaderSeen = new Set<string>();
+  private readonly shadersBuilt: ShaderBuilt[] = [];
   private header: RecorderContext | null = null;
   private readonly main = watchMainThread();
   /** Hitches whose main-thread record is still to come (the browser reports a frame after it has ended). */
@@ -245,6 +265,8 @@ export class PerfRecorder {
     perfProbe.keep ||= 3600;
     perfProbe.use('record', true);
     snapshotTotals.most = 0;
+    // The programs already built are marked, not named: only what is built from now on is.
+    ctx().newShaders?.(this.shaderSeen, 0);
     // (No page: tests, a worker. Nothing to watch.)
     if (typeof document === 'undefined' || typeof window === 'undefined') {
       this.offPage = () => {};
@@ -375,6 +397,11 @@ export class PerfRecorder {
     if (this.shaders0 < 0) this.shaders0 = this.shadersAt = x.shaders;
     const shadersNew = x.shaders - this.shadersAt;
     this.shadersAt = x.shaders;
+    // Name what was built since the last second (what was there at the start was marked in the constructor).
+    if (x.newShaders) {
+      const named = x.newShaders(this.shaderSeen, round((now - this.t0) / 1000, 1));
+      this.shadersBuilt.push(...named.slice(0, Math.max(0, SHADERS_NAMED_MAX - this.shadersBuilt.length)));
+    }
     const dt = rows.map((r) => r.f.dt);
     const splits = rows.map((r) => frameSplit(r.f));
     const counts = rows.map((r) => r.f.n ?? []);
@@ -445,6 +472,7 @@ export class PerfRecorder {
       msgs.maxKind,
       msgs.maxTick,
       msgs.maxSeat,
+      ...(x.bodies ? [x.bodies.standing, x.bodies.inView, Math.round(x.bodies.oldestMs), x.bodies.uploadsWaiting] : [-1, -1, -1, -1]),
     ]);
     this.hiddenMs = 0;
     this.visChanges = 0;
@@ -496,6 +524,11 @@ export class PerfRecorder {
         samples: x.samples ?? null,
         samplesAtEnd: last.samples ?? null,
       },
+      // The loading gate's warm-up against the start of play (at the recording's end: null where not known).
+      warmUp: last.warmUp ?? null,
+      // Each shader program built while recording, named (shaderNames.ts: its shaders, the defines that differ from the
+      // nearest earlier program of them, who draws with it), at most SHADERS_NAMED_MAX; null where not read.
+      shadersBuilt: last.newShaders ? this.shadersBuilt : null,
       // The pose check's reports written while recording (poseCheck.ts: a body drawn in its bind pose or never posed).
       poseReports: poseReports.filter((r) => r.at >= this.started.toISOString()),
       buckets: BUCKETS,

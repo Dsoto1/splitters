@@ -8,13 +8,13 @@ import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, type PlayerInput } from '../sim/movement.ts';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
 import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import { segmentHitsAabb, type Aabb } from '../sim/scenarioDefs.ts';
+import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
@@ -57,7 +57,6 @@ import {
   steer,
   turretFor,
   vehicleFor,
-  vehicleRouteFits,
   FitCheck,
   type DriveState,
   type Headway,
@@ -230,10 +229,23 @@ export interface BotWorldView {
   shut?: number;
   /** Traps that are dangerous right now: bots wait at the edge instead of walking in. */
   hazards?: readonly Aabb[];
+  /**
+   * Floors that give way when stood on (crumbling floors, trapdoors with a step trigger) that stand now, and when each
+   * goes once stepped on (Scenario.giveWayFloors). A bot crosses one without stopping, and steps off one it would stand
+   * on (BotBrain.offGiveWay).
+   */
+  giveWay?: readonly GiveWayFloor[];
+  /**
+   * The floors that give way that are gone now (Scenario.holeFloors): holes till they come back. A bot doesn't step
+   * into one (BotBrain.holeAhead).
+   */
+  holes?: readonly OBox[];
   /** Enemies close by winding up a blast of force: it steps out of the cone (docs/BOTS.md, "The Repulsion Cannon"). */
   wails?: readonly WailView[];
   /** How a fall ends here (a shove's worth: shoveOutcome). */
   fall?: FallView;
+  /** The map's jump pads (none: absent): a bot one throws lets it carry it (docs/BOTS.md, "Jump pads"). */
+  pads?: readonly { pos: Vec3 }[];
   /**
    * Gravity Inverters planted (Match.minesFor; docs/BOTS.md, "Mines"): it steps round its own side's armed ones, and an
    * enemy's once it has seen it (noteMines); an enemy's in its way, it pops. (Proximity Mines stay in `hazards`, every
@@ -390,6 +402,8 @@ export type BotDoing =
   | 'investigate'
   | 'noPath'
   | 'escape'
+  | 'unwedge'
+  | 'stepOff'
   | 'parkour'
   | 'lift'
   | 'zip'
@@ -416,6 +430,23 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** Moved less than this (m) over a stuck check's window while pushing: held where it stands, not only slow (planUnwedge). */
+const UNWEDGE_STILL_M = 0.05;
+/** Stuck checks in a row (a second each) held like that before it backs off the way it can move. */
+const UNWEDGE_WINDOWS = 2;
+/** How long (ticks) each way it tries is given to move it before the next. */
+const UNWEDGE_TRY_TICKS = Math.round(TICK_RATE / 3);
+/** Off it once this far (m) from where it was held, or 0.6 m above or below: its route is planned again from there. */
+const UNWEDGE_CLEAR_M = 1.2;
+/**
+ * A bot crosses a floor that gives way (on along its route) for at most this long (ticks), and only while the floor has
+ * longer than this left: then it steps off by the nearest way (offGiveWay). A 3.2 m slab takes 0.62 s at a run.
+ */
+const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
+/** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
+const HOLE_AHEAD = [0.6, 1.1] as const;
+/** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
+const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
 /**
  * ...each bot on a clock of its own: a fresh draw of PATH_REFRESH_TICKS ± PATH_REFRESH_JITTER after every search (the
@@ -532,6 +563,8 @@ const LONG_SEARCH = 150;
 const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
+/** At the wheel, a refreshed route's check (mountedFit) is dropped, and the route planned again, once the vehicle is this far (m) from where it was planned. */
+const MOUNTED_FIT_DRIFT = 12;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
 const EXIT_GROUND_WAIT = 8;
 /** A pickup a bot got stuck going for is left alone this long (s). */
@@ -603,6 +636,17 @@ const DODGE_SPRINT_ETA = 1.2;
  * flags are picked up from about a metre away.
  */
 const STEP_OFF = 2.2;
+/**
+ * Jump pads (docs/BOTS.md, "Jump pads"). Off the ground this soon (s) after standing this close to a pad's middle (m,
+ * past its PAD_RADIUS: the step that put it on the pad), the pad threw it: no steering until it lands (air control
+ * moves a pad's landing about 6 m, and its route's corner behind it pulled Void Yard's bots back into the void).
+ */
+const PAD_TAKEOFF_S = 0.5;
+const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
+/** A flight this long (s) is over, landed or not (knocked about, a long way down under a canopy). */
+const PAD_FLIGHT_MAX_S = 6;
+/** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
+const PAD_ROUTE_REACH = 3;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
@@ -972,6 +1016,8 @@ export class BotBrain {
   private hullFreeUntil = 0;
   /** Hulls walked round (bot-report). */
   hullDetours = 0;
+  /** Steps held back from a hole where a floor had given way (holeAhead), this match. */
+  holeStops = 0;
   /** Parkour moves it made, by kind, and gave up on (measuring: bot-report). */
   readonly parkourDone: Record<ParkourKind, number> = { drop: 0, gap: 0, up: 0 };
   parkourGaveUp = 0;
@@ -986,6 +1032,13 @@ export class BotBrain {
   }
   /** Last hop on a crossing. */
   private hopAt = -Infinity;
+  /** Where and when it last stood on the ground (a jump pad's takeoff: watchPadFlight). */
+  private lastGround: { pos: Vec3; tick: number } | null = null;
+  /** Thrown by a jump pad, since this tick: no steering till it lands. */
+  private padFlight: { tick: number } | null = null;
+  /** Pad flights, and landings off its route that it planned again from (bot-report). */
+  padFlights = 0;
+  padReplans = 0;
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
@@ -1186,6 +1239,17 @@ export class BotBrain {
   private yaw = 0;
   private pitch = 0;
   private stuckCheck: { tick: number; pos: Vec3 } | null = null;
+  /** Stuck checks in a row in which it pushed and moved under UNWEDGE_STILL_M (planUnwedge). */
+  private frozenWindows = 0;
+  /** Stepping off a floor that gives way (offGiveWay): which, where to, and until when it tries. */
+  private stepOff: { from: GiveWayFloor; to: Vec3; until: number } | null = null;
+  /** The floor that gives way it is on (offGiveWay), and since when. */
+  private onGiveWay: { floor: GiveWayFloor; since: number } | null = null;
+  /**
+   * Held where it stands while it pushes (on a slab's side edge, say): straight ways to try in turn, the way back from
+   * its push first, until one moves it UNWEDGE_CLEAR_M; then its route is planned again (planUnwedge, unwedgeYaw).
+   */
+  private unwedge: { from: Vec3; yaws: number[]; i: number; tryAt: number; tryPos: Vec3; until: number } | null = null;
   /**
    * The route goes under a low roof (NavWorld.lastLow: a tall body with no way round, or a goal under one): it crouches
    * where there's no room to stand (mustDuck). Off on every other route, so a tall body never ducks on its way
@@ -1259,7 +1323,21 @@ export class BotBrain {
    * match's FitCheck budget, instead of all of it in one tick): which, where it stood, the goal, and until when.
    * Meanwhile it carries on as it was.
    */
-  private fitCheck: { check: FitCheck; index: number; at: Vec3; goal: Vec3; until: number } | null = null;
+  private fitCheck: { check: FitCheck; index: number; at: Vec3; goal: Vec3; route: Vec3[]; gone: number; until: number } | null = null;
+  /**
+   * Boarding's fit check that passed (fitCheck): the vehicle, where it stood, the goal, the route it checked (to its
+   * end), the ground then (NavWorld.goneVersion) and when. At the wheel, the first route is taken on it without a check
+   * of its own when it is the same route (GPT audit S04: thinkMounted's entry), else checked over ticks while it holds.
+   */
+  private boardedFit: { index: number; at: Vec3; goal: Vec3; route: Vec3[]; gone: number; tick: number } | null = null;
+  /**
+   * At the wheel, a new route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
+   * boarding's fitCheck, instead of thousands of rays and boxes in one tick). At a refresh it keeps to the route it has
+   * meanwhile and takes `next` only once it is known to fit; at `entry` (no route yet) it holds still till the check
+   * ends. Dropped on a new route search (a new goal, the next
+   * refresh), another vehicle or seat, ground gone (`gone`: NavWorld.goneVersion), having moved far from `at`, or `until`.
+   */
+  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number; entry: boolean } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -1605,6 +1683,10 @@ export class BotBrain {
     this.roamGoal = null;
     this.via = null;
     this.stuckCheck = null;
+    this.frozenWindows = 0;
+    this.unwedge = null;
+    this.stepOff = null;
+    this.onGiveWay = null;
     this.cover = null;
     this.pie = null;
     this.clearing = null;
@@ -1615,6 +1697,8 @@ export class BotBrain {
     this.chase = null;
     this.mountPlan = null;
     this.fitCheck = null;
+    this.boardedFit = null;
+    this.mountedFit = null;
     this.memory.clear();
     this.aim.reset();
     this.lastPos = null;
@@ -1774,6 +1858,7 @@ export class BotBrain {
       this.meantToMove = false;
       return this.thinkMounted(view, seq, target, ctx);
     }
+    this.mountedFit = null;
     this.useLatch = false;
     // Pressed use beside it and still not in: a failed boarding (no seat after all, out of reach, the mode won't let
     // it). Twice at one mount and it gives up on that one for a while and looks for something else, rather than
@@ -2576,6 +2661,7 @@ export class BotBrain {
           avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos),
           away: this.state === 'retreat',
           eyeScale: me.size ?? 1,
+          blocked: this.inHull(view),
           rng: this.rng,
         });
         // None near, a fight at range, and a shield that plants: set it down here, facing the threat (plantStep).
@@ -2821,7 +2907,7 @@ export class BotBrain {
           if (!this.cover && lk && tick >= this.nextCoverSearch) {
             this.nextCoverSearch = tick + Math.round(TICK_RATE * (1.2 + this.rng()));
             const threat = { x: lk.pos.x, y: lk.pos.y + PLAYER.eyeHeight, z: lk.pos.z };
-            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, rng: this.rng });
+            this.cover = findCover({ physics: view.physics, nav: view.nav, from: me.pos, threat, radius: 5, preferred: this.preferredRange(view), avoid: view.allies?.filter((a) => a.slot !== me.slot).map((a) => a.pos), away: false, eyeScale: me.size ?? 1, blocked: this.inHull(view), rng: this.rng });
             if (this.cover) {
               this.peekPhase = 'hide';
               this.peeks = 0;
@@ -2925,6 +3011,7 @@ export class BotBrain {
   private act(view: BotWorldView, seq: number, target: CombatantView | undefined, ctx: AimContext): PlayerInput {
     const me = view.self;
     const tick = view.tick;
+    if (view.pads) this.watchPadFlight(view);
     this.holdStill = false;
     this.pathPace = 1;
     if (this.pressPlan && tick >= this.pressPlan.until) this.pressPlan = null;
@@ -3660,8 +3747,23 @@ export class BotBrain {
       doing = 'hazard';
     } else this.blockedSince = -1;
     // Going somewhere (or fighting on the move), as opposed to only being nudged aside by a teammate: what stuck checks judge.
-    const meaning = moveYaw !== null || backOff || strafe;
+    const meaning = moveYaw !== null || backOff || strafe || this.unwedge !== null;
     moveYaw = this.separate(view, moveYaw, !target && !strafe && !backOff);
+    // Held where it stands while it pushed (planUnwedge): straight the way it is trying, whatever else it was after.
+    // (Fernwood Moon's ramp side edge held a bot pushing toward the ramp for the rest of a match, 46 s.)
+    const unwedge = this.unwedgeYaw(view, tick);
+    if (unwedge !== null) {
+      moveYaw = unwedge;
+      sprint = false;
+      doing = 'unwedge';
+    }
+    // On a floor that gives way when stood on: across it without slowing, or off it to sound ground (offGiveWay).
+    const giveWay = unwedge === null ? this.offGiveWay(view, moveYaw) : null;
+    if (giveWay && !giveWay.cross) {
+      moveYaw = giveWay.yaw;
+      backOff = false;
+      doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
+    }
 
     let forward = 0;
     let right = 0;
@@ -3674,6 +3776,7 @@ export class BotBrain {
     const paceWant = calm ? moveScale * (moveScale < 0.8 ? 1 : this.pathPace) * this.ownPace : moveScale;
     if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     else this.pace = paceWant;
+    if (unwedge !== null || giveWay?.yaw != null) this.pace = 1;
     if (moveYaw !== null) {
       if (sprint) {
         // Sprinting means facing where you run (kept through a small turn; started only facing nearly its way).
@@ -3743,6 +3846,22 @@ export class BotBrain {
     }
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
     [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
+    // A step (a fight's, backing off, a nudge, the way on with no route) into a hole where a floor that gives way was
+    // (a bridge's slab, a trapdoor) and with nothing under it: it holds still this tick, and a strafe turns the other
+    // way. (Going along the hole's edge instead was tried: on a bridge that took bots off its sides, 160 falls to 229.) (Its route keeps off ground that's gone; the hop of an escape and a parkour link jump on purpose.)
+    if (view.holes && (forward !== 0 || right !== 0) && !this.escape && !this.link && me.grounded !== false) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      if (this.holeAhead(view, Math.atan2(wx, wz))) {
+        forward = 0;
+        right = 0;
+        this.moveX = 0;
+        this.moveZ = 0;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+        this.holeStops++;
+      }
+    }
     // On a parkour link of its route: run it as the build played it (facing its way, full ahead, jump at the takeoff).
     const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
     if (pk) {
@@ -3752,6 +3871,16 @@ export class BotBrain {
       this.moveX = Math.sin(pk.yaw) * forward;
       this.moveZ = Math.cos(pk.yaw) * forward;
       doing = 'parkour';
+      strafe = false;
+    }
+    // Thrown by a jump pad: the pad carries it, its input let go (its route, a fight or a retreat behind it would pull
+    // it back short of the landing).
+    if (this.padFlight) {
+      forward = 0;
+      right = 0;
+      this.moveX = 0;
+      this.moveZ = 0;
+      sprint = false;
       strafe = false;
     }
 
@@ -5631,7 +5760,7 @@ export class BotBrain {
       // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door). Checked
       // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
       if (route) {
-        this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
+        this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, route, gone: view.nav.goneVersion, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
         this.carryOnFit(view);
         return;
       }
@@ -5674,7 +5803,74 @@ export class BotBrain {
       this.avoidMounts.set(f.index, tick + TICK_RATE * NO_FIT_SECONDS);
       return;
     }
+    this.boardedFit = { index: f.index, at: f.at, goal: f.goal, route: f.route, gone: f.gone, tick };
     this.boardToDrive(tick, f.index, f.goal);
+  }
+
+  /**
+   * A new route for the vehicle at the wheel, its fit known (thinkMounted): an ammo pickup it can't drive to (on a
+   * gallery, through a door) is left alone a while (it isn't a reason to get out: next time round the goal is the next
+   * one, or where it was going); otherwise it takes the route if it fits, or if it has none to keep to (then, not
+   * fitting, it gets out: routeTooNarrow).
+   */
+  private settleRoute(next: Vec3[], fits: boolean, resupply: Vec3 | null, tick: number): void {
+    if (!fits && resupply) this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
+    else if (fits || this.path.length < 2) {
+      this.path = next;
+      this.pathIndex = 1;
+      this.routeTooNarrow = !fits;
+    }
+  }
+
+  /**
+   * On with a mounted route's fit check (`allowance` physics calls): timed and counted on their own (simProfile
+   * `mountFit`, `mountFitCalls`; `kind` counts the checks finished at entry and at a refresh), apart from route search
+   * (`nav`), and charged to the tick's fit allowance.
+   */
+  private runMountedFit(view: BotWorldView, check: FitCheck, allowance: number, kind: 'mountFitEntry' | 'mountFitRefresh'): boolean | undefined {
+    const before = check.calls;
+    const t0 = simProfile.on ? performance.now() : 0;
+    const fits = check.run(allowance);
+    const spent = check.calls - before;
+    if (simProfile.on) {
+      simProfile.add('mountFit', performance.now() - t0);
+      simProfile.count('mountFitCalls', spent);
+      if (fits !== undefined) simProfile.count(kind);
+    }
+    view.nav.spendFit(spent);
+    return fits;
+  }
+
+  /**
+   * Just in at the wheel: does boarding's passed check (boardedFit) cover the route `next` to `goal`? Only for the same
+   * vehicle, still within 1.5 m of where it was checked (as boarding's own check is dropped past that: carryOnFit), the
+   * same goal, the ground unchanged, within the boarding's time, and the same route but for where it starts (each
+   * corner within half a metre). Boarding checked it to its end, so the first FIT_AHEAD m are known to fit.
+   */
+  private boardedRouteHolds(b: NonNullable<BotBrain['boardedFit']>, view: BotWorldView, m: MountView, goal: Vec3, next: Vec3[], tick: number): boolean {
+    if (b.index !== m.index || b.gone !== view.nav.goneVersion || tick - b.tick > TICK_RATE * 10) return false;
+    if (horizontalDistance(m.pos, b.at) > 1.5 || horizontalDistance(goal, b.goal) > 0.5) return false;
+    if (next.length !== b.route.length) return false;
+    for (let i = 1; i < next.length; i++) if (distance(next[i]!, b.route[i]!) > 0.5) return false;
+    return true;
+  }
+
+  /** At the wheel, a route's check under way (mountedFit): on with it, or dropped when it no longer makes sense. */
+  private carryOnMountedFit(view: BotWorldView, m: MountView, tick: number): void {
+    const f = this.mountedFit!;
+    if (f.mount !== m.index || view.nav.goneVersion !== f.gone || tick > f.until || horizontalDistance(m.pos, f.at) > MOUNTED_FIT_DRIFT) {
+      this.mountedFit = null;
+      // (Ground gone, or far along: planned again next tick rather than at the next refresh.)
+      if (f.mount === m.index && tick <= f.until) this.lastPathTick = -Infinity;
+      if (simProfile.on) simProfile.count('mountFitDropped');
+      return;
+    }
+    const left = view.nav.fitAllowance;
+    if (left <= 0) return;
+    const fits = this.runMountedFit(view, f.check, left, f.entry ? 'mountFitEntry' : 'mountFitRefresh');
+    if (fits === undefined) return;
+    this.mountedFit = null;
+    this.settleRoute(f.next, fits, f.resupply, tick);
   }
 
   /** In a turret or vehicle. */
@@ -5702,6 +5898,7 @@ export class BotBrain {
       this.roadkill = null;
       // (A trip for shells belongs to the tank it was made in: not carried into the next seat.)
       this.tankResupply = false;
+      this.mountedFit = null;
     }
     this.mountPlan = null;
     let forward = 0;
@@ -5725,6 +5922,8 @@ export class BotBrain {
       const left = horizontalDistance(m.pos, goal);
       if (!this.goal || horizontalDistance(this.goal, goal) > 3 || tick - this.lastPathTick > TICK_RATE * 2) {
         this.goal = { ...goal };
+        // (A new search supersedes a check under way: GPT audit S04.)
+        this.mountedFit = null;
         let next = view.nav.findPath(m.pos, goal) ?? [];
         // On water the navmesh has no route (or only the long way round the shore): straight across, then up the bank.
         if (m.floats && (next.length < 2 || pathLength(next) > left * 1.5)) next = [];
@@ -5736,22 +5935,38 @@ export class BotBrain {
         // (An ammo box is a solid crate, sim/resupply.ts: the vehicle refills pulled up beside it, so the route only has to
         // fit up to a stop short of it.)
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
-        const fits = fitPath.length < 2 || vehicleRouteFits(view.physics, m, fitPath, FIT_AHEAD);
-        // An ammo pickup it can't drive to (on a gallery, through a door): left alone a while; it isn't a reason to
-        // get out. Next time round the goal is the next one, or where it was going.
-        if (!fits && resupply) this.ammoSkip.set(`${resupply.x},${resupply.z}`, tick + TICK_RATE * NO_FIT_SECONDS * 3);
-        else if (fits || this.path.length < 2) {
-          this.path = next;
-          this.pathIndex = 1;
-          this.routeTooNarrow = !fits;
+        const boarded = this.boardedFit;
+        this.boardedFit = null;
+        if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
+        else if (this.path.length < 2 && boarded && this.boardedRouteHolds(boarded, view, m, goal, next, tick)) {
+          // Just in, on the route boarding checked to its end (the same vehicle, hardly moved, the same goal and route,
+          // the ground unchanged): known to fit, not checked again (GPT audit S04).
+          if (simProfile.on) simProfile.count('mountFitReused');
+          this.settleRoute(next, true, resupply, tick);
+        } else {
+          // Checked over ticks on the tick's fit allowance (GPT audit S04), not thousands of rays and boxes in this one.
+          // A refresh keeps to the route it has meanwhile and takes the new one once it fits; with none to keep to (just
+          // in, or none found last time) it holds where it is till the check ends (an unchecked route is never driven),
+          // then takes the route, or, not fitting, gets out (routeTooNarrow).
+          const entry = this.path.length < 2;
+          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
         }
       }
+      if (this.mountedFit) this.carryOnMountedFit(view, m, tick);
       // Look ahead along the route.
       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
       const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
       const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
-      let ctl = steer(this.drive, tick, m, aimPt, left);
+      // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
+      const holding = !!this.mountedFit?.entry;
+      if (holding) {
+        this.drive.slow = 0;
+        this.drive.anchor = null;
+        this.drive.last = { ...m.pos };
+        this.driveLeft = { left: Infinity, tick };
+      }
+      let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left);
       // Its speed hint: off the throttle above it.
       if (guided?.speed && (m.speed ?? 0) > guided.speed) ctl = { ...ctl, forward: Math.min(ctl.forward, 0) };
       // A gun ahead on board: its own (or the empty cannon seat's, driverFires), or a crewmate's in a forward arc.
@@ -5786,7 +6001,11 @@ export class BotBrain {
       // left must shrink by DRIVE_MIN_PROGRESS m every DRIVE_PROGRESS_SECONDS, or it gives up like a stuck one. (The
       // stuck check only catches a vehicle standing or grinding in place; riders now stay aboard, so a circling
       // driver would take them round and round.)
-      const routeLeft = this.path.length > 1 ? pathLength(this.path) : left;
+      // (What is left from the vehicle along its route, from the next point on: not the whole stored route from its first
+      // point, which doesn't shrink while it drives on a route it keeps, every refresh not fitting, so a tank closing on
+      // its goal read as getting nowhere.)
+      const ahead = Math.min(Math.max(this.pathIndex, 1), this.path.length - 1);
+      const routeLeft = this.path.length > 1 ? horizontalDistance(m.pos, this.path[ahead]!) + pathLength(this.path.slice(ahead)) : left;
       if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
         if (!fireAt && !engaging && routeLeft > this.driveLeft.left - DRIVE_MIN_PROGRESS) this.drive.stuck = true;
         this.driveLeft = { left: routeLeft, tick };
@@ -6843,6 +7062,46 @@ export class BotBrain {
   // ------------------------------------------------------------------ navigation
 
   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
+  /**
+   * Jump pads (docs/BOTS.md, "Jump pads"): off the ground just after standing on one, the pad threw it (padFlight: act()
+   * lets its input go and its route's corners wait). Down again, on along its route from the corner ahead it came down
+   * by; none (short, long, or knocked off its way): it plans again, rather than walk on toward a corner across a gap
+   * (on Void Yard most walk-offs came 2 s after a flight steered back onto the platform, the route past the island).
+   */
+  private watchPadFlight(view: BotWorldView): void {
+    const me = view.self;
+    const tick = view.tick;
+    const down = me.grounded !== false || !!me.climbing || !!me.riding;
+    const f = this.padFlight;
+    if (f) {
+      // (Under a canopy too: a bot's opens by itself on a long drop, and steered for its goal it glided past the
+      // landing, off Sky Islands' tower pad into the void.)
+      if (!down && tick - f.tick <= TICK_RATE * PAD_FLIGHT_MAX_S) return;
+      this.padFlight = null;
+      let j = -1;
+      for (let i = this.pathIndex; i < this.path.length; i++) {
+        const c = this.path[i]!;
+        if (horizontalDistance(c, me.pos) < PAD_ROUTE_REACH && Math.abs(c.y - me.pos.y) < 1.6) j = i;
+      }
+      if (j >= 0) this.pathIndex = j;
+      else if (this.path.length) {
+        this.path = [];
+        this.goal = null;
+        this.lastPathTick = -Infinity;
+        this.padReplans++;
+      }
+    } else if (!down) {
+      const g = this.lastGround;
+      if (g && !me.chute && !this.link && tick - g.tick <= TICK_RATE * PAD_TAKEOFF_S && view.pads!.some((p) => horizontalDistance(p.pos, g.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - g.pos.y) < 1)) {
+        this.padFlight = { tick };
+        this.padFlights++;
+      }
+      this.lastGround = null;
+      return;
+    }
+    if (down) this.lastGround = { pos: { ...me.pos }, tick };
+  }
+
   private followPathTo(view: BotWorldView, goal: Vec3, movingGoal: boolean): number | null {
     if (!simProfile.on) return this.followPathNow(view, goal, movingGoal);
     const t0 = performance.now();
@@ -7032,7 +7291,8 @@ export class BotBrain {
       const corner = this.path[this.pathIndex];
       if (corner && view.portals?.length && this.portalFace(view, corner, this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null)) this.pathIndex++;
     }
-    while (this.pathIndex < this.path.length) {
+    // (Not in a pad's flight: passing over its corners on the way isn't walking them; watchPadFlight picks up on landing.)
+    while (this.pathIndex < this.path.length && !this.padFlight) {
       const c = this.path[this.pathIndex]!;
       const d = horizontalDistance(me.pos, c);
       if (Math.abs(me.pos.y - c.y) >= 1.6) break;
@@ -7189,7 +7449,20 @@ export class BotBrain {
     const x = me.x + Math.sin(yaw) * 1.6;
     const z = me.z + Math.cos(yaw) * 1.6;
     const p = view.nav.closestPoint({ x, y: me.y + 0.5, z }, GROUND_REACH);
-    return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5;
+    // (The navmesh still has ground where a floor has given way: a hole there is no ground.)
+    return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5 && !this.holeAt(view, x, z, me.y);
+  }
+
+  /**
+   * For findCover: a spot under a still hull's footprint (not the one it is getting into), when there are hulls about.
+   * The footprint itself, not a body's radius round it: a spot at its side is reached near enough (cover counts from
+   * 0.8 m), and behind a turret is where its gunner stands (a bot in cover there gets in).
+   */
+  private inHull(view: BotWorldView): ((p: Vec3) => boolean) | undefined {
+    const hulls = view.hulls;
+    if (!hulls?.length || !BOT_SWITCHES.hulls) return undefined;
+    const boarding = this.mountPlan?.index ?? -1;
+    return (p) => insideHull(hulls, p, boarding, 0);
   }
 
   /**
@@ -7663,6 +7936,7 @@ export class BotBrain {
     const pos = view.self.pos;
     if (!moving) {
       this.stuckCheck = null;
+      this.frozenWindows = 0;
       return false;
     }
     if (!this.stuckCheck) {
@@ -7671,6 +7945,9 @@ export class BotBrain {
     }
     if (view.tick - this.stuckCheck.tick < STUCK_WINDOW_TICKS) return false;
     const progressed = horizontalDistance(pos, this.stuckCheck.pos) > 0.6 || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
+    // Not slowed but held: it pushed for the whole window and moved next to nothing.
+    const held = horizontalDistance(pos, this.stuckCheck.pos) < UNWEDGE_STILL_M && Math.abs(pos.y - this.stuckCheck.pos.y) < UNWEDGE_STILL_M;
+    this.frozenWindows = held ? this.frozenWindows + 1 : 0;
     this.stuckCheck = { tick: view.tick, pos: { ...pos } };
     if (progressed) return false;
     this.stuckCount++;
@@ -7702,7 +7979,176 @@ export class BotBrain {
         this.nextPost = view.tick + TICK_RATE * 5;
       }
     }
+    // Held for two windows in a row: a new route and a hop haven't moved it, nor would they (the route's next corner is
+    // the way it is held from). It backs off the way it can move first.
+    if (this.frozenWindows >= UNWEDGE_WINDOWS && !this.unwedge) this.planUnwedge(view);
     return true;
+  }
+
+  /**
+   * Held where it stands while it pushes (a body resting on a slab's side edge can't move toward the slab, up it or
+   * jump from it; only away): straight ways to try, the way back from its push first, then turning out from that a
+   * quarter at a time to each side. Nothing is asked of the navmesh or physics here; each way is given
+   * UNWEDGE_TRY_TICKS to move it (unwedgeYaw).
+   */
+  private planUnwedge(view: BotWorldView): void {
+    const me = view.self.pos;
+    // The way it has been pushing (its eased move, in world space), else the way it faces.
+    const push = hypot(this.moveX, this.moveZ) > 0.05 ? Math.atan2(this.moveX, this.moveZ) : this.yaw;
+    const yaws = [0, 1, -1, 2, -2, 3, -3].map((k) => push + Math.PI + (k * Math.PI) / 4);
+    this.unwedge = { from: { ...me }, yaws, i: 0, tryAt: view.tick, tryPos: { ...me }, until: view.tick + yaws.length * UNWEDGE_TRY_TICKS + TICK_RATE };
+    this.frozenWindows = 0;
+  }
+
+  /** The way to move while backing off a place it was held (planUnwedge), or null when it isn't (or is off it now). */
+  private unwedgeYaw(view: BotWorldView, tick: number): number | null {
+    const u = this.unwedge;
+    if (!u) return null;
+    const me = view.self.pos;
+    // This way hasn't moved it in its time: the next one.
+    if (tick - u.tryAt >= UNWEDGE_TRY_TICKS) {
+      if (horizontalDistance(me, u.tryPos) < 0.1 && Math.abs(me.y - u.tryPos.y) < 0.1) u.i++;
+      u.tryAt = tick;
+      u.tryPos = { ...me };
+    }
+    const off = horizontalDistance(me, u.from) > UNWEDGE_CLEAR_M || Math.abs(me.y - u.from.y) > 0.6;
+    if (off || u.i >= u.yaws.length || tick >= u.until) {
+      // Off it (or out of ways to try): its route is planned again from here.
+      this.unwedge = null;
+      this.path = [];
+      this.goal = null;
+      this.lastPathTick = -Infinity;
+      this.sidestep = null;
+      return null;
+    }
+    return u.yaws[u.i]!;
+  }
+
+  /** The floor that gives way (view.giveWay) under a body standing at `p`, as Scenario.stepBlocks finds one stepped on. */
+  /**
+   * A hole where a floor that gives way was (view.holes) within HOLE_AHEAD m along `yaw`, with no ground under it to
+   * stand on (another floor below, within a step down): a step that way would fall. A couple of rays, only beside one.
+   */
+  holeAhead(view: BotWorldView, yaw: number): boolean {
+    const me = view.self.pos;
+    for (const d of HOLE_AHEAD) if (this.holeAt(view, me.x + Math.sin(yaw) * d, me.z + Math.cos(yaw) * d, me.y)) return true;
+    return false;
+  }
+
+  /** Whether the straight way from `a` to `b` goes over a hole (holeAt), looked at every half metre. */
+  private holeOnWay(view: BotWorldView, a: Vec3, b: Vec3): boolean {
+    const n = Math.max(1, Math.ceil(horizontalDistance(a, b) / 0.5));
+    for (let i = 1; i <= n; i++) if (this.holeAt(view, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, a.y)) return true;
+    return false;
+  }
+
+
+  /**
+   * Whether (x, z) at the height of feet at `y` is over a hole (view.holes), or within HOLE_MARGIN of one (a body's
+   * width: its corner), with nothing to stand on within a metre under it.
+   */
+  private holeAt(view: BotWorldView, x: number, z: number, y: number): boolean {
+    const list = view.holes;
+    if (!list) return false;
+    for (const b of list) {
+      const top = b.center.y + b.half.y;
+      if (y < top - 0.6 || y > top + 0.8) continue;
+      const dx = x - b.center.x;
+      const dz = z - b.center.z;
+      const c = Math.cos(b.yaw);
+      const sn = Math.sin(b.yaw);
+      if (Math.abs(dx * c - dz * sn) > b.half.x + HOLE_MARGIN || Math.abs(dx * sn + dz * c) > b.half.z + HOLE_MARGIN) continue;
+      return view.physics.raycastHit({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 1.5) === null;
+    }
+    return false;
+  }
+
+  private giveWayUnder(view: BotWorldView, p: Vec3): GiveWayFloor | undefined {
+    const list = view.giveWay;
+    if (!list) return undefined;
+    for (const f of list) {
+      const b = f.box;
+      const top = b.center.y + b.half.y;
+      if (p.y < top - 0.2 || p.y > top + 0.4) continue;
+      const dx = p.x - b.center.x;
+      const dz = p.z - b.center.z;
+      const c = Math.cos(b.yaw);
+      const sn = Math.sin(b.yaw);
+      if (Math.abs(dx * c - dz * sn) <= b.half.x + 0.3 && Math.abs(dx * sn + dz * c) <= b.half.z + 0.3) return f;
+    }
+    return undefined;
+  }
+
+  /**
+   * On a floor that gives way when stood on (view.giveWay: a crumbling slab, a trapdoor), a bot doesn't stand: crossing
+   * it along its route it carries on at full pace (`cross`); otherwise (a fight, a hold, its goal there, no route) it
+   * steps off it to sound ground (`yaw`: the nearest place a few metres off that isn't such a floor, on the ground and
+   * walked to straight), or failing that to another such floor nobody has stepped on. Off one, it doesn't step onto
+   * one that is going already (`yaw` null: it waits). Null otherwise. (Sky Islands: 210
+   * of 483 falls in four matches were bots standing still on a bridge's slab when it went.)
+   */
+  private offGiveWay(view: BotWorldView, moveYaw: number | null): { yaw: number | null; cross: boolean } | null {
+    const me = view.self.pos;
+    const under = this.giveWayUnder(view, me);
+    const tick = view.tick;
+    if (!under) {
+      this.stepOff = null;
+      this.onGiveWay = null;
+      // Not onto one that is going already (stepped on: it falls in under a second): it waits for it to go, and its
+      // route then keeps off where it was (NavWorld.setGone).
+      if (moveYaw !== null && view.giveWay) {
+        const ahead = { x: me.x + Math.sin(moveYaw) * 0.8, y: me.y, z: me.z + Math.cos(moveYaw) * 0.8 };
+        if (this.giveWayUnder(view, ahead)?.goesAt != null) return { yaw: null, cross: false };
+      }
+      return null;
+    }
+    // (The same floor: its box, which stays; the list is made afresh each tick.)
+    if (this.onGiveWay?.floor.box !== under.box) this.onGiveWay = { floor: under, since: tick };
+    const s = this.stepOff;
+    // On another floor than the one it was stepping off, or there: it looks again.
+    if (s && (s.from.box !== under.box || tick >= s.until || horizontalDistance(me, s.to) < 0.3)) this.stepOff = null;
+    if (!this.stepOff) {
+      // Crossing it: a route on, its next corner well ahead, for as long as getting across takes at a run (a bot going
+      // back and forth on it with no way on isn't crossing it), and while it stands.
+      const next = this.path.length >= 2 && this.pathIndex < this.path.length ? this.path[this.pathIndex]! : null;
+      const time = tick - this.onGiveWay.since < GIVE_WAY_CROSS_TICKS && (under.goesAt === null || under.goesAt - tick > GIVE_WAY_CROSS_TICKS);
+      if (time && moveYaw !== null && next && horizontalDistance(me, next) > 1.5) return { yaw: moveYaw, cross: true };
+      const to = this.stepOffTo(view, under, moveYaw);
+      if (!to) return null;
+      this.stepOff = { from: under, to, until: tick + TICK_RATE * 2 };
+    }
+    const to = this.stepOff.to;
+    return { yaw: Math.atan2(to.x - me.x, to.z - me.z), cross: false };
+  }
+
+  /** Where to step off the floor `under` (offGiveWay): sound ground first, nearest first, then nearest the way it means to go. */
+  private stepOffTo(view: BotWorldView, under: GiveWayFloor, moveYaw: number | null): Vec3 | null {
+    const me = view.self.pos;
+    const clear = this.walkClear(view);
+    let best: { at: Vec3; score: number } | null = null;
+    for (const r of [1.5, 2.5, 4, 6]) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8;
+        const x = me.x + Math.sin(a) * r;
+        const z = me.z + Math.cos(a) * r;
+        // The ground there: within a step up or a short drop.
+        const hit = view.physics.raycastHit({ x, y: me.y + 0.6, z }, { x: 0, y: -1, z: 0 }, 2.1);
+        if (!hit) continue;
+        const at = { x, y: me.y + 0.6 - hit.dist, z };
+        const f = this.giveWayUnder(view, at);
+        // Not this floor, nor one that is already going.
+        if (f?.box === under.box || (f && f.goesAt !== null)) continue;
+        if (!clear(me, at)) continue;
+        // Nor beyond a hole (a slab gone next to it): the way there is straight, half a metre at a time.
+        if (view.holes && this.holeOnWay(view, me, at)) continue;
+        const turn = moveYaw === null ? 0 : Math.abs(angleDelta(moveYaw, a));
+        // Sound ground first; with a way it means to go, the way on first (a bridge of such floors is crossed slab by slab).
+        const score = r + (f ? (moveYaw === null ? 10 : 2) : 0) + turn * (moveYaw === null ? 0.5 : 2);
+        if (!best || score < best.score) best = { at, score };
+      }
+      if (best && best.score < r + 2) break;
+    }
+    return best?.at ?? null;
   }
 }
 

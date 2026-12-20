@@ -1,3 +1,4 @@
+import { toastMs } from './toastTime';
 import { playTestBots } from './playTestBots.ts';
 import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -707,6 +708,8 @@ export class EditorApp {
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
+    // Working without the maps library (no IndexedDB here, or it would not open): said once.
+    this.saving.sayIfNoLibrary();
     // A navigation check stopped (or held) while a Test ran.
     this.checks.resume();
     // The owner (signed in, and listed on the hub) edits our maps as they are and publishes them.
@@ -1375,7 +1378,7 @@ export class EditorApp {
     el.classList.toggle('err', error);
     el.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), error ? 3500 : 2000);
+    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), toastMs(message, error));
   }
 
   // ---------------------------------------------------------------- the test surface

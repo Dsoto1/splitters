@@ -1,0 +1,106 @@
+// St. Jasper's, 63 bots, High, one view, a live match: every draw put down to its pass and the mesh drawing it,
+// grouped by kind; per kind whether it's instanced, thin-instanced or neither, and its distinct materials (what merging
+// by material could bring it to). Plus the moving-mesh lever: non-skinned meshes under bodies out of the view.
+//   node draws.mjs <repo dir> [frames]
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, FRAMES = '20'] = process.argv.slice(2);
+const PORT = String(4900 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&god=1&bots=63&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
+// The warm-up's out-of-sight effects stay in the frame until it finishes: wait for it, however long.
+await page.waitForFunction(() => !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
+await sleep(30000);
+if (!(await page.evaluate(() => !!window.__cs.view.prewarmed))) throw new Error('warm-up not finished: refusing to report');
+const out = await page.evaluate(async (N) => {
+  const v = window.__cs.view, scene = v.scene, engine = scene.getEngine();
+  const nextFrame = () => new Promise((r) => scene.onAfterRenderObservable.addOnce(() => r()));
+  const st = { pass: 'main', mesh: null, rows: new Map() };
+  const own = (o, key) => { for (let p = Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, key)) return p; return null; };
+  const avatarRoots = () => new Set([...v.avatars.values()].map((a) => a.root));
+  let roots = avatarRoots();
+  const under = (m) => { for (let p = m.parent; p; p = p.parent) if (roots.has(p)) return p; return null; };
+  const kindOf = (m) => {
+    const n = (m.name || '').toLowerCase(), mt = (m.material?.name || '').toLowerCase();
+    const body = under(m);
+    if (body) return m.skeleton ? 'bodies (skinned parts)' : 'bodies: guns, gear, attachments';
+    if (m.skeleton) return 'skinned, not a body (own arms, ragdolls)';
+    if (/glass/.test(n + mt)) return 'glass';
+    if (/grass|flower|meadow|clover|fern/.test(n + mt)) return 'grass and flowers';
+    if (/broadleaf|conifer|shrub|bark|leaf|impostor|tree|bush|hedge/.test(n + mt)) return 'trees and shrubs';
+    if (/osm|path|road|pavement|sidewalk/.test(n + mt)) return 'paths and roads';
+    if (/vfx|flash|spark|smoke|splat|decal|tracer|streak|casing|brass|debris|hole|blood|puff|zone/.test(n + mt)) return 'effects';
+    if (/pickup|ammo/.test(n)) return 'pickups';
+    if (/static_batch|prop|parked/.test(n)) return 'props';
+    if (/city_|kit_|level|wall|floor|roof|stair|door|window|trim|cornice|brick/.test(n + mt)) return 'level (kit, city, merged)';
+    if (/sky|water|cloud|terrain|ground/.test(n + mt)) return 'sky, water, terrain';
+    if (/viewmodel|arms|fp_|first/.test(n)) return 'own gun and arms';
+    return 'other';
+  };
+  const counter = engine._drawCalls; const add = counter.addCount.bind(counter);
+  let on = false;
+  counter.addCount = (n, f) => {
+    if (on && st.mesh) {
+      const m = st.mesh;
+      const src = m.isAnInstance ? m.sourceMesh : m;
+      const k = `${st.pass}|${kindOf(src)}`;
+      let r = st.rows.get(k);
+      if (!r) st.rows.set(k, (r = { draws: 0, meshes: new Set(), mats: new Set(), instanced: 0, thin: 0, plain: 0, names: new Map() }));
+      r.draws += n; r.meshes.add(src.uniqueId); r.mats.add(src.material?.uniqueId ?? -1);
+      if (src.hasThinInstances) r.thin += n; else if ((src.instances?.length ?? 0) > 0) r.instanced += n; else r.plain += n;
+      const nm = (src.name || '?').replace(/[0-9]+/g, '#').slice(0, 40);
+      r.names.set(nm, (r.names.get(nm) ?? 0) + n);
+    } else if (on) {
+      const k = `${st.pass}|(no mesh: post, sprites, layers)`;
+      let r = st.rows.get(k);
+      if (!r) st.rows.set(k, (r = { draws: 0, meshes: new Set(), mats: new Set(), instanced: 0, thin: 0, plain: 0, names: new Map() }));
+      r.draws += n; r.plain += n;
+    }
+    return add(n, f);
+  };
+  const meshProto = own(scene.meshes.find((m) => typeof m._processRendering === 'function' && !m.isAnInstance), '_processRendering');
+  const draw = meshProto._processRendering;
+  meshProto._processRendering = function (...a) { const was = st.mesh; st.mesh = a[0]?.getClassName ? a[0] : this; try { return draw.apply(this, a); } finally { st.mesh = was; } };
+  const rttProto = own(scene.customRenderTargets[0] ?? scene.lights.map((l) => l.getShadowGenerator?.()?.getShadowMap()).find(Boolean), 'render');
+  const rrender = rttProto.render;
+  rttProto.render = function (...a) { const was = st.pass; st.pass = (this.name || 'target').replace(/[0-9]+/g, '#').slice(0, 30); try { return rrender.apply(this, a); } finally { st.pass = was; } };
+  // Frames.
+  await nextFrame();
+  on = true;
+  let moving = [];
+  for (let f = 0; f < N; f++) {
+    await nextFrame();
+    roots = avatarRoots();
+    // The moving-mesh lever: per body out of the camera's view, its non-skinned meshes still evaluated.
+    const planes = scene.frustumPlanes;
+    const cand = scene.getActiveMeshCandidates();
+    const set = new Set(); for (let i = 0; i < cand.length; i++) set.add(cand.data[i]);
+    let out = 0, bodiesOut = 0, gunMeshesOut = 0, skinnedOut = 0;
+    for (const a of v.avatars.values()) {
+      const p = a.root.getAbsolutePosition();
+      let inView = true;
+      for (const pl of planes) if (pl.normal.x * p.x + pl.normal.y * (p.y + 0.9) + pl.normal.z * p.z + pl.d < -1.2) { inView = false; break; }
+      if (inView) continue;
+      bodiesOut++;
+      for (const m of a.root.getChildMeshes(false)) { if (!set.has(m)) continue; if (m.skeleton) skinnedOut++; else gunMeshesOut++; }
+    }
+    moving.push({ bodiesOut, gunMeshesOut, skinnedOut, candidates: cand.length });
+  }
+  on = false;
+  const rows = [...st.rows.entries()].map(([k, r]) => { const [pass, kind] = k.split('|'); return { pass, kind, draws: +(r.draws / N).toFixed(1), meshes: r.meshes.size, materials: r.mats.size, plain: +(r.plain / N).toFixed(1), instanced: +(r.instanced / N).toFixed(1), thin: +(r.thin / N).toFixed(1), top: [...r.names.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `${n} ${(c / N).toFixed(1)}`) }; }).sort((a, b) => b.draws - a.draws);
+  const total = rows.reduce((t, r) => t + r.draws, 0);
+  const med = (k) => [...moving.map((x) => x[k])].sort((a, b) => a - b)[Math.floor(moving.length / 2)];
+  return { frames: N, totalDraws: +total.toFixed(1), byPass: Object.entries(rows.reduce((m, r) => ((m[r.pass] = (m[r.pass] ?? 0) + r.draws), m), {})).map(([p, d]) => [p, +d.toFixed(1)]), rows, movingLever: { bodiesOutOfView: med('bodiesOut'), theirNonSkinnedCandidates: med('gunMeshesOut'), theirSkinnedCandidates: med('skinnedOut'), candidates: med('candidates') } };
+}, +FRAMES);
+console.log(JSON.stringify(out, null, 1));
+await browser.close();
+process.exit(0);

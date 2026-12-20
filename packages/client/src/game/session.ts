@@ -211,6 +211,7 @@ import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.t
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
+import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -288,7 +289,7 @@ import { EYE_BOX, SCOPE_FEEL, type EyeBox, freshBreath, freshEyeBox, stepBreath,
 import type { GlintSource } from './scopeGlint.ts';
 import { plantHintFor } from './plantHint.ts';
 import { markerSetting } from './crosshair.ts';
-import { Interpolator, type RemotePose } from './interpolation.ts';
+import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
@@ -308,6 +309,7 @@ import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
+import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
@@ -570,6 +572,8 @@ export class GameSession {
   }
   /** Ends bullets' shot shapes for your prediction's physics (game/propShotMeshes.ts). */
   private detachShots: (() => void) | null = null;
+  /** Your prediction's physics world (M01d): freed once, last, when the session closes or the next map's world replaces it. */
+  private predictWorld: PhysicsWorld | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
   private livedBefore = false;
   /** Spawns, portals, jump pads and ziplines read off movement, for their effects (gameplayFxWatch.ts). */
@@ -1007,6 +1011,15 @@ export class GameSession {
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
       // (High's pipeline is the atmosphere's own; read here for the recording only.)
       samples: ((a) => (a.pipeline ? { chosen: a.highEffects?.samples ?? a.pipeline.samples, pipeline: a.pipeline.samples } : null))(this.view.atmosphere as unknown as { pipeline: { samples: number } | null; highEffects: { samples: number } | null }),
+      // Body readiness (bodyReadiness.ts): read here, for the recording only, once a second while it runs.
+      bodies: this.view.bodyReadiness(),
+      // The shader programs built since the last read, named (shaderNames.ts), for the recording only.
+      newShaders: (seen: Set<string>, t: number) => this.view.newShaders(seen, t),
+      warmUp: ((w) => ({
+        ms: this.view.prewarmed?.ms ?? null,
+        beforePlay: w.doneAt === null ? (w.playAt === null ? null : false) : w.playAt === null || w.doneAt <= w.playAt,
+        afterPlayMs: w.doneAt === null || w.playAt === null ? null : Math.max(0, Math.round(w.doneAt - w.playAt)),
+      }))(this.warmTimes),
     };
   }
   /** Stop the recording and download it. */
@@ -1818,7 +1831,7 @@ export class GameSession {
       if (this.picker || this.pickerLoading) return this.picker;
       this.pickerLoading = true;
       try {
-        const { RangePicker } = await import('./rangePicker.ts');
+        const { RangePicker } = await loadRangePicker();
         if (this.closed) return null;
         this.picker = new RangePicker($('hud'), {
           held,
@@ -1862,7 +1875,7 @@ export class GameSession {
         } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
           e.preventDefault();
           const dir = e.code === 'BracketRight' ? 1 : -1;
-          void import('./rangePicker.ts').then((m) => {
+          void loadRangePicker().then((m) => {
             const id = m.stepWeapon(held(), dir);
             pick(id);
             this.hud.pickup(getWeapon(id).displayName);
@@ -1891,8 +1904,16 @@ export class GameSession {
       this.touch.el.append(b);
     }
     // Browser tests: open it without a key.
-    if (testMode()) (window as unknown as { __rangePicker: () => Promise<void> }).__rangePicker = open;
+    if (testMode()) (window as unknown as { __rangePicker: () => Promise<void> }).__rangePicker = this.rangePickerHook = open;
+    // A match left with the picker open: its controller listener goes with the match (M01c; `unpad` is null once it closed).
+    signal.addEventListener('abort', () => {
+      unpad?.();
+      unpad = null;
+    });
   }
+
+  /** This session's `__rangePicker` (tests), so leaving removes it only while it is still this session's. */
+  private rangePickerHook: (() => Promise<void>) | null = null;
 
   private updatePause(): void {
     const was = $('pause').hidden;
@@ -1984,12 +2005,12 @@ export class GameSession {
     const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
-    if (has) void import('../frontend/gunsmithPanel.ts');
+    if (has) void loadGunsmithPanel();
     if (this.loadoutFor && (!has || this.loadoutFor !== def?.id)) this.closeLoadout();
   }
 
   private async openLoadout(id: string): Promise<void> {
-    const { gunsmithPicks } = await import('../frontend/gunsmithPanel.ts');
+    const { gunsmithPicks } = await loadGunsmithPanel();
     const panel = $('pause-gunsmith');
     const def = this.pauserWeapon();
     if (!def || def.id !== id || this.closed) return;
@@ -2937,6 +2958,10 @@ export class GameSession {
   exit(reason?: string, how?: 'lost' | 'rejected'): void {
     if (this.closed) return;
     this.closed = true;
+    // Your prediction's physics stops watching for prop shapes first (M01d): the watcher kept every match's physics, its
+    // colliders and its Rapier world, for the page's life. A no-op if no map loaded (and this runs once).
+    this.detachShots?.();
+    this.detachShots = null;
     // A recording running when the match ends is saved, not lost.
     this.stopRecording();
     perfProbe.use('overlay', false);
@@ -3006,6 +3031,12 @@ export class GameSession {
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();
+    // Last, and once: the prediction world (M01d). Nothing reads it after this: frame() and onMessage return once
+    // closed, the session's timers check `closed` or go through exit(), its listeners went with the abort signal and the
+    // map's states were disposed above (FortsClient's colliders before this). A turn later, after a frame still running.
+    const world = this.predictWorld;
+    this.predictWorld = null;
+    if (world) setTimeout(() => world.free(), 0);
     // The scoreboards' rows stay in the page (#scoreboard, the pause menu's Match tab) until the next match draws its
     // own, and their click listeners reach this session: the whole ended match stayed in memory under MapMaker (about
     // 290 MB on Iron Maw, docs/PERF_EDITOR_IDLE_2026-11-24.md). Emptied as the match goes.
@@ -3014,7 +3045,7 @@ export class GameSession {
   }
 
   /**
-   * The page's automation hooks (`window.__cs`, `__tips`, `__tutorial`) hold this session: its view, scene, HUD and
+   * The page's automation hooks (`window.__cs`, `__tips`, `__tutorial`, `__keyCard`, `__rangePicker`) hold this session: its view, scene, HUD and
    * everything they reach. Left in place after the match they kept the whole match alive under MapMaker (Iron Maw
    * with 15 bots: about 220 MB of script memory and a disposed scene per Test; the memory probe, fix 3c).
    */
@@ -3027,6 +3058,10 @@ export class GameSession {
     if (w.__cs?.view === this.view) w.__cs = { ended: true, map: w.__cs.map, slot: this.slot, hud: { nextMap: this.hud.nextMap }, ...endedReaders() } as { map?: unknown };
     if (this.tips) delete w.__tips;
     if (this.tutorial) delete w.__tutorial;
+    // (M01c: these two held the match after it too: the key card's reader in a new player's first matches, the range
+    // picker's in tests. Each only while it is still this session's: a newer session's stays.)
+    if (this.keyCardHook && (w.__keyCard as unknown) === this.keyCardHook) delete w.__keyCard;
+    if (this.rangePickerHook && (w.__rangePicker as unknown) === this.rangePickerHook) delete w.__rangePicker;
   }
 
   /** The map as the welcome brought it (before this page added anything to it), for hosting the match again. */
@@ -3283,6 +3318,11 @@ export class GameSession {
         this.hud.npcName = (id) => this.npcLook(id)?.label;
         this.couchInfo = { teams, mode: MODE_LABELS[msg.rules.mode] ?? '', map: loaded.map.metadata.name };
         this.sitCouch();
+        // The last map's prediction world, now that nothing points at it (M01d): your local player, the couch seats and
+        // the map's states were all made again on this one above. Freed a turn later, after any frame still running.
+        const lastWorld = this.predictWorld;
+        this.predictWorld = physics;
+        if (lastWorld && lastWorld !== physics) setTimeout(() => lastWorld.free(), 0);
         this.updatePause();
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
@@ -3353,7 +3393,7 @@ export class GameSession {
         for (const p of msg.players) this.hp.set(p.s, p.hp / PLAYER.maxHealth);
         for (const n of msg.np) this.hp.set(n[0], n[6] / 100);
         for (const n of msg.np) this.npcInfo.set(n[0], { role: n[7], faction: n[8], size: n[11] ?? 1 });
-        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold);
+        this.interp.push(msg.tick, [...msg.players, ...msg.np.map(npcAsPlayer)], msg.pr, msg.hold, undefined, spawnedIn(msg.ev));
         if (netProbe.on) {
           const at = netProbe.inputAt.get(msg.ack);
           if (at !== undefined) {
@@ -3586,7 +3626,7 @@ export class GameSession {
               if (own) {
                 // Land the hit when your round gets there (it left the muzzle about one round trip ago).
                 const dist = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z);
-                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
+                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength, def }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
               this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
@@ -3595,7 +3635,7 @@ export class GameSession {
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const fresh = own ? own.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
-            for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength }), to, false);
+            for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength, def }), to, false);
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
@@ -3630,12 +3670,12 @@ export class GameSession {
             const fresh = own ? own.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
             const hit = ev.hit;
             if (fresh) {
-              for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
-              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
+              for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
+              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
             } else {
-              for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
+              for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
               // Your own misses already landed where your predicted round hit the level.
-              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
+              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
             }
             if (mine) this.hitFeedback([ev.hit], [zone], !!ev.ar);
           } else if (ev.e === 'land') {
@@ -4076,10 +4116,17 @@ export class GameSession {
    * shaders. The server holds the countdown until every player is ready (or
    * gives up waiting), so nobody starts while others still load.
    */
+  /**
+   * The loading gate's warm-up against the start of play (page clock, ms; null: not yet), for the perf recorder
+   * (bodyReadiness.ts; GPT MASTER.md "Safari on Mac"). Recording only: the gate and the warm-up don't read it.
+   */
+  private warmTimes: { doneAt: number | null; playAt: number | null } = { doneAt: null, playAt: null };
+
   private async prepareMatch(): Promise<void> {
     const map = this.map;
     const rules = this.rules;
     if (!map || !rules) return;
+    const warmTimes = (this.warmTimes = { doneAt: null as number | null, playAt: null as number | null });
     const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
@@ -4178,7 +4225,12 @@ export class GameSession {
     for (const m of models) jobs.push(this.view.models.load(m).catch(() => undefined));
     // Every shader the match will need (a character of each look, every effect), built before the start:
     // the first sight of a model or an effect mid-fight otherwise stalled on it (GameView.prewarm).
-    const looks = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    const looks: AvatarSpec[] = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
+    // The mannequin NPCs (an encounter's troopers, gunners, heavies; Hostage Rescue's hostages), both the male and the
+    // female (half of each squad): never anyone's look, so their bodies weren't warmed, and the first one seen past the
+    // low-detail distance built its program in the fight (e2e warmvariants, the training range's encounter).
+    const mannequins = rules.mode === 'core.hostage' || NPC_ROLES.some((role) => role !== 'zombie' && !isCreature(role) && !NPC_ROLE_SPECS[role].look && map.entities.some((e) => e.kind === 'encounter' && (e.roster?.[role] ?? 0) > 0));
+    if (mannequins) looks.push({ npc: { color: '#888888', scale: 1, female: false } }, { npc: { color: '#888888', scale: 1, female: true } });
     // (The gate waits for it 8 s at most: a slow machine finishes it in the background, out of sight.)
     // Every gun the match can put in a hand (starting weapons, pickups and what they may roll), as held and as yours.
     const allGuns = [...models].filter((m) => WEAPONS_BY_SLOT.some((w) => w.view.model === m) || thrown.has(m));
@@ -4203,6 +4255,10 @@ export class GameSession {
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
     const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
+    void warm.then(
+      () => void (warmTimes.doneAt = performance.now()),
+      () => {},
+    );
     if (later.length)
       void warm.then(async () => {
         for (let i = 0; i < later.length && !this.closed; i += 4) await this.view.prewarm([], later.slice(i, i + 4), () => false, undefined, { gunsOnly: true });
@@ -4228,6 +4284,7 @@ export class GameSession {
     // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
     if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
     started = true;
+    warmTimes.playAt = performance.now();
     // From here a character's map that still comes in (a late look, a near body's sharp copy) goes to the card a map a
     // frame (game/charWarmup.ts).
     if (perfOn('charwarm')) uploadSpread.setActive(true);
@@ -5048,7 +5105,8 @@ export class GameSession {
       if (n === this.recapShown && !this.closed) m.showDeathRecap($('hud'), view);
     };
     if (this.recapModule) draw(this.recapModule);
-    else void import('./deathRecap.ts').then(draw, () => undefined);
+    // (A loader made at module level: one written here kept this session alive from the stylesheet's link, M01.)
+    else void loadDeathRecap().then(draw, () => undefined);
   }
 
   private hideRecap(): void {
@@ -5172,6 +5230,8 @@ export class GameSession {
   private coach: CoachHud | null = null;
   /** The first match's key card (opts.keyCard; keyCard.ts), until its seconds of play have passed. */
   private keyCard: { hud: KeyCardHud; timer: KeyCardTimer } | null = null;
+  /** This session's `__keyCard` reader (tests), so leaving removes it only while it is still this session's. */
+  private keyCardHook: object | null = null;
 
   /** Each frame: the key card shows while the match is on screen (paused or dead: hidden) and counts the seconds in play. */
   private keyCardFrame(local: LocalPlayer, dt: number): void {
@@ -5202,7 +5262,7 @@ export class GameSession {
     // The key card (P4): the first match's first 8 seconds of play, unless Options → HUD says otherwise.
     if (this.opts.keyCard && !tutorial && !this.opts.range && keyCardDue(loadKeyCard())) {
       this.keyCard = { hud: new KeyCardHud($('hud'), isTouchDevice()), timer: new KeyCardTimer(() => saveKeyCard({ ...loadKeyCard(), seen: true })) };
-      (window as unknown as { __keyCard: unknown }).__keyCard = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
+      (window as unknown as { __keyCard: unknown }).__keyCard = this.keyCardHook = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
     }
     // No "You / Leader" score in the tutorial (owner, 2026-11-08): there are no bots and no score to play for.
     if (tutorial || this.opts.range) this.hud.showScorebar(false);
