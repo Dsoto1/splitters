@@ -137,6 +137,10 @@ export const PATTERN_IDS = [
   'clay',
   /** ART01 Natural Terrain: smooth wet river silt, faint crossing flow lines, a few pebbles (128 px over 4 m). */
   'silt',
+  /** ART02 Architecture & Interiors: a band unit, accent rules top and bottom and a four-step accent pyramid on the base (128 px; `core.jade_band`). */
+  'stepped_band',
+  /** ART02 Architecture & Interiors: 2 × 2 offset tiles of the base, each with a seven-blade accent fan opening upward (128 px; `core.lapis_fan`). */
+  'fan_tile',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

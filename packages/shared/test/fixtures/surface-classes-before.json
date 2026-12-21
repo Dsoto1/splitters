@@ -158,7 +158,9 @@
     "core.damaged_plaster": {"ballistic":"drywall","effect":"stone"},
     "core.rippled_sand": {"ballistic":"soil","effect":"dirt"},
     "core.red_clay": {"ballistic":"soil","effect":"dirt"},
-    "core.river_silt": {"ballistic":"soil","effect":"dirt"}
+    "core.river_silt": {"ballistic":"soil","effect":"dirt"},
+    "core.jade_band": {"ballistic":"stone","effect":"stone"},
+    "core.lapis_fan": {"ballistic":"stone","effect":"stone"}
   },
   "props": {
     "prop.barrel": {"ballistic":"thin_metal","effect":"metal"},
