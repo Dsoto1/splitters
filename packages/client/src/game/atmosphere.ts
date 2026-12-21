@@ -72,6 +72,18 @@ export class Atmosphere {
   private ssao: SSAO2RenderingPipeline | null = null;
   private readonly pending: AbstractMesh[] = [];
   private readonly observers: Observer<unknown>[] = [];
+  /**
+   * Split screen: told just before (`before`) and after each shadow map is drawn, with the camera the map follows
+   * (null: the main map). The view poses a local player in third person there as that camera's view draws them
+   * (GameView.setBodyBack, SP01): the maps are drawn once a frame, before any view.
+   */
+  shadowDraw: ((cam: Camera | null, before: boolean) => void) | null = null;
+
+  /** Calls `shadowDraw` around each draw of `map` (one per cascade). */
+  private watchShadowDraw(map: RenderTargetTexture, cam: Camera | null): void {
+    map.onBeforeRenderObservable.add(() => this.shadowDraw?.(cam, true));
+    map.onAfterRenderObservable.add(() => this.shadowDraw?.(cam, false));
+  }
 
   constructor(
     private readonly scene: Scene,
@@ -130,6 +142,7 @@ export class Atmosphere {
     const csm = s instanceof CascadedShadowGenerator ? s : null;
     const at = new Vector3();
     const map = s.getShadowMap();
+    if (map) this.watchShadowDraw(map, null);
     /** The square the map being drawn covers, worked out once per map per frame. */
     const square = { frame: -1, layer: -1, ok: false, kx: 0, ky: 0, minRadius: 0 };
     let counted = -1;
@@ -509,7 +522,11 @@ export class Atmosphere {
         // both views).
         map.renderList = [this.seatShadowKeep()];
         map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
+        this.watchShadowDraw(map, cam);
       }
+      // Its depth range fits the first map's casters, not its placeholder: Babylon fits it to the map's own list, and
+      // a box round one empty mesh flattened every caster onto it (High's second view half as bright: SS-SEAT2-SHADOW).
+      keepStillCasterBounds(gen, this.scene, () => main.getShadowMap()?.renderList);
       this.seatShadows.set(cam, gen);
     }
   }

@@ -8,7 +8,15 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
+- Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
+- Fixed: joining a game on a newer map format from an older page now says so in one sentence ("This game runs a newer map format (v79; yours reads up to v78). Reload the page to update, or pick another game.") instead of saying it twice. Dedicated servers say it the same way from their next update (the line is shared code).
+- Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
+- Fixed: standing in a room whose only way out is Breakable Planks or a breakable wall no longer counts as outside the play area, so you are no longer moved through the planks after a few seconds.
+- Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
+- Fixed: an objective marker on a moving platform (the mover, or a block or prop it carries) now follows the platform, on every player's screen, instead of staying where the platform was placed.
+- Fixed: rounds no longer skip off dirt, sand and other soft ground: a shot into the terrain is made of the ground it lands on (soil never ricochets), as its impact already showed.
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
+- Fixed: split screen at High: the second player's view no longer shades sunlit walls (they read about half as bright as in the first player's view).
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
 - **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.
 - **MapMaker: a new ground, Rippled Sand.** Wind-rippled sand for Ground paint (offered first on Desert maps); it plays as sand underfoot and under fire.
@@ -23,6 +31,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: MapMaker, opening for the first time after a very old version, now keeps the newer of two unsaved drafts of one map that version left, instead of sometimes the older.
 - Fixed: in MapMaker, a Save over a map that a tab of an older version saved at the very same moment and size now asks first instead of replacing it, and an older tab's delete no longer deletes a newer save of that map.
 
+- Fixed: in split screen, a player in third person is drawn for the other players where their rounds are judged, so shots at their body as seen hit it (before, it was drawn a step ahead at a run and rounds at the chest struck the arms).
 - The performance overlay (F3) and its copied report no longer show a "worst frame" as long as the time since the page opened (or since F3 was last closed).
 - Fixed: in split screen at High, the other players' water no longer turns white or shows Player 1's reflection (it reads its own depth and the sky, as at Medium).
 - Another player's far-off muzzle star now shows even when frames are slow (Safari at 16 FPS), instead of being skipped.
@@ -31,6 +40,7 @@ made only on a commit that passed CI on a check branch.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
 - Fixed: MapMaker's messages about a saved map that can't be opened now say it is missing from this browser's storage (not "local storage"), and a Restore whose version and the map's last save both fail says both.
 - Fixed: after a death recap or the pause menu's Loadout panel, leaving the match no longer keeps that match in memory for the rest of the session (about 50 MB each in our tests).
+- Fixed: if the death recap's (or the Loadout panel's) look failed to download once, it now loads again the next time instead of showing unstyled for the rest of the session.
 - Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
 - Fixed: in matches of more than 32 players, someone who joined in a bot's place (or a bot that took a leaver's) could show for an instant where the one before stood when the connection hiccuped, or glide a few metres from there; they now appear only where they are.
 - Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
@@ -39,6 +49,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
 - Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
 - Fixed: rockets, grenades, mines and discs keep the side they were fired, thrown or laid for: a player who takes a leaver's place no longer gets their kills or steers their guided rocket, and a mine no longer changes side (or blows up former teammates) when the one who laid it leaves or changes team.
+- Fixed: fire, toxic and goo fields, and the burning or poison they leave, keep the side they were lit for: a player who takes a leaver's place no longer gets their kills, and a fire no longer turns on former teammates (friendly fire off) when the one who lit it leaves or switches team.
+- Fixed: a fall after a disc, Overdrive or harpoon shove no longer counts as a kill for a player who took the shover's place after they left.
+- Fixed: a sticky grenade stuck to someone who leaves the match now goes off where they were, instead of jumping onto whoever takes their place.
+- Fixed: a Mechanic's sentry now comes down when its builder switches team (also when a bot is moved to keep the teams even), instead of going on firing at their new teammates.
 - Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
 - Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
 - Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.

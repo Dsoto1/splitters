@@ -1,0 +1,32 @@
+match 1: offline=st_johns&gamemode=core.tdm&bots=63&test=1&seed=1&god=1&govern=0&animprobe=1; rules {"before":{"time":600,"score":40,"endTick":38493,"tick":4519},"after":{"time":0,"score":0,"endTick":null}}; thread worker
+  freshWorld t=246: per frame calls 3182.1, walked 37925.3, checked 37539.4, recomputed 1645.3, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  t=246s [playing] frame 921.6 (p95 1405, hitch 100%) js 6.4 render 41.1 msg 1.59; cull 3.33 shadow 6.01 chars 19.71 (av 2.85 anim 15.34 skin 1.53) fx 0.71 hud 0.35; animated/f 14.0 skinned/f 14.9; route draws 358 active 273 casters 39.0 chars-in-view 24.0; heap 473.3 MB; scene {"meshes":3773,"enabledMeshes":1527,"materials":1144,"multiMaterials":1,"textures":708,"engineTextures":783,"skeletons":125,"geometries":3261,"transformNodes":14354,"animationGroups":4569,"animatables":2930,"particleSystems":0,"lights":3,"postProcesses":2,"morphTargetManagers":0}; observers 1138 meshObs 2441; timers {"intervals":2,"timeouts":2}; avatars 63 (alive 63); fx {"vfx":1,"effects":0,"lasting":0,"splats":0,"debris":0,"corpses":32,"ragdolls":0}; match actors 63 alive 63 me {"x":-143.084,"y":-1.423,"z":70.879,"alive":true}
+  freshWorld t=293: per frame calls 3181.2, walked 37588.3, checked 37193.3, recomputed 1671.8, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 1: anim 12.16 skin 1.63 avatars 2.84 hands 6.55 js 8.57 frame 908; per frame calls 4068 walked 48131 checked 47628 recomputed 2134 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 30
+  freshWorld t=331: per frame calls 3125.4, walked 28694.1, checked 28304.1, recomputed 1635.3, forced 0.0, cameraTop 0.0, one 353.7, stopped 341.4
+  fw on round 1: anim 10.64 skin 1.42 avatars 2.23 hands 5.04 js 5.67 frame 870; per frame calls 3968 walked 36502 checked 36009 recomputed 2075 forced 0 cameraTop 0 one 451 stopped 430; check null; frames 31
+  freshWorld t=368: per frame calls 3136.4, walked 28842.7, checked 28453.2, recomputed 1641.9, forced 0.0, cameraTop 0.0, one 355.4, stopped 340.9
+  fw on round 2: anim 9.13 skin 1.30 avatars 2.01 hands 4.02 js 4.95 frame 866; per frame calls 3985 walked 36695 checked 36203 recomputed 2084 forced 0 cameraTop 0 one 453 stopped 431; check null; frames 31
+  freshWorld t=406: per frame calls 3166.3, walked 37503.6, checked 37110.3, recomputed 1657.1, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 2: anim 9.44 skin 1.48 avatars 2.07 hands 4.36 js 5.08 frame 859; per frame calls 3893 walked 46161 checked 45680 recomputed 2036 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 31
+  freshWorld t=443: per frame calls 3170.4, walked 37554.9, checked 37161.9, recomputed 1657.4, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 3: anim 9.26 skin 1.46 avatars 2.00 hands 3.92 js 4.84 frame 864; per frame calls 4013 walked 47590 checked 47094 recomputed 2097 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 31
+  freshWorld t=480: per frame calls 3124.0, walked 28704.8, checked 28315.2, recomputed 1635.7, forced 0.0, cameraTop 0.0, one 353.5, stopped 340.3
+  fw on round 3: anim 9.64 skin 1.39 avatars 2.04 hands 3.91 js 5.14 frame 916; per frame calls 4000 walked 36818 checked 36322 recomputed 2093 forced 0 cameraTop 0 one 454 stopped 433; check null; frames 30
+  freshWorld t=520: per frame calls 3178.9, walked 29202.3, checked 28805.9, recomputed 1663.9, forced 0.0, cameraTop 0.0, one 360.4, stopped 346.0
+  fw on round 4: anim 10.20 skin 1.62 avatars 2.24 hands 4.37 js 5.20 frame 1004; per frame calls 4085 walked 37592 checked 37085 recomputed 2137 forced 0 cameraTop 0 one 464 stopped 442; check null; frames 29
+  freshWorld t=560: per frame calls 3139.0, walked 37142.1, checked 36750.6, recomputed 1642.9, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 4: anim 9.75 skin 1.29 avatars 2.35 hands 4.32 js 5.03 frame 871; per frame calls 4026 walked 47693 checked 47193 recomputed 2106 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 30
+  freshWorld t=597: per frame calls 3189.8, walked 37781.3, checked 37384.8, recomputed 1668.9, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 5: anim 10.36 skin 1.64 avatars 2.33 hands 4.46 js 5.00 frame 922; per frame calls 4108 walked 48696 checked 48187 recomputed 2148 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 29
+  freshWorld t=636: per frame calls 3179.3, walked 29258.5, checked 28863.9, recomputed 1662.6, forced 0.0, cameraTop 0.0, one 361.3, stopped 344.1
+  fw on round 5: anim 9.58 skin 1.40 avatars 2.16 hands 4.26 js 4.67 frame 881; per frame calls 4055 walked 37370 checked 36869 recomputed 2120 forced 0 cameraTop 0 one 462 stopped 437; check null; frames 30
+  freshWorld t=673: per frame calls 3142.5, walked 28857.9, checked 28465.0, recomputed 1646.5, forced 0.0, cameraTop 0.0, one 355.6, stopped 342.9
+  fw on round 6: anim 9.53 skin 1.37 avatars 2.27 hands 4.07 js 5.11 frame 900; per frame calls 4049 walked 37252 checked 36749 recomputed 2120 forced 0 cameraTop 0 one 460 stopped 439; check null; frames 29
+  freshWorld t=710: per frame calls 3168.8, walked 37481.7, checked 37085.7, recomputed 1657.8, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 6: anim 9.60 skin 1.41 avatars 2.08 hands 4.21 js 4.52 frame 896; per frame calls 3901 walked 46205 checked 45720 recomputed 2040 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 31
+  match 1 collections grown by 5+ (page): []
+  match 1 collections grown by 5+ (match): []
+  match 1 materials by name grown: []
+  match 1 textures by name grown: []
+  match 1 observers grown: []

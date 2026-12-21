@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Observer } from '@babylonjs/core/Misc/observable';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
@@ -20,7 +21,8 @@ import { CloudLayer } from './game/cloudLayer.ts';
  * vertex shader from a fixed seed, the time and the wind (wrapped in a box that moves with the camera), so the CPU only
  * sets a few uniforms a frame; fog banks are a second mesh of a few large soft sprites. Low graphics (phones) draw no
  * particles at all, only the thicker haze. Nothing here flashes: there is no lightning (CLAUDE.md "Accessibility").
- * Under a roof the fall fades out (a ray up from the camera, a few times a second).
+ * Under a roof the fall fades out (a ray up from the camera, a few times a second), for each view by its own camera
+ * (split screen), and on Low too, which draws no fall: the rain is still heard on the roof (WX-SHELTER).
  */
 
 /** The box (m) round the camera the fall wraps in: across, and high. */
@@ -213,13 +215,15 @@ export class WeatherVisuals {
   private fogColorBefore: Color3 | null = null;
   /** The haze as this left it: clear takes its part back only if nothing set the haze afresh since (the backdrop). */
   private fogSet: { density: number; color: Color3 } | null = null;
-  private shelterAt = 0;
-  private covered = false;
-  private shelterLevel = 0;
-  private last = 0;
+  /**
+   * Under a roof, per camera (split screen: each view by its own eye; WX-SHELTER): when it next looks up (s), whether
+   * it saw a roof, how far the fall has faded (0 open, 1 covered), and when it was last placed (performance.now()).
+   */
+  private readonly shelters = new Map<Camera, { at: number; covered: boolean; level: number; last: number }>();
   private readonly start = performance.now();
   /** The fall's colour by the sky's light, and the fog's. */
   private tints = { fall: new Color3(0.7, 0.75, 0.8), fog: new Color3(0.7, 0.72, 0.75), light: 1 };
+  /** `shelter`: the view placed last (one player: theirs; the sound reads the first player's: shelterOf). */
   readonly stats: WeatherStats = { particles: 0, fogBanks: 0, draws: 0, fogDensity: 0, shelter: 0 };
   /** The moving clouds and their shadows (game/cloudLayer.ts; the weather's `clouds`, else from the weather). */
   readonly clouds: CloudLayer;
@@ -266,7 +270,8 @@ export class WeatherVisuals {
       this.banks.material = this.bankMat;
     }
     Object.assign(this.stats, { particles: n, fogBanks: banks, draws: (n ? 1 : 0) + (banks ? 1 : 0), fogDensity: this.addedFog, shelter: 0 });
-    if (this.fall || this.banks) this.observer = this.scene.onBeforeRenderObservable.add(() => this.frame());
+    // Rain or snow on Low (no fall drawn) still looks for a roof: the rain is heard on it, quieter (WX-SHELTER).
+    if (this.fall || this.banks || (this.roofOver && weather.fall !== 'none')) this.observer = this.scene.onBeforeRenderObservable.add(() => this.frame());
   }
 
   /** The fall's and the fog's colours under a sky's light. */
@@ -322,13 +327,16 @@ export class WeatherVisuals {
     this.clouds.placeForView();
   }
 
+  /** How far under a roof a view's camera is now, 0 (the open) to 1 (covered): what the weather's sound is heard by. */
+  shelterOf(cam: Camera | null | undefined): number {
+    return (cam && this.shelters.get(cam)?.level) || 0;
+  }
+
   private frame(): void {
     const cam = this.scene.activeCamera;
     if (!cam) return;
     const now = performance.now();
     const t = (now - this.start) / 1000;
-    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
-    this.last = now;
     const eye = cam.globalPosition;
     const vp = this.scene.getTransformMatrix();
     const view = cam.getViewMatrix();
@@ -337,15 +345,22 @@ export class WeatherVisuals {
     const right = new Vector3(m[0], m[4], m[8]);
     const up = new Vector3(m[1], m[5], m[9]);
     const [wx, wz] = this.windVelocity();
-    // Under a roof: the fall fades out over half a second, and back in the open.
-    if (this.roofOver && this.fall) {
-      this.shelterAt -= dt;
-      if (this.shelterAt <= 0) {
-        this.shelterAt = SHELTER_EVERY;
-        this.covered = this.roofOver({ x: eye.x, y: eye.y, z: eye.z });
+    // Under a roof: the fall fades out over half a second, and back in the open; each camera by its own roof, on its
+    // own clock (split screen places every view each frame).
+    let shelter = 0;
+    if (this.roofOver && this.weather.fall !== 'none') {
+      let s = this.shelters.get(cam);
+      if (!s) this.shelters.set(cam, (s = { at: 0, covered: false, level: 0, last: now }));
+      const dt = Math.min(0.1, Math.max(0, (now - s.last) / 1000));
+      s.last = now;
+      s.at -= dt;
+      if (s.at <= 0) {
+        s.at = SHELTER_EVERY;
+        s.covered = this.roofOver({ x: eye.x, y: eye.y, z: eye.z });
       }
-      this.shelterLevel += ((this.covered ? 1 : 0) - this.shelterLevel) * Math.min(1, dt * 4);
-      this.stats.shelter = this.shelterLevel;
+      s.level += ((s.covered ? 1 : 0) - s.level) * Math.min(1, dt * 4);
+      shelter = s.level;
+      this.stats.shelter = shelter;
     }
     // Reduce flashing (CLAUDE.md "Accessibility"): the fall a little fainter, flakes never brighter than mid-white.
     const calm = reduceFlashing();
@@ -353,7 +368,7 @@ export class WeatherVisuals {
       const snow = this.weather.fall === 'snow';
       const mat = this.fallMat;
       const a = this.weather.amount;
-      const open = 1 - this.shelterLevel;
+      const open = 1 - shelter;
       mat.setMatrix('viewProjection', vp);
       mat.setVector3('camPos', eye);
       mat.setVector3('camRight', right);
@@ -399,8 +414,7 @@ export class WeatherVisuals {
     this.fogSet = null;
     this.weather = CLEAR_WEATHER;
     if (!keepClouds) this.clouds.clear();
-    this.shelterLevel = 0;
-    this.covered = false;
+    this.shelters.clear();
     Object.assign(this.stats, { particles: 0, fogBanks: 0, draws: 0, fogDensity: 0, shelter: 0 });
   }
 

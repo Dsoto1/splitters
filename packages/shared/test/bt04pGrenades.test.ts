@@ -4,9 +4,9 @@ import { initNavigation, type Combatant } from '../src/match.ts';
 import { E, T, bt04p, ffaRules, kills, squads, type FF } from './bt04pScene.ts';
 
 /**
- * BT04-P, source 3: grenades and other throwables (the Frag: 2.5 s fuse). From proto/bt04p-sources
- * (docs/match/2026-12-20-bt04p-sources.md), BT04-P fix 1. The rule is the bullets': a grenade is its thrower's, on the
- * side it was thrown for (Projectile.by, Projectile.side). The sticky grenade's victim side (stuckTo) is a later fix.
+ * BT04-P, source 3: grenades and other throwables (the Frag: 2.5 s fuse; the Sticky Grenade: rides on whoever it
+ * struck). proto/bt04p-sources: investigation only, red is expected; docs/match/2026-12-20-bt04p-sources.md. The rule
+ * asked for is the bullets': a grenade is its thrower's, on the side it was thrown for. Today it knows a slot number.
  */
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -110,5 +110,35 @@ describe('BT04-P grenades, case c: the thrower changed team before it went off',
     changesTeam(ann, T.id);
     expect(kills(run(FUSE + 5))).toEqual([{ e: 'kill', killer: null, victim: beside.slot, weapon: 'core.frag' }]);
     expect(ann.kills).toBe(0);
+  });
+});
+
+describe('BT04-P grenades: a sticky grenade rides on a person, not on a slot', () => {
+  /** Free-for-all: Ann's sticky grenade is stuck to Tom (at 60, 0), going off in 20 ticks. */
+  function stuck() {
+    const s = bt04p(ffaRules, [{ name: 'Ann', at: [0, 0] }, { name: 'Tom', at: AT }, { name: 'Bea', at: [150, 20] }]);
+    const [ann, tom] = s.who as [Combatant, Combatant, Combatant];
+    const g = s.lob(ann, 'sticky', AT, 20);
+    g.stuckTo = tom;
+    g.stuckOffset = { x: 0, y: 1, z: 0 };
+    return { ...s, ann, tom, g };
+  }
+  const blasts = (ev: { e: string }[]) => ev.filter((e): e is { e: 'explode'; p: [number, number, number] } => e.e === 'explode');
+
+  it('control: it goes off on the one it is stuck to', () => {
+    const { ann, tom, run } = stuck();
+    const ev = run(25);
+    expect(kills(ev)).toEqual([expect.objectContaining({ killer: ann.slot, victim: tom.slot, weapon: 'core.sticky' })]);
+    expect(THROWABLE_DEFS.sticky.projectile.sticky).toBe('any');
+  });
+
+  it('the one it is stuck to left and someone new has their slot: it does not jump onto the newcomer', () => {
+    const { tom, run, leaves, joins } = stuck();
+    const cid = joins('Cid', undefined, leaves(tom), [150, 0]);
+    const ev = run(25);
+    // It goes off where Tom stood, 90 m from the newcomer.
+    expect(blasts(ev).map((b) => Math.round(b.p[0]))).toEqual([60]);
+    expect({ alive: cid.alive, health: cid.health }).toEqual({ alive: true, health: cid.maxHealth });
+    expect(kills(ev)).toEqual([]);
   });
 });

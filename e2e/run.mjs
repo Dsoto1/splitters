@@ -24923,7 +24923,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map, { assist = null, graphics = null } = {}) {
+async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', stepped = false, graphics = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -24937,8 +24937,13 @@ async function splitRide(browser, map, { assist = null, graphics = null } = {}) 
   // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
   // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
   if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
+  // (`stepped`: the match on the page and the page's time stepped by the flow, a frame at a time: e2e/frameClock.mjs.)
+  if (stepped) {
+    await page.addInitScript(installFrameClock);
+    await page.addInitScript(() => localStorage.setItem('tiletrigger.sim', 'main'));
+  }
   if (graphics) await page.addInitScript((g) => localStorage.setItem('tiletrigger.graphics', g), graphics);
-  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=${gamemode}&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
   await splitPlay(page);
@@ -25229,6 +25234,204 @@ async function splitlampsFlow(browser) {
   await context.close();
 }
 
+/**
+ * SP01 (2026-12-20; docs/perf/2026-12-20-sp01-third-person-pose.md): a local player in third person is drawn in the
+ * screen's other views where the match judges those views' rounds against them (its delayed copy), and in their own
+ * view at their prediction. Before, every view drew them at their prediction, about half a metre ahead at a run: the
+ * second player's clean head shot on them landed on their arms, and a shot on their leading side missed.
+ * The match on the page and its time stepped at 60 frames a second (the frame clock), so the frames are a real player's
+ * however slowly this machine draws. The first player runs across the second's view; after each frame the second
+ * player's aim goes onto the first's character **as the second player's camera drew it** (read as that camera draws),
+ * then single rounds; the match's own trace says what each round hit.
+ */
+async function splitposeFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  const first = await page.evaluate(() => window.__cs.slot);
+  // Open level ground on Iron Compound: a 20 m lane along +x for the first player, the second 9 m to its side.
+  const lane = [2, 0.2, 66];
+  const side = [12, 0.2, 57];
+  // Rounds the second player fires: what each one struck (the match's own trace: zone 0 torso, 1 head, 3 arms).
+  await sim(page, (m, me, who) => {
+    for (const c of [me, m.slots[who]]) c.health = 1e6;
+    // (The match's bots out of the way, far off the map: only the two players here.)
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
+    globalThis.__rounds = [];
+    for (const fn of ['bulletSegment', 'flyTick']) {
+      const inner = m[fn];
+      m[fn] = function (b) {
+        const r = inner.apply(this, arguments);
+        if (r && b.owner === who) globalThis.__rounds.push({ born: b.born, victim: r.victim ? r.victim.slot : null, zone: r.zone, at: [+r.at.x.toFixed(1), +r.at.y.toFixed(1), +r.at.z.toFixed(1)] });
+        return r;
+      };
+    }
+  }, second);
+  // Where each camera draws the first player's character, read as it draws (after the view's own per-camera work).
+  await page.evaluate((first) => {
+    const v = window.__cs.view;
+    window.__drawnFor = [];
+    v.scene.onBeforeCameraRenderObservable.add((cam) => {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const a = v.avatars.get(first);
+      if (i >= 0 && a) window.__drawnFor[i] = a.root.getAbsolutePosition().asArray();
+    });
+  }, first);
+  const third = async (on) => {
+    if ((await page.evaluate(() => window.__cs.thirdPerson())) !== on) await page.keyboard.press('KeyH');
+    return page.waitForFunction((on) => window.__cs.thirdPerson() === on, on, { timeout: T(5000) }).then(() => true, () => false);
+  };
+  await page.evaluate(() => window.__frameClock.freeze());
+  // The frozen clock lined up with the match's ticks: stepped a millisecond at a time until the match has just taken a
+  // snapshot tick, so the run's frames fall at the same point between snapshots every time (CI run 50723712096 failed at
+  // one such point and passed at others).
+  const aligned = await page.evaluate(async () => {
+    const tick = () => window.__sim.eval('(m) => m.tick');
+    let was = await tick();
+    for (let ms = 1; ms <= 40; ms++) {
+      window.__frameClock.step(1);
+      const now = await tick();
+      if (now !== was && now % 2 === 0) return { ms, tick: now };
+      was = now;
+    }
+    return null;
+  });
+  // (30 frames a second: every frame draws both views, and the flow's three runs at 60 took 404 s here and over 900 s on
+  // CI; what it measures is in seconds, not frames.)
+  const FT = 1000 / 30;
+  const frames = (s) => Math.round((s * 1000) / FT);
+  /**
+   * One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet), led
+   * by the body's movement over that frame. THE LEAD COMPENSATES FOR A FRAME OF AIM LAG THE PRODUCT HAS: a green head run
+   * does not mean a head is judged exactly where it was drawn. The aim set here is read on the next frame and its round
+   * is judged at that frame's view tick, two ticks on at 30 frames a second: aimed at the last frame's drawing, a running
+   * head was judged about 0.16 m further on and the rounds hit the torso or missed (CI run 50723712096; 5 of 5 at
+   * E2E_THROTTLE=3). The product side is LAGCOMP-ROUND (docs/QUEUE.md; docs/perf/2026-12-20-sp01-fix/README.md).
+   */
+  const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
+    window.__frameClock.step(FT);
+    const drawn = window.__drawnFor[1];
+    const was = window.__aimWas;
+    window.__aimWas = drawn && [...drawn];
+    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
+    const cam = window.__cs.view.seats[1]?.camera;
+    if (at && cam) {
+      const e = cam.globalPosition;
+      const dx = at[0] - e.x, dy = at[1] + y - e.y, dz = at[2] - e.z;
+      Object.assign(window.__couch.seats[0].seat.input, { yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
+    }
+    window.__autoInput1 = { forward: 0, right: 0, buttons: fire ? 2 : 0 };
+    const p = window.__cs.local.state.pos;
+    return { own: window.__drawnFor[0], other: drawn, pred: [p.x, p.y, p.z] };
+  }, [FT, fire, y]);
+  /** A run down the lane: four rounds at the first player's chest (1.15 m) or head (1.65 m); what they struck. */
+  const run = async (y) => {
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; window.__aimWas = null; });
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(0.5)]);
+    await put(null, lane);
+    await put(second, side);
+    await look(0, Math.PI / 2, 0);
+    await look(1, -0.6, 0);
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(1.5)]);
+    const from = await sim(page, () => globalThis.__rounds.length);
+    await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
+    const shots = new Set([0.9, 1.3, 1.7, 2.1].map(frames));
+    let gap = null;
+    for (let i = 0; i < frames(2.4); i++) {
+      const f = await frame(shots.has(i), y);
+      // (Between the first player's own view and the second's, as they run: their prediction against the delayed copy.)
+      if (i === frames(1) && f.own && f.other) gap = +Math.hypot(f.own[0] - f.other[0], f.own[2] - f.other[2]).toFixed(2);
+    }
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0, buttons: 0 }; });
+    const rounds = await sim(page, (m, me, from) => globalThis.__rounds.slice(from), from);
+    const by = new Map();
+    for (const r of rounds) if (!by.has(r.born) || r.victim === first) by.set(r.born, r.victim === first ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
+    return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
+  };
+  check(!!aligned, `the page's frozen clock lined up with the match's snapshot ticks (${JSON.stringify(aligned)})`);
+  // (A check after each run: each is a few minutes of drawing on CI.)
+  const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
+  const tp = await third(true);
+  const chest = await run(1.15);
+  check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
+  const head = await run(1.65);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head, the aim led a frame for the product's frame of aim lag (LAGCOMP-ROUND) (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
+  const fp = await third(false);
+  const chestFp = await run(1.15);
+  check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/**
+ * SP01's shadow (High): Babylon draws every shadow map once a frame, before any view, from the frame's pose. With a
+ * third-person first player moved back in the second player's view only, their shadow there stayed at their
+ * prediction, half a metre ahead of the body at a run. High gives each seat its own cascades, posed as that seat's
+ * view draws the body (Atmosphere.shadowDraw). Mid-run: where the second player's cascades draw the body (a skinned
+ * mesh's world x, read inside the map's draw), and again with the per-view shadow pose off (the fault it guards).
+ */
+async function splitposeshadowFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
+  const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
+  check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
+  const first = await page.evaluate(() => window.__cs.slot);
+  await sim(page, (m, me, who) => {
+    for (const c of [me, m.slots[who]]) c.health = 1e6;
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
+  }, second);
+  await page.evaluate((first) => {
+    const v = window.__cs.view;
+    window.__drawnFor = [];
+    v.scene.onBeforeCameraRenderObservable.add((cam) => {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const a = v.avatars.get(first);
+      if (i >= 0 && a) window.__drawnFor[i] = a.root.getAbsolutePosition().asArray();
+    });
+  }, first);
+  await page.evaluate(() => window.__frameClock.freeze());
+  // (30 frames a second, as splitpose: each frame draws both views and their cascades at High; 642 s on CI at 60.)
+  const FT = 1000 / 30;
+  // (Third person on: frames stepped until it takes, however slowly this machine draws at High.)
+  await page.keyboard.press('KeyH');
+  const tp = await page.evaluate((FT) => {
+    for (let i = 0; i < 60 && !window.__cs.thirdPerson(); i++) window.__frameClock.step(FT);
+    return window.__cs.thirdPerson();
+  }, FT);
+  check(tp, `third person on for the first player (${tp})`);
+  const inMaps = () => page.evaluate((first) => {
+    const v = window.__cs.view;
+    const at = v.atmosphere;
+    const root = v.avatars.get(first).root;
+    const skin = root.getChildMeshes(false).find((m) => m.skeleton) ?? root.getChildMeshes(false)[0];
+    const seen = {};
+    const obs = [];
+    for (const [cam, gen] of at.seatShadows ?? []) {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const map = gen.getShadowMap();
+      obs.push([map, map.onBeforeRenderObservable.add(() => void (seen[i] = +skin.getWorldMatrix().getTranslation().x.toFixed(3)))]);
+    }
+    const draw = () => (v.scene.render(), { ...seen });
+    const posed = draw();
+    const hook = at.shadowDraw;
+    at.shadowDraw = null;
+    const unposed = draw();
+    at.shadowDraw = hook;
+    for (const [map, o] of obs) map.onBeforeRenderObservable.remove(o);
+    return { maps: obs.length, posed: posed[1], unposed: unposed[1], own: +window.__drawnFor[0][0].toFixed(3), other: +window.__drawnFor[1][0].toFixed(3) };
+  }, first);
+  await put(null, [2, 0.2, 66]);
+  await put(second, [12, 0.2, 57]);
+  await look(0, Math.PI / 2, 0);
+  await look(1, -0.6, 0);
+  await page.evaluate((FT) => { for (let i = 0; i < 45; i++) window.__frameClock.step(FT); }, FT);
+  await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
+  await page.evaluate((FT) => { for (let i = 0; i < 30; i++) window.__frameClock.step(FT); }, FT);
+  const m = await inMaps();
+  await page.evaluate(() => { window.__autoInput = { forward: 0 }; });
+  check(tp && m.maps >= 1 && m.own - m.other > 0.3 && Math.abs(m.posed - m.other) < 0.05 && Math.abs(m.unposed - m.own) < 0.05, `High, running in third person: the second player's own shadow cascades draw the first player's body where the second player's view does, so its shadow stays under it (and without the per-view shadow pose they drew it a step ahead, at the first player's prediction) (${JSON.stringify({ tp, ...m })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
 // WS01 (2026-12-20): High's water in two views. The water's mirror and its scene depth were drawn once a frame from
 // Player 1's eye, so with Player 1 turned away Player 2's basin read white (Player 1's depth said "shallow" everywhere).
 // With two views the water uses the baked depth and the sky, as at Medium: Player 2's basin reads the same whichever
@@ -25353,6 +25556,40 @@ async function splitwaterFlow(browser) {
   check(water.mirror === null || water.mirror === 0, `with two views the water's mirror is not drawn (${JSON.stringify(water)})`);
   check(water.depthOn === 0, `with two views the water's scene depth is off (${JSON.stringify(water)})`);
   check(away.pale <= Math.min(0.4, facing.pale + 0.15), `Player 2's basin stays water whichever way Player 1 looks, not white (the basin in Player 2's view: brightness 0-255 and the share of pale grey-white; on main with Player 1 turned away 0.76 against 0.19: ${JSON.stringify({ facing, away })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+// SS-SEAT2-SHADOW (2026-12-21, AS-B6 gap 3): at High each further view has cascades of its own, and their depth was
+// fitted to an empty placeholder's box, so every caster was flattened onto it and the second view drew sunlit walls
+// about half as bright as the first. Both players at the same eye in Qasr Medina's sunlit streets: each half of the screen as
+// bright as the other, in four directions. (The unit: client/test/seatShadowDepth.test.ts.)
+async function splitsunFlow(browser) {
+  const { context, page, errs, put, look } = await splitRide(browser, 'qasr_medina', { graphics: 'high' });
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  const at = await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; });
+  await put(null, at);
+  const own = await page.evaluate(() => window.__cs.view.atmosphere.seatCascadeCount);
+  const { PNG } = await import('pngjs');
+  const halves = [];
+  for (const yaw of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+    await look(0, yaw, -0.1);
+    await look(1, yaw, -0.1);
+    await frames(8);
+    const shot = await page.screenshot();
+    if (process.env.SPLIT_PICS && yaw === 0) (await import('node:fs')).writeFileSync(`${process.env.SPLIT_PICS}/splitsun.png`, shot);
+    const png = PNG.sync.read(shot);
+    // The screen below the horizon, without the HUD's corners: the ground and walls in the sun.
+    const mean = (y0, y1) => {
+      let sum = 0, n = 0;
+      for (let y = Math.round(y0); y < y1; y += 2) for (let x = Math.round(png.width * 0.3); x < png.width * 0.62; x += 2) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; n++; }
+      return sum / (n * 3);
+    };
+    const h = png.height / 2;
+    halves.push({ yaw: +yaw.toFixed(2), top: +mean(h * 0.3, h * 0.75).toFixed(1), bottom: +mean(h * 1.3, h * 1.75).toFixed(1) });
+  }
+  check(own === 1, `at High the second view has cascades of its own (${own})`);
+  check(halves.every((v) => Math.abs(v.top - v.bottom) <= 4 + 0.08 * Math.max(v.top, v.bottom)), `from the same eye, the top and bottom views are lit alike by the sun in every direction (screen brightness of each half, 0-255: ${JSON.stringify(halves)})`);
   check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
 }
@@ -27843,18 +28080,22 @@ async function setupscreensFlow(browser) {
  */
 async function sceneretentionFlow(browser) {
   const errors = [];
-  const run = async (label, failCss, hooks = false, closing = false) => {
+  const run = async (label, failCss, hooks = false, closing = false, setup = null) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     let refused = !failCss;
+    // 'stall': after the refusal, every later ask for the recap's stylesheet hangs unanswered until released.
+    const stalled = [];
+    let stalling = failCss === 'stall';
     await page.route(/deathRecap[^/]*\.css/, (route) => {
+      if (refused && stalling) return void stalled.push(route);
       if (refused) return route.continue();
       refused = true;
       return route.abort();
     });
-    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
+    await page.addInitScript((setup) => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify(setup ?? { map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })), setup);
     // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
     if (closing)
       await page.addInitScript(() => {
@@ -27976,7 +28217,17 @@ async function sceneretentionFlow(browser) {
       return { ...left, workers: page.workers().length };
     };
     const atHome = [];
-    if (closing) {
+    if (setup) {
+      // M01f: a mode with a status line beside the minimap (Fort Wars' phase, a bomb's, a flag's): the HUD watched its
+      // size with a ResizeObserver on the page's #hud that nobody disconnected, and its callback held the HUD and through
+      // it the match, every such match for the page's life. Two matches of it from the menu, each left to Home.
+      for (let i = 0; i < 2; i++) {
+        check(await play(), `${label}: match ${i + 1} from the menu, in play`);
+        const line = await page.waitForFunction(() => (document.getElementById('mode-status')?.textContent ?? '').trim() || null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+        check(!!line, `${label}: match ${i + 1} shows its mode's status line (${JSON.stringify(line)})`);
+        atHome.push(await home());
+      }
+    } else if (closing) {
       // M01d: the prediction world is freed last and once. (1) A second welcome over the live match (a server's next
       // map): the last world goes only after your player was made again on the new one, and play goes on.
       check(await play(), `${label}: a match from the menu, in play`);
@@ -28053,15 +28304,100 @@ async function sceneretentionFlow(browser) {
       const again = await recap();
       check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
       atHome.push(await home());
+    } else if (failCss === 'stall') {
+      // GPT's review of M01-css-retry: a load waits only for its own chunk's stylesheet. The recap's stylesheet fails,
+      // then its retry hangs; the Loadout… panel opened meanwhile loads and is styled at once, not held behind the
+      // recap's wait (STYLE_RETRY_WAIT_MS); the recap still shows after that wait, and is styled once the answer comes.
+      check(await play(), `${label}: a match from the menu, in play`);
+      await recap();
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        me.armor = 0;
+        me.health = me.maxHealth;
+        m.damage(me, 500, f, 'core.rifle', true);
+        me.respawnTick = m.tick + 60 * 60;
+      });
+      const asked = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /deathRecap/.test(l.href)), null, { timeout: T(30000) }).then(() => true, () => false);
+      const tAsked = Date.now();
+      // (The <link> is the page's ask; its request reaches page.route a moment later. Train 150319, 20 Dec: counted at
+      // once, 6 ms after the down on a CI runner, it read 0 held while the ask was on its way; held 10 ms later locally.
+      // So the held request itself is waited for; the times below still run from the link's ask.)
+      const held = asked && (await until(async () => stalled.length >= 1, T(30000)));
+      check(held, `${label}: downed again, the recap's stylesheet asked for again and that ask hangs (${stalled.length} held, ${Date.now() - tAsked} ms after the link)`);
+      // The panel's code and stylesheet load at once (session.ts openLoadout loads them before it looks at the player;
+      // it draws for a player alive only, so its slots are looked at after the respawn).
+      const t0 = Date.now();
+      await page.evaluate(() => void window.__cs.loadout(window.__cs.view.heldWeapon));
+      const loaded = await page.waitForFunction(() => {
+        const sheet = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => /gunsmithPanel/.test(l.href));
+        if (!sheet || !(sheet.sheet?.cssRules.length > 0)) return null;
+        const r = document.getElementById('death-recap');
+        return { rules: sheet.sheet.cssRules.length, recapShown: !!r && !r.hidden };
+      }, null, { timeout: T(30000), polling: 50 }).then((h) => h.jsonValue(), () => null);
+      const ms = Date.now() - t0;
+      const sinceAsked = Date.now() - tAsked;
+      // (Held behind the recap's wait, it would load only once that wait ends: 4 s (STYLE_RETRY_WAIT_MS) after the ask.)
+      check(!!loaded && !loaded.recapShown && stalled.length >= 1 && sinceAsked < 3000, `${label}: the Loadout… panel's stylesheet, asked for during the recap's hung retry, loads before the recap's wait ends (${ms} ms after it was asked for, ${sinceAsked} ms after the recap's ask; ${JSON.stringify(loaded)})`);
+      const late = await page.waitForFunction(() => {
+        const r = document.getElementById('death-recap');
+        return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 1 ? { position: getComputedStyle(r).position } : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      check(!!late, `${label}: the recap still shows once its wait for the hung stylesheet ends (${Date.now() - t0} ms after the panel was asked for)`);
+      stalling = false;
+      for (const r of stalled.splice(0)) await r.continue().catch(() => {});
+      const styled = await page.waitForFunction(() => getComputedStyle(document.getElementById('death-recap')).position !== 'static', null, { timeout: T(30000) }).then(() => true, () => false);
+      check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
+      await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+      await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
+      // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
+      // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)
+      await page.evaluate(() => {
+        const cs = window.__cs;
+        const id = cs.view.heldWeapon;
+        const at = performance.now();
+        const lo = (window.__loadoutAsk = { id, alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, settled: null });
+        cs.loadout(id).then(
+          () => void (lo.settled = Math.round(performance.now() - at)),
+          (e) => void (lo.settled = `threw ${e}`),
+        );
+      });
+      const slot = await page.waitForFunction(() => {
+        const el = document.querySelector('#pause-gunsmith .gunsmith-slot');
+        return el ? getComputedStyle(el).display : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      const askState = await page.evaluate(() => {
+        const cs = window.__cs;
+        const ask = window.__loadoutAsk ?? null;
+        const panel = document.getElementById('pause-gunsmith');
+        const now = { alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, held: cs.view.heldWeapon };
+        // openLoadout (session.ts) draws nothing and says nothing when the player isn't alive, the id isn't the gun in
+        // their hands, or the match is closed; its promise settles either way, after the panel's code has loaded.
+        const refused = !ask || typeof ask.settled !== 'number' || panel?.querySelector('.gunsmith-slot') ? null : !ask.alive ? 'not alive when asked' : ask.id !== ask.weapon ? 'asked for a gun not in hand' : 'alive with that gun (closed match?)';
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /gunsmithPanel|deathRecap/.test(l.href)).map((l) => ({ file: l.href.split('/').pop(), rules: l.sheet ? l.sheet.cssRules.length : null, connected: l.isConnected }));
+        return { ask, refused, now, panel: panel ? { hidden: panel.hidden, children: panel.children.length, slots: panel.querySelectorAll('.gunsmith-slot').length } : null, rowOpen: document.getElementById('pause-loadout-row')?.classList.contains('open') ?? null, pause: document.getElementById('pause')?.hidden === false, sheets };
+      });
+      console.log(`sceneretention: ${label}: Loadout… ask after the respawn ${JSON.stringify(askState)}`);
+      check(slot === 'grid', `${label}: back in play, the Loadout… panel's slots are styled by its stylesheet (display: ${slot}${slot === 'grid' ? '' : `; ${JSON.stringify(askState)}`})`);
+      const recapLinks = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
+      check(recapLinks.length === 1 && recapLinks[0] > 0, `${label}: one stylesheet link for the recap, with its rules (${JSON.stringify(recapLinks)})`);
+      atHome.push(await home());
     } else {
-      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
-      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows, styled
+      // (M01-css-retry: Vite's helper never asks for a stylesheet again once it failed, so lazyChunks.ts puts a fresh
+      // <link> in place of the failed one before the next load; before that, this recap was drawn unstyled).
       check(await play(), `${label}: a match from the menu, in play`);
       const failed = await recap();
       atHome.push(await home());
       check(await play(), `${label}: a second match`);
       const retried = await recap();
       check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
+      check(!!retried && retried.position !== 'static', `${label}: that recap is styled: its stylesheet was asked for again (${JSON.stringify(retried)})`);
+      const links = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
+      // (A refused <link> still gets an empty sheet in Chrome: its rules say whether it loaded.)
+      check(links.length === 1 && links[0] > 0, `${label}: one stylesheet link for the recap, with its rules (the failed one replaced, not added to; rules per link: ${JSON.stringify(links)})`);
       atHome.push(await home());
     }
     const last = atHome.at(-1);
@@ -28077,7 +28413,9 @@ async function sceneretentionFlow(browser) {
   await run('recap and loadout', false);
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
+  await run('a hung stylesheet retry', 'stall');
   await run('a second welcome and a match left mid-frame', false, false, true);
+  await run('Fort Wars, its status line', false, false, false, { map: 'fort_meadow', mode: 'core.forts', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30 });
   // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for
   // another mode leaves none (the old one, on the freed world, would act on the next snapshot's Forts state), and a
   // Forts welcome makes one again with the old one disposed once (one barrier, one panel).
@@ -31326,7 +31664,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

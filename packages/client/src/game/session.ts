@@ -3030,6 +3030,8 @@ export class GameSession {
     this.botDebug = null;
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
+    // (What the HUD watches on the page let go with the match: M01f.)
+    this.hud.release();
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();
@@ -4790,8 +4792,13 @@ export class GameSession {
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
-    const markerEntity = marked ? map.entities.find((m) => m.id === marked.marker) : undefined;
-    this.objectivePoint = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1] + 1.6, z: markerEntity.position[2] } : null;
+    const markerIndex = marked ? map.entities.findIndex((m) => m.id === marked.marker) : -1;
+    const markerEntity = markerIndex >= 0 ? map.entities[markerIndex] : undefined;
+    // On a moving platform (the mover itself, or a block or prop it carries): where it is drawn now, at your predicted
+    // tick (the frame's applyMovers), not where it was placed. Every seat's marker reads this point.
+    const placed = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1], z: markerEntity.position[2] } : null;
+    const base = placed && sc.movers.defs.length ? (sc.movers.positionOf(markerIndex, local.predTick - 1 + this.acc / TICK_DT) ?? placed) : placed;
+    this.objectivePoint = base ? { x: base.x, y: base.y + 1.6, z: base.z } : null;
     if (markerEntity && local.alive) {
       const p = this.objectivePoint!;
       const screen = this.view.project(p);
@@ -5816,7 +5823,7 @@ export class GameSession {
     else this.activeSound.stop();
     this.updateDayCycle(now);
     this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
-    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, this.bedIndoorLevels(), performance.now());
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.listenerShelter(), this.bedIndoorLevels(), performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
@@ -5828,7 +5835,7 @@ export class GameSession {
       const ridden = this.others.length ? [manned?.alive ? manned.index : -1, ...this.others.map((o) => o.riding())].filter((i) => i >= 0) : null;
       if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), ridden ?? (manned?.alive ? manned.index : null), this.earPlaces(cam), performance.now());
       else this.engineSound.stop();
-      if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
+      if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.listenerShelter(), performance.now());
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
@@ -5856,8 +5863,11 @@ export class GameSession {
     // your character where the match's delayed copy has it, as they see everyone's: their rounds are judged against
     // what they were shown (lag compensation), and a body drawn ahead of that could not be hit where it was drawn.
     const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
+    // (Split screen, third person: the delayed copy, kept for the other views, which draw your character there: SP01.)
+    const judged = mine && bodyDrawn && this.others.length ? { x: mine.x, y: mine.y, z: mine.z } : null;
     if (mine && local && (bodyDrawn || !this.others.length)) Object.assign(mine, ownPose(local, this.drawnPos, this.input.yaw, this.input.pitch), { shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     const self = bodyDrawn ? mine : undefined;
+    this.view.setBodyBack(this.slot, 0, judged, mine);
     // In a seat: the pose riderPlacement put on your seat of the vehicle as drawn (seated and holding as every rider
     // is), turned where you look now rather than where the server last had you.
     const rider = bodyDrawn && this.seat ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
