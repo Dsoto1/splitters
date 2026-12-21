@@ -198,6 +198,10 @@ const matchCensus = `(m, me, arg) => {
 
 /** Hold every living bot (e2e/run.mjs holdBots) and put the i-th by slot at the i-th spot of a ring round the player. */
 const STAGE_SRC = `(m, me) => {
+  // The player back on the spot of the first pass (god mode keeps them alive, but a blast or a shove moves them).
+  m.__susHome ??= { ...me.move.pos };
+  Object.assign(me.move.pos, m.__susHome);
+  if (me.move.vel) Object.assign(me.move.vel, { x: 0, y: 0, z: 0 });
   const bots = m.combatants().filter((c) => c.bot).sort((a, b) => a.slot - b.slot);
   let placed = 0;
   bots.forEach((c, i) => {
@@ -256,7 +260,8 @@ async function pass(page, cdp, t) {
       n: Object.fromEntries(['animated', 'skinned', 'ragdolls', 'lasting', 'effects', 'built'].map((k, i) => [k, avg((x) => x.n[i] ?? 0)])),
     };
   }, ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands']);
-  const mean = (k) => heads.reduce((a, h) => a + h[k], 0) / heads.length;
+  // The median of the eight headings (one heading's sample can catch a frame whose shadow list holds everything).
+  const mean = (k) => heads.map((h) => h[k]).sort((a, b) => a - b)[4];
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const page1 = await page.evaluate(census, collections.toString());
