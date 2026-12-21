@@ -54,3 +54,17 @@ frame (main 1433/1800 ms, 1c711468c 2033/1583 ms) doesn't repeat as a difference
   holds a gun, and Fort Wars opens with a build phase without one, so it never starts. The forts e2e flow covers Fort
   Wars' materials instead (WARM-CLOUD-2).
 
+## After perf2 and perf3 landed (main 180c00e28, 19:00 UTC)
+Same route, no stretched timers (`late4-wt-main.json`): 31 programs after the gate, **3 after the warm-up**.
+- **WARM-RAYS confirmed**: the 7 sun-shaft occluder programs after the gate are gone; one shaft variant remains, for a
+  skinned character (`NUM_BONE_INFLUENCERS 4`), built while the warm-up was still finishing.
+- **WARM-NUS confirmed**: your own star's non-uniformly scaled program (`muzzleFlash +NONUNIFORMSCALING`) is gone.
+- After the warm-up: the pickup ring drawn instanced (WARM-PICKUP-INST), lane A's glass crack (allowed), a PBR variant
+  without `TANGENT` (WARM-PBR family). Which late ones show varies run to run with the fight.
+
+## The tool's "hangs" (explained)
+With a page heartbeat (frames and longest frame every 10 s) the page kept drawing (~1 frame/s, longest 1.5 s) while the
+tool heard nothing for 18 min, then got every heartbeat at once. The tool fired by CDP mouse presses; CDP runs a page's
+commands in order, so a press the busy page hadn't acknowledged held up every poll behind it. Only firing runs hung.
+The tool now fires by pointer events dispatched on the game's canvas from a page timer.
+
