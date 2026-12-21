@@ -15,7 +15,7 @@ docs/ci/2026-12-21-shard-scheduling.md (on `wip/ci-sched-review`; 17 full runs, 
 | Expiry | `until` = `from` + 7 days. From that second the planner is the standard one again (16 shards, no reserve); no code change, no push needed. Renewal is the owner's call and writes a new window. |
 | Guards | A window longer than 7 days, `until` not after `from`, a non-UTC or bare-date time, `maxShards` outside 17-20 or a budget past the deadline doesn't read: standard plan, and the plan line says why. |
 | Seen in | the plan job's log and summary: `Shard plan: CI-SCHED-a trial: up to 20 shards, … until <until>` or `Shard plan: standard: up to 16 shards, no retry reserve (<why>)`; trial shard lines add `+N min retry reserve`. `node tools/ci/shardTrial.mjs` prints the state. |
-| Activated / expires | _(the lead fills in at landing: `from` … `until` …, landing sha)_ |
+| Activated / expires | from 2026-12-21T22:11:36Z until 2026-12-28T22:11:36Z (opened by the lead as lane A's train was put together, so that train's own check is the first full run on 20 shards; its run id and the landing sha are recorded in HANDOFF, "CI-SCHED-a") |
 
 ## What the planner does
 
