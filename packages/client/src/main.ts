@@ -19,6 +19,7 @@ import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
 import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
+import { callbackProbeOn, noteDecision, noteWork, probeRequester } from './game/callbackProbe.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
@@ -401,6 +402,8 @@ class App {
       // fetched alongside the engine, not in the menu's first JS.
       const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
       this.engine = created.engine;
+      // R04-CALLBACK (proto): stamp every display callback before the pacer (?cbprobe=1).
+      if (callbackProbeOn) (this.engine as unknown as { customAnimationFrameRequester: unknown }).customAnimationFrameRequester = probeRequester();
       // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
       // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
       this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
@@ -447,7 +450,10 @@ class App {
   private frame(): void {
     const now = performance.now();
     // Frame cap: skip this display refresh if the next frame isn't due yet (ProMotion screens refresh at 120 Hz).
-    if (!this.pacer.tick(now, currentFrameCap())) return;
+    const cap = currentFrameCap();
+    const go = this.pacer.tick(now, cap);
+    if (callbackProbeOn) noteDecision(go, cap);
+    if (!go) return;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     // A frame that throws mustn't end the loop (Babylon queues the next frame only after this returns): the screen
@@ -456,6 +462,7 @@ class App {
       if (this.mode === 'menu') this.menuScene?.frame(dt);
       else if (this.mode === 'game') this.session?.frame();
       else if (this.mode === 'editor') this.editor?.frame(dt);
+      if (callbackProbeOn) noteWork(performance.now() - now);
     } catch (e) {
       const key = String((e as Error)?.message ?? e);
       if (this.frameErrors.has(key)) return;
