@@ -477,6 +477,17 @@ export class Hud {
   private modeStatusWatch: ResizeObserver | null = null;
 
   /**
+   * Done with this HUD (its match closed, or its seat gone): what it watches on the page let go. The status line's size
+   * watch observes the page's own #hud, which outlives every match, and its callback holds this HUD and through it the
+   * session (`rankPoints`): undisconnected, every match with a mode status line stayed in memory for the page's life
+   * (M01f). Safe to call again; a later status line watches anew.
+   */
+  release(): void {
+    this.modeStatusWatch?.disconnect();
+    this.modeStatusWatch = null;
+  }
+
+  /**
    * The status line sized to the room beside the minimap, in rows if it must wrap (Breakthrough's line ran 1431 px wide
    * at 1280 x 720, off both edges and under the minimap), then its bottom measured. Again when the HUD changes size.
    */
@@ -484,6 +495,8 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
+      // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
+      this.release();
       return;
     }
     if (!this.modeStatusWatch && typeof ResizeObserver !== 'undefined') (this.modeStatusWatch = new ResizeObserver(() => this.fitModeStatus())).observe(this.root);

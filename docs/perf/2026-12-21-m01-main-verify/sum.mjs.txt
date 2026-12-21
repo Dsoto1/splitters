@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const P='/home/user/wt-notesb/docs/perf/2026-12-20-m01-recap-retention/m01w/';
+const files=process.argv.slice(2);
+for (const f of files) {
+  const j=JSON.parse(fs.readFileSync(f));
+  const v=j.visits, L=v.map(x=>x.late||{}), E=v.map(x=>x.early||{});
+  const ticks=v.map(x=>x.meas?.ticks).filter(Boolean);
+  const held=Math.max(0,...L.map(x=>(x.alive||[]).length),...E.map(x=>(x.alive||[]).length));
+  const wk=Math.max(0,...L.map(x=>x.workers||0));
+  const h=L.map(x=>x.heapMiB), w=L.map(x=>x.wasmMiB), n=v.length;
+  const g=n>=3?(h[n-1]-h[2]):null;
+  const recap=v.map(x=>x.recapShown?.styled||'').filter(Boolean).at(-1)||'';
+  console.log([f.split('/').pop(), n, ticks.length?`${Math.min(...ticks)}–${Math.max(...ticks)}`:'', held, wk, `${w[0]} → ${w[Math.min(2,n-1)]} → ${w[n-1]}`, `${h[0]} → ${h[Math.min(2,n-1)]} → ${h[n-1]}`, g==null?'':`${g.toFixed(1)} (${(g/(n-3)).toFixed(2)} a visit)`, `strong ${v.every(x=>x.late?.strong&&x.late?.weakCleared)}`, `errors ${(j.errors||[]).length}`, `long ${v.reduce((a,x)=>a+(x.meas?.long||0),0)}`, recap, `heapLast6 ${h.slice(-6).join(',')}`].join(' | '));
+}

@@ -1,0 +1,78 @@
+{
+ "tag": "batch-shelter-low-1",
+ "test": "shelter",
+ "gfx": "low",
+ "seats": 1,
+ "spawn": [
+  49.6,
+  0.02,
+  28.8
+ ],
+ "cases": [
+  {
+   "weather": "clear",
+   "order": "solo-cover",
+   "roof": [
+    true
+   ],
+   "rainShownPerView": [
+    0
+   ],
+   "hasFallMesh": false,
+   "soundShelter": 0,
+   "particles": 0
+  },
+  {
+   "weather": "clear",
+   "order": "solo-open",
+   "roof": [
+    false
+   ],
+   "rainShownPerView": [
+    0
+   ],
+   "hasFallMesh": false,
+   "soundShelter": 0,
+   "particles": 0
+  },
+  {
+   "weather": "rain",
+   "order": "solo-cover",
+   "roof": [
+    true
+   ],
+   "rainShownPerView": [
+    0
+   ],
+   "hasFallMesh": false,
+   "soundShelter": 1,
+   "particles": 0
+  },
+  {
+   "weather": "rain",
+   "order": "solo-open",
+   "roof": [
+    false
+   ],
+   "rainShownPerView": [
+    0
+   ],
+   "hasFallMesh": false,
+   "soundShelter": 0,
+   "particles": 0
+  }
+ ],
+ "spots": {
+  "COV": [
+   49.599998474121094,
+   0.10000114440917969,
+   37.79999923706055
+  ],
+  "OPEN": [
+   49.599998474121094,
+   0.10000114440917969,
+   28.799999237060547
+  ]
+ },
+ "errs": []
+}
