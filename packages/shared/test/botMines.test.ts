@@ -220,6 +220,34 @@ describe('bots and planted mines in a match', () => {
     match.destroy();
   });
 
+  // BOT-INV-CAP step 3: bots hold spots far apart (the hill, posts, stations) and an Inverter lasts 90 s, so the local
+  // cap alone left a side 4-10 down at once over the map in koth. Holding, a bot lays none once its side has
+  // max(2, ceil(living teammates / 3)) down anywhere.
+  it('holding, a bot lays none once its side has max(2, a third of its living teammates) down anywhere', () => {
+    const { match } = tdm(1);
+    const physics = (match as unknown as { physics: unknown }).physics;
+    const team = (n: number) => Array.from({ length: n }, (_, i) => ({ slot: 20 + i, pos: at(-40, -40 - i), alive: true }));
+    const lays = (allies: unknown[], down: number) => {
+      const b = brain();
+      b.lastKnown = { pos: at(24, 8), tick: 0 };
+      // Its side's Inverters far off (40 m and more), out of the local cap's reach and the spacing's.
+      const mines = Array.from({ length: down }, (_, i) => mine(200 + i, -40 - 6 * i, 40, { ours: true }));
+      const v: Any = { tick: 60, self: { slot: 4, pos: at(4, 8), stance: 0, alive: true, health: 100, grounded: true }, physics, throwable: 'inverter', throwables: 2, allies, mines };
+      for (let k = 0; k < 20 && !b.throwPlan; k++) {
+        b.nextThrow = 0;
+        b.considerInverter(v, undefined, false, true);
+      }
+      return b.invertersLaid as number;
+    };
+    // 6 a side (5 teammates and itself): 2.
+    expect(lays(team(5), 1)).toBe(1);
+    expect(lays(team(5), 2)).toBe(0);
+    // 12 a side: 4.
+    expect(lays(team(11), 3)).toBe(1);
+    expect(lays(team(11), 4)).toBe(0);
+    match.destroy();
+  });
+
   /** Hemmed in by eight of an enemy's armed Gravity Inverters 3 m round it, nobody to fight, holding `gun`: seeds 1 and 2. */
   const hemmed = (gun: string) => {
     let popped = 0;
