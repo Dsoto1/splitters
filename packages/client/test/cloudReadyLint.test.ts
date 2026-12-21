@@ -15,6 +15,9 @@ import { join, relative } from 'node:path';
  * are audited; the pinned counts are as found on main 92a41eda5, NOT individually audited. A new construction site, or one
  * more in a pinned file, fails here: decide whether it can be made mid-match (then call cloudReady) or pin it with why.
  * Audited mid-match sites: impactVisuals.ts (a hole look's material, a puff's), splatDecals.ts (a splat look's, the glow).
+ * `.clone()` isn't counted: a clone of a material that has the plugin carries it at once (test/cloudReady.test.ts), and
+ * sources are made before the gate. Materials the glTF loader makes mid-match, and the lazy pinned sites the audit found
+ * lit, are WARM-CLOUD-2 (docs/QUEUE.md).
  */
 const PINNED: Record<string, number> = {
   'backdrop.ts': 3,
@@ -87,7 +90,11 @@ describe('materials made mid-match take the cloud-shadow plugin at once (cloudRe
       const lines = readFileSync(p, 'utf8').split('\n');
       lines.forEach((l, i) => {
         if (!/new (StandardMaterial|PBRMaterial)\(/.test(l)) return;
-        if (lines.slice(i, i + 30).join('\n').includes('cloudReady(')) return;
+        // The material's own variable (`const m = new …`, `this.dustMat = new …`): cloudReady must name it, so a second
+        // material made near an existing call isn't counted as covered.
+        const v = /([\w.$]+)\s*=\s*new (?:StandardMaterial|PBRMaterial)\(/.exec(l)?.[1];
+        const call = v ? `cloudReady(${v})` : 'cloudReady(';
+        if (lines.slice(i, i + 30).join('\n').includes(call)) return;
         const k = relative(root, p).split('\\').join('/');
         found[k] = (found[k] ?? 0) + 1;
       });

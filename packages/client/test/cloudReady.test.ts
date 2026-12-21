@@ -42,4 +42,16 @@ describe('cloudReady', () => {
     cloudReady(m);
     expect(plugins(m)).not.toContain('CloudShadow');
   });
+  it("a mid-match clone of a lit material that has the plugin carries it at once (view.ts _charred, _cockpit, _ghost; propVisuals' tints)", () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const s = new Scene(engine);
+    watchCloudShadows(s);
+    const src = new StandardMaterial('truck_paint', s);
+    cloudReady(src);
+    const copy = src.clone('truck_paint_charred');
+    expect(plugins(copy)).toContain('CloudShadow');
+    expect(plugins(copy).filter((p) => p === 'CloudShadow')).toHaveLength(1);
+    expect(names(copy)).toEqual(names(src));
+  });
 });
