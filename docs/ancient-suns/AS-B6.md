@@ -171,5 +171,8 @@ docs/ancient-suns/as-b6/beds/.
   cycle still (`pinDayCycle`), so it wasn't driven here.
 - `indoorPlaying` read false in solo too: headless Chromium doesn't sound the loops. The gains above are what the game
   sets.
-- **No fix proposed.** Shared speakers with one mix is the split-screen design (docs/SPLIT_SCREEN.md). Mixing the beds
-  per view (the louder of each view's level, or an average) would be a sound-design call for the owner, not a bug fix.
+- **A gap against the split-screen design, not built.** docs/SPLIT_SCREEN.md ("Sound", and 2p's "own ears") places world
+  sounds by the nearest seat that can hear them. The beds and the room echo still sit at player 1. A fix could drive
+  the beds from every view's indoor level, e.g. the indoor bed at the highest seat's level and the outdoor bed at the
+  lowest. That is ListenerRoom per seat, about the size of WX-SHELTER's per-view shelter. It is the lead's call whether
+  to build it, since how two places' beds mix on one pair of speakers is a sound choice.
