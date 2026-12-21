@@ -144,7 +144,9 @@ describe('third-person shot kick (CQ01-RECOIL R2)', () => {
     expect(b).toBeGreaterThan(0.02);
     expect(b).toBeLessThan(0.08);
     expect(u).toBeGreaterThan(0.005);
-    // Peak early (by 60 ms), back to within 3 mm by 250 ms and nothing left at 400 ms.
+    // It shows on the frame the shot reaches the body (as the flash does), peaks early (by 60 ms), is back to within
+    // 3 mm by 250 ms and has nothing left at 400 ms.
+    expect(back(frames[0]!, base)).toBeGreaterThan(b * 0.4);
     const peakAt = frames.findIndex((f) => back(f, base) === b);
     expect(peakAt * (1000 / 60)).toBeLessThanOrEqual(60);
     const late = frames.filter((_, i) => i * (1000 / 60) >= 250);
@@ -190,11 +192,11 @@ describe('third-person shot kick (CQ01-RECOIL R2)', () => {
     // 30 rounds every 100 ms (the rifle), then the same at 33 ms (the fastest gun's cadence).
     const slow = run(r, 3300, Array.from({ length: 30 }, (_, i) => i * 100));
     const fast = run(r, 1300, Array.from({ length: 30 }, (_, i) => i * 33.4));
-    for (const frames of [slow, fast]) {
-      const peak = Math.max(...frames.map((f) => back(f, base)));
-      expect(peak).toBeGreaterThanOrEqual(one.back * 0.99);
-      expect(peak).toBeLessThan(one.back * 2.01);
-    }
+    const peaks = [slow, fast].map((frames) => Math.max(...frames.map((f) => back(f, base))));
+    // Builds past a single shot (more for the faster gun), never past the cap (1.8 single shots).
+    expect(peaks[0]).toBeGreaterThan(one.back * 1.08);
+    expect(peaks[1]).toBeGreaterThan(one.back * 1.5);
+    for (const peak of peaks) expect(peak).toBeLessThan(one.back * 1.85);
     // Sustained: during the burst the gun stays kicked between rounds.
     const mid = slow.slice(60, 170).map((f) => back(f, base));
     expect(Math.min(...mid)).toBeGreaterThan(one.back * 0.2);

@@ -21,13 +21,22 @@ export interface ShotKickSize {
 
 export const SHOT_KICK_3P = {
   /**
-   * The spring's rate (1/s): critically damped, so a shot's kick peaks at 1/ω (31 ms), is 10% left at 150 ms, 3% at
-   * 200 ms and gone by 250 ms (the owner's 100-200 ms recovery), with no overshoot or wobble.
+   * The spring's rate (1/s): critically damped, so a shot's kick peaks at 1/ω (31 ms in), is 9% left 150 ms after the
+   * shot reaches the body, 2% at 200 ms and gone by 250 ms (the owner's 100-200 ms recovery), with no overshoot or wobble.
    */
   omega: 32,
-  /** A burst's kick adds up to at most this many single shots' peaks (a sustained push, never a runaway). */
+  /**
+   * A shot's kick starts this far in (ms, half a 60 Hz frame): the frame the shot reaches the body on already shows half
+   * of it (a gun kicks as it fires; the flash is on that frame), and the peak is the next frame.
+   */
+  lead: 8,
+  /**
+   * A burst's kick adds up to at most this many single shots' peaks (a sustained push, never a runaway): a shot finds
+   * the body still part way into the last one's and adds its full kick to it (a rifle's burst peaks 1.17, a 900 rpm
+   * SMG's 1.5, the fastest guns' at the cap).
+   */
   cap: 1.8,
-  /** Each shot near the cap still adds at least this share of a full shot, so every round of a burst shows. */
+  /** Past one shot's peak each shot adds less, down to this share of a full kick at the cap, so every round shows. */
   least: 0.35,
   /** Back per unit of the weapon's visual kick strength (m), and at most. */
   backPer: 0.06,
@@ -105,8 +114,13 @@ export class ShotKick {
   fire(now: number): void {
     const k = SHOT_KICK_3P;
     this.advance(now);
-    const room = Math.max(k.least, Math.min(1, 1 - this.x / k.cap));
-    this.v += k.omega * Math.E * room;
+    const room = this.x <= 1 ? 1 : Math.max(k.least, (k.cap - this.x) / (k.cap - 1));
+    // The impulse (it peaks at 1 from rest) and where it is `lead` in: the spring is linear, so it adds as it is then.
+    const dv = k.omega * Math.E * room;
+    const lead = k.lead / 1000;
+    const e = Math.exp(-k.omega * lead);
+    this.x += dv * lead * e;
+    this.v += dv * (1 - k.omega * lead) * e;
     this.live = true;
   }
 
