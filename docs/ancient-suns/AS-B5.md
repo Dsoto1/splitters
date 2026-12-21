@@ -145,3 +145,26 @@ At the cost line's size the bands are cheap:
 Cost grows with the number of worn houses in view. It goes through the merged level meshes, not per house, so a street of them adds triangles more than draws. That is still to be measured on a real map when a style opts in (G3).
 
 **Missing:** hardware frame times and GPU memory; a map with many worn houses; a phone.
+
+### Estimate at city scale (not measured; arithmetic from the per-house numbers above)
+
+**Desert City (`maps/qasr_medina.json`, format 66) has 17 houses:** 7 `house`, 5 `house_ashlar`, 5 `house_shop` tiles. They are kit tiles, not Build-tool buildings, so lane A's bands don't reach them today; this is the cost if each became a worn Build-tool house of the fixture's size. A 2 × 1-cell house (8 m cells) is about 4 × 2 bays like the fixture. They have two storeys, but damp and salt sit in the ground storey only (foot to 0.7 m), so the fixture's one storey is the right unit.
+
+**Per worn house (half the fixture's two-house delta):** 97 trim boxes, about 2,956 level vertices on Low and 5,911 on Medium/High (shadow casters), 4,404 indices, 0.195 MiB of geometry, and 2.0–2.9 k triangles when it is in view (about double on High with the shadow pass).
+
+| 17 worn houses (estimate) | Low | Medium | High |
+|---|---|---|---|
+| Trim boxes | 1,649 | 1,649 | 1,649 |
+| Level vertices | ≈ +50 k | ≈ +100 k | ≈ +100 k |
+| Indices | ≈ +75 k | ≈ +75 k | ≈ +75 k |
+| Geometry memory | ≈ +3.3 MiB | ≈ +3.3 MiB | ≈ +3.3 MiB |
+| Triangles, if every house were in one view | ≈ +34–50 k | ≈ +34–50 k | ≈ +70–100 k |
+| Draws | a few: the bands merge into the level's merged meshes (one new chunk at most per merge group), not one per house | same | same |
+
+**Against the limits that exist:**
+- **Trim caps:** 1,649 boxes is about 10 % of `MAX_PLAYED_TRIM` (16,384, the map as played, setPieces.ts). Each house's 97 (or 214 for the fixture's two) is far under `MAX_TRIM_PIECES` (2,048 per building, buildingTrim.ts). Inside both.
+- **Map file:** trim boxes are generated at load from the style, not stored, so the 3 MiB map file cap (`RESOURCE_BUDGETS.mapBytes`) doesn't move beyond the style fields themselves.
+- **Merge caps:** `MERGE_MODEL_VERTICES` (120,000) is per prop model over the map (docs/PERF_PROPS_2026-11-23.md) and doesn't govern the level's merged meshes; +100 k vertices on Medium/High would be under it even if it did, for the bands alone.
+- **Level geometry: no explicit budget exists.** docs/MAP_BUDGETS.md budgets entities, tiles, props, prop models, blocks, lights, environment species and the JSON size, and estimates draws (`DRAW_ESTIMATE_BUDGET` 136), but sets no number for the merged level's vertices, triangles or geometry memory. So "inside the per-map geometry budget" can't be answered yes or no; the nearest yardsticks are the measured scenes in MAP_BUDGETS (about 1.29 M triangles drawn on average in the 120-model study's views), against which +34–100 k is a few percent. Not measured on Desert City itself: its level's own vertex count is unknown here.
+
+**Not in this estimate:** a real Desert City with worn styles (G3), hardware frame times, a phone, and how the 17 houses split across merge chunks (draws are the most uncertain row).
