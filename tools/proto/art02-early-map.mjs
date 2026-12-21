@@ -36,7 +36,7 @@ function make(id, ctrl) {
     metadata: { id, name: `ART02 early look${ctrl ? ' (control)' : ''} (proto)`, author: '', description: 'Throwaway study map, proto/art02-early-b only.', createdAt: now, updatedAt: now, parentId: null, recommendedPlayers: { min: 1, max: 4 }, supportedModes: ['core.tdm'], testOnly: true },
     classicStructure: { cellSize: 8, levelHeight: 4, theme: 'core.prototype', tiles: [] },
     entities, factions: [], logic: { variables: [], timers: [], objectives: [], rules: [] },
-    terrain: { origin: [OX, OZ], spacing: SP, cols: COLS, rows: ROWS, baseY: -1, heights, materials, groundTheme: 'ground.desert', grounds: ['core.pbr_limestone'], boundary: true, foliage: [] },
+    terrain: { origin: [OX, OZ], spacing: SP, cols: COLS, rows: ROWS, baseY: -1, heights, materials, groundTheme: 'ground.desert', grounds: ['core.rippled_sand'], boundary: true, foliage: [] },
     bounds: null, backdrop: { sky: 'clear', scenery: 'none', ground: 'sand', haze: 0.2 }, physics: null, blood: null, teamSetup: null, dependencies: [],
   };
   writeFileSync(new URL(`../../maps/${id}.json`, import.meta.url), JSON.stringify(doc) + '\n');
