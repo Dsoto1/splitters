@@ -9,6 +9,9 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
+- Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
+- Fixed: standing in a room whose only way out is Breakable Planks or a breakable wall no longer counts as outside the play area, so you are no longer moved through the planks after a few seconds.
+- Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - Fixed: split screen at High: the second player's view no longer shades sunlit walls (they read about half as bright as in the first player's view).
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.

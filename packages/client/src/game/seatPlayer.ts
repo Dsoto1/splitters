@@ -1120,6 +1120,8 @@ export class SeatPlayer {
 
   dispose(): void {
     this.sounds.leave();
+    // (Its HUD's watch on the page let go with it: M01f.)
+    this.seat.hud.release();
     this.captions.dispose();
     this.seat.local?.vehicle?.dispose();
     this.seat.input.dispose();
