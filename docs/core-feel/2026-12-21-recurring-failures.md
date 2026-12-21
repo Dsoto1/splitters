@@ -256,7 +256,9 @@ The flows split out of these rows have also been clean since their split: colour
 
 **Page error at E2E_THROTTLE=4 (local, not CI):** `ktx2/babylon.ktx2Decoder.js` importScripts failed in the worker. This is an artefact of my own runs: they overlapped, and with CI=1 both serve on port 4173 (see §7). Not a finding unless seen in a lone run.
 
-**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
+**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is not a recurring row.
+
+**Read (FLASH12-AS, lead 17:40 item 2): flashing12 did not fail on a moment.** In job 156670372908 (e2e 10/16), `warmvariants` ran first in the shard and took 1388 s over two attempts. Both failed on "a bot 78 m off firing draws its muzzle's star after the warm-up" (`draws 0, shots 1, noMuzzle 4`): the far-star miss that perf's R03-FAR-STAR (`wip/fix-r03-far-star`, starFlashOn keeps the sure frame while the gun has no muzzle) explains and fixes. flashing12 then started with 249 s left, ran into E2E_JOB_DEADLINE, and was closed mid-run. practicerange, horde and setupscreens were not run at all. The branch (lane A's AS-E1/AS-E2 set-piece work) changes only MapMaker set-piece code: setPieceAuthor, setPieceDefEdit, setPieceTools, editor.css and their test. Nothing for lane A; it counts under R03-FAR-STAR.
 
 ## 7. RECUR-SS6 reopened: the "stopped, it is drawn where the match has it" check (weapons session, lead 17:27 UTC)
 
