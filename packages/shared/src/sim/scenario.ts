@@ -1038,14 +1038,17 @@ export class Scenario {
           this.overBudget('firings', `map logic fired over ${RESOURCE_BUDGETS.ruleFiringsPerTick} rules in one tick: later events wait for the next tick`);
           return;
         }
-        // One rule firing over and over (a rule loop) is held to a few dozen times a second.
+        if (!rule.if.every((c) => this.check(c))) continue;
+        // One rule firing over and over (a rule loop) is held to a few dozen times a second. Only firings count: an
+        // event its IF was false for takes nothing from the second's allowance (it used to, and a rule could then
+        // miss the one event its IF held for). The events themselves are bounded by what raises them: the actions
+        // and firings a tick, and the depth.
         const w = this.ruleWindow.get(rule.id);
         if (!w || tick - w.start >= TICK_RATE) this.ruleWindow.set(rule.id, { start: tick, n: 1 });
         else if (++w.n > RESOURCE_BUDGETS.ruleFiringsPerSecond) {
           this.overBudget(`rate:${rule.id}`, `rule "${rule.name || rule.id}" fired over ${RESOURCE_BUDGETS.ruleFiringsPerSecond} times in a second: the extra firings are skipped`);
           continue;
         }
-        if (!rule.if.every((c) => this.check(c))) continue;
         if (rule.once) this.spentRules.add(rule.id);
         this.firingsThisTick++;
         this.run({ actions: rule.do, pc: 0, resumeTick: 0, instigator });

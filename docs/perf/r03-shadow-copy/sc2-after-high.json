@@ -1,0 +1,59 @@
+{
+ "quality": "high",
+ "bots": "0",
+ "pose": {
+  "yaw": 1.571,
+  "pitch": 0
+ },
+ "rows": [
+  {
+   "label": "one view, still",
+   "frames": 20,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 63,
+   "restored": 63,
+   "bad": []
+  },
+  {
+   "label": "after a lost context (true)",
+   "frames": 20,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 63,
+   "restored": 63,
+   "bad": []
+  },
+  {
+   "label": "two seats",
+   "frames": 20,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 63,
+   "restored": 63,
+   "bad": []
+  },
+  {
+   "label": "one seat again",
+   "frames": 20,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 63,
+   "restored": 63,
+   "bad": []
+  }
+ ],
+ "pageErrors": 0
+}

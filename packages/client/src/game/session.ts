@@ -3028,6 +3028,8 @@ export class GameSession {
     this.botDebug = null;
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
+    // (What the HUD watches on the page let go with the match: M01f.)
+    this.hud.release();
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();
@@ -3312,6 +3314,10 @@ export class GameSession {
         this.covers = new CoverState(this.view.scene, physics, (at) => this.view.debris(at, '#b39b6b', 0.7), this.view.models);
         this.ammoBoxes = new AmmoBoxState(this.view.scene, physics, this.view.models);
         this.ice = new IceBlocks(this.view.scene, physics, (at, size) => this.view.debris(at, '#d6f1ff', size, 12, 0.8));
+        // The last map's Forts client goes with its world (M01e): disposed once (its pieces' and barrier's colliders come
+        // off that world, still live until the turn after this welcome), so no mode but Forts keeps one.
+        this.forts?.dispose();
+        this.forts = null;
         if (teams && msg.rules.mode === 'core.forts') this.forts = new FortsClient(this.view, physics, loaded.map, teams, () => this.hud.team(this.slot)?.id ?? null, this.opts.audio);
         this.scenario.apply(msg.sc);
         this.hud.show();
@@ -4764,8 +4770,13 @@ export class GameSession {
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
-    const markerEntity = marked ? map.entities.find((m) => m.id === marked.marker) : undefined;
-    this.objectivePoint = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1] + 1.6, z: markerEntity.position[2] } : null;
+    const markerIndex = marked ? map.entities.findIndex((m) => m.id === marked.marker) : -1;
+    const markerEntity = markerIndex >= 0 ? map.entities[markerIndex] : undefined;
+    // On a moving platform (the mover itself, or a block or prop it carries): where it is drawn now, at your predicted
+    // tick (the frame's applyMovers), not where it was placed. Every seat's marker reads this point.
+    const placed = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1], z: markerEntity.position[2] } : null;
+    const base = placed && sc.movers.defs.length ? (sc.movers.positionOf(markerIndex, local.predTick - 1 + this.acc / TICK_DT) ?? placed) : placed;
+    this.objectivePoint = base ? { x: base.x, y: base.y + 1.6, z: base.z } : null;
     if (markerEntity && local.alive) {
       const p = this.objectivePoint!;
       const screen = this.view.project(p);

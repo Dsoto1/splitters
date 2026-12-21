@@ -206,6 +206,14 @@ export class ClassPlay {
     this.overcharged.delete(c.slot);
   }
 
+  /**
+   * A switch to another team: their built sentry comes down (it is a standing thing of its builder's, as when they
+   * leave or change class), so it never fires on their new teammates nor stands idle for the side they left (BT04-P).
+   */
+  onTeamChange(c: Combatant): void {
+    this.host.removeSentry(c.slot);
+  }
+
   /** A new round: sentries come down, overcharges end. */
   reset(): void {
     for (const c of this.host.combatants()) this.host.removeSentry(c.slot);
