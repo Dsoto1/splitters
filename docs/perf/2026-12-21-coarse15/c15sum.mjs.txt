@@ -1,0 +1,53 @@
+// COARSE15 summary: the numbers pass (rows.json) as a table, and the 15 m line from a crossing's frames.
+//   node c15sum.mjs <rows.json> [cross-frames.json]
+import { readFileSync } from 'node:fs';
+
+const [rowsFile, crossFile] = process.argv.slice(2);
+const o = JSON.parse(readFileSync(rowsFile, 'utf8'));
+const pct = (xs, p) => {
+  if (!xs.length) return NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(p * s.length))];
+};
+const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '-');
+console.log('| Gun | m | State | Evals | Muzzle cm p50 / p95 | Muzzle px p50 / p95 (1080p) | Gun angle ° p50 / p95 | Support hand cm p95 | Max muzzle cm |');
+console.log('|---|---|---|---|---|---|---|---|---|');
+for (const r of o.stills) {
+  const R = r.raw;
+  // Running: leave out the 0.3 s after each reversal (the body turns 180 degrees; a sharp turn, not the run).
+  let keep = R;
+  if (r.mode === 'run') {
+    let after = -1e9;
+    keep = R.filter((x, i) => {
+      if (i > 0) {
+        const dy = Math.abs(Math.atan2(Math.sin(x.yaw - R[i - 1].yaw), Math.cos(x.yaw - R[i - 1].yaw)));
+        if (dy > Math.PI / 6) after = x.frame;
+      }
+      return x.frame - after > 18;
+    });
+  }
+  const m = keep.map((x) => x.muzzle);
+  const px = r.pxPerCm;
+  const deg = keep.map((x) => x.deg);
+  const lh = keep.map((x) => x.lHand);
+  const all = R.map((x) => x.muzzle);
+  console.log(`| ${r.gun.replace('core.', '')} | ${r.d} | ${r.mode}${r.mode === 'run' ? ' (turns out)' : ''} | ${keep.length} | ${f1(pct(m, 0.5))} / ${f1(pct(m, 0.95))} | ${f1(pct(m, 0.5) * px)} / ${f1(pct(m, 0.95) * px)} | ${f1(pct(deg, 0.5))} / ${f1(pct(deg, 0.95))} | ${f1(pct(lh, 0.95))} | ${f1(Math.max(...all))} |`);
+}
+if (crossFile) {
+  const F = JSON.parse(readFileSync(crossFile, 'utf8'));
+  for (const k of ['a', 'b']) {
+    const B = F.filter((x) => x.k === k);
+    const steps = [];
+    for (let i = 1; i < B.length; i++) {
+      const p = B[i - 1];
+      const q = B[i];
+      const dp = Math.hypot(q.g[0] - p.g[0], q.g[1] - p.g[1], q.g[2] - p.g[2]) * 100;
+      const dot = Math.min(1, Math.abs(q.q[0] * p.q[0] + q.q[1] * p.q[1] + q.q[2] * p.q[2] + q.q[3] * p.q[3]));
+      steps.push({ i, d: q.d, dp, deg: (2 * Math.acos(dot) * 180) / Math.PI, switch: p.detail !== q.detail ? `${p.detail}→${q.detail}` : '' });
+    }
+    const sw = steps.filter((s) => s.switch);
+    const rest = steps.filter((s) => !s.switch);
+    console.log(`\n${k === 'a' ? 'A (main rules)' : 'B (coarse from 15 m)'}: ${B.length} frames; frame-to-frame gun move (in the body) median ${f1(pct(rest.map((s) => s.dp), 0.5))} cm / ${f1(pct(rest.map((s) => s.deg), 0.5))}°, p95 ${f1(pct(rest.map((s) => s.dp), 0.95))} cm / ${f1(pct(rest.map((s) => s.deg), 0.95))}°, max ${f1(Math.max(...rest.map((s) => s.dp)))} cm / ${f1(Math.max(...rest.map((s) => s.deg)))}°`);
+    for (const s of sw) console.log(`  switch ${s.switch} at ${s.d} m: ${f1(s.dp)} cm / ${f1(s.deg)}°`);
+  }
+}
