@@ -3048,8 +3048,11 @@ export class Match {
       // Armed Proximity Mines lying about (a teammate's is stepped round as well: one list for every bot): the reach that
       // sets them off.
       // BOT-MINE-LAY measurement only (proto/bot-mine-lay): BOT_MINE_NOHAZ=1 leaves Proximity Mines out of the bots' hazards.
-      ...(typeof process !== 'undefined' && process.env?.BOT_MINE_NOHAZ === '1' ? [] : this.armedMines()),
+      // BOT_MINE_OWNSAFE=1: only mines laid by a side the bot fights (a Proximity Mine never goes off for its own side).
+      ...(typeof process !== 'undefined' && (process.env?.BOT_MINE_NOHAZ === '1' || process.env?.BOT_MINE_OWNSAFE === '1') ? [] : this.armedMines()),
     ];
+    const ownSafe = typeof process !== 'undefined' && process.env?.BOT_MINE_OWNSAFE === '1';
+    const mineBoxes = ownSafe ? this.armedMines() : [];
     // Gravity Inverters lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has
     // seen it (BotBrain.noteMines; docs/BOTS.md, "Mines").
     const planted = this.plantedMines();
@@ -3175,7 +3178,7 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
-        hazards,
+        hazards: ownSafe && mineBoxes.length ? [...hazards, ...mineBoxes.filter((m) => this.hostile(m.by, c))] : hazards,
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
@@ -6114,12 +6117,12 @@ export class Match {
   }
 
   /** Armed mines that don't lift (the Proximity Mine), in every bot's hazards as boxes (Gravity Inverters: minesFor). */
-  private armedMines(): { min: Vec3; max: Vec3 }[] {
-    const out: { min: Vec3; max: Vec3 }[] = [];
+  private armedMines(): { min: Vec3; max: Vec3; by: Combatant }[] {
+    const out: { min: Vec3; max: Vec3; by: Combatant }[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
       if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
-      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
+      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r }, by: this.firedBy(p) });
     }
     return out;
   }
