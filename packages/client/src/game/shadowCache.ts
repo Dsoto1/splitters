@@ -180,15 +180,19 @@ interface RenderTargetInternals {
 
 interface EngineInternals {
   _gl?: WebGL2RenderingContext;
+  /** The framebuffer Babylon has bound (it binds every one through `_bindUnboundFramebuffer`, which keeps this). */
+  _currentFramebuffer?: WebGLFramebuffer | null;
   webGLVersion?: number;
   isWebGPU?: boolean;
   _getInternalFormatFromDepthTextureFormat(format: number, hasDepth: boolean, hasStencil: boolean): number;
 }
 
 /** Depth copies between a shadow map's depth texture and a cache texture of the same format, one layer at a time. */
-class DepthCopy {
+export class DepthCopy {
   private readonly fbos: WebGLFramebuffer[] = [];
   private readonly mask: number;
+  /** Where Babylon's own binding is read (null: an engine that doesn't keep it; then it is asked of GL). */
+  engine: Pick<EngineInternals, '_currentFramebuffer'> | null = null;
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -239,6 +243,7 @@ class DepthCopy {
       copy.dispose();
       return null;
     }
+    copy.engine = '_currentFramebuffer' in engine ? engine : null;
     return copy;
   }
 
@@ -259,8 +264,13 @@ class DepthCopy {
     const gl = this.gl;
     const fbo = this.fbos[layer];
     if (!fbo) return;
-    const read = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
-    const draw = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    // The framebuffer bound now is the shadow map's layer, bound by Babylon, which keeps it in `_currentFramebuffer`:
+    // put back from there, not asked of GL. Two getParameter reads per copy, every cascade every frame, were synchronous
+    // queries (R03-DRAW; docs/perf/2026-12-21-saf-webgpu-feasibility.md), each also flushing the held drawBuffers
+    // (glStateCache.ts). An engine that doesn't keep it is asked, as before.
+    const engine = this.engine;
+    const read = engine ? (engine._currentFramebuffer ?? null) : (gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
+    const draw = engine ? read : (gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
     if (toCache) gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo);
     else gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
     const s = this.size;
@@ -293,9 +303,45 @@ export const isStaticCaster = (m: AbstractMesh): boolean => {
  * stands for every copy) and no thin instances (destructibles change theirs without moving), unless the mesh says when
  * its copies change (`thinVersion`, counted up each time: the prop batches of breakable props, propBatches.ts).
  */
+/**
+ * Mark a node whose meshes move with a character (a character's root, the head's shadow stand-in): neither it nor
+ * anything under it ever joins the static cache. A character's rigid parts (head, held gun, gear) stood still for
+ * STILL_FRAMES whenever its player did, joined the cache, and left it at the next step or turn: every join and leave drew
+ * every cascade's static casters again (R03-DRAW item 2, docs/perf/2026-12-21-r03-draw-shadow-copy.md). They draw as
+ * moving casters instead, as their skinned parts always did.
+ */
+export function markNeverStill<T extends { metadata: unknown }>(node: T): T {
+  node.metadata = { ...((node.metadata as Record<string, unknown> | null) ?? {}), neverStill: true };
+  return node;
+}
+
+/**
+ * A character that became a corpse lies still: its parts may join the cache again once settled (one join a corpse, as
+ * before markNeverStill), and leave it when the body goes. Bumps the epoch every cache's memo of marked meshes checks.
+ */
+export function clearNeverStill<T extends { metadata: unknown }>(node: T): T {
+  const meta = node.metadata as Record<string, unknown> | null;
+  if (meta?.neverStill) {
+    node.metadata = { ...meta, neverStill: false };
+    neverStillEpoch++;
+  }
+  return node;
+}
+
+/** Changes whenever a mark is lifted (clearNeverStill): a cache's memo of marked meshes is good for one epoch. */
+let neverStillEpoch = 0;
+
+/** Is this node, or anything it hangs from, marked never to be a still caster (markNeverStill)? */
+export function neverStill(node: { metadata: unknown; parent: unknown }): boolean {
+  for (let n: { metadata: unknown; parent: unknown } | null = node; n; n = n.parent as typeof n | null) {
+    if ((n.metadata as { neverStill?: boolean } | null)?.neverStill) return true;
+  }
+  return false;
+}
+
 export function stillable(m: AbstractMesh): boolean {
   const mesh = m as AbstractMesh & { hasInstances?: boolean; morphTargetManager?: unknown };
-  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || instancesVersion(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster;
+  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || instancesVersion(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster && !neverStill(m);
 }
 
 /** A thin-instanced caster's count of changes to its copies (null: it doesn't say). */
@@ -318,6 +364,8 @@ const copiesVersion = (m: AbstractMesh): number | null => thinVersion(m) ?? inst
 
 export class ShadowCache {
   /** Per layer: draw the static casters this frame. */
+  /** Casters marked never still (markNeverStill), found once. */
+  private readonly moving = new WeakMap<AbstractMesh, number>();
   private readonly redraw: boolean[];
   /** Per layer: the static casters were drawn and copied this frame. */
   private readonly copied: boolean[];
@@ -377,10 +425,12 @@ export class ShadowCache {
     }
     const r = this.still.get(m);
     if (r) return r.cached;
+    // (A character's part asks every frame: its walk up the parents once an epoch.)
+    if (this.moving.get(m) === neverStillEpoch) return false;
     if (stillable(m)) {
       const w = m.getWorldMatrix();
       this.still.set(m, { flag: w.updateFlag, since: this.frame, cached: false, at: Float32Array.from(w.m), version: copiesVersion(m) });
-    }
+    } else if (neverStill(m)) this.moving.set(m, neverStillEpoch);
     return false;
   }
 
@@ -408,6 +458,12 @@ export class ShadowCache {
           this.dirtyAll = true;
         }
       } else if (!r.cached && this.frame - r.since >= STILL_FRAMES) {
+        // Watched before it hung under a character (a pooled corpse's body back in play under a new avatar): it leaves
+        // the watch instead of joining (markNeverStill).
+        if (neverStill(m)) {
+          this.still.delete(m);
+          continue;
+        }
         r.cached = true;
         this.dirtyAll = true;
       }

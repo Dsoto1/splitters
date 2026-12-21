@@ -1,0 +1,4 @@
+ab1.out | anim off 9.91 on 10.09 diff +0.18; hands off 4.23 on 4.25 diff +0.02; js off 5.24 on 5.51 diff +0.27; calls off 3992.00 on 3672.40 diff -319.60
+ab2.out | anim off 10.18 on 9.83 diff -0.35; hands off 4.33 on 4.25 diff -0.08; js off 5.45 on 5.49 diff +0.04; calls off 4059.20 on 3621.60 diff -437.60
+ab3.out | anim off 10.86 on 10.52 diff -0.34; hands off 4.71 on 4.51 diff -0.20; js off 6.20 on 6.25 diff +0.05; calls off 4142.60 on 3718.60 diff -424.00
+all | anim off 10.31 on 10.14 diff -0.17 (rounds 15+15, sd 0.55/0.71); hands off 4.42 on 4.34 diff -0.08 (rounds 15+15, sd 0.32/0.50); js off 5.63 on 5.75 diff +0.12 (rounds 15+15, sd 0.47/0.45); calls off 4064.60 on 3670.87 diff -393.73 (rounds 15+15, sd 91.46/62.80)
