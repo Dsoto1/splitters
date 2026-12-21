@@ -3047,7 +3047,8 @@ export class Match {
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
       // Armed Proximity Mines lying about (a teammate's is stepped round as well: one list for every bot): the reach that
       // sets them off.
-      ...this.armedMines(),
+      // BOT-MINE-LAY measurement only (proto/bot-mine-lay): BOT_MINE_NOHAZ=1 leaves Proximity Mines out of the bots' hazards.
+      ...(typeof process !== 'undefined' && process.env?.BOT_MINE_NOHAZ === '1' ? [] : this.armedMines()),
     ];
     // Gravity Inverters lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has
     // seen it (BotBrain.noteMines; docs/BOTS.md, "Mines").
