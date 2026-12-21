@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -72,11 +72,19 @@ export function createStarFlash(scene: Scene, name: string, size: number): Mesh 
  * The loading gate's warm-up of a star flash (createStarFlash: a far player's flash past the pack's range or in a
  * crowd): a speck on the stage, kicked as a fired flash is. A kick turns the shared texture, so Babylon reads its UVs
  * through the texture's matrix, a program of its own; an unturned warm star built the other one (e2e warmvariants2).
+ * `parentScale`: warmed under a node scaled so, as a star is drawn under it in play. Your own star hangs under the view
+ * root, which the hip draws GUN_LENS larger across the view axis only (view.ts opticRoot): a non-uniform world matrix,
+ * Babylon's NONUNIFORMSCALING define, another program (WARM-NUS; e2e warmvariants' hip shot).
  * The end takes it away; the texture is every flash's and stays.
  */
-export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number): () => void {
+export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number, parentScale?: readonly [number, number, number]): () => void {
   const star = createStarFlash(scene, name, size);
-  star.parent = stage;
+  const holder = parentScale ? new TransformNode(`${name}_root`, scene) : null;
+  if (holder && parentScale) {
+    holder.parent = stage;
+    holder.scaling.set(parentScale[0], parentScale[1], parentScale[2]);
+  }
+  star.parent = holder ?? stage;
   kickFlash(star, 1);
   star.scaling.setAll(0.002);
   star.alwaysSelectAsActiveMesh = true;
@@ -84,6 +92,7 @@ export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, 
   return () => {
     star.material?.dispose(false, false);
     star.dispose();
+    holder?.dispose();
   };
 }
 
@@ -96,14 +105,28 @@ export function kickFlash(flash: Mesh, scale: number, opacity = 1): void {
   if (tex) tex.wAng = Math.random() * Math.PI * 2;
 }
 
+/** Frames a shot's star waits for its gun's muzzle before it is dropped (starFlashOn)... */
+export const STAR_MUZZLE_WAIT = 3;
+/** ...and the ms past its window it waits at least (a gun model swapping in at 60 FPS takes more than 3 frames). */
+export const STAR_MUZZLE_WAIT_MS = 100;
+
 /**
  * Whether a remote gun's plain star is drawn this frame: while `now < flashUntil`, and in any case
  * on the first drawn frame after a shot (`flashShown` false, cleared by the shot that kicks it), so a
  * frame longer than the star's 55 ms (Safari at 16 FPS) still shows it once rather than never. At
  * normal frame rates it is on for the same frames as before; never brighter or longer than one frame.
+ * `hasMuzzle` false (the gun has no muzzle to put it on this frame: a model swapping or still loading): nothing is drawn
+ * and the shot's sure frame isn't used up; it waits for the muzzle at least STAR_MUZZLE_WAIT drawn frames (so a long
+ * frame can't drop it: R03-FAR-STAR) and STAR_MUZZLE_WAIT_MS past its window (so a model swapping in over several fast
+ * frames can't either), then is dropped rather than lit long after the shot.
  */
-export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean }, now: number): boolean {
+export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean; flashWait?: number }, now: number, hasMuzzle = true): boolean {
+  if (!hasMuzzle) {
+    if (fx.flashShown === false && (fx.flashWait = (fx.flashWait ?? 0) + 1) > STAR_MUZZLE_WAIT && now > (fx.flashUntil ?? 0) + STAR_MUZZLE_WAIT_MS) fx.flashShown = true;
+    return false;
+  }
   const on = now < (fx.flashUntil ?? 0) || fx.flashShown === false;
   if (on) fx.flashShown = true;
+  fx.flashWait = 0;
   return on;
 }

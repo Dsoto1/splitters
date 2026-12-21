@@ -50,6 +50,11 @@ export interface RecorderContext {
   scaling?: number;
   /** Whether the browser offers GPU timer queries (EXT_disjoint_timer_query_webgl2): GPU time could be measured. */
   gpuTimer?: boolean;
+  /**
+   * Whether the engine draws with uniform buffers (Babylon's supportsUniformBuffers: off where it turns them off, Chrome on
+   * macOS among them): the shaders' uniform path differs (SAF-UBO).
+   */
+  ubo?: boolean;
   /** Each seat's unacknowledged inputs now (prediction.ts pendingCount). */
   pending?: number[];
   /**
@@ -508,7 +513,7 @@ export class PerfRecorder {
         window: `${innerWidth}x${innerHeight}`,
       },
       // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which.)
-      settings: { renderer: x.renderer, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
+      settings: { renderer: x.renderer, uniformBuffers: x.ubo ?? null, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
       // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
       match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
