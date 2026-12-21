@@ -56,3 +56,43 @@ scene. Not FortsClient, not a listener on window, not a timer, not the builder U
 The shape, not built here: disconnect `modeStatusWatch` when the Hud is torn down (or tie it to the session's abort
 signal). A failing case first in the `sceneretention` flow: a Fort Wars (or Bomb) visit, its scene collected at Home.
 Then this probe's Forts pair on the fix: held [] at both checks.
+
+## The fix's browser proof (perf's `wip/fix-m01f-hud-observer`; 2026-12-21 01:00–02:00 UTC, the weapons session)
+
+Software, headless Chromium, this container; production builds of each commit.
+
+**Red, then green** (`sceneretention`, perf's new case "Fort Wars, its status line": two Fort Wars matches from the menu,
+each left to Home):
+- b3ba1ef7d (the failing case on main's code): **FAIL** in 471 s, exactly two checks, both in that case: scenes and
+  views held after 1: [1], after 2: [1, 2]; prediction physics [1], [1, 2]. Every other case passes (M01e's two too).
+- 74b6b782b (the fix): **PASS** in 438 s, 0 fails; the case: held [] and [], physics [] and [], watchers 0/0, workers 0.
+- On 74b6b782b also `forts` PASS (58 s) and `splitscreen` PASS (134 s, two seats).
+- Logs: `sr-b3.txt`, `e2e-74-*.txt` in the data folder.
+
+**Repeated returns and the other modes** (probe2f, the same settings as above: 1 human + 15 normal bots, 8 v 8,
+30 + 30 s, two collections at +4.5 s and +30 s; one tab: 5 Fort Wars returns, then Bomb on diamond_park, Breakthrough
+on iron_coast, CTF on maple_court, then TDM on maple_court; every visit ran its mode, 1,818–1,840 ticks per 30 s):
+
+| Visit | Mode, map | Before (b3ba1ef7d = main's code): held at both checks | heap MiB | After (74b6b782b): held | heap MiB | WebAssembly MiB (both) |
+|---|---|---|---|---|---|---|
+| 1 | Fort Wars, fort_meadow | [1] | 157.6 | [] | 92.5 | 4.8 |
+| 2 | Fort Wars | [1–2] | 221.7 | [] | 88.9 | 4.8 |
+| 3 | Fort Wars | [1–3] | 281.2 | [] | 89.8 | 4.8 |
+| 4 | Fort Wars | [1–4] | 346.0 | [] | 90.5 | 4.8 |
+| 5 | Fort Wars | [1–5] | 414.3 | [] | 91.3 | 4.8 |
+| 6 | Bomb, diamond_park | [1–6] | 548.1 | [] | 123.1 | 15.8 |
+| 7 | Breakthrough, iron_coast | [1–7] | 683.5 | [] | 140.8 | 54.0 |
+| 8 | CTF, maple_court | [1–8] | 795.6 | [] | 146.8 | 54.0 |
+| 9 | TDM, maple_court | [1–8] (itself freed) | 798.5 | [] | 148.6 | 54.0 |
+
+Workers 0 at every Home check; the strong control kept and the weak one cleared every time. **Reach confirmed:** Bomb,
+Breakthrough and CTF were held exactly like Fort Wars on main's code (every mode with a status line); TDM never was.
+After the fix the heap is flat across the five Fort Wars returns (88.9–92.5 MiB) and grows only with the bigger maps'
+own assets. WebAssembly is the same on both builds (4.8 → 15.8 → 54.0): Rapier's memory grows to the largest map played
+and a WebAssembly memory never shrinks; not a leak (flat on the repeats, as in perf's series).
+
+**Review of the diff.** `release()` is idempotent and a later status line watches again; called from `exit` after
+`hud.hide()`, from `SeatPlayer.dispose` and when the line empties. No other page-lifetime holder of a session in
+hud.ts: its listeners are on its own class-menu buttons, its timers short (0.35–6 s) on its own elements. Minor, not
+M01f and not blocking: each new Hud appends its hold ring, charge bar, low-ammo cue, heavy-weapon cue and night cue to
+the page's `#hud` and never removes them (a few DOM nodes per match, with repeated ids; they hold no script).
