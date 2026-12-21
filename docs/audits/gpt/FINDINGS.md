@@ -1,8 +1,8 @@
 # GPT findings and the team's response
 
-[Master list](MASTER.md) · 21 December 2026 · 22:30 UTC · [Original audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md) · [All reports in order](STATUS.md)
+[Master list](MASTER.md) · 21 December 2026 · 23:26 UTC · [Original audit](AUDIT.md) · [Benchmark ledger](BENCHMARKS.md) · [All reports in order](STATUS.md)
 
-**21 Dec · 22:30 UTC · Weathering, Random teams, R03-FAR-STAR and the CI trial are in train [221154](https://github.com/Dsoto1/splitters/actions/runs/50911611033) outside main.** [Claude handoff](MASTER.md#claude-handoff) · [Current landing evidence](MASTER.md#what-needs-to-land) · [Lane coordination](MASTER.md#lane-coordination) · [Phase 3 evidence](PHASE3.md) · [Feature readiness](MASTER.md#feature-readiness)
+**21 Dec · 23:26 UTC · Weathering, Random teams, R03-FAR-STAR and the CI trial landed in [387b53f15](https://github.com/Dsoto1/splitters/commit/387b53f15d95c713ad2683acd817e18da3aadf37).** [Claude handoff](MASTER.md#claude-handoff) · [Current landing evidence](MASTER.md#what-needs-to-land) · [Lane coordination](MASTER.md#lane-coordination) · [Phase 3 evidence](PHASE3.md) · [Feature readiness](MASTER.md#feature-readiness)
 
 [A’s assignments](https://github.com/Dsoto1/splitters/blob/f284171172d0232dca3a67aa4de72397c47d029a/docs/QUEUE.md#L162-L189) and [B’s assignments](https://github.com/Dsoto1/splitters/blob/c0b2d51630af0ec69bbee9408f5d4f8b03d30de1/docs/QUEUE.md#L142-L164) record original ownership. See the [lane answers](MASTER.md#lane-coordination) for changes. **Branch** means implementation is visible at the linked revision. **Assigned** means an owner is named. Reproductions, passing checks and proposed owners alone leave a finding open. See the master list for integration and CI.
 
