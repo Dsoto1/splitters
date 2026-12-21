@@ -550,6 +550,8 @@ export class GameSession {
   private ambience: AmbienceBed | null = null;
   /** The listener's room and the rooms sounds come from (audio/roomEcho.ts): the indoor bed and the room echoes. */
   readonly listenerRoom = new ListenerRoom((at) => this.view.roomShape(at));
+  /** A shared screen's other players' indoor levels, for the map's beds only (SS-BEDS); the room echo stays the first player's. */
+  private readonly seatRooms: ListenerRoom[] = [];
   /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
   roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
@@ -3197,6 +3199,7 @@ export class GameSession {
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         this.rooms.clear();
         this.listenerRoom.reset();
+        for (const r of this.seatRooms) r.reset();
         if (typeof this.opts.audio.want === 'function') {
           // The outdoor bed and the map's indoor bed (Interiors), loaded for this match only.
           this.opts.audio.want(this.ambience.ids);
@@ -4573,6 +4576,24 @@ export class GameSession {
    * Where this screen hears from, for the looping sounds' reach (loopAudio.ts): `first`, the first player's place, or
    * on a shared screen every local player's.
    */
+  /**
+   * The indoor levels the map's beds take: the first player's, and on a shared screen each other player's at their own
+   * ears (SS-BEDS: before, a second player in a hall heard the campus alone). Solo, the first player's alone.
+   */
+  private bedIndoorLevels(): number | number[] {
+    if (!this.others.length) return this.listenerRoom.level;
+    const now = performance.now();
+    const out = [this.listenerRoom.level];
+    this.others.forEach((o, i) => {
+      const e = o.ear();
+      if (!e) return;
+      const room = (this.seatRooms[i] ??= new ListenerRoom((at) => this.view.roomShape(at)));
+      room.update(e.pos, now);
+      out.push(room.level);
+    });
+    return out;
+  }
+
   private earPlaces(first: Vec3): Vec3 | Vec3[] {
     if (!this.others.length) return first;
     const out = [first];
@@ -4588,6 +4609,7 @@ export class GameSession {
     if (!this.others.length && !this.undoSplit) return;
     for (const o of this.others) o.dispose();
     this.others = [];
+    this.seatRooms.length = 0;
     // (One pair of ears again: the first player's.)
     this.opts.audio.setEars([]);
     this.undoSplit?.();
@@ -5805,7 +5827,7 @@ export class GameSession {
     else this.activeSound.stop();
     this.updateDayCycle(now);
     this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
-    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.listenerShelter(), this.listenerRoom.level, performance.now());
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.listenerShelter(), this.bedIndoorLevels(), performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);

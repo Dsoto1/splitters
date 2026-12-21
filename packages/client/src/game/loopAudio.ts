@@ -266,6 +266,17 @@ export class EngineSounds {
   }
 }
 
+/**
+ * The indoor level the beds take on a shared screen (SS-BEDS): the views' indoor levels averaged, as if one listener
+ * stood partway through a doorway. One player inside and one out hear both beds at a doorway's mix, whichever player is
+ * where; the screen keeps one listener, so nothing is louder than solo. Solo (one level) is that level.
+ */
+export function sharedIndoor(levels: number | readonly number[]): number {
+  const all = typeof levels === 'number' ? [levels] : levels;
+  if (!all.length) return 0;
+  return all.reduce((sum, l) => sum + Math.max(0, Math.min(1, l)), 0) / all.length;
+}
+
 /** What is left of the outdoor bed inside, under a map's indoor bed (a window or a door's worth). */
 export const INDOOR_OUTDOOR_LEFT = 0.15;
 
@@ -306,9 +317,12 @@ export class AmbienceBed {
     return (1 - covered * 0.45) * (1 - s * (indoorBed ? 1 - INDOOR_OUTDOOR_LEFT : 0.35));
   }
 
-  /** `shelter`: the weather's roof test (rain and snow only); `indoor`: the listener's indoor level (audio/roomEcho.ts ListenerRoom, 0-1, eased over a second). */
-  update(w: MapWeather | null | undefined, shelter: number, indoor: number, now: number): void {
-    const inside = Math.max(0, Math.min(1, indoor));
+  /**
+   * `shelter`: the weather's roof test (rain and snow only); `indoor`: the listener's indoor level (audio/roomEcho.ts
+   * ListenerRoom, 0-1, eased over a second), or on a shared screen every view's (mixed by sharedIndoor).
+   */
+  update(w: MapWeather | null | undefined, shelter: number, indoor: number | readonly number[], now: number): void {
+    const inside = sharedIndoor(indoor);
     const want = new Map<string, { id: string; gain: number; fadeIn: number }>();
     this.outdoorGain = this.id ? AmbienceBed.level(w, Math.max(shelter, inside), !!this.indoorId) : 0;
     if (this.id) want.set('bed', { id: this.id, gain: this.outdoorGain, fadeIn: 2 });

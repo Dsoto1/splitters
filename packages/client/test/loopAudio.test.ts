@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROJECTILE_VISUALS, THROWABLE_DEFS, ZONE_KINDS, zoneMakerCode, type ZoneSnapshot } from '@tiletrigger/shared';
 import { SOUNDS } from '../src/audio/audio.ts';
-import { ACTIVE_MAX, ActiveSounds, AmbienceBed, ENGINE_SOUNDS, activeSoundIds, engineSoundOf, engineVoice, lyingSounds, type LoopPlayer } from '../src/game/loopAudio.ts';
+import { ACTIVE_MAX, ActiveSounds, AmbienceBed, ENGINE_SOUNDS, sharedIndoor, activeSoundIds, engineSoundOf, engineVoice, lyingSounds, type LoopPlayer } from '../src/game/loopAudio.ts';
 import { bounceSoundOf, weaponSoundIds } from '../src/game/sessionAudio.ts';
 
 /** A LoopPlayer that records what it was asked (sound pass 2: game/loopAudio.ts). */
@@ -144,5 +144,35 @@ describe('engines and ambience', () => {
     expect(bounceSoundOf('impact.world')).toBe('bounce.hard');
     expect(bounceSoundOf(null)).toBe('bounce.hard');
     for (const id of ['bounce.hard', 'bounce.metal', 'bounce.wood', 'bounce.soft']) expect(SOUNDS[id], id).toBeDefined();
+  });
+});
+
+describe('SS-BEDS: the beds on a shared screen', () => {
+  const { player } = recorder();
+  const hall = { ambience: 'campus', indoorAmbience: 'hall' } as never;
+
+  it('mixes the views evenly, whichever player is where, and solo as before', () => {
+    expect(sharedIndoor(0.4)).toBe(0.4);
+    expect(sharedIndoor([1])).toBe(1);
+    expect(sharedIndoor([1, 0])).toBe(sharedIndoor([0, 1]));
+    expect(sharedIndoor([1, 0])).toBe(0.5);
+    expect(sharedIndoor([1, 1, 0, 0])).toBe(0.5);
+    expect(sharedIndoor([])).toBe(0);
+  });
+
+  it('plays no bed louder than solo', () => {
+    const solo = new AmbienceBed(player, hall);
+    solo.update(null, 0, 1, 0);
+    const inside = { outdoor: solo.outdoorGain, indoor: solo.indoorGain };
+    solo.update(null, 0, 0, 0);
+    const outside = { outdoor: solo.outdoorGain, indoor: solo.indoorGain };
+    for (const levels of [[1, 0], [0, 1], [1, 0, 0], [0.3, 0.9, 1, 0]]) {
+      const bed = new AmbienceBed(player, hall);
+      bed.update(null, 0, levels, 0);
+      expect(bed.indoorGain).toBeLessThanOrEqual(inside.indoor);
+      expect(bed.outdoorGain).toBeLessThanOrEqual(outside.outdoor);
+      expect(bed.indoorGain).toBeGreaterThan(0);
+      expect(bed.outdoorGain).toBeGreaterThan(inside.outdoor);
+    }
   });
 });

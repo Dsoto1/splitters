@@ -75,7 +75,7 @@ Today the HUD is one set of page elements with fixed ids, covering the window (`
 - **Each seat owns its own things**: name, character, class and loadout, team (where the mode allows a choice), its vote in the map vote, its options (section 9), leaving.
 - Menus that belong to one seat open inside that seat's view. Menus that belong to the match open over the whole screen and only seat 1's controller moves them.
 - **Pause.** In a local match (no online players) any seat's pause button pauses everyone; the screen says who paused, and that seat or seat 1 resumes. In an online match there is no pause: the button opens that seat's menu over its own view and the match goes on, as it does today for one player.
-- **Sound.** There is one pair of speakers. Each seat's own sounds (its gun, its hits, its footsteps) play centred. The world's sounds are placed relative to the nearest seat that can hear them. A controller phone can play its seat's own sounds on its speaker (question 14).
+- **Sound.** There is one pair of speakers. Each seat's own sounds (its gun, its hits, its footsteps) play centred. The world's sounds are placed relative to the nearest seat that can hear them. The map's ambience beds, which play round everyone rather than from one place, take the average of every seat's indoor level (SS-BEDS, docs/AUDIO.md): a shared bed has no nearest seat, and the average is that rule's fair reading for it (lead B, 2026-12-21). The room echo is the first player's. A controller phone can play its seat's own sounds on its speaker (question 14).
 
 ## 3. Controllers and the couch lobby
 
