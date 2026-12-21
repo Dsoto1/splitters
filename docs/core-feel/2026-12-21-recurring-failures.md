@@ -224,4 +224,4 @@ The ping diagnostic (`pingWhy`) landed 2026-12-18 06:21 UTC (054256981). I scann
 
 The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the last is 50186602907, at 03:06.
 
-**State:** quiet with the diagnostic in place, so no trace yet. Close it after 20 CI runs pass on their first attempt, as the list's other entries are closed. That is met (132). Or keep it open until a failure names its cause: the lead's call.
+**State: closed** (lead 17:08 UTC) under the 20-first-attempt-passes rule: 132 clean flow runs since the diagnostic. The diagnostic stays in place, and the entry reopens on the next failure, with that failure's `pingWhy` line as the trace.
