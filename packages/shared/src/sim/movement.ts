@@ -332,18 +332,21 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let stamina = state.stamina ?? 1;
   let rest = state.rest ?? 0;
   let winded = state.winded ?? false;
-  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing, in deep water too (a
+  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing, out of deep water too (a
   // pool's ladder stands on the pool's floor: swimming took it away, so a body at its foot, bots above all, stayed in
   // the water; St. Jasper's pool, 2026-12-12).
+  let chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
   let ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
-  // Standing on the ground at one, it is only yours by walking into it facing it (LADDER_FACING): otherwise you walk.
-  // (Just off its rungs, a foot on the ground at its foot or its top's lip, you are still on it until you walk on.)
-  if (ladder && state.grounded) {
+  // Standing on the ground at one, or swimming by one, it is only yours by going into it facing it (LADDER_FACING):
+  // otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's lip, you are
+  // still on it until you walk on; in deep water, until you head away from it or down.)
+  if (ladder && (state.grounded || chest)) {
     const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
     const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
-    if (climbsUp ? facing <= LADDER_FACING : !state.climb) ladder = null;
+    const off = chest !== null && Math.abs(input.forward) > 0.3;
+    if (climbsUp ? facing <= LADDER_FACING : !state.climb || off) ladder = null;
   }
-  const chest = !ladder && env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
+  if (ladder) chest = null;
   // The slide (sim/moves.ts): from a sprint, a fresh crouch on the ground starts it, if the stamina is there; it goes
   // on while crouch is held and you stay on the ground, and ends crouched.
   let moveCd = state.moveCd ?? 0;
