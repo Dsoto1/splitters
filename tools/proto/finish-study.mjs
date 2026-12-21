@@ -240,7 +240,9 @@ async function pageDraws([n, finishes, bandMeshes]) {
 async function pageTexels(boxes) {
   const v = window.__cs.view, sc = v.scene, eng = sc.getEngine();
   const sx = eng.getRenderWidth() / innerWidth, sy = eng.getRenderHeight() / innerHeight;
-  const pred = (m) => m.isEnabled() && !!m.material && !/arm|hand|weapon|gun|fp_|viewmodel/i.test(m.name);
+  // The map's own meshes only (merged chunks `map_merged_*`, or a block of its own `map_<material>`): the sky box, the
+  // backdrop and your own arms are in the way of a pick from where you stand (the sky box took one at Medium).
+  const pred = (m) => m.isEnabled() && !!m.material && m.name.startsWith('map_');
   return boxes.map((b) => {
     const at = (p) => sc.pick(p[0] * sx, p[1] * sy, pred);
     const t = at(b.top), u = at(b.bot);
