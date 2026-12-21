@@ -81,18 +81,20 @@ describe('the pack muzzle flash on slow frames (MuzzleFlashRig)', () => {
   });
 
   it('the once frame shows no more than a 60 FPS frame does: the same pieces at the same strength', () => {
-    // RIG-ONCE-CLOCK: two shots either side of 1,024 ms, as on CI (run 50895310579): the same age rounds differently.
+    // Both shots at one time on a fixed clock: the same age rounds differently at different times (either side of
+    // 1,024 ms, CI run 50895310579: RIG-ONCE-CLOCK), and the frames are compared exactly.
     const clock = vi.spyOn(performance, 'now');
-    const late = rig();
-    clock.mockReturnValue(1000);
-    const t0 = late.fire();
-    late.r.update(t0 + 300);
-    const normal = rig();
-    clock.mockReturnValue(1010);
-    const t1 = normal.fire();
-    normal.r.update(t1 + 1000 / 60);
-    expect(shown(late.pieces)).toEqual(shown(normal.pieces));
-    expect(late.pieces.map((p) => p.mat.floats.life)).toEqual(normal.pieces.map((p) => p.mat.floats.life));
+    for (const at of [1000, 1010]) {
+      clock.mockReturnValue(at);
+      const late = rig();
+      expect(late.fire()).toBe(at);
+      late.r.update(at + 300);
+      const normal = rig();
+      expect(normal.fire()).toBe(at);
+      normal.r.update(at + 1000 / 60);
+      expect(shown(late.pieces)).toEqual(shown(normal.pieces));
+      expect(late.pieces.map((p) => p.mat.floats.life)).toEqual(normal.pieces.map((p) => p.mat.floats.life));
+    }
   });
 
   it('at 60 and 30 FPS the frames are the same as before: on until the last piece ends, then off, never an extra one', () => {
