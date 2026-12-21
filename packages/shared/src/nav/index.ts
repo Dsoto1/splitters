@@ -1294,8 +1294,83 @@ export class NavWorld {
     // The polygon under the feet, as a squad spawn's walkable test finds it.
     const s = this.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 });
     if (!s || this.toMainNow()[s.index] === 1) return false;
+    // (NAV-PLANKS: ground cut off only by something you can break your way through is in play.)
+    if (this.joinedNow()[r.comp[s.index]!] === 1) return false;
     const size = this.compSizesNow();
     return size[r.comp[s.index]!]! < size[r.main]!;
+  }
+
+  /**
+   * Things that close a way but can be broken through (Breakable Planks and other breakable blocks, breakable walls):
+   * the navmesh has them as level, so ground behind one looks cut off. Match sets them (markNav); stranded() counts the
+   * ground either side of one as one play area (NAV-PLANKS, docs/ancient-suns/AS-B1.md: the out-of-play return moved
+   * players through standing planks). Routes don't change: bots still route round them.
+   */
+  joinThrough(boxes: readonly Aabb[]): void {
+    this.barriers = boxes;
+    this.joinedCache = null;
+  }
+
+  private barriers: readonly Aabb[] = [];
+  private joinedCache: Uint8Array | null = null;
+
+  /**
+   * Per component of routes: 1 when it joins the main area through breakable blockers (one or more, each touching
+   * ground on both of its sides), else 0. Worked out once, on first use.
+   */
+  private joinedNow(): Uint8Array {
+    if (this.joinedCache) return this.joinedCache;
+    const r = this.routesNow();
+    const toMain = this.toMainNow();
+    let n = 0;
+    for (let i = 0; i < r.comp.length; i++) n = Math.max(n, r.comp[i]! + 1);
+    // Components touching each other through a blocker are one set; a set touching ground that routes to the main area
+    // is joined to it.
+    const up = Int32Array.from({ length: n }, (_, i) => i);
+    const root = (c: number): number => {
+      while (up[c] !== c) c = up[c] = up[up[c]!]!;
+      return c;
+    };
+    const main = new Uint8Array(n);
+    const out = 0.9;
+    const look = (q: Vec3): number[] => {
+      const s = this.nearestPoly(q, { x: 0.6, y: 1.2, z: 0.6 });
+      if (!s) return [];
+      if (toMain[s.index] === 1) seenMain = true;
+      return [r.comp[s.index]!];
+    };
+    let seenMain = false;
+    for (const b of this.barriers) {
+      const cx = (b.min.x + b.max.x) / 2;
+      const cz = (b.min.z + b.max.z) / 2;
+      const y = b.min.y + 0.5;
+      // Out past opposite faces (west and east, north and south), at the middle and towards the ends: what is either
+      // side of it. Only ground on opposite sides is joined (a block standing in the open joins nothing new).
+      for (const xAxis of [true, false]) {
+        seenMain = false;
+        const lo: number[] = [];
+        const hi: number[] = [];
+        for (const f of [-1 / 3, 0, 1 / 3]) {
+          if (xAxis) {
+            const z = cz + f * (b.max.z - b.min.z);
+            lo.push(...look({ x: b.min.x - out, y, z }));
+            hi.push(...look({ x: b.max.x + out, y, z }));
+          } else {
+            const x = cx + f * (b.max.x - b.min.x);
+            lo.push(...look({ x, y, z: b.min.z - out }));
+            hi.push(...look({ x, y, z: b.max.z + out }));
+          }
+        }
+        if (!lo.length || !hi.length) continue;
+        const first = root(lo[0]!);
+        for (const c of [...lo, ...hi]) up[root(c)] = first;
+        if (seenMain) main[first] = 1;
+      }
+    }
+    const joined = new Uint8Array(n);
+    for (let c = 0; c < n; c++) if (main[c]) main[root(c)] = 1;
+    for (let c = 0; c < n; c++) joined[c] = main[root(c)]!;
+    return (this.joinedCache = joined);
   }
 
   private compSizes: Float64Array | null = null;
