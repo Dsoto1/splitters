@@ -95,6 +95,26 @@ describe('movers', () => {
     expect(client.pose(0, tick)).toEqual(d.match.scenario.movers.pose(0, tick));
   });
 
+  it('an entity on a mover (the mover itself, a carried block) is where the platform is now: objective markers follow it', () => {
+    const d = start(liftMap());
+    const movers = d.match.scenario.movers;
+    const index = (id: string) => d.match.map.entities.findIndex((e) => e.id === id);
+    // Placed: where they were put.
+    expect(movers.positionOf(index('mover_1'), d.match.tick)).toEqual({ x: -1, y: 0, z: 1 });
+    // Wait 0.5 s, then up 1.5 m over 1.5 s: at 1.5 s it is halfway up.
+    d.run(Math.round(TICK_RATE * 1.5));
+    const tick = d.match.tick;
+    const up = movers.pose(0, tick).offset.y;
+    expect(up).toBeGreaterThan(0.5);
+    const at = movers.positionOf(index('mover_1'), tick)!;
+    expect(at.x).toBeCloseTo(-1, 5);
+    expect(at.y).toBeCloseTo(up, 5);
+    expect(at.z).toBeCloseTo(1, 5);
+    expect(movers.positionOf(index('lift_1'), tick)!.y).toBeCloseTo(up, 5);
+    // Anything not carried: null (it stays where it was placed).
+    expect(movers.positionOf(0, tick)).toBeNull();
+  });
+
   it('prediction (same bodies, same carry, same movement) rides exactly like the server', () => {
     const d = start(liftMap());
     d.place(-1, 0.3, 1);
