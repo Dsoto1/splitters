@@ -1,0 +1,338 @@
+[
+ {
+  "map": "riot_junction",
+  "mode": "tdm",
+  "seed": 1,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 6.2,
+  "laid": 22,
+  "kills": 3,
+  "enemiesHurt": 7,
+  "wasted": 15,
+  "stillDown": 9,
+  "selfBlasts": 1,
+  "teamBlasts": 0,
+  "escaped": 21,
+  "diedWithin5s": 1,
+  "deaths": 120,
+  "killWeapons": {
+   "core.mine": 4
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "tdm",
+  "seed": 2,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 7.2,
+  "laid": 21,
+  "kills": 1,
+  "enemiesHurt": 2,
+  "wasted": 19,
+  "stillDown": 8,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 20,
+  "diedWithin5s": 1,
+  "deaths": 87,
+  "killWeapons": {
+   "core.mine": 1
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "ctf",
+  "seed": 1,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 8.2,
+  "laid": 15,
+  "kills": 2,
+  "enemiesHurt": 12,
+  "wasted": 9,
+  "stillDown": 0,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 10,
+  "diedWithin5s": 5,
+  "deaths": 99,
+  "killWeapons": {
+   "core.mine": 2
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "ctf",
+  "seed": 2,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 5.8,
+  "laid": 36,
+  "kills": 3,
+  "enemiesHurt": 7,
+  "wasted": 29,
+  "stillDown": 8,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 23,
+  "diedWithin5s": 12,
+  "deaths": 141,
+  "killWeapons": {
+   "core.mine": 3
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "koth",
+  "seed": 1,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 8,
+  "laid": 20,
+  "kills": 5,
+  "enemiesHurt": 10,
+  "wasted": 13,
+  "stillDown": 4,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 15,
+  "diedWithin5s": 4,
+  "deaths": 217,
+  "killWeapons": {
+   "core.mine": 4
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "koth",
+  "seed": 2,
+  "players": 32,
+  "proto": true,
+  "carriersMean": 8.2,
+  "laid": 13,
+  "kills": 0,
+  "enemiesHurt": 4,
+  "wasted": 10,
+  "stillDown": 2,
+  "selfBlasts": 2,
+  "teamBlasts": 0,
+  "escaped": 11,
+  "diedWithin5s": 1,
+  "deaths": 185,
+  "killWeapons": {
+   "core.mine": 1
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "tdm",
+  "seed": 1,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 5.5,
+  "laid": 19,
+  "kills": 2,
+  "enemiesHurt": 4,
+  "wasted": 15,
+  "stillDown": 6,
+  "selfBlasts": 1,
+  "teamBlasts": 0,
+  "escaped": 16,
+  "diedWithin5s": 1,
+  "deaths": 74,
+  "killWeapons": {
+   "core.mine": 3
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "tdm",
+  "seed": 2,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 6.7,
+  "laid": 19,
+  "kills": 3,
+  "enemiesHurt": 4,
+  "wasted": 15,
+  "stillDown": 5,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 18,
+  "diedWithin5s": 1,
+  "deaths": 90,
+  "killWeapons": {
+   "core.mine": 3
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "ctf",
+  "seed": 1,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 3.7,
+  "laid": 22,
+  "kills": 3,
+  "enemiesHurt": 9,
+  "wasted": 15,
+  "stillDown": 7,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 20,
+  "diedWithin5s": 2,
+  "deaths": 113,
+  "killWeapons": {
+   "core.mine": 3
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "ctf",
+  "seed": 2,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 3.6,
+  "laid": 19,
+  "kills": 3,
+  "enemiesHurt": 6,
+  "wasted": 13,
+  "stillDown": 6,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 18,
+  "diedWithin5s": 1,
+  "deaths": 115,
+  "killWeapons": {
+   "core.mine": 3
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "koth",
+  "seed": 1,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 5.5,
+  "laid": 12,
+  "kills": 2,
+  "enemiesHurt": 2,
+  "wasted": 10,
+  "stillDown": 4,
+  "selfBlasts": 1,
+  "teamBlasts": 0,
+  "escaped": 11,
+  "diedWithin5s": 1,
+  "deaths": 106,
+  "killWeapons": {
+   "core.mine": 2
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "koth",
+  "seed": 2,
+  "players": 20,
+  "proto": true,
+  "carriersMean": 4,
+  "laid": 13,
+  "kills": 1,
+  "enemiesHurt": 7,
+  "wasted": 9,
+  "stillDown": 5,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 10,
+  "diedWithin5s": 3,
+  "deaths": 86,
+  "killWeapons": {
+   "core.mine": 1
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "tdm",
+  "seed": 1,
+  "players": 24,
+  "proto": true,
+  "carriersMean": 8.7,
+  "laid": 6,
+  "kills": 1,
+  "enemiesHurt": 2,
+  "wasted": 4,
+  "stillDown": 2,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 6,
+  "diedWithin5s": 0,
+  "deaths": 30,
+  "killWeapons": {
+   "core.mine": 1
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "tdm",
+  "seed": 2,
+  "players": 24,
+  "proto": true,
+  "carriersMean": 6.2,
+  "laid": 8,
+  "kills": 1,
+  "enemiesHurt": 4,
+  "wasted": 6,
+  "stillDown": 3,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 7,
+  "diedWithin5s": 0,
+  "deaths": 31,
+  "killWeapons": {
+   "core.mine": 1
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "ctf",
+  "seed": 1,
+  "players": 24,
+  "proto": true,
+  "carriersMean": 4.1,
+  "laid": 11,
+  "kills": 2,
+  "enemiesHurt": 2,
+  "wasted": 9,
+  "stillDown": 1,
+  "selfBlasts": 1,
+  "teamBlasts": 0,
+  "escaped": 9,
+  "diedWithin5s": 2,
+  "deaths": 52,
+  "killWeapons": {
+   "core.mine": 2
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "ctf",
+  "seed": 2,
+  "players": 24,
+  "proto": true,
+  "carriersMean": 6.9,
+  "laid": 17,
+  "kills": 2,
+  "enemiesHurt": 5,
+  "wasted": 13,
+  "stillDown": 8,
+  "selfBlasts": 0,
+  "teamBlasts": 0,
+  "escaped": 12,
+  "diedWithin5s": 2,
+  "deaths": 68,
+  "killWeapons": {
+   "core.mine": 2
+  }
+ }
+]
