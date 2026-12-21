@@ -45,7 +45,7 @@ const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n 
 
 /** The south-wall regions of each house, from the worn map's damp boxes (the maps differ only in their styles). */
 async function pageRegions() {
-  const g = window.__asb5geom ?? [];
+  const g = window.__asb5decor ?? [];
   const trim = g.filter((b) => b.kind === 'trim' && !b.yaw);
   // The front (south) face: the lowest z of the trim near each house; the longest run of damp boxes along it.
   const houses = {};
@@ -118,7 +118,7 @@ async function pageCost() {
   }
   let geo = 0, verts = 0, idx = 0;
   for (const gm of sc.geometries ?? []) {
-    for (const kind of gm.getVerticesDataKinds?.() ?? []) { const d = gm.getVerticesData(kind, false, false); if (d) geo += d.length * 4; }
+    for (const kind of gm.getVerticesDataKinds?.() ?? []) { try { const d = gm.getVertexBuffer(kind)?.getData(); if (d) geo += d.byteLength ?? d.length * 4; } catch {} }
     verts += gm.getTotalVertices?.() ?? 0;
     const i = gm.getIndices?.(false, false); if (i) { geo += i.length * (i instanceof Uint16Array ? 2 : 4); idx += i.length; }
   }
