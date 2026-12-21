@@ -25248,6 +25248,17 @@ async function splitbedsFlow(browser) {
   const spots = await page.evaluate(([a, b]) => ({ in: !!window.__cs.view.roomShape({ x: a[0], y: a[1] + 1.6, z: a[2] }), out: !!window.__cs.view.roomShape({ x: b[0], y: b[1] + 1.6, z: b[2] }) }), [IN, OUT]);
   check(spots.in && !spots.out, `St. John's hall stand is a room and the campus stand isn't (${JSON.stringify(spots)})`);
   const beds = () => page.evaluate(() => window.__cs.interiors());
+  // The page's pulse, for a read that fails: frames drawn and the match's tick over the placement, and how long since
+  // the last frame. A seat that hasn't arrived on a page still drawing and ticking is the test's; no frames or no ticks
+  // is the page (or the product) stalled (CI run 50758035842's second attempt read every stand as outside).
+  await page.evaluate(() => {
+    const p = (window.__bedsPulse = { frames: 0, last: performance.now() });
+    window.__cs.view.scene.onAfterRenderObservable.add(() => { p.frames++; p.last = performance.now(); });
+  });
+  const mark = async () => ({
+    ...(await page.evaluate(() => ({ frames: window.__bedsPulse.frames, at: performance.now(), last: window.__bedsPulse.last }))),
+    tick: await sim(page, (m) => m.tick).catch(() => null),
+  });
   /**
    * Both players placed; then the beds once they've settled. First each view's camera has to reach its stand (on a slow
    * runner the cameras follow seconds after the match moves the players, and a read before that is the last stand's:
@@ -25255,6 +25266,7 @@ async function splitbedsFlow(browser) {
    * the indoor level eases over about a second).
    */
   const place = async (p1, p2) => {
+    const from = await mark();
     await put(null, p1);
     await put(second, p2);
     const there = await page.waitForFunction((want) => window.__cs.view.seats.every((s, i) => {
@@ -25276,12 +25288,14 @@ async function splitbedsFlow(browser) {
     }, null, { timeout: T(60000), polling: 100 }).then(() => true, () => false);
     await page.evaluate(() => { window.__cs.view.scene.onAfterRenderObservable.remove(window.__bedsSettle.obs); delete window.__bedsSettle; });
     const last = await beds();
+    const to = await mark();
+    const pulse = { s: +((to.at - from.at) / 1000).toFixed(1), frames: to.frames - from.frames, ticks: to.tick === null || from.tick === null ? null : to.tick - from.tick, sinceFrameMs: Math.round(to.at - to.last) };
     // (Where the cameras and the players are, for a read that didn't get there.)
     const where = there ? undefined : {
       cams: await page.evaluate(() => window.__cs.view.seats.map((s) => [s.camera.globalPosition.x, s.camera.globalPosition.y, s.camera.globalPosition.z].map((v) => +v.toFixed(1)))),
       bodies: await sim(page, (m, me, who) => [me, m.slots[who]].map((c) => [c.move.pos.x, c.move.pos.y, c.move.pos.z].map((v) => +v.toFixed(1)).concat(c.alive ? [] : ['dead'])), second),
     };
-    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3), ...(where ? { where } : {}) };
+    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3), ...(there && settled ? {} : { pulse }), ...(where ? { where } : {}) };
   };
   const bothOut = await place(OUT, OUT);
   const bothIn = await place(IN, IN);
