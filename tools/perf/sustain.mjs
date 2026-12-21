@@ -11,13 +11,19 @@
 //      scene._animate, onAfterAnimationsObservable and Skeleton.prepare timed (and prepare, the active animatables and
 //      the shadow list counted by whose body: live, corpse, pooled), then the corpses cleared and the pool disposed and
 //      the same route a third time (the 63 live alone, same view)
+//   SUS_CPU=<dir>  a V8 CPU profile over each pass's route (<dir>/m<match>-t<s>.cpuprofile, 250 µs sampling), with the
+//      pass's frame count beside it (.json); SUS_DIST=dist-prof serves another build (e.g. `vite build --minify false
+//      --sourcemap --outDir dist-prof`, so the profile's functions have names)
+//   SUS_COUNT=1  calls a frame of the characters' top functions (CharacterAnimator afterAnimations, pose, placeHands,
+//      placeWeapon, update; TorsoSurface.measure and points) by whose body: on screen last frame or not, culled, and
+//      distance (<15, 15-40, >40 m); TorsoSurface.measure's look keys, cache misses (points) and ms
 //   SUS_STAGE=1  equal workload: for each pass every living bot is held (no movement, no fire: e2e's holdBots) and put
 //      at the same spot of a ring round the player (the i-th bot by slot at the i-th spot), 3 s to settle, then the route;
 //      released after, so the match goes on fighting (corpses, pools and caches build up) between passes
 //
 // SwiftShader draws on the CPU: render times are the CPU drawing pixels. Compare counts and growth, not frame rates.
 import { spawn } from 'node:child_process';
-import { writeFileSync, appendFileSync } from 'node:fs';
+import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -33,6 +39,9 @@ const MATCHES = Number(process.env.SUS_MATCHES ?? 3);
 const SEED = Number(process.env.SUS_SEED ?? 1);
 const STAGE = process.env.SUS_STAGE === '1';
 const COST = process.env.SUS_COST === '1';
+const CPU = process.env.SUS_CPU;
+const COUNT = process.env.SUS_COUNT === '1';
+let matchNo = 0;
 const LOG = process.env.SUS_LOG;
 const log = (s) => {
   console.log(s);
@@ -44,7 +53,7 @@ try {
   console.error(`sustain: something already serves ${CLIENT}`);
   process.exit(2);
 } catch {}
-const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', 'dist', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', process.env.SUS_DIST ?? 'dist', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {
     process.kill(-server.pid);
@@ -225,6 +234,75 @@ const STAGE_SRC = `(m, me) => {
 }`;
 const RELEASE_SRC = `(m) => { for (const c of m.combatants()) if (c.queue.held) { delete c.queue.push; c.queue.held = false; } }`;
 
+/** Counts calls of the characters' top functions by the body's state (installed once a page; reset each route). */
+const counter = () => {
+  if (window.__susC) return true;
+  const v = window.__cs.view;
+  const scene = v.scene;
+  const anims = [...v.avatars.values()].map((a) => a.anim).filter((x) => x?.ch);
+  const AP = Object.getPrototypeOf(anims[0]);
+  const TS = anims.find((x) => x.torso)?.torso?.constructor;
+  const C = (window.__susC = { calls: {}, ms: {}, looks: {}, misses: 0, measures: 0, missMs: 0, measureMs: 0, nullTorso: 0, undefTorso: 0, haveTS: !!TS });
+  let frame = -1;
+  let active = new Set();
+  const ownerOf = new Map();
+  const stateOf = (anim) => {
+    const f = scene.getFrameId();
+    if (f !== frame) {
+      frame = f;
+      const am = scene.getActiveMeshes();
+      active = new Set(am.data.slice(0, am.length));
+      ownerOf.clear();
+      for (const a of v.avatars.values()) if (a.anim) ownerOf.set(a.anim, a);
+    }
+    const a = ownerOf.get(anim);
+    const on = anim.ch.meshes.some((m) => active.has(m));
+    const eye = scene.activeCamera.globalPosition;
+    const p = anim.ch.root.getAbsolutePosition();
+    const d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+    return `${a ? (a.culled ? 'culled' : 'live') : 'noavatar'}${anim.dormant ? '-dormant' : ''}|${on ? 'onscreen' : 'offscreen'}|${d < 15 ? '<15' : d < 40 ? '15-40' : '>40'}`;
+  };
+  const tally = (name, st, ms) => {
+    const k = `${name}|${st}`;
+    C.calls[k] = (C.calls[k] ?? 0) + 1;
+    C.ms[k] = (C.ms[k] ?? 0) + ms;
+  };
+  for (const name of ['afterAnimations', 'pose', 'placeHands', 'placeWeapon', 'update']) {
+    const orig = AP[name];
+    if (typeof orig !== 'function') continue;
+    AP[name] = function (...args) {
+      const t = performance.now();
+      const r = orig.apply(this, args);
+      tally(name, stateOf(this), performance.now() - t);
+      return r;
+    };
+  }
+  if (TS) {
+    const measure = TS.measure;
+    TS.measure = function (ch, look) {
+      const t = performance.now();
+      const r = measure.call(this, ch, look);
+      const ms = performance.now() - t;
+      C.measures++;
+      C.measureMs += ms;
+      const k = String(look);
+      C.looks[k] = (C.looks[k] ?? 0) + 1;
+      if (r === null) C.nullTorso++;
+      return r;
+    };
+    const points = TS.points;
+    TS.points = function (...a) {
+      const t = performance.now();
+      const r = points.apply(this, a);
+      C.misses++;
+      C.missMs += performance.now() - t;
+      return r;
+    };
+  }
+  C.undefTorso = anims.filter((x) => x.torso === undefined).length;
+  return true;
+};
+
 /** Times the frame's animation step, its after-animation callbacks and skeleton preparing (once a page). */
 const instrument = () => {
   const v = window.__cs.view;
@@ -310,6 +388,21 @@ async function pass(page, cdp, t) {
     const I = window.__susI;
     if (I) Object.assign(I, { animMs: 0, animCalls: 0, afterMs: 0, prepMs: 0, prepCalls: 0, prepBy: {} });
   });
+  if (COUNT) {
+    await page.evaluate(counter);
+    await page.evaluate(() => {
+      const C = window.__susC;
+      Object.assign(C, { calls: {}, ms: {}, looks: {}, misses: 0, measures: 0, missMs: 0, measureMs: 0, nullTorso: 0 });
+      const anims = [...window.__cs.view.avatars.values()].map((a) => a.anim).filter((x) => x?.ch);
+      C.undefTorso = anims.filter((x) => x.torso === undefined).length;
+      C.torsoStates = { undef: C.undefTorso, null: anims.filter((x) => x.torso === null).length, set: anims.filter((x) => x.torso).length, ik: anims.filter((x) => x.torso === undefined).map((x) => +(x.ik ?? -1).toFixed(2)).slice(0, 20), looks: anims.filter((x) => x.torso === undefined).map((x) => x.torsoLook).slice(0, 10) };
+    });
+  }
+  if (CPU) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+    await cdp.send('Profiler.start');
+  }
   const heads = [];
   for (let k = 0; k < 8; k++) {
     await page.evaluate((y) => {
@@ -324,6 +417,8 @@ async function pass(page, cdp, t) {
     );
     await sleep(500);
   }
+  let profile = null;
+  if (CPU) profile = (await cdp.send('Profiler.stop')).profile;
   const split = await page.evaluate((sysNames) => {
     const p = window.__perf;
     const f = p.frames.slice();
@@ -343,16 +438,24 @@ async function pass(page, cdp, t) {
     };
   }, ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands']);
   // The median of the eight headings (one heading's sample can catch a frame whose shadow list holds everything).
+  if (profile) {
+    mkdirSync(CPU, { recursive: true });
+    writeFileSync(`${CPU}/m${matchNo}-t${t}.cpuprofile`, JSON.stringify(profile));
+    writeFileSync(`${CPU}/m${matchNo}-t${t}.json`, JSON.stringify({ t, frames: split.frames, split }));
+  }
+  const count = COUNT ? await page.evaluate(() => JSON.parse(JSON.stringify(window.__susC))) : null;
+  if (count) log(`  count t=${t}: frames ${split.frames}; measure ${count.measures} (misses ${count.misses}, ${count.missMs.toFixed(0)} ms in points, null ${count.nullTorso}); torso states ${JSON.stringify(count.torsoStates)}; looks ${JSON.stringify(count.looks).slice(0, 600)}`);
   const inst = await page.evaluate(() => (window.__susI ? JSON.parse(JSON.stringify(window.__susI)) : null));
   const mean = (k) => heads.map((h) => h[k]).sort((a, b) => a - b)[4];
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const page1 = await page.evaluate(census, collections.toString());
   const match = await page.evaluate((src) => window.__sim.eval(src), matchCensus);
-  return { t, split, inst, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
+  return { t, split, inst, count, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
 }
 
 async function oneMatch(browser, m) {
+  matchNo = m;
   const [vw, vh] = (process.env.SUS_SIZE ?? '640x360').split('x').map(Number);
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
   await ctx.addInitScript((g) => {
