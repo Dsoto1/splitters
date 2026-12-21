@@ -87,7 +87,13 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
         continue;
       }
       const m = list[i]!;
-      if (cull && still[i] && !m.isInFrustum(planes)) continue;
+      // A frozen mesh given a new position (`_isDirty`) is recomputed by Babylon's loop before its test: left to it.
+      // The ready check Babylon makes on every candidate is made here too, so an off-screen mesh's shaders still compile
+      // ahead of sight, as without the cull (R03: no program built in play).
+      if (cull && still[i] && !(m as unknown as { _isDirty: boolean })._isDirty) {
+        if (!m.isBlocked) m.isReady();
+        if (!m.isInFrustum(planes)) continue;
+      }
       kept[k++] = m;
     }
     kept.length = k;

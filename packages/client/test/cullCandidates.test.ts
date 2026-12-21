@@ -44,7 +44,7 @@ function world() {
     scene.onAfterActiveMeshesEvaluationObservable.notifyObservers(scene);
     return got;
   };
-  return { scene, north, south, names, evaluate };
+  return { scene, north, south, names, evaluate, box };
 }
 
 describe("frozen meshes outside the evaluating camera's frustum are off its candidate list", () => {
@@ -63,5 +63,26 @@ describe("frozen meshes outside the evaluating camera's frustum are off its cand
     const { north, evaluate, names } = world();
     evaluate(north);
     expect(names()).toEqual(['ahead', 'alwaysBehind', 'behind', 'movingBehind']);
+  });
+
+  it('a frozen mesh given a new position (still frozen, dirty) is left to Babylon, which recomputes it (core-feel)', () => {
+    const { scene, north, evaluate } = world();
+    const moved = scene.getMeshByName('behind')!;
+    moved.position = new Vector3(0, 0, 10);
+    // Babylon's own loop: computeWorldMatrix (dirty, so recomputed), then the frustum test.
+    expect(moved.isWorldMatrixFrozen).toBe(true);
+    expect(evaluate(north)).toContain('behind');
+    moved.computeWorldMatrix();
+    expect(moved.isInFrustum(scene.frustumPlanes)).toBe(true);
+  });
+
+  it("a mesh left off still gets Babylon's ready check, so its shaders compile before it is seen (R03)", () => {
+    const { scene, north, evaluate } = world();
+    const behind = scene.getMeshByName('behind')!;
+    let checks = 0;
+    const isReady = behind.isReady.bind(behind);
+    behind.isReady = (...a: Parameters<typeof isReady>) => (checks++, isReady(...a));
+    expect(evaluate(north)).not.toContain('behind');
+    expect(checks).toBe(1);
   });
 });
