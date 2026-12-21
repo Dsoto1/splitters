@@ -96,14 +96,25 @@ export function kickFlash(flash: Mesh, scale: number, opacity = 1): void {
   if (tex) tex.wAng = Math.random() * Math.PI * 2;
 }
 
+/** Frames a shot's star waits for its gun's muzzle before it is dropped (starFlashOn). */
+export const STAR_MUZZLE_WAIT = 3;
+
 /**
  * Whether a remote gun's plain star is drawn this frame: while `now < flashUntil`, and in any case
  * on the first drawn frame after a shot (`flashShown` false, cleared by the shot that kicks it), so a
  * frame longer than the star's 55 ms (Safari at 16 FPS) still shows it once rather than never. At
  * normal frame rates it is on for the same frames as before; never brighter or longer than one frame.
+ * `hasMuzzle` false (the gun has no muzzle to put it on this frame: a model swapping or still loading): nothing is drawn
+ * and the shot's sure frame isn't used up; it waits up to STAR_MUZZLE_WAIT drawn frames for the muzzle, counted in
+ * frames so a long frame can't drop it (R03-FAR-STAR), then is dropped rather than lit long after the shot.
  */
-export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean }, now: number): boolean {
+export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean; flashWait?: number }, now: number, hasMuzzle = true): boolean {
+  if (!hasMuzzle) {
+    if (fx.flashShown === false && (fx.flashWait = (fx.flashWait ?? 0) + 1) > STAR_MUZZLE_WAIT) fx.flashShown = true;
+    return false;
+  }
   const on = now < (fx.flashUntil ?? 0) || fx.flashShown === false;
   if (on) fx.flashShown = true;
+  fx.flashWait = 0;
   return on;
 }
