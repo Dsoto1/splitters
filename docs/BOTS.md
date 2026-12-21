@@ -982,8 +982,11 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)
   with nobody in sight but an enemy seen in the last 20 s or heard in the last 10 s off that way, it lays one 4-6.5 m out
-  toward them, in the first doorway the line crosses. Never within 2.9 m of a teammate, by one of its side's mines, or
-  within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
+  toward them, in the first doorway the line crosses. Holding, it lays none while 2 or more of its side's Inverters are
+  within 12 m of it, and none within 5 m of one of its side's mines (BOT-INV-CAP, 2026-12-21: bots holding a hill all
+  laid toward the same spot, 3 m apart, and their side had 4-5 down round it, a wall their teammates stood before).
+  Never within 2.9 m of a teammate, by one of its side's mines (chased: within 3 m), or within its own reach. Tactical
+  bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
   grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
 - **Measuring:** `BotBrain.invertersLaid` (throws planned; about a quarter are overtaken before the throw) and
   `minesPopped` (times it opened fire on one). `tools/bots/inverters.ts --place` plays a bot team deathmatch on a map

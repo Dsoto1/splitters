@@ -770,6 +770,15 @@ const POP_SPLASH_MARGIN = 0.5;
 const INVERTER_CHASED: readonly [number, number] = [7, 14];
 const INVERTER_LAY: readonly [number, number] = [4, 6.5];
 const INVERTER_DROP = 2.6;
+/**
+ * Holding a spot (BOT-INV-CAP): its side's Inverters already within INVERTER_HOLD_NEAR m of it, this many or more, and it
+ * lays none; one it lays goes INVERTER_HOLD_SPACING m or more from any of its side's mines. Bots holding a hill all
+ * lay toward the same last-seen spot: with no cap their side had 4-5 down round it at once, 3 m apart (two 1.4 m trigger
+ * circles left under 0.2 m between them), a wall their own teammates stood before (docs/BOTS.md, "Mines").
+ */
+const INVERTER_HOLD_CAP = 2;
+const INVERTER_HOLD_NEAR = 12;
+const INVERTER_HOLD_SPACING = 5;
 
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
@@ -5414,7 +5423,8 @@ export class BotBrain {
    * enemy in sight 7-14 m off and closer than at its last decision), it drops one on the line between them, just out of
    * its own reach, and backs off; holding a spot (an objective to stand on, a post, cover) with nobody in sight but an
    * enemy seen or heard lately off that way, it lays one 4-6.5 m out toward them, in a doorway where the line crosses
-   * one. Never by a teammate, nor on its own way out (one under its feet would lift it).
+   * one; not while 2 or more of its side's are within 12 m of it, and 5 m or more from them (INVERTER_HOLD_CAP). Never
+   * by a teammate, nor on its own way out (one under its feet would lift it).
    */
   private considerInverter(view: BotWorldView, target: CombatantView | undefined, underFire: boolean, holding: boolean): void {
     const tick = view.tick;
@@ -5435,7 +5445,7 @@ export class BotBrain {
         at = { x: me.pos.x + (target.pos.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (target.pos.z - me.pos.z) * k };
         backOff = true;
       }
-    } else if (!target && !underFire && holding && this.rng() < 0.2 + this.tactical * 0.4) {
+    } else if (!target && !underFire && holding && (view.mines?.filter((m) => m.ours && m.lifts && horizontalDistance(m.pos, me.pos) < INVERTER_HOLD_NEAR).length ?? 0) < INVERTER_HOLD_CAP && this.rng() < 0.2 + this.tactical * 0.4) {
       const seen = this.lastKnown && tick - this.lastKnown.tick < TICK_RATE * 20 ? this.lastKnown.pos : this.heard && tick - this.heard.tick < TICK_RATE * 10 ? this.heard.pos : null;
       const d = seen ? horizontalDistance(me.pos, seen) : 0;
       if (seen && d > INVERTER_LAY[1] + 2 && d < 40) {
@@ -5457,8 +5467,9 @@ export class BotBrain {
       }
     }
     if (!at) return;
-    // Not by a teammate, nor one of its side's mines already there.
-    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3)) {
+    // Not by a teammate, nor one of its side's mines already there (holding: INVERTER_HOLD_SPACING m clear of them).
+    const spacing = backOff ? 3 : INVERTER_HOLD_SPACING;
+    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < spacing)) {
       this.nextThrow = tick + TICK_RATE;
       return;
     }

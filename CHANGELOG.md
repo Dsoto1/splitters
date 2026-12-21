@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: bots holding a hill no longer ring it with their own Gravity Inverters (4 or 5 at once, a wall their teammates stood in front of): a side holding a spot keeps at most 2 near it, 5 m apart.
 - Fixed: bots facing an Inverter mine in their way now shoot it with any gun that can (Plasma Rifle and other projectile guns from a safe distance, and the Railgun, which they now wind up), instead of standing still in front of it; King of the Hill bots on maps like Halcyon and Twin Spires spend far less time idle.
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
 - Fixed: joining a game on a newer map format from an older page now says so in one sentence ("This game runs a newer map format (v79; yours reads up to v78). Reload the page to update, or pick another game.") instead of saying it twice. Dedicated servers say it the same way from their next update (the line is shared code).
