@@ -343,7 +343,7 @@ for (const map of MAPS) for (const q of QUALITIES) {
     const ss = strafe.map((f) => f[i].sd).filter((v) => v !== undefined);
     if (!ms.length) return { id: b.id, frames: 0 };
     const step = ms.slice(1).map((v, j) => Math.abs(v - ms[j]));
-    return { id: b.id, frames: ms.length, meanOfMean: r4(ms.reduce((x, y) => x + y, 0) / ms.length), sdOfMean: r4(sd(ms)), sdOfSd: r4(sd(ss)), maxStep: r4(Math.max(0, ...step)), px: strafe[0][i].px };
+    return { id: b.id, frames: ms.length, meanOfMean: r4(ms.reduce((x, y) => x + y, 0) / ms.length), sdOfMean: r4(sd(ms)), sdOfSd: r4(sd(ss)), maxStep: r4(Math.max(0, ...step)), maxStepAfterFirst: r4(Math.max(0, ...step.slice(1))), series: ms.map(r4), px: strafe[0][i].px };
   });
   // The Low check (every quality reports it; the bar is for Low): texels across the band, and its 20 m contrast.
   const far = views.find((v) => v.stop === 'all-20m')?.bands ?? [];

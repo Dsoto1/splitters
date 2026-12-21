@@ -191,7 +191,7 @@ for (const map of MAPS) for (const q of QUALITIES) {
     const sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
     const step = ms.slice(1).map((v, j) => Math.abs(v - ms[j]));
     const r4 = (v) => Math.round(v * 10000) / 10000;
-    return { id: b.id, frames: ms.length, meanOfMean: r4(ms.reduce((x, y) => x + y, 0) / ms.length), sdOfMean: r4(sd(ms)), sdOfSd: r4(sd(ss)), maxStep: r4(Math.max(...step)), px: strafe[0][i].px };
+    return { id: b.id, frames: ms.length, meanOfMean: r4(ms.reduce((x, y) => x + y, 0) / ms.length), sdOfMean: r4(sd(ms)), sdOfSd: r4(sd(ss)), maxStep: r4(Math.max(...step)), maxStepAfterFirst: r4(Math.max(0, ...step.slice(1))), series: ms.map(r4), px: strafe[0][i].px };
   });
   results.push({ map, quality: q, views, cost, strafe: pulse });
   log(`cost ${JSON.stringify(cost)}`);
