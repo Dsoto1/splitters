@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
 - Fixed: joining a game on a newer map format from an older page now says so in one sentence ("This game runs a newer map format (v79; yours reads up to v78). Reload the page to update, or pick another game.") instead of saying it twice. Dedicated servers say it the same way from their next update (the line is shared code).
 - MapMaker: on a set piece of your own, **Use style role** (inspector, "Edit the piece: every copy") turns a material the piece wears as itself into a role (Stone, Trim, Floor…), so every copy in the map follows its style; paint on one copy's part still wins.
