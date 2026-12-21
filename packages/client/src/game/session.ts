@@ -539,6 +539,19 @@ export class GameSession {
   /** Phones and tablets: the on-screen controls (null with a mouse). */
   private touch: TouchControls | null = null;
   private readonly interp = new Interpolator();
+  /**
+   * LAGCOMP-ROUND (B1), prototype: the whole render tick of the last frame actually drawn. An input is stamped with it,
+   * the frame the player saw and aimed at, rather than this frame's, which is drawn only after the input is read.
+   * null before the first frame is drawn and after a welcome (the stamp falls back to this frame's, as before).
+   * `?lagb1=0` keeps the old stamp (the control).
+   */
+  private shownTick: number | null = null;
+  private readonly lagB1 = new URLSearchParams(location.search).get('lagb1') !== '0';
+  /** This frame's stamp: the last drawn frame's tick (B1), or this frame's (before the first draw, or the control). */
+  private stampTick(now: number): number {
+    const nowTick = Math.round(this.interp.renderTick(now));
+    return this.lagB1 && this.shownTick !== null ? this.shownTick : nowTick;
+  }
   private readonly sfx: SessionAudio;
   /** Sound captions (Options → Accessibility; soundCaptions.ts): idle while the setting is off. */
   private readonly captions: SoundCaptions;
@@ -3093,6 +3106,7 @@ export class GameSession {
     switch (msg.t) {
       case 'welcome': {
         this.welcomed = true;
+        this.shownTick = null;
         // (The start's stage line is done: what the loading screen waits for next says so itself.)
         this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
@@ -5491,7 +5505,7 @@ export class GameSession {
       else this.input.padSlow = 1;
       this.acc += dt;
       let moving = false;
-      const viewTick = Math.round(this.interp.renderTick(now));
+      const viewTick = this.stampTick(now);
       while (this.acc >= TICK_DT) {
         this.acc -= TICK_DT;
         const sample = this.input.sample();
@@ -5771,7 +5785,7 @@ export class GameSession {
     }
     // Split screen: the screen's other players, each with their own controller, prediction, view and HUD.
     if (this.others.length) {
-      const tick = Math.round(this.interp.renderTick(now));
+      const tick = this.stampTick(now);
       this.padsFrame(now);
       for (const o of this.others) o.frame(dt, now, tick);
       this.view.useSeat(0);
@@ -5977,6 +5991,8 @@ export class GameSession {
     // sky and effect shaders in one long frame (over a second in software on a busy machine), and the welcome waited
     // behind it: the editor flow's TEST-start flake (2026-11-18). Those shaders build after the map, under the loading screen.
     if (!this.map) return;
+    // (B1: what this frame draws is what the next frame's inputs were aimed at.)
+    this.shownTick = Math.round(this.interp.renderTick(now));
     if (!perfProbe.on) return this.view.render();
     this.view.countDraws();
     const r0 = performance.now();
