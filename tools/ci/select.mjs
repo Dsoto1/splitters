@@ -19,7 +19,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { FLOW_LISTS, FLOWS, RUN_FILE, selectForPaths, unitJobs, unitTestPaths } from '../../e2e/flowMap.mjs';
-import { loadTimings, planShards, withNamedMaps } from '../../e2e/shards.mjs';
+import { loadTimings, planShards, shardPlanMode, withNamedMaps } from '../../e2e/shards.mjs';
 import { BOT_TOOL_TESTS, selectWithBotTools, unitJobsWith, unitPathsWith } from './botTools.mjs';
 import { carriedFlows, passedIn } from './carry.mjs';
 import { changedRunFlows } from './runFlows.mjs';
@@ -95,7 +95,10 @@ if (carryBase && files !== null && flag('--github')) {
 }
 const toRun = sel.flows.filter((f) => !carried.includes(f));
 const timings = withNamedMaps(loadTimings(), sel.maps);
-const shards = planShards(toRun, timings, { order: FLOWS });
+// CI-SCHED-a (docs/ci/2026-12-21-shard-trial.md): the whole suite, nothing carried over, may use the trial's plan.
+const fullPlan = sel.full && !carried.length;
+const planMode = shardPlanMode({ full: fullPlan });
+const shards = planShards(toRun, timings, { order: FLOWS, full: fullPlan });
 const matrix = shards.map((s, i) => ({ index: i + 1, of: shards.length, flows: s.flows.join(','), seconds: Math.round(s.seconds), maps: s.flows.includes('maps') ? sel.maps.join(',') : '' }));
 const units = unitJobsWith(sel, unitJobs(sel.unit));
 const unitPaths = sel.unit === 'all' ? [] : unitPathsWith(sel, unitTestPaths(sel.unit));
@@ -111,7 +114,8 @@ const lines = [
   `Perf budget check: ${sel.perf ? 'yes' : 'no'}`,
   `MapMaker times check (pnpm perf:mapmaker): ${sel.mapmaker ? 'yes' : 'no'}`,
   `Bot scorecard check (pnpm bot-report --check): ${sel.bots ? 'yes' : 'no'}`,
-  ...matrix.map((s) => `  shard ${s.index}/${s.of} (~${Math.round(s.seconds / 60)} min): ${s.flows}`),
+  ...(toRun.length ? [`Shard plan: ${planMode.line}`] : []),
+  ...matrix.map((s, i) => `  shard ${s.index}/${s.of} (~${Math.round(s.seconds / 60)} min${shards[i].reserve ? `, +${Math.round(shards[i].reserve / 60)} min retry reserve` : ''}): ${s.flows}`),
 ];
 console.log(lines.join('\n'));
 if (opt('--json-out')) {
