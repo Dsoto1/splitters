@@ -15,6 +15,7 @@ import { Vector4 } from '@babylonjs/core/Maths/math.vector';
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, RING_TICK, builtHousing, glassAt, glassCentre, glassHalf, hasGlass, opticOf, ringWidth, type CarriedOptic } from './optics.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /**
  * The optics built in code (docs/GUNPLAY_SPEC.md §15, "Optics by gun"): a red dot's tube and a holographic sight's
@@ -78,6 +79,8 @@ function bodyMaterial(scene: Scene): StandardMaterial {
     m.specularColor = new Color3(0.3, 0.3, 0.32);
     m.specularPower = 28;
     m.backFaceCulling = false;
+    // WARM-CLOUD-2: made with the first sight seen mid-match: the cloud shadow at once.
+    cloudReady(m);
     bodies.set(scene, m);
   }
   return m;
@@ -393,3 +396,6 @@ export function attachOptic(scene: Scene, gun: TransformNode, def: WeaponDefinit
   }
   return root;
 }
+
+/** For test/cloudReadyWeapons.test.ts. */
+export { bodyMaterial as opticBodyMaterial };
