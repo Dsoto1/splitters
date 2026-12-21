@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-21 01:20 UTC, lane B weapons session): AMMO-PLAIN, remove the unused `pickups/ammo_cache_plain.glb` (lead's item (b), 23:45 UTC; from docs/weapons/2026-12-20-audit-unverified.md: no code loads it), `wip/clean-ammo-plain` from main 6a977924c
+- Files: content/guns.json (its one `out` entry), content/guns.lock.json and content/provenance.json (by `pnpm content:rebuild`), packages/client/public/models/pickups/ammo_cache_plain.glb (deleted), docs/ARSENAL.md ("Untextured copies": medkit_plain stays), docs/PROP_QUALITY.md (its row). Cross-lane check 01:20 UTC: main, notes-lead, notes-b, MASTER: no claim on these entries. Pushed to wip only; no check of its own: it rides a later fix batch (lead).
+
 ## Claim (2026-12-21 01:05 UTC, split-screen session): SS-SEAT2-SHADOW, the second player's view shades sunlit faces at High (AS-B6 gap 3; QUEUE Bugs; the lead's go 23:22), `wip/fix-seat2-shadow` from main 6a977924c
 - Files: `packages/client/src/game/atmosphere.ts` (the seat cascades, `seatShadows`, and what they draw), possibly `game/view.ts` (the per-view hooks), a test in `packages/client/test/`. No map format, no protocol, no server or infra. Own branch: SP01 touches the shadow pass's pose (`shadowDraw`), not the cascades' casters or settings; gap 3 reads the same on SP01's tip.
 - Order: failing test (a sunlit wall's light in view 1 vs view 2 at High, the players 1 m apart), root cause, fix, before/after pictures to the lead; flashing unaffected. No check push without the lead's go.
