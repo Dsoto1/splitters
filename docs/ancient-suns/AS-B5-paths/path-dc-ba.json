@@ -1,0 +1,80 @@
+[
+ {
+  "name": "span",
+  "pos": [
+   32,
+   0.1,
+   -85
+  ],
+  "yaw": 3.141592653589793,
+  "pitch": 0.32,
+  "note": "on the path 5 m before the first step, looking up at the span: approach face, diamonds, cap [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "approach",
+  "pos": [
+   32,
+   0.1,
+   -97
+  ],
+  "yaw": 3.141592653589793,
+  "pitch": -0.05,
+  "note": "on the limestone path, 22 m from the gateway, looking at it [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "covered",
+  "pos": [
+   32,
+   0.9,
+   -74.6
+  ],
+  "yaw": 0.21559265358979296,
+  "pitch": -0.12,
+  "note": "inside the gateway (under its lintel), eye height, looking back over the path toward the bank [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "overhead",
+  "pos": [
+   28,
+   30,
+   -94
+  ],
+  "yaw": 3.141592653589793,
+  "pitch": -1.35,
+  "hold": true,
+  "note": "30 m over the bank-to-path strip, looking down [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "near",
+  "pos": [
+   30.8,
+   0.1,
+   -102
+  ],
+  "yaw": 2.226592653589793,
+  "pitch": -0.3,
+  "note": "at the path's edge, the ground 2 to 8 m away, the bank and the water beyond [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "silt",
+  "pos": [
+   21.5,
+   0.1,
+   -102
+  ],
+  "yaw": 4.341592653589793,
+  "pitch": -0.3,
+  "note": "on the silt at the water's edge, looking across it to the clay and the path; the lower-left patch lies on silt [seats swapped: seat 2 faces the stop]"
+ },
+ {
+  "name": "far",
+  "pos": [
+   38,
+   0,
+   -116
+  ],
+  "yaw": 2.7885926535897934,
+  "pitch": -0.03,
+  "note": "eye height from the courtyard's far corner, a 40 m sightline across the ground to the bank [seats swapped: seat 2 faces the stop]"
+ }
+]
