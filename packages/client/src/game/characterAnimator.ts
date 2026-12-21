@@ -19,6 +19,7 @@ import { SYS, perfProbe } from './perfProbe.ts';
 import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
+import { SHOT_KICK_3P, ShotKick, shotKickFor, type ShotKickSize } from './shotKick3p.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
 import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
@@ -444,13 +445,27 @@ const turnAxis = new Vector3();
  * axis right in some joint frames and reversed in others (the spine's: a twist about up went the wrong way).
  */
 export function worldTurn(parent: TransformNode, axisWorld: Vector3, angle: number): Quaternion {
+  return worldTurnToRef(parent, axisWorld, angle, new Quaternion());
+}
+
+/** worldTurn into `out` (returned), making nothing new. */
+function worldTurnToRef(parent: TransformNode, axisWorld: Vector3, angle: number, out: Quaternion): Quaternion {
   freshWorld(parent);
   const m = parent.getWorldMatrix();
   m.invertToRef(turnInv);
   Vector3.TransformNormalToRef(axisWorld, turnInv, turnAxis);
   turnAxis.normalize();
-  return Quaternion.RotationAxis(turnAxis, m.determinant() < 0 ? -angle : angle);
+  return Quaternion.RotationAxisToRef(turnAxis, m.determinant() < 0 ? -angle : angle, out);
 }
+
+/** A shot kick's scratch (one placeWeapon at a time): the muzzle's rise about the aim's right, the pivot before and after, the barrel. */
+const KICK_RIGHT = new Vector3(1, 0, 0);
+const kickRise = new Quaternion();
+const kickInv = new Quaternion();
+const kickPivot = new Vector3();
+const kickWas = new Vector3();
+const kickNowAt = new Vector3();
+const kickBarrel = new Vector3();
 
 /**
  * A kept rotation put back on a joint: copied into the joint's own quaternion (a fresh one only if it has none). A
@@ -1501,6 +1516,26 @@ export class CharacterAnimator {
   private kickAt = -1e9;
 
   /**
+   * A shot's kick (CQ01-RECOIL R2, shotKick3p.ts; cosmetic): its spring, its size for the gun in hand (at the last
+   * shot), and how far into it this evaluation is (0: none). Started by every `trigger('shoot')`, whoever's.
+   */
+  private readonly shotKick = new ShotKick();
+  private shotKickSize: ShotKickSize | null = null;
+  private kickNow = 0;
+  /** The gun's kicked turn this evaluation (placeWeapon; the gun and the hands' turn onto it). */
+  private readonly kickAim = new Quaternion();
+  /**
+   * The kick's turns on the upper spine and the right collarbone (a slot each): the joint, its value as the kick left
+   * it and the turn. A joint no clip has written since gets the turn taken back before the next evaluation's (unkick),
+   * so nothing builds up frame on frame where a clip doesn't drive it.
+   */
+  private readonly kickWrote: ({ joint: TransformNode; wrote: Quaternion; turn: Quaternion; on: boolean } | undefined)[] = [];
+  /** The right collarbone's length (at the body's size), measured on its first kick. */
+  private clavicleSpan = 0;
+  /** A long gun's support hand's slide along the handguard (placeWeapon), as last worked out outside a kick, and its grip. */
+  private readonly slideKept: { grip: WeaponHold | null; shift: number } = { grip: null, shift: 0 };
+
+  /**
    * A hit flinch at the body part hit, added over whatever the clips do: the
    * head snaps back, the shoulders twist away from the round, a leg hit
    * buckles the body a little. Arcade-light: a fraction of a second, no
@@ -1567,6 +1602,80 @@ export class CharacterAnimator {
     }
   }
 
+  /**
+   * A shot (`trigger('shoot')`): the kick starts, sized by the gun in hand (shotKick3p.ts: its recoil numbers, read
+   * only). Not on your own body seen from its eyes, whose gun is the view's (its own kick); a melee hold doesn't kick.
+   */
+  private shotKicked(): void {
+    if (this.fp || !this.weapon) return;
+    this.shotKickSize = shotKickFor(this.grip);
+    if (this.shotKickSize) this.shotKick.fire(performance.now());
+  }
+
+  /**
+   * The kick on the body (pose, after the clips, the aim's spine and the reactions; before the gun is placed): the
+   * upper spine leans back a little (spine_02 and spine_03) and the right collarbone rolls the shoulder back, so the
+   * stock's pocket at the shoulder goes back with the gun. A pair squares its shoulders on spine_03 afterwards
+   * (squareShoulders) and holds a gun in each hand: the lean goes on spine_02 alone, the collarbone left be.
+   */
+  private kickBody(right: Vector3, up: Vector3, scale: number): void {
+    const size = this.shotKickSize!;
+    const k = SHOT_KICK_3P;
+    const x = this.kickNow;
+    const n = this.spine.length;
+    const lean = -(k.spineRise * size.rise + k.spineBack * size.back) * x;
+    if (this.weapon2) this.kickTurn(0, this.spine[n - 2], right, lean);
+    else {
+      this.kickTurn(0, this.spine[n - 2], right, lean / 2);
+      this.kickTurn(1, this.spine[n - 1], right, lean / 2);
+    }
+    const arm = this.arms?.r;
+    const clav = arm?.upper.parent as TransformNode | null | undefined;
+    if (this.weapon2 || !arm || !clav || scale <= 0) return;
+    if (!this.clavicleSpan) {
+      freshWorld(arm.upper);
+      this.clavicleSpan = Math.max(0.05, Vector3.Distance(clav.getAbsolutePosition(), arm.upper.getAbsolutePosition()) / scale);
+    }
+    // About the world's up a positive turn takes what is on the body's right toward its back (worldTurn).
+    this.kickTurn(2, clav, up, Math.min(k.clavicleMost, (k.shoulder * size.back) / this.clavicleSpan) * x);
+  }
+
+  /** One of the kick's turns on a joint, about a world axis, kept in its slot (kickWrote) to be taken back. */
+  private kickTurn(slot: number, joint: TransformNode | undefined, axisWorld: Vector3, angle: number): void {
+    const parent = joint?.parent as TransformNode | null | undefined;
+    const q = joint?.rotationQuaternion;
+    if (!joint || !q || !parent || Math.abs(angle) < 1e-6) return;
+    const k = (this.kickWrote[slot] ??= { joint, wrote: new Quaternion(), turn: new Quaternion(), on: false });
+    k.joint = joint;
+    worldTurnToRef(parent, axisWorld, angle, k.turn).multiplyToRef(q, q);
+    k.wrote.copyFrom(q);
+    k.on = true;
+  }
+
+  /** The last evaluation's kick turns taken back off any joint no clip has written since (before this one's). */
+  private unkick(): void {
+    for (const k of this.kickWrote) {
+      if (!k?.on) continue;
+      k.on = false;
+      const q = k.joint.rotationQuaternion;
+      if (q && q.equalsWithEpsilon(k.wrote, 1e-9)) Quaternion.InverseToRef(k.turn, kickInv).multiplyToRef(q, q);
+    }
+  }
+
+  /**
+   * The kick on the gun as placed (`gripped`, world): turned to `kicked` about its model point `pivot` (the stock's
+   * shoulder point, or a handgun's palm point), then back along the aim's barrel by `back` (world m). The hands are
+   * solved onto it after this, so they go with it.
+   */
+  private kickGun(gripped: { pos: Vector3; rot: Quaternion }, pivot: readonly number[], gs: number, kicked: Quaternion, back: number): void {
+    kickPivot.set(pivot[0]! * gs, pivot[1]! * gs, pivot[2]! * gs);
+    kickPivot.applyRotationQuaternionToRef(gripped.rot, kickWas);
+    kickPivot.applyRotationQuaternionToRef(kicked, kickNowAt);
+    kickBarrel.set(0, 0, 1).applyRotationQuaternionInPlace(gripped.rot).scaleInPlace(back);
+    gripped.pos.addInPlace(kickWas).subtractInPlace(kickNowAt).subtractInPlace(kickBarrel);
+    gripped.rot = kicked;
+  }
+
   /** Play an upper-body action once, over whatever the legs are doing. */
   trigger(action: OneShot): void {
     if (this.dead || this.dormant) return;
@@ -1575,6 +1684,8 @@ export class CharacterAnimator {
       this.kickAt = performance.now();
       return;
     }
+    // A shot kicks the gun back and up (CQ01-RECOIL R2), whether or not this body has a shot clip, on every shot.
+    if (action === 'shoot') this.shotKicked();
     const g = this.ch.clips.get(action === 'hit_head' && !this.ch.clips.has('hit_head') ? 'hit' : action === 'jab' && !this.ch.clips.has('jab') ? 'melee' : (action as Clip));
     if (!g) return;
     const speed = action === 'shoot' ? 1.6 : 1.2;
@@ -1696,6 +1807,9 @@ export class CharacterAnimator {
    */
   ragdoll(limbs: 'stop' | 'limp' = 'stop'): void {
     this.dead = true;
+    this.shotKick.reset();
+    this.kickNow = 0;
+    for (const k of this.kickWrote) if (k) k.on = false;
     this.syncListen();
     this.endSmoothing();
     // Physics poses the bones from now on: they must be drawn every frame.
@@ -2311,6 +2425,7 @@ export class CharacterAnimator {
 
   /** The after-clip work of an evaluation: aim pitch and twist on the spine, the reactions, the weapon in the hands. */
   private pose(): void {
+    this.unkick();
     const root = this.ch.root;
     freshWorld(root);
     const rootRot = Quaternion.FromRotationMatrix(root.getWorldMatrix().getRotationMatrix());
@@ -2358,6 +2473,11 @@ export class CharacterAnimator {
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
     this.applyReactions(right, up, rootRot);
+    // A shot's kick (CQ01-RECOIL R2): the upper spine and the right shoulder go back with the gun; the gun's own part is
+    // put on it as it is placed (placeWeapon). Not from your own eyes (the view's gun kicks there), not on a gun
+    // mounted elsewhere (`external`), not far off (animation LOD's coarse detail: a pixel or two).
+    this.kickNow = this.shotKickSize && !this.fp && !this.external && this.detail !== 'coarse' ? this.shotKick.at(performance.now()) : 0;
+    if (this.kickNow > 0) this.kickBody(right, up, root.absoluteScaling.x);
     if (this.fp) {
       // Your own body seen from its eyes: the head shrunk away, then the body (bent for the aim) moved under the
       // camera, before the hands go to the gun.
@@ -2538,9 +2658,15 @@ export class CharacterAnimator {
     // A two-handed pistol or revolver in third person is held as first person holds it (holdPistol3p): the grip seated
     // in the shooting palm, the fingers round it, a trigger finger, the support hand round the shooting hand.
     const pistol2 = grip.style === 'pistol' && !!grip.support;
+    // A shot's kick (CQ01-RECOIL R2, shotKick3p.ts) on a gun the hands are solved onto (a long gun at the shoulder, a
+    // two-handed handgun): its muzzle's rise (the gun's turn, which the hands are also turned onto) and its slide back
+    // against the shoulder (world m); kickGun puts them on the gun once it is placed. The aim itself isn't touched.
+    const kickSize = this.kickNow > 0 && (pistol2 || (grip.style === 'long' && !!grip.shoulder)) ? this.shotKickSize : null;
+    const kicked = kickSize ? aim.multiplyToRef(Quaternion.RotationAxisToRef(KICK_RIGHT, -kickSize.rise * this.kickNow, kickRise), this.kickAim) : aim;
+    const kickBack = kickSize ? kickSize.back * SHOT_KICK_3P.slide * this.kickNow * scale : 0;
     // A measured (Meshy) hand turned onto the gun first: where its palm then is places a pistol.
     if (grip.style !== 'melee' && !pistol2 && this.ik > 0) {
-      const aimM = Matrix.FromQuaternionToRef(aim, new Matrix());
+      const aimM = Matrix.FromQuaternionToRef(kicked, new Matrix());
       gripHand(space, arms.r, aimM, 'grip', this.ik);
       if (grip.support && arms.l.frame) {
         if (grip.style === 'long') cupHand(space, arms.l, aimM, this.ik);
@@ -2592,6 +2718,8 @@ export class CharacterAnimator {
       if (pistol2 && this.ik > 0 && PISTOL.armsHang) from = this.handsLowered(arms.r, from, aim);
       const pt = pistol2 ? palmAnchor(grip) : at;
       gripped = { rot: aim, pos: from.subtract(new Vector3(pt[0]!, pt[1]!, pt[2]!).scale(gs).applyRotationQuaternion(aim)) };
+      // (A two-handed handgun flips about the shooting palm.)
+      if (kickSize) this.kickGun(gripped, pt, gs, kicked, kickBack);
       if (pistol2 && this.ik > 0) {
         this.holdPistol3p(space, arms, grip, gripped, palmAnchor(grip), grip.support!, gs, this.ik, scale);
         held3p = true;
@@ -2674,7 +2802,15 @@ export class CharacterAnimator {
         const most = guard ? Math.min(room, guard.back) : room;
         const shoulderL = pos(arms.l.upper);
         let shift = Math.min(most, guard?.from ?? 0);
-        while (shift < most && Vector3.Distance(shoulderL, on(slid(shift))) > reachL) shift = Math.min(most, shift + 0.01);
+        // (Through a shot's kick the hand stays where it was on the handguard: the slide goes in centimetre steps, and
+        // the kick's few centimetres of shoulder and gun stepped it a centimetre along the gun and back each shot.)
+        const kept = this.slideKept;
+        if (kickSize && kept.grip === grip) shift = Math.max(shift, Math.min(most, kept.shift));
+        else {
+          while (shift < most && Vector3.Distance(shoulderL, on(slid(shift))) > reachL) shift = Math.min(most, shift + 0.01);
+          kept.grip = grip;
+          kept.shift = shift;
+        }
         const short = Vector3.Distance(shoulderL, on(slid(shift))) - reachL;
         if (short > 0) pocket.subtractInPlace(barrel.scale(Math.min(short, STOCK_PULL_MOST * scale)));
         support = slid(shift);
@@ -2682,6 +2818,8 @@ export class CharacterAnimator {
         this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - STOCK_PULL_MOST * scale) / scale };
       }
       gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
+      // (A long gun's muzzle rises about the stock in the shoulder's pocket.)
+      if (kickSize) this.kickGun(gripped, grip.shoulder, gs, kicked, kickBack);
     }
 
     const w = gripped ? this.ik : 0;
@@ -2739,7 +2877,8 @@ export class CharacterAnimator {
     // on every coarse evaluation after).
     const clavL = support && (grip.style === 'long' || held3p) ? (arms.l.upper.parent as TransformNode | null) : null;
     const armJoints = [arms.r.upper, arms.r.lower, arms.r.hand, ...(support ? [arms.l.upper, arms.l.lower, arms.l.hand] : []), ...(clavL?.rotationQuaternion ? [clavL] : [])];
-    if (gripped && w >= 0.999 && armJoints.every((j) => finiteQuat(j.rotationQuaternion))) {
+    // (Not a pose in the middle of a shot's kick while there is one of this grip to keep.)
+    if (gripped && w >= 0.999 && armJoints.every((j) => finiteQuat(j.rotationQuaternion)) && !(kickSize && this.armPose?.grip === grip)) {
       const joints = armJoints;
       const kept = this.armPose?.joints.length === joints.length ? this.armPose : { grip, joints, rots: joints.map(() => new Quaternion()) };
       kept.grip = grip;
