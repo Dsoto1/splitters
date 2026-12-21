@@ -3,16 +3,16 @@
 Lead, 16:52 UTC 2026-12-21, on the owner's decision (GPT MASTER d8ef7aaf62, "Weathering and spear balance"): the spear keeps 250 throw damage and the 22 m bot throw reach. Repeat the same 14 Medieval matches with the melee fix, then report attempts, hits, kills, range, pickups and weapon share. **Bot-only:** the repo has no per-weapon record of human players, so there's no human comparison.
 
 **Set-up.**
-- Code compared: main 3dcd041de, and  a7f50e4e2 (that same main with the one-line aim.ts fix). Nothing else changed: the spear's 250, SPEAR_THROW_REACH 22 and the hit logic are untouched.
-- The same 7 map-modes as : diamond_park ctf, market_town ctf and koth, sandfall_colosseum koth and tdm, gallows_yard tdm, fernwood_moon tdm.
+- Code compared: main 3dcd041de, and `wip/fix-bot-melee-semi` a7f50e4e2 (that same main with the one-line aim.ts fix). Nothing else changed: the spear's 250, SPEAR_THROW_REACH 22 and the hit logic are untouched.
+- The same 7 map-modes as `2026-12-21-bot-guns/spear.json`: diamond_park ctf, market_town ctf and koth, sandfall_colosseum koth and tdm, gallows_yard tdm, fernwood_moon tdm.
 - Medieval set, Normal bots, the map's own team sizes, seeds 1 and 2, 180 s each: 14 matches per side.
 - A scratch counter (never committed) read the match events:
-  - shots and spear throws: the  event (a throw is the spear's second trigger, );
-  - throw hits:  with a victim;
-  - strikes and strike hits:  events (punches and kicks left out), credited to the weapon in hand;
-  - kills: the  event. A strike kill is a kill the same tick the killer struck. Range is the killer-to-victim distance at the kill.
-  - retrievals:  of a lying spear ().
-- Rows: . The hit column for guns' shots is left out: the shot event lists every impact (walls too), not only players.
+  - shots and spear throws: the `shot` event (a throw is the spear's second trigger, `alt`);
+  - throw hits: `land` with a victim;
+  - strikes and strike hits: `melee` events (punches and kicks left out), credited to the weapon in hand;
+  - kills: the `kill` event. A strike kill is a kill the same tick the killer struck. Range is the killer-to-victim distance at the kill.
+  - retrievals: `pickup` of a lying spear (`spear_<id>`).
+- Rows: `2026-12-21-spear-compare/*.json`. The hit column for guns' shots is left out: the shot event lists every impact (walls too), not only players.
 
 ## Per weapon (main → melee fix)
 
@@ -40,7 +40,7 @@ Totals: kills 2186 -> 2137; spear retrievals (a lying spear picked up) 2931 -> 2
 | `core.mount_rockets` | 0 (0.0%) → 1 (0.0%) | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 / 0 / 0 / 0 / 0 / 0 → 0 / 0 / 0 / 0 / 0 / 1 |
 
 
-## The scorecard on the same matches (, )
+## The scorecard on the same matches (`bot-report`, `--judge`)
 
 Every limit held on both (15 measures).
 
@@ -52,8 +52,8 @@ Every limit held on both (15 measures).
 
 ## What it shows
 
-- **The spear's share barely moves:** 64.7% → 63.1% of bot kills. Its throws stay the same (4670 → 4623, about 29% hitting, 1350 → 1270 hits). Bots retrieve a lying spear about 0.6 times a throw (2931 → 2883).
-- **Spear kill range:** almost all at 3–17 m on both builds (1099 → 1050 of 1415 → 1349). The 22 m+ kills (68 → 58) are victims who moved after the throw.
+- **The spear's share barely moves:** 64.7% → 63.1% of bot kills. Its throws stay about the same (4670 → 4623; 1350 → 1270 hit someone, 29% → 27%). Bots retrieve a lying spear about 0.6 times a throw (2931 → 2883).
+- **Spear kill range:** most at 3–17 m on both builds (1099 → 1050 of 1415 → 1349, 78%). The 22 m+ kills (68 → 58) are victims who moved after the throw.
 - **The melee fix shows where it should:**
   - the one-strike melee pickups strike more: Katana 21 → 30, Zulu Shield 22 → 39, Scimitar 8 → 33, Gladiator Shield 6 → 15, Gladius 9 → 11;
   - their kills go 9 → 19 (strike kills only; the axe's are mostly throws);
