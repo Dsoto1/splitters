@@ -11,7 +11,7 @@
 // the rifle idle, aiming, firing, reloading, swapped to the pistol and back, a quick melee; then the spear idle and
 // striking), CQ_SET=tp (third person, the shoulder view: the rifle's single shots and a burst, frame by frame,
 // with the rounds fired counted; the spear idle, walking, striking and recovering), CQ_TOGGLE=1 sets
-// `window.__cq01 = { meleeNoPistolShift: true }` (the spear's support prototype). CQ_RIFLE (default core.rifle).
+// `window.__cq01 = { meleeNoPistolShift: true, meleeCup: true }` (the spear support prototypes). CQ_RIFLE (default core.rifle).
 // Each frame: <out>/<set>-<mode>-<state>.jpg (960×540) and <…>-hands.jpg (the 1:1 crop where the hands are).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,8 @@ mkdirSync(out, { recursive: true });
 
 const FIRE = 2, RELOAD = 4, MELEE = 2048;
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+// (Small until the match plays: on a software renderer the countdown's ticks wait on 1080p High frames.)
+const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(installFrameClock);
 await ctx.addInitScript(([fp, toggle]) => {
   try {
@@ -40,7 +41,7 @@ await ctx.addInitScript(([fp, toggle]) => {
     localStorage.setItem('cs.mapVote', '0');
     localStorage.setItem('tiletrigger.firstPerson', fp === 'arms' ? 'arms' : 'body');
   } catch {}
-  if (toggle) window.__cq01 = { meleeNoPistolShift: true };
+  if (toggle) window.__cq01 = { meleeNoPistolShift: true, meleeCup: true };
 }, [FP, TOGGLE]);
 const page = await ctx.newPage();
 const errors = [];
@@ -57,9 +58,13 @@ await page.evaluate(() => {
   window.__cs.input.pitch = 0;
 });
 await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf, #hitmarker, .hint-bar, #fight-hint { display: none !important; }' });
+let frozen = false;
 const give = async (w) => {
   await page.evaluate((id) => window.__give(id), w);
-  await page.waitForFunction((id) => window.__cs.local.weapon?.id === id, w, { timeout: 60_000 });
+  // (Once the clock is frozen the page's own polling stands still: step it until the weapon is in hand.)
+  if (frozen) {
+    for (let i = 0; i < 200 && !(await page.evaluate((id) => window.__cs.local.weapon?.id === id, w)); i++) await page.evaluate(() => window.__frameClock.step(1000 / 60));
+  } else await page.waitForFunction((id) => window.__cs.local.weapon?.id === id, w, { timeout: 60_000 });
 };
 const input = (o) => page.evaluate((v) => (window.__autoInput = v), o);
 await give('core.pistol');
@@ -67,6 +72,7 @@ await give(RIFLE);
 // Models load on the real clock first.
 for (let i = 0; i < 40; i++) await page.waitForTimeout(250);
 await page.evaluate(() => window.__frameClock.freeze());
+frozen = true;
 const step = (ms) => page.evaluate((m) => { const n = Math.round(m / (1000 / 60)); for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 60); }, ms);
 /** Steps until `fn()` (page) is true or `ms` pass. */
 const stepUntil = async (src, ms) => {
@@ -85,8 +91,16 @@ const state = () =>
   });
 const HANDS = { left: 640, top: 400, width: 1280, height: 680 };
 const snap = async (name) => {
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
+  // Drawn at full size for the picture only (a software renderer steps 1080p High frames slowly): the frame at this
+  // moment, the page's time not moved (a step of 0 ms draws once).
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => {
+    window.__cs.view.scene?.getEngine().resize();
+    window.__frameClock.step(0);
+  });
   const png = await page.screenshot({ type: 'png' });
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.evaluate(() => window.__cs.view.scene?.getEngine().resize());
   await sharp(png).resize(960, 540).jpeg({ quality: 84 }).toFile(join(out, `${tag}-${name}.jpg`));
   if (SET === 'fp') await sharp(png).extract(HANDS).jpeg({ quality: 86 }).toFile(join(out, `${tag}-${name}-hands.jpg`));
   else await sharp(png).extract({ left: 560, top: 140, width: 1000, height: 800 }).jpeg({ quality: 86 }).toFile(join(out, `${tag}-${name}-hands.jpg`));
