@@ -58,6 +58,17 @@ No behaviour change for a week: every check push (both lanes) writes canCheck's 
   - **Heart Taser** (heal darts, teammates only): never chosen over a real gun (desirability 0). Held alone, a bot spends its rounds on the enemy. Recommendation: no change (it only happens when it is the only thing held), or `AimModel` holds fire for a heal-only projectile at an enemy: one line in aim.ts.
   - **Sandbag:** no bot code places it. Mixed set only (`throwables: 'all'`). Recommendation: leave it for humans (where to build cover is a design of its own), and bots skip it in Mixed's random grenade roll.
   - **Ammo box:** no bot code drops it. Mixed set, plus a class ability's refill. Recommendation: one simple rule, drop it beside a teammate within 6 m whose gun is under a quarter of its rounds, nobody in sight. Or skip it as for the sandbag. Either needs the lead's choice of behaviour.
+  - **Spear (lead 15:17: its own point; evidence and a recommendation only, the weapon's numbers are GPT's and the owner's call).**
+    - **Measured:** main 3dcd041de, Medieval set, 7 map-modes (diamond_park ctf, market_town ctf and koth, sandfall_colosseum koth and tdm, gallows_yard tdm, fernwood_moon tdm), seeds 1,2, 180 s. Rows in docs/core-feel/2026-12-21-bot-guns/spear.json.
+    - **Share:** the spear made 1415 of 2186 bot kills (64.7%). Next: knife 10.8%, lever-action 9.7%, crossbow 5.4%.
+    - **How it kills:** 1341 of those are throws, from 4670 throws (29% of throws kill), at a median 11 m (middle half 7–15 m). Strikes made 74 kills (249 strikes, 174 hits).
+    - **Why so deadly:** a throw is a 250-damage one-shot at any range (impactDamage 250, health 100). It lies where it lands, ready to be picked up again, and everyone spawns with one (the Medieval set's spawn list).
+    - **The bots' part:** they throw at any target 3.9–22 m off (SPEAR_THROW_REACH 22, brain.ts), and the pickup goal fetches lying spears. Their accuracy isn't unusual: 29% per throw at 11 m is about a Normal bot's hit rate with a slow projectile.
+    - **So the share comes mostly from the weapon's numbers** (a one-shot at range, picked up again, and on every spawn). The bots only use it as the set offers it.
+    - **No human data:** the repo has no per-weapon kill record of human players, so there's no humans-vs-bots table.
+    - **Recommendation (for GPT and the owner):** make a throw a two-hit kill on the body (impactDamage 250 → about 60–70) and keep the one-shot on a headshot. That would also be in line with GUNPLAY_DIRECTION's arcade-but-readable TTK.
+    - **Bot-only alternative, if the numbers stay:** cut bot throw reach to 12 m (the reach is the bot's own constant, not weapon data). Bots would then throw about half as often (most throw kills are at 7–15 m).
+    - **Neither changes anything until decided.**
 - **BOT-INV-CAP · cap and spacing for bot-laid Gravity Inverters, holding branch only (lane B weapons session, 2026-12-21 15:50 UTC; lead 15:44: building unless GPT objects).**
   - **Problem:** after core-feel's pop fix (`wip/fix-bot-inverter-pop`, NIGHTLY-KOTH-IDLE), much of the koth idle left is bots standing in front of their own side's Inverters. Bots holding a hill all lay toward the same last-seen enemy spot, 4–6.5 m out. The only check is no own-side Inverter within 3 m, which leaves under 0.2 m between two 1.4 m trigger circles: a wall.
   - **Evidence** (docs/core-feel/2026-12-21-bot-guns.md, "Addition"; rows in 2026-12-21-bot-guns/inverters.json; 45 objective pairs, seeds 1,2, 180 s, on step 1):
