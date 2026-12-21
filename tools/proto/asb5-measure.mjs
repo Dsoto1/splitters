@@ -59,7 +59,7 @@ async function pageRegions() {
     const front = bs.filter((b) => b.min[2] < z + 0.05 && b.max[0] - b.min[0] > 0.9 && b.max[1] - b.min[1] > 0.1);
     let best = null;
     for (const b of front) if (!best || b.max[0] - b.min[0] > best.max[0] - best.min[0]) best = b;
-    const ground = Math.min(...front.map((b) => b.min[1]));
+    const ground = -0.05; // the fixture's flat ground, 5 cm under the floors (the damp starts below it)
     out[k] = best ? { x0: best.min[0] + 0.3, x1: best.max[0] - 0.3, z: z - 0.002, ground, boxes: bs.length } : null;
   }
   return out;
@@ -117,6 +117,8 @@ async function pageCost() {
     tex += s.width * s.height * 4 * depth * (it?.generateMipMaps === false ? 1 : 4 / 3);
   }
   let geo = 0, verts = 0, idx = 0;
+  const byName = {};
+  for (const m of sc.meshes) { const g = m.geometry; if (!g) continue; const k = m.name.replace(/[_\s-]?\d+$/, '').slice(0, 40); const e = (byName[k] ??= { meshes: 0, vertices: 0, indices: 0 }); e.meshes++; e.vertices += g.getTotalVertices?.() ?? 0; e.indices += g.getTotalIndices?.() ?? 0; }
   for (const gm of sc.geometries ?? []) {
     for (const kind of gm.getVerticesDataKinds?.() ?? []) { try { const d = gm.getVertexBuffer(kind)?.getData(); if (d) geo += d.byteLength ?? d.length * 4; } catch {} }
     verts += gm.getTotalVertices?.() ?? 0;
@@ -124,7 +126,7 @@ async function pageCost() {
   }
   const programs = Object.keys(eng._compiledEffects ?? {}).length;
   const r2 = (v) => Math.round(v * 100) / 100;
-  return { programs, textureMiB: r2(tex / 1048576), geometryMiB: r2(geo / 1048576), vertices: verts, indices: idx, meshes: sc.meshes.length, materials: sc.materials.length, ...window.__asb5 };
+  return { byName, programs, textureMiB: r2(tex / 1048576), geometryMiB: r2(geo / 1048576), vertices: verts, indices: idx, meshes: sc.meshes.length, materials: sc.materials.length, ...window.__asb5 };
 }
 
 /** Draws per frame over n frames, and the triangles drawn (active indices / 3, per frame). */
@@ -152,7 +154,7 @@ const stats = (png, boxes) => statsPage.evaluate(pageStats, [png.toString('base6
 const results = [];
 let regions = null;
 const stop = (h, name) => STOPS[h].find((s) => s.name === name);
-for (const q of QUALITIES) for (const seats of SEATS) for (const map of MAPS) {
+for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, map] of (seats === 1 ? ['asb5_wear', 'asb5_clean', 'asb5_clean', 'asb5_wear'] : MAPS).entries()) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1'); } catch {} }, q);
   const page = await ctx.newPage();
@@ -191,7 +193,7 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const map of MAPS) {
         ];
         const boxes = await page.evaluate(pageBoxes, rects);
         const png = await page.screenshot({ type: 'png' });
-        writeFileSync(`${OUT}/${q}-${map}-${pl.name}.jpg`, await page.screenshot({ type: 'jpeg', quality: 90 }));
+        if (rep < 2) writeFileSync(`${OUT}/${q}-${map}-${pl.name}.jpg`, await page.screenshot({ type: 'jpeg', quality: 90 }));
         const st = await stats(png, boxes);
         const by = Object.fromEntries(st.map((s) => [s.id, s]));
         row.read = { foot: by.foot, salt: by.salt, wall: by.wall, contrast: by.foot?.mean && by.wall?.mean ? Math.round((1 - by.foot.mean / by.wall.mean) * 1000) / 1000 : null };
@@ -201,7 +203,7 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const map of MAPS) {
     log(`${pl.name} ${JSON.stringify(row)}`);
   }
   const cost = await page.evaluate(pageCost);
-  const r = { map, quality: q, seats, cost: { ...cost, programsAtStart }, views };
+  const r = { map, rep, quality: q, seats, cost: { ...cost, programsAtStart }, views };
   results.push(r);
   log(`cost ${JSON.stringify(r.cost)}`);
   writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1));
