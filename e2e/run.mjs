@@ -28370,18 +28370,15 @@ async function sceneretentionFlow(browser) {
       for (const r of stalled.splice(0)) await r.continue().catch(() => {});
       const styled = await page.waitForFunction(() => getComputedStyle(document.getElementById('death-recap')).position !== 'static', null, { timeout: T(30000) }).then(() => true, () => false);
       check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
-      // SCENERET-ASK, reproduced: the view gets the gun 3 s after the player is alive, as a slow page's next frame does.
-      await page.evaluate(() => {
-        const cs = window.__cs;
-        cs.view.setViewmodel = () => {};
-        const t = setInterval(() => {
-          if (!cs.local.alive) return;
-          clearInterval(t);
-          setTimeout(() => void delete cs.view.setViewmodel, 3000);
-        }, 1);
-      });
       await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
       await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      // SCENERET-ASK: alive comes with the snapshot, the gun in the view's hands (view.heldWeapon) with the next frame. On
+      // a slow page the ask came between them, for no gun, and openLoadout refused it (CI run 50873167733, both attempts:
+      // id null, core.rifle in hand). The pause menu's button asks with the player's own gun, so only this ask waits.
+      await page.waitForFunction(() => {
+        const { view, local } = window.__cs;
+        return !!view.heldWeapon && view.heldWeapon === local.weapon?.id;
+      }, null, { timeout: T(30000) }).catch(() => {});
       // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
       // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
       // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)
