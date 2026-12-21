@@ -13,6 +13,7 @@ import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import type { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
@@ -635,10 +636,35 @@ const CHAR_TEX_EVERY = 4;
 const CULL_RADIUS = 2.5;
 /** R03-ANIM prototype (proto/r03-anim only): the skip's mode this frame, its counts and this frame's skipped bodies. */
 let protoMode: 'count' | 'skip' | null = null;
-const PROTO = { frames: 0, eligible: 0, skipped: 0, refused: 0, now: new Set<object>() };
+const PROTO = { frames: 0, eligible: 0, skipped: 0, refused: 0, casterOut: 0, now: new Set<object>() };
 (globalThis as unknown as { __protoNoDrawStats: typeof PROTO }).__protoNoDrawStats = PROTO;
 /** The held gun and the arms reach past the body's bind-pose box: this much more round it (m). */
 const PROTO_GUN = 1.2;
+/**
+ * Whether a caster's box (with PROTO_GUN and a cascade's frame-to-frame move, PROTO_CASCADE) can land in any shadow
+ * cascade's square, as atmosphere.ts customAllowRendering tests a mesh (last frame's cascade matrices). No cascaded
+ * generator, or none worked out yet: yes.
+ */
+const PROTO_CASCADE = 1.5;
+const protoAt = new Vector3();
+function protoInCascades(gen: unknown, e: { x: number; y: number; z: number; half: number; up: number; down: number }): boolean {
+  const csm = gen instanceof CascadedShadowGenerator ? gen : null;
+  if (!csm) return true;
+  const r = Math.hypot(e.half, (e.up + e.down) / 2) + PROTO_GUN + PROTO_CASCADE;
+  protoAt.set(e.x, e.y + (e.up - e.down) / 2, e.z);
+  const c = new Vector3();
+  for (let layer = 0; layer < csm.numCascades; layer++) {
+    const lo = csm.getCascadeMinExtents(layer);
+    const hi = csm.getCascadeMaxExtents(layer);
+    const m = csm.getCascadeTransformMatrix(layer);
+    if (!lo || !hi || !m || !(hi.x > lo.x) || !(hi.y > lo.y)) return true;
+    Vector3.TransformCoordinatesToRef(protoAt, m, c);
+    const kx = 2 / (hi.x - lo.x);
+    const ky = 2 / (hi.y - lo.y);
+    if (!(Math.abs(c.x) - r * kx > 1 || Math.abs(c.y) - r * ky > 1)) return true;
+  }
+  return false;
+}
 function protoOut(views: readonly Plane[][], e: { x: number; y: number; z: number; half: number; up: number; down: number }): boolean {
   const h = e.half + PROTO_GUN;
   for (const planes of views) if (boxInFrustum(planes, e.x - h, e.y - e.down - 0.5, e.z - h, e.x + h, e.y + e.up + 0.5, e.z + h)) return false;
@@ -5008,9 +5034,11 @@ export class GameView {
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           // R03-ANIM prototype (window.__protoNoDraw = 'count' | 'skip'): a body no view and no shadow map draws.
-          if (protoMode && run && mine < 0 && p.alive && !a.ragdoll && !a.fall && this.bodyCull && this.atmosphere.shadowless.has(a.root)) {
+          if (protoMode && run && mine < 0 && p.alive && !a.ragdoll && !a.fall && this.bodyCull) {
             const e = this.bodyCull.bodies.get(a.root);
-            if (e && protoOut(this.protoPlanes(), e)) {
+            const caster = !this.atmosphere.shadowless.has(a.root);
+            if (e && protoOut(this.protoPlanes(), e) && (!caster || !protoInCascades((this.atmosphere as unknown as { shadows: unknown }).shadows, e))) {
+              if (caster) PROTO.casterOut++;
               PROTO.eligible++;
               if (protoMode === 'skip') {
                 if (a.anim.protoSkip()) {

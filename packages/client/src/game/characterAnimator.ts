@@ -467,6 +467,10 @@ function finiteQuat(q: Quaternion | null | undefined): boolean {
   return !q || (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w));
 }
 
+/** R03-ANIM prototype: why protoSkip refused. */
+export const PROTO_REFUSE = { unstarted: 0, paused: 0, oneoff: 0 };
+(globalThis as unknown as { __protoRefuse: typeof PROTO_REFUSE }).__protoRefuse = PROTO_REFUSE;
+
 export function patchAnimatables(): void {
   if (gatePatched) return;
   gatePatched = true;
@@ -679,10 +683,15 @@ export class CharacterAnimator {
     if (this.dead || this.fp || this.external || this.blend.on || this.gate.skip || this.dormant || !this.posed) return false;
     for (const g of this.groups()) {
       if (!g.isPlaying) continue;
-      if (!g.loopAnimation) return false;
       for (const a of g.animatables) {
-        const x = a as unknown as { _localDelayOffset: number | null; _paused: boolean };
-        if (x._localDelayOffset === null || x._paused) return false;
+        const x = a as unknown as { _localDelayOffset: number | null; _paused: boolean; _weight: number; _previousWeight: number };
+        // At weight 0 (and last frame too) Babylon returns before evaluating it: skipping it changes nothing.
+        if (x._weight === 0 && x._previousWeight === 0) continue;
+        // Not yet started, paused or a one-off clip under way: its timing would shift.
+        if (x._localDelayOffset === null || x._paused || !g.loopAnimation) {
+          PROTO_REFUSE[x._localDelayOffset === null ? 'unstarted' : x._paused ? 'paused' : 'oneoff']++;
+          return false;
+        }
       }
     }
     this.gate.skip = true;

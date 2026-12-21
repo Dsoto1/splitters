@@ -696,28 +696,30 @@ async function oneMatch(browser, m) {
       });
     });
     const res = {};
-    for (let r = 0; r < PROTO_ROUNDS; r++) {
+    for (let r = 0; r < Number(process.env.SUS_NODRAW_ROUNDS ?? PROTO_ROUNDS); r++) {
       for (const vName of ['count', 'skip']) {
         await page.evaluate((x) => {
           window.__protoNoDraw = x;
-          Object.assign(window.__protoNoDrawStats, { frames: 0, eligible: 0, skipped: 0, refused: 0 });
+          Object.assign(window.__protoNoDrawStats, { frames: 0, eligible: 0, skipped: 0, refused: 0, casterOut: 0 });
+          if (window.__protoRefuse) Object.assign(window.__protoRefuse, { unstarted: 0, paused: 0, oneoff: 0 });
           Object.assign(window.__protoLeak, { frames: 0, main: 0, shadow: 0, mainMeshes: [] });
         }, vName);
         await sleep(1500);
         const t = Math.round((Date.now() - t0) / 1000);
         const p = await pass(page, cdp, t);
         const st = await page.evaluate(() => {
-          const { frames, eligible, skipped, refused } = window.__protoNoDrawStats;
-          return { frames, eligible, skipped, refused, leak: { ...window.__protoLeak } };
+          const { frames, eligible, skipped, refused, casterOut } = window.__protoNoDrawStats;
+          return { frames, eligible, skipped, refused, casterOut, why: { ...(window.__protoRefuse ?? {}) }, leak: { ...window.__protoLeak } };
         });
         const f = Math.max(1, st.frames);
-        const row = { anim: p.split.sys.anim, skin: p.split.sys.skin, avatars: p.split.sys.avatars, hands: p.split.sys.hands, js: p.split.js, frame: p.split.frameMs, frames: p.split.frames, eligible: st.eligible / f, skipped: st.skipped / f, refused: st.refused / f, leakMain: st.leak.main, leakShadow: st.leak.shadow, leakMeshes: st.leak.mainMeshes, inst: p.inst };
+        const row = { anim: p.split.sys.anim, skin: p.split.sys.skin, avatars: p.split.sys.avatars, hands: p.split.sys.hands, js: p.split.js, frame: p.split.frameMs, frames: p.split.frames, eligible: st.eligible / f, skipped: st.skipped / f, refused: st.refused / f, casterOut: st.casterOut / f, why: st.why, leakMain: st.leak.main, leakShadow: st.leak.shadow, leakMeshes: st.leak.mainMeshes, inst: p.inst };
         (res[vName] ??= []).push(row);
-        log(`  nodraw ${vName} round ${r + 1}: anim ${row.anim.toFixed(2)} skin ${row.skin.toFixed(2)} avatars ${row.avatars.toFixed(2)} hands ${row.hands.toFixed(2)} js ${row.js.toFixed(2)} frame ${row.frame.toFixed(0)}; per frame eligible ${row.eligible.toFixed(2)} skipped ${row.skipped.toFixed(2)} refused ${row.refused.toFixed(2)}; leaks main ${row.leakMain} shadow ${row.leakShadow} ${JSON.stringify(row.leakMeshes)}; frames ${row.frames}`);
+        log(`  nodraw ${vName} round ${r + 1}: anim ${row.anim.toFixed(2)} skin ${row.skin.toFixed(2)} avatars ${row.avatars.toFixed(2)} hands ${row.hands.toFixed(2)} js ${row.js.toFixed(2)} frame ${row.frame.toFixed(0)}; per frame eligible ${row.eligible.toFixed(2)} skipped ${row.skipped.toFixed(2)} refused ${row.refused.toFixed(2)} ${JSON.stringify(row.why)} casters-out ${row.casterOut.toFixed(2)}; leaks main ${row.leakMain} shadow ${row.leakShadow} ${JSON.stringify(row.leakMeshes)}; frames ${row.frames}`);
       }
     }
     // The replay proof.
     const proofs = [];
+    if (process.env.SUS_NODRAW_DUMP) await page.evaluate(() => (window.__nodrawDump = true));
     for (let k = 0; k < NODRAW_HEADS; k++) {
       await page.evaluate((y) => (window.__susYaw = y), (k * 2 * Math.PI) / NODRAW_HEADS + 0.2);
       await sleep(2500);
@@ -818,10 +820,16 @@ async function oneMatch(browser, m) {
             }
             out[name] = { same, differ, skippedFrames: r.skipped.filter((x) => x > 0).length, skippedBodies: r.skipped.reduce((x, y) => x + y, 0), bad };
           }
-          return { frames: base.filter(Boolean).length, out };
+          const dump = window.__nodrawDump ? { a: base.find(Boolean), b: runs.count2.shots.find(Boolean) } : null;
+          return { frames: base.filter(Boolean).length, out, dump };
         },
         { seq: NODRAW_SEQ, yaw0: (k * 2 * Math.PI) / NODRAW_HEADS + 0.2 },
       );
+      if (proof.dump && process.env.SUS_NODRAW_DUMP) {
+        mkdirSync(process.env.SUS_NODRAW_DUMP, { recursive: true });
+        for (const [n, u] of Object.entries(proof.dump)) writeFileSync(`${process.env.SUS_NODRAW_DUMP}/h${k}-${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
+      }
+      delete proof.dump;
       proofs.push(proof);
       log(`  nodraw proof heading ${k}: ${JSON.stringify(proof)}`);
     }
