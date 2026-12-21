@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: on High, the first time a tree, a building or a player passes in front of the sun no longer makes a short stutter while the sun shafts get ready for it; that work now happens on the loading screen.
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - Fixed: MapMaker keeps an unsaved draft an older tab left in browser storage when the maps library holds another draft of that map from the very same moment, instead of dropping it.
 - Fixed: that kept draft also survives when the browser refuses to store it in the maps library and you edit the map before the next visit.
