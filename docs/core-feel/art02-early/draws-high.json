@@ -1,0 +1,498 @@
+[
+ {
+  "map": "art02_early",
+  "quality": "high",
+  "perFrame": [
+   68,
+   68,
+   68,
+   68,
+   68,
+   68,
+   68,
+   68,
+   68,
+   68
+  ],
+  "byPass": {
+   "RenderTargetWrapper": 1,
+   "sun_CSMShadowMap": 28,
+   "volumetricLightScatteringMap": 1,
+   "sceneprePassRT": 27,
+   "PostProcessRTT-horizontal blur": 1,
+   "PostProcessRTT-vertical blur": 1,
+   "PostProcessRTT-bloomMerge": 1,
+   "PostProcessRTT-imageProcessing": 1,
+   "PostProcessRTT-SSAOOriginalSceneColor": 1,
+   "PostProcessRTT-ssao": 1,
+   "PostProcessRTT-BlurH": 1,
+   "PostProcessRTT-BlurV": 1,
+   "PostProcessRTT-ssaoCombine": 1,
+   "PostProcessRTT-sunRays": 1,
+   "main": 1
+  },
+  "top": [
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l1_p0_0:-1",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:0",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l1_p1_0:-1",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:0",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:-1",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l1_p0_-1:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:-1",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_shrub.laurel.green_l1_p0_0:-1",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_shrub.laurel.green_l1_p0_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l1_p1_-1:0",
+    2
+   ],
+   [
+    "RenderTargetWrapper | ?",
+    1
+   ],
+   [
+    "volumetricLightScatteringMap | ?",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_core.temple_inlay|- · map_core.temple_inlay|-",
+    1
+   ],
+   [
+    "sceneprePassRT | backdrop_skyMat · backdrop_sky",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_core.pbr_sand|- · backdrop_ground",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_-1:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_0:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_0_kenney-survival-kit/afb_-1:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_1_kenney-survival-kit/afb_0:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_2_kenney-survival-kit/afb_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_3_kenney-survival-kit/afb_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.bark · env_broadleaf.maple.summer_l2_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.bark · env_broadleaf.maple.summer_l1_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l1_p1_0:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l2_p1_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l1_p1_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.broadleaf.maple.summer · env_broadleaf.maple.summer_l3_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.broadleaf.maple.summer · env_broadleaf.maple.summer_l3_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.shrub.laurel.green · env_shrub.laurel.green_l2_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.shrub.laurel.green · env_shrub.laurel.green_l2_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | bulletHoleMat · bulletHoles",
+    1
+   ],
+   [
+    "sceneprePassRT | cloud_layerMat · cloud_layer",
+    1
+   ],
+   [
+    "sceneprePassRT | MI_Ranger · Male_Ranger_Arms_primitive0",
+    1
+   ],
+   [
+    "sceneprePassRT | MI_Regular_Male · Male_Ranger_Arms_primitive1",
+    1
+   ],
+   [
+    "sceneprePassRT | meshy · view_core.pistol_held_node0",
+    1
+   ],
+   [
+    "PostProcessRTT-horizontal blur | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-vertical blur | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-bloomMerge | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-imageProcessing | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-SSAOOriginalSceneColor | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-ssao | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-BlurH | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-BlurV | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-ssaoCombine | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-sunRays | ?",
+    1
+   ],
+   [
+    "main | ?",
+    1
+   ]
+  ],
+  "shadowGens": [
+   [
+    "hemi",
+    false
+   ],
+   [
+    "sun",
+    true
+   ]
+  ],
+  "rtts": [
+   "skyEnvironment"
+  ]
+ },
+ {
+  "map": "art02_ctrl",
+  "quality": "high",
+  "perFrame": [
+   60,
+   60,
+   60,
+   60,
+   60,
+   60,
+   60,
+   60,
+   60,
+   60
+  ],
+  "byPass": {
+   "RenderTargetWrapper": 1,
+   "sun_CSMShadowMap": 24,
+   "volumetricLightScatteringMap": 1,
+   "sceneprePassRT": 23,
+   "PostProcessRTT-horizontal blur": 1,
+   "PostProcessRTT-vertical blur": 1,
+   "PostProcessRTT-bloomMerge": 1,
+   "PostProcessRTT-imageProcessing": 1,
+   "PostProcessRTT-SSAOOriginalSceneColor": 1,
+   "PostProcessRTT-ssao": 1,
+   "PostProcessRTT-BlurH": 1,
+   "PostProcessRTT-BlurV": 1,
+   "PostProcessRTT-ssaoCombine": 1,
+   "PostProcessRTT-sunRays": 1,
+   "main": 1
+  },
+  "top": [
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:-1",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l1_p1_-1:-1",
+    3
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l1_p0_-1:-1",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:-1",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l1_p1_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_0:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:0",
+    2
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_shrub.laurel.green_l1_p0_0:0",
+    2
+   ],
+   [
+    "RenderTargetWrapper | ?",
+    1
+   ],
+   [
+    "sun_CSMShadowMap | env_env.leaf · env_broadleaf.maple.summer_l1_p1_0:-1",
+    1
+   ],
+   [
+    "sun_CSMShadowMap | env_env.bark · env_broadleaf.maple.summer_l1_p0_0:0",
+    1
+   ],
+   [
+    "volumetricLightScatteringMap | ?",
+    1
+   ],
+   [
+    "sceneprePassRT | backdrop_skyMat · backdrop_sky",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_core.pbr_sand|- · backdrop_ground",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_-1:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | mat_level_128 · map_merged_128_0:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_0_kenney-survival-kit/afb_-1:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_2_kenney-survival-kit/afb_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | colormap · backdrop_merged_3_kenney-survival-kit/afb_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.bark · env_broadleaf.maple.summer_l2_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.bark · env_broadleaf.maple.summer_l2_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l2_p1_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_broadleaf.maple.summer_l2_p1_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.leaf · env_shrub.laurel.green_l1_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.broadleaf.maple.summer · env_broadleaf.maple.summer_l3_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.shrub.laurel.green · env_shrub.laurel.green_l2_p0_0:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.shrub.laurel.green · env_shrub.laurel.green_l2_p0_-1:0",
+    1
+   ],
+   [
+    "sceneprePassRT | env_env.impostor.shrub.laurel.green · env_shrub.laurel.green_l2_p0_-1:-1",
+    1
+   ],
+   [
+    "sceneprePassRT | bulletHoleMat · bulletHoles",
+    1
+   ],
+   [
+    "sceneprePassRT | cloud_layerMat · cloud_layer",
+    1
+   ],
+   [
+    "sceneprePassRT | MI_Ranger · Male_Ranger_Arms_primitive0",
+    1
+   ],
+   [
+    "sceneprePassRT | MI_Regular_Male · Male_Ranger_Arms_primitive1",
+    1
+   ],
+   [
+    "sceneprePassRT | meshy · view_core.pistol_held_node0",
+    1
+   ],
+   [
+    "PostProcessRTT-horizontal blur | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-vertical blur | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-bloomMerge | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-imageProcessing | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-SSAOOriginalSceneColor | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-ssao | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-BlurH | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-BlurV | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-ssaoCombine | ?",
+    1
+   ],
+   [
+    "PostProcessRTT-sunRays | ?",
+    1
+   ],
+   [
+    "main | ?",
+    1
+   ]
+  ],
+  "shadowGens": [
+   [
+    "hemi",
+    false
+   ],
+   [
+    "sun",
+    true
+   ]
+  ],
+  "rtts": [
+   "skyEnvironment"
+  ]
+ }
+]
