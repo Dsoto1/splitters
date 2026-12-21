@@ -43,8 +43,9 @@ export const TEAM_IDENTITIES: readonly TeamIdentity[] = [
   T('Stratus', 'STR', '#4DA3FF'),
   T('Reign', 'RGN', '#D4AF37'),
   T('Rook', 'ROK', '#5E7FFF'),
-  // RECUR-TEAMS-a, option B (owner, 2026-12-21; docs/design/team-colours/2026-12-21-recur-teams-a.md): two colours
-  // that keep Random teams clean at seven teams with a Colour vision setting on. In no close group.
+  // RECUR-TEAMS-a, option B (owner, 2026-12-21; the study is on branch proto/team-colours, pictures in
+  // docs/design/team-colours/2026-12-21-b/): two colours that keep Random teams clean at seven teams with a Colour
+  // vision setting on. In no close group.
   T('Grove', 'GRV', '#00A569'),
   T('Coral', 'CRL', '#FFA5B4'),
 ];

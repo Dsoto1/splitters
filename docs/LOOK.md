@@ -1224,17 +1224,18 @@ shows them on a dark plate so the white Wraith reads on either theme. Its three-
 space is tight: the kill feed (beside each name), the scoreboard with five teams or more or under 640 px (the name on
 hover), a phone's score bar. A team without an identity keeps its plain symbol and its name. Picture:
 `docs/pictures/team-names-emblems-vs-reference.jpg` (at 84, 24 and 14 px, on dark and light, beside the owner's
-reference); Grove's leaf and Coral's branching coral: `docs/design/team-colours/2026-12-21-b/emblems-*.png`.
+reference); Grove's and Coral's: `docs/design/team-colours/2026-12-21-b/emblems-*.png`.
 
-**Grove and Coral** (RECUR-TEAMS-a, owner chose option B, 2026-12-21; study
-`docs/design/team-colours/2026-12-21-recur-teams-a.md`): with the 20 alone, Random teams could not give seven teams
-colours that read apart under the red-green views (no such set exists), nor seven under tritanopia without leaving a
-card nothing clean to roll to. The two were picked by a search for the colours that add the most clean matches, each at
-least ΔE 15 from all 20 in normal vision (no near-twins), contrast at least 3.70 on the emblem plate, and not grey; they
-are in no close group. With them, Random teams at six and seven teams is clean in every Colour vision setting (no close
-draw, every card a clean Random of its own; 400 draws a size, client `teamIdentities.test.ts`). Eight teams with a
-setting on still often leaves a card only the furthest-one fallback (about 64% of cards, red-green), but no close draw
-in red-green. Pictures: `docs/design/team-colours/2026-12-21-b/setup-*.png`.
+**Grove and Coral** (RECUR-TEAMS-a, owner chose option B, 2026-12-21; the study is
+`docs/design/team-colours/2026-12-21-recur-teams-a.md` on branch `proto/team-colours`): with the 20 alone, Random
+teams could not give seven teams colours that read apart under the red-green views (no such set exists), nor seven
+under tritanopia without leaving a card nothing clean to roll to. The two were picked by a search for the colours that
+add the most clean matches, each at least ΔE 15 from all 20 in normal vision (no near-twins), contrast at least 3.70 on
+the emblem plate, and not grey; they are in no close group. With them, Random teams at six and seven teams is clean in
+every Colour vision setting (no close draw, every card a clean Random of its own; 400 draws a size, client
+`teamIdentities.test.ts`). Eight teams with a setting on still leaves many cards only the furthest-one fallback (in the
+study about 64% of cards red-green, 62% tritan; 0.5% of tritan draws close). Grove's leaf, Coral's branching coral and
+the setup screen at 7 and 8 teams in each setting: `docs/design/team-colours/2026-12-21-b/` (README there).
 
 **Team symbols, always on, whatever the setting** (`game/teamSymbols.ts`): ▲ ● ■ ✚ ⬢ ✖ ○ ▼ in team order (no ★ or
 ◆, which the scoreboard's leaders wear). Drawn as a small inline SVG in the text's colour beside the team colour: on

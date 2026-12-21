@@ -16,7 +16,7 @@ const seeded = (seed: number) => () => {
 /** The owner's table (docs/reference/team-names-owner-2026-12-14.md). */
 const OWNER = 'Tide TID 00B7FF,Ember EMB FF5A36,Havoc HVK A800FF,Frost FRO 7FD6FF,Onyx ONX 8A8A8A,Viper VIP 7CFF56,Rift RFT C084FF,Apex APX FFD166,Echo ECO 00E5FF,Volt VLT FFE600,Vortex VTX FF4D9E,Phantom PHT B3B3FF,Flint FLN D97945,Talon TLN E53935,Surge SRG 00FFD1,Wraith WRH FFFFFF,Cinder CND FF8C42,Stratus STR 4DA3FF,Reign RGN D4AF37,Rook ROK 5E7FFF';
 
-/** RECUR-TEAMS-a option B (owner, 2026-12-21; docs/design/team-colours/2026-12-21-recur-teams-a.md): two more, appended. */
+/** RECUR-TEAMS-a option B (owner, 2026-12-21; study on branch proto/team-colours): two more, appended. */
 const ADDED = 'Grove GRV 00A569,Coral CRL FFA5B4';
 
 /** FNV-1a of a string: the 20 emblems' drawings stay exactly as they were. */
