@@ -488,6 +488,18 @@ export class Hud {
   }
 
   /**
+   * The match is over (session exit, a seat's player gone): the watch let go, and the cues this HUD put in the page's own
+   * #hud as it first needed them (hold ring, charge bar, low health, heavy hit, night sight and its icon, the assist
+   * note) go with it. They stayed,
+   * one set a match (HUD-CUE-DIVS; e2e sceneretention).
+   */
+  leaveMatch(): void {
+    this.release();
+    for (const el of [this.holdEl, this.chargeEl, this.lowEl, this.heavyEl, this.nightCueEl, this.nightIconEl, this.assistEl]) el?.remove();
+    this.holdEl = this.chargeEl = this.lowEl = this.heavyEl = this.nightCueEl = this.nightIconEl = this.assistEl = null;
+  }
+
+  /**
    * The status line sized to the room beside the minimap, in rows if it must wrap (Breakthrough's line ran 1431 px wide
    * at 1280 x 720, off both edges and under the minimap), then its bottom measured. Again when the HUD changes size.
    */
