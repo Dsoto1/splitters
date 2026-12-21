@@ -28,3 +28,22 @@ St. Jasper's, High, 1+7 bots, the simulation on the page (bots held through it).
 - **Unit:** shadowStillChars fails on main (2 of 3: a gun under a character's root and the head ball were stillable) and passes on the fix; shadowCache and drawsCuts (doors' and instance sources' stillable cases) pass.
 
 Hardware: **missing** (whether a whole-cascade static redraw is a visible hitch on the owner's Mac needs their recording).
+
+## Variants with the corpse pool full (the lead's 06:24 / 07:07; `stillroute2.mjs.txt`, `variants/`)
+The same route plus D: bots killed in rounds until 24 corpses lay (the pool reached 24 of 32 in 10 rounds), then 80 frames settling and 84 steady among them; then two seats. Each 995–997 frames, St. Jasper's High, 1+7 bots, software.
+- **main**: main 92a41eda5's shadow code (built from the HUD worktree, whose only change is the HUD).
+- **V1**: `wip/fix-r03-still-chars` eb8be186f (living characters' parts never join; a corpse's may once settled).
+- **V2**: `proto/r03-still-targeted` 4ef401187, on main, no marks: a join or leave dirties only the cascades whose light-space square (the square's centre, the light's component removed) the caster's bounds reach.
+
+| Variant | All-cascade redraw frames | Layer redraws | Total caster draws over the route | Steady casters/frame (standing) | Worst frame (casters) |
+|---|---|---|---|---|---|
+| main | 8 | 30 | 1,147,866 | 1050.8 | 2,607 |
+| V1 | **2** | 15 | 1,149,180 (+0.11 %) | 1049.6 | 2,583 |
+| V2 | 7 | 28 | 1,147,978 (+0.01 %) | 1050.7 | 2,589 (two seats: 1,876) |
+
+- **Corpses:** on main their parts never joined the cache on this route (no triggers in D), so the carve-out changes nothing here. Steady casters with corpses lying: main 1289, V1 1309, V2 1290.
+- **V1** removes the head stand-in's churn (6 of main's 8). Its 2 left are a bookcase batch and the parked vehicles in two seats. The worst frame barely moves (2,607 → 2,583): it is one of those.
+- **V2** can't help the head: it sits at the camera, inside every cascade's square, so its join or leave still touches all three (7 left). It does help the vehicles (two seats: 0 all-cascade frames, worst 1,876).
+- **Together** (not measured): V1 for characters plus V2 for everything else would leave none of main's all-cascade frames on this route but the bookcase's, with V2's frame cut as measured.
+- **The net in totals** is +0.1 % for V1, which corrects my earlier rough "+2,200 draws" (that counted only the still phases). The spike frames are what changes.
+- Frame time on a GPU: not measured.

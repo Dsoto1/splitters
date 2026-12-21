@@ -1,0 +1,108 @@
+// R03-DRAW second change, the lead's proof route (perf session). St. Jasper's High, 1+7 bots, sim on the page.
+// Frames, not seconds: the cache counts STILL_FRAMES (60) in frames, so "stand 1 s at 60 fps" = 70 still frames here.
+//   A: stand 70 frames, turn 45° (x3).  B: bots held 70 frames, released 30 (x2).  C: two seats, stand 70, turn.
+// Per frame: all-cascade redraws, watchStill triggers, casters drawn per layer (sum), moving-only casters (sum).
+//   node stillroute.mjs <repo> <dist> <out dir>
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, dist, OUT] = process.argv.slice(2);
+mkdirSync(OUT, { recursive: true });
+const PORT = String(4400 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', dist, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&test=1&god=1&bots=7&sim=main&seed=1`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: 600000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 });
+await sleep(3000);
+await page.evaluate(() => {
+  const v = window.__cs.view, cache = v.atmosphere.cache, scene = v.scene;
+  const rec = (window.__sr = { phase: 'settle', rows: [], cur: null });
+  const ws = cache.watchStill.bind(cache);
+  cache.watchStill = () => {
+    const snap = new Map([...cache.still].map(([m, r]) => [m, r.cached]));
+    ws();
+    const trig = [];
+    for (const [m, was] of snap) { const r = cache.still.get(m); const now = r ? r.cached : null; if (was !== now && (was || now)) trig.push(`${(m.name || '?').replace(/[0-9]+/g, '#').slice(0, 32)}:${was ? 'left' : 'joined'}`); }
+    rec.trig = trig;
+  };
+  const keep = cache.keepSquares.bind(cache);
+  cache.keepSquares = () => {
+    keep();
+    rec.cur = { ph: rec.phase, red: cache.redraw.slice(0, cache.layers).map((x) => (x ? 1 : 0)).join(''), trig: rec.trig ?? [], casters: 0, moving: 0 };
+    rec.rows.push(rec.cur);
+    rec.trig = [];
+  };
+  const map = v.atmosphere.shadows.getShadowMap();
+  const list = map.getCustomRenderList;
+  map.getCustomRenderList = (pass, l, n) => {
+    const out = list(pass, l, n);
+    if (rec.cur && out) { rec.cur.casters += out.length; if (!cache.drawsStatic(pass)) rec.cur.moving += out.length; }
+    return out;
+  };
+  window.__hold = (on) => {
+    for (const c of window.__match.combatants()) {
+      if (!c.bot) continue;
+      if (on && !c.queue.held) { c.queue.__push = c.queue.push; c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((i) => ({ ...i, forward: 0, right: 0, buttons: 0 }))); c.queue.held = true; }
+      if (!on && c.queue.held) { c.queue.push = c.queue.__push; c.queue.held = false; }
+    }
+  };
+  window.__yaw0 = window.__cs.input.yaw;
+});
+const out = {};
+const frames = (n) => page.evaluate((n) => new Promise((res) => { const s = window.__cs.view.scene; let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); res(); } }); }), n);
+const phase = (p) => page.evaluate((p) => (window.__sr.phase = p), p);
+await frames(10);
+for (let t = 1; t <= 3; t++) {
+  await phase(`A stand ${t}`); await frames(70);
+  if (t === 1) await page.screenshot({ path: `${OUT}/A-standing.png` });
+  await phase(`A turn ${t}`); await page.evaluate((t) => (window.__cs.input.yaw = window.__yaw0 + t * Math.PI / 4), t); await frames(5);
+}
+await page.evaluate(() => (window.__cs.input.yaw = window.__yaw0));
+for (let t = 1; t <= 2; t++) {
+  await page.evaluate(() => window.__hold(true));
+  await phase(`B held ${t}`); await frames(70);
+  if (t === 1) await page.screenshot({ path: `${OUT}/B-bots-held.png` });
+  await page.evaluate(() => window.__hold(false));
+  await phase(`B released ${t}`); await frames(30);
+}
+// D: the body pool full. Bots killed in rounds until 32 corpses lie (or 10 rounds), then stand among them.
+await phase('D filling');
+for (let round = 0; round < 10; round++) {
+  const n = await page.evaluate(() => { for (const c of window.__match.combatants()) if (c.bot && c.alive) window.__match.kill(c, null, 'core.rockets'); return window.__cs.view.corpses.length; });
+  if (n >= 32) break;
+  await frames(25);
+}
+await frames(20);
+await phase('D corpses settling'); await frames(80);
+await phase('D corpses steady'); await frames(70);
+out.corpses = await page.evaluate(() => window.__cs.view.corpses.length);
+await page.screenshot({ path: `${OUT}/D-corpses.png` });
+await page.evaluate(() => window.__cs.view.setSeats(2));
+await frames(5);
+await phase('C two seats stand'); await frames(70);
+await page.screenshot({ path: `${OUT}/C-two-seats.png` });
+await phase('C two seats turn'); await page.evaluate(() => (window.__cs.input.yaw = window.__yaw0 + Math.PI / 4)); await frames(5);
+const rows = await page.evaluate(() => window.__sr.rows);
+const total = rows.reduce((a, r) => a + r.casters, 0), worst = rows.reduce((a, r) => Math.max(a, r.casters), 0), allRed = rows.filter((r) => r.red && !r.red.includes('0')).length, layerRed = rows.reduce((a, r) => a + [...r.red].filter((x) => x === '1').length, 0);
+console.log(`ROUTE frames ${rows.length}, all-cascade redraw frames ${allRed}, layer redraws ${layerRed}, total caster draws ${total}, worst frame ${worst}, corpses ${out.corpses}`);
+writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows));
+const by = {};
+for (const r of rows) {
+  const k = r.ph.replace(/ \d+$/, '');
+  const b = (by[k] ??= { frames: 0, allRedraw: 0, anyRedraw: 0, casters: 0, moving: 0, trig: {} });
+  b.frames++; b.casters += r.casters; b.moving += r.moving; b.worst = Math.max(b.worst ?? 0, r.casters);
+  if (r.red && !r.red.includes('0')) b.allRedraw++;
+  if (r.red.includes('1')) b.anyRedraw++;
+  for (const t of r.trig) b.trig[t] = (b.trig[t] ?? 0) + 1;
+}
+for (const [k, b] of Object.entries(by)) console.log(`${k}: frames ${b.frames}, all-cascade redraws ${b.allRedraw}, any ${b.anyRedraw}, casters/frame ${(b.casters / b.frames).toFixed(1)}, moving-only/frame ${(b.moving / b.frames).toFixed(1)}, worst ${b.worst}; triggers ${JSON.stringify(b.trig)}`);
+await browser.close();
+process.exit(0);
