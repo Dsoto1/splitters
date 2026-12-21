@@ -26,5 +26,15 @@ Rows: 30 still frames, four 45° snap turns of 6 frames each (static-cache redra
 
 Hardware: **missing**. Whether the removed queries were a measurable stall on the owner's Mac (Safari/Metal) needs the owner's recording; how much it costs on Chromium is not measured here (software rendering can't show it).
 
+## Through a context loss and a seat change (GPT's ask, 2026-12-21 04:40 UTC; `r03-shadow-copy/sc2.mjs.txt`)
+Same page and probe, High. Rows of 20 frames: one view; after `WEBGL_lose_context` lose + restore (the cache and its DepthCopy are made again, waited until the view's context state stops restoring); `view.setSeats(2)`; `view.setSeats(1)` again.
+
+| Build | Row | getParameter per frame | Framebuffer reads equal to `_currentFramebuffer` | Copies with both bindings put back |
+|---|---|---|---|---|
+| before | each of the 4 rows | 6.30 | 126 / 126 each (**504 / 504**) | 63 / 63 each |
+| after | each of the 4 rows | **0** | none asked | **63 / 63 each (252 / 252)** |
+
+Through both the assumption holds, and the fixed copy puts both bindings back. With two seats the copies stay at 63 per 20 frames: the second seat's cascades draw every caster themselves and copy nothing. Pictures after the loss, in two seats and back in one render normally (`after-loss-two-seats-back.jpg`; a live fight, so by eye).
+
 ## Item 2 (next): the frames that draw every caster
 Core-feel's samples (234–237 casters after a 45° snap turn; docs/perf/2026-12-21-r03-sustain.md) come from `shadowCache.keepSquares` working as designed: the cascades' view slices sit in front of the camera, so a fast turn moves each cascade's frustum center out of its kept square (`cascadeHolds` fails). Every moved cascade then redraws its static casters in that frame (`getCustomRenderList` returns `near`). The candidate is a square that doesn't move with yaw (centered on the camera, sized for any heading), at the cost of shadow resolution. To measure first: how often real play turns that fast, using the cache's `stats.redraws/renders` over a bot-driven match.
