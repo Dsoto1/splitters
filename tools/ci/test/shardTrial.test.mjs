@@ -158,3 +158,13 @@ describe('CI-SCHED-a plans', () => {
     expect(TARGET_SHARD_S).toBe(300);
   });
 });
+
+describe('tools/ci/shardTrial.mjs', () => {
+  it('--start opens a seven-day window that reads as active, then ended', async () => {
+    const { startTrial } = await import('../shardTrial.mjs');
+    const t = startTrial({ ...TRIAL, from: null, until: null }, Date.parse('2026-12-22T09:15:30.250Z'));
+    expect(t).toMatchObject({ from: '2026-12-22T09:15:30Z', until: '2026-12-29T09:15:30Z' });
+    expect(trialStatus(t, Date.parse('2026-12-29T09:15:29Z')).active).toBe(true);
+    expect(trialStatus(t, Date.parse('2026-12-29T09:15:30Z')).state).toBe('ended');
+  });
+});

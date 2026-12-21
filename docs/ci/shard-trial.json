@@ -1,0 +1,8 @@
+{
+  "name": "CI-SCHED-a",
+  "approved": "owner, 2026-12-21 (GPT MASTER.md, CI-SCHED-a): up to 20 shards on full suites for seven days, a retry reserved for flows estimated at 400 s or longer; back to 16 at expiry unless renewed",
+  "from": null,
+  "until": null,
+  "maxShards": 20,
+  "retryReserveFrom": 400
+}
