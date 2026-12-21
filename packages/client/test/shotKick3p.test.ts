@@ -58,18 +58,22 @@ function body() {
     joint(`thumb_03_${side}`, t, [0, 0, 0.025]);
   }
   const ch: CharacterInstance = { root, joints, clips: new Map(), meshes: [], body: 'male', hands: {}, dispose: () => scene.dispose() };
-  return { anim: new CharacterAnimator(scene, ch), joints, root, scene };
+  // What a clip writes every evaluation: here the rest pose (`clips` false: nothing does, as on a joint no clip drives).
+  const rest = new Map([...joints.values()].map((n) => [n, n.rotationQuaternion!.clone()]));
+  return { anim: new CharacterAnimator(scene, ch), joints, root, scene, rest, clips: true };
 }
 
 type Rig = ReturnType<typeof body>;
 const pose = (b: Rig) => {
+  if (b.clips) for (const [n, q] of b.rest) n.rotationQuaternion!.copyFrom(q);
   (b.anim as unknown as { pose: () => void }).pose();
   for (const n of b.joints.values()) n.computeWorldMatrix(true);
 };
 
 /** A body holding `id`'s gun as the match gives it (its view hold), posed once to settle. */
-function holding(id: string) {
+function holding(id: string, clips = true) {
   const b = body();
+  b.clips = clips;
   const def = CORE_WEAPONS[id]!;
   const gun = new TransformNode(`held_${id}`, b.scene);
   b.anim.hold(gun, def.view.hold as WeaponHold);
@@ -210,9 +214,34 @@ describe('third-person shot kick (CQ01-RECOIL R2)', () => {
   });
 
   it('a two-handed pistol keeps both hands on it too', () => {
-    const { base, frames } = single('core.pistol');
+    const { base, frames, back: b, rise: u } = single('core.pistol');
+    expect(b).toBeGreaterThan(0.01);
+    expect(u).toBeGreaterThan(0.002);
     for (const f of frames) {
       expect(Math.abs(f.handR - base.handR)).toBeLessThan(0.01);
+      expect(Math.abs(f.handL - base.handL)).toBeLessThan(0.01);
     }
+  });
+
+  it('on joints no clip drives, nothing builds up: the body and the gun come back to where they were', () => {
+    clock();
+    const r = holding('core.rifle', false);
+    const base = measure(r);
+    const frames = run(r, 1500, Array.from({ length: 8 }, (_, i) => i * 100));
+    const last = frames[frames.length - 1]!;
+    expect(Math.max(...frames.map((f) => back(f, base)))).toBeGreaterThan(0.02);
+    expect(Vector3.Distance(last.clav, base.clav)).toBeLessThan(0.0005);
+    expect(Vector3.Distance(last.chest, base.chest)).toBeLessThan(0.0005);
+    expect(Vector3.Distance(last.muzzle, base.muzzle)).toBeLessThan(0.0005);
+  });
+
+  it('leaves your own body seen from its eyes alone (the view kicks its gun there)', () => {
+    clock();
+    const r = holding('core.rifle');
+    const base = measure(r);
+    (r.anim as unknown as { fp: unknown }).fp = {};
+    const frames = run(r, 300, [0, 100]);
+    (r.anim as unknown as { fp: unknown }).fp = null;
+    for (const f of frames) expect(Vector3.Distance(f.grip, base.grip)).toBeLessThan(0.0005);
   });
 });
