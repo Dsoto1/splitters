@@ -1,0 +1,9 @@
+NUSPROBE warm-time {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}}
+NUSPROBE baseline-hip 30 frames {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE pistol-hip {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE pistol-full-aim {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE railgun-hip before firing {"held":"core.railgun","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE railgun-hip shot {"held":"core.railgun","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":true,"nus":true,"parent":"viewRoot"}} [{"shaders":"default","key":"+NONUNIFORMSCALING","users":["muzzleFlash|muzzleFlashMat"]},{"shaders":"scopeGlint+scopeGlint","key":"no program of these shaders before the fight","users":["scopeGlint_2|scopeGlint"]}]
+FAIL the 6 m bot's muzzle flash (the pack's rig) is drawn (0 frames)
+FAIL a bot 83 m off firing draws its muzzle's star after the warm-up ({"draws":0,"frames":543,"made":true,"nearestM":null,"shots":0,"noMuzzle":0,"culled":0,"offView":0,"where":{"alive":true,"gun":"core.railgun","off":0,"youMoved":5.6},"pinnedAlive":true})
+FLOW warmvariants FAIL in 320 s

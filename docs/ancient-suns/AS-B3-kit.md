@@ -1,0 +1,72 @@
+# AS-B3 · kit side: named opponents, reinforcement waves, asymmetric sides, actor limits (study, 2026-12-20)
+
+Lane B, the weapons session. GPT's ANCIENT-SUNS.md "Next work" item 4; the lead's AS-B3 claim on notes-b HANDOFF.
+Study only, existing mechanics only: no map edited, no format number, no new field, nothing landed.
+**Out of scope here:** the cost side (tick and frame per actor) is perf's
+[AS-B3-cost.md](AS-B3-cost.md) and is cited, not re-measured. Its tick numbers (≤ 3.7 ms p50 at 64 NPCs in a page's
+worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand under every count below.
+
+- **Revision:** main 9b987c761. Tests on `proto/as-b3` 2e6e32bf8 (never merges):
+  `packages/shared/test/proto/asB3Kit.test.ts`. Run:
+  `ASB3_OUT=<file> VITEST_MAX_WORKERS=1 npx vitest run packages/shared/test/proto/asB3Kit.test.ts` (7 pass).
+  Rows: docs/verify/AS-B3-kit/observations.txt.
+- **Setup:** headless sim.
+  - K1–K6 use a neutral 4 × 4 yard of 8 m rooms. The human is kept out of the fight; in the trickle and wave tests
+    the members are killed on a fixed beat, standing in for players.
+  - K7 uses **Qasr Medina as on main** (read only), with one encounter and one faction added in memory: TDM, 3 v 3
+    Player Bots, 180 s, seed 9.
+- **Campaign apart from multiplayer:** every finding here is about encounters and factions. None touches multiplayer
+  stats or TRAIT01, except K7's scoring, which is named as such.
+
+## Results
+
+| Case | Observed |
+|---|---|
+| **K1 · the controls, and a "named" opponent** | **Boglurker** as placed: 200 HP, shotgun, speed 0.72, its own look; 12 rifle body shots. **Hyena Warrior**: 85 HP, SMG, speed 1.05; 5 rifle body shots. A **named Boglurker** from the encounter's own multipliers (health ×3, damage ×1.5, size ×1.3): 600 HP (34 rifle shots), damage ×1.5, a 1.3× body and hitbox. **Its weapon, speed and look stay the role's**: an encounter can't give a champion another gun, pace or skin. |
+| **K2 · reinforcements** (roster 4, 12 reinforcements, cap 4, respawn 4 s) | The first wave arrives together (all 4 within 0.07 s). Then **one reinforcement every respawnSeconds, exactly 4.0 s apart**, however many slots are free. 16 spawned, never more than the cap alive. Cleared at 49 s, when the last one fell. A "wave" refill of a cap-sized squad takes cap × respawnSeconds. |
+| **K3 · waves by logic** (Encounter cleared → Start encounter, three squads) | Works with today's logic, and **the next wave starts in the same tick** the last one clears (wave 2 seen at 0.57 s, wave 3 at 13.07 s, each exactly at the previous clear). A mixed last wave (1 Boglurker + 4 Hyena) spawns as one group. No breather between waves unless the author adds a timer. |
+| **K4 · 72 opponents, 12 alive at most** (roster 12 + 60 reinforcements) | All 72 delivered: **31 s at respawn 0.5 s, 61 s at 1 s, 241 s at 4 s**. Delivery time is set by respawnSeconds, not by how fast players kill. For "72 across several waves" the author chains encounters (K3) or sets a short respawn. |
+| **K5 · caps past the map-wide 64** (three squads, caps 32 + 32 + 16) | At 5 s: **24 + 24 + 16 = 64**. The spawn loop hands one spawn per squad per tick, so the small squad isn't starved; the first two wait at 24. After squad 1 was wiped, it regrew only to **8** (its roster total, 32, used up) and squad 2 filled to 32: total 56. **No member is lost to the cap**: a squad that waited spawns its remaining roster as slots free, never more than its own budget. |
+| **K6 · perPlayer scaling** (perPlayer 2, roster 2) | Counted **once, when the encounter starts, and Player Bots count as players**: 1 human + 5 Player Bots gives budget 12 (2 + 2 × 5). **Late joiners add nothing**: 1 human at the start, 5 humans after, budget 2. On a bot-filled 12-player match, the default perPlayer of 1 adds 11 reinforcements to every encounter that starts. |
+| **K7 · asymmetric sides on Qasr Medina** (faction `temple` allied with team `embers`, 4 Hyena Warriors attacking, 40 reinforcements) | Works with today's factions. The temple squad **killed tide 13 times and embers never**. Embers never shot the temple squad (allies); tide killed it 26 times. |
+| **K7 · scoring** | **Kills of NPCs count as player kills and team score in TDM.** Tide won the scoreline **37 – 23**, yet had **fewer player kills (11 against embers' 23)**: 26 of its 37 points were the temple squad. In the kill path, `kills++` and `creditTeam` come before the NPC check (match.ts, the "Only players score" block). In co-op that's the point; on a team map with an NPC side, the NPCs decide the score. |
+
+## What this means for named encounters and waves
+
+1. **A named opponent today is a role plus multipliers** (K1): health, damage and size per encounter; weapon, speed
+   and look only per role (content/npcs.json). Two named champions with their own guns or looks are two new roles:
+   content work, not an engine change. A per-encounter weapon or look override would be an engine change and a format
+   change.
+2. **Waves are made with logic** (K3), and reinforcements trickle at the respawn rate (K2, K4). The "12 versus 72"
+   comparison GPT asks for is fully authorable today: one capped squad of 12, or 72 delivered as chained squads of 12,
+   with the delivery time chosen by respawnSeconds.
+3. **Count the four things apart** (GPT's list):
+   - Allies are a faction allied to the players or to one team (K7).
+   - Named opponents are encounters with a role and multipliers (K1).
+   - Active NPCs are capped per squad (≤ 32) and map-wide (64; K5).
+   - Reinforcements are a per-squad budget fixed at start (K6).
+   Logic can read only "NPCs alive in" per encounter, and "Encounter cleared". It can't read reinforcements left or
+   allies alive across squads. A HUD count of either would need a new condition or display.
+4. **The ceiling is perf's to set** (AS-B3-cost): 64 alive costs the tick little but the frame a lot when in view.
+   K5 shows the cap holds and nothing is lost when squads wait, so a lower design cap per arena is safe to choose.
+
+## Untested
+
+- The look side: no browser run, so no pictures of the named Boglurker at 1.3× or of the temple squad's colours.
+  GPT's "check a specified look against the controls" needs a specified look first. Today none is specified; the owner
+  and GPT design the champions.
+- Temporary effects (tell, counter, expiry, reset): the next part, after this (the lead's order).
+- Co-op with an NPC ally squad (allies taking player kills, revives); split screen and late join into a running wave.
+- Bot behaviour toward allied NPCs beyond not shooting them: escorting, following, blocking doorways.
+
+## The smallest change that would help (for GPT review; nothing built)
+
+- **K7 scoring (multiplayer-facing, the one to decide first):** in team modes, don't credit kills of NPCs to the
+  team score, or credit them only when the map says so. Smallest: in the kill path, skip `creditTeam` (and
+  `kills++`) when `victim.npc` in team modes. One condition, a unit test, no format change. It changes how any
+  existing team map with encounters scores, so it needs a design answer, not a fix batch. Filed as GPT review
+  AS-B3-SCORE.
+- **K6:** count only humans for perPlayer, or count at each reinforcement rather than at start. Behaviour change, no
+  format change. Campaign co-op is what perPlayer is for; a bot-filled TDM map shouldn't inflate squads.
+- **K1:** a per-encounter weapon override (one optional field: a format change) only if the owner's champions need a
+  gun their role doesn't carry. Roles in content first.
