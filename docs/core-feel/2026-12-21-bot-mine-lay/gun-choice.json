@@ -1,0 +1,331 @@
+[
+ {
+  "map": "cinder_foundry",
+  "mode": "core.deathmatch",
+  "seed": 1,
+  "aliveBotSeconds": 1755,
+  "carried": {
+   "core.oil_slicker": 205
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 49.5,
+    "alt": 49.5,
+    "altNear": 48.5,
+    "only": 0
+   }
+  },
+  "ms": 14329
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "core.deathmatch",
+  "seed": 2,
+  "aliveBotSeconds": 1741.5,
+  "carried": {
+   "core.oil_slicker": 157.5,
+   "core.heart_taser": 4
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 70.5,
+    "alt": 70.5,
+    "altNear": 70.5,
+    "only": 0
+   }
+  },
+  "ms": 9786
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "core.deathmatch",
+  "seed": 3,
+  "aliveBotSeconds": 1738.5,
+  "carried": {
+   "core.oil_slicker": 244.5,
+   "core.heart_taser": 10
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 73,
+    "alt": 73,
+    "altNear": 73,
+    "only": 0
+   }
+  },
+  "ms": 10146
+ },
+ {
+  "map": "erosion",
+  "mode": "core.deathmatch",
+  "seed": 1,
+  "aliveBotSeconds": 1258,
+  "carried": {
+   "core.oil_slicker": 149.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 27,
+    "alt": 27,
+    "altNear": 27,
+    "only": 0
+   }
+  },
+  "ms": 4497
+ },
+ {
+  "map": "erosion",
+  "mode": "core.deathmatch",
+  "seed": 2,
+  "aliveBotSeconds": 1273,
+  "carried": {
+   "core.oil_slicker": 157
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 15.5,
+    "alt": 15.5,
+    "altNear": 15.5,
+    "only": 0
+   }
+  },
+  "ms": 3749
+ },
+ {
+  "map": "erosion",
+  "mode": "core.deathmatch",
+  "seed": 3,
+  "aliveBotSeconds": 1277.5,
+  "carried": {
+   "core.oil_slicker": 138.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 23,
+    "alt": 23,
+    "altNear": 23,
+    "only": 0
+   }
+  },
+  "ms": 3673
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "core.tdm",
+  "seed": 1,
+  "aliveBotSeconds": 2312.5,
+  "carried": {
+   "core.oil_slicker": 437.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 76,
+    "alt": 76,
+    "altNear": 47.5,
+    "only": 0
+   }
+  },
+  "ms": 11200
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "core.tdm",
+  "seed": 2,
+  "aliveBotSeconds": 2335.5,
+  "carried": {
+   "core.oil_slicker": 362,
+   "core.heart_taser": 77
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 174.5,
+    "alt": 174.5,
+    "altNear": 111.5,
+    "only": 0
+   }
+  },
+  "ms": 10149
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "core.tdm",
+  "seed": 3,
+  "aliveBotSeconds": 2285.5,
+  "carried": {
+   "core.oil_slicker": 390.5,
+   "core.heart_taser": 65.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 120.5,
+    "alt": 120.5,
+    "altNear": 61.5,
+    "only": 0
+   }
+  },
+  "ms": 9336
+ },
+ {
+  "map": "pantry_raid",
+  "mode": "core.tdm",
+  "seed": 1,
+  "aliveBotSeconds": 1379.5,
+  "carried": {
+   "core.oil_slicker": 168
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 27.5,
+    "alt": 27.5,
+    "altNear": 13.5,
+    "only": 0
+   }
+  },
+  "ms": 6485
+ },
+ {
+  "map": "pantry_raid",
+  "mode": "core.tdm",
+  "seed": 2,
+  "aliveBotSeconds": 1348,
+  "carried": {
+   "core.oil_slicker": 259,
+   "core.heart_taser": 10.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 54.5,
+    "alt": 54.5,
+    "altNear": 40,
+    "only": 0
+   }
+  },
+  "ms": 5928
+ },
+ {
+  "map": "pantry_raid",
+  "mode": "core.tdm",
+  "seed": 3,
+  "aliveBotSeconds": 1347.5,
+  "carried": {
+   "core.oil_slicker": 174.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 17,
+    "alt": 17,
+    "altNear": 5.5,
+    "only": 0
+   }
+  },
+  "ms": 5559
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "core.tdm",
+  "seed": 1,
+  "aliveBotSeconds": 1832.5,
+  "carried": {},
+  "held": {},
+  "ms": 8635
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "core.tdm",
+  "seed": 2,
+  "aliveBotSeconds": 1844,
+  "carried": {
+   "core.oil_slicker": 42.5
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 20,
+    "alt": 20,
+    "altNear": 16,
+    "only": 0
+   }
+  },
+  "ms": 7375
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "core.tdm",
+  "seed": 3,
+  "aliveBotSeconds": 1824,
+  "carried": {},
+  "held": {},
+  "ms": 7321
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "core.tdm",
+  "seed": 1,
+  "aliveBotSeconds": 1827.5,
+  "carried": {},
+  "held": {},
+  "ms": 11458
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "core.tdm",
+  "seed": 2,
+  "aliveBotSeconds": 1802.5,
+  "carried": {
+   "core.oil_slicker": 28
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 17.5,
+    "alt": 17.5,
+    "altNear": 11.5,
+    "only": 0
+   }
+  },
+  "ms": 10519
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "core.tdm",
+  "seed": 3,
+  "aliveBotSeconds": 1803,
+  "carried": {},
+  "held": {},
+  "ms": 10580
+ },
+ {
+  "map": "primeval_park",
+  "mode": "core.coop",
+  "seed": 1,
+  "aliveBotSeconds": 1917,
+  "carried": {},
+  "held": {},
+  "ms": 16731
+ },
+ {
+  "map": "primeval_park",
+  "mode": "core.coop",
+  "seed": 2,
+  "aliveBotSeconds": 1917,
+  "carried": {
+   "core.oil_slicker": 120
+  },
+  "held": {
+   "core.oil_slicker": {
+    "s": 2,
+    "alt": 2,
+    "altNear": 0,
+    "only": 0
+   }
+  },
+  "ms": 14741
+ },
+ {
+  "map": "primeval_park",
+  "mode": "core.coop",
+  "seed": 3,
+  "aliveBotSeconds": 1920,
+  "carried": {},
+  "held": {},
+  "ms": 15473
+ }
+]

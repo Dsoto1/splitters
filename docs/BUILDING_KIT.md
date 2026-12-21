@@ -739,6 +739,44 @@ narrower gaps drop out of the bots' navmesh.
 Trim (baseboards, cornices, door and window frames, railing posts) is drawn
 with the map but never collides, and has its own paintable slot.
 
+### Weathering bands: damp and salt (Trim kinds, ART03-G1)
+
+A building's style may give two more look-only Trim kinds (`building.trim` in
+content/styles/<id>.json, beside the 3b kinds in docs/MAPMAKER_DRESS.md; code
+`editor/buildingTrim.ts`): weathering made from the building's own materials,
+with no texture, no shader and nothing that moves (ART03-Q1: 0 texture bytes).
+
+- **`damp`**: round the ground storey's outside walls, from just below the
+  ground up to the **tide line, 0.6 m over the ground** (fixed in code:
+  `TRIM.damp.height`, ART03-Q5; a raised floor's ground is under its base, so the
+  line follows the ground, not the floor), stopping at doorways as the plinth
+  does, 1.2 cm proud. Given in a role (`{ "role": "stone" }`, the wall's own
+  finish, its texture and coursing running through) it is that finish darkened
+  by a **shade** multiplied onto its tint (default `#c6cad4`: about a fifth
+  darker, blue kept most, so wet reads a little cool, not brown; a style may
+  give its own `"shade"`). From 0.42 m it fades out in three 6 cm steps, each
+  a quarter nearer the wall's colour, so it has no hard top line.
+- **`salt`**: a faint, broken line just above the tide line: pieces 0.5 to
+  1.1 m long, each 2 to 5 cm high, about one in four left out, laid out from
+  where they stand (the same building always gets the same line), same cut at
+  doorways. In the look the style gives, meant as a small lift over the wall:
+  the wall's material a step paler (`{ "material": "core.plaster", "tint": … }`
+  over a plaster tinted darker), or a pale material tinted near the wall's
+  colour where the wall has no tint to lift.
+- **Cost:** for a 4 × 2-bay house 52 damp boxes (13 spans × 4 steps) and about
+  45 salt pieces, merged into the level with the other trim; four more surface
+  styles for the damp steps, one for the salt, where a map uses them. Never in
+  collision, the navmesh or the map file; no map format number.
+- **Which styles:** a style opts in kind by kind. None of the shipped styles
+  gives them yet (no shipped style has a plaster wall; Desert City's sandstone
+  ashlar has no Trim; Imperial Arena's Dressed Limestone has Trim): the owner
+  picks from the comparison pictures (docs/design/art/2026-12-21-art03-g1.md).
+  Single-corner chips and moss in shade wait (ART03-Q4).
+- Tests: `packages/shared/test/buildingTrim.test.ts` (heights, the fade's
+  steps, the broken salt line, doorways, outside only, a raised floor, the
+  shade, and the shipped styles' trim
+  fingerprinted as on main so their pictures are unchanged).
+
 ## Where you can build: grid, playable boundary, build limit
 
 MapMaker draws the build area on the level being edited
