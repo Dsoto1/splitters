@@ -3182,7 +3182,7 @@ async function editorThemeViewChecks(browser) {
   await page.click('#ed-pal-tabs [data-pane="cover"]');
   await settle();
   const ground = await page.evaluate(() => [...document.getElementById('ed-tr-materials').children].map((c) => c.dataset.ground ?? `# ${c.textContent}`));
-  check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 22, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
+  check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 25, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
   await page.evaluate(() => document.querySelector('#ed-tr-materials')?.scrollIntoView({ block: 'center' }));
   await shot('ground');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -7988,7 +7988,7 @@ async function editorPaintChecks(browser) {
   const undone = await doc();
   check(!undone.classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces && undone.entities.find((e) => e.id === 'paint_blk').material === null, 'undo takes every paint back');
 
-  // Ground paint (Shift+B): the Terrain tool's Paint brush, the 21 grounds and the base only (no Marble Checker), and it passes
+  // Ground paint (Shift+B): the Terrain tool's Paint brush, the 24 grounds and the base only (no Marble Checker), and it passes
   // under a building.
   await page.keyboard.press('Shift+KeyB');
   await settle();
@@ -8000,7 +8000,7 @@ async function editorPaintChecks(browser) {
     lit: document.getElementById('ed-tb-groundpaint')?.classList.contains('active') ?? false,
     hint: document.getElementById('ed-toolhint').textContent,
   }));
-  check(gp.tool === 'terrain' && gp.brush === 'paint' && gp.grounds.length === 22 && !gp.checker && gp.lit && /^Ground paint/.test(gp.hint), `Shift+B is Ground paint: the grounds only, no Marble Checker (${JSON.stringify(gp)})`);
+  check(gp.tool === 'terrain' && gp.brush === 'paint' && gp.grounds.length === 25 && !gp.checker && gp.lit && /^Ground paint/.test(gp.hint), `Shift+B is Ground paint: the grounds only, no Marble Checker (${JSON.stringify(gp)})`);
   await shot('ground-paint');
   await page.evaluate(() => (window.__editor.terrain.terrainMaterial = 'core.pbr_rock'));
   const roomBefore = JSON.stringify((await doc()).classicStructure.tiles);
