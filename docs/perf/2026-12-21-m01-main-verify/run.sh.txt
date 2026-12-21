@@ -1,0 +1,14 @@
+#!/bin/bash
+# M01-MAIN-VERIFY: perf's M01-W series and cases (series2.sh / cases2.sh settings, unchanged) on main 6a977924c, plus a Fort Wars pair.
+cd /tmp/claude-0/s/635851531484/scratchpad/m01v
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome LIVE=1 BOTS=15 TEAMS=8,8 WARM_S=30 MEAS_S=30 HOME1=4500 LATE=30000
+DIST=/home/user/wt-mainv/packages/client/dist REPO=/home/user/wt-mainv L=main6a9 P=5100
+S12=$(printf 'none:maple_court,%.0s' $(seq 12)); S12=${S12%,}
+S14=$(for i in $(seq 7); do printf 'none:maple_court,none:glasswork_office,'; done); S14=${S14%,}
+run() { local out=$1; shift; echo "== $out $(date -u +%H:%M)"; env "$@" OUTDIR=$DIST timeout 6000 node ${PROBE:-probe2.mjs} $REPO $P $out.json > $out.log 2>&1; echo "exit $?"; P=$((P+1)); }
+run w-$L-R12 SEQ=$S12 SNAP=3,12
+run w-$L-A14 SEQ=$S14 SNAP=3,14
+run c-$L-open SEQ="none:sandgate,recap:sandgate,recap:sandgate,gunsmith:sandgate,range:practice_range,range:practice_range,none:sandgate" URLX="&keycard=1" RANGE_CLOSE=none
+run c-$L-closed SEQ="range:practice_range,none:sandgate" URLX="&keycard=1" RANGE_CLOSE=button
+run c-$L-fail SEQ="recap:sandgate,recap:sandgate,recap:maple_court" RECAP_FAIL=1
+echo ALL-DONE

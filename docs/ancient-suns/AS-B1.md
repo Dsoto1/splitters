@@ -178,3 +178,61 @@ under 10 s.
 - **Movers pass through bodies (design note):** a lift coming down through a player looks wrong but is safe. Pushing
   bodies would mean crush rules. Recommendation: keep it as is. Map makers: keep lifts' paths clear of standing spots,
   and make movers that cross a walkway fast (trains) or not at all.
+
+
+# Part 3: ladders, ziplines crossed by a door or a mover, a vehicle in a closing doorway
+
+Lane B, the core-feel session, 2026-12-21 ~01:00 UTC (lead's order: "Then the AS-B1 leftovers"). Study only: no map
+edited, no format number, no game code changed.
+
+## Revision and setup
+
+- **Revision:** main 6a977924c. Headless sim, unit fixtures (`as-b1-leftovers.test.ts`), rows in `as-b1-rows3.md`.
+- **Ladders:** a 4 m ladder up room A's north wall onto a deck; the climber holds forward from the foot. Against: a
+  solid slab 0.4 m over the top; a mover slab sliding over the top as the climber arrives (1 and 3 m/s); a lift slab
+  coming down over the upper rungs (1 m/s); a closed door standing across the exit at the top, and the same door
+  opened after 4 s.
+- **Ziplines:** zipline.test's towers (a 42 m line, feet about 3.7 m up mid-line). Across the line at x 0: a closed
+  door, the same door open, the door closing as the rider nears; a mover wall sliding across at 1 and 4 m/s; a mover
+  wall parked on the line.
+- **Vehicles:** a door in the doorway between two rooms (3 m wide, 0.6 s travel). A hover bike and a troop buggy:
+  parked empty across the doorway; with a driver in it; driven at full throttle from 6 m back as the door is told to
+  close. After the empty cases the door is opened again and someone tries to drive the vehicle out (3 s reverse, 3 s
+  forward).
+
+## Observed
+
+1. **Ladders are safe.** A solid over the top holds the climber on the rungs below it (feet 2.4–2.6 m), unhurt, for as
+   long as they push; they can let go or climb down. A lift slab coming down over the rungs slows the climb (3.45 s on
+   the rungs against 1.42) and does no harm. A closed door across the exit stops the climber standing on the wall top
+   in front of it (unhurt); opened, they walk on. Nothing pushes a climber into a wall or kills them.
+2. **Ziplines are safe.** Something solid across the line (a closed door, a mover wall moving or parked) knocks the
+   rider off where they meet it (`rideZipline`'s headroom check, run here); they drop about 3.7 m to the ground,
+   unhurt at that height. A door told to close as the rider arrives does not close on them: the hanging body is in the
+   doorway box, so the door waits. A wall that misses the rider's moment changes nothing.
+3. **A door closes on an empty vehicle and can strand it (a real fault).**
+   - The door's guard (scenario.ts `stepDoors`: "never close on someone standing in the doorway") counts living
+     actors only. An empty vehicle is not one, so the door closes through it.
+   - **Troop buggy:** the closing door shoved it 3 m sideways and 1 m up, into the wall beside the doorway (ends at
+     (3.92, 1.02, -2.96)). With the door opened again and someone in it, it moved 2.27 m in 3 s of reverse and ended
+     perched 1.5 m up in the doorway; 3 s forward moved it 0.02 m. **Stuck for good.** No damage to it or anyone.
+   - **Hover bike:** the door closed through it without moving it; reopened, it drives away freely.
+   - **With a driver in it**, the door holds fully open (the driver is in the doorway box), as for a body.
+   - **Driven at it as it closes** from 6 m back: the door shuts in 0.58 s, before either arrives; both stop against it.
+4. Not a fault: a door held open by a vehicle with a driver is the same rule as for a body (AS-B1 part 2).
+
+## Not tested yet
+
+- A vehicle half through the doorway when the door is told to close (only centred and 6 m back here), tanks and other
+  big hulls, sliding and blast doors (portcullis here), a mover block closing on a vehicle.
+- Bots on a ladder under a solid (do they wait on the rungs?), a ladder on a real map.
+- A zipline drop from higher than 3.7 m (fall damage applies as for any fall).
+- A real map with a door wide enough for a vehicle.
+
+## The smallest change that would help (proposal, not made)
+
+- **VEHICLE-DOOR (bug candidate, for the lead: claim, failing test, proposal):** in `stepDoors`, a door also waits
+  while a living vehicle's body overlaps the doorway box (the mounts' boxes are known to the sim), as it waits for a
+  body. One condition; the failing test is this fixture's empty troop buggy (stuck after the shut). Trade-off: an empty
+  vehicle parked in a doorway then holds the door open until someone moves it, which a team could use to jam a gate;
+  that is the same as a player standing in it today, and the safe direction (nothing stranded).
