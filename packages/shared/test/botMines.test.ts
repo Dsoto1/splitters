@@ -229,6 +229,13 @@ describe('bots and planted mines in a match', () => {
   // The Sci-fi set's main gun, the Plasma Rifle, is a projectile gun, and its rounds pop a mine as a rifle's do
   // (Match.shootMines). Bots holding one stood in front of an Inverter until it went (the nightly's koth idle, 2026-12-19:
   // halcyon_station 7.0 -> 54.6 % idle out of a fight; docs/BOTS.md, "Mines").
+  // The Railgun winds up first (its trigger held 24 ticks): a pull every other tick never fired it.
+  it('so does one holding a gun that winds up (the Railgun)', () => {
+    const { popped, walkedOut } = hemmed('core.railgun');
+    expect(popped).toBeGreaterThan(0);
+    expect(walkedOut).toBeGreaterThan(0);
+  });
+
   it('so does one holding a projectile gun (the Plasma Rifle)', () => {
     const { popped, walkedOut } = hemmed('core.plasma');
     expect(popped).toBeGreaterThan(0);
