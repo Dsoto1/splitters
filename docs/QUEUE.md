@@ -63,7 +63,7 @@ No behaviour change for a week: every check push (both lanes) writes canCheck's 
     - **Share:** the spear made 1415 of 2186 bot kills (64.7%). Next: knife 10.8%, lever-action 9.7%, crossbow 5.4%.
     - **How it kills:** 1341 of those are throws, from 4670 throws (29% of throws kill), at a median 11 m (middle half 7–15 m). Strikes made 74 kills (249 strikes, 174 hits).
     - **Why so deadly:** a throw is a 250-damage one-shot at any range (impactDamage 250, health 100). It lies where it lands, ready to be picked up again, and everyone spawns with one (the Medieval set's spawn list).
-    - **The bots' part:** they throw at any target 3.9–22 m off (SPEAR_THROW_REACH 22, brain.ts), and the pickup goal fetches lying spears. Their accuracy isn't unusual: 29% per throw at 11 m is about a Normal bot's hit rate with a slow projectile.
+    - **The bots' part:** they throw at any target 3.9–22 m off (SPEAR_THROW_REACH 22, brain.ts), and the pickup goal fetches lying spears. 29% of throws kill; I haven't compared that with other weapons' hit rates.
     - **So the share comes mostly from the weapon's numbers** (a one-shot at range, picked up again, and on every spawn). The bots only use it as the set offers it.
     - **No human data:** the repo has no per-weapon kill record of human players, so there's no humans-vs-bots table.
     - **Recommendation (for GPT and the owner):** make a throw a two-hit kill on the body (impactDamage 250 → about 60–70) and keep the one-shot on a headshot. That would also be in line with GUNPLAY_DIRECTION's arcade-but-readable TTK.
