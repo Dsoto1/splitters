@@ -29,7 +29,7 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit'
 if (process.argv[2] === 'on') {
   let order = 990;
   for (const [id, [displayName, roles, trim]] of Object.entries(STYLES)) {
-    writeFileSync(file(id), JSON.stringify({ order: order++, id, displayName, themes: [], roles, building: { trim, posts: 'none' } }, null, 2) + '\n');
+    writeFileSync(file(id), JSON.stringify({ order: order++, id, displayName, themes: [], roles, building: { trim } }, null, 2) + '\n');
   }
   run('node', ['tools/content/setpieces.mjs']);
   run('npx', ['vitest', 'run', '--config', 'tools/proto/art03-g1.vitest.config.ts']);

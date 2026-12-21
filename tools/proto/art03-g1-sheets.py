@@ -30,7 +30,7 @@ for name, (a, b, title) in FIN.items():
     for k, t in ((a, 'without'), (b, 'damp + salt bands')):
         im = Image.open(f'{raw}/high-near-{k}.png').convert('RGB')
         w, h = im.size
-        crop = im.crop((w // 4, h // 2, 3 * w // 4, h)).resize((w, h), Image.LANCZOS)
+        crop = im.crop((w // 5, h * 3 // 8, w // 5 + w // 2, h * 3 // 8 + h // 2)).resize((w, h), Image.LANCZOS)
         pair.append(label(crop, f'{title}, 6 m, high, wall foot 2x: {t}'))
     sheet = Image.new('RGB', (2 * pair[0].width + 6, pair[0].height), (40, 40, 40))
     sheet.paste(pair[0], (0, 0)); sheet.paste(pair[1], (pair[0].width + 6, 0))
