@@ -27921,9 +27921,10 @@ async function sceneretentionFlow(browser) {
         });
         check(cues === 3, `${label}: match ${i + 1}: the cues show in #hud (${cues} of hold ring, charge bar, low health)`);
         atHome.push(await home());
-        hudKids.push(await page.evaluate(() => document.getElementById('hud')?.childElementCount ?? -1));
+        hudKids.push(await page.evaluate(() => [...(document.getElementById('hud')?.children ?? [])].map((c) => c.id || c.className || c.tagName)));
       }
-      check(hudKids.length === 2 && hudKids[0] === hudKids[1], `${label}: #hud has as many children at Home after the 2nd match as after the 1st (${hudKids.join(' → ')})`);
+      const extra = hudKids.length === 2 ? hudKids[1].filter((k, i, a) => a.filter((x) => x === k).length > hudKids[0].filter((x) => x === k).length) : ['?'];
+      check(hudKids.length === 2 && hudKids[0].length === hudKids[1].length, `${label}: #hud has as many children at Home after the 2nd match as after the 1st (${hudKids.map((k) => k.length).join(' → ')}; more of: ${[...new Set(extra)].join(', ') || 'none'})`);
     } else if (closing) {
       // M01d: the prediction world is freed last and once. (1) A second welcome over the live match (a server's next
       // map): the last world goes only after your player was made again on the new one, and play goes on.
