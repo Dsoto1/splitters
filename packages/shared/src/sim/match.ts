@@ -611,7 +611,11 @@ export interface Combatant {
   ice?: number;
   /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
   float?: { t: number; total: number; height: number } | undefined;
-  statusBy: number | null;
+  /**
+   * Who started the burn, poison or ice on them and the side they did it for (a Zone's or a round's `by` and `side`,
+   * BT04-P): it goes on by their rules (Match.firedBy) and is credited only while they are still in their place.
+   */
+  statusBy: { by: Combatant; side: string | null } | null;
   statusWeapon: string;
   queue: PlayerInput[];
   lastSeq: number;
@@ -627,9 +631,13 @@ export interface Combatant {
   /** Classes: the player's class and its ability state, and the class's movement multiplier. */
   cls?: ClassState;
   classSpeed?: number;
-  /** Disc Arena: a power disc's throws left, and who last knocked this player about (credit for a fall). */
+  /** Disc Arena: a power disc's throws left. */
   discPower?: { kind: DiscPower; shots: number };
-  knockedBy?: { slot: number; tick: number; weapon: string };
+  /**
+   * Who last shoved this player (a disc, Overdrive, a harpoon) and the side they did it for: credit for a fall soon
+   * after, by their rules then (Match.firedBy) and only while they are still in their place (BT04-P).
+   */
+  knockedBy?: { by: Combatant; side: string | null; tick: number; weapon: string };
   /** Tick it last spawned (or the round began): Disc Arena's spawn guard. */
   spawnedAt?: number;
   /** Spawn protection runs until this tick (0: none, or dropped by firing): Match.shielded. */
@@ -667,8 +675,11 @@ interface Projectile {
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
   bounces?: number;
-  /** Sticky projectiles riding on a player: whose, and where on them. */
-  stuckTo?: number;
+  /**
+   * Sticky projectiles riding on a player: who (the person, not their slot: it never jumps to whoever takes the slot
+   * after them, BT04-P), and where on them.
+   */
+  stuckTo?: Combatant;
   stuckOffset?: Vec3;
   /** Arena discs: an extra disc (triple throws, splits) that doesn't come back to its thrower. */
   extra?: boolean;
@@ -757,7 +768,14 @@ interface Zone {
   /** When it came (smoke billows out from then: smokeRadius). */
   start: number;
   endTick: number;
+  /** Its shooter's slot, as events name them (only while they are still in their place: Match.shotSlot). */
   owner: number;
+  /**
+   * Who made it and the side they made it for, as the Projectile it came from (BT04-P): it burns, poisons and pulls by
+   * their rules (Match.firedBy) and is credited only while they are still in their place, whoever has the slot now.
+   */
+  by: Combatant;
+  side: string | null;
   weapon: string;
 }
 
@@ -1783,13 +1801,13 @@ export class Match {
    * else null: no credit, ammo back, steering or facing for whoever has their slot now (BT04-P). firedBy is what it
    * goes by for who it strikes, trips on and hurts.
    */
-  private shooterHere(p: Projectile): Combatant | null {
+  private shooterHere(p: { by: Combatant; side: string | null }): Combatant | null {
     const by = this.firedBy(p);
     return this.here(by) ? by : null;
   }
 
   /** The slot a projectile's events name: its shooter's while they are here, else -1 (as `impact`: nobody's). */
-  private shotSlot(p: Projectile): number {
+  private shotSlot(p: { owner: number; by: Combatant; side: string | null }): number {
     return this.shooterHere(p) ? p.owner : -1;
   }
 
@@ -2573,9 +2591,13 @@ export class Match {
     }
   }
 
-  /** `c` plays for `to` from now on (a switch). Points they earned stay with the team that earned them (teamPoints). */
+  /**
+   * `c` plays for `to` from now on (a switch; also a bot moved to keep the teams even). Points they earned stay with
+   * the team that earned them (teamPoints). Their built sentry comes down (Classes.onTeamChange).
+   */
   private joinTeam(c: Combatant, to: string): void {
     c.faction = to;
+    this.classes?.onTeamChange(c);
     this.teamMoved++;
     this.squadsDirty = true;
     this.rolesFor = -1;
@@ -4952,7 +4974,7 @@ export class Match {
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
-    if (owner && owner !== victim) victim.knockedBy = { slot: owner.slot, tick: this.tick, weapon: p.weapon };
+    if (owner && owner !== victim) victim.knockedBy = { by: owner, side: p.side, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
     this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
   }
@@ -4960,7 +4982,8 @@ export class Match {
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
   private fallKill(c: Combatant): void {
     const k = c.knockedBy;
-    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.actor(k.slot) : undefined;
+    // The shover's, on the side they shoved for, only while they are still here: never whoever has their slot now.
+    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.shooterHere(k) : null;
     c.knockedBy = undefined;
     if (by && by !== c && this.hostile(by, c)) this.kill(c, by, k!.weapon);
     else this.kill(c, null, 'core.fall');
@@ -4993,7 +5016,7 @@ export class Match {
       const [ux, uz] = h > 0.05 ? [dx / h, dz / h] : [Math.sin(c.yaw), Math.cos(c.yaw)];
       o.bumpedAt = this.tick;
       o.move = { ...o.move, vx: (o.move.vx ?? 0) + ux * OVERDRIVE_PUSH, vz: (o.move.vz ?? 0) + uz * OVERDRIVE_PUSH, velY: Math.max(o.move.velY, OVERDRIVE_LIFT), grounded: false };
-      o.knockedBy = { slot: c.slot, tick: this.tick, weapon: OVERDRIVE_WEAPON };
+      o.knockedBy = { by: c, side: c.faction, tick: this.tick, weapon: OVERDRIVE_WEAPON };
       o.hurtAt = this.tick;
       this.pendingEvents.push({ e: 'knock', s: c.slot, t: o.slot });
       if (OVERDRIVE_DAMAGE > 0) this.damage(o, OVERDRIVE_DAMAGE, c, OVERDRIVE_WEAPON);
@@ -5056,7 +5079,8 @@ export class Match {
       if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
       else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
-    c.statusBy = by && this.here(by) ? by.slot : null;
+    // Kept even once they have left or changed side (firedBy stands in): damage() credits only one still here.
+    c.statusBy = by ? { by, side: by.faction } : null;
     c.statusWeapon = weapon;
   }
 
@@ -5087,7 +5111,7 @@ export class Match {
     c.reel = { by: by.slot, left, ticks: HARPOON_PULL_MAX_TICKS, last: { x: c.move.pos.x, z: c.move.pos.z }, weapon };
     this.reeling = true;
     // A fall while reeled in (off a ledge) is the harpoon's.
-    c.knockedBy = { slot: by.slot, tick: this.tick, weapon };
+    c.knockedBy = { by, side: by.faction, tick: this.tick, weapon };
     const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, left);
     c.move = { ...c.move, vx, vz };
     if (!had || had.by !== by.slot) this.pendingEvents.push({ e: 'reel', s: by.slot, t: c.slot, on: 1 });
@@ -5458,9 +5482,9 @@ export class Match {
       const by = this.firedBy(p);
       const owner = this.here(by) ? by : null;
       if (p.stuckTo !== undefined) {
-        // Riding on a player until the fuse runs out (it stays where they fell if they die).
-        const host = this.actor(p.stuckTo);
-        if (host?.alive) p.pos = add(host.move.pos, p.stuckOffset!);
+        // Riding on a player until the fuse runs out (it stays where they fell if they die, or where they were if they left).
+        const host = p.stuckTo;
+        if (host.alive && this.here(host)) p.pos = add(host.move.pos, p.stuckOffset!);
         if (--p.ticksLeft <= 0) this.explode(p, p.pos);
         else keep.push(p);
         continue;
@@ -5568,7 +5592,7 @@ export class Match {
           // Sticks to the player it hits and rides along until it goes off.
           if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
           if (spec.status) this.applyStatus(victim, spec.status, by, p.weapon);
-          p.stuckTo = victim.slot;
+          p.stuckTo = victim;
           // On the body itself, not out on the hit shapes' margin (HITBOX_MARGIN): at most a quarter metre from its middle.
           const ox = at.x - victim.move.pos.x;
           const oz = at.z - victim.move.pos.z;
@@ -6171,7 +6195,7 @@ export class Match {
     if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
-    if (spec.zone) this.spawnZone(spec.zone, at, p.owner, p.weapon);
+    if (spec.zone) this.spawnZone(spec.zone, at, p, p.weapon);
     if (spec.cluster) {
       // Bomblets thrown out and up all round.
       for (let i = 0; i < spec.cluster.count; i++) {
@@ -7932,7 +7956,8 @@ export class Match {
     return this.physics.lineOfSight(a, b) && !smokeBlocks(a, b, this.smokeClouds());
   }
 
-  private spawnZone(spec: ZoneSpec, at: Vec3, owner: number, weapon: string): void {
+  private spawnZone(spec: ZoneSpec, at: Vec3, from: { owner: number; by: Combatant; side: string | null }, weapon: string): void {
+    const { owner, by, side } = from;
     let pos = at;
     // Puddles, flames and smoke settle on the floor below (smoke billows up from where the grenade lies); toxic
     // clouds and fields stay where they burst.
@@ -7941,14 +7966,16 @@ export class Match {
       if (down) pos = { x: at.x, y: at.y + 0.3 - down.dist, z: at.z };
     }
     const endTick = this.tick + Math.round(spec.seconds * TICK_RATE);
-    // A fresh splash on top of a puddle of the same kind just tops it up.
-    const same = this.zones.find((z) => z.kind === spec.kind && distance(z.pos, pos) < spec.radius * 0.5);
+    // A fresh splash on top of a puddle of the same kind, for the same side, just tops it up (and it is the newer
+    // shooter's). One for another side lays its own: a zone never changes side in its life (BT04-P).
+    const same = this.zones.find((z) => z.kind === spec.kind && z.side === side && distance(z.pos, pos) < spec.radius * 0.5);
     if (same) {
       same.endTick = Math.max(same.endTick, endTick);
       same.owner = owner;
+      same.by = by;
       return;
     }
-    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, weapon });
+    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, by, side, weapon });
     if (this.zones.length > MAX_ZONES) this.zones.shift();
   }
 
@@ -7972,8 +7999,8 @@ export class Match {
       }
       if (z.kind === 'singularity') {
         // The field collapses with a bang.
-        this.pendingEvents.push({ e: 'explode', s: z.owner, p: tuple(z.pos), r: 5, w: z.weapon });
-        this.splash(z.pos, 5, 90, 20, this.actor(z.owner) ?? null, z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
+        this.pendingEvents.push({ e: 'explode', s: this.shotSlot(z), p: tuple(z.pos), r: 5, w: z.weapon });
+        this.splash(z.pos, 5, 90, 20, this.firedBy(z), z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
         this.ignite(z.pos, 5);
       }
     }
@@ -7985,7 +8012,7 @@ export class Match {
       for (const z of this.zones) {
         // Smoke only hides (smokeClouds): nothing happens to whoever stands in it.
         if (z.kind === 'smoke' || !inZone(z, c.move.pos)) continue;
-        const owner = this.actor(z.owner) ?? null;
+        const owner = this.firedBy(z);
         switch (z.kind) {
           case 'fire':
             this.applyStatus(c, { kind: 'burn', seconds: 2 }, owner, z.weapon);
@@ -8030,7 +8057,7 @@ export class Match {
   private stepStatuses(): void {
     for (const c of this.actors()) {
       if (!c.alive) continue;
-      const by = c.statusBy === null ? null : (this.actor(c.statusBy) ?? null);
+      const by = c.statusBy && this.firedBy(c.statusBy);
       if (c.burnTicks > 0) {
         c.burnTicks--;
         this.damage(c, BURN_DPS / TICK_RATE, by, c.statusWeapon);
