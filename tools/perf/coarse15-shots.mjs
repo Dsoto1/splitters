@@ -68,6 +68,21 @@ for (let calm = 0, t0 = Date.now(); calm < 2 && Date.now() - t0 < 10 * 60 * 1000
   calm = Date.now() - t < 3000 ? calm + 1 : 0;
   if (calm < 2) await sleep(3000);
 }
+// No time or score limit (a TDM ends after 10 minutes; this takes longer): as sustain.mjs.
+console.log(
+  'rules',
+  JSON.stringify(
+    await page.evaluate(() =>
+      window.__sim.eval(`(m) => { const r = m.rules; const before = { time: r.timeLimitSeconds, score: r.scoreLimit, endTick: m.phaseEndTick, tick: m.tick };
+      try { r.scoreLimit = 0; } catch (e) {} m.phaseEndTick = Infinity; try { r.timeLimitSeconds = 0; } catch (e) {}
+      return { before, after: { time: r.timeLimitSeconds, score: r.scoreLimit, endTick: m.phaseEndTick } }; }`),
+    ),
+  ),
+);
+// The clips step 1/60 s a frame whatever the frame rate (C15_CONST=0: as the wall clock). Headless software rendering
+// makes 1-3 frames a second, so on the wall clock a grip 3 evaluations old would be a second of animation old; at 60 fps
+// on a real machine it is 33-100 ms. The bodies still move across the ground on the wall clock.
+if (process.env.C15_CONST !== '0') await page.evaluate(() => (window.__cs.view.scene.useConstantAnimationDeltaTime = true));
 await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf { display: none !important; }' });
 
 // Two bots kept (A and B), every other combatant out of the way.
@@ -263,7 +278,9 @@ await page.evaluate(([a]) => {
     const dot = Math.min(1, Math.abs(e.gunRot.x * t.gunRot.x + e.gunRot.y * t.gunRot.y + e.gunRot.z * t.gunRot.z + e.gunRot.w * t.gunRot.w));
     const cam = v.scene.activeCamera;
     const dist = V.Distance(av.root.getAbsolutePosition(), cam.globalPosition);
-    st.rows.push({ run: e.run, dist, gun: V.Distance(e.gunPos, t.gunPos) * 100, deg: (2 * Math.acos(dot) * 180) / Math.PI, muzzle: V.Distance(muzzle(e.gunPos, e.gunRot), muzzle(t.gunPos, t.gunRot)) * 100, lHand: V.Distance(e.lHand, t.lHand) * 100, hasMuzzle: !!loc });
+    const rq = av.root.rotationQuaternion;
+    const yaw = rq ? rq.toEulerAngles().y : av.root.rotation.y;
+    st.rows.push({ run: e.run, frame: e.frame, t: performance.now(), yaw, aimYaw: an.aimYaw ?? 0, dist, gun: V.Distance(e.gunPos, t.gunPos) * 100, deg: (2 * Math.acos(dot) * 180) / Math.PI, muzzle: V.Distance(muzzle(e.gunPos, e.gunRot), muzzle(t.gunPos, t.gunRot)) * 100, lHand: V.Distance(e.lHand, t.lHand) * 100, hasMuzzle: !!loc });
   });
 }, [slots.a]);
 
@@ -429,7 +446,9 @@ if (PARTS.has('stills'))
         await page.setViewportSize({ width: VW, height: VH });
         await sleep(1500);
         const rows = await page.evaluate(() => ((window.__c15.on = false), window.__c15.rows));
-        const row = { gun, d, mode, seen, emulated: summary(rows), pxPerCm: +(seen[0].a.metre / 100).toFixed(3) };
+        // Steady: rows whose body turned under 3 degrees since the row before (the run's reversals turn on the wall clock).
+        const steady = rows.filter((r, i) => i > 0 && Math.abs(Math.atan2(Math.sin(r.yaw - rows[i - 1].yaw), Math.cos(r.yaw - rows[i - 1].yaw))) < (3 * Math.PI) / 180);
+        const row = { gun, d, mode, seen, emulated: summary(rows), steady: rows[0]?.yaw !== undefined ? summary(steady) : null, pxPerCm: +(seen[0].a.metre / 100).toFixed(3), raw: rows };
         out.stills.push(row);
         save();
         console.log(`${name}: A ${seen[0].a.detail} B ${seen[0].b.detail}; coarse vs fitted on A's ${rows.length} evaluations: gun ${row.emulated.gunCm} cm, ${row.emulated.deg} deg, muzzle ${row.emulated.muzzleCm} cm, support hand ${row.emulated.lHandCm} cm (p50/p95/max); 1 cm = ${row.pxPerCm} px`);

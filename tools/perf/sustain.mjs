@@ -57,7 +57,7 @@ const PROTO_ROUNDS = Number(process.env.SUS_PROTO_ROUNDS ?? 3);
 // sequence of frames (facing, turned away, facing again) drawn for count, skip, count, skip from the same clock, every
 // frame's picture compared with the first count run's (SUS_NODRAW_SEQ=warm,away,back frames; SUS_NODRAW_HEADS headings).
 const NODRAW = process.env.SUS_NODRAW === '1';
-// R03-ANIM (b): SUS_FW=1 with SUS_STAGE, after the last pass: window.__protoFw off/on A/B (SUS_AB=tier: window.__protoFingerTier = SUS_TIER_D m instead), SUS_FW_ROUNDS rounds (order alternating); SUS_FWCHECK=1 turns on __freshCheck from the start.
+// R03-ANIM (b): SUS_FW=1 with SUS_STAGE, after the last pass: window.__protoFw off/on A/B (SUS_AB=tier: window.__protoFingerTier = SUS_TIER_D m instead; SUS_AB=coarse: window.__protoCoarse = SUS_COARSE_SHARE, default 0.075, the coarse detail from 15 m), SUS_FW_ROUNDS rounds (order alternating); SUS_FWCHECK=1 turns on __freshCheck from the start.
 const FWAB = process.env.SUS_FW === '1';
 const NODRAW_SEQ = (process.env.SUS_NODRAW_SEQ ?? '20,30,24').split(',').map(Number);
 const NODRAW_HEADS = Number(process.env.SUS_NODRAW_HEADS ?? 3);
@@ -675,9 +675,10 @@ async function oneMatch(browser, m) {
       for (const vName of r % 2 ? ['on', 'off'] : ['off', 'on']) {
         await page.evaluate(([x, ab, d]) => {
           if (ab === 'tier') window.__protoFingerTier = x === 'on' ? d : undefined;
+          else if (ab === 'coarse') window.__protoCoarse = x === 'on' ? d : undefined;
           else window.__protoFw = x === 'on';
           if (window.__freshCheck && typeof window.__freshCheck === 'object') Object.assign(window.__freshCheck, { calls: 0, differing: 0, worst: 0 });
-        }, [vName, process.env.SUS_AB ?? 'fw', Number(process.env.SUS_TIER_D ?? 15)]);
+        }, [vName, process.env.SUS_AB ?? 'fw', Number(process.env.SUS_AB === 'coarse' ? (process.env.SUS_COARSE_SHARE ?? 0.075) : (process.env.SUS_TIER_D ?? 15))]);
         await sleep(1500);
         const t = Math.round((Date.now() - t0) / 1000);
         const p = await pass(page, cdp, t);
