@@ -269,6 +269,7 @@ describe('a known mine on its way with room round it', () => {
       bot.move = { ...bot.move, pos: at(4, 8), velY: 0, grounded: true };
       let past = -1;
       let lifted = false;
+      let held = 0;
       for (let t = 0; t < TICK_RATE * 6 && past < 0; t++) {
         // Its way: straight through the mine to the far side of the yard.
         brain.goal = { ...goal };
@@ -278,13 +279,15 @@ describe('a known mine on its way with room round it', () => {
         bot.health = bot.maxHealth;
         match.step();
         if (bot.float) lifted = true;
+        if (brain.doing === 'hazard') held++;
         if (bot.move.pos.x > 10) past = t;
       }
       expect(lifted).toBe(false);
-      // Its own side's mine is still there (not shot), and it got by well within the wait it used to stand.
+      // Its own side's mine is still there (not shot), and it got by.
       expect(projectiles().some((p) => p.id === 9100)).toBe(true);
       expect(past).toBeGreaterThanOrEqual(0);
-      expect(past).toBeLessThan(TICK_RATE * 3);
+      // Held in front of it at most a moment (it stood OWN_MINE_WAIT, 4 s, then shot it).
+      expect(held).toBeLessThan(TICK_RATE / 2);
       match.destroy();
     }
   });
