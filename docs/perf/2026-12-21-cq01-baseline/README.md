@@ -4,6 +4,16 @@ Lane B's part of the CQ01 Balam Nightclaw parallel study (lead 19:42 UTC; owner'
 Tools and captures only, on `proto/cq01-baseline` (never merges); no product edit; the shared animator is lane A's.
 **Software rendering** (Chromium headless, SwiftShader): no GPU-format, GPU-memory or frame-time claim for hardware.
 
+> **Correction (2026-12-21 22:00 UTC).** The third rig in this file was called "Linktifa, a part-built Quaternius look"
+> (`core.ranger`). That is wrong: `core.ranger` was retired on 2026-11-24 and `RETIRED_LOOKS` (looks.ts:408) resolves it
+> to **`core.abe`, Honest Abe, a large Meshy body** in Balam's map format. Anything captured as `core.ranger` shows Abe.
+> The old modular looks are in that retired list, so this baseline has **no non-Meshy contrast**. The third rig is now
+> `core.abe` by name. Settings, Balam's rows and Ser Brannock's rows are unaffected.
+>
+> **Also withdrawn until measured:** "the cap is drawn only where it can't be seen". A swap is refused while a body is
+> already drawn within 6.5 m of the camera (`swapShows`), so a near body, or a seat's own body in split screen, can stay
+> at 1024. The `hold` and `crowdstaged` parts of the tool measure how often, and whether it shows.
+
 ## Capture settings (reuse these for lane A's before/after)
 
 | setting | value |
@@ -18,7 +28,7 @@ Tools and captures only, on `proto/cq01-baseline` (never merges); no product edi
 | URL | `/?test=1&seed=1&god=1&name=Tester&offline=<map>&gamemode=core.tdm&bots=<n>&look=core.aztecjaguar` (+ `&seats=2` for split) |
 | maps | `arena` (solo, split, pictures); `st_johns` (St. Jasper's) High with 31 bots for the crowd |
 | time of day | the map's own (`test=1` and `seed=1`: the same every load) |
-| rigs | **Balam Nightclaw** `core.aztecjaguar` (you, and bot 1); **Ser Brannock** `core.brannock` (bot 2); **Linktifa** `core.ranger` (bot 3). Bots dressed with `__match.swapLook(bot, look)` and held still (no move, no fire) |
+| rigs | **Balam Nightclaw** `core.aztecjaguar` (you, and bot 1); **Ser Brannock** `core.brannock` (bot 2); **Honest Abe** `core.abe` (bot 3; asked for as `core.ranger` before the correction above). Bots dressed with `__match.swapLook(bot, look)` and held still (no move, no fire) |
 | pictures | the game paused (render loop stopped, `performance.now`/`Date.now` held, HUD hidden), one body enabled, put `d` m in front of the camera and facing it; d = **0.7** (chest at eye height: what your own forearms fill), **3**, **10**, **30** m; FOV the game's default; each frame drawn 3 times before the picture; crops are the body's projected box |
 | variants per picture | `game` (the game's own choice: 2048 inside 12 m, 1024 beyond, as characterTextures.ts does for others' bodies), `capped1024`, `sharp2048`, `aniso16` (anisotropy 16 on the rig's colour and normal maps; the game leaves Babylon's 4), `fullmesh` (the low-detail level taken off) |
 | pacing | 20 s window after the bodies are built, turning a quarter turn a second; frame times from requestAnimationFrame; p50/p95/p99/max and frames over 100 ms |

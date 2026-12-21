@@ -12,8 +12,9 @@
 //   env: CQ_MAP=arena  CQ_GRAPHICS=medium  CQ_SIZE=1280x720  CQ_QUALITIES=low,medium,high  CHROMIUM=<path>
 //
 // Rigs: Balam Nightclaw (core.aztecjaguar, meshy_aztecjaguar: 2048 ETC1S colour, 1024 UASTC normal, capped to 1024 for
-// other players in a match), Ser Brannock (core.brannock: 1024 colour, 512 normal, never capped), Linktifa
-// (core.ranger: part-built Quaternius on rig.glb, JPEG cloth, skin/hair on the match atlas).
+// other players in a match), Ser Brannock (core.brannock: 1024 colour, 512 normal, never capped), Honest Abe
+// (core.abe: a large Meshy body in Balam's format). Until 2026-12-21 22:00 UTC the third rig was asked for as core.ranger
+// (Linktifa), retired since 2026-11-24: RETIRED_LOOKS resolves it to core.abe, so those captures show Honest Abe too.
 // Software rendering (SwiftShader): GPU formats here are not a GPU's (no ETC2/ASTC/BC7: RGBA); sizes and mip levels are.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ const SECONDS = Number(process.env.CQ_SECONDS ?? 20);
 const RIGS = [
   { id: 'balam', look: 'core.aztecjaguar' },
   { id: 'brannock', look: 'core.brannock' },
-  { id: 'ranger', look: 'core.ranger' },
+  { id: 'abe', look: 'core.abe' },
 ];
 mkdirSync(OUT, { recursive: true });
 
@@ -133,7 +134,7 @@ async function dressBots(page) {
       const v = window.__cs.view;
       return window.__cqBots.every((s, i) => {
         const a = v.avatars.get(s);
-        return a?.anim?.ch && a.look === looks[i];
+        return a?.anim?.ch && (a.specKey ?? '').includes(`"${looks[i]}"`);
       });
     },
     RIGS.map((r) => r.look),
@@ -480,7 +481,7 @@ async function memoryOf(page) {
   }, MEM_FNS);
 }
 
-const CROWD_LOOKS = ['core.aztecjaguar', 'core.knight', 'core.dapper', 'core.boglurker', 'core.warlord', 'core.hyena', 'core.elder', 'core.visitor', 'core.ember', 'core.mei', 'core.grizzelda', 'core.dale', 'core.brannock', 'core.ranger', 'core.aztecjaguar', 'core.anubis'];
+const CROWD_LOOKS = ['core.aztecjaguar', 'core.knight', 'core.dapper', 'core.boglurker', 'core.warlord', 'core.hyena', 'core.elder', 'core.visitor', 'core.ember', 'core.mei', 'core.grizzelda', 'core.dale', 'core.brannock', 'core.abe', 'core.frida', 'core.anubis'];
 
 if (PART === 'memory') {
   results.rows = [];
@@ -528,12 +529,14 @@ if (PART === 'memory') {
           const slot = window.__cqLoadBots[idx];
           const t0 = performance.now();
           const up0 = window.__cqUploads.length, dec0 = window.__cqDecodes.length;
+          const before = v.avatars.get(slot)?.anim?.ch ?? null;
           window.__match.swapLook(window.__match.actor(slot), look);
           const drawn = await new Promise((done) => {
             const obs = v.scene.onAfterRenderObservable.add(() => {
               const a = v.avatars.get(slot);
               const act = v.scene.getActiveMeshes();
-              if (a?.anim?.ch && a.look === look && a.anim.ch.meshes.some((m) => m.isEnabled() && act.data.indexOf(m) >= 0 && m.material?.isReady?.(m))) {
+              // The new body (a character object other than the one before the swap) with a mesh drawn this frame.
+              if (a?.anim?.ch && a.anim.ch !== before && a.anim.ch.meshes.some((m) => m.isEnabled() && m.isVisible && act.data.indexOf(m) >= 0)) {
                 v.scene.onAfterRenderObservable.remove(obs);
                 done(performance.now());
               }
@@ -541,7 +544,8 @@ if (PART === 'memory') {
             setTimeout(() => (v.scene.onAfterRenderObservable.remove(obs), done(null)), 120000);
           });
           const res = performance.getEntriesByType('resource').filter((e) => e.startTime >= t0 && /\.glb|\.jpg|\.png|\.ktx2/.test(e.name));
-          const ups = window.__cqUploads.slice(up0).filter((u) => drawn === null || u.t <= drawn);
+          // Map-sized uploads only (level 0, 256 px or more): the per-frame data textures (bones, 120×120 etc.) left out.
+          const ups = window.__cqUploads.slice(up0).filter((u) => (drawn === null || u.t <= drawn) && u.level === 0 && (u.w ?? 0) >= 256 && (u.h ?? 0) >= 256);
           const decs = window.__cqDecodes.slice(dec0).filter((d) => drawn === null || d.t0 <= drawn);
           return {
             firstDrawMs: drawn === null ? null : Math.round(drawn - t0),
@@ -552,7 +556,8 @@ if (PART === 'memory') {
             uploads: ups.length,
             uploadMs: +ups.reduce((a, u) => a + u.ms, 0).toFixed(1),
             uploadLongestMs: +Math.max(0, ...ups.map((u) => u.ms)).toFixed(1),
-            uploadSizes: [...new Set(ups.filter((u) => u.level === 0 && u.w).map((u) => `${u.w}x${u.h}`))].slice(0, 6),
+            uploadSizes: [...new Set(ups.map((u) => `${u.w}x${u.h} ${u.name}`))].slice(0, 8),
+            newBody: drawn !== null,
           };
         },
         { look: rig.look, idx: k++ },
@@ -649,7 +654,7 @@ if (PART === 'memory') {
         if (w >= 2048) st.near2048++;
         else {
           st.near1024++;
-          st.byLook[a.look] = (st.byLook[a.look] ?? 0) + 1;
+          st.byLook[slot] = (st.byLook[slot] ?? 0) + 1;
           if (!st.shot) st.shot = { slot, look: a.look, d: +d.toFixed(1), at: Math.round(t - a0), ct: window.__charTextures?.() };
         }
       }
@@ -673,6 +678,108 @@ if (PART === 'memory') {
   results.crowd = { samples: st.samples, nearBodies: st.near, near2048: st.near2048, near1024: st.near1024, share1024: st.near ? +(st.near1024 / st.near).toFixed(3) : null, byLook: st.byLook, firstShot: st.shot, charTextures: st.ct, frames: st.ft.length, p50: pct(50), p95: pct(95), p99: pct(99), max: +s[s.length - 1]?.toFixed(1) };
   console.log(`crowd: ${JSON.stringify(results.crowd)}`);
   await ctx.close();
+}
+
+/** In the page: every body's colour map and what characterTextures.ts holds for it (its own rule, read not guessed). */
+const MAPS_FN = `window.__cqMaps = () => {
+  const v = window.__cs.view, mgr = window.__charTexturesMgr, m = window.__match;
+  const cam = v.scene.activeCamera, eye = cam.globalPosition;
+  const size = (ms) => Math.max(0, ...ms.map((x) => (x.material?.albedoTexture ?? x.material?.diffuseTexture)?.getSize?.().width ?? 0));
+  const out = [];
+  for (const [slot, a] of v.avatars) {
+    if (!a?.anim?.ch) continue;
+    const p = a.anim.ch.root.getAbsolutePosition();
+    const b = mgr?.bodies?.get(a.anim.ch.root);
+    const actor = m.actor(slot);
+    out.push({ slot, look: actor?.look, human: !actor?.bot, d: +Math.hypot(p.x - eye.x, p.z - eye.z).toFixed(1), map: size(a.anim.ch.meshes), sharp: b?.sharp ?? null, shown: b?.shown ?? null, hiddenSelf: !!a.hiddenSelf });
+  }
+  const fp = v.scene.meshes.filter((x) => /_fpForearms|_fpBody/.test(x.name) && !x.isDisposed()).map((x) => ({ mesh: x.name, enabled: x.isEnabled(), layer: x.layerMask, map: size([x]) }));
+  return { cam: cam.name, bodies: out, fp, ct: window.__charTextures?.() };
+};`;
+const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const s = window.__cs.view.scene; let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); res(); } }); }), n);
+
+if (PART === 'hold') {
+  // Does a seat's own body (and the forearms its player sees) get its 2048 map? Solo, then split with both seats dressed the
+  // SAME way in both orders (a look swap), and split as a player starts it (seat 1's look from the page's address).
+  results.rows = [];
+  const cases = [
+    { name: 'solo, look from the address', seats: 1, looks: null },
+    { name: 'split, seat 1 look from the address', seats: 2, looks: null },
+    { name: 'split, both swapped: Balam seat 1', seats: 2, looks: ['core.aztecjaguar', 'core.abe'] },
+    { name: 'split, both swapped: Balam seat 2', seats: 2, looks: ['core.abe', 'core.aztecjaguar'] },
+  ];
+  for (const c of cases) {
+    const { ctx, page } = await open({ seats: c.seats, bots: 1 });
+    await page.evaluate(MAPS_FN);
+    if (c.looks) await page.evaluate((looks) => { const h = window.__match.combatants().filter((x) => !x.bot); looks.forEach((l, i) => h[i] && window.__match.swapLook(h[i], l)); }, c.looks);
+    const timeline = [];
+    for (let i = 0; i < 8; i++) {
+      await frames(page, 12);
+      timeline.push(await page.evaluate(() => { const r = window.__cqMaps(); return { bodies: r.bodies.filter((b) => b.human), fp: r.fp, held: r.ct?.held, swaps: r.ct?.swaps, cam: r.cam }; }));
+    }
+    writeFileSync(`${OUT}/hold-${c.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, await page.screenshot({ type: 'png' }));
+    results.rows.push({ case: c.name, timeline });
+    const last = timeline.at(-1);
+    console.log(`hold ${c.name}: after ${timeline.length * 12} frames bodies ${JSON.stringify(last.bodies)}; first-person meshes ${JSON.stringify(last.fp)}; held ${timeline.map((t) => t.held)} swaps ${timeline.map((t) => t.swaps)}`);
+    await ctx.close();
+  }
+} else if (PART === 'crowdstaged') {
+  // 16 bots in 16 looks, held in an arc in front of the player on St. Jasper's High. 'far': 7–11.5 m (outside the 6.5 m in
+  // which swaps are held, so only the 8-look limit refuses). 'near': put straight at 2.5–6 m. 'walkin': from 16 m to 3 m.
+  results.rows = [];
+  for (const mode of ['far', 'near', 'walkin']) {
+    const { ctx, page } = await open({ map: 'st_johns', graphics: 'high', bots: 16 });
+    await page.evaluate(MAPS_FN);
+    await page.evaluate(({ looks, mode }) => {
+      const m = window.__match, me = m.actor(window.__cs.slot), home = { ...me.move.pos }, yaw = window.__cs.input.yaw;
+      const f = window.__cs.view.scene.activeCamera.getForwardRay(1).direction;
+      const base = Math.atan2(f.x, f.z);
+      const bots = m.combatants().filter((c) => c.bot);
+      bots.forEach((c, i) => {
+        m.swapLook(c, looks[i % looks.length]);
+        c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((x) => ({ ...x, forward: 0, right: 0, buttons: 0 })));
+        c.queue.held = true;
+      });
+      window.__cqStep = 0;
+      window.__cqPlace = () => {
+        Object.assign(me.move.pos, home); window.__cs.input.yaw = yaw;
+        bots.forEach((c, i) => {
+          if (!c.alive) return;
+          const a = base + ((i % 8) - 3.5) * 0.15, k = i / Math.max(1, bots.length - 1);
+          const r = mode === 'far' ? 7 + k * 4.5 : mode === 'near' ? 2.5 + k * 3.5 : Math.max(3 + k * 3, 16 - window.__cqStep * 0.5);
+          Object.assign(c.move.pos, { x: home.x + Math.sin(a) * r, y: home.y + 0.1, z: home.z + Math.cos(a) * r });
+          if (c.move.vel) Object.assign(c.move.vel, { x: 0, y: 0, z: 0 });
+        });
+      };
+      window.__cs.view.scene.onAfterRenderObservable.add(() => { window.__cqStep++; window.__cqPlace(); });
+      window.__cqPlace();
+    }, { looks: CROWD_LOOKS, mode });
+    await frames(page, mode === 'walkin' ? 60 : 48);
+    const r = await page.evaluate(() => window.__cqMaps());
+    const others = r.bodies.filter((b) => !b.human && b.d <= 12);
+    // Bodies that have a 2048 map to give (Meshy looks whose file was cut): Ser Brannock's is 1024 in the file.
+    const can = others.filter((b) => b.look !== 'core.brannock');
+    const at1024 = can.filter((b) => b.map < 2048).sort((a, b) => a.d - b.d);
+    writeFileSync(`${OUT}/crowdstaged-${mode}.png`, await page.screenshot({ type: 'png' }));
+    // Would it show? The same paused frame with each such body given its 2048 map.
+    let shows = null;
+    if (at1024.length) {
+      await page.evaluate(() => { const v = window.__cs.view, e = v.scene.getEngine(); e.stopRenderLoop(); const t = performance.now(); performance.now = () => t; const d = Date.now(); Date.now = () => d; const c = e.getRenderingCanvas(); for (const el of document.body.querySelectorAll('*')) if (el !== c && !el.contains(c)) el.style.visibility = 'hidden'; for (let i = 0; i < 2; i++) v.scene.render(); });
+      const a0 = await page.screenshot({ type: 'png' });
+      await page.evaluate(() => { for (let i = 0; i < 2; i++) window.__cs.view.scene.render(); });
+      const a1 = await page.screenshot({ type: 'png' });
+      const swapped = await page.evaluate(async (slots) => { const v = window.__cs.view; let n = 0; for (const s of slots) if (await window.__charTexturesMgr.swapForTool(v.avatars.get(s).anim.ch.meshes, true)) n++; for (let i = 0; i < 2; i++) v.scene.render(); return n; }, at1024.map((b) => b.slot));
+      const b1 = await page.screenshot({ type: 'png' });
+      writeFileSync(`${OUT}/crowdstaged-${mode}-capped.png`, a1);
+      writeFileSync(`${OUT}/crowdstaged-${mode}-sharp.png`, b1);
+      const box = [0, 0, VW, VH];
+      shows = { swapped, floor: diff(a0, a1, box), change: diff(a1, b1, box) };
+    }
+    const row = { mode, within12: others.length, canSharpen: can.length, at1024: at1024.length, nearestAt1024: at1024.slice(0, 4), looks: new Set(can.map((b) => b.look)).size, charTextures: r.ct, shows, bodies: r.bodies };
+    results.rows.push(row);
+    console.log(`crowdstaged ${mode}: ${others.length} bodies within 12 m, ${can.length} can have 2048 (${row.looks} looks), ${at1024.length} at 1024; nearest ${JSON.stringify(row.nearestAt1024)}; ${JSON.stringify(r.ct)}; shows ${JSON.stringify(shows)}`);
+    await ctx.close();
+  }
 }
 writeFileSync(`${OUT}/${PART}.json`, JSON.stringify(results, null, 1));
 await browser.close();
