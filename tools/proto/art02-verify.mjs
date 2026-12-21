@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url';
 
 const CLIENT = process.env.CLIENT ?? 'http://127.0.0.1:5492';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const PICS = `${ROOT}docs/design/art/2026-12-21-art02-verify`;
+const PICS = process.env.PICS ? `${ROOT}${process.env.PICS}` : `${ROOT}docs/design/art/2026-12-21-art02-verify`;
+// The map format this build writes (packages/shared/src/map/mapKeys.ts), so the export check follows main.
+const FORMAT = Number(readFileSync(`${ROOT}packages/shared/src/map/mapKeys.ts`, 'utf8').match(/MAP_FORMAT_VERSION = (\d+)/)[1]);
 const OUT = process.env.OUT ?? `${ROOT}tools/proto/art02-verify.result.json`;
 mkdirSync(PICS, { recursive: true });
 
@@ -263,7 +265,7 @@ try {
   const inFile = IDS.map((id) => (text.match(new RegExp(`"${id.replace('.', '\\.')}"`, 'g')) ?? []).length);
   // Each finish on its room's walls and its block; the set piece's role holds the last one picked (Lapis Fan Tile).
   const want = IDS.map((id) => 2 + (savedState.cageRoles?.stone?.material === id ? 1 : 0));
-  check(exported.metadata.id === saved.metadata.id && inFile.every((n, i) => n === want[i]), 'Export writes both finishes by id (room walls, block; the role\'s last pick)', { file: download.suggestedFilename(), formatVersion: exported.formatVersion, bytes: text.length, occurrences: Object.fromEntries(IDS.map((id, i) => [id, inFile[i]])), expected: want });
+  check(exported.metadata.id === saved.metadata.id && exported.formatVersion === FORMAT && inFile.every((n, i) => n === want[i]), `Export writes format ${FORMAT} and both finishes by id (room walls, block; the role's last pick)`, { file: download.suggestedFilename(), formatVersion: exported.formatVersion, expectedFormat: FORMAT, bytes: text.length, occurrences: Object.fromEntries(IDS.map((id, i) => [id, inFile[i]])), expected: want });
   await fileItem(page, 'ed-new');
   await page.click('#ed-new-sizes [data-size="96"]');
   await page.click('#ed-new-create');
@@ -381,6 +383,145 @@ try {
   await editorCam(page, [0, 90, 0], 0, -1.5);
   await settleTextures(page);
   await pic(page, 'editor-oldmap-dustwater-overhead');
+
+  step('set piece roles (AS-E1/E2)');
+  // ---- 8. AS-E1/E2 on a map's own set piece: two free blocks painted (jade, lapis) through Structure paint, saved as a
+  // set piece with Save selection as set piece…, two copies placed (the map then carries the definition); in the
+  // copy's inspector, "Edit the piece: every copy" lists both as Materials of its own, Use style role turns each into a
+  // role (jade → trim, lapis → stone), the copy's Materials role selects then take each finish back as its override,
+  // and Make option puts the jade part under an option. Undo/Redo, Save, reload, Open… keep it.
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
+  await fileItem(page, 'ed-new');
+  await page.click('#ed-new-sizes [data-size="96"]');
+  await page.selectOption('#ed-new-start', 'empty');
+  await page.click('#ed-new-create');
+  await page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1, null, { timeout: 10000 });
+  const PB = [{ id: 'core.jade_band', block: 'art02_sp_jade', bx: 2 }, { id: 'core.lapis_fan', block: 'art02_sp_lapis', bx: 8 }];
+  await page.evaluate(([pb]) => {
+    const ed = window.__editor;
+    const block = (id, position, size) => ({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const doc = structuredClone(ed.doc);
+    doc.classicStructure.tiles = [];
+    ed.saving.replaceDocument(doc);
+    ed.history.execute('Place', { kind: 'addEntities', entities: pb.map((b) => block(b.block, [b.bx, 0, 2], [5, 3, 0.4])) });
+    ed.setSelection({ tiles: [], entities: [], setPieces: [] });
+  }, [PB]);
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-tb-paint');
+  await page.click('#ed-mat-view [data-mv="all"]');
+  for (const b of PB) {
+    await page.click(`#ed-materials [data-material="${b.id}"]`);
+    await clickWall(page, b.bx, 1.8, 7, 1.5);
+  }
+  const spBlocks = await page.evaluate((pb) => pb.map((b) => window.__editor.doc.entities.find((e) => e.id === b.block)?.material ?? null), PB);
+  check(spBlocks[0] === 'core.jade_band' && spBlocks[1] === 'core.lapis_fan', 'set piece source: the two blocks painted jade and lapis with Structure paint', { spBlocks });
+  await page.keyboard.press('Escape');
+  await page.evaluate((pb) => { const ed = window.__editor; ed.setTool?.({ kind: 'select' }); ed.showPane?.('setpieces'); ed.setSelection({ tiles: [], entities: pb.map((b) => b.block), setPieces: [] }); }, PB);
+  await frames(page, 3);
+  if (await page.isEnabled('#ed-sp-save').catch(() => false)) await page.click('#ed-sp-save');
+  else await page.evaluate(() => window.__editor.pieces.saveSelectionDialog());
+  await page.waitForSelector('#ed-sp-save-dialog[open]', { timeout: 5000 });
+  await page.fill('#ed-sp-save-name', 'ART02 role piece');
+  await page.click('#ed-sp-save-ok');
+  await frames(page, 3);
+  const defId = await page.evaluate(() => [...window.__editor.pieces.myPieces.values()].find((d) => d.displayName === 'ART02 role piece')?.id ?? null);
+  const libDef = defId && (await page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.pieces.myPieces.get(id))), defId));
+  check(defId?.startsWith('local.') && libDef.parts.some((q) => q.material === 'core.jade_band') && libDef.parts.some((q) => q.material === 'core.lapis_fan'), 'Save selection as set piece… keeps both finishes as the piece\'s own materials', { defId, parts: libDef?.parts?.map((q) => ({ kind: q.kind, material: q.material })) });
+  // Two copies (the set piece tool's own placing call, at cells (2,3) and (4,3)); the map then carries the definition.
+  const copies = await page.evaluate((id) => {
+    const ed = window.__editor;
+    ed.pieces.placeSetPiece(id, 2, 3, 0);
+    ed.pieces.placeSetPiece(id, 4, 3, 0);
+    return (ed.doc.setPieces ?? []).filter((p) => p.piece === id).map((p) => p.id);
+  }, defId);
+  const inMapDef = await page.evaluate((id) => !!window.__editor.doc.setPieceDefs?.find((d) => d.id === id), defId);
+  check(copies.length === 2 && inMapDef, 'two copies placed; the map carries the piece\'s definition', { copies, inMapDef });
+  const beforeEdits = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  const selCopy = async () => { await page.evaluate((c) => { window.__editor.setSelection({ tiles: [], entities: [], setPieces: [c] }); }, copies[0]); await frames(page, 3); };
+  await selCopy();
+  const rowsShown = await page.waitForSelector('#ed-sp-def-picks', { timeout: 10000 }).then(() => true, () => false);
+  const matLines = await page.evaluate(() => [...document.querySelectorAll('#ed-inspector .ed-sp-defmat span')].map((s) => s.textContent));
+  check(rowsShown && matLines.some((t) => t.startsWith('Jade Stepped Band')) && matLines.some((t) => t.startsWith('Lapis Fan Tile')), 'the copy\'s inspector shows "Edit the piece: every copy" with both finishes under Materials of its own', { matLines });
+  // Picture of the inspector rows.
+  await page.evaluate(() => document.getElementById('ed-sp-def-picks')?.scrollIntoView({ block: 'start' }));
+  await frames(page, 2);
+  await page.locator('#ed-inspector').screenshot({ path: `${PICS}/inspector-edit-the-piece.jpg`, type: 'jpeg', quality: 85 }).catch((e) => console.error('inspector shot failed', e.message));
+  const labels = [];
+  for (const [name, role] of [['Jade Stepped Band', 'trim'], ['Lapis Fan Tile', 'stone']]) {
+    await selCopy();
+    const k = await page.evaluate((name) => [...document.querySelectorAll('#ed-inspector .ed-sp-defmat')].findIndex((l) => l.querySelector('span')?.textContent.startsWith(name)), name);
+    await page.selectOption(`#ed-sp-defrole-${k}`, role);
+    await page.click(`#ed-sp-userole-${k}`);
+    await frames(page, 3);
+    labels.push(await page.evaluate(() => window.__editor.history.undoLabel));
+  }
+  const roleParts = await page.evaluate((id) => window.__editor.doc.setPieceDefs.find((d) => d.id === id).parts.map((q) => ({ kind: q.kind, material: q.material ?? null })), defId);
+  check(roleParts.some((q) => q.material?.role === 'trim') && roleParts.some((q) => q.material?.role === 'stone') && !roleParts.some((q) => typeof q.material === 'string' && q.material.startsWith('core.')), 'Use style role: the jade part takes the trim role, the lapis part the stone role (the definition, every copy)', { roleParts, labels });
+  // The copy's Materials role selects (its own overrides) take each finish back.
+  await selCopy();
+  const roleOffers = await page.evaluate((ids) => [...document.querySelectorAll('#ed-inspector select[data-role]')].filter((s) => ['trim', 'stone'].includes(s.dataset.role)).map((s) => ({ role: s.dataset.role, offers: ids.map((id) => !![...s.options].find((o) => o.value === id)) })), IDS);
+  for (const [role, id] of [['trim', 'core.jade_band'], ['stone', 'core.lapis_fan']]) {
+    await selCopy();
+    await page.selectOption(`#ed-inspector select[data-role="${role}"]`, id);
+    await frames(page, 3);
+    labels.push(await page.evaluate(() => window.__editor.history.undoLabel));
+  }
+  const drawnCopies = await page.evaluate((cs) => {
+    const v = window.__editor.viewDoc;
+    return cs.map((c) => [...new Set(v.entities.filter((e) => e.id.startsWith(`sp_${c}_`)).map((e) => e.material ?? null))]);
+  }, copies);
+  const copyRoles = await page.evaluate((c) => (window.__editor.doc.setPieces ?? []).find((p) => p.id === c)?.overrides?.roles ?? null, copies[0]);
+  check(roleOffers.length === 2 && roleOffers.every((r) => r.offers.every(Boolean)) && copyRoles?.trim?.material === 'core.jade_band' && copyRoles?.stone?.material === 'core.lapis_fan' && drawnCopies[0].includes('core.jade_band') && drawnCopies[0].includes('core.lapis_fan') && !drawnCopies[1].some((m) => IDS.includes(m)), 'copy 1\'s trim and stone roles take jade and lapis (drawn on its parts); copy 2 wears its style\'s materials', { roleOffers, copyRoles, drawnCopies });
+  // Make option (AS-E2): the jade part ticked, "Band".
+  await selCopy();
+  const jadeIdx = roleParts.findIndex((q) => q.material?.role === 'trim');
+  await page.check(`#ed-sp-def-picks input[data-pick="${jadeIdx}"]`);
+  await page.fill('#ed-sp-opt-name', 'Band');
+  await page.click('#ed-sp-make-option');
+  await frames(page, 3);
+  labels.push(await page.evaluate(() => window.__editor.history.undoLabel));
+  const optDef = await page.evaluate((id) => { const d = window.__editor.doc.setPieceDefs.find((d) => d.id === id); return { options: d.options ?? null, when: d.parts.map((q) => q.when ?? null) }; }, defId);
+  check(optDef.options?.some((o) => o.label === 'Band') && optDef.when[jadeIdx]?.band === 'on' && optDef.when.filter(Boolean).length === 1, 'Make option from ticked parts: the jade part goes under a "Band" option (On by default)', optDef);
+  const afterEdits = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await page.mouse.move(550, 350);
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Control+KeyZ'); await frames(page, 2); }
+  const undoneSp = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Control+KeyY'); await frames(page, 2); }
+  const redoneSp = await page.evaluate(() => JSON.stringify(window.__editor.doc));
+  check(undoneSp === beforeEdits && redoneSp === afterEdits, 'Undo ×5 (option, two overrides, two roles) gives back the placed piece byte for byte; Redo ×5 the edited one', { labels });
+  // Pictures: copy 1 (jade and lapis through its roles) and copy 2 (its style) side by side, then near copy 1.
+  await page.keyboard.press('Escape');
+  const spAt = await page.evaluate((cs) => cs.map((c) => { const es = window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${c}_`)); return es.length ? { x: es.reduce((a, e) => a + e.position[0], 0) / es.length, z: es.reduce((a, e) => a + e.position[2], 0) / es.length } : null; }), copies);
+  if (spAt[0] && spAt[1]) {
+    await editorCam(page, [(spAt[0].x + spAt[1].x) / 2, 6, spAt[0].z - 18], 0, -0.2);
+    await settleTextures(page);
+    await pic(page, 'setpiece-roles-copies');
+    await editorCam(page, [spAt[0].x, 1.6, spAt[0].z - 7], 0, 0);
+    await settleTextures(page);
+    await pic(page, 'setpiece-roles-copy1-near');
+  }
+  // Save, reload, Open…: the definition's roles and option, and copy 1's overrides, kept.
+  await fileItem(page, 'ed-save');
+  await page.waitForSelector('#ed-save-dialog[open]', { timeout: 5000 });
+  await page.fill('#ed-save-name', 'ART02 roles draft');
+  await page.click('#ed-save-ok');
+  const spSavedOk = await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: 20000 }).then(() => true, () => false);
+  const spSaved = await page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc)));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
+  await fileItem(page, 'ed-open');
+  await page.waitForSelector('#ed-library li', { timeout: 10000 });
+  await page.click('#ed-library li:not(.draft):has-text("ART02 roles draft") > button:first-of-type');
+  await page.waitForFunction((id) => window.__editor.doc.metadata.id === id, spSaved.metadata.id, { timeout: 15000 }).catch(() => {});
+  const spRe = await page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc)));
+  const reDef = spRe.setPieceDefs?.find((d) => d.id === defId);
+  check(spSavedOk && !SHIPPED.has(spSaved.metadata.id) && spRe.metadata.id === spSaved.metadata.id && canon(spRe.setPieceDefs) === canon(spSaved.setPieceDefs) && canon(spRe.setPieces) === canon(spSaved.setPieces) && reDef?.parts.some((q) => q.material?.role === 'trim') && reDef?.options?.some((o) => o.label === 'Band'), 'Save, reload, Open…: the piece\'s roles and option and copy 1\'s jade and lapis overrides come back', { id: spRe.metadata.id, roles: (spRe.setPieces ?? []).map((p) => p.overrides?.roles ?? null) });
+  await page.evaluate((c) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [c] }), copies[0]);
+  await frames(page, 4);
+  const reLines = await page.evaluate(() => ({ rows: !!document.getElementById('ed-sp-def-picks'), trim: document.querySelector('#ed-inspector select[data-role="trim"]')?.value ?? null, stone: document.querySelector('#ed-inspector select[data-role="stone"]')?.value ?? null }));
+  check(reLines.rows && reLines.trim === 'core.jade_band' && reLines.stone === 'core.lapis_fan', 'after reopening, the copy\'s inspector still shows its trim and stone roles as jade and lapis', reLines);
   check(errors.length === 0, 'no page errors (whole run)', errors.slice(0, 5));
 } catch (e) {
   check(false, 'script ran to the end', String(e.stack ?? e).slice(0, 800));

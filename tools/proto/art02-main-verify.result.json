@@ -1,0 +1,620 @@
+{
+  "when": "2026-12-21T14:33:02.047Z",
+  "results": [
+    {
+      "ok": true,
+      "what": "Structure paint (All) offers both finishes in the Tile group, with their pictures",
+      "evidence": {
+        "offered": [
+          {
+            "id": "core.jade_band",
+            "found": true,
+            "label": "Jade Stepped Band",
+            "group": "Tile",
+            "visible": true,
+            "thumb": true,
+            "thumbLoaded": true
+          },
+          {
+            "id": "core.lapis_fan",
+            "found": true,
+            "label": "Lapis Fan Tile",
+            "group": "Tile",
+            "visible": true,
+            "thumb": true,
+            "thumbLoaded": true
+          }
+        ],
+        "inThisMapsThemesView": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "clicking Jade Stepped Band's card puts it on the brush",
+      "evidence": {
+        "material": "core.jade_band",
+        "label": "Jade Stepped Band",
+        "tool": "paint"
+      }
+    },
+    {
+      "ok": true,
+      "what": "clicking Lapis Fan Tile's card puts it on the brush",
+      "evidence": {
+        "material": "core.lapis_fan",
+        "label": "Lapis Fan Tile",
+        "tool": "paint"
+      }
+    },
+    {
+      "ok": true,
+      "what": "each finish painted on its room's walls (surfaces.walls)",
+      "evidence": {
+        "roomA": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "roomB": {
+          "material": "core.lapis_fan",
+          "tint": null
+        },
+        "applied": [
+          {
+            "id": "core.jade_band",
+            "roomTarget": {
+              "kind": "tile",
+              "slot": "walls",
+              "id": "art02_room_a"
+            },
+            "blockTarget": {
+              "kind": "block",
+              "slot": null,
+              "id": "art02_wall_jade"
+            },
+            "undoLabelAfterRoom": "Paint walls"
+          },
+          {
+            "id": "core.lapis_fan",
+            "roomTarget": {
+              "kind": "tile",
+              "slot": "walls",
+              "id": "art02_room_b"
+            },
+            "blockTarget": {
+              "kind": "block",
+              "slot": null,
+              "id": "art02_wall_lapis"
+            },
+            "undoLabelAfterRoom": "Paint walls"
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "each finish painted on its free wall block",
+      "evidence": {
+        "wallJade": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "wallLapis": {
+          "material": "core.lapis_fan",
+          "tint": null
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "a set piece's Materials role selects offer both finishes (Tile group)",
+      "evidence": {
+        "roles": [
+          {
+            "role": "stone",
+            "offers": [
+              {
+                "text": "Jade Stepped Band",
+                "group": "Tile"
+              },
+              {
+                "text": "Lapis Fan Tile",
+                "group": "Tile"
+              }
+            ]
+          },
+          {
+            "role": "trim",
+            "offers": [
+              {
+                "text": "Jade Stepped Band",
+                "group": "Tile"
+              },
+              {
+                "text": "Lapis Fan Tile",
+                "group": "Tile"
+              }
+            ]
+          },
+          {
+            "role": "paving",
+            "offers": [
+              {
+                "text": "Jade Stepped Band",
+                "group": "Tile"
+              },
+              {
+                "text": "Lapis Fan Tile",
+                "group": "Tile"
+              }
+            ]
+          },
+          {
+            "role": "roof",
+            "offers": [
+              {
+                "text": "Jade Stepped Band",
+                "group": "Tile"
+              },
+              {
+                "text": "Lapis Fan Tile",
+                "group": "Tile"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Cage Block's stone role takes Jade Stepped Band (kept as your paint, drawn on its parts)",
+      "evidence": {
+        "roles": {
+          "stone": {
+            "material": "core.jade_band",
+            "tint": null
+          }
+        },
+        "drawn": {
+          "uses": true,
+          "mats": [
+            "core.jade_band"
+          ]
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "Cage Block's stone role takes Lapis Fan Tile (kept as your paint, drawn on its parts)",
+      "evidence": {
+        "roles": {
+          "stone": {
+            "material": "core.lapis_fan",
+            "tint": null
+          }
+        },
+        "drawn": {
+          "uses": true,
+          "mats": [
+            "core.lapis_fan"
+          ]
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "Undo ×4 takes back the role picks, the lapis block and the lapis room wall (jade stays)",
+      "evidence": {
+        "undone": {
+          "roomA": {
+            "material": "core.jade_band",
+            "tint": null
+          },
+          "roomB": null,
+          "wallJade": {
+            "material": "core.jade_band",
+            "tint": null
+          },
+          "wallLapis": {
+            "material": null,
+            "tint": null
+          },
+          "cageRoles": null
+        },
+        "labels": [
+          "Set piece stone",
+          "Set piece stone",
+          "Paint block",
+          "Paint walls"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Redo ×4 puts every one back exactly",
+      "evidence": {
+        "redone": {
+          "roomA": {
+            "material": "core.jade_band",
+            "tint": null
+          },
+          "roomB": {
+            "material": "core.lapis_fan",
+            "tint": null
+          },
+          "wallJade": {
+            "material": "core.jade_band",
+            "tint": null
+          },
+          "wallLapis": {
+            "material": "core.lapis_fan",
+            "tint": null
+          },
+          "cageRoles": {
+            "stone": {
+              "material": "core.lapis_fan",
+              "tint": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "Save gives the draft its own id (not a shipped map id) and clears the dirty mark",
+      "evidence": {
+        "id": "map_fy3ht90jzi",
+        "name": "ART02 verify draft",
+        "savedOk": true
+      }
+    },
+    {
+      "ok": true,
+      "what": "reload + Open… brings the map back with both finishes on walls, blocks and the set piece role",
+      "evidence": {
+        "roomA": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "roomB": {
+          "material": "core.lapis_fan",
+          "tint": null
+        },
+        "wallJade": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "wallLapis": {
+          "material": "core.lapis_fan",
+          "tint": null
+        },
+        "cageRoles": {
+          "stone": {
+            "material": "core.lapis_fan",
+            "tint": null
+          }
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "Export writes format 79 and both finishes by id (room walls, block; the role's last pick)",
+      "evidence": {
+        "file": "ART02_verify_draft.cmap.json",
+        "formatVersion": 79,
+        "expectedFormat": 79,
+        "bytes": 18076,
+        "occurrences": {
+          "core.jade_band": 2,
+          "core.lapis_fan": 3
+        },
+        "expected": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Import of the exported file gives the same tiles, blocks and set piece roles",
+      "evidence": {
+        "roomA": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "roomB": {
+          "material": "core.lapis_fan",
+          "tint": null
+        },
+        "wallJade": {
+          "material": "core.jade_band",
+          "tint": null
+        },
+        "wallLapis": {
+          "material": "core.lapis_fan",
+          "tint": null
+        },
+        "cageRoles": {
+          "stone": {
+            "material": "core.lapis_fan",
+            "tint": null
+          }
+        }
+      }
+    },
+    {
+      "ok": true,
+      "what": "PLAY TEST starts on the map"
+    },
+    {
+      "ok": true,
+      "what": "in play: each finished wall and block is hit and struck as stone (the entries' surface)",
+      "evidence": {
+        "probes": [
+          {
+            "label": "core.jade_band room",
+            "found": true,
+            "dist": 8,
+            "surface": "stone",
+            "impactSound": "impact.world"
+          },
+          {
+            "label": "core.jade_band block",
+            "found": true,
+            "dist": 7.8,
+            "surface": "stone",
+            "impactSound": "impact.world"
+          },
+          {
+            "label": "core.lapis_fan room",
+            "found": true,
+            "dist": 8,
+            "surface": "stone",
+            "impactSound": "impact.world"
+          },
+          {
+            "label": "core.lapis_fan block",
+            "found": true,
+            "dist": 7.8,
+            "surface": "stone",
+            "impactSound": "impact.world"
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "no page errors through the play test",
+      "evidence": []
+    },
+    {
+      "ok": true,
+      "what": "an old map (dustwater, format 50) imports with its tiles' surfaces, every material and its set pieces unchanged, no ART02 id in it",
+      "evidence": {
+        "formatVersionFile": 50,
+        "formatVersionLoaded": 79,
+        "materials": 23,
+        "tiles": 58,
+        "setPieces": 0
+      }
+    },
+    {
+      "ok": true,
+      "what": "old map: a Jade Stepped Band stroke on a room wall, then Undo, leaves it exactly as loaded",
+      "evidence": {
+        "wallAt": {
+          "id": "tile_031",
+          "x": 16,
+          "z": -4.5
+        },
+        "oldTarget": {
+          "kind": "tile",
+          "slot": "walls",
+          "id": "tile_023"
+        },
+        "roomsTried": 8
+      }
+    },
+    {
+      "ok": true,
+      "what": "old map: saved under its own id and reopened, surfaces and materials as in maps/dustwater.json",
+      "evidence": {
+        "savedOldId": "proto_art02_oldmap"
+      }
+    },
+    {
+      "ok": true,
+      "what": "set piece source: the two blocks painted jade and lapis with Structure paint",
+      "evidence": {
+        "spBlocks": [
+          "core.jade_band",
+          "core.lapis_fan"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Save selection as set piece… keeps both finishes as the piece's own materials",
+      "evidence": {
+        "defId": "local.art02_role_piece",
+        "parts": [
+          {
+            "kind": "block",
+            "material": "core.jade_band"
+          },
+          {
+            "kind": "block",
+            "material": "core.lapis_fan"
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "two copies placed; the map carries the piece's definition",
+      "evidence": {
+        "copies": [
+          "setpiece_mhl7qtqicw",
+          "setpiece_5kqnhn0xcg"
+        ],
+        "inMapDef": true
+      }
+    },
+    {
+      "ok": true,
+      "what": "the copy's inspector shows \"Edit the piece: every copy\" with both finishes under Materials of its own",
+      "evidence": {
+        "matLines": [
+          "Jade Stepped Band · 1 part",
+          "Lapis Fan Tile · 1 part"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Use style role: the jade part takes the trim role, the lapis part the stone role (the definition, every copy)",
+      "evidence": {
+        "roleParts": [
+          {
+            "kind": "block",
+            "material": {
+              "role": "trim"
+            }
+          },
+          {
+            "kind": "block",
+            "material": {
+              "role": "stone"
+            }
+          }
+        ],
+        "labels": [
+          "Use style role (trim)",
+          "Use style role (stone)",
+          "Set piece trim",
+          "Set piece stone",
+          "Make option Band"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "copy 1's trim and stone roles take jade and lapis (drawn on its parts); copy 2 wears its style's materials",
+      "evidence": {
+        "roleOffers": [
+          {
+            "role": "stone",
+            "offers": [
+              true,
+              true
+            ]
+          },
+          {
+            "role": "trim",
+            "offers": [
+              true,
+              true
+            ]
+          }
+        ],
+        "copyRoles": {
+          "trim": {
+            "material": "core.jade_band",
+            "tint": null
+          },
+          "stone": {
+            "material": "core.lapis_fan",
+            "tint": null
+          }
+        },
+        "drawnCopies": [
+          [
+            "core.jade_band",
+            "core.lapis_fan"
+          ],
+          [
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Make option from ticked parts: the jade part goes under a \"Band\" option (On by default)",
+      "evidence": {
+        "options": [
+          {
+            "name": "band",
+            "label": "Band",
+            "choices": [
+              {
+                "value": "on",
+                "label": "On"
+              },
+              {
+                "value": "off",
+                "label": "Off"
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "band": "on"
+          },
+          null
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Undo ×5 (option, two overrides, two roles) gives back the placed piece byte for byte; Redo ×5 the edited one",
+      "evidence": {
+        "labels": [
+          "Use style role (trim)",
+          "Use style role (stone)",
+          "Set piece trim",
+          "Set piece stone",
+          "Make option Band"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Save, reload, Open…: the piece's roles and option and copy 1's jade and lapis overrides come back",
+      "evidence": {
+        "id": "map_ghl8n3jjco",
+        "roles": [
+          {
+            "stone": {
+              "material": "core.lapis_fan",
+              "tint": null
+            },
+            "trim": {
+              "material": "core.jade_band",
+              "tint": null
+            }
+          },
+          null
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "after reopening, the copy's inspector still shows its trim and stone roles as jade and lapis",
+      "evidence": {
+        "rows": true,
+        "trim": "core.jade_band",
+        "stone": "core.lapis_fan"
+      }
+    },
+    {
+      "ok": true,
+      "what": "no page errors (whole run)",
+      "evidence": []
+    }
+  ],
+  "errors": []
+}
