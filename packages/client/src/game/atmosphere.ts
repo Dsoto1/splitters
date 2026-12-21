@@ -524,6 +524,9 @@ export class Atmosphere {
         map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
         this.watchShadowDraw(map, cam);
       }
+      // Its depth range fits the first map's casters, not its placeholder: Babylon fits it to the map's own list, and
+      // a box round one empty mesh flattened every caster onto it (High's second view half as bright: SS-SEAT2-SHADOW).
+      keepStillCasterBounds(gen, this.scene, () => main.getShadowMap()?.renderList);
       this.seatShadows.set(cam, gen);
     }
   }

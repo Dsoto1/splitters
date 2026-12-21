@@ -139,6 +139,7 @@
     "splitpose": 150,
     "splitposeshadow": 120,
     "splitwater": 100,
+    "splitsun": 100,
     "setupscreens": 150,
     "sceneretention": 400,
     "colourvision2": 200,
