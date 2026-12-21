@@ -25248,22 +25248,35 @@ async function splitbedsFlow(browser) {
   const spots = await page.evaluate(([a, b]) => ({ in: !!window.__cs.view.roomShape({ x: a[0], y: a[1] + 1.6, z: a[2] }), out: !!window.__cs.view.roomShape({ x: b[0], y: b[1] + 1.6, z: b[2] }) }), [IN, OUT]);
   check(spots.in && !spots.out, `St. John's hall stand is a room and the campus stand isn't (${JSON.stringify(spots)})`);
   const beds = () => page.evaluate(() => window.__cs.interiors());
-  /** Both players placed; then the beds once they've settled (the indoor level eases over about a second). */
+  /**
+   * Both players placed; then the beds once they've settled. First each view's camera has to reach its stand (on a slow
+   * runner the cameras follow seconds after the match moves the players, and a read before that is the last stand's:
+   * CI run 50758035842), then the levels have to hold for 1.5 s and 20 drawn frames (the room probe runs every 0.25 s,
+   * the indoor level eases over about a second).
+   */
   const place = async (p1, p2) => {
     await put(null, p1);
     await put(second, p2);
-    let last = null;
+    const there = await page.waitForFunction((want) => window.__cs.view.seats.every((s, i) => {
+      const c = s.camera.globalPosition;
+      return Math.hypot(c.x - want[i][0], c.z - want[i][2]) < 1.5;
+    }), [p1, p2], { timeout: T(60000), polling: 100 }).then(() => true, () => false);
+    await page.evaluate(() => {
+      const w = (window.__bedsSettle = { key: null, since: 0, frames: 0 });
+      w.obs = window.__cs.view.scene.onAfterRenderObservable.add(() => {
+        const r = window.__cs.interiors();
+        const key = `${r.indoor.toFixed(3)} ${r.outdoor.toFixed(3)} ${r.inside}`;
+        if (w.key !== key) Object.assign(w, { key, since: performance.now(), frames: 0 });
+        else w.frames++;
+      });
+    });
     const settled = await page.waitForFunction(() => {
-      const r = window.__cs.interiors();
-      const key = `${r.indoor.toFixed(3)} ${r.outdoor.toFixed(3)}`;
-      const now = performance.now();
-      const w = (window.__bedsSettle ??= { key: null, since: now });
-      if (w.key !== key) Object.assign(w, { key, since: now });
-      return now - w.since > 1500;
-    }, null, { timeout: T(30000), polling: 100 }).then(() => true, () => false);
-    await page.evaluate(() => delete window.__bedsSettle);
-    last = await beds();
-    return { settled, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3) };
+      const w = window.__bedsSettle;
+      return w.key !== null && w.frames >= 20 && performance.now() - w.since > 1500;
+    }, null, { timeout: T(60000), polling: 100 }).then(() => true, () => false);
+    await page.evaluate(() => { window.__cs.view.scene.onAfterRenderObservable.remove(window.__bedsSettle.obs); delete window.__bedsSettle; });
+    const last = await beds();
+    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3) };
   };
   const bothOut = await place(OUT, OUT);
   const bothIn = await place(IN, IN);
