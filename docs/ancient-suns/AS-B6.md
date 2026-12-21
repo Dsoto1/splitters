@@ -218,10 +218,7 @@ and bottom, each 1280×360.
 Pictures, to the lead first: `as-b6/art02/sheet-split-states.jpg`. It shows Low, Medium and High at noon, the swapped
 order, lapis at 6 m, the walls, rain, dusk and night.
 
-**Split High reads about 6% darker than solo High, in both views and every state.** For example, the jade band at
-20 m at noon is 0.355 in split against 0.390 in solo. Low and Medium match solo. This fits the view budget, which halves
-bloom for two views (`viewBudget.ts`, TWO `bloom: 0.5`; docs/SPLIT_SCREEN.md section 8). I read that from the code and
-did not run it with the budget off (`?perfoff=viewbudget`). The finishes stay readable either way.
+**Split High reads about 6% darker than solo High, in both views and every state.** For example, the jade band at 20 m at noon is 0.355 in split against 0.390 in solo. Low and Medium match solo. **It is not the view budget's bloom** (checked 2026-12-21 ~17:50 UTC at the lead's request, one run): split High with the pipeline's one-view bloom weight restored at runtime (`BLOOM=full`: 0.11 → 0.22) read the same to three decimals (noon jade 0.355, plaster 0.673; night 0.155 / 0.337), `as-b6/art02/pass1-split-high-bloom-full.json`. Split High's other differences from solo are no ambient occlusion, FXAA for multisampling, each view's own eye adaptation and seat 2's own shadow cascades (atmosphere.ts setCameras; docs/SPLIT_SCREEN.md section 8). Which one darkens it is not measured. It is existing behaviour and the finishes stay readable, so it is a note for GPT, not a fix.
 
 **No shimmer in either view.** The strafe is 31 frames, 4 cm apart, at 18 m. Seat 2 strafes the same line 1.5 m
 behind seat 1. The table gives the band's mean luminance step, frame to frame:
@@ -267,7 +264,7 @@ not the GPU's own count.
 - None of this is the finishes' cost. On this map the finishes cost what plaster costs, in solo and in split.
 
 **Gaps.** None in the finishes.
-- The darker split High, put down to the bloom budget, is the one thing to confirm with the budget off, if wanted.
+- The darker split High is not the bloom budget (checked); which of split High's other differences darkens it is not measured.
 - The "+32 MiB of other textures" in split is outside this study.
 
 Files: `as-b6/art02/`:

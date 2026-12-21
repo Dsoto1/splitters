@@ -47,6 +47,9 @@ const PAIRS = [['F1-6m', 'all-20m'], ['F2-6m', 'all-15m'], ['W-6m', 'all-20m']];
 const CLEAR = { fall: 'none', amount: 0, wind: 0, fog: 0, clouds: 0 };
 const RAIN = { fall: 'rain', amount: 0.45, wind: 0.2, fog: 0.15, clouds: 0 };
 const STATES = [['noon', 12.5, CLEAR], ['noon-rain', 12.5, RAIN], ['dusk', 19.6, CLEAR], ['night', 1.0, CLEAR]];
+// STATES=noon,night to run some; BLOOM=full gives a split page the one view's bloom back (the view budget halves it).
+const ONLY_STATES = process.env.STATES?.split(',');
+if (ONLY_STATES) STATES.splice(0, STATES.length, ...STATES.filter(([n]) => ONLY_STATES.includes(n)));
 
 // ---- page functions
 async function pageState([hour, w]) {
@@ -162,6 +165,7 @@ for (const mode of MODES) for (const q of QUALITIES) {
   await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 300000, polling: 1000 }).catch(() => log('warm-up not done in 5 min'));
   await page.addStyleTag({ content: '#hud, #crosshair, #message, #killfeed, #minimap, .hud, #scorebar, #mode-status, #chat, .seat-hud, [class*="seat-hud"], [class*="crosshair"] { visibility: hidden !important; }' });
   await page.evaluate(() => { const v = window.__cs.view; v.scene.onBeforeRenderObservable.add(() => { for (const a of v.avatars?.values?.() ?? []) if (a.root?.isEnabled()) a.root.setEnabled(false); }); });
+  if (process.env.BLOOM === 'full') log(`bloom ${JSON.stringify(await page.evaluate(() => { const a = window.__cs.view.atmosphere; const p = a.pipeline; if (!p || !a.oneView) return null; const was = p.bloomWeight; p.bloomEnabled = true; p.bloomWeight = a.oneView.bloom; return { was, now: p.bloomWeight }; }))}`);
   log('in play');
   const placeAt = (a, b) => page.evaluate(pagePlace, [{ slot: me, seat: 0, ...a }, ...(b && second !== null ? [{ slot: second, seat: 1, ...b }] : [])]);
   const shots = [];
@@ -224,7 +228,7 @@ for (const mode of MODES) for (const q of QUALITIES) {
     const p = v.bands.find((b) => b.id.startsWith('P '))?.sd;
     return { state: s.state, order: s.order.join('/'), view: v.view + 1, bands: Object.fromEntries(v.bands.filter((b) => !b.id.startsWith('P ') && !b.off).map((b) => [b.id, { px: b.px[1], sd: b.sd, ratio: p ? Math.round((b.sd / p) * 100) / 100 : null }])) };
   }));
-  writeFileSync(`${OUT}/${mode}-${q}.json`, JSON.stringify({ mode, quality: q, software: 'SwiftShader (ANGLE), headless', memory, draws, shimmer, strafeEyes: eyes, ratios, shots, errors: errs }, null, 1));
+  writeFileSync(`${OUT}/${mode}-${q}${process.env.BLOOM ? `-bloom-${process.env.BLOOM}` : ''}.json`, JSON.stringify({ mode, quality: q, software: 'SwiftShader (ANGLE), headless', memory, draws, shimmer, strafeEyes: eyes, ratios, shots, errors: errs }, null, 1));
   log(`ratios ${JSON.stringify(ratios.filter((r) => r.state === 'noon').map((r) => [r.order, r.view, Object.values(r.bands).map((b) => b.ratio)]))}`);
   log(`shimmer ${JSON.stringify(shimmer.map((v) => v.map((b) => [b.id.split(' ')[0], b.sdOfMean, b.maxStep])))}`);
   await page.context().close();
