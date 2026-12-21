@@ -22,7 +22,8 @@ vi.mock('../src/game/attachments.ts', async (orig) => {
 const OWN = 3;
 type Gun = { off: boolean; tick: number; paired: boolean; together?: boolean };
 
-function rig() {
+/** `seats`: how many players share the screen (`seat` is the first's). */
+function rig(seats = 1) {
   const clips: string[] = [];
   const avatar = { anim: { trigger: (c: string) => clips.push(c) }, root: { position: { x: 0, y: 0, z: 0 } }, muzzle: {}, hiddenSelf: false };
   const flash = { scaling: { setAll: () => {} }, rotation: {}, material: {} };
@@ -30,7 +31,7 @@ function rig() {
   const view = Object.create(GameView.prototype) as GameView;
   const remoteFlash = vi.fn();
   Object.assign(view, {
-    seat, seats: [seat], avatars: new Map([[OWN, avatar]]), scene: { activeCamera: { globalPosition: { x: 0, y: 2, z: -3 } } },
+    seat, seats: Array.from({ length: seats }, (_, index) => (index ? { index } : seat)), seatOfSlot: (s: number) => (s === OWN ? 0 : -1), avatars: new Map([[OWN, avatar]]), scene: { activeCamera: { globalPosition: { x: 0, y: 2, z: -3 } } },
     ownFlashes: { left: 0, right: 0, skipped: 0 }, remoteFlash, ejectCasingFrom: vi.fn(), pairShown: () => false,
   });
   const shoot = (id: string, alt = false, gun: Gun = { off: false, tick: 1, paired: false }) => view.kick(CORE_WEAPONS[id]!, alt, OWN, gun);
@@ -73,25 +74,42 @@ describe("your own shots' clip on your character in third person", () => {
     expect(r.clips).toEqual(['melee', 'shoot']);
   });
 
-  it('none in first person, with the gun hidden by a scope too, nor by the quick swing with no slot', () => {
-    const shown = rig();
-    shown.seat.viewRoot.isEnabled = () => true;
-    shown.shoot('core.rifle');
-    expect(shown.clips).toEqual([]);
-    // Scoped: the gun is hidden, the camera still your own eyes (split screen, where your body stays drawn for others).
-    const scoped = rig();
-    scoped.seat.firstPersonEye = true;
-    scoped.shoot('core.sniper');
-    expect(scoped.clips).toEqual([]);
-    // Your body hidden (first person alone on the screen, or the camera squeezed in against a wall).
-    const hidden = rig();
-    hidden.avatar.hiddenSelf = true;
-    hidden.shoot('core.rifle');
-    expect(hidden.clips).toEqual([]);
+  it('none alone in first person, scoped or not, nor by the quick swing with no slot', () => {
+    // Alone on the screen, your body is hidden in first person (and with the camera squeezed in against a wall):
+    // with the gun in view, and with it hidden by a scope.
+    for (const gun of [true, false]) {
+      const r = rig();
+      r.avatar.hiddenSelf = true;
+      r.seat.firstPersonEye = true;
+      r.seat.viewRoot.isEnabled = () => gun;
+      r.shoot('core.sniper');
+      expect(r.clips, `${gun}`).toEqual([]);
+    }
     const quick = rig();
     quick.view.kick(CORE_WEAPONS['core.rifle']!);
     quick.view.kick(CORE_WEAPONS['core.katana']!);
     expect(quick.clips).toEqual([]);
+  });
+
+  it('split screen: once a round whatever the first player\'s own view is, as their body is drawn for the others', () => {
+    // First person, first person scoped (the gun hidden), third person; and a switch of view between rounds.
+    const views = { hip: [true, true], scoped: [false, true], third: [false, false] } as const;
+    const to = (r: ReturnType<typeof rig>, [gun, eye]: readonly [boolean, boolean]) => {
+      r.seat.viewRoot.isEnabled = () => gun;
+      r.seat.firstPersonEye = eye;
+    };
+    for (const [name, v] of Object.entries(views)) {
+      const r = rig(2);
+      to(r, v);
+      for (let i = 0; i < 11; i++) r.shoot('core.rifle', false, { off: false, tick: i * 6, paired: false });
+      expect(r.clips, name).toEqual(Array(11).fill('shoot'));
+    }
+    const r = rig(2);
+    for (let i = 0; i < 12; i++) {
+      to(r, Object.values(views)[i % 3]!);
+      r.shoot('core.rifle', false, { off: false, tick: i * 6, paired: false });
+    }
+    expect(r.clips).toEqual(Array(12).fill('shoot'));
   });
 
   it("none for a further player of a split screen here: the match's word plays theirs", () => {
