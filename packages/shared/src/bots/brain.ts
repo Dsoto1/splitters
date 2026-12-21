@@ -760,8 +760,11 @@ const SHOVE_EVERY = 4;
 /** In a fight (someone to shoot at), an enemy's mine in sight takes this long (s) to notice, by difficulty: eyes on the target. */
 const MINE_NOTICE = { easy: 1.2, normal: 0.8, hard: 0.5 } as const;
 const OWN_MINE_WAIT = 4;
-/** Going round a known mine in its way: how far off its way it tries (rad, nearest first), and how long a side is kept. */
-const ROUND_STEPS = [0.5, 0.8, 1.1, 1.4];
+/**
+ * Going round a known mine in its way: how far off its way it tries (rad, nearest first; past a right angle for one right
+ * beside it), and how long a side is kept.
+ */
+const ROUND_STEPS = [0.5, 0.8, 1.1, 1.4, 1.8, 2.2];
 const ROUND_KEEP_TICKS = TICK_RATE / 2;
 /** Room it wants that way to go round (m): no wall closer. */
 const ROUND_ROOM = 1.2;
@@ -3850,15 +3853,25 @@ export class BotBrain {
       right = clamp(right + this.strafeDir * 0.7, -1, 1);
     }
     // Any step (a strafe, backing off, a teammate's nudge, not only its route) that would take it onto a Gravity Inverter it
-    // knows of: it holds still this tick, and a strafe turns the other way.
+    // knows of: it goes round it where there is room (roundMine), else holds still this tick, and a strafe turns the other way.
     if (view.mines && (forward !== 0 || right !== 0)) {
       const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
       const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
-      if (this.mineAhead(view, Math.atan2(wx, wz))) {
-        forward = 0;
-        right = 0;
-        if (strafe) this.strafeDir = -this.strafeDir;
-        doing = 'hazard';
+      const step = Math.atan2(wx, wz);
+      if (this.mineAhead(view, step)) {
+        // Not strafing, it goes round it where there is room (a teammate's nudge put it toward one: it held there).
+        const by = strafe ? null : this.roundMine(view, step, tick);
+        if (by !== null) {
+          const mag = hypot(forward, right);
+          const rel = angleDelta(this.yaw, by);
+          forward = Math.cos(rel) * mag;
+          right = Math.sin(rel) * mag;
+        } else {
+          forward = 0;
+          right = 0;
+          if (strafe) this.strafeDir = -this.strafeDir;
+          doing = 'hazard';
+        }
       }
     }
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
