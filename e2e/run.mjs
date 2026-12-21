@@ -28009,7 +28009,11 @@ async function sceneretentionFlow(browser) {
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     let refused = !failCss;
+    // 'stall': after the refusal, every later ask for the recap's stylesheet hangs unanswered until released.
+    const stalled = [];
+    let stalling = failCss === 'stall';
     await page.route(/deathRecap[^/]*\.css/, (route) => {
+      if (refused && stalling) return void stalled.push(route);
       if (refused) return route.continue();
       refused = true;
       return route.abort();
@@ -28223,15 +28227,100 @@ async function sceneretentionFlow(browser) {
       const again = await recap();
       check(!!again && again.position !== 'static', `${label}: the death recap shows again, its stylesheet already loaded (${JSON.stringify(again)})`);
       atHome.push(await home());
+    } else if (failCss === 'stall') {
+      // GPT's review of M01-css-retry: a load waits only for its own chunk's stylesheet. The recap's stylesheet fails,
+      // then its retry hangs; the Loadout… panel opened meanwhile loads and is styled at once, not held behind the
+      // recap's wait (STYLE_RETRY_WAIT_MS); the recap still shows after that wait, and is styled once the answer comes.
+      check(await play(), `${label}: a match from the menu, in play`);
+      await recap();
+      atHome.push(await home());
+      check(await play(), `${label}: a second match`);
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        me.armor = 0;
+        me.health = me.maxHealth;
+        m.damage(me, 500, f, 'core.rifle', true);
+        me.respawnTick = m.tick + 60 * 60;
+      });
+      const asked = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /deathRecap/.test(l.href)), null, { timeout: T(30000) }).then(() => true, () => false);
+      const tAsked = Date.now();
+      // (The <link> is the page's ask; its request reaches page.route a moment later. Train 150319, 20 Dec: counted at
+      // once, 6 ms after the down on a CI runner, it read 0 held while the ask was on its way; held 10 ms later locally.
+      // So the held request itself is waited for; the times below still run from the link's ask.)
+      const held = asked && (await until(async () => stalled.length >= 1, T(30000)));
+      check(held, `${label}: downed again, the recap's stylesheet asked for again and that ask hangs (${stalled.length} held, ${Date.now() - tAsked} ms after the link)`);
+      // The panel's code and stylesheet load at once (session.ts openLoadout loads them before it looks at the player;
+      // it draws for a player alive only, so its slots are looked at after the respawn).
+      const t0 = Date.now();
+      await page.evaluate(() => void window.__cs.loadout(window.__cs.view.heldWeapon));
+      const loaded = await page.waitForFunction(() => {
+        const sheet = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => /gunsmithPanel/.test(l.href));
+        if (!sheet || !(sheet.sheet?.cssRules.length > 0)) return null;
+        const r = document.getElementById('death-recap');
+        return { rules: sheet.sheet.cssRules.length, recapShown: !!r && !r.hidden };
+      }, null, { timeout: T(30000), polling: 50 }).then((h) => h.jsonValue(), () => null);
+      const ms = Date.now() - t0;
+      const sinceAsked = Date.now() - tAsked;
+      // (Held behind the recap's wait, it would load only once that wait ends: 4 s (STYLE_RETRY_WAIT_MS) after the ask.)
+      check(!!loaded && !loaded.recapShown && stalled.length >= 1 && sinceAsked < 3000, `${label}: the Loadout… panel's stylesheet, asked for during the recap's hung retry, loads before the recap's wait ends (${ms} ms after it was asked for, ${sinceAsked} ms after the recap's ask; ${JSON.stringify(loaded)})`);
+      const late = await page.waitForFunction(() => {
+        const r = document.getElementById('death-recap');
+        return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 1 ? { position: getComputedStyle(r).position } : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      check(!!late, `${label}: the recap still shows once its wait for the hung stylesheet ends (${Date.now() - t0} ms after the panel was asked for)`);
+      stalling = false;
+      for (const r of stalled.splice(0)) await r.continue().catch(() => {});
+      const styled = await page.waitForFunction(() => getComputedStyle(document.getElementById('death-recap')).position !== 'static', null, { timeout: T(30000) }).then(() => true, () => false);
+      check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
+      await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+      await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
+      // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
+      // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)
+      await page.evaluate(() => {
+        const cs = window.__cs;
+        const id = cs.view.heldWeapon;
+        const at = performance.now();
+        const lo = (window.__loadoutAsk = { id, alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, settled: null });
+        cs.loadout(id).then(
+          () => void (lo.settled = Math.round(performance.now() - at)),
+          (e) => void (lo.settled = `threw ${e}`),
+        );
+      });
+      const slot = await page.waitForFunction(() => {
+        const el = document.querySelector('#pause-gunsmith .gunsmith-slot');
+        return el ? getComputedStyle(el).display : null;
+      }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+      const askState = await page.evaluate(() => {
+        const cs = window.__cs;
+        const ask = window.__loadoutAsk ?? null;
+        const panel = document.getElementById('pause-gunsmith');
+        const now = { alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, held: cs.view.heldWeapon };
+        // openLoadout (session.ts) draws nothing and says nothing when the player isn't alive, the id isn't the gun in
+        // their hands, or the match is closed; its promise settles either way, after the panel's code has loaded.
+        const refused = !ask || typeof ask.settled !== 'number' || panel?.querySelector('.gunsmith-slot') ? null : !ask.alive ? 'not alive when asked' : ask.id !== ask.weapon ? 'asked for a gun not in hand' : 'alive with that gun (closed match?)';
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /gunsmithPanel|deathRecap/.test(l.href)).map((l) => ({ file: l.href.split('/').pop(), rules: l.sheet ? l.sheet.cssRules.length : null, connected: l.isConnected }));
+        return { ask, refused, now, panel: panel ? { hidden: panel.hidden, children: panel.children.length, slots: panel.querySelectorAll('.gunsmith-slot').length } : null, rowOpen: document.getElementById('pause-loadout-row')?.classList.contains('open') ?? null, pause: document.getElementById('pause')?.hidden === false, sheets };
+      });
+      console.log(`sceneretention: ${label}: Loadout… ask after the respawn ${JSON.stringify(askState)}`);
+      check(slot === 'grid', `${label}: back in play, the Loadout… panel's slots are styled by its stylesheet (display: ${slot}${slot === 'grid' ? '' : `; ${JSON.stringify(askState)}`})`);
+      const recapLinks = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
+      check(recapLinks.length === 1 && recapLinks[0] > 0, `${label}: one stylesheet link for the recap, with its rules (${JSON.stringify(recapLinks)})`);
+      atHome.push(await home());
     } else {
-      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows. (Vite's
-      // helper doesn't ask for a stylesheet again once it failed: that recap is drawn unstyled, as before M01.)
+      // The first load fails (that recap isn't shown); the next match's recap loads it again and shows, styled
+      // (M01-css-retry: Vite's helper never asks for a stylesheet again once it failed, so lazyChunks.ts puts a fresh
+      // <link> in place of the failed one before the next load; before that, this recap was drawn unstyled).
       check(await play(), `${label}: a match from the menu, in play`);
       const failed = await recap();
       atHome.push(await home());
       check(await play(), `${label}: a second match`);
       const retried = await recap();
       check(refused && !!retried, `${label}: the recap's stylesheet refused once, the next match's recap still shows (${JSON.stringify({ failed, retried })})`);
+      check(!!retried && retried.position !== 'static', `${label}: that recap is styled: its stylesheet was asked for again (${JSON.stringify(retried)})`);
+      const links = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
+      // (A refused <link> still gets an empty sheet in Chrome: its rules say whether it loaded.)
+      check(links.length === 1 && links[0] > 0, `${label}: one stylesheet link for the recap, with its rules (the failed one replaced, not added to; rules per link: ${JSON.stringify(links)})`);
       atHome.push(await home());
     }
     const last = atHome.at(-1);
@@ -28247,6 +28336,7 @@ async function sceneretentionFlow(browser) {
   await run('recap and loadout', false);
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
+  await run('a hung stylesheet retry', 'stall');
   await run('a second welcome and a match left mid-frame', false, false, true);
   await run('Fort Wars, its status line', false, false, false, { map: 'fort_meadow', mode: 'core.forts', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30 });
   // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for

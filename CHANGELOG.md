@@ -38,6 +38,7 @@ made only on a commit that passed CI on a check branch.
 - The performance overlay's texture memory counts compressed maps at their real size: characters' maps on Macs and phones read twice as large before.
 - Fixed: MapMaker's messages about a saved map that can't be opened now say it is missing from this browser's storage (not "local storage"), and a Restore whose version and the map's last save both fail says both.
 - Fixed: after a death recap or the pause menu's Loadout panel, leaving the match no longer keeps that match in memory for the rest of the session (about 50 MB each in our tests).
+- Fixed: if the death recap's (or the Loadout panel's) look failed to download once, it now loads again the next time instead of showing unstyled for the rest of the session.
 - Fixed: a bot driving a tank on a long way round no longer gives up and climbs out as if stuck while it is still getting closer.
 - Fixed: in matches of more than 32 players, someone who joined in a bot's place (or a bot that took a leaver's) could show for an instant where the one before stood when the connection hiccuped, or glide a few metres from there; they now appear only where they are.
 - Fixed: in MapMaker, a Save made in another tab at the very same moment and size as a map deleted in a tab without browser storage could still be deleted, or have an older version put over it, when a page next opened; it now stays.
