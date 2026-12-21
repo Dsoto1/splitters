@@ -9,7 +9,15 @@
  * - `skirting`: a skirting board round every room's walls, on the inside (stopping at doorways);
  * - `sills` under windows and `lintels` over square windows and doorways, on the outside;
  * - `cornice`: a cornice under the roof, over the roof slab's edge (the band left out of 3.3);
- * - `pilasters`: flat piers on long outside walls (three bays or more in a line), at the bay lines between openings.
+ * - `pilasters`: flat piers on long outside walls (three bays or more in a line), at the bay lines between openings;
+ * - (ART03-G1) `damp`: rising damp round the ground storey's outside walls, from below the ground up to the tide line
+ *   (TRIM.damp.height over the ground, fixed: ART03-Q5), stopping at doorways, in its look darkened by a shade (by
+ *   default TRIM.damp.shade: about a fifth darker, a little cool), fading out over its top 18 cm in thin steps back to
+ *   the wall's own colour, so it has no top line;
+ * - (ART03-G1) `salt`: a faint, broken line of salt just above the tide line (the style gives the pale look): short
+ *   pieces of different heights with gaps between, laid out from where they stand (the same building, the same line).
+ *
+ * Damp and salt are weathering drawn from the building's own materials: no texture, no shader, nothing animated.
  *
  * A style without a kind makes none of it, and a style without `trim` makes nothing at all: every shipped style but
  * those that opt in, so no shipped map changes its picture. Trim is drawn only: it never collides, never reaches the
@@ -24,10 +32,13 @@ import { block, r3, type BlockPart } from './buildingShapes.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 
 /** The trim kinds a style may give (content/styles/<id>.json `building.trim`; tools/content/setpieces.mjs reads this list). */
-export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters'] as const;
+export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters', 'damp', 'salt'] as const;
 export type TrimKind = (typeof TRIM_KINDS)[number];
-/** What one kind is made of: a material role of the building (its style's, its storey's, its Materials), or a material of its own. */
-export type TrimLook = { role: SetPieceMaterialRole } | { material: string; tint?: string | null };
+/**
+ * What one kind is made of: a material role of the building (its style's, its storey's, its Materials), or a material
+ * of its own. `shade` (#rrggbb): multiplied onto the look's tint, so it only darkens (damp: the wall's own role, wet).
+ */
+export type TrimLook = ({ role: SetPieceMaterialRole } | { material: string; tint?: string | null }) & { shade?: string };
 /** A style's trim: the kinds it gives, each in its look. */
 export type BuildingTrimStyle = Partial<Record<TrimKind, TrimLook>>;
 
@@ -38,6 +49,45 @@ export interface TrimPiece {
   /** The derived part (deriveBuilding's index) it stands on: its id in play is that part's (editor focus, levels). */
   part: number;
   block: BlockPart;
+  /** A shade (#rrggbb) to multiply onto the tint its material resolves to (shadeTint), when its look darkens. */
+  shade?: string;
+}
+
+/** A tint darkened by a shade: the two multiplied (null: white), lower case #rrggbb. */
+export function shadeTint(tint: string | null | undefined, shade: string): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  const t = tint ?? '#ffffff';
+  return `#${[0, 1, 2].map((i) => Math.round((ch(t, i) * ch(shade, i)) / 255).toString(16).padStart(2, '0')).join('')}`;
+}
+/** A number 0..1 from integers (a small integer hash): the same inputs, the same number, on every machine. */
+function hash01(a: number, b: number, c: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b ^ 0xc2b2ae35, 0x27d4eb2f) ^ Math.imul(c + 0x165667b1, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+/**
+ * (ART03-G1) A broken line along u0..u1 on a wall line (the salt): pieces TRIM.salt.piece to + spread m long, each its
+ * own height (a share 0.4..1 of the band's), one piece in about TRIM.salt.gap left out. Laid from where each piece
+ * starts (to the centimetre) and the line, so a building always gets the same line.
+ */
+function brokenLine(u0: number, u1: number, line: number, o: 'h' | 'v'): [number, number, number][] {
+  const S = TRIM.salt;
+  const out: [number, number, number][] = [];
+  const key = Math.round(line * 100) * 2 + (o === 'h' ? 0 : 1);
+  for (let u = u0; u < u1 - 0.02; ) {
+    const cm = Math.round(u * 100);
+    const len = S.piece + S.spread * hash01(cm, key, 1);
+    // (Inner ends on the centimetre, each piece stopping 2 mm short of the next, so boxes rounded to the millimetre never overlap.)
+    const end = u1 - (u + len) < S.piece / 2 ? u1 : Math.round((u + len) * 100) / 100;
+    if (hash01(cm, key, 2) >= 1 / S.gap) out.push([u, end === u1 ? u1 : end - 0.002, 0.4 + 0.6 * hash01(cm, key, 3)]);
+    u = end;
+  }
+  return out;
+}
+/** A shade a share `f` of the way back to white (no darkening), for a fading edge. */
+function lighten(shade: string, f: number): string {
+  return `#${[0, 1, 2].map((i) => { const c = parseInt(shade.slice(1 + 2 * i, 3 + 2 * i), 16); return Math.round(c + (255 - c) * f).toString(16).padStart(2, '0'); }).join('')}`;
 }
 
 /**
@@ -52,6 +102,14 @@ export const TRIM = {
   lintel: { proud: 0.07, height: 0.22, past: 0.18 },
   cornice: { proud: 0.1, cap: 0.21, capFrom: 0.16, capOver: 0.04 },
   pilaster: { proud: 0.12, width: 0.5, clear: 0.35 },
+  /**
+   * (ART03-G1) `height`: the tide line over the ground (fixed, ART03-Q5); `fade`: where its fade starts, in `steps`
+   * thin bands each a step nearer the wall's colour; `shade`: the default darkening (about 18 to 22 %), blue kept most
+   * (wet reads a little cool, not brown); `sink`: how far below the ground it starts.
+   */
+  damp: { proud: 0.012, height: 0.6, fade: 0.42, steps: 3, shade: '#c6cad4', sink: 0.02 },
+  /** `height`: the tallest piece (each 40 to 100 % of it); pieces `piece` to `piece` + `spread` m long, one in `gap` left out. */
+  salt: { proud: 0.016, height: 0.05, piece: 0.5, spread: 0.6, gap: 4 },
 } as const;
 const EMBED = 0.01;
 /** A long wall, for pilasters: this many bay sides in a straight line, or more. */
@@ -155,13 +213,13 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
   });
   const posts = new Set(d.posts.filter((p) => p.look).map((p) => `${p.z}:${p.key}`));
   // A box along a line (o: the line's direction; at: across, from p0 to p1 off it), u0..u1 along, y0..y1 up.
-  const push = (kind: TrimKind, z: number, part: number, look: TrimLook, o: 'h' | 'v', u0: number, u1: number, c0: number, c1: number, y0: number, y1: number) => {
+  const push = (kind: TrimKind, z: number, part: number, look: TrimLook, o: 'h' | 'v', u0: number, u1: number, c0: number, c1: number, y0: number, y1: number, shade = look.shade) => {
     if (out.length >= MAX_TRIM_PIECES || u1 - u0 < 0.02 || y1 - y0 < 0.01) return;
     const [cA, cB] = [Math.min(c0, c1), Math.max(c0, c1)];
     const [x, zz, w, dd] = o === 'h' ? [(u0 + u1) / 2, (cA + cB) / 2, u1 - u0, cB - cA] : [(cA + cB) / 2, (u0 + u1) / 2, cB - cA, u1 - u0];
     const m = 'role' in look ? { role: look.role, storey: z } : { material: look.material, tint: look.tint ?? null };
     const q = block(x, y0, zz, w, y1 - y0, dd, 'trim');
-    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart });
+    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart, ...(shade ? { shade } : {}) });
   };
   // Spans of u0..u1 left once the holes reaching down to `below` (m over the wall's foot) are cut out, `pad` m clear.
   const around = (u0: number, u1: number, holes: readonly Hole[], below: number, pad = 0): [number, number][] => {
@@ -241,7 +299,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       return outNext ? -1 : inNext ? 0 : 1;
     };
     /** A band along each outline edge where `want` says, `proud` out from the face, y0..y1. */
-    const band = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, want: (o: (typeof outline)[number]) => boolean, cut?: (o: (typeof outline)[number]) => [number, number][]) => {
+    const band = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, want: (o: (typeof outline)[number]) => boolean, cut?: (o: (typeof outline)[number]) => [number, number][], shade?: string, broken?: boolean) => {
       for (const o of outline) {
         if (!want(o)) continue;
         let [u0, u1] = [o.a, o.b];
@@ -255,16 +313,36 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
           if (e1 === 1) u1 -= EMBED + 0.001;
         }
         const spans = cut ? cut(o).map(([p, q]) => [Math.max(p, u0), Math.min(q, u1)] as [number, number]).filter(([p, q]) => q > p) : [[u0, u1] as [number, number]];
-        for (const [p, q] of spans) push(kind, z, o.wall.part, look, o.e.o, p, q, o.line - o.s * EMBED, o.line + o.s * proud, ya, yb);
+        for (const [p, q] of spans) {
+          if (!broken) push(kind, z, o.wall.part, look, o.e.o, p, q, o.line - o.s * EMBED, o.line + o.s * proud, ya, yb, shade ?? look.shade);
+          else for (const [a, c, top] of brokenLine(p, q, o.line, o.e.o)) push(kind, z, o.wall.part, look, o.e.o, a, c, o.line - o.s * EMBED, o.line + o.s * proud, ya, ya + (yb - ya) * top, shade ?? look.shade);
+        }
       }
     };
 
     // A string course at this floor (above the ground): over the floor slab's edge, the floor's top to its underside.
     if (spec.course && z > zs[0]!) band('course', spec.course, TRIM.course.proud, y0 - BUILD_SLAB, y0, () => true);
     // The plinth: round the ground storey's foot, from below the floor (and a raised floor's base) up, round doorways.
+    // (Round the doorways: a raised floor's steps keep 1.5 m clear of the doorway's middle.)
+    const footCut = (o: (typeof outline)[number]) => around(o.a - 1, o.b + 1, o.holes, 0.05, b.plinth ? Math.max(0, 1.5 - (o.holes[0] ? (o.holes[0].u1 - o.holes[0].u0) / 2 : 0)) : 0);
     if (spec.plinth && z === zs[0]) {
       const foot = y0 - BUILD_SLAB - (b.plinth ?? 0);
-      band('plinth', spec.plinth, TRIM.plinth.proud, foot, y0 + TRIM.plinth.height, () => true, (o) => around(o.a - 1, o.b + 1, o.holes, 0.05, b.plinth ? Math.max(0, 1.5 - (o.holes[0] ? (o.holes[0].u1 - o.holes[0].u0) / 2 : 0)) : 0));
+      band('plinth', spec.plinth, TRIM.plinth.proud, foot, y0 + TRIM.plinth.height, () => true, footCut);
+    }
+    // (ART03-G1) Damp and salt: round the ground storey's foot, by the ground (under a raised floor's base), at doorways cut as the plinth.
+    if ((spec.damp || spec.salt) && z === zs[0]) {
+      const ground = y0 - (b.plinth ?? 0);
+      const D = TRIM.damp;
+      if (spec.damp) {
+        const shade = spec.damp.shade ?? D.shade;
+        band('damp', spec.damp, D.proud, y0 - BUILD_SLAB - (b.plinth ?? 0) - D.sink, ground + D.fade, () => true, footCut, shade);
+        // The fade: thin bands, each a step back toward the wall's own colour (the last a quarter of the shade left).
+        const step = (D.height - D.fade) / D.steps;
+        for (let i = 0; i < D.steps; i++) {
+          band('damp', spec.damp, D.proud, ground + D.fade + i * step, ground + D.fade + (i + 1) * step, () => true, footCut, lighten(shade, (i + 1) / (D.steps + 1)));
+        }
+      }
+      if (spec.salt) band('salt', spec.salt, TRIM.salt.proud, ground + D.height, ground + D.height + TRIM.salt.height, () => true, footCut, undefined, true);
     }
     // The cornice under the roof: over the roof slab's edge, where the bay inside has the roof over it.
     if (spec.cornice) {
