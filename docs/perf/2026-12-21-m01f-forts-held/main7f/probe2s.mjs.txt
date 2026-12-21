@@ -1,0 +1,347 @@
+// M01 reproduction: does a match's scene stay reachable at Home after a death recap? (GPT PHASE4-ENDURANCE.md, M01)
+// One fresh tab plays the visits in SEQ (e.g. "none:sandgate,recap:sandgate,recap:maple_court"), each from the menu,
+// with a WeakRef to its scene and view and a tag object hung on the scene. At Home after each visit: two frames, two
+// forced collections (CDP), at +5 s and +30 s; a strong control (stays) and a weak control (clears). The recap's CSS
+// <link> and its listeners are read at Home. HEAP=1: a snapshot at the end and the retaining paths to the tags.
+// probe2 (M01-W, GPT MASTER f47a1cde5 "correct the workload"): every setting reaches the page as an argument (no Node
+// `process` in the browser), a page error stops the run (exit 3), each visit records the observed roster, bot skill,
+// teams, advancing ticks and frames over GPT's windows (WARM_S warm-up, then MEAS_S measured), and every worker's
+// role (script URL), creation and termination time. Home checks at HOME1 (4.5 s) and LATE (30 s), two collections each.
+// Usage: node probe2.mjs <repo dir> <port> <out.json>
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { writeFileSync, readFileSync, createWriteStream, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const [dir, PORT, OUT] = process.argv.slice(2);
+const SEQ = (process.env.SEQ ?? 'none:sandgate,recap:sandgate,recap:sandgate').split(',').map((s) => { const [kind, map, mode] = s.split(':'); return { kind, map, mode: mode ?? 'core.tdm' }; });
+const LATE = Number(process.env.LATE ?? 30000);
+const HOME1 = Number(process.env.HOME1 ?? 4500);
+const CFG = { bots: Number(process.env.BOTS ?? 3), skill: process.env.SKILL ?? (process.env.LIVE ? 'normal' : 'easy'), teams: (process.env.TEAMS ?? '').split(',').filter(Boolean).map(Number), quality: process.env.QUALITY ?? 'low', scale: process.env.SCALE ?? 'sharp' };
+const WARM_S = Number(process.env.WARM_S ?? process.env.PLAY_S ?? 0);
+const MEAS_S = Number(process.env.MEAS_S ?? 0);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', ...(process.env.OUTDIR ? ['--outDir', process.env.OUTDIR] : [])], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const sim = (fn, arg) => page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
+const out = { started: new Date().toISOString(), seq: SEQ, cfg: { ...CFG, warmS: WARM_S, measS: MEAS_S, home1: HOME1, late: LATE, live: !!process.env.LIVE, urlx: process.env.URLX ?? '' }, visits: [], errors, workerEvents: [] };
+const save = () => writeFileSync(OUT, JSON.stringify(out, null, 1));
+const cdp = await context.newCDPSession(page);
+// A failed CSS load once (RECAP_FAIL=1): the first request for the recap's stylesheet is refused.
+let failed = !process.env.RECAP_FAIL;
+await page.route(/deathRecap.*\.css/, (route) => {
+  if (!failed) { failed = true; out.cssRefused = true; return route.abort(); }
+  return route.continue();
+});
+
+// WebAssembly memory (Rapier's and any other module's), summed at each Home check (M01d).
+await page.addInitScript(() => {
+  const mems = (window.__wasmMems = []);
+  const keep = (r) => {
+    const ex = (r?.instance ?? r)?.exports;
+    if (ex) for (const v of Object.values(ex)) if (v instanceof WebAssembly.Memory) mems.push(v);
+    return r;
+  };
+  const inst = WebAssembly.instantiate;
+  WebAssembly.instantiate = function (...a) { return inst.apply(this, a).then(keep); };
+  const instS = WebAssembly.instantiateStreaming;
+  if (instS) WebAssembly.instantiateStreaming = function (...a) { return instS.apply(this, a).then(keep); };
+});
+// Every worker the page makes: its script, when it was made and when it was terminated (page side), and the browser's
+// own worker targets (created / destroyed), so each count at Home names its workers.
+await page.addInitScript(() => {
+  const list = (window.__workers = []);
+  const W = window.Worker;
+  window.Worker = class extends W {
+    constructor(url, opts) {
+      super(url, opts);
+      list.push({ url: String(url).replace(/^.*\//, '').replace(/\?.*$/, ''), name: opts?.name ?? null, made: Math.round(performance.now()), ended: null, w: new WeakRef(this) });
+    }
+    terminate() {
+      const e = list.find((x) => x.w.deref() === this);
+      if (e && e.ended === null) e.ended = Math.round(performance.now());
+      return super.terminate();
+    }
+  };
+});
+page.on('worker', (w) => {
+  const e = { url: w.url().replace(/^.*\//, '').replace(/\?.*$/, ''), made: Date.now(), closed: null };
+  out.workerEvents.push(e);
+  w.on('close', () => (e.closed = Date.now()));
+});
+const workerRoles = async () => ({
+  targets: page.workers().map((w) => w.url().replace(/^.*\//, '').replace(/\?.*$/, '')),
+  page: await page.evaluate(() => (window.__workers ?? []).map((x) => ({ url: x.url, made: x.made, ended: x.ended, collected: !x.w.deref() }))),
+});
+await page.addInitScript((c) => {
+  localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: c.bots, skill: c.skill, scoreLimit: 10000, minutes: 60, ...(c.teams.length ? { teams: c.teams } : {}) }));
+  localStorage.setItem('tiletrigger.graphics', c.quality);
+  localStorage.setItem('tiletrigger.renderScale', c.scale);
+}, CFG);
+// probe2s: SEATS=2 plays every visit as two players on this screen, set up as a player does (Split screen, a controller
+// sits and readies Player 2, Continue, Pick map and rules…, Start); a stubbed standard controller, as e2e's split flows.
+const SEATS = Number(process.env.SEATS ?? 1);
+if (SEATS > 1)
+  await page.addInitScript(() => {
+    const pad = { id: 'probe pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad, null, null, null];
+  });
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&name=Tester&vote=0&govern=0${process.env.URLX ?? ''}`);
+await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: 120000 });
+await page.evaluate(() => {
+  class StrongCtl {}
+  class WeakCtl {}
+  window.__m01 = { refs: [], strong: new StrongCtl(), weak: new WeakRef(new WeakCtl()) };
+});
+
+const collect = async () => {
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
+};
+const linkInfo = async () => {
+  const re = '(deathRecap|gunsmithPanel|rangePicker)';
+  const links = await page.evaluate((re) => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => new RegExp(re).test(l.href)).map((l) => l.getAttribute('href')), re);
+  const listeners = [];
+  for (let i = 0; i < links.length; i++) {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: `[...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /${re}/.test(l.href))[${i}]` });
+    const r = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+    for (const l of r.listeners) listeners.push({ link: links[i].replace(/^.*\//, ''), type: l.type, fn: (l.handler?.description ?? '').slice(0, 100) });
+    await cdp.send('Runtime.releaseObject', { objectId: result.objectId });
+  }
+  return { links, listeners };
+};
+let rec_keyCard = null;
+const homeCheck = async (label) => {
+  // CLEAR_TEST_HOOKS=1: drop the test-mode-only `__rangePicker` hook first (production pages never set it).
+  if (process.env.CLEAR_TEST_HOOKS) await page.evaluate(() => delete window.__rangePicker);
+  rec_keyCard = await page.evaluate(() => typeof window.__keyCard);
+  await collect();
+  const r = await page.evaluate(() => {
+    const m = window.__m01;
+    const alive = m.refs.filter((x) => x.scene.deref() || x.view.deref()).map((x) => {
+      const s = x.scene.deref();
+      return { visit: x.visit, scene: !!s, view: !!x.view.deref(), disposed: s ? s.isDisposed : null, meshes: s ? s.meshes.length : null };
+    });
+    return { alive, strong: !!m.strong, weakCleared: !m.weak.deref(), cs: !!window.__cs?.view, screen: window.__front?.screen };
+  });
+  const workers = page.workers().length;
+  const roles = await workerRoles();
+  const heap = await cdp.send('Runtime.getHeapUsage');
+  const wasmMiB = await page.evaluate(() => Math.round((window.__wasmMems ?? []).reduce((t, m) => t + m.buffer.byteLength, 0) / 104857.6) / 10);
+  return { label, at: Date.now(), roles, keyCardHook: rec_keyCard, wasmMiB, workers, heapMiB: Math.round(heap.usedSize / 1048576 * 10) / 10, ...r, ...(await linkInfo()) };
+};
+
+const SNAPDIR = process.env.SNAP ? mkdtempSync(join(tmpdir(), 'm01snap-')) : null;
+const snaps = [];
+let n = 0;
+for (const v of SEQ) {
+  n++;
+  const rec = { n, ...v };
+  out.visits.push(rec);
+  // (The front end reads the saved setup once, at start: its live setup takes the map.)
+  // The whole setup, not only the map (GPT: defaults stayed possible), and the skill no longer following the first-match rule.
+  await page.evaluate(([map, c, mode]) => {
+    const f = window.__front;
+    f.skillFollows = false;
+    f.setup = { ...f.setup, map, mode, bots: c.bots, skill: c.skill, scoreLimit: 10000, minutes: 60, scoreAuto: false, timeAuto: false, ...(c.teams.length ? { teams: c.teams } : {}) };
+  }, [v.map, CFG, v.mode]);
+  if (errors.length) { out.stopped = `page error before visit ${n}`; save(); console.log(out.stopped, errors); process.exit(3); }
+  if (v.kind === 'range') {
+    await page.evaluate(() => document.getElementById('nav-go').click());
+    await page.waitForSelector('#qp-practice', { timeout: 60000 }).then((h) => h.dispose());
+    await page.evaluate(() => document.getElementById('qp-practice').click());
+  } else {
+  if (SEATS > 1) {
+    await page.evaluate(() => document.getElementById('nav-split').click());
+    await page.waitForSelector('#couch-go', { timeout: 60000 }).then((h) => h.dispose());
+    const frames = (k) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), k);
+    const btnA = (on) => page.evaluate((on) => { const b = window.__pad.buttons[0]; b.pressed = on; b.value = on ? 1 : 0; window.__pad.timestamp++; }, on);
+    // (A first frame only notes what is held; then a tap sits Player 2 down, a hold of 0.6 s readies them.)
+    await frames(4);
+    rec.couch = [];
+    for (let k = 0; k < 4; k++) {
+      const st = await page.evaluate(() => ({ seated: document.querySelectorAll('.couch-card.seated').length, ready: document.querySelectorAll('.couch-card.ready').length, go: document.getElementById('couch-go')?.disabled === false, waiting: document.getElementById('couch-waiting')?.textContent ?? '' }));
+      rec.couch.push(st);
+      if (st.go && st.seated >= 2 && !st.waiting.trim()) break;
+      await btnA(true);
+      await frames(3);
+      if (st.seated >= 2) await new Promise((r) => setTimeout(r, 900));
+      await btnA(false);
+      await frames(4);
+    }
+    console.log('couch', JSON.stringify(rec.couch), await page.evaluate(() => [...document.querySelectorAll('.couch-card')].map((c) => c.className + ':' + c.textContent.slice(0, 60)).join(' | ')));
+    await page.evaluate(() => document.getElementById('couch-go').click());
+    await frames(10);
+    console.log('after go', await page.evaluate(() => ({ screen: window.__front.screen, quick: window.__front.quickOpen, waiting: document.getElementById('couch-waiting')?.textContent, ids: [...document.querySelectorAll('[id^=qp-]')].map((e) => e.id) })));
+    await page.waitForSelector('#qp-pick', { timeout: 60000 }).then((h) => h.dispose());
+    await page.evaluate(() => document.getElementById('qp-pick').click());
+  } else await page.evaluate(() => document.getElementById('nav-play').click());
+  await page.waitForSelector('#arcade-start', { timeout: 60000 }).then((h) => h.dispose());
+  // (The setup reads the saved choice when it opens: pick the map there too.)
+  await page.evaluate(() => document.getElementById('arcade-start').click());
+  }
+  const t0 = Date.now();
+  await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing' && window.__cs.view?.prewarmed, null, { timeout: 600000, polling: 500 });
+  rec.loadS = Math.round((Date.now() - t0) / 1000);
+  rec.map = await page.evaluate(() => window.__cs.map);
+  rec.seats = await page.evaluate(() => ({ couch: window.__couch?.count ?? 1, views: window.__cs.view?.seatCount ?? 1 }));
+  await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+  if (!process.env.LIVE) await sim((m) => {
+    for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+    m.phaseEndTick = Infinity;
+  }).catch(() => {});
+  else await sim((m) => void (m.phaseEndTick = Infinity)).catch(() => {});
+  // What actually plays: people and bots per team, the bots' skill, the mode, and the simulation advancing.
+  const roster = () => sim((m) => {
+    const cs = m.combatants();
+    const by = {};
+    const skills = {};
+    for (const c of cs) {
+      const k = `${c.kind}:${c.faction ?? '-'}`;
+      by[k] = (by[k] ?? 0) + 1;
+      if (c.bot) {
+        const d = Object.values(c.bot).find((x) => x && typeof x === 'object' && ['easy', 'normal', 'hard'].includes(x.id));
+        skills[d?.id ?? '?'] = (skills[d?.id ?? '?'] ?? 0) + 1;
+      }
+    }
+    return { tick: m.tick, by, skills, humans: cs.filter((c) => c.kind === 'human').length, bots: cs.filter((c) => c.kind === 'bot').length, live: cs.filter((c) => c.bot).length, mode: m.rules?.mode ?? m.mode ?? null };
+  }).catch((e) => ({ err: String(e.message ?? e).slice(0, 120) }));
+  const window_ = async (s) => {
+    await page.evaluate(() => {
+      const w = (window.__m01w = { frames: 0, long: 0, max: 0, last: performance.now(), on: true });
+      const f = (t) => { if (!w.on) return; const d = t - w.last; w.last = t; w.frames++; if (d >= 1000) w.long++; if (d > w.max) w.max = d; requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+    const a = await roster();
+    const t = Date.now();
+    await sleep(s * 1000);
+    const b = await roster();
+    const f = await page.evaluate(() => { const w = window.__m01w; w.on = false; return { frames: w.frames, long: w.long, maxMs: Math.round(w.max) }; });
+    return { s: Math.round((Date.now() - t) / 100) / 10, ticks: (b.tick ?? 0) - (a.tick ?? 0), ...f, start: a, end: b };
+  };
+  rec.roster = await roster();
+  if (WARM_S) rec.warm = await window_(WARM_S);
+  if (MEAS_S) rec.meas = await window_(MEAS_S);
+  await page.evaluate((n) => {
+    class M01SceneTag { constructor(n) { this.n = n; } }
+    const v = window.__cs.view;
+    v.scene.__m01tag = new M01SceneTag(n);
+    window.__m01.refs.push({ visit: n, scene: new WeakRef(v.scene), view: new WeakRef(v) });
+  }, n);
+  if (v.kind === 'recap') {
+    const tHit = Date.now();
+    await sim((m, me) => {
+      const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+      me.armor = 0;
+      me.health = me.maxHealth;
+      m.damage(me, 5, f, 'core.smg');
+      m.damage(me, 500, f, 'core.rifle', true);
+      me.respawnTick = m.tick + 60 * 60;
+    });
+    rec.recap = await page.waitForFunction(() => {
+      const r = document.getElementById('death-recap');
+      return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 1 ? { rows: r.querySelectorAll('.dr-row').length, text: r.textContent.slice(0, 80), styled: getComputedStyle(r).position } : null;
+    }, null, { timeout: 60000, polling: 'raf' }).then((h) => h.jsonValue(), () => null);
+    rec.recapMs = Date.now() - tHit;
+    if (process.env.SHOTS && rec.recap) await page.locator('#death-recap').screenshot({ path: `${process.env.SHOTS}/recap-${n}.png`, timeout: 60000 }).catch(() => {});
+    await sim((m, me) => void (me.respawnTick = m.tick + 1));
+    await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: 60000 }).catch(() => {});
+  } else if (v.kind === 'range') {
+    // The practice range's weapon picker (session.ts wireRangePicker: the `rangePicker` input action, as P or the Guns button).
+    await page.evaluate(() => window.__cs.input.onAction.get('rangePicker')?.());
+    rec.rangeOpen = await page.waitForFunction(() => !document.getElementById('range-picker')?.hidden && [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /rangePicker/.test(l.href)), null, { timeout: 30000 }).then(() => true, () => false);
+    // RANGE_CLOSE=button: closed by its ✕ (the picker's own close); else Escape; RANGE_CLOSE=none: left open.
+    if (process.env.RANGE_CLOSE === 'button') await page.evaluate(() => document.getElementById('rp-close')?.click());
+    else if (process.env.RANGE_CLOSE !== 'none') await page.keyboard.press('Escape').catch(() => {});
+    rec.rangeClosed = await page.waitForFunction(() => document.getElementById('range-picker')?.hidden === true, null, { timeout: 10000 }).then(() => true, () => false);
+    rec.rangeState = await page.evaluate(() => ({ el: !!document.getElementById('range-picker'), hidden: document.getElementById('range-picker')?.hidden ?? null, pause: document.getElementById('pause')?.hidden ?? null, locked: window.__cs?.input?.locked ?? null }));
+    rec.recapShown = false;
+  } else if (v.kind === 'gunsmith') {
+    // The pause menu's Loadout… panel's code (session.ts drawLoadoutLink warms it; openLoadout loads it).
+    rec.gunsmith = await page.evaluate(async () => { const id = window.__cs.view.heldWeapon; await window.__cs.loadout(id); return id; }).catch((e) => `err ${e.message}`);
+    rec.gunsmithCss = await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /gunsmithPanel/.test(l.href)), null, { timeout: 30000 }).then(() => true, () => false);
+    rec.recapShown = false;
+  } else {
+    rec.recapShown = await page.evaluate(() => !!document.getElementById('death-recap') && !document.getElementById('death-recap').hidden);
+  }
+  rec.live = { workers: page.workers().length, roles: await workerRoles(), hooks: await page.evaluate(() => ({ keyCard: typeof window.__keyCard, rangePicker: typeof window.__rangePicker, session: window.__cs?.view ? 'live' : null })), ...(await linkInfo()) };
+  await page.evaluate(() => document.getElementById('exitmatch').click());
+  await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: 60000 });
+  if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
+  await page.waitForSelector('#nav-go', { timeout: 30000 }).then((h) => h.dispose());
+  const home = Date.now();
+  await sleep(HOME1);
+  rec.early = await homeCheck(`+${HOME1 / 1000}s`);
+  rec.early.atS = Math.round((rec.early.at - home) / 100) / 10;
+  await sleep(Math.max(0, LATE - (Date.now() - home)));
+  rec.late = await homeCheck(`+${LATE / 1000}s`);
+  rec.late.atS = Math.round((rec.late.at - home) / 100) / 10;
+  if ((process.env.SNAP ?? '').split(',').includes(String(n))) {
+    await collect();
+    const f = join(SNAPDIR, `home-${n}.heapsnapshot`);
+    const w = createWriteStream(f);
+    const onChunk = (p) => w.write(p.chunk);
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await new Promise((r) => w.end(r));
+    snaps.push(f);
+  }
+  if (errors.length) { out.stopped = `page error in visit ${n}`; save(); console.log(out.stopped, errors); process.exit(3); }
+  console.log(JSON.stringify({ n, kind: v.kind, map: rec.map, roster: rec.roster?.by, skills: rec.roster?.skills, ticks: rec.meas?.ticks ?? rec.warm?.ticks, frames: rec.meas?.frames, long: rec.meas?.long, liveW: rec.live.roles.targets, homeW: rec.late.roles.targets, recap: rec.recap ?? rec.recapShown, recapMs: rec.recapMs, early: rec.early.alive.map((a) => a.visit), late: rec.late.alive.map((a) => a.visit), workers: rec.late.workers, heapMiB: rec.late.heapMiB, wasmMiB: rec.late.wasmMiB, strong: rec.late.strong, weakCleared: rec.late.weakCleared, links: rec.late.links.length, listeners: rec.late.listeners.map((l) => l.type) }));
+  save();
+}
+
+if (process.env.HEAP) {
+  await collect();
+  const d = mkdtempSync(join(tmpdir(), 'm01-'));
+  const file = join(d, 'home.heapsnapshot');
+  const w = createWriteStream(file);
+  const onChunk = (p) => w.write(p.chunk);
+  cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+  await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+  cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+  await new Promise((r) => w.end(r));
+  const p = spawn(process.execPath, [join(dir, 'tools/perf/heap-retainers.mjs'), file, '--match=M01SceneTag', '--paths=2'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let text = '';
+  p.stdout.on('data', (x) => (text += x));
+  p.stderr.on('data', (x) => (text += x));
+  await new Promise((r) => p.on('close', r));
+  out.paths = text;
+  console.log(text.slice(0, 6000));
+  rmSync(d, { recursive: true, force: true });
+}
+if (snaps.length >= 2) {
+  const p = spawn(process.execPath, [join(dir, 'tools/perf/heap-retainers.mjs'), snaps.at(-1), `--diff=${snaps[0]}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let text = '';
+  p.stdout.on('data', (x) => (text += x));
+  p.stderr.on('data', (x) => (text += x));
+  await new Promise((r) => p.on('close', r));
+  out.heapDiff = text;
+  console.log(text.slice(0, 8000));
+  // KEEPSNAP=1: keep the snapshots and print what holds the classes that grew (ATTRIB: comma-separated node names).
+  if (process.env.KEEPSNAP) {
+    for (const name of (process.env.ATTRIB ?? '').split(',').filter(Boolean)) {
+      const q = spawn(process.execPath, [join(dir, 'tools/perf/heap-retainers.mjs'), snaps.at(-1), `--match=${name}`, '--paths=3'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let t = '';
+      q.stdout.on('data', (x) => (t += x));
+      q.stderr.on('data', (x) => (t += x));
+      await new Promise((r) => q.on('close', r));
+      out[`paths_${name}`] = t;
+      console.log(`== what holds ${name}\n${t.slice(0, 6000)}`);
+    }
+    console.log(`snapshots kept: ${snaps.join(' ')}`);
+  } else rmSync(SNAPDIR, { recursive: true, force: true });
+}
+out.finished = new Date().toISOString();
+save();
+await browser.close();
+process.exit(0);
