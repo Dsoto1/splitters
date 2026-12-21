@@ -188,6 +188,12 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   // section: ART01 Natural Terrain
   // design: Smooth wet river mud over 4 m: two sets of faint flow lines (five and eight across the repeat) on different wide meanders, so they cross and never stack into rows, a fine grain, a few small pebbles on the drier ground. Painted in-house at 128 px. Kept calm on purpose: it parts from sand and clay by being darker and by its damp shine (0.12), not by pattern. Plays as sand (docs/design/art/2026-12-19-art01a-samples.md, rounds two and three).
   { id: 'core.river_silt', displayName: 'River Silt', category: 'Ground', pattern: 'silt', base: '#7d5a50', accent: '#5e4138', scale: 4, shine: 0.12, surface: 'sand' },
+  // section: ART02 Architecture & Interiors
+  // design: A band, not a whole wall: one repeat is one 0.5 m unit, a jade rule top and bottom and a four-step jade pyramid on an ochre field. Made for a trim or accent band 0.5 m high (a lintel course, a frieze over a door head, repeated once inside); laid on a taller face it stacks into rows. Painted in-house at 128 px. Base: the field (ochre, to sit on ochre plaster); accent: the jade (#28634E, PLAN.md, ART02 Jade Empire). The pattern `stepped_band` takes both colours from the entry, so another style can restyle the band (docs/design/art/2026-12-19-art02-art03-study.md, 3.2; 2026-12-21-art02-prep.md).
+  { id: 'core.jade_band', displayName: 'Jade Stepped Band', category: 'Tile', pattern: 'stepped_band', base: '#d9b36c', accent: '#28634e', scale: 0.5, shine: 0.3, surface: 'stone' },
+  // section: ART02 Architecture & Interiors
+  // design: Ivory tiles 0.5 m square in rows offset half a tile, each with a seven-blade lapis fan opening upward from its foot. Meant for a band (trim or accent role) over and inside a doorway; as a whole wall it is the loudest thing in a room and as a floor it competes with the walking strip, so styles use it as the band only (study 3.5, ART02-Q5). Painted in-house at 128 px. Base: the ivory (#F1DAB2); accent: the lapis (#204584), both PLAN.md, ART02 Sunken Dynasty (docs/design/art/2026-12-19-art02-art03-study.md, 3.3; 2026-12-21-art02-prep.md).
+  { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan_tile', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
