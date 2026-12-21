@@ -1,0 +1,69 @@
+[
+ {
+  "name": "approach",
+  "pos": [
+   30,
+   0.1,
+   -39
+  ],
+  "yaw": 0,
+  "pitch": -0.05,
+  "note": "on the limestone path, 22 m from the gateway, looking at it"
+ },
+ {
+  "name": "covered",
+  "pos": [
+   30,
+   0.9,
+   -16.6
+  ],
+  "yaw": -2.926,
+  "pitch": -0.12,
+  "note": "inside the gateway (under its lintel), eye height, looking back over the path toward the bank"
+ },
+ {
+  "name": "overhead",
+  "pos": [
+   26,
+   30,
+   -36
+  ],
+  "yaw": 0,
+  "pitch": -1.35,
+  "hold": true,
+  "note": "30 m over the bank-to-path strip, looking down"
+ },
+ {
+  "name": "near",
+  "pos": [
+   28.8,
+   0.1,
+   -44
+  ],
+  "yaw": -0.915,
+  "pitch": -0.3,
+  "note": "at the path's edge, the ground 2 to 8 m away, the bank and the water beyond"
+ },
+ {
+  "name": "silt",
+  "pos": [
+   19.5,
+   0.1,
+   -44
+  ],
+  "yaw": 1.2,
+  "pitch": -0.3,
+  "note": "on the silt at the water's edge, looking across it to the clay and the path; the lower-left patch lies on silt"
+ },
+ {
+  "name": "far",
+  "pos": [
+   36,
+   0,
+   -58
+  ],
+  "yaw": -0.353,
+  "pitch": -0.03,
+  "note": "eye height from the courtyard's far corner, a 40 m sightline across the ground to the bank"
+ }
+]
