@@ -13800,9 +13800,9 @@ const FARBLAST_SEED = 1;
  * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
  */
 const WARM_ALLOWED_FOR_NOW = [
-  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
+  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack. (The sun shafts' pass, the
+  // request's other half, lane B warmed itself: WARM-RAYS, skyEffects.ts warmDraw.)
   { family: 'glass cracks', test: /glassCrackMat/ },
-  { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
   // Lane B, cause not known yet (wip/fix-warmup-variants-2): on St. Jasper's a splat now and then draws without the
   // cloud shadow its warm draw had (its mesh's lights without the sun in the material's slots?). Reported with its
   // lights below; fixed once a failing case shows why.
