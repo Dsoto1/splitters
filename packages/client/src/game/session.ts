@@ -3173,6 +3173,7 @@ export class GameSession {
         const asb5G0 = performance.now(); // PROTO AS-B5 (never merged): the level's geometry and build times
         const geometry = buildMapGeometry(loaded.map);
         (window as unknown as { __asb5: Record<string, number> }).__asb5 = { geometryMs: performance.now() - asb5G0, boxes: geometry.length, trim: geometry.filter((b) => b.kind === 'trim').length };
+        (window as unknown as { __asb5geom: unknown }).__asb5geom = geometry;
         // Breakable walls from the geometry just built (sim/breakWalls.ts: the view, the prediction bodies and the effects read them).
         cachedWallSections(loaded.map, geometry);
         this.map = loaded.map;
