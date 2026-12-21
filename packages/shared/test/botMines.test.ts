@@ -242,3 +242,50 @@ describe('bots and planted mines in a match', () => {
     expect(walkedOut).toBeGreaterThan(0);
   });
 });
+
+describe('a known mine on its way with room round it', () => {
+  // Own-side Inverters laid on a hill's approach (considerInverter, holding it) held teammates in front of them: they
+  // stood OWN_MINE_WAIT, then shot their own side's mine (the nightly's koth idle, 2026-12-21; halcyon_station seed 1:
+  // 17.8 % idle out of a fight after the pop fix, most of it in front of its own side's mines).
+  it('a bot walks round its own side\'s Inverter in open ground: no standing, no popping it, not lifted', () => {
+    for (const seed of [1, 2]) {
+      const { match, enemy, bot, projectiles } = tdm(seed);
+      give(bot, 'core.rifle');
+      // A real planted Inverter (thrown by the enemy), then made the bot's side's: laid by the bot itself.
+      enemy.throwable = { kind: 'inverter', count: 1 };
+      let seq = 0;
+      for (let t = 0; t < 90; t++) {
+        bot.move = { ...bot.move, pos: at(2, 8), velY: 0, grounded: true };
+        match.queueInputs(enemy.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: -0.4, buttons: t < 2 ? BUTTON_THROW : 0 }]);
+        match.step();
+      }
+      const first = projectiles()[0]!;
+      expect(first.stuck).toBe(true);
+      projectiles().length = 0;
+      projectiles().push({ ...first, id: 9100, owner: bot.slot, by: bot, side: bot.faction, pos: { x: 8, y: first.pos.y, z: 8 }, armAt: 0 } as Planted);
+      match.remove(enemy.slot);
+      const brain = bot.bot as Any;
+      const goal = { x: 16, y: 0.1, z: 8 };
+      bot.move = { ...bot.move, pos: at(4, 8), velY: 0, grounded: true };
+      let past = -1;
+      let lifted = false;
+      for (let t = 0; t < TICK_RATE * 6 && past < 0; t++) {
+        // Its way: straight through the mine to the far side of the yard.
+        brain.goal = { ...goal };
+        brain.path = [{ ...goal }];
+        brain.pathIndex = 0;
+        brain.lastPathTick = match.tick;
+        bot.health = bot.maxHealth;
+        match.step();
+        if (bot.float) lifted = true;
+        if (bot.move.pos.x > 10) past = t;
+      }
+      expect(lifted).toBe(false);
+      // Its own side's mine is still there (not shot), and it got by well within the wait it used to stand.
+      expect(projectiles().some((p) => p.id === 9100)).toBe(true);
+      expect(past).toBeGreaterThanOrEqual(0);
+      expect(past).toBeLessThan(TICK_RATE * 3);
+      match.destroy();
+    }
+  });
+});
