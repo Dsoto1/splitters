@@ -24923,7 +24923,7 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map, { assist = null, graphics = null } = {}) {
+async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', stepped = false, graphics = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -24937,8 +24937,13 @@ async function splitRide(browser, map, { assist = null, graphics = null } = {}) 
   // (`assist`: the second player's aim assist, e.g. 'off' for a flow that measures their camera against the facing it
   // gave them: on a controller Auto is Standard, which turns their view onto an enemy near their crosshair.)
   if (assist) await page.addInitScript((a) => localStorage.setItem('tiletrigger.aimAssist.seat2', a), assist);
+  // (`stepped`: the match on the page and the page's time stepped by the flow, a frame at a time: e2e/frameClock.mjs.)
+  if (stepped) {
+    await page.addInitScript(installFrameClock);
+    await page.addInitScript(() => localStorage.setItem('tiletrigger.sim', 'main'));
+  }
   if (graphics) await page.addInitScript((g) => localStorage.setItem('tiletrigger.graphics', g), graphics);
-  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&seats=2`);
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=${gamemode}&seats=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
   await splitPlay(page);
@@ -25229,6 +25234,204 @@ async function splitlampsFlow(browser) {
   await context.close();
 }
 
+/**
+ * SP01 (2026-12-20; docs/perf/2026-12-20-sp01-third-person-pose.md): a local player in third person is drawn in the
+ * screen's other views where the match judges those views' rounds against them (its delayed copy), and in their own
+ * view at their prediction. Before, every view drew them at their prediction, about half a metre ahead at a run: the
+ * second player's clean head shot on them landed on their arms, and a shot on their leading side missed.
+ * The match on the page and its time stepped at 60 frames a second (the frame clock), so the frames are a real player's
+ * however slowly this machine draws. The first player runs across the second's view; after each frame the second
+ * player's aim goes onto the first's character **as the second player's camera drew it** (read as that camera draws),
+ * then single rounds; the match's own trace says what each round hit.
+ */
+async function splitposeFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  const first = await page.evaluate(() => window.__cs.slot);
+  // Open level ground on Iron Compound: a 20 m lane along +x for the first player, the second 9 m to its side.
+  const lane = [2, 0.2, 66];
+  const side = [12, 0.2, 57];
+  // Rounds the second player fires: what each one struck (the match's own trace: zone 0 torso, 1 head, 3 arms).
+  await sim(page, (m, me, who) => {
+    for (const c of [me, m.slots[who]]) c.health = 1e6;
+    // (The match's bots out of the way, far off the map: only the two players here.)
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
+    globalThis.__rounds = [];
+    for (const fn of ['bulletSegment', 'flyTick']) {
+      const inner = m[fn];
+      m[fn] = function (b) {
+        const r = inner.apply(this, arguments);
+        if (r && b.owner === who) globalThis.__rounds.push({ born: b.born, victim: r.victim ? r.victim.slot : null, zone: r.zone, at: [+r.at.x.toFixed(1), +r.at.y.toFixed(1), +r.at.z.toFixed(1)] });
+        return r;
+      };
+    }
+  }, second);
+  // Where each camera draws the first player's character, read as it draws (after the view's own per-camera work).
+  await page.evaluate((first) => {
+    const v = window.__cs.view;
+    window.__drawnFor = [];
+    v.scene.onBeforeCameraRenderObservable.add((cam) => {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const a = v.avatars.get(first);
+      if (i >= 0 && a) window.__drawnFor[i] = a.root.getAbsolutePosition().asArray();
+    });
+  }, first);
+  const third = async (on) => {
+    if ((await page.evaluate(() => window.__cs.thirdPerson())) !== on) await page.keyboard.press('KeyH');
+    return page.waitForFunction((on) => window.__cs.thirdPerson() === on, on, { timeout: T(5000) }).then(() => true, () => false);
+  };
+  await page.evaluate(() => window.__frameClock.freeze());
+  // The frozen clock lined up with the match's ticks: stepped a millisecond at a time until the match has just taken a
+  // snapshot tick, so the run's frames fall at the same point between snapshots every time (CI run 50723712096 failed at
+  // one such point and passed at others).
+  const aligned = await page.evaluate(async () => {
+    const tick = () => window.__sim.eval('(m) => m.tick');
+    let was = await tick();
+    for (let ms = 1; ms <= 40; ms++) {
+      window.__frameClock.step(1);
+      const now = await tick();
+      if (now !== was && now % 2 === 0) return { ms, tick: now };
+      was = now;
+    }
+    return null;
+  });
+  // (30 frames a second: every frame draws both views, and the flow's three runs at 60 took 404 s here and over 900 s on
+  // CI; what it measures is in seconds, not frames.)
+  const FT = 1000 / 30;
+  const frames = (s) => Math.round((s * 1000) / FT);
+  /**
+   * One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet), led
+   * by the body's movement over that frame. THE LEAD COMPENSATES FOR A FRAME OF AIM LAG THE PRODUCT HAS: a green head run
+   * does not mean a head is judged exactly where it was drawn. The aim set here is read on the next frame and its round
+   * is judged at that frame's view tick, two ticks on at 30 frames a second: aimed at the last frame's drawing, a running
+   * head was judged about 0.16 m further on and the rounds hit the torso or missed (CI run 50723712096; 5 of 5 at
+   * E2E_THROTTLE=3). The product side is LAGCOMP-ROUND (docs/QUEUE.md; docs/perf/2026-12-20-sp01-fix/README.md).
+   */
+  const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
+    window.__frameClock.step(FT);
+    const drawn = window.__drawnFor[1];
+    const was = window.__aimWas;
+    window.__aimWas = drawn && [...drawn];
+    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
+    const cam = window.__cs.view.seats[1]?.camera;
+    if (at && cam) {
+      const e = cam.globalPosition;
+      const dx = at[0] - e.x, dy = at[1] + y - e.y, dz = at[2] - e.z;
+      Object.assign(window.__couch.seats[0].seat.input, { yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
+    }
+    window.__autoInput1 = { forward: 0, right: 0, buttons: fire ? 2 : 0 };
+    const p = window.__cs.local.state.pos;
+    return { own: window.__drawnFor[0], other: drawn, pred: [p.x, p.y, p.z] };
+  }, [FT, fire, y]);
+  /** A run down the lane: four rounds at the first player's chest (1.15 m) or head (1.65 m); what they struck. */
+  const run = async (y) => {
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; window.__aimWas = null; });
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(0.5)]);
+    await put(null, lane);
+    await put(second, side);
+    await look(0, Math.PI / 2, 0);
+    await look(1, -0.6, 0);
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(1.5)]);
+    const from = await sim(page, () => globalThis.__rounds.length);
+    await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
+    const shots = new Set([0.9, 1.3, 1.7, 2.1].map(frames));
+    let gap = null;
+    for (let i = 0; i < frames(2.4); i++) {
+      const f = await frame(shots.has(i), y);
+      // (Between the first player's own view and the second's, as they run: their prediction against the delayed copy.)
+      if (i === frames(1) && f.own && f.other) gap = +Math.hypot(f.own[0] - f.other[0], f.own[2] - f.other[2]).toFixed(2);
+    }
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0, buttons: 0 }; });
+    const rounds = await sim(page, (m, me, from) => globalThis.__rounds.slice(from), from);
+    const by = new Map();
+    for (const r of rounds) if (!by.has(r.born) || r.victim === first) by.set(r.born, r.victim === first ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
+    return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
+  };
+  check(!!aligned, `the page's frozen clock lined up with the match's snapshot ticks (${JSON.stringify(aligned)})`);
+  // (A check after each run: each is a few minutes of drawing on CI.)
+  const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
+  const tp = await third(true);
+  const chest = await run(1.15);
+  check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
+  const head = await run(1.65);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head, the aim led a frame for the product's frame of aim lag (LAGCOMP-ROUND) (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
+  const fp = await third(false);
+  const chestFp = await run(1.15);
+  check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/**
+ * SP01's shadow (High): Babylon draws every shadow map once a frame, before any view, from the frame's pose. With a
+ * third-person first player moved back in the second player's view only, their shadow there stayed at their
+ * prediction, half a metre ahead of the body at a run. High gives each seat its own cascades, posed as that seat's
+ * view draws the body (Atmosphere.shadowDraw). Mid-run: where the second player's cascades draw the body (a skinned
+ * mesh's world x, read inside the map's draw), and again with the per-view shadow pose off (the fault it guards).
+ */
+async function splitposeshadowFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
+  const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
+  check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
+  const first = await page.evaluate(() => window.__cs.slot);
+  await sim(page, (m, me, who) => {
+    for (const c of [me, m.slots[who]]) c.health = 1e6;
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
+  }, second);
+  await page.evaluate((first) => {
+    const v = window.__cs.view;
+    window.__drawnFor = [];
+    v.scene.onBeforeCameraRenderObservable.add((cam) => {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const a = v.avatars.get(first);
+      if (i >= 0 && a) window.__drawnFor[i] = a.root.getAbsolutePosition().asArray();
+    });
+  }, first);
+  await page.evaluate(() => window.__frameClock.freeze());
+  // (30 frames a second, as splitpose: each frame draws both views and their cascades at High; 642 s on CI at 60.)
+  const FT = 1000 / 30;
+  // (Third person on: frames stepped until it takes, however slowly this machine draws at High.)
+  await page.keyboard.press('KeyH');
+  const tp = await page.evaluate((FT) => {
+    for (let i = 0; i < 60 && !window.__cs.thirdPerson(); i++) window.__frameClock.step(FT);
+    return window.__cs.thirdPerson();
+  }, FT);
+  check(tp, `third person on for the first player (${tp})`);
+  const inMaps = () => page.evaluate((first) => {
+    const v = window.__cs.view;
+    const at = v.atmosphere;
+    const root = v.avatars.get(first).root;
+    const skin = root.getChildMeshes(false).find((m) => m.skeleton) ?? root.getChildMeshes(false)[0];
+    const seen = {};
+    const obs = [];
+    for (const [cam, gen] of at.seatShadows ?? []) {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const map = gen.getShadowMap();
+      obs.push([map, map.onBeforeRenderObservable.add(() => void (seen[i] = +skin.getWorldMatrix().getTranslation().x.toFixed(3)))]);
+    }
+    const draw = () => (v.scene.render(), { ...seen });
+    const posed = draw();
+    const hook = at.shadowDraw;
+    at.shadowDraw = null;
+    const unposed = draw();
+    at.shadowDraw = hook;
+    for (const [map, o] of obs) map.onBeforeRenderObservable.remove(o);
+    return { maps: obs.length, posed: posed[1], unposed: unposed[1], own: +window.__drawnFor[0][0].toFixed(3), other: +window.__drawnFor[1][0].toFixed(3) };
+  }, first);
+  await put(null, [2, 0.2, 66]);
+  await put(second, [12, 0.2, 57]);
+  await look(0, Math.PI / 2, 0);
+  await look(1, -0.6, 0);
+  await page.evaluate((FT) => { for (let i = 0; i < 45; i++) window.__frameClock.step(FT); }, FT);
+  await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
+  await page.evaluate((FT) => { for (let i = 0; i < 30; i++) window.__frameClock.step(FT); }, FT);
+  const m = await inMaps();
+  await page.evaluate(() => { window.__autoInput = { forward: 0 }; });
+  check(tp && m.maps >= 1 && m.own - m.other > 0.3 && Math.abs(m.posed - m.other) < 0.05 && Math.abs(m.unposed - m.own) < 0.05, `High, running in third person: the second player's own shadow cascades draw the first player's body where the second player's view does, so its shadow stays under it (and without the per-view shadow pose they drew it a step ahead, at the first player's prediction) (${JSON.stringify({ tp, ...m })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
 // WS01 (2026-12-20): High's water in two views. The water's mirror and its scene depth were drawn once a frame from
 // Player 1's eye, so with Player 1 turned away Player 2's basin read white (Player 1's depth said "shallow" everywhere).
 // With two views the water uses the baked depth and the sky, as at Medium: Player 2's basin reads the same whichever
@@ -25276,6 +25479,40 @@ async function splitwaterFlow(browser) {
   check(water.mirror === null || water.mirror === 0, `with two views the water's mirror is not drawn (${JSON.stringify(water)})`);
   check(water.depthOn === 0, `with two views the water's scene depth is off (${JSON.stringify(water)})`);
   check(away.pale <= Math.min(0.4, facing.pale + 0.15), `Player 2's basin stays water whichever way Player 1 looks, not white (the basin in Player 2's view: brightness 0-255 and the share of pale grey-white; on main with Player 1 turned away 0.76 against 0.19: ${JSON.stringify({ facing, away })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+// SS-SEAT2-SHADOW (2026-12-21, AS-B6 gap 3): at High each further view has cascades of its own, and their depth was
+// fitted to an empty placeholder's box, so every caster was flattened onto it and the second view drew sunlit walls
+// about half as bright as the first. Both players at the same eye in Qasr Medina's sunlit streets: each half of the screen as
+// bright as the other, in four directions. (The unit: client/test/seatShadowDepth.test.ts.)
+async function splitsunFlow(browser) {
+  const { context, page, errs, put, look } = await splitRide(browser, 'qasr_medina', { graphics: 'high' });
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  const at = await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; });
+  await put(null, at);
+  const own = await page.evaluate(() => window.__cs.view.atmosphere.seatCascadeCount);
+  const { PNG } = await import('pngjs');
+  const halves = [];
+  for (const yaw of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+    await look(0, yaw, -0.1);
+    await look(1, yaw, -0.1);
+    await frames(8);
+    const shot = await page.screenshot();
+    if (process.env.SPLIT_PICS && yaw === 0) (await import('node:fs')).writeFileSync(`${process.env.SPLIT_PICS}/splitsun.png`, shot);
+    const png = PNG.sync.read(shot);
+    // The screen below the horizon, without the HUD's corners: the ground and walls in the sun.
+    const mean = (y0, y1) => {
+      let sum = 0, n = 0;
+      for (let y = Math.round(y0); y < y1; y += 2) for (let x = Math.round(png.width * 0.3); x < png.width * 0.62; x += 2) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; n++; }
+      return sum / (n * 3);
+    };
+    const h = png.height / 2;
+    halves.push({ yaw: +yaw.toFixed(2), top: +mean(h * 0.3, h * 0.75).toFixed(1), bottom: +mean(h * 1.3, h * 1.75).toFixed(1) });
+  }
+  check(own === 1, `at High the second view has cascades of its own (${own})`);
+  check(halves.every((v) => Math.abs(v.top - v.bottom) <= 4 + 0.08 * Math.max(v.top, v.bottom)), `from the same eye, the top and bottom views are lit alike by the sun in every direction (screen brightness of each half, 0-255: ${JSON.stringify(halves)})`);
   check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
 }
@@ -31260,7 +31497,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
