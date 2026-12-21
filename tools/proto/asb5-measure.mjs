@@ -11,7 +11,7 @@
 // row (0.6–0.7 m) edge energy.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -21,6 +21,15 @@ const opt = (k) => { const i = args.indexOf(`--${k}`); return i > 0 ? args[i + 1
 const QUALITIES = (opt('only') ?? 'low,medium,high').split(',');
 const SEATS = (opt('seats') ?? '1,2').split(',').map(Number);
 const MAPS = ['asb5_wear', 'asb5_clean'];
+// --same: one map id for both (the scenery and backdrop are seeded from the map, so two ids give two sceneries): the
+// built asb5_wear chunk is served worn or, with the clean styles' names swapped in, clean, before each load.
+const SAME = args.includes('--same');
+const ASSETS = new URL('../../packages/client/dist/assets/', import.meta.url).pathname;
+const CHUNK = SAME ? ASSETS + readdirSync(ASSETS).find((f) => /^asb5_wear-.*\.js$/.test(f)) : null;
+const WORN = SAME ? readFileSync(CHUNK, 'utf8') : null;
+const CLEAN = SAME ? WORN.replaceAll('proto_b5_p1', 'proto_b5_p0').replaceAll('proto_b5_s1', 'proto_b5_s0') : null;
+if (SAME && (WORN === CLEAN || !WORN.includes('proto_b5_p1'))) throw new Error('--same: the worn chunk has no worn styles');
+process.on('exit', () => { if (SAME) writeFileSync(CHUNK, WORN); });
 mkdirSync(OUT, { recursive: true });
 const ROOT = new URL('../../', import.meta.url).pathname;
 const STOPS = JSON.parse(readFileSync(`${ROOT}tools/proto/asb5-out/stops-asb5_wear.json`, 'utf8'));
@@ -155,13 +164,15 @@ const results = [];
 let regions = null;
 const stop = (h, name) => STOPS[h].find((s) => s.name === name);
 for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, map] of (seats === 1 ? ['asb5_wear', 'asb5_clean', 'asb5_clean', 'asb5_wear'] : MAPS).entries()) {
+  if (SAME) writeFileSync(CHUNK, map === 'asb5_wear' ? WORN : CLEAN);
+  const served = SAME ? 'asb5_wear' : map;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1'); } catch {} }, q);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   const t0 = Date.now();
   const log = (m) => console.log(`[${map} ${q} seats ${seats} ${Math.round((Date.now() - t0) / 1000)} s] ${m}`);
-  await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&god=1&offline=${map}&gamemode=core.tdm&bots=1${seats > 1 ? `&seats=${seats}` : ''}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&god=1&offline=${served}&gamemode=core.tdm&bots=1${seats > 1 ? `&seats=${seats}` : ''}`);
   await page.waitForFunction((n) => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.seat?.local?.alive), seats, { timeout: 900000, polling: 1000 });
   const keep = await page.evaluate(() => [window.__cs.slot, ...(window.__couch?.seats ?? []).map((s) => s.seat.slot)]);
   await page.evaluate((keep) => window.__sim.eval(((m, _me, k) => { for (const c of m.slots) if (c && !k.includes(c.slot) && c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 }); for (const s of k) if (m.slots[s]) m.slots[s].invulnerable = true; return 1; }).toString(), keep), keep);
@@ -203,7 +214,7 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, map] of (
     log(`${pl.name} ${JSON.stringify(row)}`);
   }
   const cost = await page.evaluate(pageCost);
-  const r = { map, rep, quality: q, seats, cost: { ...cost, programsAtStart }, views };
+  const r = { map, same: SAME, rep, quality: q, seats, cost: { ...cost, programsAtStart }, views };
   results.push(r);
   log(`cost ${JSON.stringify(r.cost)}`);
   writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1));
