@@ -49,4 +49,14 @@ describe('cloud shadows on a material made mid-match', () => {
     after.disableLighting = true;
     expect(plugins(before).includes('CloudShadow')).toBe(plugins(after).includes('CloudShadow'));
   });
+  it("a material made before the watch and one made after carry the same plugin define names (Babylon keeps only the newest plugin's main define)", () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const s = new Scene(engine);
+    const names = (m: { pluginManager?: unknown }) => Object.keys((m.pluginManager as { _defineNamesFromPlugins?: object } | undefined)?._defineNamesFromPlugins ?? {}).sort();
+    const before = new StandardMaterial('muzzleFlashMat', s);
+    watchCloudShadows(s);
+    const after = new StandardMaterial('prewarm_star_flashMat', s);
+    expect(names(after)).toEqual(names(before));
+  });
 });
