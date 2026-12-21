@@ -14079,6 +14079,34 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
   check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
+  if (graphics === 'high') {
+    // High's sun shafts (skyEffects.ts): their pass draws only the occluders whose bounds reach the sun's cone, so which
+    // kinds it draws depends on where you look, and each kind (instanced trees, alpha-tested leaves) built its program
+    // the first time it covered the sun, mid-play (AS-B5: 2-3 on every High run; docs/ancient-suns/AS-B5.md). Every
+    // occluder can cover the sun from somewhere: three frames with all of them in the pass build nothing new.
+    const rays = await page.evaluate(async () => {
+      const r = window.__cs.view.skyEffects?.rays;
+      if (!r) return null;
+      const pass = r.getPass();
+      const all = [...(pass.renderList ?? [])];
+      const own = pass.getCustomRenderList;
+      window.__warmTap.made = [];
+      pass.getCustomRenderList = () => all;
+      const scene = window.__cs.view.scene;
+      await new Promise((res) => {
+        let n = 0;
+        const o = scene.onAfterRenderObservable.add(() => {
+          if (++n < 3) return;
+          scene.onAfterRenderObservable.remove(o);
+          res();
+        });
+      });
+      pass.getCustomRenderList = own;
+      return { occluders: all.length, made: window.__warmTap.made.map((m) => `${m.shaders} [${m.key.slice(0, 120)}]`) };
+    });
+    check(!!rays && rays.occluders > 1, `the map draws sun shafts on High, with occluders in their pass (${JSON.stringify(rays && { occluders: rays.occluders })})`);
+    check(!!rays && rays.made.length === 0, `the sun shafts' pass with every occluder in it builds no program the warm-up didn't (${rays?.made.length ?? '?'}: ${rays?.made.join('; ') || 'none'})`);
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }
