@@ -1,0 +1,16 @@
+import re,sys,statistics as st
+tot={'off':{},'on':{}}
+for f in sys.argv[1:]:
+  rows={'off':[],'on':[]}
+  for l in open(f):
+    m=re.search(r'fw (off|on) round (\d+) .*?anim ([\d.]+) skin ([\d.]+) avatars ([\d.]+) hands ([\d.]+) js ([\d.]+) frame (\d+); per frame calls (\d+)',l)
+    if not m or m.group(2)=='1': continue
+    k=m.group(1); v=dict(anim=float(m.group(3)),hands=float(m.group(6)),js=float(m.group(7)),calls=int(m.group(9)))
+    rows[k].append(v)
+  out=[]
+  for key in ['anim','hands','js','calls']:
+    a=st.mean(r[key] for r in rows['off']); b=st.mean(r[key] for r in rows['on'])
+    out.append(f"{key} off {a:.2f} on {b:.2f} diff {b-a:+.2f}")
+    for k in ('off','on'): tot[k].setdefault(key,[]).extend(r[key] for r in rows[k])
+  print(f.split('/')[-1], '|', '; '.join(out))
+print('all', '|', '; '.join(f"{key} off {st.mean(tot['off'][key]):.2f} on {st.mean(tot['on'][key]):.2f} diff {st.mean(tot['on'][key])-st.mean(tot['off'][key]):+.2f} (rounds {len(tot['off'][key])}+{len(tot['on'][key])}, sd {st.pstdev(tot['off'][key]):.2f}/{st.pstdev(tot['on'][key]):.2f})" for key in ['anim','hands','js','calls']))

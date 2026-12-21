@@ -1,0 +1,34 @@
+import json,sys,collections,statistics as st
+R=json.load(open(sys.argv[1]))
+med=lambda v:(sorted(v)[len(v)//2] if v else None)
+g=collections.OrderedDict()
+for r in R: g.setdefault((r['id'],r['scene']),[]).append(r)
+SEMI={'core.katana','core.spear','core.battle_axe','core.scimitar','core.gladius','core.baseball_bat','core.zulu_shield','core.gladiator_shield','core.space_shield','core.riot_shield'}
+TOOLS={'core.medkit':'heal tool (hold on a hurt teammate or self); nothing to do here','core.medi_beam':'heal beam (teammates); nothing to do here','core.grapple':'grapple (movement); fires, no damage by design','core.builder':'builder (places cover); no damage by design'}
+ODD={'core.heart_taser':'**Oddity**: heal darts (25 health, homing, touch only teammates). Held alone, the bot fires them at the enemy (all 16 rounds wasted). Never chosen over a gun (weaponScore 0 desirability)',
+'core.oil_slicker':'**Oddity**: no damage of its own by design (puddles; the igniter, its second trigger, sets them alight about every 3 s). Damage only in 1 of 3 seeds. weaponScore picks it over the pistol at 4 m and over the knife at 4-40 m',
+'core.arena_disc':'**Oddity**: no damage by design (a push of 12 m/s and a lift: ring-outs). It hits (1-3 a seed). weaponScore picks it over the pistol at 4 m and over the knife at 4-40 m',
+'core.repulsion':'OK: the trigger stays down while its 3 shots recharge (one every 4 s); a bot with another loaded gun switches'}
+def f(t): return '—' if t is None else f'{t/60:.2f}'
+out=['| Weapon | Kind | Range m | Rounds / swings (3 seeds) | Hits | Damage (median) | Reloads | First shot s | First damage s | Trigger held, no shot (ticks) | Verdict |','|---|---|---|---|---|---|---|---|---|---|---|']
+thr=['| Grenade | Open: thrown (3 seeds) | Cover: thrown | Shot at: thrown | Verdict |','|---|---|---|---|---|']
+tg=collections.OrderedDict()
+for (i,sc),rs in g.items():
+  if rs[0]['kind']=='throwable':
+    tg.setdefault(i,{})[sc]=[r['thrown'] for r in rs]; continue
+  used=[max(r['shots'],r['magUsed']) for r in rs]
+  dmg=med([r['damage'] for r in rs]); fs=med([r['firstShot'] for r in rs if r['firstShot'] is not None]) if any(r['firstShot'] is not None for r in rs) else None
+  fd=med([r['firstDamage'] for r in rs if r['firstDamage'] is not None]) if any(r['firstDamage'] is not None for r in rs) else None
+  hold=max(r['longestHold'] for r in rs)
+  if i in SEMI: v='**FAIL**: semi-automatic; swings once or twice, then holds the trigger (aim.ts melee `pull = true`)'
+  elif i in TOOLS: v='n/a: '+TOOLS[i]
+  elif i in ODD: v=ODD[i]
+  elif all(r['damage']>0 for r in rs): v='OK'
+  else: v='**CHECK**'
+  out.append(f"| `{i}` | {rs[0]['kind']} | {rs[0]['dist']} | {', '.join(map(str,used))} | {', '.join(str(r['hits']) for r in rs)} | {round(dmg)} | {', '.join(str(r['reloads']) for r in rs)} | {f(fs)} | {f(fd)} | {hold} | {v} |")
+TV={'mine':'**FAIL**: never laid (no bot code lays a mine; Breacher class, Military set, pickup)','sandbag':'**Gap**: never used (no bot code; Mixed set only)','ammo_box':'**Gap**: never dropped (no bot code; Mixed set, class ability refill)','smoke':'OK: only when shot at or hurt in the open, or bounding (by design)','inverter':'OK by design: laid when chased or ahead of an enemy in sight (botMines.test.ts); not in these still scenes','sheep':'OK: walker, thrown at an enemy in sight 6-20 m'}
+for k,s in tg.items():
+  c=lambda sc:', '.join(map(str,s.get(sc,[])))
+  v=TV.get(k,'OK: thrown when the enemy slips behind cover (and pinned, heard, at a stopped vehicle), not at one in the open (by design)')
+  thr.append(f"| `{k}` | {c('open')} | {c('cover')} | {c('shot')} | {v} |")
+print('\n'.join(out)); print(); print('\n'.join(thr))

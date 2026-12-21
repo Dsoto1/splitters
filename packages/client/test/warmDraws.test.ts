@@ -12,6 +12,7 @@ import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
 import { SteadyArcs } from '../src/game/steadyArcs.ts';
 import { warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
+import { GUN_LENS } from '../src/game/gunLens.ts';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 
 // The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
@@ -183,5 +184,38 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect(s.materials.length).toBe(mats);
     // The texture is every flash's: it stays.
     expect(s.textures.includes(tex)).toBe(true);
+  });
+
+  it('your own star at the hip: also warmed under the hip view root\'s scaling (GUN_LENS, GUN_LENS, 1), so its non-uniform program is built too; gone at the end', () => {
+    // Your own star hangs under the view root, which the hip draws GUN_LENS larger across the view axis only
+    // (view.ts opticRoot): a non-uniform world matrix, Babylon's NONUNIFORMSCALING define, a program of its own. Warmed
+    // uniform only, a railgun shot from the hip built it in play (docs/perf/2026-12-20-warm-nus-weapons-review.md;
+    // e2e warmvariants' hip shot).
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = warmStarFlash(s, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    const star = s.getMeshByName('prewarm_own_star') as Mesh;
+    expect(star.isEnabled()).toBe(true);
+    expect(star.alwaysSelectAsActiveMesh).toBe(true);
+    star.computeWorldMatrix(true);
+    expect(star.nonUniformScaling).toBe(true);
+    // Still a speck: no bigger on screen than the far star's warm.
+    const world = star.getWorldMatrix();
+    expect(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!)).toBeLessThan(0.01);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it('a star warmed without a parent scale stays uniform (the far star: no parent, drawn uniform)', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const end = warmStarFlash(s, stage, 'prewarm_star_flash', 0.55);
+    const star = s.getMeshByName('prewarm_star_flash') as Mesh;
+    star.computeWorldMatrix(true);
+    expect(star.nonUniformScaling).toBe(false);
+    end();
   });
 });

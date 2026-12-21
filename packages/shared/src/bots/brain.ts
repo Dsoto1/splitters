@@ -760,6 +760,8 @@ const SHOVE_EVERY = 4;
 /** In a fight (someone to shoot at), an enemy's mine in sight takes this long (s) to notice, by difficulty: eyes on the target. */
 const MINE_NOTICE = { easy: 1.2, normal: 0.8, hard: 0.5 } as const;
 const OWN_MINE_WAIT = 4;
+/** A projectile gun pops a mine only from further off than its blast reaches, by this much more (m). */
+const POP_SPLASH_MARGIN = 0.5;
 /**
  * Gravity Inverters: an enemy closing in this near (m) gets one dropped in its way, INVERTER_DROP m out (it flies about
  * half a second and arms 1.2 s after it lands: a runner 7 m off is about there by then); holding a spot, one laid this far
@@ -3741,7 +3743,7 @@ export class BotBrain {
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
       if (m) {
         if (this.blockedSince < 0) this.blockedSince = tick;
-        if (m.lifts && m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
+        if (m.lifts && m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view, m.pos)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
       }
       moveYaw = null;
       doing = 'hazard';
@@ -3909,9 +3911,10 @@ export class BotBrain {
     if ((wantFire || sniping) && def?.view.zoomFov && !def.alt && sDist > 7) buttons |= BUTTON_ZOOM;
     if (throwNow) buttons |= BUTTON_THROW;
     // A mine in its way to shoot (popPlan): nobody to fight, it stops, aims at it and fires (a pull every other tick,
-    // so a semi-automatic fires again).
+    // so a semi-automatic fires again; held every tick for a gun that winds up first, the Railgun: let go every other
+    // tick, its wind-up never built and it stood there pulling).
     const pop = this.popPlan;
-    if (pop && (tick > pop.until || !!target || !view.mines?.some((m) => m.id === pop.id) || !this.canPop(view))) this.popPlan = null;
+    if (pop && (tick > pop.until || !!target || !view.mines?.some((m) => m.id === pop.id) || !this.canPop(view, pop.pos))) this.popPlan = null;
     else if (pop) {
       forward = 0;
       right = 0;
@@ -3921,7 +3924,7 @@ export class BotBrain {
       this.yaw = yaw0;
       this.pitch = pitch0;
       this.turnToward(a.yaw, a.pitch);
-      if (Math.abs(angleDelta(this.yaw, a.yaw)) < 0.02 && Math.abs(this.pitch - a.pitch) < 0.02 && tick % 2 === 0) {
+      if (Math.abs(angleDelta(this.yaw, a.yaw)) < 0.02 && Math.abs(this.pitch - a.pitch) < 0.02 && (tick % 2 === 0 || !!this.heldWeapon(view)?.def.windupTicks)) {
         buttons |= BUTTON_FIRE;
         if (!this.popFired) this.minesPopped++;
         this.popFired = true;
@@ -7925,10 +7928,18 @@ export class BotBrain {
     }
   }
 
-  /** Holding a gun with rounds in it that pops a mine (a hitscan or projectile weapon, not a melee one or a launcher). */
-  private canPop(view: BotWorldView): boolean {
+  /**
+   * Holding a gun with rounds in it that pops the mine at `at` (a hitscan or projectile weapon, not a melee one, nor one
+   * whose blast there would reach itself: a launcher). Projectile rounds pop what they fly into (Match.shootMines): the
+   * Sci-fi set's Plasma Rifle among them (bots holding one stood before an Inverter until it went; docs/BOTS.md, "Mines").
+   */
+  private canPop(view: BotWorldView, at: Vec3): boolean {
     const held = this.heldWeapon(view);
-    return !!held && held.def.kind === 'hitscan' && held.mag > 0 && !view.reloading;
+    if (!held || held.mag <= 0 || view.reloading) return false;
+    if (held.def.kind === 'hitscan') return true;
+    if (held.def.kind !== 'projectile') return false;
+    const splash = held.def.projectile?.splashRadius ?? 0;
+    return splash <= 0 || horizontalDistance(view.self.pos, at) > splash + PLAYER.radius + POP_SPLASH_MARGIN;
   }
 
   /** Detect lack of progress while trying to move; repath and hop when stuck. */

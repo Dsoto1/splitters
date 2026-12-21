@@ -193,6 +193,17 @@ function stateOf(scene: Scene): SceneState {
  * compile once with it as they first draw, instead of again when the weather turns the clouds on. Called as the view
  * is made, before the level is built (Medium and High).
  */
+/**
+ * A lit material the game makes mid-match (a hole look's, a puff's, a splat look's): call right after its own setup, so it
+ * takes the plugin now, before its first draw. Babylon announces a new material a task later (Scene.addMaterial:
+ * TimingTools.SetImmediate), so one made and drawn in the same frame compiled once without the plugin and again with it
+ * (WARM-CLOUD; e2e warmvariants2). Same order as the watch's own loop, so the same programs as materials made before the
+ * gate. Not watched (Low, menus, tools) or unlit: nothing. test/cloudReadyLint.test.ts lists every construction site.
+ */
+export function cloudReady(material: Material): void {
+  if (states.get(material.getScene())?.added) attach(material);
+}
+
 export function watchCloudShadows(scene: Scene): void {
   const s = stateOf(scene);
   for (const m of scene.materials) attach(m);

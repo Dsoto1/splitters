@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
+- Fixed: a match's on-screen cues (the hold ring, charge bar, low-health and night-sight edges, "Click to fight") no longer stay hidden in the page after you leave it, one set per match.
+- Fixed: bots facing an Inverter mine in their way now shoot it with any gun that can (Plasma Rifle and other projectile guns from a safe distance, and the Railgun, which they now wind up), instead of standing still in front of it; King of the Hill bots on maps like Halcyon and Twin Spires spend far less time idle.
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
 - Fixed: joining a game on a newer map format from an older page now says so in one sentence ("This game runs a newer map format (v79; yours reads up to v78). Reload the page to update, or pick another game.") instead of saying it twice. Dedicated servers say it the same way from their next update (the line is shared code).
 - MapMaker: on a set piece of your own, **Use style role** (inspector, "Edit the piece: every copy") turns a material the piece wears as itself into a role (Stone, Trim, Floor…), so every copy in the map follows its style; paint on one copy's part still wins.
@@ -17,6 +19,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
 - Fixed: an objective marker on a moving platform (the mover, or a block or prop it carries) now follows the platform, on every player's screen, instead of staying where the platform was placed.
 - Fixed: rounds no longer skip off dirt, sand and other soft ground: a shot into the terrain is made of the ground it lands on (soil never ricochets), as its impact already showed.
+- Fixed: on High, the first time a tree, a building or a player passes in front of the sun no longer makes a short stutter while the sun shafts get ready for it; that work now happens on the loading screen.
+- Fixed: on Medium and High, moving or turning after standing still for a second no longer makes a heavier frame that draws every building's and tree's shadow again (a small stutter).
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - Fixed: split screen at High: the second player's view no longer shades sunlit walls (they read about half as bright as in the first player's view).
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
