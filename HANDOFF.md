@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-21 21:50 UTC, lane A, a helper of the lead): CQ01-RECOIL R2, a cosmetic third-person recoil kick in the animator (owner approved 21:36 UTC; GPT MASTER "CQ01-RECOIL"; lane B's study 4feb710d1), `wip/cq01-recoil-r2` from main f96af5d8a
+- **Files:** client game/characterAnimator.ts (lane A its one writer: the shot's impulse on `trigger('shoot')`, the upper spine and right collarbone following, the gun kicked after it is aimed and before the hands are solved onto it), a new game/shotKick3p.ts (the impulse maths and the per-weapon sizes, read-only from the weapon table), weaponTable.ts (re-exports `gunplayOf`), a unit test, CHANGELOG, docs/core-feel/2026-12-21-cq01-recoil-r2.md. No view.ts or session.ts (lane B's R1), no camera, crosshair, first person, mechanical recoil, aim, ballistics, hitboxes, network or flash gate. No map format.
+- **Combined check with R1:** revisions exchanged in lane notes; Balam first, B's matched setup.
+
 ## Claim (2026-12-21 06:10 UTC, split-screen session): SS-BEDS, the ambience beds follow player 1 only in split (AS-B6, St. John's; the lead's go 06:04), `wip/fix-ss-beds` from main e29992f50
 - **Files:** client game/session.ts (the bed update only: each other seat's indoor level, a ListenerRoom per seat; the room echo stays player 1's), game/loopAudio.ts (`AmbienceBed`: the views' indoor levels mixed into the one bed), test/loopAudio.test.ts, e2e run.mjs/flowMap.mjs/timings.json (new flow `splitbeds`), docs/AUDIO.md, docs/SPLIT_SCREEN.md, CHANGELOG. No map format, no server or infra.
 - **Rules (the lead's):** failing case first, both seat orders; solo unchanged; one listener kept (GPT's rule from WX-SHELTER); no bed louder than solo's; the night bed untouched. Not in the split batch; check on the lead's go.
