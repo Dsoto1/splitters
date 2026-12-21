@@ -68,7 +68,8 @@ import { writeLock } from './lockfile.mjs';
 import { texturesToKtx2 } from './ktx2.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = join(ROOT, 'packages/client/public/characters');
+// CQ01 study prototype (proto/cq01-balam only): CQ01_OUT writes the built files elsewhere and leaves the lock alone.
+const OUT = process.env.CQ01_OUT ? resolve(process.env.CQ01_OUT) : join(ROOT, 'packages/client/public/characters');
 const LOCK = join(ROOT, 'content/meshy.lock.json');
 const downloads = process.argv[2];
 if (!downloads) throw new Error('usage: prepare-meshy-characters.mjs <downloads dir>');
@@ -1051,7 +1052,7 @@ const REBAKE_GROW = 60;
 /** How far its rays look for the download's surface (share of the model's size: the cut moves it far less). */
 const REBAKE_REACH = 0.012;
 /** How much finer a rebaked head's charts are laid out than the rest of the body (linear: 2.5 is 6 times the texels). */
-const REBAKE_HEAD_DENSITY = 2.5;
+const REBAKE_HEAD_DENSITY = Number(process.env.CQ01_HEAD_DENSITY ?? 2.5); // CQ01 study prototype: CQ01_HEAD_DENSITY
 /** The hands' share of a rebaked cut (straight from a million triangles to the budget, a paw at 4% came out a cone). */
 const REBAKE_HANDS_SHARE = 0.08;
 
@@ -1103,7 +1104,16 @@ async function rebakeDownload(mesh, image, normalImage, target, metalRoughImage,
   // The head's charts laid out finer (REBAKE_HEAD_DENSITY): at one density for the whole body a face got a few dozen
   // texels across and read as a smear up close.
   const denseParts = parts.filter((p) => p.dense);
-  const headK = (k) => denseParts.some((p) => p.inside(first[k], at(k)));
+  // CQ01 study prototype: CQ01_DENSE_BOX="x0,y0,z0,x1,y1,z1" (shares of the download's height, faceParts' frame) lays
+  // out only the charts inside that box finer (the face and mask), not the whole head part (a headdress's feathers).
+  const denseBox = process.env.CQ01_DENSE_BOX?.split(',').map(Number);
+  let boxLo = Infinity, boxHi = -Infinity;
+  if (denseBox) for (let v = 1; v < P.length; v += 3) [boxLo, boxHi] = [Math.min(boxLo, P[v]), Math.max(boxHi, P[v])];
+  const inBox = (k) => {
+    const [x, y, z] = at(k), H = boxHi - boxLo, [x0, y0, z0, x1, y1, z1] = denseBox;
+    return x / H >= x0 && x / H <= x1 && (y - boxLo) / H >= y0 && (y - boxLo) / H <= y1 && z / H >= z0 && z / H <= z1;
+  };
+  const headK = denseBox ? inBox : (k) => denseParts.some((p) => p.inside(first[k], at(k)));
   const dense = (t) => (headK(cut[t * 3]) + headK(cut[t * 3 + 1]) + headK(cut[t * 3 + 2]) >= 2 ? REBAKE_HEAD_DENSITY : 1);
   const out = await rebake({ pos, idx: cut }, { P, I, UV }, map, REBAKE_SIZE, 0.008, { grow: REBAKE_GROW, crease: -1, reach: REBAKE_REACH, dense });
   const hiMap = normalImage ? await sharp(Buffer.from(normalImage)).removeAlpha().raw().toBuffer({ resolveWithObject: true }) : null;
@@ -1515,7 +1525,7 @@ for (const c of SPECS) {
   lock.files.push({ role: 'meshy-autorig', id: c.id, source: c.pack, ...from, ...built, ...(c.surface === 'rebake' ? { surface: 'rebake' } : {}) });
   lock.files.push({ role: 'meshy-fparms', id: `${c.id}_fparms`, source: c.pack, ...from, ...(await fparms(c, src)) });
 }
-writeLock(LOCK, lock);
+if (!process.env.CQ01_OUT) writeLock(LOCK, lock);
 console.log(`wrote ${lock.files.length} files and content/meshy.lock.json`);
 // New hand geometry (`fixes.hands.graft`, handgraft.mjs) goes on a built file: a character rebuilt here has its download's
 // hands again until rehand-built.mjs grafts them.

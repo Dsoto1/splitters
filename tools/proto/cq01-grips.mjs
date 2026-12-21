@@ -1,5 +1,5 @@
 // CQ01 study (proto/cq01-balam only; never merges): Balam's spear grip on the grip page (`?mode=grips`, the game's own
-// animator and renderer), shipped against the prototype toggle `window.__cq01 = { meleeNoPistolShift: true }`
+// animator and renderer), shipped against the prototype toggles `window.__cq01 = { meleeNoPistolShift, meleeCup }`
 // (characterAnimator.ts on this branch: the two-handed melee hold's support point without the pistol's tuned
 // offset). Third person: the spear framed as the grip sheet frames it, close-ups of the left hand from below, the
 // support side and the front, at rest and through a strike (`melee`) and its recovery; the drawn left hand's place on
@@ -32,7 +32,7 @@ const shot = async (name) => {
   await sharp(png).jpeg({ quality: 88 }).toFile(join(out, `${name}.jpg`));
   return png;
 };
-const setToggle = (on) => page.evaluate((v) => (window.__cq01 = { meleeNoPistolShift: v }), on);
+const setToggle = (t) => page.evaluate((v) => (window.__cq01 = v), t);
 /** Frames of the page's own loop (30 a second of animation each). */
 const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 const drawn = () => page.evaluate(() => window.__grips.drawn());
@@ -49,7 +49,8 @@ const pixelDiff = async (a, b) => {
 };
 
 const controls = {};
-for (const [cfg, on] of [['shipped', false], ['proto', true]]) {
+const CONFIGS = [['shipped', {}], ['proto', { meleeNoPistolShift: true }], ['cup', { meleeNoPistolShift: true, meleeCup: true }]];
+for (const [cfg, on] of CONFIGS) {
   await setToggle(on);
   const r = (report.configs[cfg] = { spear3p: {}, strike: [], fp: {} });
   await page.setViewportSize({ width: 1080, height: 1080 });
@@ -94,10 +95,14 @@ for (const [cfg, on] of [['shipped', false], ['proto', true]]) {
 }
 report.controls = {};
 for (const w of ['core.pistol', 'core.rifle', 'core.riot_shield']) {
-  const a = controls[`${w}-shipped`], b = controls[`${w}-proto`];
-  report.controls[w] = { changedPixelsPct: await pixelDiff(a.png, b.png), shipped: a.drawn, proto: b.drawn };
+  const a = controls[`${w}-shipped`];
+  for (const k of ['proto', 'cup']) {
+    const b = controls[`${w}-${k}`];
+    // (Pixels move with the idle's phase and the framing on the right hand; the drawn hands' places are the check.)
+    report.controls[`${w} ${k}`] = { changedPixelsPct: await pixelDiff(a.png, b.png), sameHands: JSON.stringify(a.drawn) === JSON.stringify(b.drawn), shipped: a.drawn, other: b.drawn };
+  }
 }
 report.errors = errors;
 writeFileSync(join(out, 'grips.json'), JSON.stringify(report, null, 1));
-console.log(JSON.stringify({ gaps: Object.fromEntries(Object.entries(report.configs).map(([k, v]) => [k, { rest: v.spear3p.restGapCm, atL: v.spear3p.rest?.atL, strike: v.strike.map((s) => s.gapCm) }])), controls: Object.fromEntries(Object.entries(report.controls).map(([k, v]) => [k, v.changedPixelsPct])), errors }, null, 1));
+console.log(JSON.stringify({ gaps: Object.fromEntries(Object.entries(report.configs).map(([k, v]) => [k, { rest: v.spear3p.restGapCm, atL: v.spear3p.rest?.atL, strike: v.strike.map((s) => s.gapCm) }])), controls: Object.fromEntries(Object.entries(report.controls).map(([k, v]) => [k, { px: v.changedPixelsPct, sameHands: v.sameHands }])), errors }, null, 1));
 await browser.close();

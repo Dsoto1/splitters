@@ -2695,7 +2695,10 @@ export class CharacterAnimator {
       // CQ01 study prototype (proto/cq01-balam only, never merges): `window.__cq01 = { meleeNoPistolShift: true }` keeps a
       // two-handed melee hold's (the spear's) support point off the pistol's tuned offset, which this line otherwise
       // applies to every hold that is not a long gun's.
-      const cq01 = (globalThis as { __cq01?: { meleeNoPistolShift?: boolean } }).__cq01;
+      const cq01 = (globalThis as { __cq01?: { meleeNoPistolShift?: boolean; meleeCup?: boolean } }).__cq01;
+      // CQ01 prototype: `meleeCup` holds a two-handed melee weapon's support hand as a long gun's (turned to cup the
+      // shaft from below, the palm on it, its twist shared, the long gun's finger curl); the clip's open hand otherwise.
+      const cup = grip.style === 'long' || (grip.style === 'melee' && !!cq01?.meleeCup);
       const supportBy = grip.style === 'long' ? tune?.supportLong : grip.style === 'melee' && cq01?.meleeNoPistolShift ? undefined : tune?.supportPistol;
       if (support) support = shift(support, supportBy);
       if (grip.style === 'long') {
@@ -2714,14 +2717,15 @@ export class CharacterAnimator {
         // A long gun's support palm lies on the handguard's underside (measured off the gun below its support point),
         // the hand half its thickness below it, fingers up round the guard.
         // (This look's own `supportLong` still moves it: its height corrects how the hand's model was measured.)
+        if (cup && grip.style === 'melee') cupHand(space, arms.l, Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), w);
         const supportPalm =
           guardY === null
-            ? palmOnGrip(arms.l, point(gripped.pos, gripped.rot, support), scale, grip.style === 'long')
+            ? palmOnGrip(arms.l, point(gripped.pos, gripped.rot, support), scale, cup)
             : palmUnder(arms.l, point(gripped.pos, gripped.rot, [support[0], guardY + (tune?.supportLong?.[1] ?? 0), support[2]]), scale);
         solveArm(space, arms.l, supportPalm, pos(arms.l.upper).subtract(outward.scale(0.1)).add(down.scale(0.4)), w);
-        if (grip.style === 'long') shareTwist(arms.l, w);
+        if (cup) shareTwist(arms.l, w);
         const at = support;
-        this.curl(space, arms.l, w * supportCurl(grip) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
+        this.curl(space, arms.l, w * (cup ? LONG_SUPPORT_CURL : supportCurl(grip)) * (tune?.curlL ?? 1), () => point(gripped!.pos, gripped!.rot, at));
       }
     }
 
