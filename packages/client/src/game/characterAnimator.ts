@@ -3269,6 +3269,8 @@ export class CharacterAnimator {
     const clip = S.joints.map((j) => (j.rotationQuaternion ?? Quaternion.Identity()).clone());
     const touched = (): void => {
       for (const j of S.joints) {
+        // (Up the chain as the game's own reads go: the spine was bent for this frame's aim since its last matrices.)
+        freshWorld(j);
         j.computeWorldMatrix(true);
         for (const d of j.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true);
       }
