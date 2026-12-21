@@ -24964,41 +24964,44 @@ async function splitRide(browser, map, { assist = null, graphics = null } = {}) 
     }
     return false;
   };
-  const state = () => page.evaluate(() => {
-    const cs = window.__cs;
-    const o = window.__couch.seats[0];
-    const view = cs.view;
-    const huds = [...document.querySelectorAll('#hud')];
-    const hud = (h) => {
-      const prompt = h.querySelector('#prompt');
-      const vehicle = h.querySelector('#vehicle-hp');
-      return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
-    };
-    const of = (i, local, slot) => {
-      view.useSeat(i);
-      const c = view.camera.globalPosition;
-      const cam = { x: c.x, y: c.y, z: c.z };
-      const mask = view.camera.layerMask;
-      const interior = view.cockpitInteriorShown();
-      const held = view.viewWeapon ?? null;
-      // (Their gun and arms hang under this: off in third person, scoped in, dead, and in the chase view.)
-      const arms = view.viewRoot.isEnabled();
-      view.useSeat(0);
-      const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
-      const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
-      const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
-      const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
-      const a = view.avatars.get(slot);
-      // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
-      const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
-      return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), cam, eye: { x: local.eye.x, y: local.eye.y, z: local.eye.z }, interior, held, arms, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
-    };
-    return {
-      first: { view: cs.rideView(), third: cs.thirdPerson(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
-      second: { ...o.rideState(), tp: o.viewState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
-      saved: localStorage.getItem('tiletrigger.vehicleCamera'),
-    };
-  });
+  // Read just after a frame is drawn, so what it says is what the cameras drew with: between frames a model that has
+  // just loaded (the character replacing its capsule, a gun) is on the default layer until the next frame's maskSeats
+  // puts it on its seat's (view.ts, before every draw), and a read there saw a body no camera ever drew (SS9-MASK).
+  const state = () => page.evaluate(() => new Promise((resolve) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => resolve((() => {
+      const cs = window.__cs;
+      const o = window.__couch.seats[0];
+      const view = cs.view;
+      const huds = [...document.querySelectorAll('#hud')];
+      const hud = (h) => {
+        const prompt = h.querySelector('#prompt');
+        const vehicle = h.querySelector('#vehicle-hp');
+        return { weapon: h.querySelector('#weapon-name').textContent, ammo: h.querySelector('#ammo-count').textContent, gunner: h.querySelector('#crosshair').classList.contains('gunner'), stance: h.querySelector('#stance').textContent, vehicle: vehicle.hidden ? null : vehicle.querySelector('span').textContent, prompt: [...prompt.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''), hint: prompt.querySelector('.prompt-hint')?.textContent ?? null, note: h.querySelector('#pickup-msg')?.textContent ?? '' };
+      };
+      const of = (i, local, slot) => {
+        view.useSeat(i);
+        const c = view.camera.globalPosition;
+        const cam = { x: c.x, y: c.y, z: c.z };
+        const mask = view.camera.layerMask;
+        const interior = view.cockpitInteriorShown();
+        const held = view.viewWeapon ?? null;
+        // (Their gun and arms hang under this: off in third person, scoped in, dead, and in the chase view.)
+        const arms = view.viewRoot.isEnabled();
+        view.useSeat(0);
+        const dist = (p) => (p ? +Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z).toFixed(2) : null);
+        const m = [...cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)) ?? null;
+        const seat = m ? m.def.seats[m.seats.indexOf(slot)] : null;
+        const world = (e) => { const s = Math.sin(m.shown.yaw); const k = Math.cos(m.shown.yaw); return { x: m.shown.pos.x + e[0] * k + e[2] * s, y: m.shown.pos.y + e[1], z: m.shown.pos.z - e[0] * s + e[2] * k }; };
+        const a = view.avatars.get(slot);
+        // Their own character as their own camera draws it: any of its meshes on a layer their camera takes.
+        const body = !!a && a.root.isEnabled() && a.root.getChildMeshes(false).some((x) => x.isEnabled() && x.isVisible && (x.layerMask & mask) !== 0);
+        return { fromCockpit: m?.def.cockpitEye ? dist(world(m.def.cockpitEye)) : null, fromSeat: seat ? dist(world([seat.offset[0], seat.offset[1] + 1.6, seat.offset[2]])) : null, fromMiddle: m ? dist({ x: m.shown.pos.x, y: m.shown.pos.y + m.def.half[1], z: m.shown.pos.z }) : null, fromEyes: dist(local.eye), camY: +cam.y.toFixed(2), cam, eye: { x: local.eye.x, y: local.eye.y, z: local.eye.z }, interior, held, arms, body, rideYaw: m ? m.shown.yaw : null, drawnOff: m ? +Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z).toFixed(2) : null };
+      };
+      return {
+        first: { view: cs.rideView(), third: cs.thirdPerson(), ...of(0, cs.local, cs.slot), hud: hud(huds[0]) },
+        second: { ...o.rideState(), tp: o.viewState(), yaw: o.seat.input.yaw, crouchOn: o.seat.input.crouchOn, ...of(1, o.seat.local, o.slot), hud: hud(huds[1]) },
+        saved: localStorage.getItem('tiletrigger.vehicleCamera'),
+      };
+  })()))));
   /** Their camera has the view `want` of their ride (null: on foot). */
   const view2 = (want) => page.waitForFunction((want) => window.__couch.seats[0].rideState().view === want, want, { timeout: T(15000) }).then(() => true, () => false);
   /** The cockpit's interior is (or is not) drawn for seat `i`'s camera. */
@@ -27998,6 +28001,58 @@ async function sceneretentionFlow(browser) {
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
   await run('a second welcome and a match left mid-frame', false, false, true);
+  // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for
+  // another mode leaves none (the old one, on the freed world, would act on the next snapshot's Forts state), and a
+  // Forts welcome makes one again with the old one disposed once (one barrier, one panel).
+  {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    const own = [];
+    page.on('pageerror', (e) => own.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.addInitScript(() => {
+      const d = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+      Object.defineProperty(Worker.prototype, 'onmessage', {
+        configurable: true,
+        get() {
+          return d.get.call(this);
+        },
+        set(fn) {
+          d.set.call(this, fn && ((e) => (e.data?.k === 'local' && e.data.msg?.t === 'welcome' && (window.__welcomeSeen = e.data.msg), fn(e))));
+        },
+      });
+    });
+    await page.goto(`${CLIENT}/?offline=fort_meadow&gamemode=core.forts&test=1&god=1&name=Tester&vote=0`);
+    const ready = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.forts?.barrierUp && !!window.__welcomeSeen, null, { timeout: T(60000) }).then(() => true, () => false);
+    check(ready, 'Fort Wars from the address, in its build phase (barrier up)');
+    // (1) Forts → Forts: one client again, the old one disposed once.
+    const again = await page.evaluate(async () => {
+      const f0 = window.__cs.forts;
+      window.__cs.transport.onMessage(window.__welcomeSeen);
+      for (let i = 0; i < 600 && window.__cs.forts === f0; i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+      const scene = window.__cs.view.scene;
+      return { replaced: !!window.__cs.forts && window.__cs.forts !== f0, barriers: scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+    });
+    await frames(page, 10);
+    check(again.replaced && again.barriers === 1 && again.panels === 1, `M01e: a second Forts welcome: a new Forts client, the last one disposed (one barrier, one panel) (${JSON.stringify(again)})`);
+    // (2) Forts → Team Deathmatch: no Forts client after it, and the match's next Forts states (the build phase ending)
+    // touch nothing of the last map's.
+    const other = await page.evaluate(async () => {
+      const w0 = window.__cs.local.physics;
+      window.__cs.transport.onMessage({ ...window.__welcomeSeen, rules: { ...window.__welcomeSeen.rules, mode: 'core.tdm' } });
+      for (let i = 0; i < 600 && window.__cs.local?.physics === w0; i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+      // (The match runs in its worker here: reached through the simulation hook.)
+      const t = await window.__sim.eval(((m) => ((m.mode.phaseEnd = m.tick + 2), m.tick)).toString());
+      for (let i = 0; i < 200 && (await window.__sim.eval(((m) => m.tick).toString())) < t + 30; i++) await new Promise((r) => setTimeout(r, 50));
+      return { forts: !!window.__cs.forts, oldFreed: !w0.world?.bodies?.raw?.__wbg_ptr, barriers: window.__cs.view.scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+    });
+    await frames(page, 10);
+    check(other.forts === false && other.oldFreed && other.barriers === 0 && other.panels === 0 && own.length === 0, `M01e: a welcome for another mode leaves no Forts client, the last world freed, and the match's next Forts state touches nothing of it (${JSON.stringify({ ...other, errors: own })})`);
+    errors.push(...own);
+    await context.close();
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
