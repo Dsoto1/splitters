@@ -768,6 +768,17 @@ const OWN_MINE_WAIT = 4;
 const INVERTER_CHASED: readonly [number, number] = [7, 14];
 const INVERTER_LAY: readonly [number, number] = [4, 6.5];
 const INVERTER_DROP = 2.6;
+/**
+ * BOT-MINE-LAY prototype (proto/bot-mine-lay only, never merges; lead 18:23, GPT MASTER 12-21): off unless the
+ * environment says BOT_MINE_LAY=1, so the same build measures with and without.
+ */
+const MINE_LAY_PROTO = typeof process !== 'undefined' && process.env?.BOT_MINE_LAY === '1';
+/** An enemy closing in this far off: a mine goes down between them. */
+const MINE_CHASED: readonly [number, number] = [8, 16];
+/** How far toward them it lands: past the mine's own blast (4 m), so the bot is clear when it goes off. */
+const MINE_DROP = 4.5;
+/** The escape step: open ground this far back from them (straight back, or 45° to either side). */
+const MINE_ESCAPE = 3;
 
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
@@ -1313,6 +1324,9 @@ export class BotBrain {
   private chase: { slot: number; dist: number; tick: number } | null = null;
   /** Gravity Inverters laid, and mines shot out of its way (measuring). */
   invertersLaid = 0;
+  /** BOT-MINE-LAY prototype: mines laid, and the enemy it last measured for one. */
+  minesLaid = 0;
+  private mineChase: { slot: number; dist: number; tick: number } | null = null;
   minesPopped = 0;
   private popFired = false;
   // Turrets and vehicles.
@@ -2687,6 +2701,7 @@ export class BotBrain {
     this.considerGrenade(view, target);
     this.considerSmoke(view, target);
     this.considerInverter(view, target, underFire, holding || !!goal?.stand);
+    if (MINE_LAY_PROTO) this.considerMine(view, target);
     this.considerMount(view, target);
   }
 
@@ -5467,6 +5482,44 @@ export class BotBrain {
     // Chased: it backs off the way it came while the mine arms (the dodge runs it clear of where it landed).
     this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, ...(backOff ? { clear: sol.impact, fuse: 1.2 } : {}) };
     this.invertersLaid++;
+  }
+
+  /**
+   * BOT-MINE-LAY prototype: an enemy in sight closing in 8-16 m off on its level, it drops a Proximity Mine 4.5 m
+   * toward them (past the mine's own blast) when it has an escape step (3 m of open ground straight back), and
+   * backs off the way it came while the mine arms. Never by a teammate, nor beside one of its side's mines.
+   */
+  private considerMine(view: BotWorldView, target: CombatantView | undefined): void {
+    const tick = view.tick;
+    const me = view.self;
+    const was = this.mineChase;
+    this.mineChase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
+    if (view.throwable !== 'mine' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
+    if (!target || !was || was.slot !== target.slot || tick - was.tick >= TICK_RATE) return;
+    const d = this.mineChase!.dist;
+    if (!(was.dist - d > 0.25) || d < MINE_CHASED[0] || d > MINE_CHASED[1] || target.mounted || Math.abs(target.pos.y - me.pos.y) >= 1.2) return;
+    if (this.rng() >= 0.35 + this.tactical * 0.5) return;
+    const spec = THROWABLE_DEFS.mine.projectile;
+    const dx = (target.pos.x - me.pos.x) / d;
+    const dz = (target.pos.z - me.pos.z) / d;
+    // The escape step: open ground at knee height straight back from them, or 45° to either side of that.
+    const knee = { x: me.pos.x, y: me.pos.y + 0.5, z: me.pos.z };
+    const c = Math.SQRT1_2;
+    const ways = [{ x: -dx, z: -dz }, { x: (-dx - dz) * c, z: (-dz + dx) * c }, { x: (-dx + dz) * c, z: (-dz - dx) * c }];
+    if (!ways.some((w) => view.physics.raycastWorld(knee, { x: w.x, y: 0, z: w.z }, MINE_ESCAPE) === null)) return;
+    const at = { x: me.pos.x + dx * MINE_DROP, y: me.pos.y, z: me.pos.z + dz * MINE_DROP };
+    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.splashRadius) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at) < 3)) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const sol = solveThrow(view.physics, eye, at, spec, 1.2);
+    if (!sol || horizontalDistance(sol.impact, me.pos) < spec.splashRadius) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, clear: sol.impact, fuse: spec.mine!.armSeconds };
+    this.minesLaid++;
   }
 
   // ------------------------------------------------------------------ turrets and vehicles
