@@ -214,3 +214,14 @@ The 12-17 fix was for a different cause, late events.
 So the flow fails on this shape about 2 in 100 runs. It draws several cards each run, which fits 0.5 % a draw.
 
 **Recommendation (lead's option a):** a product fix in randomTeam.ts, lane A's file (Custom match teams). At six teams or fewer, Random teams draws again until every card keeps a clean alternative, and the test above turns green. Lane B gives evidence only and does not change the file or the check.
+
+## 5. splitscreen4 (the pings check): no failure since the diagnostic
+
+The ping diagnostic (`pingWhy`) landed 2026-12-18 06:21 UTC (054256981). I scanned every e2e log since then that ran the flow, all attempts: 116 CI runs, **132 flow runs**.
+- All 132 passed on their first attempt.
+- No `FAIL pings` and no `pingWhy` cause appears.
+- Gaps: 63 requests got errors (404 for logs that are gone, 504 timeouts), so a few logs were not read.
+
+The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the last is 50186602907, at 03:06.
+
+**State:** quiet with the diagnostic in place, so no trace yet. Close it after 20 CI runs pass on their first attempt, as the list's other entries are closed. That is met (132). Or keep it open until a failure names its cause: the lead's call.
