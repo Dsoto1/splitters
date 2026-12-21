@@ -35,7 +35,7 @@ removing the work helps both engines.
 | garbage collector | 0.6 | 0.8 | 0.3 |
 
 The anim stage falls from 14.2 to 7.7 ms because of one item, the torso measurement (top 10, row 7). It is a one-off
-per look, and staging made every held bot reach it at once. t=427 is the steady state.
+per look, and staging made every held bot reach it at once; in a plain match it barely runs (below). t=427 is the steady state.
 
 ## Top 10 at the steady state
 
@@ -94,6 +94,25 @@ St. Jasper's 63 bots have 63 different looks, so `byLook` almost never hits. Cou
 So in a match the cost is about **6.7 ms (V8, here) once for each look's first settled long-gun aim**, one a frame:
 - 63 such frames in this match;
 - more in a mode that changes looks (Roulette) or brings new bodies in.
+
+**In a plain match (no staging, bots free; same build, seed 1, routes at 61, 240 and 330 s):**
+- no measurement ran inside any route (0 calls in 98 frames);
+- at 330 s only 8 of 63 bodies had ever been measured (4 surfaces, 4 `null`: no torso skin; `null` is kept too, so it
+  isn't measured again), and 55 never had.
+
+Free bots seldom hold a settled long-gun aim (`ik ≥ 0.999`). So in normal play this is a handful of ~6.7 ms spikes in
+the first minutes, not a frame cost. The 5.8 ms a frame at t=249 was the staging: it held every bot aiming at once.
+
+The lead's checks, from the code (characterAnimator.ts:2592, torsoSurface.ts:49, view.ts:5803):
+- **What invalidates a measurement:** nothing. `this.torso` is set once per animator and never cleared: not by a
+  weapon swap, nor by re-placing (staging only moves the root), nor by a level of detail.
+- **The cache key:** `byLook` is keyed by the spec string (`specKey`), so it is stable.
+- **Which calls miss:** only a look's first body. A new body of a measured look (respawn, pool re-use) is a hit: a
+  `Map` lookup and a small allocation.
+- **The fix's ceiling** (every miss after the first per look a hit): 0. There were no repeat misses (t=429: 13
+  measures, 0 misses).
+- **Off-screen or far bodies:** they take their turn too; the measurement isn't gated by view or animLod. It is still
+  one a frame.
 
 It is not a steady cost, but it is a spike on each of those frames. At 1 fps the backlog takes minutes to drain; at 60
 fps it is about a second.
