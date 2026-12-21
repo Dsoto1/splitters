@@ -51,6 +51,14 @@ const COUNT = process.env.SUS_COUNT === '1';
 const CULL = process.env.SUS_CULL === '1';
 const PROTO = process.env.SUS_PROTO ? process.env.SUS_PROTO.split(',') : null;
 const PROTO_ROUNDS = Number(process.env.SUS_PROTO_ROUNDS ?? 3);
+// R03-ANIM (proto/r03-anim): SUS_NODRAW=1 with SUS_STAGE, after the last pass: the no-draw skip (view.ts
+// window.__protoNoDraw) A/B, SUS_PROTO_ROUNDS rounds of the route per variant ('count' decides and counts, 'skip'
+// skips), interleaved; then the replay proof: the render loop stopped, the clock and Math.random held, the same
+// sequence of frames (facing, turned away, facing again) drawn for count, skip, count, skip from the same clock, every
+// frame's picture compared with the first count run's (SUS_NODRAW_SEQ=warm,away,back frames; SUS_NODRAW_HEADS headings).
+const NODRAW = process.env.SUS_NODRAW === '1';
+const NODRAW_SEQ = (process.env.SUS_NODRAW_SEQ ?? '20,30,24').split(',').map(Number);
+const NODRAW_HEADS = Number(process.env.SUS_NODRAW_HEADS ?? 3);
 let matchNo = 0;
 const LOG = process.env.SUS_LOG;
 const log = (s) => {
@@ -646,6 +654,179 @@ async function oneMatch(browser, m) {
     clearInterval(h);
     line('cost B', b);
     out.push({ costA: a, ownA, costB: b, ownB });
+  }
+  if (NODRAW && STAGE) {
+    const stage = async () => {
+      for (let i = 0; i < 20; i++) {
+        const st = await page.evaluate((s) => window.__sim.eval(s), STAGE_SRC);
+        if (st.placed === st.total) break;
+        await sleep(1000);
+      }
+      await sleep(3000);
+      return setInterval(() => page.evaluate((s) => window.__sim.eval(s), STAGE_SRC).catch(() => {}), 1000);
+    };
+    const h = await stage();
+    // Leaks: a skipped body drawn anyway this frame (a camera's active meshes or the shadow map).
+    await page.evaluate(() => {
+      const v = window.__cs.view;
+      const scene = v.scene;
+      const P = window.__protoNoDrawStats;
+      const L = (window.__protoLeak = { frames: 0, main: 0, shadow: 0, mainMeshes: [] });
+      const drawnShadow = new Set();
+      v.atmosphere?.shadows?.onBeforeShadowMapRenderMeshObservable?.add((m) => drawnShadow.add(m));
+      const owner = new Map();
+      scene.onAfterRenderObservable.add(() => {
+        if (!P.now.size) {
+          drawnShadow.clear();
+          return;
+        }
+        L.frames++;
+        const am = scene.getActiveMeshes();
+        const active = new Set(am.data.slice(0, am.length));
+        for (const anim of P.now) {
+          const ms = anim.ch.root.getChildMeshes(false);
+          const inMain = ms.find((m) => active.has(m));
+          if (inMain) {
+            L.main++;
+            if (L.mainMeshes.length < 8) L.mainMeshes.push(inMain.name);
+          }
+          if (ms.some((m) => drawnShadow.has(m))) L.shadow++;
+        }
+        drawnShadow.clear();
+      });
+    });
+    const res = {};
+    for (let r = 0; r < PROTO_ROUNDS; r++) {
+      for (const vName of ['count', 'skip']) {
+        await page.evaluate((x) => {
+          window.__protoNoDraw = x;
+          Object.assign(window.__protoNoDrawStats, { frames: 0, eligible: 0, skipped: 0, refused: 0 });
+          Object.assign(window.__protoLeak, { frames: 0, main: 0, shadow: 0, mainMeshes: [] });
+        }, vName);
+        await sleep(1500);
+        const t = Math.round((Date.now() - t0) / 1000);
+        const p = await pass(page, cdp, t);
+        const st = await page.evaluate(() => {
+          const { frames, eligible, skipped, refused } = window.__protoNoDrawStats;
+          return { frames, eligible, skipped, refused, leak: { ...window.__protoLeak } };
+        });
+        const f = Math.max(1, st.frames);
+        const row = { anim: p.split.sys.anim, skin: p.split.sys.skin, avatars: p.split.sys.avatars, hands: p.split.sys.hands, js: p.split.js, frame: p.split.frameMs, frames: p.split.frames, eligible: st.eligible / f, skipped: st.skipped / f, refused: st.refused / f, leakMain: st.leak.main, leakShadow: st.leak.shadow, leakMeshes: st.leak.mainMeshes, inst: p.inst };
+        (res[vName] ??= []).push(row);
+        log(`  nodraw ${vName} round ${r + 1}: anim ${row.anim.toFixed(2)} skin ${row.skin.toFixed(2)} avatars ${row.avatars.toFixed(2)} hands ${row.hands.toFixed(2)} js ${row.js.toFixed(2)} frame ${row.frame.toFixed(0)}; per frame eligible ${row.eligible.toFixed(2)} skipped ${row.skipped.toFixed(2)} refused ${row.refused.toFixed(2)}; leaks main ${row.leakMain} shadow ${row.leakShadow} ${JSON.stringify(row.leakMeshes)}; frames ${row.frames}`);
+      }
+    }
+    // The replay proof.
+    const proofs = [];
+    for (let k = 0; k < NODRAW_HEADS; k++) {
+      await page.evaluate((y) => (window.__susYaw = y), (k * 2 * Math.PI) / NODRAW_HEADS + 0.2);
+      await sleep(2500);
+      const proof = await page.evaluate(
+        async ({ seq, yaw0 }) => {
+          const v = window.__cs.view;
+          const scene = v.scene;
+          const engine = scene.getEngine();
+          const loops = engine._activeRenderLoops.slice();
+          engine.stopRenderLoop();
+          const loop = loops[0];
+          const pn = performance.now.bind(performance);
+          const dn = Date.now;
+          const rnd = Math.random;
+          const T = pn() + 1000;
+          const D = dn() + 1000;
+          let clock = 0;
+          performance.now = () => T + clock;
+          Date.now = () => D + Math.floor(clock);
+          const canvas = engine.getRenderingCanvas();
+          const P = window.__protoNoDrawStats;
+          const [warm, away, back] = seq;
+          const run = (mode) => {
+            window.__protoNoDraw = mode;
+            // Same random numbers for every run (mulberry32 from one seed).
+            let a = 0x9e3779b9;
+            Math.random = () => {
+              a |= 0;
+              a = (a + 0x6d2b79f5) | 0;
+              let t = Math.imul(a ^ (a >>> 15), 1 | a);
+              t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+              return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+            clock = 0;
+            const shots = [];
+            const skipped = [];
+            const n = warm + away + back;
+            for (let i = 0; i < n; i++) {
+              const turned = i >= warm && i < warm + away;
+              const yaw = yaw0 + (turned ? Math.PI : 0);
+              window.__susYaw = yaw;
+              const inp = window.__cs.input;
+              if (inp) {
+                inp.yaw = yaw;
+                inp.pitch = 0;
+              }
+              clock += 1000 / 60;
+              const before = P.skipped;
+              loop();
+              skipped.push(P.skipped - before);
+              shots.push(i >= warm - 4 ? canvas.toDataURL('image/png') : null);
+            }
+            return { shots, skipped };
+          };
+          const runs = { count: run('count'), skip: run('skip'), count2: run('count'), skip2: run('skip') };
+          window.__protoNoDraw = undefined;
+          performance.now = pn;
+          Date.now = dn;
+          Math.random = rnd;
+          for (const f of loops) engine.runRenderLoop(f);
+          const px = async (u) => {
+            const img = new Image();
+            img.src = u;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+            return g.getImageData(0, 0, c.width, c.height).data;
+          };
+          const base = runs.count.shots;
+          const out = {};
+          for (const name of ['count2', 'skip', 'skip2']) {
+            const r = runs[name];
+            let same = 0;
+            let differ = 0;
+            const bad = [];
+            for (let i = 0; i < base.length; i++) {
+              if (!base[i]) continue;
+              if (base[i] === r.shots[i]) {
+                same++;
+                continue;
+              }
+              differ++;
+              if (bad.length < 6) {
+                const a1 = await px(base[i]);
+                const b1 = await px(r.shots[i]);
+                let d = 0;
+                let mx = 0;
+                for (let j = 0; j < a1.length; j += 4) {
+                  const m = Math.max(Math.abs(a1[j] - b1[j]), Math.abs(a1[j + 1] - b1[j + 1]), Math.abs(a1[j + 2] - b1[j + 2]));
+                  if (m) d++;
+                  if (m > mx) mx = m;
+                }
+                bad.push({ frame: i, phase: i < seq[0] ? 'warm' : i < seq[0] + seq[1] ? 'away' : 'back', diffPx: d, maxDelta: mx });
+              }
+            }
+            out[name] = { same, differ, skippedFrames: r.skipped.filter((x) => x > 0).length, skippedBodies: r.skipped.reduce((x, y) => x + y, 0), bad };
+          }
+          return { frames: base.filter(Boolean).length, out };
+        },
+        { seq: NODRAW_SEQ, yaw0: (k * 2 * Math.PI) / NODRAW_HEADS + 0.2 },
+      );
+      proofs.push(proof);
+      log(`  nodraw proof heading ${k}: ${JSON.stringify(proof)}`);
+    }
+    clearInterval(h);
+    out.push({ nodraw: res, proofs });
   }
   if (PROTO && STAGE) {
     const stage = async () => {

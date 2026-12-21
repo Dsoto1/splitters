@@ -669,6 +669,25 @@ export class CharacterAnimator {
   }
 
   private readonly gate: AnimGate = { skip: false };
+  /**
+   * R03-ANIM prototype (proto/r03-anim only, never merged): this frame's clips and after-clip work skipped for a body no
+   * view and no shadow map draws (view.ts decides). Only a body evaluated every frame with no smoothing, whose playing
+   * groups all loop and have each been evaluated once and none paused (a clip starting, ending or pausing while skipped
+   * would start late). stepAt opens the gate again next frame. Returns whether it was skipped.
+   */
+  protoSkip(): boolean {
+    if (this.dead || this.fp || this.external || this.blend.on || this.gate.skip || this.dormant || !this.posed) return false;
+    for (const g of this.groups()) {
+      if (!g.isPlaying) continue;
+      if (!g.loopAnimation) return false;
+      for (const a of g.animatables) {
+        const x = a as unknown as { _localDelayOffset: number | null; _paused: boolean };
+        if (x._localDelayOffset === null || x._paused) return false;
+      }
+    }
+    this.gate.skip = true;
+    return true;
+  }
   private posedOnce = false;
   /** Evaluated awake at least once, or due to be this frame: its bones hold a real pose, not the bind pose. */
   get posed(): boolean {

@@ -236,7 +236,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
+import { BodyCull, boxInFrustum, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
@@ -633,6 +633,17 @@ export function animStepMs(dist: number): number {
 const CHAR_TEX_EVERY = 4;
 /** Crowds: a character is drawn while a sphere this big (m) round its middle touches the view (it covers the gun and most of a shadow). */
 const CULL_RADIUS = 2.5;
+/** R03-ANIM prototype (proto/r03-anim only): the skip's mode this frame, its counts and this frame's skipped bodies. */
+let protoMode: 'count' | 'skip' | null = null;
+const PROTO = { frames: 0, eligible: 0, skipped: 0, refused: 0, now: new Set<object>() };
+(globalThis as unknown as { __protoNoDrawStats: typeof PROTO }).__protoNoDrawStats = PROTO;
+/** The held gun and the arms reach past the body's bind-pose box: this much more round it (m). */
+const PROTO_GUN = 1.2;
+function protoOut(views: readonly Plane[][], e: { x: number; y: number; z: number; half: number; up: number; down: number }): boolean {
+  const h = e.half + PROTO_GUN;
+  for (const planes of views) if (boxInFrustum(planes, e.x - h, e.y - e.down - 0.5, e.z - h, e.x + h, e.y + e.up + 0.5, e.z + h)) return false;
+  return true;
+}
 
 /** Whether a sphere touches the view frustum (planes from Frustum.GetPlanes). */
 function inView(planes: readonly Plane[], x: number, y: number, z: number, r: number): boolean {
@@ -1874,6 +1885,18 @@ export class GameView {
   }
 
   /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
+  /** R03-ANIM prototype: this frame's cameras' planes, once a frame. */
+  private protoPlanesAt = { frame: -1, planes: [] as Plane[][] };
+  private protoPlanes(): Plane[][] {
+    const f = this.scene.getFrameId();
+    if (this.protoPlanesAt.frame !== f) {
+      this.protoPlanesAt.frame = f;
+      for (const cam of this.worldCameras()) cam.computeWorldMatrix();
+      this.protoPlanesAt.planes = this.worldPlanes();
+    }
+    return this.protoPlanesAt.planes;
+  }
+
   private worldPlanes(): Plane[][] {
     return this.worldCameras().map((cam) => Frustum.GetPlanes(cam.getTransformationMatrix()));
   }
@@ -4680,6 +4703,11 @@ export class GameView {
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
     this.bodyCull?.clear();
+    protoMode = (globalThis as { __protoNoDraw?: 'count' | 'skip' }).__protoNoDraw ?? null;
+    if (protoMode) {
+      PROTO.frames++;
+      PROTO.now.clear();
+    }
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
     if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
@@ -4979,6 +5007,19 @@ export class GameView {
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
+          // R03-ANIM prototype (window.__protoNoDraw = 'count' | 'skip'): a body no view and no shadow map draws.
+          if (protoMode && run && mine < 0 && p.alive && !a.ragdoll && !a.fall && this.bodyCull && this.atmosphere.shadowless.has(a.root)) {
+            const e = this.bodyCull.bodies.get(a.root);
+            if (e && protoOut(this.protoPlanes(), e)) {
+              PROTO.eligible++;
+              if (protoMode === 'skip') {
+                if (a.anim.protoSkip()) {
+                  PROTO.skipped++;
+                  PROTO.now.add(a.anim);
+                } else PROTO.refused++;
+              }
+            }
+          }
           stepped = step.frames > 1;
           if (run && perfProbe.on) perfProbe.n[COUNT.animated]!++;
           // A crowd come into view together is posed over a few frames (StepClock's spread); one never posed yet stays
