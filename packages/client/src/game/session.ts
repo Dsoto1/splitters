@@ -5794,7 +5794,7 @@ export class GameSession {
     else this.activeSound.stop();
     this.updateDayCycle(now);
     this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
-    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, this.listenerRoom.level, performance.now());
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.listenerShelter(), this.listenerRoom.level, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
@@ -5806,7 +5806,7 @@ export class GameSession {
       const ridden = this.others.length ? [manned?.alive ? manned.index : -1, ...this.others.map((o) => o.riding())].filter((i) => i >= 0) : null;
       if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), ridden ?? (manned?.alive ? manned.index : null), this.earPlaces(cam), performance.now());
       else this.engineSound.stop();
-      if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
+      if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.listenerShelter(), performance.now());
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret(), this.seatTurrets());
     }
     this.hud.setStatusTint(statusColor(this.local?.alive ? this.localStatus : 0));
