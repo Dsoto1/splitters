@@ -16,7 +16,8 @@ import { join, relative } from 'node:path';
  * more in a pinned file, fails here: decide whether it can be made mid-match (then call cloudReady) or pin it with why.
  * Audited mid-match sites: impactVisuals.ts (a hole look's material, a puff's), splatDecals.ts (a splat look's, the glow);
  * WARM-CLOUD-2: view.ts solid() (avatars, projectiles, blasts, debris), a broken pane's shards, the kick boot;
- * arsenalVisuals mat, opticHousing bodyMaterial, pickupVisuals mat, shieldView insideMaterial (both kinds).
+ * arsenalVisuals mat, opticHousing bodyMaterial, pickupVisuals mat, shieldView insideMaterial (both kinds); flagVisuals mat,
+ * coverState sandbagMaterial, iceBlocks iceMaterial, fortsClient fortMaterial (pieces, team strips, barrier, ghost).
  * `.clone()` isn't counted: a clone of a material that has the plugin carries it at once (test/cloudReady.test.ts), and
  * sources are made before the gate. Materials the glTF loader makes mid-match, and the lazy pinned sites the audit found
  * lit, are WARM-CLOUD-2 (docs/QUEUE.md).
@@ -47,13 +48,10 @@ const PINNED: Record<string, number> = {
   'game/bloodVisuals.ts': 2,
   'game/canopyVisuals.ts': 2,
   'game/cockpitInterior.ts': 1,
-  'game/coverState.ts': 1,
   'game/firstPersonBody.ts': 1,
-  'game/flagVisuals.ts': 2,
-  'game/fortsClient.ts': 5,
+  'game/flagVisuals.ts': 1,
   'game/glassVisuals.ts': 4,
   'game/hitboxOverlay.ts': 1,
-  'game/iceBlocks.ts': 1,
   'game/impactVisuals.ts': 5,
   'game/insigniaMesh.ts': 1,
   'game/muzzleVisuals.ts': 1,
