@@ -1,0 +1,270 @@
+{
+ "part": "pictures",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "ranger",
+   "look": "core.ranger"
+  }
+ ],
+ "rows": [
+  {
+   "rig": "balam",
+   "d": 0.7,
+   "bodyPx": 1660,
+   "lodUsed": false,
+   "floor": {
+    "changed": 2073,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "capped1024": {
+    "changed": 277970,
+    "of": 921600,
+    "meanDiff": 3
+   },
+   "sharp2048": {
+    "changed": 2496,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "aniso16": {
+    "changed": 1834,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "fullmesh": {
+    "changed": 2116,
+    "of": 921600,
+    "meanDiff": 0.03
+   }
+  },
+  {
+   "rig": "balam",
+   "d": 3,
+   "bodyPx": 581,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 205632,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 5830,
+    "of": 205632,
+    "meanDiff": 0.23
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 205632,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 289,
+    "of": 205632,
+    "meanDiff": 0.01
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 205632,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "balam",
+   "d": 10,
+   "bodyPx": 110,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 13776,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 13776,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 13776,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 13776,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 13776,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "balam",
+   "d": 30,
+   "bodyPx": 33,
+   "lodUsed": true,
+   "floor": {
+    "changed": 0,
+    "of": 1470,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 1470,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 1470,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 1470,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 1470,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "brannock",
+   "d": 0.7,
+   "bodyPx": 2280,
+   "lodUsed": false,
+   "floor": {
+    "changed": 2041,
+    "of": 921600,
+    "meanDiff": 0.02
+   },
+   "capped1024": {
+    "changed": 2388,
+    "of": 921600,
+    "meanDiff": 0.02
+   },
+   "sharp2048": {
+    "changed": 3792,
+    "of": 921600,
+    "meanDiff": 0.04
+   },
+   "aniso16": {
+    "changed": 4777,
+    "of": 921600,
+    "meanDiff": 0.05
+   },
+   "fullmesh": {
+    "changed": 5095,
+    "of": 921600,
+    "meanDiff": 0.05
+   }
+  },
+  {
+   "rig": "brannock",
+   "d": 3,
+   "bodyPx": 419,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 134717,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 134717,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 134717,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 71,
+    "of": 134717,
+    "meanDiff": 0.01
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 134717,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "brannock",
+   "d": 10,
+   "bodyPx": 91,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 9384,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 9384,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 9384,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 9384,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 9384,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "brannock",
+   "d": 30,
+   "bodyPx": 28,
+   "lodUsed": true,
+   "floor": {
+    "changed": 0,
+    "of": 986,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 986,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 986,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 986,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 986,
+    "meanDiff": 0
+   }
+  }
+ ]
+}

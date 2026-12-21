@@ -200,7 +200,8 @@ async function pose(page, slot, d, opts) {
         // The low-detail level: kept (Babylon picks it by distance) or taken off for this frame ('full').
         m.__cqLods ??= (m.getLODLevels?.() ?? []).map((l) => [l.distanceOrScreenCoverage ?? l.distance, l.mesh]);
         for (const [dist, lm] of m.__cqLods) if (lm) m.removeLODLevel(lm);
-        if (opts.lod !== 'full') for (const [dist, lm] of m.__cqLods) if (lm) m.addLODLevel(dist, lm);
+        // Taken off its level list, the low-detail mesh would draw on its own: hidden for 'full', a level again otherwise.
+        for (const [dist, lm] of m.__cqLods) if (lm) (opts.lod === 'full' ? lm.setEnabled(false) : (lm.setEnabled(true), m.addLODLevel(dist, lm)));
       }
       const cam = v.scene.activeCamera;
       const eye = cam.globalPosition;
@@ -278,6 +279,11 @@ if (PART === 'inventory') {
   const slots = await page.evaluate(() => window.__cqBots);
   results.rows = [];
   for (const [i, rig] of RIGS.entries()) {
+    const built = await page.evaluate((s) => !!window.__cs.view.avatars.get(s)?.anim?.ch, slots[i]);
+    if (!built) {
+      console.log(`${rig.id}: no body built for it (slot ${slots[i]}), skipped`);
+      continue;
+    }
     for (const d of DISTS) {
       // The game's own choice at this distance (sharp inside ~12 m for others' Meshy bodies), then each switch.
       const variants = [

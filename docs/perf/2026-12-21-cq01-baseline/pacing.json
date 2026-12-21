@@ -1,0 +1,62 @@
+{
+ "part": "pacing",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "ranger",
+   "look": "core.ranger"
+  }
+ ],
+ "rows": [
+  {
+   "name": "solo",
+   "inPlay": 80.62,
+   "frames": 40,
+   "p50": 500.1,
+   "p95": 566.6,
+   "p99": 566.7,
+   "max": 566.7,
+   "over100": 40
+  },
+  {
+   "name": "split, Balam in seat 1",
+   "inPlay": 86.418,
+   "frames": 33,
+   "p50": 583.4,
+   "p95": 849.9,
+   "p99": 850.1,
+   "max": 850.1,
+   "over100": 33
+  },
+  {
+   "name": "split, Balam in seat 2",
+   "inPlay": 87.242,
+   "frames": 35,
+   "p50": 566.8,
+   "p95": 700,
+   "p99": 716.6,
+   "max": 716.6,
+   "over100": 35
+  },
+  {
+   "name": "crowd, St. Jasper's High",
+   "inPlay": 218.21,
+   "frames": 13,
+   "p50": 1600,
+   "p95": 1750,
+   "p99": 1750,
+   "max": 1750,
+   "over100": 13
+  }
+ ]
+}

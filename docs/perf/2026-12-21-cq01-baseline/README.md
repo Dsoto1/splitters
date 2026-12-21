@@ -51,5 +51,70 @@ Balam then Ser Brannock as its control).
 - **First person**: "Full body" draws your own Balam (always the 2048 colour map); "Arms only" draws the Quaternius
   ranger arms (`ranger.jpg` 1024, dyed), not Balam's.
 
-## Results
-(filled in below as each part runs)
+## Results (software rendering; first pass 2026-12-21 20:00–21:00 UTC)
+Data beside this file: `inventory.json`, `pictures.json`, `firstperson.json`, `pacing.json`; the pictures (crops of the
+body's box) `<rig>-<d>m-<variant>.png`, `firstperson-<mode>-hip.png`.
+
+### (1)(2) What the GPU holds, per quality (arena, 3 bots, 1280×720)
+| body | colour map | normal map | anisotropy | sampling | triangles (full + low-detail) | geometry (CPU arrays) |
+|---|---|---|---|---|---|---|
+| your Balam | **2048²** (the sharp copy) | 1024² | 4 | trilinear | 12,097 + 3,021 | 1.43 MB |
+| another player's Balam | **1024²** (capped in the match) | 1024² | 4 | trilinear | 12,097 + 3,021 | 1.43 MB |
+| Ser Brannock | 1024² | 512² | 4 | trilinear | 10,997 + 3,294 | 1.27 MB |
+- **Identical on Low, Medium and High** (graphics quality touches no character map, mesh or LOD). GPU textures in all:
+  Low 252 (135.5 MB), Medium 262 (200.4 MB), High 284 (405.5 MB): the difference is post-processing and reflections.
+- The transcoder picked **ETC2 RGB (0x9274) for colour and ASTC 4×4 (0x93B0) for normals** here: the formats a phone
+  GPU gets; a desktop without ETC2/ASTC gets BC7 (Babylon's order). Mip levels: all present (from the file).
+- Estimated GPU bytes (ETC2 4 bpp, ASTC 4×4 8 bpp, +⅓ for mips): Balam capped ≈ 0.7 MB colour + 1.3 MB normal; the
+  sharp 2048 colour copy +2.7 MB per sharp look.
+- Linktifa (part-built) didn't get a body in this run (the third bot's look swap didn't build in time): **missing**; next run.
+
+### (3) Load time
+- Fetch (local preview, so not network): Balam's GLB 2.43 MB in 16 ms; again for the sharp copy (a second request).
+- **Missing**: transcode, upload and first-draw times separately (needs a hook on the KTX2 decoder and the first frame
+  the body is in the active list); next pass.
+
+### (4) Frame pacing (SwiftShader: 0.5–1.7 s frames, so tails can't be judged; relative only)
+| case | frames in 20 s | p50 | p95 | max (ms) |
+|---|---|---|---|---|
+| solo | 40 | 500 | 567 | 567 |
+| split, Balam seat 1 | 33 | 583 | 850 | 850 |
+| split, Balam seat 2 | 35 | 567 | 700 | 717 |
+| St. Jasper's High, 31 bots (⅓ each rig) | 13 | 1600 | 1750 | 1750 |
+Split costs about +15 % per frame here; the seat order changes little (one run each). Hardware needed for real tails.
+
+### (5)(6) Matched pictures: does our handling add to the gap? (pixels changed by more than 2 levels, inside the body's box)
+| rig, distance (body height) | frame-to-frame floor | 1024 cap vs the game's choice | 2048 vs the game's | anisotropy 16 | full mesh (no low-detail) |
+|---|---|---|---|---|---|
+| Balam 0.7 m (1660 px) | 2,073 | **277,970 (30 %)** | 2,496 (= floor) | 1,834 (= floor) | 2,116 (= floor) |
+| Balam 3 m (581 px) | 0 | **5,830 (2.8 %)** | 0 | 289 (0.14 %) | 0 |
+| Balam 10 m (110 px) | 0 | 0 | 0 | 0 | 0 |
+| Balam 30 m (33 px, low-detail mesh) | 0 | 0 | 0 | 0 | 0 |
+| Brannock 0.7 / 3 / 10 / 30 m | ~2,000 / 0 / 0 / 0 | = floor / 0 / 0 / 0 | = floor / 0 / 0 / 0 | 4,777 / 71 / 0 / 0 | = floor / 0 / 0 / 0 |
+- **The in-match 1024 cap is the only switch of ours that changes Balam's picture, and only near: 30 % of the body at
+  0.7 m, 2.8 % at 3 m, nothing from 10 m.** The game already gives others' bodies their 2048 map inside 12 m (and your
+  own always), so in normal play the cap is drawn only where it can't be seen; it shows when sharpening is refused (more
+  than 8 sharp looks at once, a swap held while the body is on screen nearer than ~6.5 m, a device cap) or during the
+  re-fetch after a body comes near.
+- **Anisotropy 16, LOD switching, graphics quality: no visible difference** at any distance here (anisotropy 0.14 % at 3 m).
+- **Looked at (0.7 m, `balam-0.7m-game.png` vs `-capped1024.png`)**: the belt glyph and the bracer pattern lose their
+  detail at 1024. **But even the 2048 map shows square, blocky texels on the bracers** at this distance: the texel
+  density on the forearms in the file itself (its rebaked 2048 colour layout) and ETC1S's ~33 dB, not our runtime.
+- **First person**: "Full body" (the default) draws your own Balam's forearms with the 2048 map; **"Arms only" draws the
+  generic Quaternius ranger arms (1024 JPEG skin), not Balam's** (`firstperson-body-hip.png` vs `-arms-hip.png`).
+
+## Scoped recommendation (evidence first; no implementation; for the lead, then GPT and the owner)
+1. **Runtime handling is not where Balam's gap is.** Quality, anisotropy, sampling, LOD distance and the transcode
+   target change nothing visible from 3 m out; the 1024 cap is invisible where it applies. No runtime change recommended
+   from this evidence. Optional, small: let the sharpening keep more than 8 looks or fetch earlier, only if a crowded
+   close fight shows capped bodies (not shown here).
+2. **The close-range gap is in the asset**: at forearm distance the 2048 colour map itself is blocky on the bracers.
+   Alternatives for lane A (the asset pipeline owner), each with its cost to measure on the same captures:
+   (a) **UASTC colour for hero characters** instead of ETC1S (the pipeline's own note: 42–52 dB against 33 dB; about 2×
+   the file and the same GPU format class); (b) **more texel area for forearms and hands** in the rebake layout (no
+   runtime cost); (c) a **detail normal/micro map** on skin and cloth (one more texture, small); (d) a 4096 source only
+   where (a)/(b) aren't enough (memory ×4 for that map).
+3. **"Arms only" first person shows generic arms for whole-body looks** (`whole.arms = ranger_arms`): a design question
+   (Balam's own forearms in Arms only, or keep the generic arms) for lane A and the owner.
+4. Next measurements on request: Linktifa's row; load phases (transcode/upload/first draw); a with/without picture of
+   (a) on Balam's colour map (re-encoded locally on this proto); the same captures on lane A's prototypes.

@@ -1,0 +1,919 @@
+{
+ "part": "inventory",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "ranger",
+   "look": "core.ranger"
+  }
+ ],
+ "byQuality": {
+  "low": {
+   "inPlay": 48.846,
+   "tex": [
+    {
+     "url": "characters/bc60882b-71c1-4b44-a643-33fa7580d7b5#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/bc60882b-71c1-4b44-a643-33fa7580d7b5#image0",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0#sharp",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image1",
+     "w": 512,
+     "h": 512,
+     "base": "512x512",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    }
+   ],
+   "rigs": [
+    {
+     "who": "you",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "2048x2048",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 1",
+     "look": "core.aztecjaguar",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 2",
+     "look": "core.brannock",
+     "tris": 14291,
+     "lodTris": 3294,
+     "verts": 14498,
+     "geometryMB": 1.27,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_brannock (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_brannock (Normal)": {
+       "size": "512x512",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    }
+   ],
+   "mem": {
+    "gpuTextures": 252,
+    "gpuTextureMB": 135.5
+   },
+   "charTextures": {
+    "capped": 3,
+    "sharp": 1,
+    "bodiesSharp": 1,
+    "swaps": 1,
+    "held": 0,
+    "loads": 1,
+    "failed": 0
+   },
+   "res": [
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 873,
+     "fetchMs": 8,
+     "kB": 792
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1218,
+     "fetchMs": 16,
+     "kB": 2434
+    },
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 1929,
+     "fetchMs": 23,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1929,
+     "fetchMs": 597,
+     "kB": 0
+    },
+    {
+     "file": "ranger_arms_m.glb?v=f96af5d8a",
+     "startMs": 1930,
+     "fetchMs": 16,
+     "kB": 204
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 1930,
+     "fetchMs": 13,
+     "kB": 103
+    },
+    {
+     "file": "meshy_toad.glb?v=f96af5d8a",
+     "startMs": 1931,
+     "fetchMs": 591,
+     "kB": 2561
+    },
+    {
+     "file": "meshy_salamander.glb?v=f96af5d8a",
+     "startMs": 1931,
+     "fetchMs": 592,
+     "kB": 2679
+    },
+    {
+     "file": "mannequin_f.glb?v=f96af5d8a",
+     "startMs": 2544,
+     "fetchMs": 4,
+     "kB": 334
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 9733,
+     "fetchMs": 8,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 17357,
+     "fetchMs": 870,
+     "kB": 0
+    },
+    {
+     "file": "meshy_brannock.glb?v=f96af5d8a",
+     "startMs": 49539,
+     "fetchMs": 13,
+     "kB": 1095
+    }
+   ],
+   "renderSize": "1280x720",
+   "hwScale": 1
+  },
+  "medium": {
+   "inPlay": 80.866,
+   "tex": [
+    {
+     "url": "characters/b091c46e-3195-4744-b54d-927b49f542fb#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/b091c46e-3195-4744-b54d-927b49f542fb#image0",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0#sharp",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image1",
+     "w": 512,
+     "h": 512,
+     "base": "512x512",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    }
+   ],
+   "rigs": [
+    {
+     "who": "you",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "2048x2048",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 1",
+     "look": "core.aztecjaguar",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 2",
+     "look": "core.brannock",
+     "tris": 14291,
+     "lodTris": 3294,
+     "verts": 14498,
+     "geometryMB": 1.27,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_brannock (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_brannock (Normal)": {
+       "size": "512x512",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    }
+   ],
+   "mem": {
+    "gpuTextures": 262,
+    "gpuTextureMB": 200.4
+   },
+   "charTextures": {
+    "capped": 3,
+    "sharp": 1,
+    "bodiesSharp": 1,
+    "swaps": 1,
+    "held": 0,
+    "loads": 1,
+    "failed": 0
+   },
+   "res": [
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 856,
+     "fetchMs": 5,
+     "kB": 792
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1165,
+     "fetchMs": 10,
+     "kB": 2434
+    },
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 1773,
+     "fetchMs": 6,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1773,
+     "fetchMs": 619,
+     "kB": 0
+    },
+    {
+     "file": "ranger_arms_m.glb?v=f96af5d8a",
+     "startMs": 1773,
+     "fetchMs": 13,
+     "kB": 204
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 1773,
+     "fetchMs": 12,
+     "kB": 103
+    },
+    {
+     "file": "meshy_toad.glb?v=f96af5d8a",
+     "startMs": 1774,
+     "fetchMs": 628,
+     "kB": 2561
+    },
+    {
+     "file": "meshy_salamander.glb?v=f96af5d8a",
+     "startMs": 1774,
+     "fetchMs": 632,
+     "kB": 2679
+    },
+    {
+     "file": "mannequin_f.glb?v=f96af5d8a",
+     "startMs": 2446,
+     "fetchMs": 3,
+     "kB": 334
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 7492,
+     "fetchMs": 2,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 22745,
+     "fetchMs": 2016,
+     "kB": 0
+    },
+    {
+     "file": "meshy_brannock.glb?v=f96af5d8a",
+     "startMs": 82558,
+     "fetchMs": 8,
+     "kB": 1095
+    }
+   ],
+   "renderSize": "1280x720",
+   "hwScale": 1
+  },
+  "high": {
+   "inPlay": 172.499,
+   "tex": [
+    {
+     "url": "characters/aeff0d2d-dff4-4651-bcbb-38a513bf3e53#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/aeff0d2d-dff4-4651-bcbb-38a513bf3e53#image0",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_toad.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image1",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_salamander.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_aztecjaguar.glb?v=f96af5d8a#image0#sharp",
+     "w": 2048,
+     "h": 2048,
+     "base": "2048x2048",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image1",
+     "w": 512,
+     "h": 512,
+     "base": "512x512",
+     "format": 37808,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    },
+    {
+     "url": "characters/meshy_brannock.glb?v=f96af5d8a#image0",
+     "w": 1024,
+     "h": 1024,
+     "base": "1024x1024",
+     "format": 37492,
+     "type": 0,
+     "compressed": false,
+     "mips": true,
+     "sampling": 3,
+     "isCube": false
+    }
+   ],
+   "rigs": [
+    {
+     "who": "you",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "2048x2048",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 1",
+     "look": "core.aztecjaguar",
+     "tris": 15118,
+     "lodTris": 3021,
+     "verts": 16502,
+     "geometryMB": 1.43,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_aztecjaguar (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_aztecjaguar (Normal)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    },
+    {
+     "who": "bot 2",
+     "look": "core.brannock",
+     "tris": 14291,
+     "lodTris": 3294,
+     "verts": 14498,
+     "geometryMB": 1.27,
+     "maps": {
+      "albedoTexture MI_Meshy_meshy_brannock (Base Color)": {
+       "size": "1024x1024",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      },
+      "bumpTexture MI_Meshy_meshy_brannock (Normal)": {
+       "size": "512x512",
+       "aniso": 4,
+       "sampling": 3,
+       "lodOffset": 0,
+       "lodScale": 0
+      }
+     }
+    }
+   ],
+   "mem": {
+    "gpuTextures": 284,
+    "gpuTextureMB": 405.5
+   },
+   "charTextures": {
+    "capped": 3,
+    "sharp": 1,
+    "bodiesSharp": 1,
+    "swaps": 1,
+    "held": 0,
+    "loads": 1,
+    "failed": 0
+   },
+   "res": [
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 715,
+     "fetchMs": 13,
+     "kB": 792
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1130,
+     "fetchMs": 23,
+     "kB": 2434
+    },
+    {
+     "file": "rig.glb?v=f96af5d8a",
+     "startMs": 1657,
+     "fetchMs": 27,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 1658,
+     "fetchMs": 453,
+     "kB": 0
+    },
+    {
+     "file": "ranger_arms_m.glb?v=f96af5d8a",
+     "startMs": 1659,
+     "fetchMs": 19,
+     "kB": 204
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 1659,
+     "fetchMs": 14,
+     "kB": 103
+    },
+    {
+     "file": "meshy_toad.glb?v=f96af5d8a",
+     "startMs": 1660,
+     "fetchMs": 465,
+     "kB": 2561
+    },
+    {
+     "file": "meshy_salamander.glb?v=f96af5d8a",
+     "startMs": 1660,
+     "fetchMs": 466,
+     "kB": 2679
+    },
+    {
+     "file": "mannequin_f.glb?v=f96af5d8a",
+     "startMs": 2143,
+     "fetchMs": 18,
+     "kB": 334
+    },
+    {
+     "file": "shooter_clips.glb?v=f96af5d8a",
+     "startMs": 35681,
+     "fetchMs": 4,
+     "kB": 0
+    },
+    {
+     "file": "meshy_aztecjaguar.glb?v=f96af5d8a",
+     "startMs": 43683,
+     "fetchMs": 3915,
+     "kB": 0
+    },
+    {
+     "file": "meshy_brannock.glb?v=f96af5d8a",
+     "startMs": 175681,
+     "fetchMs": 9,
+     "kB": 1095
+    }
+   ],
+   "renderSize": "1280x720",
+   "hwScale": 1
+  }
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "part": "firstperson",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "ranger",
+   "look": "core.ranger"
+  }
+ ],
+ "rows": [
+  {
+   "fp": "body",
+   "aim": false,
+   "maps": [
+    "meshy_aztecjaguar_fpForearms: 2048x2048 meshy_aztecjaguar.glb?v=f96af5d8a#image0",
+    "meshy_aztecjaguar_fpBody: 2048x2048 meshy_aztecjaguar.glb?v=f96af5d8a#image0"
+   ],
+   "ownSharp": 1
+  },
+  {
+   "fp": "body",
+   "aim": true,
+   "maps": [
+    "meshy_aztecjaguar_fpForearms: 2048x2048 meshy_aztecjaguar.glb?v=f96af5d8a#image0",
+    "meshy_aztecjaguar_fpBody: 2048x2048 meshy_aztecjaguar.glb?v=f96af5d8a#image0"
+   ],
+   "ownSharp": 1
+  },
+  {
+   "fp": "arms",
+   "aim": false,
+   "maps": [
+    "Male_Ranger_Arms_primitive0: 1024x1024 2Q==",
+    "Male_Ranger_Arms_primitive1: 1024x1024 skin_m.jpg?v=f96af5d8a"
+   ],
+   "ownSharp": 1
+  },
+  {
+   "fp": "arms",
+   "aim": true,
+   "maps": [
+    "Male_Ranger_Arms_primitive0: 1024x1024 2Q==",
+    "Male_Ranger_Arms_primitive1: 1024x1024 skin_m.jpg?v=f96af5d8a"
+   ],
+   "ownSharp": 1
+  }
+ ]
+}
