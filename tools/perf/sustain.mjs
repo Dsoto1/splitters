@@ -57,7 +57,7 @@ const PROTO_ROUNDS = Number(process.env.SUS_PROTO_ROUNDS ?? 3);
 // sequence of frames (facing, turned away, facing again) drawn for count, skip, count, skip from the same clock, every
 // frame's picture compared with the first count run's (SUS_NODRAW_SEQ=warm,away,back frames; SUS_NODRAW_HEADS headings).
 const NODRAW = process.env.SUS_NODRAW === '1';
-// R03-ANIM (b): SUS_FW=1 with SUS_STAGE, after the last pass: window.__protoFw off/on A/B, SUS_FW_ROUNDS rounds (order alternating); SUS_FWCHECK=1 turns on __freshCheck from the start.
+// R03-ANIM (b): SUS_FW=1 with SUS_STAGE, after the last pass: window.__protoFw off/on A/B (SUS_AB=tier: window.__protoFingerTier = SUS_TIER_D m instead), SUS_FW_ROUNDS rounds (order alternating); SUS_FWCHECK=1 turns on __freshCheck from the start.
 const FWAB = process.env.SUS_FW === '1';
 const NODRAW_SEQ = (process.env.SUS_NODRAW_SEQ ?? '20,30,24').split(',').map(Number);
 const NODRAW_HEADS = Number(process.env.SUS_NODRAW_HEADS ?? 3);
@@ -673,19 +673,20 @@ async function oneMatch(browser, m) {
     const res = {};
     for (let r = 0; r < Number(process.env.SUS_FW_ROUNDS ?? 3); r++) {
       for (const vName of r % 2 ? ['on', 'off'] : ['off', 'on']) {
-        await page.evaluate((x) => {
-          window.__protoFw = x === 'on';
+        await page.evaluate(([x, ab, d]) => {
+          if (ab === 'tier') window.__protoFingerTier = x === 'on' ? d : undefined;
+          else window.__protoFw = x === 'on';
           if (window.__freshCheck && typeof window.__freshCheck === 'object') Object.assign(window.__freshCheck, { calls: 0, differing: 0, worst: 0 });
-        }, vName);
+        }, [vName, process.env.SUS_AB ?? 'fw', Number(process.env.SUS_TIER_D ?? 15)]);
         await sleep(1500);
         const t = Math.round((Date.now() - t0) / 1000);
         const p = await pass(page, cdp, t);
         const fw = await page.evaluate(() => ({ fw: window.__fwStats ? { ...window.__fwStats } : null, check: window.__freshCheck && typeof window.__freshCheck === 'object' ? { ...window.__freshCheck } : null }));
         const f = Math.max(1, p.split.frames);
         const per = fw.fw ? Object.fromEntries(Object.entries(fw.fw).map(([k, v]) => [k, v / f])) : null;
-        const row = { anim: p.split.sys.anim, skin: p.split.sys.skin, avatars: p.split.sys.avatars, hands: p.split.sys.hands, js: p.split.js, frame: p.split.frameMs, frames: p.split.frames, fw: per, check: fw.check, inst: p.inst };
+        const row = { t, anim: p.split.sys.anim, skin: p.split.sys.skin, avatars: p.split.sys.avatars, hands: p.split.sys.hands, js: p.split.js, frame: p.split.frameMs, frames: p.split.frames, fw: per, check: fw.check, inst: p.inst };
         (res[vName] ??= []).push(row);
-        log(`  fw ${vName} round ${r + 1}: anim ${row.anim.toFixed(2)} skin ${row.skin.toFixed(2)} avatars ${row.avatars.toFixed(2)} hands ${row.hands.toFixed(2)} js ${row.js.toFixed(2)} frame ${row.frame.toFixed(0)}; per frame ${per ? Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' ') : '-'}; check ${JSON.stringify(fw.check)}; frames ${row.frames}`);
+        log(`  fw ${vName} round ${r + 1} t=${t}: anim ${row.anim.toFixed(2)} skin ${row.skin.toFixed(2)} avatars ${row.avatars.toFixed(2)} hands ${row.hands.toFixed(2)} js ${row.js.toFixed(2)} frame ${row.frame.toFixed(0)}; per frame ${per ? Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' ') : '-'}; check ${JSON.stringify(fw.check)}; frames ${row.frames}`);
       }
     }
     clearInterval(h);
