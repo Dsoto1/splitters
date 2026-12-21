@@ -1006,6 +1006,7 @@ export class GameSession {
       renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
       scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      ubo: this.opts.engine.supportsUniformBuffers,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
       roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
@@ -3029,7 +3030,10 @@ export class GameSession {
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
     // (What the HUD watches on the page let go with the match: M01f.)
-    this.hud.release();
+    this.hud.leaveMatch();
+    // "Click to fight" is this session's own, in the page's #hud: it goes with the match (HUD-CUE-DIVS).
+    this.fightHint?.remove();
+    this.fightHint = null;
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();
