@@ -1006,6 +1006,7 @@ export class GameSession {
       renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
       scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
+      ubo: this.opts.engine.supportsUniformBuffers,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
       roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,

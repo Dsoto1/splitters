@@ -13800,9 +13800,9 @@ const FARBLAST_SEED = 1;
  * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
  */
 const WARM_ALLOWED_FOR_NOW = [
-  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
+  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack. (The sun shafts' pass, the
+  // request's other half, lane B warmed itself: WARM-RAYS, skyEffects.ts warmDraw.)
   { family: 'glass cracks', test: /glassCrackMat/ },
-  { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
 ];
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 
@@ -13866,6 +13866,12 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
                 rec.users.push(`${m.name}|${sm.getMaterial?.()?.name ?? m.material?.name ?? '-'}`);
                 // The lights it was drawn with (a variant can differ by them alone: which light is the sun's slot).
                 rec.lights ??= (m.lightSources ?? []).map((l) => l.name);
+                // (WARM-NUS: what state the mesh was in, so a CI hit names its cause: CI run 50656859270 built a puff's
+                // and a cloud-plugin program that no local run has.)
+                if ((rec.state ??= []).length < 3) {
+                  const p = m.absolutePosition;
+                  rec.state.push(`${m.name}: scale ${m.scaling.asArray().map((x) => +x.toFixed(3)).join('x')}, nus ${!!m.nonUniformScaling}, parent ${m.parent?.name ?? '-'}, at ${[p.x, p.y, p.z].map((x) => Math.round(x)).join(',')}, instanced ${!!m.hasInstances || !!m.hasThinInstances}, enabled ${m.isEnabled()}`);
+                }
               }
             }
             if (rec.users.length >= 3) break;
@@ -14028,6 +14034,25 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
       }
     });
   }, starPin.slot);
+  // Where both ends of that distance are, printed with it every time (CI read 76-80 m from this 78 m pin's
+  // predecessor at 55 m, on passing attempts too, and locally 55 m: FAR-DIST-PRINT, docs/QUEUE.md). Metres, across
+  // the ground: the bot (the match's) off its pin, the bot as drawn off the match's, you off the step's eye, and the
+  // camera off you. No assert yet: the first CI run says which end moves.
+  const farEnds = async () => {
+    const host = await sim(page, (m, me, a) => {
+      const b = m.actor(a.slot);
+      return { alive: !!b?.alive, gun: b?.current ? b.weapons.get(b.current)?.def.id : null, bot: b ? [b.move.pos.x, b.move.pos.z] : null, you: [me.move.pos.x, me.move.pos.z] };
+    }, { slot: starPin.slot });
+    const seen = await page.evaluate((slot) => {
+      const v = window.__cs.view;
+      const a = v.avatars.get(slot);
+      const e = v.cameraPosition();
+      return { avatar: a ? [a.root.position.x, a.root.position.z] : null, camera: [e.x, e.z] };
+    }, starPin.slot);
+    const at = ahead(78);
+    const gap = (p, q) => (p && q ? Math.round(Math.hypot(p[0] - q[0], p[1] - q[1]) * 10) / 10 : null);
+    return { botOffPin: gap(host.bot, [at[0], at[2]]), drawnOffBot: gap(seen.avatar, host.bot), youOffEye: gap(host.you, [aim.eye.x, aim.eye.z]), cameraOffYou: gap(seen.camera, host.you), alive: host.alive, gun: host.gun };
+  };
   // The pin moves the bot on the match's next tick and the view follows a snapshot later: wait for its body there.
   const starFar = await page.waitForFunction((slot) => {
     const v = window.__cs.view;
@@ -14036,7 +14061,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const d = a ? Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z) : 0;
     return d > 50 ? Math.round(d) : false;
   }, starPin.slot, { timeout: T(60000), polling: 250 }).then((h) => h.jsonValue(), () => null);
-  check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m)`);
+  check(starFar !== null, `the bot stands past the pack flash's 45 m (${starFar} m; ends ${JSON.stringify(await farEnds())})`);
   await page.evaluate(() => (window.__starTap.frames = 0));
   const quiet = await page.waitForFunction(() => window.__starTap.frames >= 20, null, { timeout: T(60000), polling: 'raf' }).then(() => true, () => false);
   const quietDraws = await page.evaluate(() => window.__starTap.draws);
@@ -14045,12 +14070,8 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const starDrawn = await page.waitForFunction(() => window.__starTap.draws > 0, null, { timeout: T(90000), polling: 'raf' }).then(() => true, () => false);
   await sim(page, (m) => ((m.combatants().filter((c) => c.kind === 'bot')[1].queue.fire = 0), clearInterval(self.__warmPin)));
   const star = await page.evaluate(() => ({ draws: window.__starTap.draws, frames: window.__starTap.frames, made: !!window.__starTap.hooked, nearestM: window.__starTap.nearest, shots: window.__starTap.shots, noMuzzle: window.__starTap.noMuzzle, culled: window.__starTap.culled, offView: window.__starTap.offView ?? 0 }));
-  // Where the shooter and you were (a miss: was the bot alive and on its pin, had you been pushed off your spot?).
-  if (!starDrawn) star.where = await sim(page, (m, me, a) => {
-    const b = m.actor(a.slot);
-    const r = (v) => Math.round(v * 10) / 10;
-    return { alive: !!b?.alive, gun: b?.current ? b.weapons.get(b.current)?.def.id : null, off: b ? r(Math.hypot(b.move.pos.x - a.at[0], b.move.pos.z - a.at[2])) : null, youMoved: r(Math.hypot(me.move.pos.x - a.eye.x, me.move.pos.z - a.eye.z)) };
-  }, { slot: starPin.slot, at: ahead(78), eye: aim.eye });
+  // Where both ends were after the firing (farEnds), every time.
+  star.ends = await farEnds();
   check(starDrawn && star.nearestM > 45 && starPin.alive, `a bot ${starFar} m off firing draws its muzzle's star after the warm-up (${JSON.stringify({ ...star, pinnedAlive: starPin.alive })})`);
   await frames(10);
   // 4. A launcher's blast on the ground 7 m ahead (its scorch), and 5. a smoke cloud beyond it.
@@ -14074,7 +14095,72 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   const allowed = made.filter((r) => WARM_ALLOWED_FOR_NOW.some((a) => a.test.test(`${r.shaders} ${r.users.join(' ')} [${r.key}]`)));
   const missed = made.filter((r) => !allowed.includes(r));
   console.log(`  warm-up: ${settled} programs before the fight; ${made.length} built in it (${allowed.length} allowed for now: ${allowed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
-  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}`).join('; ') || 'none'})`);
+  check(missed.length === 0, `the fight builds no shader program the warm-up didn't (${missed.length}: ${missed.map((r) => `${name(r)} [${r.key.slice(0, 200)}]${r.lights ? ` lights ${r.lights.join(',')}` : ''}${r.state ? ` state ${r.state.join(' / ')}` : ''}`).join('; ') || 'none'})`);
+  // (After the fight and its checks: the guns given here change your hands, and on the training range the steps
+  // above measure the bots around you as the fight left them.)
+  // WARM-NUS: your own gun's pieces in the two states your view holds them in. At the hip the gun hangs under a
+  // non-uniformly scaled root (opticRoot 1.35 × 1.35 × 1), at full aim under a uniform one: a program differs by that
+  // (Babylon's NONUNIFORMSCALING), so each state must be among the warm-up's. (1) Your own star from the hip: the
+  // railgun's shot (no pack effect: the star alone), its first one built `default +NONUNIFORMSCALING` for
+  // muzzleFlash (weapons' review, docs/perf/2026-12-20-warm-nus-weapons-review.md). (2) Iron sights at full aim (guard).
+  // (A gun outside the loadout builds its own model's programs when it comes into your hands: those are set aside
+  // before each measured moment.)
+  {
+    const held0 = await page.evaluate(() => window.__cs.view.viewWeapon);
+    // (n frames drawn: this function's own `frames` is declared further down.)
+    const drawn = (n) => page.evaluate(() => (window.__nusFrames = 0)).then(() => page.waitForFunction((n) => ++window.__nusFrames > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}));
+    const hold = async (id) => {
+      await page.evaluate((id) => window.__give(id), id);
+      await page.waitForFunction((id) => window.__cs.view.viewWeapon === id && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
+      await drawn(30);
+      await page.evaluate(() => (window.__warmTap.made = []));
+    };
+    const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
+    await hold('core.railgun');
+    const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
+    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+    await drawn(30);
+    const star = await built();
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${star.length}: ${star.join('; ') || 'none'})`);
+    await hold('core.pistol');
+    await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
+    const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    await drawn(30);
+    const sights = await built();
+    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+    check(aimed && sights.length === 0, `iron sights at full aim (the view root uniform) build no program the warm-up didn't (${sights.length}: ${sights.join('; ') || 'none'})`);
+    if (held0) await hold(held0);
+  }
+  if (graphics === 'high') {
+    // High's sun shafts (skyEffects.ts): their pass draws only the occluders whose bounds reach the sun's cone, so which
+    // kinds it draws depends on where you look, and each kind (instanced trees, alpha-tested leaves) built its program
+    // the first time it covered the sun, mid-play (AS-B5: 2-3 on every High run; docs/ancient-suns/AS-B5.md). Every
+    // occluder can cover the sun from somewhere: three frames with all of them in the pass build nothing new.
+    const rays = await page.evaluate(async () => {
+      const r = window.__cs.view.skyEffects?.rays;
+      if (!r) return null;
+      const pass = r.getPass();
+      const all = [...(pass.renderList ?? [])];
+      const own = pass.getCustomRenderList;
+      window.__warmTap.made = [];
+      pass.getCustomRenderList = () => all;
+      const scene = window.__cs.view.scene;
+      await new Promise((res) => {
+        let n = 0;
+        const o = scene.onAfterRenderObservable.add(() => {
+          if (++n < 3) return;
+          scene.onAfterRenderObservable.remove(o);
+          res();
+        });
+      });
+      pass.getCustomRenderList = own;
+      return { occluders: all.length, made: window.__warmTap.made.map((m) => `${m.shaders} [${m.key.slice(0, 120)}]`) };
+    });
+    check(!!rays && rays.occluders > 1, `the map draws sun shafts on High, with occluders in their pass (${JSON.stringify(rays && { occluders: rays.occluders })})`);
+    check(!!rays && rays.made.length === 0, `the sun shafts' pass with every occluder in it builds no program the warm-up didn't (${rays?.made.length ?? '?'}: ${rays?.made.join('; ') || 'none'})`);
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
 }
