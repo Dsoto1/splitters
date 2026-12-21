@@ -25276,7 +25276,12 @@ async function splitbedsFlow(browser) {
     }, null, { timeout: T(60000), polling: 100 }).then(() => true, () => false);
     await page.evaluate(() => { window.__cs.view.scene.onAfterRenderObservable.remove(window.__bedsSettle.obs); delete window.__bedsSettle; });
     const last = await beds();
-    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3) };
+    // (Where the cameras and the players are, for a read that didn't get there.)
+    const where = there ? undefined : {
+      cams: await page.evaluate(() => window.__cs.view.seats.map((s) => [s.camera.globalPosition.x, s.camera.globalPosition.y, s.camera.globalPosition.z].map((v) => +v.toFixed(1)))),
+      bodies: await sim(page, (m, me, who) => [me, m.slots[who]].map((c) => [c.move.pos.x, c.move.pos.y, c.move.pos.z].map((v) => +v.toFixed(1)).concat(c.alive ? [] : ['dead'])), second),
+    };
+    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3), ...(where ? { where } : {}) };
   };
   const bothOut = await place(OUT, OUT);
   const bothIn = await place(IN, IN);
