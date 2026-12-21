@@ -293,9 +293,29 @@ export const isStaticCaster = (m: AbstractMesh): boolean => {
  * stands for every copy) and no thin instances (destructibles change theirs without moving), unless the mesh says when
  * its copies change (`thinVersion`, counted up each time: the prop batches of breakable props, propBatches.ts).
  */
+/**
+ * Mark a node whose meshes move with a character (a character's root, the head's shadow stand-in): neither it nor
+ * anything under it ever joins the static cache. A character's rigid parts (head, held gun, gear) stood still for
+ * STILL_FRAMES whenever its player did, joined the cache, and left it at the next step or turn: every join and leave drew
+ * every cascade's static casters again (R03-DRAW item 2, docs/perf/2026-12-21-r03-draw-shadow-copy.md). They draw as
+ * moving casters instead, as their skinned parts always did.
+ */
+export function markNeverStill<T extends { metadata: unknown }>(node: T): T {
+  node.metadata = { ...((node.metadata as Record<string, unknown> | null) ?? {}), neverStill: true };
+  return node;
+}
+
+/** Is this node, or anything it hangs from, marked never to be a still caster (markNeverStill)? */
+export function neverStill(node: { metadata: unknown; parent: unknown }): boolean {
+  for (let n: { metadata: unknown; parent: unknown } | null = node; n; n = n.parent as typeof n | null) {
+    if ((n.metadata as { neverStill?: boolean } | null)?.neverStill) return true;
+  }
+  return false;
+}
+
 export function stillable(m: AbstractMesh): boolean {
   const mesh = m as AbstractMesh & { hasInstances?: boolean; morphTargetManager?: unknown };
-  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || instancesVersion(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster;
+  return !m.skeleton && !mesh.morphTargetManager && !m.isAnInstance && (!mesh.hasInstances || instancesVersion(m) !== null) && (!m.hasThinInstances || thinVersion(m) !== null) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster && !neverStill(m);
 }
 
 /** A thin-instanced caster's count of changes to its copies (null: it doesn't say). */
@@ -318,6 +338,8 @@ const copiesVersion = (m: AbstractMesh): number | null => thinVersion(m) ?? inst
 
 export class ShadowCache {
   /** Per layer: draw the static casters this frame. */
+  /** Casters marked never still (markNeverStill), found once. */
+  private readonly moving = new WeakSet<AbstractMesh>();
   private readonly redraw: boolean[];
   /** Per layer: the static casters were drawn and copied this frame. */
   private readonly copied: boolean[];
@@ -377,10 +399,12 @@ export class ShadowCache {
     }
     const r = this.still.get(m);
     if (r) return r.cached;
+    // (A character's part asks every frame: its walk up the parents once.)
+    if (this.moving.has(m)) return false;
     if (stillable(m)) {
       const w = m.getWorldMatrix();
       this.still.set(m, { flag: w.updateFlag, since: this.frame, cached: false, at: Float32Array.from(w.m), version: copiesVersion(m) });
-    }
+    } else if (neverStill(m)) this.moving.add(m);
     return false;
   }
 
