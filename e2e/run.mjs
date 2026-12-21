@@ -24943,7 +24943,9 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
     await page.addInitScript(() => localStorage.setItem('tiletrigger.sim', 'main'));
   }
   if (graphics) await page.addInitScript((g) => localStorage.setItem('tiletrigger.graphics', g), graphics);
-  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=${gamemode}&seats=2`);
+  // (proto/lagcomp-b1 only: SPLITPOSE_LEAD=0 aims at the last frame drawn, without the one-frame lead; LAGB1=0 the old stamp.)
+  if (process.env.SPLITPOSE_LEAD === '0') await page.addInitScript(() => (window.__noLead = true));
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${map}&gamemode=${gamemode}&seats=2${process.env.LAGB1 === '0' ? '&lagb1=0' : ''}`);
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
   await splitPlay(page);
@@ -25311,7 +25313,7 @@ async function splitposeFlow(browser) {
     const drawn = window.__drawnFor[1];
     const was = window.__aimWas;
     window.__aimWas = drawn && [...drawn];
-    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
+    const at = drawn && was && !window.__noLead ? drawn.map((v, k) => v + (v - was[k])) : drawn;
     const cam = window.__cs.view.seats[1]?.camera;
     if (at && cam) {
       const e = cam.globalPosition;
@@ -25425,7 +25427,7 @@ async function splitposereverseFlow(browser) {
     const drawn = window.__drawnFor[0];
     const was = window.__aimWas;
     window.__aimWas = drawn && [...drawn];
-    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
+    const at = drawn && was && !window.__noLead ? drawn.map((v, k) => v + (v - was[k])) : drawn;
     const cam = window.__cs.view.seats[0]?.camera;
     if (at && cam) {
       const e = cam.globalPosition;
