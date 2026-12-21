@@ -48,7 +48,7 @@ for (let i = 0; i < 240 && !(await fetch(CLIENT).then((r) => r.ok, () => false))
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
 
 /** A match with the player as Balam and one bot per rig (looks set in the sim), every body built. */
-async function open({ graphics = GRAPHICS, map = MAP, bots = 3, seats = 1, look = 'core.aztecjaguar', extra = '', firstPerson = 'body' } = {}) {
+async function open({ graphics = GRAPHICS, map = MAP, bots = 4, seats = 1, look = 'core.aztecjaguar', extra = '', firstPerson = 'body' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   await ctx.addInitScript(
     ({ g, fp }) => {
@@ -70,6 +70,42 @@ async function open({ graphics = GRAPHICS, map = MAP, bots = 3, seats = 1, look 
     },
     { g: graphics, fp: firstPerson },
   );
+  // Load phases (the 'load' part): every texture upload to WebGL (time, ms, size, format) and every KTX2 decode sent to a
+  // worker and answered (Babylon's decoder pool), from the page's start.
+  await ctx.addInitScript(() => {
+    const up = (self.__cqUploads = []);
+    for (const P of [self.WebGL2RenderingContext]) {
+      if (!P) continue;
+      for (const name of ['texImage2D', 'compressedTexImage2D', 'texSubImage2D', 'compressedTexSubImage2D', 'texStorage2D']) {
+        const orig = P.prototype[name];
+        P.prototype[name] = function (...a) {
+          const t = performance.now();
+          const r = orig.apply(this, a);
+          up.push({ t, ms: performance.now() - t, name, level: a[1], fmt: a[2], w: typeof a[3] === 'number' ? a[3] : a[3]?.width, h: typeof a[4] === 'number' ? a[4] : a[3]?.height });
+          return r;
+        };
+      }
+    }
+    const dec = (self.__cqDecodes = []);
+    const W = self.Worker;
+    self.Worker = function (...args) {
+      const w = new W(...args);
+      const sent = [];
+      const post = w.postMessage.bind(w);
+      w.postMessage = (msg, ...rest) => {
+        if (msg && msg.action === 'decode') sent.push({ t: performance.now(), bytes: msg.data?.byteLength ?? 0 });
+        return post(msg, ...rest);
+      };
+      w.addEventListener('message', (e) => {
+        if (e.data && (e.data.action === 'decoded' || e.data.action === 'decode') && sent.length) {
+          const s = sent.shift();
+          dec.push({ t0: s.t, ms: performance.now() - s.t, bytes: s.bytes, w: e.data.decodedData?.width, h: e.data.decodedData?.height });
+        }
+      });
+      return w;
+    };
+    self.Worker.prototype = W.prototype;
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   const t0 = Date.now();
@@ -346,8 +382,8 @@ if (PART === 'inventory') {
     { name: "crowd, St. Jasper's High", o: { map: 'st_johns', graphics: 'high', bots: 31 } },
   ];
   for (const { name, o } of cases) {
-    const { ctx, page, inPlay } = await open({ map: o.map ?? MAP, graphics: o.graphics ?? GRAPHICS, bots: o.bots ?? 3, seats: o.seats ?? 1 });
-    if ((o.bots ?? 3) <= 3) await dressBots(page);
+    const { ctx, page, inPlay } = await open({ map: o.map ?? MAP, graphics: o.graphics ?? GRAPHICS, bots: o.bots ?? 4, seats: o.seats ?? 1 });
+    if ((o.bots ?? 4) <= 4) await dressBots(page);
     else {
       // The crowd: a third Balam, a third Brannock, a third Linktifa.
       await page.evaluate((looks) => {
@@ -389,6 +425,254 @@ if (PART === 'inventory') {
     console.log(`${name}: ${row.frames} frames in ${SECONDS} s; p50 ${row.p50} p95 ${row.p95} p99 ${row.p99} max ${row.max} ms; over 100 ms ${row.over100}`);
     await ctx.close();
   }
+}
+/** In the page: estimated GPU bytes of a texture (block formats at their bits per pixel, mips +⅓) and of a geometry. */
+const MEM_FNS = `
+window.__cqTexBytes = (t) => {
+  const f = t.format, bpp = f === 37492 || f === 37496 || f === 33776 || f === 33777 || f === 36196 ? 4 : f === 37808 || f === 36492 || f === 33779 || f === 37493 || f === 37497 ? 8 : 32;
+  const base = (t.width || 0) * (t.height || 0) * (t.isCube ? 6 : 1) * (t.depth || 1) * bpp / 8;
+  return t.generateMipMaps ? base * 4 / 3 : base;
+};
+window.__cqGeoBytes = (g) => {
+  if (!g) return 0;
+  let b = 0;
+  for (const vb of Object.values(g.getVertexBuffers?.() ?? {})) b += vb?.getBuffer?.()?.capacity ?? (vb?.getData?.()?.byteLength ?? 0);
+  b += g.getIndexBuffer?.()?.capacity ?? ((g.getIndices?.()?.length ?? 0) * 4);
+  return b;
+};`;
+async function memoryOf(page) {
+  return page.evaluate((fns) => {
+    eval(fns);
+    const v = window.__cs.view;
+    const engine = v.scene.getEngine();
+    const MB = (b) => +(b / 1048576).toFixed(2);
+    const perRig = [];
+    const bodies = [[window.__cs.slot, 'you'], ...window.__cqBots.map((s, i) => [s, `bot ${i + 1}`])];
+    for (const [slot, who] of bodies) {
+      const a = v.avatars.get(slot);
+      if (!a?.anim?.ch) continue;
+      const texs = new Set(), geos = new Set();
+      const meshes = [...a.anim.ch.meshes];
+      for (const m of a.anim.ch.meshes) for (const l of m.getLODLevels?.() ?? []) if (l.mesh) meshes.push(l.mesh);
+      for (const m of meshes) {
+        if (m.geometry) geos.add(m.geometry);
+        for (const sm of m.material?.subMaterials ?? [m.material]) for (const t of sm?.getActiveTextures?.() ?? []) texs.add(t.getInternalTexture?.() ?? t);
+      }
+      let tb = 0, gb = 0;
+      for (const t of texs) tb += window.__cqTexBytes(t);
+      for (const g of geos) gb += window.__cqGeoBytes(g);
+      perRig.push({ who, look: window.__match.actor(slot)?.look, textures: texs.size, textureMB: MB(tb), geometries: geos.size, geometryMB: MB(gb) });
+    }
+    let all = 0, chars = 0, n = 0;
+    for (const t of engine.getLoadedTexturesCache()) {
+      const b = window.__cqTexBytes(t);
+      all += b;
+      n++;
+      if (/characters\//.test(t.url ?? '')) chars += b;
+    }
+    let geo = 0, charGeo = 0;
+    for (const g of v.scene.getGeometries()) {
+      const b = window.__cqGeoBytes(g);
+      geo += b;
+      if (g.meshes?.some((m) => /meshy|avatar|rig|char/i.test(m.name))) charGeo += b;
+    }
+    return { perRig, scene: { textures: n, textureMB: MB(all), characterTextureMB: MB(chars), geometryMB: MB(geo), characterGeometryMB: MB(charGeo), recorder: window.__memory?.sample?.() && { gpuTextureMB: window.__memory.sample().gpuTextureMB } } };
+  }, MEM_FNS);
+}
+
+const CROWD_LOOKS = ['core.aztecjaguar', 'core.knight', 'core.dapper', 'core.boglurker', 'core.warlord', 'core.hyena', 'core.elder', 'core.visitor', 'core.ember', 'core.mei', 'core.grizzelda', 'core.dale', 'core.brannock', 'core.ranger', 'core.aztecjaguar', 'core.anubis'];
+
+if (PART === 'memory') {
+  results.rows = [];
+  {
+    const { ctx, page } = await open();
+    await dressBots(page);
+    const m = await memoryOf(page);
+    results.rows.push({ case: 'arena, 3 rigs', ...m });
+    console.log(`arena: ${JSON.stringify(m)}`);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ map: 'st_johns', graphics: 'high', bots: 16 });
+    await page.evaluate((looks) => {
+      const mm = window.__match;
+      mm.combatants().filter((c) => c.bot).forEach((c, i) => mm.swapLook(c, looks[i % looks.length]));
+      window.__cqBots = mm.combatants().filter((c) => c.bot).slice(0, 3).map((c) => c.slot);
+    }, CROWD_LOOKS);
+    await sleep(30000);
+    const m = await memoryOf(page);
+    results.rows.push({ case: "St. Jasper's High, 16 bots, 14 looks", ...m });
+    console.log(`crowd: ${JSON.stringify(m.scene)}`);
+    await ctx.close();
+  }
+} else if (PART === 'load') {
+  // Each rig's body, cold (its file not loaded before in this page) then warm (a second body of the same look):
+  // from the look swap to the fetch, the decodes, the uploads and the first frame its meshes are drawn.
+  results.rows = [];
+  const { ctx, page } = await open({ look: 'core.dustycolt', bots: 8 });
+  await page.evaluate(() => {
+    const m = window.__match;
+    window.__cqLoadBots = m.combatants().filter((c) => c.bot).map((c) => c.slot);
+    for (const c of m.combatants().filter((c) => c.bot)) {
+      c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((i) => ({ ...i, forward: 0, right: 0, buttons: 0 })));
+      c.queue.held = true;
+    }
+  });
+  await sleep(5000);
+  let k = 0;
+  for (const rig of RIGS) {
+    for (const kind of ['cold', 'warm']) {
+      const r = await page.evaluate(
+        async ({ look, idx }) => {
+          const v = window.__cs.view;
+          const slot = window.__cqLoadBots[idx];
+          const t0 = performance.now();
+          const up0 = window.__cqUploads.length, dec0 = window.__cqDecodes.length;
+          window.__match.swapLook(window.__match.actor(slot), look);
+          const drawn = await new Promise((done) => {
+            const obs = v.scene.onAfterRenderObservable.add(() => {
+              const a = v.avatars.get(slot);
+              const act = v.scene.getActiveMeshes();
+              if (a?.anim?.ch && a.look === look && a.anim.ch.meshes.some((m) => m.isEnabled() && act.data.indexOf(m) >= 0 && m.material?.isReady?.(m))) {
+                v.scene.onAfterRenderObservable.remove(obs);
+                done(performance.now());
+              }
+            });
+            setTimeout(() => (v.scene.onAfterRenderObservable.remove(obs), done(null)), 120000);
+          });
+          const res = performance.getEntriesByType('resource').filter((e) => e.startTime >= t0 && /\.glb|\.jpg|\.png|\.ktx2/.test(e.name));
+          const ups = window.__cqUploads.slice(up0).filter((u) => drawn === null || u.t <= drawn);
+          const decs = window.__cqDecodes.slice(dec0).filter((d) => drawn === null || d.t0 <= drawn);
+          return {
+            firstDrawMs: drawn === null ? null : Math.round(drawn - t0),
+            fetch: res.map((e) => ({ file: e.name.replace(/^.*\//, '').replace(/\?.*$/, ''), atMs: Math.round(e.startTime - t0), ms: Math.round(e.responseEnd - e.startTime), kB: Math.round((e.transferSize || e.encodedBodySize) / 1024) })),
+            decodes: decs.length,
+            decodeMs: Math.round(decs.reduce((a, d) => a + d.ms, 0)),
+            decodeLongestMs: Math.round(Math.max(0, ...decs.map((d) => d.ms))),
+            uploads: ups.length,
+            uploadMs: +ups.reduce((a, u) => a + u.ms, 0).toFixed(1),
+            uploadLongestMs: +Math.max(0, ...ups.map((u) => u.ms)).toFixed(1),
+            uploadSizes: [...new Set(ups.filter((u) => u.level === 0 && u.w).map((u) => `${u.w}x${u.h}`))].slice(0, 6),
+          };
+        },
+        { look: rig.look, idx: k++ },
+      );
+      results.rows.push({ rig: rig.id, kind, ...r });
+      console.log(`${rig.id} ${kind}: first draw ${r.firstDrawMs} ms; fetch ${JSON.stringify(r.fetch)}; decodes ${r.decodes} (${r.decodeMs} ms, longest ${r.decodeLongestMs}); uploads ${r.uploads} (${r.uploadMs} ms, longest ${r.uploadLongestMs}) ${JSON.stringify(r.uploadSizes)}`);
+      await sleep(3000);
+    }
+  }
+  await ctx.close();
+} else if (PART === 'split') {
+  // Two seats, both orders: the maps each seat's body and the other rigs hold, and one paused picture with Balam 3 m
+  // in front of one seat and Ser Brannock 3 m in front of the other.
+  results.rows = [];
+  for (const order of ['Balam seat 1', 'Balam seat 2']) {
+    const { ctx, page } = await open({ seats: 2, look: order === 'Balam seat 1' ? 'core.aztecjaguar' : 'core.brannock' });
+    await page.evaluate((order) => {
+      const m = window.__match;
+      const humans = m.combatants().filter((c) => !c.bot);
+      if (humans[1]) m.swapLook(humans[1], order === 'Balam seat 1' ? 'core.brannock' : 'core.aztecjaguar');
+    }, order);
+    await dressBots(page);
+    const maps = await page.evaluate(() => {
+      const v = window.__cs.view;
+      const out = [];
+      for (const c of window.__match.combatants()) {
+        const a = v.avatars.get(c.slot);
+        const mat = a?.anim?.ch?.meshes?.[0]?.material;
+        const t = mat?.albedoTexture ?? mat?.diffuseTexture;
+        out.push({ slot: c.slot, seat: c.bot ? null : 'seat', look: c.look, albedo: t ? `${t.getSize().width}` : null });
+      }
+      return { bodies: out, charTextures: window.__charTextures?.() };
+    });
+    await pause(page);
+    const slots = await page.evaluate(() => window.__cqBots);
+    await page.evaluate(({ bal, bra }) => {
+      const v = window.__cs.view;
+      const cams = v.scene.activeCameras?.length ? v.scene.activeCameras : [v.scene.activeCamera];
+      for (const b of v.avatars.values()) b.root.setEnabled(false);
+      [[bal, cams[0]], [bra, cams[1] ?? cams[0]]].forEach(([slot, cam]) => {
+        const a = v.avatars.get(slot);
+        if (!a) return;
+        a.root.setEnabled(true);
+        const eye = cam.globalPosition;
+        const f = cam.getForwardRay(1).direction;
+        const len = Math.hypot(f.x, f.z) || 1;
+        a.root.position.set(eye.x + (f.x / len) * 3, eye.y - 1.6, eye.z + (f.z / len) * 3);
+        a.root.rotation.y = Math.atan2(-f.x, -f.z);
+        a.root.computeWorldMatrix(true);
+      });
+      for (let i = 0; i < 3; i++) v.scene.render();
+    }, { bal: slots[0], bra: slots[1] });
+    const tag = order === 'Balam seat 1' ? 'balam-seat1' : 'balam-seat2';
+    writeFileSync(`${OUT}/split-${tag}.png`, await page.screenshot({ type: 'png' }));
+    results.rows.push({ order, ...maps });
+    console.log(`split ${order}: ${JSON.stringify(maps)}`);
+    await ctx.close();
+  }
+} else if (PART === 'crowd') {
+  // St. Jasper's High, 16 bots in 14 looks (more than the 8 sharp looks the game keeps): for 90 s, turning, every 10th
+  // frame each other body on screen nearer than 12 m: is its colour map 1024 or 2048? A picture of the first one at 1024.
+  const { ctx, page } = await open({ map: 'st_johns', graphics: 'high', bots: 16 });
+  await page.evaluate((looks) => {
+    const m = window.__match;
+    m.combatants().filter((c) => c.bot).forEach((c, i) => m.swapLook(c, looks[i % looks.length]));
+  }, CROWD_LOOKS);
+  await sleep(30000);
+  await page.evaluate(() => {
+    const v = window.__cs.view;
+    const st = (window.__cqCrowd = { samples: 0, near: 0, near1024: 0, near2048: 0, byLook: {}, shot: null, frames: [] });
+    let f = 0, last = 0;
+    const a0 = performance.now();
+    const y0 = window.__cs.input.yaw;
+    window.__cqTurn = setInterval(() => (window.__cs.input.yaw = y0 + ((performance.now() - a0) / 1000) * (Math.PI / 4)), 16);
+    v.scene.onAfterRenderObservable.add(() => {
+      const t = performance.now();
+      if (last) st.frames.push(t - last);
+      last = t;
+      if (++f % 10) return;
+      st.samples++;
+      const cam = v.scene.activeCamera;
+      const eye = cam.globalPosition;
+      for (const [slot, a] of v.avatars) {
+        if (slot === window.__cs.slot || !a?.anim?.ch || !a.root.isEnabled()) continue;
+        const p = a.root.position;
+        const d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+        if (d > 12) continue;
+        const m0 = a.anim.ch.meshes[0];
+        if (!m0?.isInFrustum?.(v.scene.frustumPlanes)) continue;
+        const t0 = m0.material?.albedoTexture;
+        if (!t0 || !/meshy/i.test(`${t0.name ?? ''} ${t0.url ?? ''}`)) continue;
+        const w = t0.getSize().width;
+        st.near++;
+        if (w >= 2048) st.near2048++;
+        else {
+          st.near1024++;
+          st.byLook[a.look] = (st.byLook[a.look] ?? 0) + 1;
+          if (!st.shot) st.shot = { slot, look: a.look, d: +d.toFixed(1), at: Math.round(t - a0), ct: window.__charTextures?.() };
+        }
+      }
+    });
+  });
+  // A picture as soon as a body inside 12 m is at 1024.
+  let pictured = false;
+  for (let s = 0; s < 90; s += 2) {
+    await sleep(2000);
+    if (!pictured) {
+      const shot = await page.evaluate(() => window.__cqCrowd.shot);
+      if (shot) {
+        writeFileSync(`${OUT}/crowd-near-1024.png`, await page.screenshot({ type: 'png' }));
+        pictured = true;
+      }
+    }
+  }
+  const st = await page.evaluate(() => ({ ...window.__cqCrowd, frames: undefined, ft: window.__cqCrowd.frames.slice(), ct: window.__charTextures?.() }));
+  const s = st.ft.slice().sort((a, b) => a - b);
+  const pct = (p) => +s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))].toFixed(1);
+  results.crowd = { samples: st.samples, nearBodies: st.near, near2048: st.near2048, near1024: st.near1024, share1024: st.near ? +(st.near1024 / st.near).toFixed(3) : null, byLook: st.byLook, firstShot: st.shot, charTextures: st.ct, frames: st.ft.length, p50: pct(50), p95: pct(95), p99: pct(99), max: +s[s.length - 1]?.toFixed(1) };
+  console.log(`crowd: ${JSON.stringify(results.crowd)}`);
+  await ctx.close();
 }
 writeFileSync(`${OUT}/${PART}.json`, JSON.stringify(results, null, 1));
 await browser.close();
