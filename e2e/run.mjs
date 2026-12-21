@@ -28171,6 +28171,14 @@ async function sceneretentionFlow(browser) {
     let n = 0;
     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
     const play = async (range = false) => {
+      if (n === 0) {
+        // SCENERET-SPARE: the idle menu preloads Play's next match and starts a match worker for it (main.ts prefetchPlay),
+        // which the first match takes. Late (a slow page), the spare was made after that match had its own worker, and
+        // stood at Home: "no worker left at Home (1,0)". So the page's first match waits for the preload, 30 s at most.
+        const t0 = Date.now();
+        const ready = await page.waitForFunction(() => !!window.__playPreload, null, { timeout: T(30000) }).then(() => true, () => false);
+        console.log(`sceneretention: ${label}: ${ready ? 'the menu\'s preload was in after a wait of' : 'the menu\'s preload never came; going on after'} ${Date.now() - t0} ms`);
+      }
       if (range) {
         // The Practice range, from Home's Quick Play.
         await page.evaluate(() => document.getElementById('nav-go').click());
