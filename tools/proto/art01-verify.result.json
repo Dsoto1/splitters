@@ -1,0 +1,243 @@
+{
+  "when": "2026-12-21T00:40:31.291Z",
+  "results": [
+    {
+      "ok": true,
+      "what": "Ground paint offers all three ART01 grounds",
+      "evidence": {
+        "offered": 25,
+        "art01": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "clicking Red Clay's swatch picks it",
+      "evidence": "core.red_clay"
+    },
+    {
+      "ok": true,
+      "what": "clicking River Silt's swatch picks it",
+      "evidence": "core.river_silt"
+    },
+    {
+      "ok": true,
+      "what": "clicking Rippled Sand's swatch picks it",
+      "evidence": "core.rippled_sand"
+    },
+    {
+      "ok": true,
+      "what": "each ground painted on the terrain (cells per ground)",
+      "evidence": {
+        "grounds": [
+          "core.red_clay",
+          "core.river_silt",
+          "core.rippled_sand"
+        ],
+        "counts": {
+          "core.red_clay": 96,
+          "core.river_silt": 96,
+          "core.rippled_sand": 96
+        },
+        "undo": [
+          "Paint Red Clay",
+          "Paint River Silt",
+          "Paint Rippled Sand"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Undo takes the last ground stroke back, Redo restores it",
+      "evidence": {
+        "undoLabelAfterRedo": "Paint Rippled Sand"
+      }
+    },
+    {
+      "ok": true,
+      "what": "Save gives the draft its own id (not a shipped map id)",
+      "evidence": {
+        "id": "map_fy3ht90jzi",
+        "name": "ART01 verify draft",
+        "shippedIds": 90
+      }
+    },
+    {
+      "ok": true,
+      "what": "reload + Open… brings the map back with the same grounds and cells",
+      "evidence": {
+        "rows": [
+          "Unsaved draft (ART01 verify draft, 12/21/2026, 12:33:27 AM)C",
+          "ART01 verify draftSaved 12/21/2026, 12:33:27 AMVersions…Dupl",
+          "SandgateTemplate · desert town for Team Deathmatch, with ope"
+        ],
+        "grounds": [
+          "core.red_clay",
+          "core.river_silt",
+          "core.rippled_sand"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Export writes the grounds by id",
+      "evidence": {
+        "file": "ART01_verify_draft.cmap.json",
+        "formatVersion": 79,
+        "bytes": 17385,
+        "grounds": [
+          "core.red_clay",
+          "core.river_silt",
+          "core.rippled_sand"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Import of the exported file gives the same grounds, cells and blocks",
+      "evidence": {
+        "id": "map_fy3ht90jzi",
+        "name": "ART01 verify draft",
+        "grounds": [
+          "core.red_clay",
+          "core.river_silt",
+          "core.rippled_sand"
+        ],
+        "sameCells": true,
+        "sameEntities": true,
+        "sameTerrain": true,
+        "sameKeyOrder": false,
+        "counts": [
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "PLAY TEST starts on the painted map"
+    },
+    {
+      "ok": true,
+      "what": "Red Clay in play: dirt impacts, footstep.dirt, a hole left",
+      "evidence": {
+        "label": "core.red_clay",
+        "found": true,
+        "y": -0.15,
+        "surface": "dirt",
+        "impactSound": "impact.soft",
+        "footstep": "footstep.dirt",
+        "holes": 1,
+        "holeTint": [
+          0.72,
+          0.64,
+          0.55
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "River Silt in play: sand impacts, footstep.dirt, a hole left",
+      "evidence": {
+        "label": "core.river_silt",
+        "found": true,
+        "y": -0.15,
+        "surface": "sand",
+        "impactSound": "impact.soft",
+        "footstep": "footstep.dirt",
+        "holes": 1,
+        "holeTint": [
+          0.72,
+          0.64,
+          0.55
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Rippled Sand in play: sand impacts, footstep.dirt, a hole left",
+      "evidence": {
+        "label": "core.rippled_sand",
+        "found": true,
+        "y": -0.15,
+        "surface": "sand",
+        "impactSound": "impact.soft",
+        "footstep": "footstep.dirt",
+        "holes": 1,
+        "holeTint": [
+          0.72,
+          0.64,
+          0.55
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "Dressed Limestone path (control) in play: stone, plain footsteps",
+      "evidence": {
+        "label": "core.pbr_limestone (path)",
+        "found": true,
+        "y": 0.1,
+        "surface": "stone",
+        "impactSound": "impact.world",
+        "footstep": "footstep",
+        "holes": 1,
+        "holeTint": [
+          1.05,
+          1.05,
+          1.05
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "an old map (dustwater, format 50) imports with its grounds and cells unchanged",
+      "evidence": {
+        "formatVersionFile": 50,
+        "formatVersionLoaded": 79,
+        "grounds": [
+          "core.pbr_grass",
+          "core.pbr_forest",
+          "core.pbr_rock",
+          "core.pbr_sand",
+          "core.pbr_gravel",
+          "core.pbr_snow",
+          "core.pbr_moss",
+          "core.pbr_hex_paving"
+        ],
+        "theme": "ground.desert",
+        "art01Used": false
+      }
+    },
+    {
+      "ok": true,
+      "what": "old map: a ground stroke then Undo leaves it exactly as loaded"
+    },
+    {
+      "ok": true,
+      "what": "old map: saved under its own id and reopened, grounds and cells as in maps/dustwater.json",
+      "evidence": {
+        "savedOldId": "proto_art01_oldmap",
+        "grounds": [
+          "core.pbr_grass",
+          "core.pbr_forest",
+          "core.pbr_rock",
+          "core.pbr_sand",
+          "core.pbr_gravel",
+          "core.pbr_snow",
+          "core.pbr_moss",
+          "core.pbr_hex_paving"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "what": "no page errors",
+      "evidence": []
+    }
+  ],
+  "errors": []
+}
