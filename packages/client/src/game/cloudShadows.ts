@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Nullable } from '@babylonjs/core/types';
-import type { Material } from '@babylonjs/core/Materials/material';
+import { Material } from '@babylonjs/core/Materials/material';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -161,8 +161,18 @@ function sunLit(material: Material): boolean {
   return false;
 }
 
-function attach(material: Material): void {
-  if (withPlugin.has(material) || !sunLit(material)) return;
+/** A material kind the plugin can light (whatever its settings yet: a new one's are set after its constructor). */
+function litKind(material: Material): boolean {
+  const kind = material.getClassName();
+  return kind === 'StandardMaterial' || kind === 'PBRMaterial';
+}
+
+/**
+ * `fresh`: from its constructor (watchCreated), before its own settings are made: every lit kind takes the plugin, which
+ * turns itself off where the material is unlit (prepareDefines asks sunLit each time).
+ */
+function attach(material: Material, fresh = false): void {
+  if (withPlugin.has(material) || !(fresh ? litKind(material) : sunLit(material))) return;
   // A material cloned from one that has the plugin comes with its own copy (the terrain's soft paint borders are clones
   // of the ground's materials, made again whenever MapMaker repaints the ground): a second one would declare the
   // sampler twice, the shader would not compile and the borders drew hard-edged squares (owner, 2026-12-14).
@@ -193,8 +203,21 @@ function stateOf(scene: Scene): SceneState {
  * compile once with it as they first draw, instead of again when the weather turns the clouds on. Called as the view
  * is made, before the level is built (Medium and High).
  */
+/**
+ * A material made in a watched scene takes the plugin in its constructor. Babylon announces a new material a task later
+ * (Scene.addMaterial: TimingTools.SetImmediate), so one made and drawn in the same frame (a fight's first puff of a colour,
+ * a splat) compiled once without the plugin and again with it: a program built mid-match (WARM-CLOUD; e2e warmvariants2).
+ */
+let created: Observer<Material> | null = null;
+function watchCreated(): void {
+  created ??= Material.OnEventObservable.add((m) => {
+    if (states.get(m.getScene())?.added) attach(m, true);
+  }, 1 /* MaterialPluginEvent.Created */);
+}
+
 export function watchCloudShadows(scene: Scene): void {
   const s = stateOf(scene);
+  watchCreated();
   for (const m of scene.materials) attach(m);
   s.added ??= scene.onNewMaterialAddedObservable.add((m) => attach(m));
 }
