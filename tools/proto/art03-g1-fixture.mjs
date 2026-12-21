@@ -16,13 +16,15 @@ const plasterRoles = {
   paving: { material: 'core.pbr_limestone' }, roof: { material: 'core.plaster' }, wood: { material: 'core.cedar' }, metal: { material: 'core.brass' },
   facade: 'temple', door: 'oak', glass: 'none',
 };
-// The bands as a style would give them: damp in the wall's own role (the default shade), salt in Whitewash.
-const WEAR = { damp: { role: 'stone' }, salt: { material: 'core.whitewash' } };
+// The bands as a style would give them: damp in the wall's own role (the default shade); salt a small lift over the
+// wall: the plaster itself a step paler, or (the ashlar has no tint to lift) Whitewash tinted near the stone's colour.
+const WEAR_P = { damp: { role: 'stone' }, salt: { material: 'core.plaster', tint: '#f4d49a' } };
+const WEAR_S = { damp: { role: 'stone' }, salt: { material: 'core.whitewash', tint: '#e8d4ae' } };
 export const STYLES = {
   proto_g1_p0: ['PROTO G1 ochre plaster, clean', plasterRoles, {}],
-  proto_g1_p1: ['PROTO G1 ochre plaster, damp and salt', plasterRoles, WEAR],
+  proto_g1_p1: ['PROTO G1 ochre plaster, damp and salt', plasterRoles, WEAR_P],
   proto_g1_s0: ['PROTO G1 sandstone ashlar, clean', desert.roles, {}],
-  proto_g1_s1: ['PROTO G1 sandstone ashlar, damp and salt', desert.roles, WEAR],
+  proto_g1_s1: ['PROTO G1 sandstone ashlar, damp and salt', desert.roles, WEAR_S],
 };
 const file = (id) => `${ROOT}content/styles/${id}.json`;
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit' });

@@ -219,14 +219,14 @@ describe('MapMaker 3b: trim from the style', () => {
     expect(file.ok && (file.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim).toEqual(trim);
   });
 
-  it('damp and salt (ART03-G1): a wet band from the foot to 0.6 m, a thin salt line just above it, outside only', () => {
+  it('damp and salt (ART03-G1): a wet band from the foot to 0.6 m fading out, a faint broken salt line above it, outside only', () => {
     const { out, n } = kinds({ damp: { role: 'stone' }, salt: { material: 'core.whitewash' } });
     expect(Object.keys(n).sort()).toEqual(['damp', 'salt']);
     const damp = out.filter((t) => t.kind === 'damp');
     const salt = out.filter((t) => t.kind === 'salt');
-    // Round the ground storey's 12 outline sides, split at the door (13 spans), in two steps: the band and its softer top.
-    expect(damp.length).toBe(26);
-    expect(salt.length).toBe(13);
+    // Round the ground storey's 12 outline sides, split at the door (13 spans): the band and its fade's thin steps.
+    expect(damp.length).toBe(13 * (1 + TRIM.damp.steps));
+    expect(salt.length).toBeGreaterThan(13);
     for (const t of [...damp, ...salt]) expect(t.storey).toBe(0);
     const top = (t: (typeof out)[number]) => t.block.position[1] + t.block.size[1];
     // The tide line is fixed (ART03-Q5): the damp ends 0.6 m over the ground (the ground storey's floor, here 0).
@@ -234,14 +234,23 @@ describe('MapMaker 3b: trim from the style', () => {
     expect(TRIM.damp.height).toBe(0.6);
     // It starts below the ground, so no gap shows where the ground meets the wall.
     expect(Math.min(...damp.map((t) => t.block.position[1]))).toBeLessThan(0);
-    // The soft top: a second step over the band's main part, and nothing of the damp above the line.
+    // The fade: thin steps from TRIM.damp.fade up to the line (6 cm each here; the band's top clear of the plinth's 0.45), nothing of the damp above it.
     const steps = new Set(damp.map((t) => +top(t).toFixed(3)));
-    expect(steps).toEqual(new Set([TRIM.damp.soft, TRIM.damp.height]));
-    // The salt line: just above the damp line, thin.
+    expect(steps).toEqual(new Set([0.42, 0.48, 0.54, 0.6]));
+    // The salt line: just above the damp line, thin, broken: short pieces of different heights, gaps between some.
     for (const t of salt) {
       expect(t.block.position[1]).toBeCloseTo(TRIM.damp.height, 6);
-      expect(t.block.size[1]).toBeLessThanOrEqual(0.08);
+      expect(t.block.size[1]).toBeLessThanOrEqual(TRIM.salt.height + 1e-6);
+      expect(t.block.size[1]).toBeGreaterThanOrEqual(0.4 * TRIM.salt.height - 1e-6);
+      expect(Math.max(t.block.size[0], t.block.size[2])).toBeLessThan(TRIM.salt.piece * 1.5 + TRIM.salt.spread + 0.05);
     }
+    expect(new Set(salt.map((t) => +t.block.size[1].toFixed(3))).size).toBeGreaterThan(5);
+    const saltLength = salt.reduce((n, t) => n + Math.max(t.block.size[0], t.block.size[2]), 0);
+    const dampLength = damp.filter((t) => +top(t).toFixed(3) === 0.6).reduce((n, t) => n + Math.max(t.block.size[0], t.block.size[2]), 0);
+    expect(saltLength).toBeLessThan(dampLength * 0.95);
+    expect(saltLength).toBeGreaterThan(dampLength * 0.5);
+    // The same building, the same line.
+    expect(kinds({ salt: { material: 'core.whitewash' } }).out).toEqual(salt);
     // Neither crosses the doorway (bay 1's south side: x 0..4 on the line z = -4, the door 3 m wide in its middle).
     for (const t of [...damp, ...salt]) {
       const [x, , z] = t.block.position;
@@ -268,25 +277,31 @@ describe('MapMaker 3b: trim from the style', () => {
     expect(Math.max(...tops)).toBeCloseTo(TRIM.damp.height - 1, 6);
   });
 
-  it('damp in a role is the wall itself, darker and a little cool; its soft top a step lighter', () => {
+  it('damp in a role is the wall itself, a fifth darker and a little cool, fading back to the wall', () => {
     const doc = house();
     const { p, def } = pieceOf(doc);
     const trim = setPieceTrim(p, def, doc.classicStructure.theme, withTrim({ damp: { role: 'stone' } }));
     const wall = lib.packs.get('suburban')!.roles.stone!;
-    expect(trim.length).toBe(26);
+    expect(trim.length).toBe(13 * (1 + TRIM.damp.steps));
     expect(new Set(trim.map((t) => t.surface?.material))).toEqual(new Set([wall.material]));
     const rgb = (h: string | null | undefined) => [1, 3, 5].map((i) => parseInt((h ?? '#ffffff').slice(i, i + 2), 16));
     const tints = [...new Set(trim.map((t) => t.surface?.tint ?? null))];
-    expect(tints.length).toBe(2);
-    const [dark, light] = tints.map(rgb).sort((a, b) => a[0]! - b[0]!) as [number[], number[]];
+    expect(tints.length).toBe(1 + TRIM.damp.steps);
+    const levels = tints.map(rgb).sort((a, b) => a[0]! - b[0]!);
     const base = rgb(wall.tint);
-    // Only darker (a tint never lightens), blue kept most (cool), the soft top between the band and the wall.
+    const dark = levels[0]!;
+    // Only darker (a tint never lightens), by 15 to 25 %, blue kept most (cool, not brown).
     for (let i = 0; i < 3; i++) {
-      expect(dark[i]).toBeLessThan(base[i]!);
-      expect(light[i]).toBeGreaterThan(dark[i]!);
-      expect(light[i]).toBeLessThanOrEqual(base[i]!);
+      expect(dark[i]! / base[i]!).toBeGreaterThan(0.75);
+      expect(dark[i]! / base[i]!).toBeLessThan(0.85);
     }
     expect(dark[2]! / base[2]!).toBeGreaterThan(dark[0]! / base[0]!);
+    // The fade: each step nearer the wall, none lighter than it, the last within a few per cent of it (no top line).
+    for (let k = 1; k < levels.length; k++) for (let i = 0; i < 3; i++) {
+      expect(levels[k]![i]).toBeGreaterThan(levels[k - 1]![i]!);
+      expect(levels[k]![i]).toBeLessThanOrEqual(base[i]!);
+    }
+    for (let i = 0; i < 3; i++) expect(levels[levels.length - 1]![i]! / base[i]!).toBeGreaterThan(0.94);
     // A style's own shade wins over the default.
     const own = setPieceTrim(p, def, doc.classicStructure.theme, withTrim({ damp: { role: 'stone', shade: '#808080' } }));
     expect(own.some((t) => t.surface?.tint === '#808080')).toBe(true);
