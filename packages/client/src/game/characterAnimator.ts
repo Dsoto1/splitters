@@ -2398,7 +2398,15 @@ export class CharacterAnimator {
   /** The gun placed and the hands closed on it (pose, after the spine's aim). */
   private placeHands(root: TransformNode, rootRot: Quaternion): void {
     if (this.weapon && this.weapon2 && this.grip && this.grip.style !== 'melee' && this.arms && this.skelRoot) this.placePair(root, rootRot, this.weapon, this.weapon2, this.grip, this.arms, new SkeletonSpace(this.skelRoot));
-    else if (this.weapon && this.grip && this.arms && this.skelRoot) this.placeWeapon(root, rootRot, this.weapon, this.grip, this.arms, new SkeletonSpace(this.skelRoot));
+    else if (this.weapon && this.grip && this.arms && this.skelRoot) {
+      this.placeWeapon(root, rootRot, this.weapon, this.grip, this.arms, new SkeletonSpace(this.skelRoot));
+      // COARSE15 prototype: the full fit's own result on the evaluation the coarse one was emulated on.
+      if (this.protoEmu && this.protoEmu.frame === root.getScene().getEngine().frameId) {
+        freshWorld(this.weapon);
+        freshWorld(this.arms.l.hand);
+        this.protoTruth = { gunPos: this.weapon.getAbsolutePosition().clone(), gunRot: this.weapon.absoluteRotationQuaternion.clone(), lHand: this.arms.l.hand.getAbsolutePosition().clone(), frame: this.protoEmu.frame };
+      }
+    }
     else if (this.external && this.arms && this.skelRoot && !this.external.node.isDisposed()) {
       // (The left arm of a pair is this body in a mirror, view.ts `pairRoot`: the gun's right side is then the world's left.)
       viewMirrored = this.external.solo && ((root.parent as TransformNode | null)?.getWorldMatrix().determinant() ?? 1) < 0;
@@ -3243,6 +3251,7 @@ export class CharacterAnimator {
    */
   protoEmu: { gunPos: Vector3; gunRot: Quaternion; lHand: Vector3; frame: number; run: number } | null = null;
   private protoTruthRun = 0;
+  protoTruth: { gunPos: Vector3; gunRot: Quaternion; lHand: Vector3; frame: number } | null = null;
   private protoSnap: { grip: WeaponHold; joints: TransformNode[]; rots: Quaternion[]; inPos: Vector3; inRot: Quaternion } | null = null;
   private protoCoarseEmulate(root: TransformNode, grip: WeaponHold, arms: { r: Arm; l: Arm }): void {
     const kept = this.armPose;
