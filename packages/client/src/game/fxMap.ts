@@ -1,4 +1,4 @@
-import { SURFACE_TYPES, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -100,11 +100,8 @@ export function surfaceMap(doc: Pick<MapDocument, 'entities' | 'classicStructure
 
 /** The ground (terrain cell) at x, z: its ground material's surface type; dirt off the terrain or with none. */
 export function terrainSurfaceAt(terrain: MapDocument['terrain'], x: number, z: number): Surface {
-  if (!terrain) return 'dirt';
-  const c = Math.floor((x - terrain.origin[0]) / terrain.spacing);
-  const r = Math.floor((z - terrain.origin[1]) / terrain.spacing);
-  if (c < 0 || r < 0 || c > terrain.cols - 2 || r > terrain.rows - 2) return 'dirt';
-  return materialSurface(cellGround(terrain, r * (terrain.cols - 1) + c));
+  const ground = terrain ? groundAt(terrain, x, z) : null;
+  return ground ? materialSurface(ground) : 'dirt';
 }
 
 /**

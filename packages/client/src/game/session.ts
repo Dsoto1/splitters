@@ -4770,8 +4770,13 @@ export class GameSession {
 
     // Marker for the first active objective that points at something.
     const marked = map.logic.objectives.find((o, i) => o.marker && OBJECTIVE_STATES[sc.objectives[i] ?? 0] === 'active');
-    const markerEntity = marked ? map.entities.find((m) => m.id === marked.marker) : undefined;
-    this.objectivePoint = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1] + 1.6, z: markerEntity.position[2] } : null;
+    const markerIndex = marked ? map.entities.findIndex((m) => m.id === marked.marker) : -1;
+    const markerEntity = markerIndex >= 0 ? map.entities[markerIndex] : undefined;
+    // On a moving platform (the mover itself, or a block or prop it carries): where it is drawn now, at your predicted
+    // tick (the frame's applyMovers), not where it was placed. Every seat's marker reads this point.
+    const placed = markerEntity ? { x: markerEntity.position[0], y: markerEntity.position[1], z: markerEntity.position[2] } : null;
+    const base = placed && sc.movers.defs.length ? (sc.movers.positionOf(markerIndex, local.predTick - 1 + this.acc / TICK_DT) ?? placed) : placed;
+    this.objectivePoint = base ? { x: base.x, y: base.y + 1.6, z: base.z } : null;
     if (markerEntity && local.alive) {
       const p = this.objectivePoint!;
       const screen = this.view.project(p);
