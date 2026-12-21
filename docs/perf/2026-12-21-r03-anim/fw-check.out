@@ -1,0 +1,16 @@
+match 1: offline=st_johns&gamemode=core.tdm&bots=63&test=1&seed=1&god=1&govern=0&animprobe=1; rules {"before":{"time":600,"score":40,"endTick":38502,"tick":3973},"after":{"time":0,"score":0,"endTick":null}}; thread worker
+  freshWorld t=244: per frame calls 4133.5, walked 52035.9, checked 51107.3, recomputed 3355.6, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  t=244s [playing] frame 956.0 (p95 1511, hitch 100%) js 6.8 render 59.7 msg 1.84; cull 3.63 shadow 6.36 chars 42.55 (av 3.00 anim 37.95 skin 1.60) fx 0.82 hud 0.35; animated/f 13.9 skinned/f 15.2; route draws 374 active 268 casters 42.0 chars-in-view 24.0; heap 473.6 MB; scene {"meshes":3749,"enabledMeshes":1532,"materials":1222,"multiMaterials":1,"textures":715,"engineTextures":784,"skeletons":126,"geometries":3278,"transformNodes":14424,"animationGroups":4613,"animatables":2910,"particleSystems":0,"lights":3,"postProcesses":2,"morphTargetManagers":0}; observers 1121 meshObs 2445; timers {"intervals":2,"timeouts":2}; avatars 63 (alive 63); fx {"vfx":1,"effects":0,"lasting":1,"splats":0,"debris":0,"corpses":32,"ragdolls":0}; match actors 63 alive 63 me {"x":-143.084,"y":-1.423,"z":70.879,"alive":true}
+  freshWorld t=291: per frame calls 3415.0, walked 40881.3, checked 40040.8, recomputed 2876.6, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 1: anim 25.93 skin 1.62 avatars 2.51 hands 18.94 js 8.07 frame 910; per frame calls 4322 walked 51676 checked 50618 recomputed 3635 forced 0 cameraTop 0 one 0 stopped 0; check {"calls":132144,"differing":0,"worst":0}; frames 29
+  freshWorld t=328: per frame calls 3458.2, walked 32130.2, checked 31295.1, recomputed 2888.6, forced 0.0, cameraTop 0.0, one 448.9, stopped 342.5
+  fw on round 1: anim 27.05 skin 1.46 avatars 2.26 hands 18.96 js 5.93 frame 898; per frame calls 4330 walked 40204 checked 39160 recomputed 3618 forced 0 cameraTop 0 one 549 stopped 435; check {"calls":136420,"differing":0,"worst":0}; frames 30
+  freshWorld t=366: per frame calls 3268.1, walked 30258.1, checked 29458.4, recomputed 2745.2, forced 0.0, cameraTop 0.0, one 397.2, stopped 338.0
+  fw on round 2: anim 23.52 skin 1.44 avatars 2.41 hands 15.71 js 5.97 frame 879; per frame calls 4156 walked 38469 checked 37456 recomputed 3488 forced 0 cameraTop 0 one 499 stopped 433; check {"calls":131041,"differing":0,"worst":0}; frames 30
+  freshWorld t=404: per frame calls 3444.1, walked 41634.4, checked 40800.0, recomputed 2880.2, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 2: anim 24.37 skin 1.50 avatars 2.26 hands 16.91 js 5.72 frame 883; per frame calls 4287 walked 51675 checked 50638 recomputed 3586 forced 0 cameraTop 0 one 0 stopped 0; check {"calls":139772,"differing":0,"worst":0}; frames 31
+  match 1 collections grown by 5+ (page): []
+  match 1 collections grown by 5+ (match): []
+  match 1 materials by name grown: []
+  match 1 textures by name grown: []
+  match 1 observers grown: []
