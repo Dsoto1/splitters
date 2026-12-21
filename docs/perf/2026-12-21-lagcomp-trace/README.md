@@ -57,12 +57,15 @@ before the run, so frames fall at different points between ticks.
   every condition and both seat orders. The input is stamped with the view tick of the frame it's read on, one frame
   after the frame the player aimed at.
 - **Heads:** aimed at the last drawn frame, 17 of 24 heads at 30 fps and 24 of 24 at 60. Led a frame, 24 of 24 at both.
-  The 30 fps misses fall where extrapolation or rounding add to the frame lag (P2 → P1 with a late snapshot at the 11 ms
-  phase; P1 → P2 at the 11 ms phase).
+  **The run-direction gap alone does not explain the 30 fps misses.** Both orders with a late snapshot at the 11 ms
+  phase missed 0 of 3 with the aim 0.167 m behind, while on-time snapshots at the 0 ms phase hit 3 of 3 with it 0.174 m
+  behind. Misses: P2 → P1 and P1 → P2 with a late snapshot at 11 ms (0/3 each), and P1 → P2 on time at 11 ms (2/3). The
+  trace records only the run direction (x). Next: record the vertical and sideways parts, and the shooter's own camera,
+  at the read frame. A late snapshot also moves the shooter's own view (both players are on this page's one interpolator).
 - **Extrapolation and rounding are smaller here:** at most 0.158 m and 0.069 m for any shot, means within ±0.08 m. Both
   change sign with phase and order. With the match on the same page, snapshots are rarely late enough for the view to
   extrapolate far: the "extrapolated frames" count stays low even with the late snapshot.
-- **Seat order:** the same frame lag either way; the extrapolation and rounding parts differ by order and phase.
+- **Seat order:** the same frame lag either way. With a late snapshot the two orders gave identical numbers. On time at the 11 ms phase they differed: P1 → P2 −0.291 m against P2 → P1 −0.079 m.
 
 ## Not covered yet (GPT's list)
 
