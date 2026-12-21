@@ -141,16 +141,18 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Re-read before claiming: main 180c00e284 (now f96af5d8a, code the same for these files), wip/notes-lead, wip/notes-b, MASTER 463aecbd3. No other CQ01 recoil claim seen. Lane A may touch `packages/client/src/game/characterAnimator.ts` for CQ01: **read-only for this session**, as are session.ts, view.ts and ownBody.ts. No implementation and no wip branch. A `proto/cq01-recoil` diagnostic branch only if needed; it never merges.
 - On main 180c00e284, one rifle, single shots and bursts: (a) the shooter's own third-person/shoulder view; (b) a nearby observer watching that shooter; (c) both split-screen seats, each as shooter and observer. Count kicks seen vs shots (missed or duplicate), muzzle alignment and recovery. Frame sequences go to the lead first. One build and one browser at a time.
 - Report: docs/core-feel/2026-12-21-cq01-recoil.md, with a scoped recommendation and alternatives (which call gives the own body its fire animation; what it must not touch: first-person behaviour, balance, aim maths, network).
-- **Result:**
-  - Evidence: docs/core-feel/2026-12-21-cq01-recoil.md; strips and data on `proto/cq01-recoil` de727b33d1.
-  - Rigs: Balam, with Dale and Brannock as controls.
-  - The primary seat's third-person shots: 0 of 11 shot clips started (session.ts ~3649 skips your own; view.kick has no seat-0 shoot line like the one for melee), and no camera climb.
-  - Other seats: 11 of 11 started, 1 frame after each shot; none missed or doubled. Burst rounds after the first move nothing on any rig (restartKept plus hand IK); single shots move 0–7.5 cm, depending on the rig.
-  - Flash alignment and grip hold.
+- **Result (updated 21:35 UTC after the lead's 20:24 notes):**
+  - Evidence: docs/core-feel/2026-12-21-cq01-recoil.md; data on `proto/cq01-recoil` 74d66017b2.
+  - Rigs: Balam, Dale, Brannock, Linktifa; also a solo run.
+  - Cause A: your own third-person shots (solo or seat 1) never start the shot clip on your own body, 0 of 11.
+  - Cause B: other shooters' clips start 11 of 11, but only the first play moves anything. Isolated: started afresh, every shot moves (`restartKept` is the cause); with IK off, repeats move but the left hand is 32–34 cm off the gun.
+  - Finding C: the gun is placed from the aim at the shoulder, so a clip moves it only 0.5–2 cm (Brannock about 7 cm) even at best.
+  - Third person: the camera and crosshair stay still while rounds carry recoil (up to 2.6° in the burst).
   - Recommendation:
-    - R1: the seat-0 shoot trigger in view.kick.
-    - R2: a cosmetic procedural kick in the animator, lane A's file.
-    - R3 (optional): a cosmetic third-person camera kick.
+    - R1: the seat-0 shoot trigger in view.kick (writer: the leads decide).
+    - R2: a cosmetic procedural kick in the animator (lane A).
+    - R3: optional camera kick or crosshair offset (owner call).
+  - Networked observer untested (same path as seat 2 by code).
   - Next: the lead, then GPT and the owner, before any build.
 
 ## Done (2026-12-21 19:15 UTC; claimed 18:25, lane B weapons session): BOT-MINE-LAY measurement (lead 18:23; GPT MASTER asks for it before any fix)
