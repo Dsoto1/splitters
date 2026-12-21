@@ -25039,7 +25039,10 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
  */
 async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  // The match on the page and the page's clock ours (`stepped`): the drive below is stepped a frame at a time, so the
+  // buggy stops at the same place on any runner (RECUR-SS6). The second player's drive with the match in its worker,
+  // in real time, is the short last part.
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true });
   await empty();
   // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
   // parked between them (2026-12-16: a bot's rounds wrecked it at its place, twice in five minutes here; it comes back
@@ -25085,20 +25088,63 @@ async function splitscreen6Flow(browser) {
 
   // The left stick drives it, predicted for them as the first player's driving is; their camera goes with it.
   const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  // Stepped, 20 frames a second of the page's time however slowly it draws: held until the buggy is drawn 4 m on, then
+  // braked (the stick back) until it is under 0.3 m/s, let go, and on until it is drawn where the match has it (the
+  // prediction's corrections faded). In real time a slow page drew two frames 22 m apart and the buggy ran on into the
+  // south garages, where the chase camera's ray stops short of a wall: 3.9 m on a slow runner (RECUR-SS6, train 162846).
+  const drive = (want) =>
+    page.evaluate(([i, from, want, slot]) => {
+      const steps = [];
+      const errors = [];
+      for (let n = 0; n < 400; n++) {
+        const v = [...window.__cs.mounts.mounts.values()].find((x) => x.index === i);
+        const gone = v ? Math.hypot(v.shown.pos.x - from[0], v.shown.pos.z - from[2]) : 0;
+        const speed = v ? Math.hypot(v.vel.x, v.vel.z) : 0;
+        const settledNow = !!v && v.seats.includes(slot) && Math.hypot(v.shown.pos.x - v.pos.x, v.shown.pos.z - v.pos.z) < 0.5;
+        // (`pos`: where the match has it, as the snapshots say.)
+        if (want === 'on' && gone > 4 && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4) return { n, gone, speed, errors };
+        if (want === 'stop' && speed < 0.3) return { n, gone, speed, errors };
+        if (want === 'settled' && settledNow) return { n, gone, speed, settled: true, errors };
+        errors.push(...window.__frameClock.step(50));
+      }
+      return { n: 400, errors, timedOut: true };
+    }, [start.index, start.pos, want, second]);
+  /** The state just after the next stepped frame is drawn. */
+  const stateNow = async () => {
+    const s = state();
+    await page.evaluate(() => window.__frameClock.step(50));
+    return s;
+  };
+  await page.evaluate(() => window.__frameClock.freeze());
   await stick(-1);
-  const moved = await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos], T(40000));
-  const c = await state();
-  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
+  const on = await drive('on');
+  const moved = !on.timedOut && (await sim(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos]));
+  const c = await stateNow();
+  await stick(1);
+  const braked = await drive('stop');
   await stick(0);
-  await simWait(page, (m, me, i) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.vel.x, v.vel.z) < 0.3; }, start.index, T(40000));
-  // (Drawn where the match has it once it has stopped: the prediction's corrections have faded.)
-  const settled = await page
-    .waitForFunction((slot) => { const m = [...window.__cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)); return !!m && Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z) < 0.5; }, second, { timeout: T(20000) })
-    .then(() => true, () => false);
-  const d = await state();
+  const rest = await drive('settled');
+  const settled = !!rest.settled;
+  const d = await stateNow();
+  const stopAt = await page.evaluate((i) => { const v = [...window.__cs.mounts.mounts.values()].find((x) => x.index === i); return v && [+v.pos.x.toFixed(2), +v.pos.z.toFixed(2), +v.yaw.toFixed(2)]; }, start.index);
+  const stepErrors = [...on.errors, ...braked.errors, ...rest.errors];
+  console.log(`splitscreen6 drive: drawn 4 m on after ${on.n} frames, braked ${braked.n}, settled ${rest.n}; stopped at ${JSON.stringify(stopAt)}; reach ${c.second.fromMiddle} driving, ${d.second.fromMiddle} stopped`);
+  // From here the page's time runs on with the real clock again: a worker's timer steps it by the real time since the
+  // step before (at most 250 ms a frame), a frame at a time.
+  await page.evaluate(() => {
+    window.__pumpErrors = [];
+    const w = new Worker(URL.createObjectURL(new Blob(['onmessage = () => setTimeout(() => postMessage(performance.now()), 16); postMessage(performance.now());'])));
+    let last = null;
+    w.onmessage = (e) => {
+      window.__pumpErrors.push(...window.__frameClock.step(last === null ? 16 : Math.min(250, Math.max(1, e.data - last))));
+      last = e.data;
+      w.postMessage(0);
+    };
+  });
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
   check(
-    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20,
-    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff } })})`,
+    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20 && stepErrors.length === 0,
+    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff }, stopAt, frames: [on.n, braked.n, rest.n], stepErrors })})`,
   );
 
   // R3 again: the cockpit is back. RB: out, and their own eyes, weapon and HUD are back.
@@ -25112,10 +25158,11 @@ async function splitscreen6Flow(browser) {
   await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
   await interior(1, false);
   const f = await state();
+  const pumpErrors = await page.evaluate(() => window.__pumpErrors);
   check(
     back && interiorBack && e.second.interior && !e.second.body && e.second.fromCockpit < 0.6 && out && f.second.seat === null && f.second.view === null && !f.second.predicted && !f.second.unarmed && f.second.held !== null && f.second.fromEyes < 0.5 && !f.second.interior &&
-      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0,
-    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs })})`,
+      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0 && pumpErrors.length === 0,
+    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, pumpErrors })})`,
   );
 
   // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
@@ -25156,6 +25203,32 @@ async function splitscreen6Flow(browser) {
     `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between })})`,
   );
   await context.close();
+
+  // In real time, the match in its worker (as a player has it): at the wheel, their left stick drives the buggy,
+  // predicted for them, and their cockpit camera goes with it. Where it stops is not checked (above, stepped).
+  const rt = await splitRide(browser, 'cedar_lane');
+  await rt.empty();
+  await simWait(rt.page, (m) => m.mounts.some((x) => x.def.id === 'troop_buggy' && x.alive), null, T(90000));
+  const there = await rt.mount('troop_buggy');
+  const near = there && rt.beside(there, 2.6);
+  if (near) {
+    await rt.put(rt.second, near.at);
+    await rt.look(1, near.yaw, -0.15);
+  }
+  const seated = !!there && (await rt.until(() => rt.tap(5), (m, me, who) => m.slots[who].mount?.seat === 0, rt.second));
+  const rtCockpit = await rt.view2('cockpit');
+  await rt.prompted(1, 'Get out of the Troop Buggy');
+  const rtPredicted = await rt.page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  check(seated && rtCockpit && rtPredicted, `in real time with the match in its worker, RB seats them at the wheel, in the cockpit, and their driving is predicted (${JSON.stringify({ there, seated, cockpit: rtCockpit, predicted: rtPredicted })})`);
+  await rt.stick(-1);
+  const rtMoved = !!there && (await simWait(rt.page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [there.index, there.pos], T(40000)));
+  const g = await rt.state();
+  await rt.stick(0);
+  check(
+    rtMoved && g.second.predicted && g.second.view === 'cockpit' && g.second.fromCockpit !== null && g.second.fromCockpit < 0.6 && rt.errs.length === 0,
+    `in real time with the match in its worker, their left stick drives the buggy, predicted for them, their cockpit camera with it (${JSON.stringify({ moved: rtMoved, second: { predicted: g.second.predicted, view: g.second.view, fromCockpit: g.second.fromCockpit }, errs: rt.errs })})`,
+  );
+  await rt.context.close();
 }
 
 /**
