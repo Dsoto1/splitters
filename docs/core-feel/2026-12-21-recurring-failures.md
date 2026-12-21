@@ -80,3 +80,51 @@ The rest is the bot stopping in front of a known mine rather than stepping round
 - The fix is a bot-behaviour change in brain.ts (canPop for projectile guns, launchers excluded; possibly stepping round a known mine rather than standing). That is the weapons session's code (bot-inverter, group1-rolls).
 - The limit (8.00%) and the seeds stay as they are.
 - Before any fix: a failing reproduction (the koth bot report, or a unit with a planted inverter ahead and a projectile gun).
+
+### The fix (lead's option a, 12:21 UTC): `wip/fix-bot-inverter-pop`
+
+Files: brain.ts and botMines.test.ts only.
+
+**Step 1: the pop path.** Its own failing test comes first: 4d0dce9e4, a bot holding the Plasma Rifle hemmed in by enemy Inverters never pops one (8 of 8 left on main). The fix is d2088c28d:
+- `canPop` takes projectile guns, unless their blast at the mine would reach the bot (splash + body + 0.5 m), so launchers are out.
+- **A second cause in the same path:** the Railgun winds up for 24 ticks, and the pop pressed fire every other tick, so the wind-up went +1, −2 and never fired. In matches, bots stood "popping" with the magazine never dropping. The pop now holds the trigger for a gun that winds up. Its test, the Railgun hemmed in, fails on the old brain.ts.
+
+**Measured.** The koth suite as the nightly plays it: 47 maps, seeds 1 and 2, 180 s, 94 matches each. Main 92a41eda5 against step 1:
+
+| | main | step 1 |
+|---|---|---|
+| idle out of a fight (koth) | 8.0% (the nightly's 8.05) | **5.6%** (12-11..12-18 nights: 4.8–6.0) |
+| 10 s+ idle spells a match | 5.3 | 2.1 |
+| frozen | 2.2% | 1.2% |
+| stuck a bot-minute | 1.92 | 1.80 |
+| kills a minute | 41.2 | 42.8 |
+
+| Map | main | step 1 | 12-18 nightly |
+|---|---|---|---|
+| halcyon_station | 50.8 | 17.8 | 7.0 |
+| twin_spires | 42.9 | 7.7 | 3.1 |
+| serene_city | 22.1 | 10.6 | 3.4 |
+| express_lobby | 52.6 | 38.3 | 30.5 |
+| coldwater_gulch | 15.1 | 4.6 | 1.6 |
+| fernwood_moon | 18.6 | 5.5 | 4.7 |
+| undergate_transit | 22.2 | 11.5 | 9.0 |
+
+**Step 2: going round, tried and not shipped.** Kept on `proto/bot-inverter-round-b`, never merges.
+- It had its own failing test: an own-side Inverter in open ground; the bot stood, then shot it.
+- `roundMine` goes off its way, the side away from the mine first. The way must be clear of known mines and traps, with ground there and no wall within 1.2 m.
+- It is used both by the route check and by the step guard that refuses any step onto a known Inverter. That guard is the weapons session's point (i), brain.ts ~3835: a teammate's nudge toward a mine held bots there.
+- halcyon seed 1: hazard idle 26.9% (main), 9.0% (step 1), 3.7% (step 2).
+
+On the whole suite, step 2 against step 1:
+
+| Measure | Step 1 | Step 2 |
+|---|---|---|
+| Idle out of a fight | 5.6% | 5.4% |
+| 10 s+ spells a match | 2.1 | 1.7 |
+| Stuck a bot-minute | 1.80 | 1.89 |
+| Think | 0.75 ms | 0.78 ms |
+
+Per map it is mixed (halcyon 17.1, undergate 14.7, express 30.8, fernwood 9.8). No better than step 1 beyond noise, and the maps over 8% stay over, so step 1 ships alone (as agreed with the lead).
+
+**What is left on halcyon.** Bots stand within 1–2 m of their own side's Inverters, with 6–9 of them down round the hill at once (considerInverter lays them while holding). A Plasma Rifle can't pop one that close without its blast reaching the bot. That is how many Inverters get laid, the weapons session's area, not the pop. Evidence only.
+
