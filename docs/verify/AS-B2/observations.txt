@@ -1,0 +1,21 @@
+AS-B2 B1 ffa {"seed":11,"first":{"crossbow":17.9,"stormvolt":15.8},"crossbowTakes":5,"stormvoltTakes":5,"gateOpenFrac":0.487,"portalsOnFrac":0.333,"gateCrossings":21,"crossingsByTaker":1}
+AS-B2 B1 ffa {"seed":12,"first":{"crossbow":5.8,"stormvolt":2.8},"crossbowTakes":6,"stormvoltTakes":5,"gateOpenFrac":0.426,"portalsOnFrac":0.4,"gateCrossings":11,"crossingsByTaker":2}
+AS-B2 B1 ffa {"seed":13,"first":{"crossbow":23.6,"stormvolt":4.6},"crossbowTakes":4,"stormvoltTakes":5,"gateOpenFrac":0.486,"portalsOnFrac":0.212,"gateCrossings":17,"crossingsByTaker":6}
+AS-B2 B2 tdm {"seed":21,"first":{"crossbow":4,"stormvolt":6.7},"stormvoltByTeam":{"embers":2,"tide":4},"crossbowByTeam":{"tide":5,"embers":1},"gateOpenFrac":0.489,"gateCrossings":14,"crossingsTakerSide":3,"crossingsOtherSide":11}
+AS-B2 B2 tdm {"seed":22,"first":{"crossbow":1.9,"stormvolt":1.5},"stormvoltByTeam":{"tide":4,"embers":1},"crossbowByTeam":{"embers":4,"tide":3},"gateOpenFrac":0.485,"gateCrossings":20,"crossingsTakerSide":9,"crossingsOtherSide":11}
+AS-B2 B2 tdm {"seed":23,"first":{"crossbow":4,"stormvolt":3.5},"stormvoltByTeam":{"tide":5,"embers":1},"crossbowByTeam":{"tide":5,"embers":1},"gateOpenFrac":0.508,"gateCrossings":16,"crossingsTakerSide":3,"crossingsOtherSide":13}
+AS-B2 B3 operator dead at 2 s: gate closed after 17.98 s; operator alive again: true
+AS-B2 B4 drops after the carrier died: ["core.weapon_stormvolt"]
+AS-B2 B4 the other player stepped on the drop: [{"e":"pickup","s":1,"id":"drop_1","item":"core.weapon_stormvolt"}] gate open: false
+AS-B2 B5 stormvolt (window 18 s, respawn 30 s) taken as soon as it is back: 4 takes in 120 s; gate open 58 % of the time
+AS-B2 B6 standard {"item":"core.weapon_stormvolt","gate":true}
+AS-B2 B6 mix-up {"item":"core.weapon_hornet","gate":true}
+AS-B2 B6 medieval set {"item":"core.weapon_flintlock_pistol","gate":true}
+AS-B2 B6 medieval set, kept fixed {"item":"core.weapon_flintlock_pistol","gate":true}
+AS-B2 B6 scifi set, kept fixed {"item":"core.weapon_singularity","gate":true}
+AS-B2 B6 spears only {"item":null,"gate":false}
+AS-B2 B7 teams: me embers rival tide
+AS-B2 B7 after obj_brace complete: obj_clear active squad 2
+AS-B2 B7 cleared: obj_clear complete reward enabled true
+AS-B2 B7 full-health clearer took it: 0 ; hurt rival took it: 1 ; var_reward 1 ; obj_clear complete
+AS-B2 B8 reward taken 4 times in ~2 min; var_reward 1
