@@ -438,8 +438,9 @@ if (PARTS.has('stills'))
     for (const d of DS)
       for (const mode of MODES) {
         // Side by side, 1.6 m each side of the line of sight (2.6 m for the long guns: their barrels across the view).
-        const lat = mode === 'run' ? 4.5 : gun.includes('pistol') ? 1.6 : 2.6;
-        const [sa, sb] = [await spot(d, -lat), await spot(d, lat)];
+        // (Running: both on the open left of this view, 5 m apart, A outside: they swing 5 m either way.)
+        const lat = gun.includes('pistol') ? 1.6 : 2.6;
+        const [sa, sb] = mode === 'run' ? [await spot(d, -8), await spot(d, -3)] : [await spot(d, -lat), await spot(d, lat)];
         const half = 122;
         for (const [slot, s] of [
           [slots.a, sa],
