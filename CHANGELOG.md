@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
+- Fixed: standing in a room whose only way out is Breakable Planks or a breakable wall no longer counts as outside the play area, so you are no longer moved through the planks after a few seconds.
+- Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
 - **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.

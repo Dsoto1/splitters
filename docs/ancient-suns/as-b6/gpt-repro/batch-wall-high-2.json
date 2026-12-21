@@ -1,0 +1,62 @@
+{
+ "tag": "batch-wall-high-2",
+ "test": "wall",
+ "gfx": "high",
+ "seats": 2,
+ "spawn": [
+  36,
+  0.02,
+  -60
+ ],
+ "cases": [
+  {
+   "order": "same-eye-A",
+   "yaw": 0,
+   "top": 73.1,
+   "bottom": 74.4
+  },
+  {
+   "order": "same-eye-A",
+   "yaw": 1.57,
+   "top": 55.4,
+   "bottom": 56.2
+  },
+  {
+   "order": "same-eye-B",
+   "yaw": 0,
+   "top": 72.7,
+   "bottom": 73.7
+  },
+  {
+   "order": "same-eye-B",
+   "yaw": 1.57,
+   "top": 58.9,
+   "bottom": 59.6
+  },
+  {
+   "order": "p1-A_p2-B",
+   "yaw": 0,
+   "top": 89.7,
+   "bottom": 86.5
+  },
+  {
+   "order": "p1-A_p2-B",
+   "yaw": 1.57,
+   "top": 71.3,
+   "bottom": 66.2
+  },
+  {
+   "order": "p1-B_p2-A",
+   "yaw": 0,
+   "top": 97.3,
+   "bottom": 104.4
+  },
+  {
+   "order": "p1-B_p2-A",
+   "yaw": 1.57,
+   "top": 67.8,
+   "bottom": 75.3
+  }
+ ],
+ "errs": []
+}
