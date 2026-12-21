@@ -71,3 +71,77 @@ None: **missing** GPU results for every row (frame time on a real GPU at every s
 ### Early constraints for ART02 and ART03 (engineering, ours)
 - **ART02 finishes (jade, lapis) and a 128 px frieze per style:** as patterns at 128 px they cost 85 KiB each per map and no draw, program or sampler (B1, B3, B4). A finish that needs a gloss/metal response beyond `shine` (a new define) or 256 px makes new programs or a new merged group: avoid. A per-part paint override (like the diamonds' Lapis Paint, and the worn trim above) can break merging: measured above at +6 to +22 draws per stop for one trim role; keep finishes on roles, not per-part overrides, where possible.
 - **ART03 static damp/salt bands at 0.6 m and procedural chips:** a band baked into the layer (or vertex colour) adds nothing; an overlay texture adds one shared sampler to level programs (6 → 7 of 16, B3) and its own warm-up variant (B4: warmvariants case). Chips as geometry add draws unless batched/merged. Low readability: Low keeps every array, so bands cost the same memory on Low; their contrast on Low (no blend borders, smaller render scale) is to be read from this run's Low pictures.
+
+## AS-B5-WEAR: lane A's damp and salt Trim bands (ART03-G1-a), measured (core-feel, 2026-12-21 17:05–18:35 UTC)
+
+**What was measured.** Lane A's code is `wip/art03-weathering` dc4d8cdb9, read-only. Its fixture tools are `proto/art03-g1` 6393efa09; I copied them and sized them to the cost line's 4 × 2 bays. Everything is on `proto/as-b5-wear` 90e4e91c3, which never merges. That branch holds the tools, two timing lines in session.ts, the sheets and the raw results.
+- **The fixture:** two Build-tool houses, 4 × 2 bays, one storey, a doorway and a window:
+  - ochre plaster (`core.plaster` × `#e8c078`);
+  - Desert City's sandstone ashlar.
+- **Clean vs worn:** the same map is served with the clean styles or with `damp: { role: "stone" }` plus lane A's salt looks. Both are served under one map id (`--same`). The backdrop and scenery are seeded from the map, and a first run with two ids drew different trees and backdrop, so those whole-scene counts are not used.
+- **Count check:** each worn house adds 97 trim boxes (52 damp + 45 salt). 214 trim boxes on the worn map against 20 on the clean one, as lane A's cost line says.
+- **Views:** solo at 6 m, at 18 m, and at 6 m looking down at the wall foot; two seats in both orders (seat 1 at the plaster house at 6 m with seat 2 at the sandstone house at 18 m, then swapped). Low, Medium and High, 1280 × 720.
+- **Repeats:** solo loads went in the order worn, clean, clean, worn. Draws and triangles were identical between repeats.
+- **Software rendering:** SwiftShader. Counts, bytes and vertices carry over to real hardware. Times only compare runs on this machine. **No hardware evidence: missing.**
+
+### Cost (worn − clean, same map id)
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Draws per frame, solo (6 views) | +0 to +1 | +0 to +1 | +0 to +1 |
+| Triangles drawn, solo | +2,052 to +2,936 | +2,052 to +2,936 | +2,052 to +2,936 |
+| Draws, two seats (both orders) | +1, +2 | +1, +2 | **−12, −10** (see below) |
+| Triangles, two seats | +4,988, +5,347 | +4,988, +5,347 | +14,665, +14,155 (shadow pass included) |
+| Level vertices / indices | +5,912 / +8,808 | +11,822 / +8,808 | +11,822 / +8,808 |
+| Geometry memory (CPU copies of vertex and index data) | +0.39 MiB | +0.39 MiB | +0.39 MiB |
+| Texture memory | +0.08 MiB | +0.08 MiB | +0.08 MiB |
+| Materials | 0 (368 / 373 / 374 either way) | 0 | 0 |
+| Programs compiled | no change found: identical loads vary ±10–20 | same | same |
+| Building the trim boxes (`buildMapDecor`, cold, from a copy) | 0.6–0.9 ms either way | 0.5–0.9 ms | 0.7–1.0 ms |
+| Building the level's meshes (`view.buildMap`) | 312–324 → 340–370 ms | 312–313 → 314–320 ms | 387–391 → 334–345 ms |
+
+**Notes on the table:**
+- **Where the geometry goes.** The bands merge into the level's merged meshes (`map_merged_*`, plus one new chunk). On Medium and High they go into the shadow casters (`shadowProxy_*`) as well, which is why the vertices double there.
+- **The draw drop on High with two seats.** With the bands, the level also merges into fewer meshes: the clean sandstone house kept its own `map_core.ashlar` mesh and two `shadowProxy_1` chunks, and those fold into the merged ones (shadow-caster meshes 13 → 9). On High's two views that is 10–12 fewer draws. This comes from how the level merges, not from the bands' own cost: per view, the bands themselves cost about one draw.
+- **Mesh build times:** they swing ±40 ms between identical loads on this machine; no consistent difference.
+- **Medium, two seats:** texture memory read +16 MiB on one load (160.8 → 176.8). Solo loads showed +0.08 MiB every time, so this is loading order (what had arrived when it was read), not the bands.
+
+### Readability (the same screenshots, greyscale means)
+
+Regions on the south wall beside the doorway:
+- **foot:** 0.05–0.35 m over the ground;
+- **salt row:** 0.6–0.7 m;
+- **wall:** 0.75–0.95 m.
+
+Contrast is 1 − foot ÷ wall: positive means the foot is darker than the wall.
+
+| | Plaster, clean → worn | Sandstone, clean → worn |
+|---|---|---|
+| 6 m, Low / Medium | 0.01 → 0.31 | −0.04 → 0.22 |
+| 6 m, High | 0.09 → 0.37 | 0.14 → 0.36 |
+| 18 m, Low / Medium | 0.01 → 0.29 | −0.05 → 0.23 |
+| 18 m, High | 0.06 → 0.32 | 0.01 → 0.27 |
+| Salt row, edges across the row, 6 m / 18 m (all qualities) | 0.001–0.003 → 0.016–0.017 / 0.002–0.007 → 0.045–0.046 | 0.007–0.008 → 0.032–0.036 / 0.028–0.030 → 0.082–0.089 |
+
+**What the readability numbers say:**
+- **Damp:** in numbers, it holds at 18 m on every quality: the foot is about 30 % darker than the wall above it, against about 0 % clean. On screen at 1280 × 720 that is a band 7 px tall at 18 m and 22 px at 6 m.
+- **Salt:** a 3 px row at 18 m, so its edge numbers there are mostly the band's own edges. At 6 m it reads as a thin pale broken line; on the ashlar it looks like a pale string course, as lane A wrote.
+- **Low:** looks like Medium (the same means to the third decimal); High adds shadow and a darker foot.
+
+### Pictures
+
+On `proto/as-b5-wear`, docs/ancient-suns/as-b5-wear/ (sent to the lead first):
+- `plaster-6m-18m.jpg` and `sandstone-6m-18m.jpg`: rows Low, Medium, High; columns 6 m without and with, then 18 m without and with.
+- `foot-6m.jpg`: the wall foot.
+- `split.jpg`: both seat orders.
+- `high-foot-2x-p.jpg` and `high-foot-2x-s.jpg`: the wall foot on High at 2×, without on top, with below.
+
+### Engineering reading (ours, not an art judgement)
+
+At the cost line's size the bands are cheap:
+- per view, at most one draw, about 2–3 k triangles per house in view, and +0.4 MiB of geometry for two houses;
+- no material, no texture, no program, and under 1 ms to build.
+
+Cost grows with the number of worn houses in view. It goes through the merged level meshes, not per house, so a street of them adds triangles more than draws. That is still to be measured on a real map when a style opts in (G3).
+
+**Missing:** hardware frame times and GPU memory; a map with many worn houses; a phone.
