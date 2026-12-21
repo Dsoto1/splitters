@@ -1,0 +1,24 @@
+match 1: offline=st_johns&gamemode=core.tdm&bots=63&test=1&seed=1&god=1&govern=0&animprobe=1; rules {"before":{"time":600,"score":40,"endTick":38441,"tick":3673},"after":{"time":0,"score":0,"endTick":null}}; thread worker
+  freshWorld t=250: per frame calls 3167.1, walked 37736.3, checked 37353.6, recomputed 1643.7, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  t=250s [playing] frame 1006.3 (p95 1881, hitch 100%) js 9.0 render 49.8 msg 2.19; cull 4.15 shadow 7.47 chars 24.46 (av 2.89 anim 19.49 skin 2.09) fx 1.86 hud 0.37; animated/f 13.8 skinned/f 15.1; route draws 360 active 272 casters 39.0 chars-in-view 24.0; heap 478.5 MB; scene {"meshes":3764,"enabledMeshes":1528,"materials":1260,"multiMaterials":1,"textures":715,"engineTextures":784,"skeletons":126,"geometries":3270,"transformNodes":14424,"animationGroups":4620,"animatables":2930,"particleSystems":0,"lights":3,"postProcesses":2,"morphTargetManagers":0}; observers 1127 meshObs 2443; timers {"intervals":2,"timeouts":2}; avatars 63 (alive 63); fx {"vfx":2,"effects":0,"lasting":1,"splats":0,"debris":0,"corpses":32,"ragdolls":0}; match actors 63 alive 63 me {"x":-143.084,"y":-1.423,"z":70.879,"alive":true}
+  freshWorld t=305: per frame calls 3174.5, walked 37619.1, checked 37226.9, recomputed 1665.8, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 1 t=305: anim 14.43 skin 1.92 avatars 2.70 hands 8.16 js 9.69 frame 983; per frame calls 3983 walked 47231 checked 46740 recomputed 2088 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 33
+  freshWorld t=349: per frame calls 3145.6, walked 28933.4, checked 28542.7, recomputed 1646.5, forced 0.0, cameraTop 0.0, one 356.7, stopped 341.9
+  fw on round 1 t=349: anim 13.32 skin 1.82 avatars 2.68 hands 6.24 js 7.09 frame 941; per frame calls 3944 walked 36327 checked 35839 recomputed 2064 forced 0 cameraTop 0 one 448 stopped 427; check null; frames 33
+  freshWorld t=391: per frame calls 3158.6, walked 29079.9, checked 28689.1, recomputed 1652.9, forced 0.0, cameraTop 0.0, one 358.7, stopped 342.4
+  fw on round 2 t=391: anim 11.29 skin 1.99 avatars 2.53 hands 5.01 js 6.92 frame 925; per frame calls 3952 walked 36433 checked 35946 recomputed 2068 forced 0 cameraTop 0 one 450 stopped 427; check null; frames 33
+  freshWorld t=433: per frame calls 3178.2, walked 37651.7, checked 37257.6, recomputed 1662.7, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 2 t=433: anim 11.08 skin 1.71 avatars 2.17 hands 5.14 js 6.26 frame 881; per frame calls 3953 walked 46876 checked 46388 recomputed 2068 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 34
+  freshWorld t=474: per frame calls 3138.9, walked 37131.5, checked 36739.8, recomputed 1643.9, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 3 t=474: anim 9.64 skin 1.57 avatars 2.23 hands 4.35 js 6.25 frame 887; per frame calls 3892 walked 46093 checked 45609 recomputed 2037 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 35
+  freshWorld t=515: per frame calls 3171.9, walked 29151.2, checked 28757.2, recomputed 1659.4, forced 0.0, cameraTop 0.0, one 358.9, stopped 346.5
+  fw on round 3 t=515: anim 10.40 skin 1.53 avatars 2.23 hands 4.59 js 6.00 frame 877; per frame calls 3947 walked 36327 checked 35839 recomputed 2064 forced 0 cameraTop 0 one 448 stopped 429; check null; frames 34
+  freshWorld t=556: per frame calls 3218.8, walked 29555.7, checked 29154.6, recomputed 1684.6, forced 0.0, cameraTop 0.0, one 364.7, stopped 351.1
+  fw on round 4 t=556: anim 10.41 skin 1.59 avatars 2.21 hands 4.37 js 5.95 frame 889; per frame calls 4013 walked 36909 checked 36411 recomputed 2099 forced 0 cameraTop 0 one 456 stopped 435; check null; frames 33
+  freshWorld t=596: per frame calls 3189.6, walked 37792.4, checked 37397.7, recomputed 1667.1, forced 0.0, cameraTop 0.0, one 0.0, stopped 0.0
+  fw off round 4 t=596: anim 10.89 skin 1.66 avatars 2.24 hands 4.85 js 6.10 frame 932; per frame calls 3960 walked 46964 checked 46475 recomputed 2070 forced 0 cameraTop 0 one 0 stopped 0; check null; frames 34
+  match 1 collections grown by 5+ (page): []
+  match 1 collections grown by 5+ (match): []
+  match 1 materials by name grown: []
+  match 1 textures by name grown: []
+  match 1 observers grown: []

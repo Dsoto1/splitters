@@ -9,7 +9,17 @@ describe('mapFormatRefusal', () => {
     expect(mapFormatRefusal(MAP_FORMAT_VERSION, MAP_FORMAT_VERSION + 3)).toBeNull();
   });
   it('a guest that reads an older format is refused, with an update message naming both formats', () => {
-    expect(mapFormatRefusal(80, 78)).toBe('map format v80 needs a newer game: this host runs a newer map format (v80; your game reads up to v78). Reload the page to update, or pick another game.');
+    expect(mapFormatRefusal(80, 78)).toBe('This game runs a newer map format (v80; yours reads up to v78). Reload the page to update, or pick another game.');
+  });
+  it('the refusal says it once (MV-WORDING, 2026-12-21): each format named once, "newer" once, one sentence before the advice', () => {
+    const line = mapFormatRefusal(80, 78)!;
+    expect(line.match(/v80/g)).toHaveLength(1);
+    expect(line.match(/v78/g)).toHaveLength(1);
+    expect(line.match(/newer/g)).toHaveLength(1);
+    // The pages' own lines for the same case (client rejoinPolicy.ts leaveMessage, the lobby's tip) begin the same way,
+    // and the dedicated server's tests read it by this pattern.
+    expect(line).toMatch(/^This game runs a newer map format \(v80; yours reads up to v78\)\./);
+    expect(line).toMatch(/newer map format.*Reload the page to update/);
   });
   it('no `mf` (an older build): refused above MF_INTRODUCED, let in at or below it', () => {
     expect(mapFormatRefusal(MF_INTRODUCED + 1, undefined)).toMatch(new RegExp(`reads up to v${MF_INTRODUCED}\\)`));
