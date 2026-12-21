@@ -760,6 +760,11 @@ const SHOVE_EVERY = 4;
 /** In a fight (someone to shoot at), an enemy's mine in sight takes this long (s) to notice, by difficulty: eyes on the target. */
 const MINE_NOTICE = { easy: 1.2, normal: 0.8, hard: 0.5 } as const;
 const OWN_MINE_WAIT = 4;
+/** Going round a known mine in its way: how far off its way it tries (rad, nearest first), and how long a side is kept. */
+const ROUND_STEPS = [0.5, 0.8, 1.1, 1.4];
+const ROUND_KEEP_TICKS = TICK_RATE / 2;
+/** Room it wants that way to go round (m): no wall closer. */
+const ROUND_ROOM = 1.2;
 /** A projectile gun pops a mine only from further off than its blast reaches, by this much more (m). */
 const POP_SPLASH_MARGIN = 0.5;
 /**
@@ -1311,6 +1316,9 @@ export class BotBrain {
   /** A mine in its way it means to shoot (popMine), and since when it has waited at one of its own side's. */
   private popPlan: { id: number; pos: Vec3; until: number } | null = null;
   private blockedSince = -1;
+  /** Going round a mine in its way (roundMine): the side it took (-1, +1) and when, kept a moment (no dithering). */
+  private roundSide = 1;
+  private roundTick = -Infinity;
   /** The enemy it fights: how far off last time it decided (closing in: considerInverter). */
   private chase: { slot: number; dist: number; tick: number } | null = null;
   /** Gravity Inverters laid, and mines shot out of its way (measuring). */
@@ -3738,8 +3746,15 @@ export class BotBrain {
       } else this.lookAlongPath(view);
     }
 
-    if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
-      // A mine in the way that one shot pops: an enemy's at once, its own side's after a wait (nobody in sight).
+    // A Gravity Inverter it knows of in its way, with room round it: it goes round (its own side's, laid on a hill's
+    // approach, held teammates standing in front of them, then shooting them: the nightly's koth idle, 2026-12-21).
+    const round = moveYaw !== null && !this.popPlan ? this.roundMine(view, moveYaw, tick) : null;
+    if (round !== null) {
+      moveYaw = round;
+      this.blockedSince = -1;
+    } else if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
+      // A mine in the way that one shot pops (no way round it): an enemy's at once, its own side's after a wait (nobody
+      // in sight).
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
       if (m) {
         if (this.blockedSince < 0) this.blockedSince = tick;
@@ -7902,6 +7917,33 @@ export class BotBrain {
       const ex = ox - dx * t;
       const ez = oz - dz * t;
       if (ex * ex + ez * ez < r * r) return m;
+    }
+    return null;
+  }
+
+  /**
+   * A way round the Gravity Inverter it knows of in its way along `moveYaw` (mineAhead): turned off its way, the side
+   * away from the mine first (the side it took a moment ago kept), clear of every mine and trap it knows of, ground
+   * there (no stepping off a ledge) and no wall close. Null: none in its way, or no way round (it stands, or pops it).
+   */
+  private roundMine(view: BotWorldView, moveYaw: number, tick: number): number | null {
+    if (!view.mines) return null;
+    const m = this.mineAhead(view, moveYaw);
+    if (!m) return null;
+    const me = view.self.pos;
+    const kept = tick - this.roundTick <= ROUND_KEEP_TICKS;
+    const away = angleDelta(moveYaw, Math.atan2(m.pos.x - me.x, m.pos.z - me.z)) > 0 ? -1 : 1;
+    const first = kept ? this.roundSide : away;
+    const eye = { x: me.x, y: me.y + 0.5, z: me.z };
+    for (const step of ROUND_STEPS) {
+      for (const side of [first, -first]) {
+        const yaw = moveYaw + side * step;
+        if (this.hazardAhead(view, yaw) || !this.groundAlong(view, yaw)) continue;
+        if (view.physics.raycastWorld(eye, { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }, ROUND_ROOM) !== null) continue;
+        this.roundSide = side;
+        this.roundTick = tick;
+        return yaw;
+      }
     }
     return null;
   }
