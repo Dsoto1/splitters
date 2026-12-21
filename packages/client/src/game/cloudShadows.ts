@@ -8,6 +8,7 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { Light } from '@babylonjs/core/Lights/light';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import { MaterialPluginManager } from '@babylonjs/core/Materials/materialPluginManager';
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
@@ -173,6 +174,37 @@ function litKind(material: Material): boolean {
  * programs differ from a later copy's (the muzzle star and its warm-up copy). The plugin turns itself off where the
  * material is unlit (prepareDefines asks sunLit each time).
  */
+/**
+ * Every plugin's main define kept on a manager that carries ours. Babylon's MaterialPluginManager._addPlugin keeps only the
+ * newest plugin's (`MATERIALPLUGIN_n`), so a material given the plugin in its constructor (before StandardMaterial adds
+ * its DetailMap) and one given it later (after) had different define names, and different programs for the same look:
+ * the muzzle star and its warm-up copy (WARM-CLOUD; e2e warmvariants2).
+ */
+const steadied = new WeakSet<object>();
+type Manager = { _plugins: { getClassName(): string }[]; _defineNamesFromPlugins?: Record<string, { type: string; default: unknown }>; _addPlugin(p: unknown): boolean };
+function allMainDefines(manager: Manager): void {
+  const names = manager._defineNamesFromPlugins;
+  if (!names) return;
+  const mains = (MaterialPluginManager as unknown as { _MaterialPluginClassToMainDefine: Record<string, string> })._MaterialPluginClassToMainDefine;
+  for (const p of manager._plugins) {
+    const main = mains[p.getClassName()];
+    if (main && !names[main]) names[main] = { type: 'boolean', default: true };
+  }
+}
+function steady(material: Material): void {
+  const manager = (material as unknown as { pluginManager?: Manager }).pluginManager;
+  if (!manager) return;
+  allMainDefines(manager);
+  if (steadied.has(manager)) return;
+  steadied.add(manager);
+  const add = manager._addPlugin.bind(manager);
+  manager._addPlugin = (p) => {
+    const added = add(p);
+    allMainDefines(manager);
+    return added;
+  };
+}
+
 function attach(material: Material): void {
   if (withPlugin.has(material) || !litKind(material)) return;
   // A material cloned from one that has the plugin comes with its own copy (the terrain's soft paint borders are clones
@@ -180,6 +212,7 @@ function attach(material: Material): void {
   // sampler twice, the shader would not compile and the borders drew hard-edged squares (owner, 2026-12-14).
   const had = (material as { pluginManager?: { getPlugin(name: string): unknown } }).pluginManager?.getPlugin('CloudShadow') as CloudShadowPlugin | null | undefined;
   withPlugin.set(material, had ?? new CloudShadowPlugin(material));
+  steady(material);
   // Frozen materials (meshSelection.ts) skip their defines: thaw it once; meshSelection freezes it again when it settles.
   const f = material as { isFrozen?: boolean; unfreeze?: () => void };
   if (f.isFrozen) f.unfreeze?.();
