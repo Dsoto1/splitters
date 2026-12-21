@@ -1211,8 +1211,9 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
 
-**Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the owner's 20 team
-identities (shared `content/teamIdentities.ts`; Match setup's Random, or the name typed in full) wears that identity's
+**Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the 22 team
+identities (shared `content/teamIdentities.ts`: the owner's 20, then Grove `#00a569` GRV and Coral `#ffa5b4` CRL, added
+2026-12-21 for colour vision; Match setup's Random, or the name typed in full) wears that identity's
 emblem as its symbol, wherever the symbol shows (kill feed, scoreboard, score bar, the name of whoever you hit, kill
 cam, minimap, objective lines): `teamSymbols.ts` reads the match's `MatchRules.teamEmblems` (`setTeamEmblems`, as the
 welcome arrives). The emblems are our own drawings (client `game/teamEmblems.ts`): one flat silhouette each in a
@@ -1223,7 +1224,17 @@ shows them on a dark plate so the white Wraith reads on either theme. Its three-
 space is tight: the kill feed (beside each name), the scoreboard with five teams or more or under 640 px (the name on
 hover), a phone's score bar. A team without an identity keeps its plain symbol and its name. Picture:
 `docs/pictures/team-names-emblems-vs-reference.jpg` (at 84, 24 and 14 px, on dark and light, beside the owner's
-reference).
+reference); Grove's leaf and Coral's branching coral: `docs/design/team-colours/2026-12-21-b/emblems-*.png`.
+
+**Grove and Coral** (RECUR-TEAMS-a, owner chose option B, 2026-12-21; study
+`docs/design/team-colours/2026-12-21-recur-teams-a.md`): with the 20 alone, Random teams could not give seven teams
+colours that read apart under the red-green views (no such set exists), nor seven under tritanopia without leaving a
+card nothing clean to roll to. The two were picked by a search for the colours that add the most clean matches, each at
+least ΔE 15 from all 20 in normal vision (no near-twins), contrast at least 3.70 on the emblem plate, and not grey; they
+are in no close group. With them, Random teams at six and seven teams is clean in every Colour vision setting (no close
+draw, every card a clean Random of its own; 400 draws a size, client `teamIdentities.test.ts`). Eight teams with a
+setting on still often leaves a card only the furthest-one fallback (about 64% of cards, red-green), but no close draw
+in red-green. Pictures: `docs/design/team-colours/2026-12-21-b/setup-*.png`.
 
 **Team symbols, always on, whatever the setting** (`game/teamSymbols.ts`): ▲ ● ■ ✚ ⬢ ✖ ○ ▼ in team order (no ★ or
 ◆, which the scoreboard's leaders wear). Drawn as a small inline SVG in the text's colour beside the team colour: on

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Two new teams for Random teams: **Grove** (emerald, GRV, a leaf) and **Coral** (soft pink, CRL, a branching coral); with the Red-green or Tritanopia Colour vision setting, Random teams now gives up to seven teams colours that read apart.
 - Fixed: match setup's **Random teams** now leaves every card a team of its own to roll to, so a card's Random right after it no longer lands on a colour or team group close to another card's (up to six teams; five with the red-green Colour vision setting).
 - Fixed: a match's on-screen cues (the hold ring, charge bar, low-health and night-sight edges, "Click to fight") no longer stay hidden in the page after you leave it, one set per match.
 - Fixed: bots facing an Inverter mine in their way now shoot it with any gun that can (Plasma Rifle and other projectile guns from a safe distance, and the Railgun, which they now wind up), instead of standing still in front of it; King of the Hill bots on maps like Halcyon and Twin Spires spend far less time idle.
