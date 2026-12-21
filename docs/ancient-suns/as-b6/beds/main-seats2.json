@@ -1,0 +1,90 @@
+{
+ "tag": "main-seats2",
+ "seats": 2,
+ "spawn": [
+  -143.084,
+  -1.423,
+  70.879
+ ],
+ "IN": [
+  -32.08399963378906,
+  0.09999923706054688,
+  61.19999694824219
+ ],
+ "OUT": [
+  -143.08399963378906,
+  -1.3123275756835937,
+  70.87899780273438
+ ],
+ "cases": [
+  {
+   "order": "p1-in_p2-out",
+   "inside": true,
+   "level": 1,
+   "size": "small",
+   "beds": [
+    "ambience.campus",
+    "ambience.indoor.hall"
+   ],
+   "outdoor": 0.15000000000000002,
+   "indoor": 1,
+   "indoorPlaying": false,
+   "cams": [
+    true,
+    false
+   ]
+  },
+  {
+   "order": "p1-out_p2-in",
+   "inside": false,
+   "level": 0,
+   "size": null,
+   "beds": [
+    "ambience.campus",
+    "ambience.indoor.hall"
+   ],
+   "outdoor": 1,
+   "indoor": 0,
+   "indoorPlaying": false,
+   "cams": [
+    false,
+    true
+   ]
+  },
+  {
+   "order": "both-in",
+   "inside": true,
+   "level": 1,
+   "size": "small",
+   "beds": [
+    "ambience.campus",
+    "ambience.indoor.hall"
+   ],
+   "outdoor": 0.15000000000000002,
+   "indoor": 1,
+   "indoorPlaying": false,
+   "cams": [
+    true,
+    true
+   ]
+  },
+  {
+   "order": "both-out",
+   "inside": false,
+   "level": 0,
+   "size": null,
+   "beds": [
+    "ambience.campus",
+    "ambience.indoor.hall"
+   ],
+   "outdoor": 1,
+   "indoor": 0,
+   "indoorPlaying": false,
+   "cams": [
+    false,
+    false
+   ]
+  }
+ ],
+ "errs": []
+}
