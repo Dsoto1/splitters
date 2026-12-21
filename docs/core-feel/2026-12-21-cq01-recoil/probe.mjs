@@ -52,7 +52,8 @@ if (process.env.LOOK) {
 await page.waitForTimeout(1500);
 
 // Counters on every avatar: anim.trigger calls, the flashes drawn on them; the view's own kick calls.
-await page.evaluate((slots) => {
+await page.evaluate(([slots, diag]) => {
+  window.__cq01diag = diag;
   const v = window.__cs.view;
   window.__log = [];
   const L = (o) => window.__log.push({ f: window.__frame ?? -1, ...o });
@@ -60,19 +61,24 @@ await page.evaluate((slots) => {
   const any = [...v.avatars.values()].find((a) => a.anim?.trigger);
   const proto = Object.getPrototypeOf(any.anim);
   const t = proto.trigger;
+  void 0;
   proto.trigger = function (act) {
     let s = null;
     for (const [k, a] of v.avatars) if (a.anim === this) s = k;
     L({ k: 'trigger', s, act });
+    // DIAG=restart: a shot's clip started afresh every time (stopped first), not restartKept.
+    if (diag === 'restart' && act === 'shoot') { const g = this.ch?.clips?.get('shoot'); if (g?.isStarted) { g.stop(); L({ k: 'diagStop', s }); } }
     return t.call(this, act);
   };
+  // DIAG=noik: the hands' IK weight held at 0 on every avatar (the arms as the clips have them; the gun still placed).
+  if (diag === 'noik') for (const a of v.avatars.values()) if (a.anim) Object.defineProperty(a.anim, 'ik', { get: () => 0, set: () => {}, configurable: true });
   const rf = v.remoteFlash.bind(v);
   v.remoteFlash = (slot, def, alt, off, gated, together) => { L({ k: 'flash', s: slot, gated }); return rf(slot, def, alt, off, gated, together); };
   const kk = v.kick.bind(v);
   v.kick = (def, alt, slot, gun) => { L({ k: 'kick', s: slot ?? null, seat: v.seat?.index ?? null }); return kk(def, alt, slot, gun); };
   const aa = v.avatarAction.bind(v);
   v.avatarAction = (slot, act) => { L({ k: 'avatarAction', s: slot, act }); return aa(slot, act); };
-}, slots);
+}, [slots, process.env.DIAG || '']);
 
 // Let the game run n frames: stepped once the clock is frozen, else waited for.
 const settle = (n) => page.evaluate((n) => {
@@ -158,7 +164,8 @@ async function phase(name, shooter) {
         return { grip: g && { r: g.r === null ? null : +(g.r * 100).toFixed(1), l: g.l === null ? null : +(g.l * 100).toFixed(1), aheadR: g.aheadR === null ? null : +g.aheadR.toFixed(2) }, look: a.specKey, muzzle: loc(mz), J, clip: ov ? ov.clip.name : null, w: ov ? +ov.clip.weight.toFixed(2) : 0, hidden: !!a.hiddenSelf };
       });
       const cams = (v.seats ?? []).map((sv) => { const m = sv.camera.getWorldMatrix().m; return +Math.asin(Math.max(-1, Math.min(1, m[9]))).toFixed(4); });
-      const out = { f, held, mag: locals.map(mag), pitch: inputs.map((i) => +i.pitch.toFixed(4)), cams, av, thrown: thrown.length };
+      const rp = locals.map((l) => (l.gun ? [+l.gun.rp.toFixed(4), +l.gun.ry.toFixed(4)] : null));
+      const out = { f, held, mag: locals.map(mag), pitch: inputs.map((i) => +i.pitch.toFixed(4)), rp, cams, av, thrown: thrown.length };
       if (want) {
         const canvas = v.scene.getEngine().getRenderingCanvas();
         const c = (window.__grab ??= Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }));
