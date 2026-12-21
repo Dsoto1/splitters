@@ -206,6 +206,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
+import { cloudReady } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
@@ -4169,6 +4170,7 @@ export class GameView {
       const mat = new StandardMaterial('fpBootMat', this.scene);
       mat.diffuseColor = new Color3(0.16, 0.13, 0.11);
       mat.specularColor = new Color3(0.05, 0.05, 0.05);
+      cloudReady(mat);
       boot.material = mat;
       boot.isPickable = false;
       boot.parent = this.camera;
@@ -8258,10 +8260,13 @@ function instrumentRender(scene: Scene): void {
   }, undefined, true);
 }
 
-function solid(scene: Scene, name: string, hex: string): StandardMaterial {
+/** Exported for test/cloudReadyView.test.ts. */
+export function solid(scene: Scene, name: string, hex: string): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = Color3.FromHexString(hex);
   m.specularColor = new Color3(0.1, 0.1, 0.1);
+  // WARM-CLOUD-2: made mid-match too (a late avatar, a projectile, a blast, debris): the cloud shadow at once.
+  cloudReady(m);
   return m;
 }
 
@@ -8272,7 +8277,7 @@ function glow(scene: Scene, name: string, hex: string, strength = 1): StandardMa
 }
 
 /** See-through shards of a broken pane (one per tint, shared by every shard). */
-function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
+export function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
   const m = new StandardMaterial(`glassShardMat_${tint}`, scene);
   m.diffuseColor = Color3.FromHexString(tint);
   m.emissiveColor = Color3.FromHexString(tint).scale(0.15);
@@ -8280,6 +8285,7 @@ function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
   m.specularPower = 200;
   m.alpha = 0.55;
   m.backFaceCulling = false;
+  cloudReady(m);
   return m;
 }
 

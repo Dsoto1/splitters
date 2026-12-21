@@ -15,6 +15,7 @@ import type { RemotePose } from './interpolation.ts';
 import { blinkLevel, reduceFlashing } from './reduceFlashing.ts';
 import type { LastingFx } from './lastingFx.ts';
 import { areaPlace } from './areaFx.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 const materials = new WeakMap<Scene, Map<string, StandardMaterial>>();
 
@@ -32,6 +33,8 @@ function mat(scene: Scene, hex: string, glow = 0, alpha = 1): StandardMaterial {
       m.alpha = alpha;
       m.backFaceCulling = false;
     }
+    // WARM-CLOUD-2: made mid-match (a mode's first flag or zone colour): the cloud shadow at once.
+    cloudReady(m);
     cache.set(key, m);
   }
   return m;
@@ -339,3 +342,6 @@ function createBombModel(scene: Scene): { root: TransformNode; light: Mesh } {
   light.position.set(0.13, 0.13, 0.07);
   return { root, light };
 }
+
+/** For test/cloudReadyModes.test.ts. */
+export { mat as modeMaterial };

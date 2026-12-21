@@ -13,6 +13,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { MountDef } from '@tiletrigger/shared';
 import { COCKPITS, type CockpitDef, type CockpitSurface } from '../content/cockpits.ts';
 import { buildCockpit, needleAngle, type Groups, type Turning } from './cockpitGeometry.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /** A box: [min, max]. */
 export type ModelBox = [[number, number, number], [number, number, number]];
@@ -206,17 +207,7 @@ export class CockpitInterior {
   private material(surface: CockpitSurface): PBRMaterial {
     if (!this.materials) {
       const grain = grainTexture(this.scene);
-      const make = (name: CockpitSurface, roughness: number, metallic: number): PBRMaterial => {
-        const m = new PBRMaterial(`cockpit_${name}`, this.scene);
-        m.albedoColor = Color3.White();
-        m.roughness = roughness;
-        m.metallic = metallic;
-        m.metallicTexture = grain;
-        m.useRoughnessFromMetallicTextureAlpha = false;
-        m.useRoughnessFromMetallicTextureGreen = true;
-        m.useMetallnessFromMetallicTextureBlue = true;
-        return m;
-      };
+      const make = (name: CockpitSurface, roughness: number, metallic: number): PBRMaterial => cockpitMaterial(this.scene, name, roughness, metallic, grain);
       // Powder-coated tubes and painted panels, black seat fabric, dash plastic and rubber, bare steel.
       this.materials = { paint: make('paint', 0.62, 0.1), fabric: make('fabric', 1, 0), plastic: make('plastic', 0.78, 0), metal: make('metal', 0.45, 0.85) };
     }
@@ -300,4 +291,19 @@ function grainTexture(scene: Scene): RawTexture {
   tex.wrapU = Texture.WRAP_ADDRESSMODE;
   tex.wrapV = Texture.WRAP_ADDRESSMODE;
   return tex;
+}
+
+/** A cockpit surface (made the first time a match shows a cockpit, mid-match). Exported for test/cloudReadyVehicles.test.ts. */
+export function cockpitMaterial(scene: Scene, name: CockpitSurface, roughness: number, metallic: number, grain: Texture | null): PBRMaterial {
+  const m = new PBRMaterial(`cockpit_${name}`, scene);
+  m.albedoColor = Color3.White();
+  m.roughness = roughness;
+  m.metallic = metallic;
+  m.metallicTexture = grain;
+  m.useRoughnessFromMetallicTextureAlpha = false;
+  m.useRoughnessFromMetallicTextureGreen = true;
+  m.useMetallnessFromMetallicTextureBlue = true;
+  // WARM-CLOUD-2: the cloud shadow at once.
+  cloudReady(m);
+  return m;
 }
