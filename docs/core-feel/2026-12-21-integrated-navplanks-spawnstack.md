@@ -12,3 +12,18 @@ Lane A's knock/marker train 071015 was still holding the lock; the spawn count i
 
 Vitest: 3 files and 6 tests passed in 413 s; the study passed in its own run.
 Unchanged: bots still never shoot a barricade (AS-B1 point 1, parked with the footing set).
+
+## Again on the combined main 92a41eda5 (lane A's knock/marker train 071015 landed, 08:13 UTC)
+
+| Map | Mode | Respawns | On a living teammate | Same tick |
+|---|---|---|---|---|
+| qasr_medina | TDM | 220 | 1 | 0 |
+| qasr_medina | CTF | 254 | 0 | 0 |
+| sunken_kingdom | TDM | 258 | 0 | 0 |
+| sunken_kingdom | CTF | 350 | 0 | 0 |
+| sunstone_crag | TDM | 113 | 0 | 0 |
+| sunstone_crag | CTF | 222 | 1 | 0 |
+
+**2 / 1417 (0.14 %), none on the same tick: SPAWN-STACK holds beside BT04-P and the knock change.**
+- Fewer respawns than on 7fc1e5053 (1501): lane A's knock/marker change moves the fights, and with them the deaths.
+- Same seeds and length: Qasr TDM is identical (220), the rest differ.
