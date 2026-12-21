@@ -310,3 +310,35 @@ So the check has been passing 1–1.5 m above its line for days, on most runners
 - (c) Drive it away from the houses.
 
 A failing reproduction under 5 was not reached locally. The next step to force one would be to set the buggy's stop pose to put the wall 4 m behind (a scenario edit in their flow): theirs to choose.
+
+## 8. RECUR-SS6 fixed in the test: the drive is stepped (split-screen session, the lead's A2, 18:34 UTC)
+
+**History, for the count in §2.** splitscreen6 ran in 161 CI runs from 12-17 to 12-21 and failed in 3:
+- two on 12-20, both the cockpit check reading `body: true`: a read between frames that saw a late-loaded character model before the next frame's `maskSeats` put it on its seat's layer. That was SS9-MASK (`state()` reads after a drawn frame since 56d1ce562, landed 12-20 22:39); none since;
+- one in train 162846 (§7): the chase camera at rest 3.98 / 3.94.
+The flow's slow times (606 and 616 s against 284–315 s) are slow runners, not retries.
+
+**The mechanism, one step further than §7.** On a slow page the drive is bound by drawn frames, not distance:
+- Letting go from the page on the first frame the buggy is drawn past 4 m (the lead's option A, with E2E_THROTTLE=6): it was let go at 6.6 m and 5.9 m/s and then coasted about 23 m on drag alone into the south garage (at rest x 21.5, 29.6 m on). Passed, at 5.73 driving / 5.48 stopped.
+- Braking from the same frame hook (the stick back from 4 m until under 0.3 m/s): the page drew **two frames between 6.1 m and 28.5 m** (the match runs in real time; at 6× a frame took over a second). The buggy stopped at (19.9, −1.9), yaw 0.35, against the garage: chase reach **3.11 driving, 2.77 stopped → the check failed**. This is the local failing reproduction, with the test's drive altered (a brake added), so labelled.
+- So no page-side release can bound the drive on a slow runner, and Cedar Lane has no 30 m of clear street (64 m across; props in the street either way: prop_070 at x −15).
+
+**The fix (test only; no assertion, bound or timeout changed): `wip/fixes-b-split4-20261221` 05226100e.**
+- The flow runs with the match on the page and the e2e frame clock (`splitRide(…, { stepped: true })`, as splitpose does).
+- For the drive the clock is frozen and stepped 50 ms a frame: the stick held until the buggy is drawn, and the match has it, past 4 m (the driving read is taken on the next frame); then the stick back until under 0.3 m/s; let go; stepped on until it is drawn where the match has it (the "settled" check), and the stopped read is taken.
+- Then a worker's timer steps the page on by the real time since the step before (at most 250 ms a frame), so the rest of the flow runs in real time as before; any error thrown in those frames fails the flow's last check (the frame clock catches them, so `pageerror` would not see them).
+- **What it no longer covers, and what keeps it:** with the match on the page, the main part no longer drives seat 2 with the match in its worker in real time. No other flow covers a second seat driving that way (splitscreen walks seat 2 on foot; splitscreen3's free camera isn't a ride), so a short last part keeps it: a second page, the match in its worker, real time: seated at the wheel, predicted, the buggy past 4 m, their cockpit camera with it (within 0.6 m of the driver's eye). Where it stops is not checked there.
+
+**Results** (local, CI=1, one browser at a time; software rendering):
+
+| Throttle | Runs | Result | Stop place (x, z, yaw) | Reach driving / stopped | Flow time |
+|---|---|---|---|---|---|
+| 1× | 1 | passed | 1.36, 1.40, 1.57 | 13.0 / 13.1 | 279 s |
+| 6× | 5 | 5 passed | the same | 13.0 / 13.1 | 489–575 s |
+| 10× | 2 | **both failed** | the same | 13.0 / 13.1 | ended by the runner's limits |
+
+**10× does not pass.** The stepped drive does, but the real-time last part never got its player seated: once ended by the 900 s no-check limit, once at 2400 s with that limit raised on this machine only. The old flow was not run at 10× by itself, so whether it passes there is not known. (Two earlier 10× runs, on versions of the last part since changed, failed in it too.)
+
+**Limits.** The unaltered old drive never failed locally; CI's failure is matched by mechanism (stop place by the garage), not by the same run. Software rendering.
+
+**Time.** The second page makes the flow longer: at 6×, 251–336 s in three runs with the earlier drives, 489–575 s now.
