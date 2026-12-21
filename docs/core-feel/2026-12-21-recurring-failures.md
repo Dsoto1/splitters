@@ -167,3 +167,91 @@ From `node tools/ci/flakes.mjs` as on main (3dcd041de7; 452 runs, the last 7 day
 | e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** |
 
 **Lane B, open with nobody on them, most frequent first:** splitscreen10 (14), splitscreen6 (13), teams (10). **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open ones (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B.
+
+## 3. RECUR-SS10: e2e splitscreen10 "one shot, one hole, where they drew it" (claim df089d3e5)
+
+**Cause: the test.** The flow's second player stands at (0, −32) and shoots at a wall at yaw 0.39. Iron Compound has a spawn point at (1.6, −28.8): it lies 3.5 m along that line of fire, 0.25 m off it. A held bot standing there takes the rounds. The match then reports the hit as `body`, and all three rounds are `dropped` (`tally {kept 0, dropped 3}`).
+
+The 12-17 fix was for a different cause, late events.
+
+**CI** (every e2e log since 2026-12-17 00:45 UTC that ran the flow, all attempts: 214 flow runs):
+- 210 passed on the first attempt.
+- 4 were FLAKY: 49944337833, 50002962147, 50026760506 (main) and 50554755792.
+- All 4 have this one shape: `dropped` 3 (one run 2), the rounds stopping at x ≈ 2.4–2.9, z ≈ −25.9, on the body in the line.
+
+**Reproduced.** A held bot moved to (1.6, 0.2, −28.8) makes main fail exactly that way.
+
+**Fix:** `wip/fix-recur-ss10` a4e437c72, e2e/run.mjs only.
+- The flow reads the other bodies' positions and the map's spawn points.
+- It picks a wall in front of open ground with nobody within 1.5 m of the line of fire. The new line is yaw 1.96, 9.15 m to the wall.
+- The check is unchanged, and so are the check's limits.
+- Results:
+  - fixed flow: 6/6 plain runs, and 2/2 with the bot forced into the old line;
+  - base main: 6/6 plain runs;
+  - prepush passed (main 3dcd041de merged).
+- Not checked on CI yet: that waits for the lead's go.
+
+## 4. RECUR-TEAMS: e2e teams "a card's Random changes that team only, still apart" (claim df089d3e5)
+
+**Cause: the product, 1 draw in 200.** After Random teams (six teams or fewer), the Random button on one card can draw an identity that sits in a close group with another card's, or clashes with its colour. The draw has two steps:
+1. `randomChoices` (randomTeam.ts) leaves out identities that are taken, the card's own, in a close group with another card, or clashing in colour.
+2. When nothing is left, `randomTeam` falls back to the "furthest" free identity, and that one can be close or clashing.
+
+**Count:** 4000 draws (seeds 1–1200 × n = 2–6 teams, Random teams then each card's Random) gave 20 empty-choice falls (0.5 %): 13 clashing, 7 in a close group. The shapes match CI's (Onyx → Vortex, Onyx → Tide).
+
+**Failing test:** `wip/test-recur-teams` 7cb6a1505, teamIdentities.test.ts. It fails on main with 13 bad seeds, e.g. seed 119 "cinder, surge, rift, reign, onyx, wraith, card 4 → tide". It is evidence for the fix and lands with it, not alone.
+
+**CI, why the list says 10:** the 10 in 7 days (flakes.mjs on current main, each event listed) are three shapes:
+- **6 + 1 re-run: phone 900 × 415 "Start stays in view…"** (12-15/16: 49635217748, 49696923115, 49697607491, 49719320661, 49733657566, 49733774363, re-run 49687101029). Root-caused as the test and landed 12-16 at c8634f80ca (`wip/fix-teams-phone-start`). None since.
+- **1 re-run, 12-14** (49266114705, check/mapmaker-tiles-phase4): the failed job's name only, from before the phone fix.
+- **2: this shape**, 12-17 Onyx → Tide (50095463369) and 12-20 Onyx → Vortex (50558475632).
+
+**Since 12-14 15:00** (every e2e log that ran the flow, all attempts: 95 flow runs):
+- this shape once (the other Onyx → Tide is older than the window my scan started at);
+- one shard stopped with the browser closed (12-20 nightly 50607942080, not a flake);
+- nothing else.
+
+So the flow fails on this shape about 2 in 100 runs. It draws several cards each run, which fits 0.5 % a draw.
+
+**Recommendation (lead's option a):** a product fix in randomTeam.ts, lane A's file (Custom match teams). At six teams or fewer, Random teams draws again until every card keeps a clean alternative, and the test above turns green. Lane B gives evidence only and does not change the file or the check.
+
+## 5. splitscreen4 (the pings check): no failure since the diagnostic
+
+The ping diagnostic (`pingWhy`) landed 2026-12-18 06:21 UTC (054256981). I scanned every e2e log since then that ran the flow, all attempts: 116 CI runs, **132 flow runs**.
+- All 132 passed on their first attempt.
+- No `FAIL pings` and no `pingWhy` cause appears.
+- Gaps: 63 requests got errors (404 for logs that are gone, 504 timeouts), so a few logs were not read.
+
+The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the last is 50186602907, at 03:06.
+
+**State: closed** (lead 17:08 UTC) under the 20-first-attempt-passes rule: 132 clean flow runs since the diagnostic. The diagnostic stays in place, and the entry reopens on the next failure, with that failure's `pingWhy` line as the trace.
+
+## 6. RECUR-SS6 and the closing scans of §2's fixed or quiet rows (weapons session, lead 17:14 UTC)
+
+**Method.** I listed every CI workflow run created 2026-12-14 00:00 to 2026-12-21 16:29 UTC (453 runs, 516 run attempts) with every job of every attempt. Then I read the log of every e2e and unit job that finished success or failure: 8,253 logs. None were refused or missing.
+- A flow's own line counts: `FLOW <name> PASS` means it passed on its first try in the job. `FLAKY` means it failed and then passed on the in-job retry. `FAIL` means every try failed.
+- A run counts as "since the fix" when the fix commit is an ancestor of the run's head sha (`git merge-base --is-ancestor`). That covers the fix's own check, its train, main and every branch that merged main after it. It is not a wall-clock cut-off: a branch that never merged the fix does not count.
+- **Control.** The same parser on runs without the fix finds every row's known failures (for example splitscreen6: 12 FLAKY and 2 FAIL, the last 12-20 16:30 on `check/train-20261220-162400`, "at the wheel the second player's own view is the cockpit…").
+- Scripts and raw lines are kept in the session's scratch only (not committed).
+
+| Check | Fix counted from | Since the fix: flow runs (first try passed / retried / failed) | of which run attempt 1 | CI runs | Last failure (any commit) | State |
+|---|---|---|---|---|---|---|
+| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 in the scan window | 30 | 30 | **12-21 ~16:50, with the fix** (train 162846, see below) | **Reopened** (lead 17:27) |
+| e2e splitscreen9 | 56d1ce562 | 34 / 0 / 0 | 31 | 31 | 12-20 19:33, without the fix | **Closed** |
+| e2e flashing6 | 04540466a (farblast), 0d5e892b0 (night moments → flashing9) | 110 / 0 / 0 (101 since 0d5e892b0) | 94 | 94 | 12-19 05:05, without | **Closed** |
+| e2e crashreport | 1048f78a4 | 197 / 0 / 0 | 167 | 168 | 12-17 05:49, without | **Closed** |
+| e2e chat | 2add9c799 | 193 / 0 / 0 | 164 | 165 | 12-17 00:28, without | **Closed** |
+| e2e slidepeek | 0c9663334 | 328 / 0 / 0 | 276 | 277 | 12-14 20:06, without | **Closed** |
+| e2e splitscreen2 | 44a9de1a8 | 135 / 0 / 0 | 116 | 117 | 12-18 15:58, without | **Closed** |
+| e2e flashing5 | 24595a029 (lootlight), 996712fce (dusk → flashing11) | 196 / 0 / 0 (57 since 996712fce) | 167 | 168 | 12-16 10:31, without | **Closed** |
+| e2e colourvision | 9d12c2708 (redraw + hold), 226aeaee1 (per-setting split) | 78 / 0 / 0 (69 since 226aeaee1) | 65 | 65 | 12-19 21:23, without | **Closed** |
+| e2e classes | aecc8d353 | 152 / 0 / 0 | 130 | 131 | 12-18 10:20, main dba6f4c16, without | **Closed** |
+| unit optics.test.mjs "the 2x optic is a magnifying tube" | 87cfae065 | 197 file runs passed / 0 failed | — | — | 12-17 05:34, without | **Closed** |
+
+The flows split out of these rows have also been clean since their split: colourvision2 69/0/0, colourvision3 68/0/0, flashing9 70/0/0, flashing11 69/0/0, flashing10 69/0/0.
+
+**Reopened (lead, 17:27 UTC).** A run still in progress when I listed jobs failed afterwards: train `check/train-20261221-162846` run 50846408335 attempt 1, job 156935224171 (e2e 7/16). splitscreen6 failed both in-flow attempts (1221 s together) on a different check from the 12-20 one: "their left stick drives the buggy … stopped, it is drawn where the match has it". The readings were: driving fromMiddle 5.86 / 5.69; after the stop 3.98 / 3.94, where the check wants more than 5 and less than 20; drawnOff 0.01. The same job's chase reading at rest was 12.03. The mechanism is being worked under RECUR-SS6 (weapons session); this table's count stands for the 12-20 cockpit shape only.
+
+**The note below was written before the reopening:** RECUR-SS6 is closed with no reproduction needed. The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
+
+**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
