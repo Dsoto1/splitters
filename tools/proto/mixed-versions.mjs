@@ -58,13 +58,13 @@ const sim = (page, fn, arg) => page.evaluate(([src, a]) => window.__sim.eval(src
 const hub = `&hub=127.0.0.1:${HUB}`;
 
 /** Host a match from `build`'s page; its join code. */
-async function hostOn(build, name, map, mode, logs) {
+async function hostOn(build, name, map, mode, logs, keepClock = false) {
   const host = await open(name, `http://127.0.0.1:${WEB[build]}/?offline=${map}${mode ? `&gamemode=${mode}` : ''}${hub}`, logs);
   await host.waitForFunction(playing, null, { timeout: 150000 });
-  await sim(host, (m) => {
+  await sim(host, (m, me, keep) => {
     m.rules.scoreLimit = 0;
-    m.phaseEndTick = Infinity;
-  }).catch((e) => logs.push(`sim: ${e.message}`));
+    if (!keep) m.phaseEndTick = Infinity;
+  }, keepClock).catch((e) => logs.push(`sim: ${e.message}`));
   const hasCode = () => /[A-Z0-9]{6}/.test(document.querySelector('#host-info .host-code b')?.textContent ?? '');
   for (let i = 0; i < 3; i++) {
     await host.evaluate(() => document.getElementById('host-game').click());
@@ -145,13 +145,13 @@ async function join(map, mode) {
   return { scenario: `join ${map} ${mode}`, code, hostFormat: fmt, inAt: w.inAt, seen: w.seen.slice(-6), play: p, logs: logs.filter((l) => /PAGEERROR|error/i.test(l)).slice(-25) };
 }
 
-async function handoff(map, mode) {
+async function handoff(map, mode, b = { host: 'old', nu: 'new', ol: 'old' }, keepClock = false) {
   const logs = [];
-  const { host, code, fmt } = await hostOn('old', 'OldHost', map, mode, logs);
-  const nu = await open('Nu', `http://127.0.0.1:${WEB.new}/?join=${code}${hub}`, logs);
-  const ol = await open('Ol', `http://127.0.0.1:${WEB.old}/?join=${code}${hub}`, logs);
+  const { host, code, fmt } = await hostOn(b.host, 'OldHost', map, mode, logs, keepClock);
+  const nu = await open('Nu', `http://127.0.0.1:${WEB[b.nu]}/?join=${code}${hub}`, logs);
+  const ol = await open('Ol', `http://127.0.0.1:${WEB[b.ol]}/?join=${code}${hub}`, logs);
   const [wn, wo] = await Promise.all([watchJoin(nu, 150000), watchJoin(ol, 150000)]);
-  const out = { scenario: `handoff ${map} ${mode}`, code, hostFormat: fmt, nuIn: wn.inAt, olIn: wo.inAt };
+  const out = { scenario: `handoff ${map} ${mode} host ${b.host} Nu ${b.nu} Ol ${b.ol}${keepClock ? ' clock kept' : ''}`, code, hostFormat: fmt, nuIn: wn.inAt, olIn: wo.inAt };
   if (wn.inAt === null || wo.inAt === null) return { ...out, nuSeen: wn.seen.slice(-4), olSeen: wo.seen.slice(-4), logs: logs.slice(-30) };
   for (const p of [nu, ol]) await p.evaluate(() => setInterval(() => window.__cs?.input && (window.__cs.input.yaw += (window.__lookAbout = -(window.__lookAbout ?? -0.1))), 3000));
   const known = (p) => p.evaluate(() => {
@@ -173,6 +173,8 @@ async function handoff(map, mode) {
     for (const c of m.combatants()) if (c.kind === 'human' && c.name !== 'OldHost') c.kills = c.name === 'Nu' ? 7 : 6;
   }).catch(() => {});
   await sleep(6000);
+  out.hostBtBefore = await host.evaluate(() => (document.getElementById('mode-status')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)).catch(() => null);
+  out.hostClockBefore = await sim(host, (m) => (typeof m.timeLeftSeconds === 'function' ? m.timeLeftSeconds() : null)).catch(() => null);
   await host.evaluate(() => document.getElementById('exitmatch').click());
   await host.evaluate(() => document.getElementById('leave-yes')?.click());
   const hosting = (p) => p.evaluate(() => window.__cs?.transport?.label === 'local' && !!window.__cs.local && /[A-Z0-9]{6}/.test(document.querySelector('#host-info .host-code b')?.textContent ?? '')).catch(() => false);
@@ -194,6 +196,11 @@ async function handoff(map, mode) {
     out.otherIn = w.inAt;
     out.heirHas = await sim(heirPage, (m) => m.combatants().filter((c) => c.kind === 'human').map((c) => `${c.name}:${c.kills}${c.away ? ':away' : ''}`)).catch((e) => e.message);
     out.heirMode = await heirPage.evaluate(() => document.getElementById('mode-label')?.textContent ?? null);
+    out.heirBt = await heirPage.evaluate(() => (document.getElementById('mode-status')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)).catch(() => null);
+    out.otherBt = await other.evaluate(() => (document.getElementById('mode-status')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)).catch(() => null);
+    out.heirClock = await sim(heirPage, (m) => ({ tick: m.tick, phase: m.phase, end: m.phaseEndTick, secs: typeof m.timeLeftSeconds === 'function' ? m.timeLeftSeconds() : null, ot: m.mode?.inOvertime?.() ?? null, left: typeof m.timeLeft === 'function' ? m.timeLeft() : null })).catch((e) => e.message);
+    out.msgs = [];
+    for (let i = 0; i < 10; i++) { const t = await other.evaluate(() => document.getElementById('message')?.textContent?.trim() ?? '').catch(() => ''); if (t && out.msgs.at(-1) !== t) out.msgs.push(t); await sleep(1000); }
   } else {
     out.nuNow = (await watchJoin(nu, 3000)).seen;
     out.olNow = (await watchJoin(ol, 3000)).seen;
@@ -229,6 +236,12 @@ for (const sc of (list ?? 'refuse:phase0_arena:').split(',')) {
     if (kind === 'refuse') r = await refuse(map, mode || undefined);
     else if (kind === 'join') r = await join(map, mode || undefined);
     else if (kind === 'handoff') r = await handoff(map, mode || undefined);
+    else if (kind === 'handoffK') r = await handoff(map, mode || undefined, undefined, true);
+    else if (kind === 'handoffNN') r = await handoff(map, mode || undefined, { host: 'new', nu: 'new', ol: 'new' });
+    else if (kind === 'handoffNNK') r = await handoff(map, mode || undefined, { host: 'new', nu: 'new', ol: 'new' }, true);
+    else if (kind === 'handoffOO') r = await handoff(map, mode || undefined, { host: 'old', nu: 'old', ol: 'old' });
+    else if (kind === 'handoffOldHeirK') r = await handoff(map, mode || undefined, { host: 'old', nu: 'old', ol: 'new' }, true);
+    else if (kind === 'ded-nn') r = await dedicated('new', 'new');
     else if (kind === 'ded-new') r = await dedicated('new', 'old');
     else if (kind === 'ded-old') r = await dedicated('old', 'new');
   } catch (e) {
