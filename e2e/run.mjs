@@ -13803,10 +13803,6 @@ const WARM_ALLOWED_FOR_NOW = [
   // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
   { family: 'glass cracks', test: /glassCrackMat/ },
   { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
-  // Lane B, cause not known yet (wip/fix-warmup-variants-2): on St. Jasper's a splat now and then draws without the
-  // cloud shadow its warm draw had (its mesh's lights without the sun in the material's slots?). Reported with its
-  // lights below; fixed once a failing case shows why.
-  { family: 'splats without the cloud shadow (cause open)', test: /^default splat_\w+\|splat_\w+.* -CLOUDSHADOW/ },
 ];
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 

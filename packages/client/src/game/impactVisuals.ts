@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { cloudReady } from './cloudShadows.ts';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
@@ -650,6 +651,7 @@ export class ImpactVisuals {
       m.backFaceCulling = false;
       m.diffuseColor = new Color3(tint[0], tint[1], tint[2]);
       this.holeLookMats.set(key, m);
+      cloudReady(m);
     }
     return m;
   }
@@ -689,6 +691,7 @@ export class ImpactVisuals {
     mat.specularColor = Color3.Black();
     if (glow) mat.emissiveColor = Color3.FromHexString(hex);
     mat.alpha = glow ? 0.85 : 0.55;
+    cloudReady(mat);
     return mat;
   }
 
