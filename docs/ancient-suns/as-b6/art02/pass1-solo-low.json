@@ -1,0 +1,893 @@
+{
+ "mode": "solo",
+ "quality": "low",
+ "software": "SwiftShader (ANGLE), headless",
+ "memory": {
+  "textures": 199,
+  "mib": 173.58,
+  "renderTargets": 0,
+  "renderTargetMib": 0,
+  "arrayLayers": 4,
+  "materials": 389
+ },
+ "draws": {
+  "perFrame": 24,
+  "by": {
+   "view1 main": 24
+  },
+  "activeMeshes": {
+   "view1": 24
+  }
+ },
+ "shimmer": [
+  [
+   {
+    "id": "P plaster",
+    "frames": 31,
+    "px": [
+     138,
+     13
+    ],
+    "meanOfMean": 0.6814,
+    "sdOfMean": 0.0012,
+    "sdOfSd": 0,
+    "maxStep": 0.001
+   },
+   {
+    "id": "F1 jade_band",
+    "frames": 31,
+    "px": [
+     138,
+     13
+    ],
+    "meanOfMean": 0.3537,
+    "sdOfMean": 0.0005,
+    "sdOfSd": 0,
+    "maxStep": 0.001
+   },
+   {
+    "id": "F2 lapis_fan",
+    "frames": 31,
+    "px": [
+     138,
+     13
+    ],
+    "meanOfMean": 0.4536,
+    "sdOfMean": 0.0005,
+    "sdOfSd": 0,
+    "maxStep": 0.001
+   },
+   {
+    "id": "F1' jade_band +0.2",
+    "frames": 31,
+    "px": [
+     138,
+     13
+    ],
+    "meanOfMean": 0.3572,
+    "sdOfMean": 0.0007,
+    "sdOfSd": 0.0004,
+    "maxStep": 0.001
+   }
+  ]
+ ],
+ "ratios": [
+  {
+   "state": "noon",
+   "order": "all-20m",
+   "view": 1,
+   "bands": {
+    "F1 jade_band": {
+     "px": 12,
+     "sd": 0.165,
+     "ratio": 11
+    },
+    "F2 lapis_fan": {
+     "px": 12,
+     "sd": 0.174,
+     "ratio": 11.6
+    },
+    "F1' jade_band +0.2": {
+     "px": 12,
+     "sd": 0.171,
+     "ratio": 11.4
+    },
+    "W1 jade_band wall": {
+     "px": 66,
+     "sd": 0.168,
+     "ratio": 11.2
+    },
+    "W2 lapis_fan wall": {
+     "px": 66,
+     "sd": 0.17,
+     "ratio": 11.33
+    }
+   }
+  },
+  {
+   "state": "noon-rain",
+   "order": "all-20m",
+   "view": 1,
+   "bands": {
+    "F1 jade_band": {
+     "px": 12,
+     "sd": 0.165,
+     "ratio": 11
+    },
+    "F2 lapis_fan": {
+     "px": 12,
+     "sd": 0.174,
+     "ratio": 11.6
+    },
+    "F1' jade_band +0.2": {
+     "px": 12,
+     "sd": 0.171,
+     "ratio": 11.4
+    },
+    "W1 jade_band wall": {
+     "px": 66,
+     "sd": 0.167,
+     "ratio": 11.13
+    },
+    "W2 lapis_fan wall": {
+     "px": 66,
+     "sd": 0.169,
+     "ratio": 11.27
+    }
+   }
+  },
+  {
+   "state": "dusk",
+   "order": "all-20m",
+   "view": 1,
+   "bands": {
+    "F1 jade_band": {
+     "px": 12,
+     "sd": 0.049,
+     "ratio": 4.9
+    },
+    "F2 lapis_fan": {
+     "px": 12,
+     "sd": 0.059,
+     "ratio": 5.9
+    },
+    "F1' jade_band +0.2": {
+     "px": 12,
+     "sd": 0.051,
+     "ratio": 5.1
+    },
+    "W1 jade_band wall": {
+     "px": 66,
+     "sd": 0.048,
+     "ratio": 4.8
+    },
+    "W2 lapis_fan wall": {
+     "px": 66,
+     "sd": 0.056,
+     "ratio": 5.6
+    }
+   }
+  },
+  {
+   "state": "night",
+   "order": "all-20m",
+   "view": 1,
+   "bands": {
+    "F1 jade_band": {
+     "px": 12,
+     "sd": 0.083,
+     "ratio": 5.53
+    },
+    "F2 lapis_fan": {
+     "px": 12,
+     "sd": 0.098,
+     "ratio": 6.53
+    },
+    "F1' jade_band +0.2": {
+     "px": 12,
+     "sd": 0.086,
+     "ratio": 5.73
+    },
+    "W1 jade_band wall": {
+     "px": 66,
+     "sd": 0.082,
+     "ratio": 5.47
+    },
+    "W2 lapis_fan wall": {
+     "px": 66,
+     "sd": 0.093,
+     "ratio": 6.2
+    }
+   }
+  }
+ ],
+ "shots": [
+  {
+   "state": "noon",
+   "order": [
+    "F1-6m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "F1-6m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      -7,
+      1.62,
+      3.7
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        327,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        413,
+        38
+       ],
+       "mean": 0.357,
+       "sd": 0.195,
+       "edgeX": 0.018,
+       "edgeY": 0.046
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        327,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        -195,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        -729,
+        240
+       ],
+       "off": true
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        -954,
+        240
+       ],
+       "off": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "noon",
+   "order": [
+    "F2-6m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "F2-6m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0,
+      1.62,
+      3.7
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        -189,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        327,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        413,
+        38
+       ],
+       "mean": 0.447,
+       "sd": 0.23,
+       "edgeX": 0.065,
+       "edgeY": 0.081
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        324,
+        38
+       ],
+       "off": true
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        -204,
+        240
+       ],
+       "off": true
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        -429,
+        240
+       ],
+       "off": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "noon",
+   "order": [
+    "W-6m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "W-6m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      14,
+      1.62,
+      3.7
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        -1312,
+        41
+       ],
+       "off": true
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        -771,
+        41
+       ],
+       "off": true
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        -230,
+        41
+       ],
+       "off": true
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        312,
+        41
+       ],
+       "off": true
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        194,
+        222
+       ],
+       "mean": 0.362,
+       "sd": 0.194,
+       "edgeX": 0.019,
+       "edgeY": 0.037
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        194,
+        222
+       ],
+       "mean": 0.432,
+       "sd": 0.23,
+       "edgeX": 0.07,
+       "edgeY": 0.076
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "noon",
+   "order": [
+    "all-15m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "all-15m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0.8,
+      1.62,
+      -5.3
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        166,
+        16
+       ],
+       "mean": 0.667,
+       "sd": 0.018,
+       "edgeX": 0.002,
+       "edgeY": 0.002
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        166,
+        16
+       ],
+       "mean": 0.349,
+       "sd": 0.174,
+       "edgeX": 0.041,
+       "edgeY": 0.063
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        166,
+        16
+       ],
+       "mean": 0.455,
+       "sd": 0.193,
+       "edgeX": 0.079,
+       "edgeY": 0.111
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        166,
+        16
+       ],
+       "mean": 0.358,
+       "sd": 0.179,
+       "edgeX": 0.044,
+       "edgeY": 0.063
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        77,
+        88
+       ],
+       "mean": 0.345,
+       "sd": 0.175,
+       "edgeX": 0.043,
+       "edgeY": 0.057
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        78,
+        88
+       ],
+       "mean": 0.407,
+       "sd": 0.183,
+       "edgeX": 0.081,
+       "edgeY": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "noon",
+   "order": [
+    "all-20m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "all-20m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0,
+      1.62,
+      -10.3
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.686,
+       "sd": 0.015,
+       "edgeX": 0.002,
+       "edgeY": 0.002
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.355,
+       "sd": 0.165,
+       "edgeX": 0.05,
+       "edgeY": 0.072
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.458,
+       "sd": 0.174,
+       "edgeX": 0.067,
+       "edgeY": 0.107
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.365,
+       "sd": 0.171,
+       "edgeX": 0.055,
+       "edgeY": 0.068
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        57,
+        66
+       ],
+       "mean": 0.354,
+       "sd": 0.168,
+       "edgeX": 0.054,
+       "edgeY": 0.065
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        58,
+        66
+       ],
+       "mean": 0.421,
+       "sd": 0.17,
+       "edgeX": 0.07,
+       "edgeY": 0.106
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "noon-rain",
+   "order": [
+    "all-20m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "all-20m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0,
+      1.62,
+      -10.3
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.686,
+       "sd": 0.015,
+       "edgeX": 0.002,
+       "edgeY": 0.002
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.356,
+       "sd": 0.165,
+       "edgeX": 0.05,
+       "edgeY": 0.071
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.459,
+       "sd": 0.174,
+       "edgeX": 0.066,
+       "edgeY": 0.107
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.366,
+       "sd": 0.171,
+       "edgeX": 0.055,
+       "edgeY": 0.067
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        57,
+        66
+       ],
+       "mean": 0.355,
+       "sd": 0.167,
+       "edgeX": 0.054,
+       "edgeY": 0.065
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        58,
+        66
+       ],
+       "mean": 0.422,
+       "sd": 0.169,
+       "edgeX": 0.07,
+       "edgeY": 0.105
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "dusk",
+   "order": [
+    "all-20m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "all-20m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0,
+      1.62,
+      -10.3
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.21,
+       "sd": 0.01,
+       "edgeX": 0.001,
+       "edgeY": 0.001
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.09,
+       "sd": 0.049,
+       "edgeX": 0.014,
+       "edgeY": 0.021
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.123,
+       "sd": 0.059,
+       "edgeX": 0.019,
+       "edgeY": 0.034
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.093,
+       "sd": 0.051,
+       "edgeX": 0.016,
+       "edgeY": 0.019
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        57,
+        66
+       ],
+       "mean": 0.089,
+       "sd": 0.048,
+       "edgeX": 0.015,
+       "edgeY": 0.018
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        58,
+        66
+       ],
+       "mean": 0.111,
+       "sd": 0.056,
+       "edgeX": 0.019,
+       "edgeY": 0.033
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "state": "night",
+   "order": [
+    "all-20m"
+   ],
+   "views": [
+    {
+     "view": 0,
+     "stop": "all-20m",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720
+     },
+     "eye": [
+      0,
+      1.62,
+      -10.3
+     ],
+     "bands": [
+      {
+       "id": "P plaster",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.346,
+       "sd": 0.015,
+       "edgeX": 0.002,
+       "edgeY": 0.002
+      },
+      {
+       "id": "F1 jade_band",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.151,
+       "sd": 0.083,
+       "edgeX": 0.024,
+       "edgeY": 0.034
+      },
+      {
+       "id": "F2 lapis_fan",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.209,
+       "sd": 0.098,
+       "edgeX": 0.033,
+       "edgeY": 0.057
+      },
+      {
+       "id": "F1' jade_band +0.2",
+       "px": [
+        124,
+        12
+       ],
+       "mean": 0.158,
+       "sd": 0.086,
+       "edgeX": 0.027,
+       "edgeY": 0.032
+      },
+      {
+       "id": "W1 jade_band wall",
+       "px": [
+        57,
+        66
+       ],
+       "mean": 0.152,
+       "sd": 0.082,
+       "edgeX": 0.026,
+       "edgeY": 0.031
+      },
+      {
+       "id": "W2 lapis_fan wall",
+       "px": [
+        58,
+        66
+       ],
+       "mean": 0.188,
+       "sd": 0.093,
+       "edgeX": 0.033,
+       "edgeY": 0.056
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": []
+}
