@@ -1,0 +1,2252 @@
+[
+ {
+  "map": "bunker_cross",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "bunker_cross",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "bunker_cross",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "bunker_cross",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "capitol_mall",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "capitol_mall",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "capitol_mall",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "capitol_mall",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "koth",
+  "seed": 1,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 1.1,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "tide": {
+    "inv": 5,
+    "invMean": 2.7,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 8
+   }
+  }
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "koth",
+  "seed": 2,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 5,
+    "invMean": 2.3,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 6
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 8
+   }
+  }
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 2,
+    "laid": 5
+   }
+  }
+ },
+ {
+  "map": "cinder_foundry",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 0.9,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 1.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   }
+  }
+ },
+ {
+  "map": "coldwater_gulch",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "red": {
+    "inv": 4,
+    "invMean": 1.5,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   },
+   "blue": {
+    "inv": 5,
+    "invMean": 2.3,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 6,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "coldwater_gulch",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "red": {
+    "inv": 3,
+    "invMean": 0.8,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 10
+   },
+   "blue": {
+    "inv": 6,
+    "invMean": 2.7,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 27,
+    "laid": 9
+   }
+  }
+ },
+ {
+  "map": "coldwater_gulch",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "red": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   },
+   "blue": {
+    "inv": 4,
+    "invMean": 1.4,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "coldwater_gulch",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "red": {
+    "inv": 5,
+    "invMean": 2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 10
+   },
+   "blue": {
+    "inv": 5,
+    "invMean": 2.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "express_lobby",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 1.2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.3,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 28,
+    "laid": 6
+   }
+  }
+ },
+ {
+  "map": "express_lobby",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 3,
+    "invMean": 1.1,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 5
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.9,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 5
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 8,
+    "invMean": 4.3,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 21,
+    "laid": 20
+   },
+   "tide": {
+    "inv": 6,
+    "invMean": 3,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 94,
+    "laid": 20
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 10,
+    "invMean": 6,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 22,
+    "laid": 21
+   },
+   "tide": {
+    "inv": 7,
+    "invMean": 3.5,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 37,
+    "laid": 15
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 7,
+    "invMean": 3.5,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 14,
+    "laid": 11
+   },
+   "tide": {
+    "inv": 5,
+    "invMean": 2.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 24,
+    "laid": 12
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 10,
+    "invMean": 5.5,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 10,
+    "laid": 23
+   },
+   "tide": {
+    "inv": 11,
+    "invMean": 6.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 11,
+    "laid": 20
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 1,
+    "invMean": 0.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   },
+   "tide": {
+    "inv": 1,
+    "invMean": 0.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "fernwood_moon",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "scifi",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 1.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 3
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.6,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 3
+   }
+  }
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "koth",
+  "seed": 1,
+  "set": "chaos",
+  "players": 20,
+  "side": {
+   "showroom": {
+    "inv": 5,
+    "invMean": 2.9,
+    "invHill": 4,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 12
+   },
+   "warehouse": {
+    "inv": 3,
+    "invMean": 1.6,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 6,
+    "laid": 9
+   }
+  }
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "koth",
+  "seed": 2,
+  "set": "chaos",
+  "players": 20,
+  "side": {
+   "showroom": {
+    "inv": 9,
+    "invMean": 5.1,
+    "invHill": 3,
+    "mines": 0,
+    "nearOwnStill": 5,
+    "laid": 17
+   },
+   "warehouse": {
+    "inv": 6,
+    "invMean": 2.8,
+    "invHill": 5,
+    "mines": 0,
+    "nearOwnStill": 8,
+    "laid": 14
+   }
+  }
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "chaos",
+  "players": 20,
+  "side": {
+   "showroom": {
+    "inv": 4,
+    "invMean": 1.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 7,
+    "laid": 8
+   },
+   "warehouse": {
+    "inv": 3,
+    "invMean": 1.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   }
+  }
+ },
+ {
+  "map": "flatpack_depot",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "chaos",
+  "players": 20,
+  "side": {
+   "showroom": {
+    "inv": 4,
+    "invMean": 1.8,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 10
+   },
+   "warehouse": {
+    "inv": 3,
+    "invMean": 1.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   }
+  }
+ },
+ {
+  "map": "glasswork_office",
+  "mode": "hostage",
+  "seed": 1,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "glasswork_office",
+  "mode": "hostage",
+  "seed": 2,
+  "set": "military",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "koth",
+  "seed": 1,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "ushers": {
+    "inv": 4,
+    "invMean": 2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "stagehands": {
+    "inv": 1,
+    "invMean": 0.5,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   }
+  }
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "koth",
+  "seed": 2,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "ushers": {
+    "inv": 2,
+    "invMean": 1.2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 6,
+    "laid": 3
+   },
+   "stagehands": {
+    "inv": 1,
+    "invMean": 0.1,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "ushers": {
+    "inv": 1,
+    "invMean": 0.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "stagehands": {
+    "inv": 1,
+    "invMean": 0.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "grand_marquee",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "ushers": {
+    "inv": 2,
+    "invMean": 0.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 4
+   },
+   "stagehands": {
+    "inv": 1,
+    "invMean": 0.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "halcyon_station",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 3,
+    "invMean": 0.8,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 8
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2.3,
+    "invHill": 4,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 14
+   }
+  }
+ },
+ {
+  "map": "halcyon_station",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 3,
+    "invMean": 1.2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 12,
+    "laid": 10
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2.1,
+    "invHill": 3,
+    "mines": 0,
+    "nearOwnStill": 6,
+    "laid": 11
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "hostage",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "iron_tide",
+  "mode": "hostage",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "koth",
+  "seed": 1,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "halvorsen": {
+    "inv": 2,
+    "invMean": 0.9,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "delmar": {
+    "inv": 2,
+    "invMean": 1,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "koth",
+  "seed": 2,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "halvorsen": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 3
+   },
+   "delmar": {
+    "inv": 2,
+    "invMean": 1,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 3
+   }
+  }
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "halvorsen": {
+    "inv": 2,
+    "invMean": 1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   },
+   "delmar": {
+    "inv": 1,
+    "invMean": 0.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 7,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "neon_galleria",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "mixed",
+  "players": 16,
+  "side": {
+   "halvorsen": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 2,
+    "laid": 3
+   },
+   "delmar": {
+    "inv": 1,
+    "invMean": 0.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   }
+  }
+ },
+ {
+  "map": "neon_spire",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 14,
+  "side": {
+   "embers": {
+    "inv": 4,
+    "invMean": 2.6,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 11,
+    "laid": 11
+   },
+   "tide": {
+    "inv": 5,
+    "invMean": 2.7,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 12,
+    "laid": 10
+   }
+  }
+ },
+ {
+  "map": "neon_spire",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 14,
+  "side": {
+   "embers": {
+    "inv": 5,
+    "invMean": 2.7,
+    "invHill": 4,
+    "mines": 0,
+    "nearOwnStill": 9,
+    "laid": 13
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 1.5,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 57,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "pantry_raid",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 0.9,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 5
+   },
+   "tide": {
+    "inv": 5,
+    "invMean": 1.8,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 8
+   }
+  }
+ },
+ {
+  "map": "pantry_raid",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "chaos",
+  "players": 12,
+  "side": {
+   "embers": {
+    "inv": 3,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 8,
+    "laid": 7
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "primeval_park",
+  "mode": "koth",
+  "seed": 1,
+  "set": "mixed",
+  "players": 20,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 1.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 9,
+    "laid": 3
+   }
+  }
+ },
+ {
+  "map": "primeval_park",
+  "mode": "koth",
+  "seed": 2,
+  "set": "mixed",
+  "players": 20,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 1,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 10,
+    "laid": 3
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.6,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "primeval_park",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "mixed",
+  "players": 20,
+  "side": {
+   "embers": {
+    "inv": 1,
+    "invMean": 0.4,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   },
+   "tide": {
+    "inv": 1,
+    "invMean": 0.5,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   }
+  }
+ },
+ {
+  "map": "primeval_park",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "mixed",
+  "players": 20,
+  "side": {
+   "embers": {
+    "inv": 3,
+    "invMean": 1.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "tide": {
+    "inv": 1,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 1
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "riot_junction",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "military",
+  "players": 32,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "hostage",
+  "seed": 1,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "runway_nine",
+  "mode": "hostage",
+  "seed": 2,
+  "set": "military",
+  "players": 20,
+  "side": {
+   "response": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "hijackers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 8,
+    "invMean": 4.5,
+    "invHill": 4,
+    "mines": 0,
+    "nearOwnStill": 8,
+    "laid": 19
+   },
+   "police": {
+    "inv": 5,
+    "invMean": 2.3,
+    "invHill": 3,
+    "mines": 0,
+    "nearOwnStill": 5,
+    "laid": 20
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 7,
+    "invMean": 2.5,
+    "invHill": 5,
+    "mines": 0,
+    "nearOwnStill": 32,
+    "laid": 22
+   },
+   "police": {
+    "inv": 4,
+    "invMean": 1.6,
+    "invHill": 4,
+    "mines": 0,
+    "nearOwnStill": 19,
+    "laid": 15
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 5,
+    "invMean": 2.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 9,
+    "laid": 12
+   },
+   "police": {
+    "inv": 6,
+    "invMean": 2.4,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 12
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 2,
+    "invMean": 1.2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 9
+   },
+   "police": {
+    "inv": 3,
+    "invMean": 1.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 8,
+    "laid": 9
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 3,
+    "invMean": 0.7,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 4
+   },
+   "police": {
+    "inv": 4,
+    "invMean": 0.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 2,
+    "laid": 4
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 2,
+    "invMean": 0.6,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 4
+   },
+   "police": {
+    "inv": 1,
+    "invMean": 0.5,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 2
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "hostage",
+  "seed": 1,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 2,
+    "invMean": 0.3,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 5,
+    "laid": 4
+   },
+   "police": {
+    "inv": 2,
+    "invMean": 1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 3
+   }
+  }
+ },
+ {
+  "map": "serene_city",
+  "mode": "hostage",
+  "seed": 2,
+  "set": "scifi",
+  "players": 24,
+  "side": {
+   "scraps": {
+    "inv": 1,
+    "invMean": 0.6,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 9,
+    "laid": 4
+   },
+   "police": {
+    "inv": 3,
+    "invMean": 2,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 5
+   }
+  }
+ },
+ {
+  "map": "shingle_point",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "assault": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "garrison": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "shingle_point",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "assault": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "garrison": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "shingle_point",
+  "mode": "bomb",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "assault": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "garrison": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "shingle_point",
+  "mode": "bomb",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "assault": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "garrison": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "st_johns",
+  "mode": "koth",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "st_johns",
+  "mode": "koth",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "st_johns",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "st_johns",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "military",
+  "players": 24,
+  "side": {
+   "embers": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   },
+   "tide": {
+    "inv": 0,
+    "invMean": 0,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 0
+   }
+  }
+ },
+ {
+  "map": "twin_spires",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 4,
+    "invMean": 2.1,
+    "invHill": 3,
+    "mines": 0,
+    "nearOwnStill": 14,
+    "laid": 17
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2,
+    "invHill": 3,
+    "mines": 0,
+    "nearOwnStill": 5,
+    "laid": 16
+   }
+  }
+ },
+ {
+  "map": "twin_spires",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 2,
+    "invMean": 0.5,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 12
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.5,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 9
+   }
+  }
+ },
+ {
+  "map": "twin_spires",
+  "mode": "ctf",
+  "seed": 1,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 1,
+    "invMean": 0.1,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 4
+   },
+   "tide": {
+    "inv": 2,
+    "invMean": 0.6,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 4,
+    "laid": 5
+   }
+  }
+ },
+ {
+  "map": "twin_spires",
+  "mode": "ctf",
+  "seed": 2,
+  "set": "scifi",
+  "players": 16,
+  "side": {
+   "embers": {
+    "inv": 4,
+    "invMean": 1.9,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 14,
+    "laid": 11
+   },
+   "tide": {
+    "inv": 3,
+    "invMean": 0.8,
+    "invHill": 0,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 7
+   }
+  }
+ },
+ {
+  "map": "undergate_transit",
+  "mode": "koth",
+  "seed": 1,
+  "set": "scifi",
+  "players": 14,
+  "side": {
+   "embers": {
+    "inv": 5,
+    "invMean": 0.9,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 3,
+    "laid": 8
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 14,
+    "laid": 8
+   }
+  }
+ },
+ {
+  "map": "undergate_transit",
+  "mode": "koth",
+  "seed": 2,
+  "set": "scifi",
+  "players": 14,
+  "side": {
+   "embers": {
+    "inv": 5,
+    "invMean": 1.1,
+    "invHill": 1,
+    "mines": 0,
+    "nearOwnStill": 1,
+    "laid": 13
+   },
+   "tide": {
+    "inv": 4,
+    "invMean": 2.2,
+    "invHill": 2,
+    "mines": 0,
+    "nearOwnStill": 0,
+    "laid": 6
+   }
+  }
+ }
+]
