@@ -14,6 +14,12 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
 const sim = (fn, arg) => page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
+// CLEAN=1: the other fighters disarmed and held in the far corner, so no hit reaction mixes with the kick.
+const disarm = (mine) => process.env.CLEAN && sim((m, me, mine) => {
+  let n = 0;
+  for (const c of m.slots) { if (!c || mine.includes(c.slot ?? m.slots.indexOf(c))) continue; n++; for (const w of c.weapons?.values() ?? []) { w.mag = 0; w.reserve = 0; } if (c.move) c.move = { ...c.move, pos: { x: 16, y: c.move.pos.y, z: -16 + n * 1.5 } }; }
+  return n;
+}, mine);
 await page.goto(`${base}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&bots=0${process.env.LOUD ? '&nocalm=1' : ''}`);
 await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: 300000, polling: 500 });
 await page.waitForTimeout(3000);
@@ -50,6 +56,7 @@ const keep = new Set([20, 21, 22, 23, 24, 25, 200, 203, 206, 209, 212, 215, 218]
 await page.evaluate(() => { if (!window.__frameClock.frozen) window.__frameClock.freeze(); });
 const rows = [];
 for (let f = 0; f < 296; f++) {
+  if (f % 5 === 0) await disarm([slot]);
   const held = plan.some(([at, n]) => f >= at && f < at + n);
   const r = await page.evaluate(([f, held, slot, want]) => {
     window.__frame = f;

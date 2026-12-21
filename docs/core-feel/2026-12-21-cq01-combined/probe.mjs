@@ -21,6 +21,12 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
 const sim = (fn, arg) => page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
+// CLEAN=1: the other fighters disarmed and held in the far corner, so no hit reaction mixes with the kick.
+const disarm = (mine) => process.env.CLEAN && sim((m, me, mine) => {
+  let n = 0;
+  for (const c of m.slots) { if (!c || mine.includes(c.slot ?? m.slots.indexOf(c))) continue; n++; for (const w of c.weapons?.values() ?? []) { w.mag = 0; w.reserve = 0; } if (c.move) c.move = { ...c.move, pos: { x: 16, y: c.move.pos.y, z: -16 + n * 1.5 } }; }
+  return n;
+}, mine);
 await page.goto(`${base}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2&bots=0`);
 await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat?.local?.alive, null, { timeout: 300000, polling: 500 });
 await page.waitForTimeout(3000);
@@ -100,6 +106,7 @@ async function setup(shooter, fp = false) {
     S.move = { ...S.move, pos: { ...p }, velY: 0, grounded: false };
     W.move = { ...W.move, pos: { x: p.x + 3.4, y: p.y, z: p.z + 2 }, velY: 0, grounded: false };
   }, { s: slots[shooter], w: slots[watcher], at: process.env.AT ? process.env.AT.split(',').map(Number) : null });
+  console.log('disarmed', await disarm(slots));
   await settle(30);
   // Facing: shooter along +z, slightly down; watcher at the shooter.
   const pos = await sim((m, me, a) => [m.slots[a[0]].move.pos, m.slots[a[1]].move.pos], slots);
@@ -139,6 +146,7 @@ async function phase(name, shooter, fp = false) {
   else await page.evaluate(() => { if (!window.__frameClock.frozen) window.__frameClock.freeze(); });
   const rows = [];
   for (let f = 0; f < total; f++) {
+    if (f % 5 === 0) await disarm(slots);
     const held = plan.some(([at, n]) => f >= at && f < at + n);
     if (process.env.NOFREEZE) await page.evaluate((args) => { window.__frame = args[0]; window[args[1]] = args[2] ? { buttons: 2 } : { buttons: 0 }; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); }, [f, key, held]);
     const r = await page.evaluate(([f, key, held, slots, shooter, want]) => {
