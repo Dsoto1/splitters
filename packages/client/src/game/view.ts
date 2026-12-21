@@ -396,6 +396,8 @@ interface GunFx {
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
   flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -486,6 +488,8 @@ interface Avatar {
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn). */
   flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -3492,6 +3496,7 @@ export class GameView {
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
     set.flashShown = false;
+    set.flashWait = 0;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -8028,8 +8033,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    // starFlashOn first, so a shot fired before the muzzle was known doesn't light it later.
-    const on = starFlashOn(a, now) && !!a.muzzle;
+    // Without a muzzle this frame, the shot's star waits a few frames for it rather than being used up (starFlashOn).
+    const on = starFlashOn(a, now, !!a.muzzle);
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);

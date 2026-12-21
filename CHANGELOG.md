@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
+- Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
+- Fixed: match setup's **Random teams** now leaves every card a team of its own to roll to, so a card's Random right after it no longer lands on a colour or team group close to another card's (up to six teams; five with the red-green Colour vision setting).
+- MapMaker styles can give buildings two weathering bands, look only: rising **damp** a little darker on the wall's own finish up to 0.6 m over the ground, fading out at the top, and a faint broken **salt** line just above it (no shipped style uses them yet).
 - Fixed: a match's on-screen cues (the hold ring, charge bar, low-health and night-sight edges, "Click to fight") no longer stay hidden in the page after you leave it, one set per match.
 - Fixed: bots facing an Inverter mine in their way now shoot it with any gun that can (Plasma Rifle and other projectile guns from a safe distance, and the Railgun, which they now wind up), instead of standing still in front of it; King of the Hill bots on maps like Halcyon and Twin Spires spend far less time idle.
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.

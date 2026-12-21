@@ -83,7 +83,7 @@ export function build(content, root = ROOT, opts = {}) {
   const surface = obj({ material: str, 'tint?': str });
   // (MapMaker 3b) A style's trim: each kind it gives, in a material role (`role`) or a material of its own (`material`, `tint`).
   const trimKinds = tsList(root, 'packages/shared/src/editor/buildingTrim.ts', 'TRIM_KINDS');
-  const trimLook = obj({ 'role?': str, 'material?': str, 'tint?': str });
+  const trimLook = obj({ 'role?': str, 'material?': str, 'tint?': str, 'shade?': str });
   const packShape = obj({
     id: str, displayName: str, 'stylePack?': str, themes: arr(str),
     roles: obj({ ...Object.fromEntries(MATERIAL_ROLES.map((r) => [`${r}?`, surface])), 'facade?': str, 'door?': str, 'glass?': str }),
@@ -123,13 +123,15 @@ export function build(content, root = ROOT, opts = {}) {
       if (!materials.has(v.material)) problems.push(`${where}: building.upper.${role}: ${v.material} is not a material (content/materials.json)`);
       if (v.tint !== undefined && !COLOUR.test(v.tint)) problems.push(`${where}: building.upper.${role}.tint is a #rrggbb colour (lower case)`);
     }
-    // (MapMaker 3b) The trim: a role, or a material and an optional tint, never both.
+    // (MapMaker 3b) The trim: a role, or a material and an optional tint, never both (and an optional shade).
     for (const [kind, v] of Object.entries(p.building?.trim ?? {})) {
       const at = `${where}: building.trim.${kind}`;
       if ((v.role === undefined) === (v.material === undefined)) problems.push(`${at}: give a role or a material (one of them)`);
       if (v.role !== undefined && !MATERIAL_ROLES.includes(v.role)) problems.push(`${at}: role ${v.role} is not a material role (${MATERIAL_ROLES.join(', ')})`);
       if (v.material !== undefined && !materials.has(v.material)) problems.push(`${at}: ${v.material} is not a material (content/materials.json)`);
       if (v.tint !== undefined && (v.role !== undefined || !COLOUR.test(v.tint))) problems.push(`${at}.tint is a #rrggbb colour (lower case), with a material`);
+      // (ART03-G1) A shade darkens the look (multiplied onto its tint), with a role or a material.
+      if (v.shade !== undefined && !COLOUR.test(v.shade)) problems.push(`${at}.shade is a #rrggbb colour (lower case)`);
     }
     const { notes: n, $comment: _c, ...pack } = p;
     packs.push({ pack: { ...pack, themes: [...pack.themes] }, notes: n });
