@@ -20,6 +20,10 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
+/** R03-CULL prototype counters (meshes the proto flag took off the list, summed over frames). */
+export const protoSkipped = { hidden: 0, frustum: 0 };
+(globalThis as { __protoSkipped?: typeof protoSkipped }).__protoSkipped = protoSkipped;
+
 export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
@@ -45,6 +49,21 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
         if (m.layerMask === 0 && m.isWorldMatrixFrozen) continue;
         // Parked instance sources (content/parked.ts): their instances activate them; the walk only found them out of view.
         if (skipParked && isParked(m)) continue;
+        // R03-CULL prototype (proto/r03-char only): `__protoCand` 'hidden' drops what Babylon's walk can't draw (blocked
+        // levels, hidden, layer mask off the camera); 'frustum' drops frozen meshes out of the camera's frustum, the
+        // same test Babylon makes, before its per-mesh work (ready, world matrix, level of detail).
+        const proto = (globalThis as { __protoCand?: string }).__protoCand;
+        if (proto) {
+          const cam = scene.activeCamera;
+          if (proto.includes('hidden') && (m.isBlocked || !m.isVisible || !(m.visibility > 0) || (cam && (m.layerMask & cam.layerMask) === 0))) {
+            protoSkipped.hidden++;
+            continue;
+          }
+          if (proto.includes('frustum') && m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh && scene.frustumPlanes?.length && !m.isInFrustum(scene.frustumPlanes)) {
+            protoSkipped.frustum++;
+            continue;
+          }
+        }
         list[n++] = m;
       }
       list.length = n;

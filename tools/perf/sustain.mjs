@@ -14,6 +14,13 @@
 //   SUS_CPU=<dir>  a V8 CPU profile over each pass's route (<dir>/m<match>-t<s>.cpuprofile, 250 µs sampling), with the
 //      pass's frame count beside it (.json); SUS_DIST=dist-prof serves another build (e.g. `vite build --minify false
 //      --sourcemap --outDir dist-prof`, so the profile's functions have names)
+//   SUS_PROTO=off,hidden,frustum,hidden+frustum  with SUS_STAGE: after the last pass, the R03-CULL prototype
+//               (meshSelection.ts __protoCand) A/B: SUS_PROTO_ROUNDS rounds of the route per variant, interleaved,
+//               then a picture check at 4 headings: the render loop stopped and time held, each variant rendered
+//               and its pixels compared with the first 'off' frame (and a second 'off' as the noise floor).
+//   SUS_CULL=1  mesh-evaluation census: every 4th frame, each active-mesh candidate by kind (its root's name) and by
+//               what Babylon's _evaluateActiveMeshes does with it (blocked, not ready, hidden, layer mask, level of
+//               detail none, out of the frustum, drawn), and whether its world matrix is frozen.
 //   SUS_COUNT=1  calls a frame of the characters' top functions (CharacterAnimator afterAnimations, pose, placeHands,
 //      placeWeapon, update; TorsoSurface.measure and points) by whose body: on screen last frame or not, culled, and
 //      distance (<15, 15-40, >40 m); TorsoSurface.measure's look keys, cache misses (points) and ms
@@ -41,6 +48,9 @@ const STAGE = process.env.SUS_STAGE === '1';
 const COST = process.env.SUS_COST === '1';
 const CPU = process.env.SUS_CPU;
 const COUNT = process.env.SUS_COUNT === '1';
+const CULL = process.env.SUS_CULL === '1';
+const PROTO = process.env.SUS_PROTO ? process.env.SUS_PROTO.split(',') : null;
+const PROTO_ROUNDS = Number(process.env.SUS_PROTO_ROUNDS ?? 3);
 let matchNo = 0;
 const LOG = process.env.SUS_LOG;
 const log = (s) => {
@@ -303,6 +313,53 @@ const counter = () => {
   return true;
 };
 
+/** Mesh-evaluation census: each candidate by kind and by its fate in _evaluateActiveMeshes (every 4th frame). */
+const cullCensus = () => {
+  if (window.__susK) return true;
+  const scene = window.__cs.view.scene;
+  const K = (window.__susK = { frames: 0, cand: 0, fate: {}, kinds: {}, frozen: { yes: 0, no: 0 }, staticUnfrozen: {}, worldDirty: 0 });
+  const kindOf = (m) => {
+    let r = m;
+    while (r.parent) r = r.parent;
+    const n = String(r.name).replace(/[0-9#.]+/g, '#').split(/[_/ ]/).filter(Boolean).slice(0, 2).join('_');
+    return (m.skeleton ? 'skin:' : '') + (m.isAnInstance ? 'inst:' : '') + n;
+  };
+  const STATIC = /^(map|prop|static|env|envshadow|foliage|path|backdrop)/;
+  scene.onAfterRenderObservable.add(() => {
+    if (scene.getFrameId() % 2) return;
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const list = scene.getActiveMeshCandidates();
+    const planes = scene.frustumPlanes;
+    const active = scene.getActiveMeshes();
+    const act = new Set(active.data.slice(0, active.length));
+    K.frames++;
+    K.cand += list.length;
+    for (let i = 0; i < list.length; i++) {
+      const m = list.data[i];
+      let fate;
+      if (m.isBlocked) fate = 'blocked';
+      else if (!m.isReady() || !m.isEnabled() || m.scaling.hasAZeroComponent) fate = 'notready/off/zero';
+      else if (!m.isVisible) fate = 'isVisible=false';
+      else if (!(m.visibility > 0)) fate = 'visibility0';
+      else if ((m.layerMask & cam.layerMask) === 0) fate = 'layerMask';
+      else if (act.has(m)) fate = 'drawn';
+      else if (m.getLOD && m.getLOD(cam) == null) fate = 'lod-none';
+      else if (!m.alwaysSelectAsActiveMesh && planes && !m.isInFrustum(planes)) fate = 'outOfFrustum';
+      else fate = 'other(bodycull?)';
+      K.fate[fate] = (K.fate[fate] ?? 0) + 1;
+      const k = kindOf(m);
+      const e = (K.kinds[k] ??= { n: 0 });
+      e.n++;
+      e[fate] = (e[fate] ?? 0) + 1;
+      const fz = m.isWorldMatrixFrozen;
+      K.frozen[fz ? 'yes' : 'no']++;
+      if (!fz && STATIC.test(k.replace(/^(skin:|inst:)+/, ''))) K.staticUnfrozen[k] = (K.staticUnfrozen[k] ?? 0) + 1;
+    }
+  });
+  return true;
+};
+
 /** Times the frame's animation step, its after-animation callbacks and skeleton preparing (once a page). */
 const instrument = () => {
   const v = window.__cs.view;
@@ -398,6 +455,10 @@ async function pass(page, cdp, t) {
       C.torsoStates = { undef: C.undefTorso, null: anims.filter((x) => x.torso === null).length, set: anims.filter((x) => x.torso).length, ik: anims.filter((x) => x.torso === undefined).map((x) => +(x.ik ?? -1).toFixed(2)).slice(0, 20), looks: anims.filter((x) => x.torso === undefined).map((x) => x.torsoLook).slice(0, 10) };
     });
   }
+  if (CULL) {
+    await page.evaluate(cullCensus);
+    await page.evaluate(() => Object.assign(window.__susK, { frames: 0, cand: 0, fate: {}, kinds: {}, frozen: { yes: 0, no: 0 }, staticUnfrozen: {} }));
+  }
   if (CPU) {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
@@ -445,13 +506,20 @@ async function pass(page, cdp, t) {
   }
   const count = COUNT ? await page.evaluate(() => JSON.parse(JSON.stringify(window.__susC))) : null;
   if (count) log(`  count t=${t}: frames ${split.frames}; measure ${count.measures} (misses ${count.misses}, ${count.missMs.toFixed(0)} ms in points, null ${count.nullTorso}); torso states ${JSON.stringify(count.torsoStates)}; looks ${JSON.stringify(count.looks).slice(0, 600)}`);
+  const cull = CULL ? await page.evaluate(() => JSON.parse(JSON.stringify(window.__susK))) : null;
+  if (cull) {
+    const per = (x) => (x / Math.max(1, cull.frames)).toFixed(1);
+    const fates = Object.entries(cull.fate).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${per(v)}`).join(', ');
+    const kinds = Object.entries(cull.kinds).sort((a, b) => b[1].n - a[1].n).slice(0, 25).map(([k, e]) => `${k} ${per(e.n)} (${Object.entries(e).filter(([f]) => f !== 'n').map(([f, v]) => `${f} ${per(v)}`).join(' ')})`).join('\n      ');
+    log(`  cull t=${t}: ${cull.frames} frames sampled; candidates ${per(cull.cand)}/frame; fates: ${fates}; frozen ${per(cull.frozen.yes)} not ${per(cull.frozen.no)}; static kinds not frozen: ${JSON.stringify(Object.fromEntries(Object.entries(cull.staticUnfrozen).map(([k, v]) => [k, per(v)])))}\n      ${kinds}`);
+  }
   const inst = await page.evaluate(() => (window.__susI ? JSON.parse(JSON.stringify(window.__susI)) : null));
   const mean = (k) => heads.map((h) => h[k]).sort((a, b) => a - b)[4];
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const page1 = await page.evaluate(census, collections.toString());
   const match = await page.evaluate((src) => window.__sim.eval(src), matchCensus);
-  return { t, split, inst, count, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
+  return { t, split, inst, count, cull, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
 }
 
 async function oneMatch(browser, m) {
@@ -559,6 +627,98 @@ async function oneMatch(browser, m) {
     clearInterval(h);
     line('cost B', b);
     out.push({ costA: a, ownA, costB: b, ownB });
+  }
+  if (PROTO && STAGE) {
+    const stage = async () => {
+      for (let i = 0; i < 20; i++) {
+        const st = await page.evaluate((s) => window.__sim.eval(s), STAGE_SRC);
+        if (st.placed === st.total) break;
+        await sleep(1000);
+      }
+      await sleep(3000);
+      return setInterval(() => page.evaluate((s) => window.__sim.eval(s), STAGE_SRC).catch(() => {}), 1000);
+    };
+    const h = await stage();
+    const res = {};
+    for (let r = 0; r < PROTO_ROUNDS; r++) {
+      for (const vName of PROTO) {
+        await page.evaluate((x) => {
+          window.__protoCand = x === 'off' ? undefined : x;
+          Object.assign(window.__protoSkipped ?? {}, { hidden: 0, frustum: 0 });
+        }, vName);
+        await sleep(1500);
+        const t = Math.round((Date.now() - t0) / 1000);
+        const p = await pass(page, cdp, t);
+        const sk = await page.evaluate(() => ({ ...(window.__protoSkipped ?? {}) }));
+        const cand = p.cull ? p.cull.cand / Math.max(1, p.cull.frames) : null;
+        (res[vName] ??= []).push({ cull: p.split.sys.cull, frame: p.split.frameMs, js: p.split.js, render: p.split.render, draws: p.route.draws, active: p.route.active, frames: p.split.frames, skipped: { hidden: sk.hidden / p.split.frames, frustum: sk.frustum / p.split.frames }, cand });
+        log(`  proto ${vName} round ${r + 1}: cull ${p.split.sys.cull.toFixed(2)} frame ${p.split.frameMs.toFixed(0)} js ${p.split.js.toFixed(2)} render ${p.split.render.toFixed(1)}; draws ${p.route.draws} active ${p.route.active}; skipped/frame hidden ${(sk.hidden / p.split.frames).toFixed(1)} frustum ${(sk.frustum / p.split.frames).toFixed(1)}${cand != null ? `; candidates ${cand.toFixed(0)}` : ''}; frames ${p.split.frames}`);
+      }
+    }
+    await page.evaluate(() => (window.__protoCand = undefined));
+    // Picture check: same frame, every variant.
+    const pics = [];
+    for (let k = 0; k < 4; k++) {
+      await page.evaluate((y) => (window.__susYaw = y), (k * Math.PI) / 2 + 0.3);
+      await sleep(2500);
+      pics.push(
+        await page.evaluate(async (variants) => {
+          const scene = window.__cs.view.scene;
+          const engine = scene.getEngine();
+          const loops = engine._activeRenderLoops.slice();
+          engine.stopRenderLoop();
+          const anim = scene.animationsEnabled;
+          scene.animationsEnabled = false;
+          const pn = performance.now.bind(performance);
+          const dn = Date.now;
+          const T = pn();
+          const D = dn();
+          performance.now = () => T;
+          Date.now = () => D;
+          const canvas = engine.getRenderingCanvas();
+          const shot = (x) => {
+            window.__protoCand = x === 'off' ? undefined : x;
+            scene.render();
+            scene.render();
+            return canvas.toDataURL('image/png');
+          };
+          const urls = [['off', shot('off')], ['off2', shot('off')], ...variants.filter((x) => x !== 'off').map((x) => [x, shot(x)]), ['off3', shot('off')]];
+          window.__protoCand = undefined;
+          performance.now = pn;
+          Date.now = dn;
+          scene.animationsEnabled = anim;
+          for (const f of loops) engine.runRenderLoop(f);
+          const px = async (u) => {
+            const img = new Image();
+            img.src = u;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+            return g.getImageData(0, 0, c.width, c.height).data;
+          };
+          const base = await px(urls[0][1]);
+          const out = {};
+          for (const [name, u] of urls.slice(1)) {
+            const d = await px(u);
+            let diff = 0;
+            let max = 0;
+            for (let i = 0; i < d.length; i += 4) {
+              const m = Math.max(Math.abs(d[i] - base[i]), Math.abs(d[i + 1] - base[i + 1]), Math.abs(d[i + 2] - base[i + 2]));
+              if (m) diff++;
+              if (m > max) max = m;
+            }
+            out[name] = { diffPx: diff, maxDelta: max };
+          }
+          return { pixels: base.length / 4, out };
+        }, PROTO),
+      );
+      log(`  proto picture heading ${k}: ${JSON.stringify(pics[k])}`);
+    }
+    clearInterval(h);
+    out.push({ proto: res, pics });
   }
   await ctx.close();
   return out;
