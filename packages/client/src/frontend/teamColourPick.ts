@@ -36,9 +36,6 @@ export const TEAM_WHEEL_PRESETS: readonly { name: string; color: string }[] = [
   { name: 'Stratus', color: '#4da3ff' },
   { name: 'Reign', color: '#d4af37' },
   { name: 'Rook', color: '#5e7fff' },
-  // The two identities added for colour vision (RECUR-TEAMS-a option B, owner 2026-12-21).
-  { name: 'Grove', color: '#00a569' },
-  { name: 'Coral', color: '#ffa5b4' },
 ];
 
 /**
