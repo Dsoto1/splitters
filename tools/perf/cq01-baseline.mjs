@@ -775,14 +775,14 @@ async function holdPictures(page, c) {
     out[tag] = Object.fromEntries(Object.entries(halves).map(([k, box]) => [k, { floor: diff(shots['1024'], shots['1024b'], box), change: diff(shots['1024b'], shots['2048'], box) }]));
   };
   await shoot('asis');
-  if (c.seats > 1 && !c.tp) {
-    await page.evaluate(() => {
+  if (c.seats > 1 && !c.tp) for (const dist of [2.5, 1.5]) {
+    await page.evaluate((dist) => {
       const v = window.__cs.view, a = v.avatars.get(window.__cs.slot), cam = v.seats[1].camera, eye = cam.globalPosition, f = cam.getForwardRay(1).direction, len = Math.hypot(f.x, f.z) || 1;
-      a.root.position.set(eye.x + (f.x / len) * 2.5, eye.y - 1.6, eye.z + (f.z / len) * 2.5);
+      a.root.position.set(eye.x + (f.x / len) * dist, eye.y - 1.6, eye.z + (f.z / len) * dist);
       a.root.rotation.y = Math.atan2(-f.x, -f.z);
       a.root.computeWorldMatrix(true);
-    });
-    await shoot('seat1-before-seat2');
+    }, dist);
+    await shoot(`seat1-before-seat2-${dist}m`);
   }
   return out;
 }
@@ -901,7 +901,7 @@ if (PART === 'hold') {
     await ctx.close();
   }
 }
-writeFileSync(`${OUT}/${PART}.json`, JSON.stringify(results, null, 1));
+writeFileSync(`${OUT}/${PART}${PART === 'hold' && process.env.CQ_CASES ? `-${process.env.CQ_CASES.replace(/,/g, '_')}` : ''}.json`, JSON.stringify(results, null, 1));
 await browser.close();
 stop();
 process.exit(0);
