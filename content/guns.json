@@ -1238,19 +1238,6 @@
       "normalSize": 256
     },
     {
-      "out": "pickups/ammo_cache_plain.glb",
-      "pack": "meshy-owned-drive-1127",
-      "glb": "Meshy_AI_weapons_ammo_cache_3d_20261127_image-to-3d-texture.glb",
-      "label": "Weapons Ammo Cache, untextured (the owner's own Meshy model and its untextured copy, owner's Drive, 2026-11-27): one plain colour for the game to tint",
-      "flat": "#e6e6e6",
-      "forward": "+x",
-      "length": 0.5,
-      "triangles": 5000,
-      "maxError": 0.02,
-      "surface": "rebake",
-      "normalSize": 256
-    },
-    {
       "out": "guns/grapple.glb",
       "pack": "meshy-owned-drive-1127",
       "glb": "Meshy_AI_Steampunk_Claw_Grapple_Gun_Loaded_3D_20261127_image-to-3d-texture.glb",

@@ -573,8 +573,9 @@ only the model, its holds and its muzzle changed, the old model kept as the fall
 drawn where the rope bites, its tip in the surface and its cable trailing back along the rope, gone with the rope.
 Other players' guns keep the loaded look.
 
-**Untextured copies.** `pickups/ammo_cache_plain.glb` and `pickups/medkit_plain.glb` (`flat`: one light grey, the
-normal map kept) ship for tinting (team colours, ammo types, themes); nothing draws them yet.
+**Untextured copies.** `pickups/medkit_plain.glb` (`flat`: one light grey, the normal map kept) ships for tinting
+(team colours, themes); nothing draws it yet. The ammo cache's copy was removed on 2026-12-21: the typed ammo boxes
+carry the colour per type (docs/weapons/2026-12-20-audit-unverified.md).
 
 **Pictures** (lane B's scratchpad `weapons1/`): the raw downloads (`raw/`), gridded side and top views of the built
 models (`grid/`), before/after inspect views, first person on High (hip and aimed) and the grip sheets (`batch/`,

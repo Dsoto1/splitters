@@ -162,7 +162,6 @@ for the Kenney trees) and Replace all on those maps, then the prop retired. `mp_
 
 | Model | Size (m) | Triangles | Colour px | px/m | Bytes (MB) |
 |---|---|---|---|---|---|
-| `pickups/ammo_cache_plain.glb` | 0.28 × 0.26 × 0.50 | 7480 | - | - | 0.33 |
 | `pickups/medkit_plain.glb` | 0.33 × 0.23 × 0.17 | 7418 | - | - | 0.33 |
 | `vehicles/hover_carrier.glb` | 4.74 × 2.38 × 9.60 | 10009 | 1024 | 107 | 0.83 |
 | `vehicles/tank_wwii.glb` | 2.93 × 3.62 × 7.29 | 18857 | 1536 | 211 | 1.51 |
