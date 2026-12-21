@@ -63,6 +63,16 @@ describe("another player's far muzzle star (muzzleVisuals.starFlashOn)", () => {
     expect(starFlashOn(fx, 5 * 300, true)).toBe(false);
   });
 
+  it('at 60 FPS it waits out a gun model swapping in over several frames (up to 100 ms past its window), not 3 frames', () => {
+    const fx: { flashUntil?: number; flashShown?: boolean; flashWait?: number } = { flashUntil: 55, flashShown: false };
+    const f = 1000 / 60;
+    for (let i = 1; i <= 8; i++) expect(starFlashOn(fx, i * f, false)).toBe(false); // ~133 ms without a muzzle
+    expect(starFlashOn(fx, 9 * f, true)).toBe(true);
+    const late: { flashUntil?: number; flashShown?: boolean; flashWait?: number } = { flashUntil: 55, flashShown: false };
+    for (let i = 1; i <= 12; i++) starFlashOn(late, i * f, false); // 200 ms: past 55 + 100
+    expect(starFlashOn(late, 13 * f, true)).toBe(false);
+  });
+
   it('with a muzzle every frame, the same frames as before (60 FPS, and one long frame)', () => {
     const fx: { flashUntil?: number; flashShown?: boolean; flashWait?: number } = { flashUntil: 55, flashShown: false };
     expect([1, 2, 3, 4].map((i) => starFlashOn(fx, (i * 1000) / 60, true))).toEqual([true, true, true, false]);
