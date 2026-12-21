@@ -48,3 +48,9 @@ Same route, frames counted page-side in 10 s windows, no timers stretched, ms/fr
 main 618/600/585 and 627/634/633; perf2 603/610/606; perf3 tip 1c711468c 590/591 and 679/674/669; integrated
 634/654/623. Run-to-run spread is about ±10 %; no build differs from main beyond it, none hangs. The longest warm-up
 frame (main 1433/1800 ms, 1c711468c 2033/1583 ms) doesn't repeat as a difference.
+
+## Tool gap
+- Fort Wars (`fort_meadow`, `core.forts`) can't be counted with shaders-after-gate.mjs: the tool starts once the player
+  holds a gun, and Fort Wars opens with a build phase without one, so it never starts. The forts e2e flow covers Fort
+  Wars' materials instead (WARM-CLOUD-2).
+
