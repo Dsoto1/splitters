@@ -87,10 +87,15 @@ sound by the first player (0 / 1); Low solo, shelter 1 under the roof (rain hear
   No gap. `as-b6/warn.mjs`, `warn-*.json`, `warnings-low-health-sound-off.jpg`.
 - **Fog per view (split, High, both orders, the Fog preset 0.75):** one haze for the scene (density 0.00825), 18 fog
   banks placed round each view's camera; both views read the same distance. No gap. `as-b6/fog-high-split.jpg`.
-- **Day/night:** one sun for the scene, so every view shares the hour; the second player's cascade takes its light
-  from the same sun (its held shadow direction through `getShadowDirection`), so their shadows step with the first's.
-  Read from the code, not run: `?test=1` pins the default cycle and the fixture names no length; a dusk run needs a
-  host length (`MatchRules.dayCycle`), next.
+- **Day/night, run (2026-12-21 ~00:45 UTC):** the host's cycle through the URL (`daycycle=2`: a whole day in 2 real
+  minutes, the shortest a host may name), split, High, clear, the players 1 m apart at jc's approach stop, sampled
+  every ~27 s for 7.4 min (three days). One sun and sky for both views (sky brightness identical in every sample),
+  one shadow redraw per shadow step (steps = redraws throughout), the lamps on at dusk and off at dawn (`lights`
+  true 19:30-04:35, false 06:58-17:53). Gap 3 holds all day and under the moon: wherever the sun or the moon lights the
+  wall, view 2 reads about half of view 1 (01:11 101 / 46, 06:58 144 / 73, 12:04 180 / 87, 19:33 78 / 44); facing
+  away from the light they match (17:32 44 / 44, 04:35 46 / 48). So it is a shadow wrongly cast in view 2, not its
+  exposure. `as-b6/daycycle-split-high.jpg`, `dusk.json`, `dusk.mjs`. No ambience beds on this map, so the night bed
+  and the indoor transition stay untested here (next on a main map with beds).
 - **The matched stops (near, far, approach, span, covered; rain; High; jc and dc; both orders):**
   `as-b6/stops-rain-high-both-orders.jpg`. Apart from gap 3, the two views match: rain in both (open sky), the same
   haze and light.
