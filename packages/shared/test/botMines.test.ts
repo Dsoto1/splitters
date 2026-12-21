@@ -180,12 +180,13 @@ describe('bots and planted mines in a match', () => {
     match.destroy();
   });
 
-  it('a bot hemmed in by an enemy\'s Gravity Inverters it has seen shoots one and goes on its way', () => {
+  /** Hemmed in by eight of an enemy's armed Gravity Inverters 3 m round it, nobody to fight, holding `gun`: seeds 1 and 2. */
+  const hemmed = (gun: string) => {
     let popped = 0;
     let walkedOut = 0;
     for (const seed of [1, 2]) {
       const { match, enemy, bot, projectiles } = tdm(seed);
-      give(bot, 'core.rifle');
+      give(bot, gun);
       // One real planted Inverter, copied round the bot 3 m out, all armed; then their layer leaves.
       enemy.throwable = { kind: 'inverter', count: 1 };
       let seq = 0;
@@ -216,6 +217,27 @@ describe('bots and planted mines in a match', () => {
       expect(projectiles().length).toBeLessThan(8);
       match.destroy();
     }
+    return { popped, walkedOut };
+  };
+
+  it('a bot hemmed in by an enemy\'s Gravity Inverters it has seen shoots one and goes on its way', () => {
+    const { popped, walkedOut } = hemmed('core.rifle');
+    expect(popped).toBeGreaterThan(0);
+    expect(walkedOut).toBeGreaterThan(0);
+  });
+
+  // The Sci-fi set's main gun, the Plasma Rifle, is a projectile gun, and its rounds pop a mine as a rifle's do
+  // (Match.shootMines). Bots holding one stood in front of an Inverter until it went (the nightly's koth idle, 2026-12-19:
+  // halcyon_station 7.0 -> 54.6 % idle out of a fight; docs/BOTS.md, "Mines").
+  // The Railgun winds up first (its trigger held 24 ticks): a pull every other tick never fired it.
+  it('so does one holding a gun that winds up (the Railgun)', () => {
+    const { popped, walkedOut } = hemmed('core.railgun');
+    expect(popped).toBeGreaterThan(0);
+    expect(walkedOut).toBeGreaterThan(0);
+  });
+
+  it('so does one holding a projectile gun (the Plasma Rifle)', () => {
+    const { popped, walkedOut } = hemmed('core.plasma');
     expect(popped).toBeGreaterThan(0);
     expect(walkedOut).toBeGreaterThan(0);
   });
