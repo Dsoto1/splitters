@@ -167,3 +167,50 @@ From `node tools/ci/flakes.mjs` as on main (3dcd041de7; 452 runs, the last 7 day
 | e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** |
 
 **Lane B, open with nobody on them, most frequent first:** splitscreen10 (14), splitscreen6 (13), teams (10). **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open ones (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B.
+
+## 3. RECUR-SS10: e2e splitscreen10 "one shot, one hole, where they drew it" (claim df089d3e5)
+
+**Cause: the test.** The flow's second player stands at (0, −32) and shoots at a wall at yaw 0.39. Iron Compound has a spawn point at (1.6, −28.8): it lies 3.5 m along that line of fire, 0.25 m off it. A held bot standing there takes the rounds. The match then reports the hit as `body`, and all three rounds are `dropped` (`tally {kept 0, dropped 3}`).
+
+The 12-17 fix was for a different cause, late events.
+
+**CI** (every e2e log since 2026-12-17 00:45 UTC that ran the flow, all attempts: 214 flow runs):
+- 210 passed on the first attempt.
+- 4 were FLAKY: 49944337833, 50002962147, 50026760506 (main) and 50554755792.
+- All 4 have this one shape: `dropped` 3 (one run 2), the rounds stopping at x ≈ 2.4–2.9, z ≈ −25.9, on the body in the line.
+
+**Reproduced.** A held bot moved to (1.6, 0.2, −28.8) makes main fail exactly that way.
+
+**Fix:** `wip/fix-recur-ss10` a4e437c72, e2e/run.mjs only.
+- The flow reads the other bodies' positions and the map's spawn points.
+- It picks a wall in front of open ground with nobody within 1.5 m of the line of fire. The new line is yaw 1.96, 9.15 m to the wall.
+- The check is unchanged, and so are the check's limits.
+- Results:
+  - fixed flow: 6/6 plain runs, and 2/2 with the bot forced into the old line;
+  - base main: 6/6 plain runs;
+  - prepush passed (main 3dcd041de merged).
+- Not checked on CI yet: that waits for the lead's go.
+
+## 4. RECUR-TEAMS: e2e teams "a card's Random changes that team only, still apart" (claim df089d3e5)
+
+**Cause: the product, 1 draw in 200.** After Random teams (six teams or fewer), the Random button on one card can draw an identity that sits in a close group with another card's, or clashes with its colour. The draw has two steps:
+1. `randomChoices` (randomTeam.ts) leaves out identities that are taken, the card's own, in a close group with another card, or clashing in colour.
+2. When nothing is left, `randomTeam` falls back to the "furthest" free identity, and that one can be close or clashing.
+
+**Count:** 4000 draws (seeds 1–1200 × n = 2–6 teams, Random teams then each card's Random) gave 20 empty-choice falls (0.5 %): 13 clashing, 7 in a close group. The shapes match CI's (Onyx → Vortex, Onyx → Tide).
+
+**Failing test:** `wip/test-recur-teams` 7cb6a1505, teamIdentities.test.ts. It fails on main with 13 bad seeds, e.g. seed 119 "cinder, surge, rift, reign, onyx, wraith, card 4 → tide". It is evidence for the fix and lands with it, not alone.
+
+**CI, why the list says 10:** the 10 in 7 days (flakes.mjs on current main, each event listed) are three shapes:
+- **6 + 1 re-run: phone 900 × 415 "Start stays in view…"** (12-15/16: 49635217748, 49696923115, 49697607491, 49719320661, 49733657566, 49733774363, re-run 49687101029). Root-caused as the test and landed 12-16 at c8634f80ca (`wip/fix-teams-phone-start`). None since.
+- **1 re-run, 12-14** (49266114705, check/mapmaker-tiles-phase4): the failed job's name only, from before the phone fix.
+- **2: this shape**, 12-17 Onyx → Tide (50095463369) and 12-20 Onyx → Vortex (50558475632).
+
+**Since 12-14 15:00** (every e2e log that ran the flow, all attempts: 95 flow runs):
+- this shape once (the other Onyx → Tide is older than the window my scan started at);
+- one shard stopped with the browser closed (12-20 nightly 50607942080, not a flake);
+- nothing else.
+
+So the flow fails on this shape about 2 in 100 runs. It draws several cards each run, which fits 0.5 % a draw.
+
+**Recommendation (lead's option a):** a product fix in randomTeam.ts, lane A's file (Custom match teams). At six teams or fewer, Random teams draws again until every card keeps a clean alternative, and the test above turns green. Lane B gives evidence only and does not change the file or the check.
