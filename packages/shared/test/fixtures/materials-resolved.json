@@ -4437,6 +4437,60 @@
    "found": true,
    "ballistic": "soil",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.jade_band",
+    "displayName": "Jade Stepped Band",
+    "category": "Tile",
+    "pattern": "stepped_band",
+    "base": "#d9b36c",
+    "accent": "#28634e",
+    "scale": 0.5,
+    "shine": 0.3,
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.lapis_fan",
+    "displayName": "Lapis Fan Tile",
+    "category": "Tile",
+    "pattern": "fan_tile",
+    "base": "#f1dab2",
+    "accent": "#204584",
+    "scale": 1,
+    "shine": 0.5,
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
   }
  ],
  "palette": [
@@ -4597,7 +4651,9 @@
   "core.damaged_plaster",
   "core.rippled_sand",
   "core.red_clay",
-  "core.river_silt"
+  "core.river_silt",
+  "core.jade_band",
+  "core.lapis_fan"
  ],
  "themes": [
   {

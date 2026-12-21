@@ -617,6 +617,13 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts { max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts label { display: flex; gap: 6px; align-items: center; font-size: 12px; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts label.off { opacity: 0.5; }
+/* A map's own piece, "Edit the piece: every copy": a literal material's line (chip, name and count, role, Use style role). */
+#ed-inspector .ed-sp-defmat { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 2px 0; }
+#ed-inspector .ed-sp-defmat i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--line); flex: none; }
+#ed-inspector .ed-sp-defmat span { flex: 1 1 calc(100% - 24px); }
+#ed-inspector .ed-sp-defmat select { flex: 1 1 auto; }
+#ed-inspector .ed-sp-defmat button { flex: none; padding: 4px 8px; font-size: 11px; }
+#ed-inspector h4.ed-sp-defsub { margin: 8px 0 2px; font-size: 12px; }
 .ed-sp-problems { list-style: none; padding: 0; margin: 0 0 12px; font-size: 12px; }
 .ed-sp-problems li.error { color: var(--error); }
 .ed-sp-problems li.warning { color: #ffc46b; }
