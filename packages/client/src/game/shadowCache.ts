@@ -333,7 +333,7 @@ export class ShadowCache {
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
   private readonly disposers: (() => void)[] = [];
   /** Casters that can move, watched: their world matrix's update flag, the frame it last changed, and whether cached now. */
-  private readonly still = new Map<AbstractMesh, { flag: number; since: number; cached: boolean; at: Float32Array; version: number | null }>();
+  private readonly still = new Map<AbstractMesh, { flag: number; since: number; cached: boolean; at: Float32Array; version: number | null; bs?: { x: number; y: number; z: number; r: number } }>();
 
   private constructor(
     private readonly scene: Scene,
@@ -384,12 +384,36 @@ export class ShadowCache {
     return false;
   }
 
+  /** PROTO R03-STILL V2: cascades whose light-space square a joining or leaving caster's bounds reach redraw; others keep. */
+  private readonly dirtyLayer: boolean[] = [];
+  private dirtyAround(bs: { x: number; y: number; z: number; r: number } | undefined): void {
+    const csm = this.csm;
+    if (!csm || !bs) {
+      this.dirtyAll = true;
+      return;
+    }
+    const L = csm._lightDirection;
+    const len = Math.hypot(L.x, L.y, L.z) || 1;
+    for (let i = 0; i < this.layers; i++) {
+      const st = this.states[i];
+      if (!st) {
+        this.dirtyLayer[i] = true;
+        continue;
+      }
+      const c = st.sphere;
+      const dx = bs.x - c.x, dy = bs.y - c.y, dz = bs.z - c.z;
+      const along = (dx * L.x + dy * L.y + dz * L.z) / len;
+      const perp = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
+      if (perp <= c.r + bs.r) this.dirtyLayer[i] = true;
+    }
+  }
+
   /** Each frame first: movable casters that moved, went or hid leave the cache (all layers redraw), still ones join it. */
   private watchStill(): void {
     for (const [m, r] of this.still) {
       if (m.isDisposed()) {
         this.still.delete(m);
-        if (r.cached) this.dirtyAll = true;
+        if (r.cached) this.dirtyAround(r.bs);
         continue;
       }
       const w = m.getWorldMatrix();
@@ -405,11 +429,13 @@ export class ShadowCache {
         r.since = this.frame;
         if (r.cached) {
           r.cached = false;
-          this.dirtyAll = true;
+          this.dirtyAround(r.bs);
         }
       } else if (!r.cached && this.frame - r.since >= STILL_FRAMES) {
         r.cached = true;
-        this.dirtyAll = true;
+        const b = m.getBoundingInfo().boundingSphere;
+        r.bs = { x: b.centerWorld.x, y: b.centerWorld.y, z: b.centerWorld.z, r: b.radiusWorld };
+        this.dirtyAround(r.bs);
       }
     }
   }
@@ -578,7 +604,8 @@ export class ShadowCache {
       f.z = center.z;
       f.r = grown / k;
       const st = this.states[i];
-      need[i] = all || !st || !cascadeHolds(st.sphere, f) || refreshDue(this.frame, i, st.drawn);
+      need[i] = all || !!this.dirtyLayer[i] || !st || !cascadeHolds(st.sphere, f) || refreshDue(this.frame, i, st.drawn);
+      this.dirtyLayer[i] = false;
       // The light turned (the day cycle's shadow step): spread over frames (spreadRedraws).
       turned[i] = st && Vector3.DistanceSquared(st.light, csm._lightDirection) >= 1e-10 ? turnDegrees(st.light, csm._lightDirection) : 0;
     }
