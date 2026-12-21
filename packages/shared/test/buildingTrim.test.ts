@@ -353,7 +353,7 @@ describe('MapMaker 3b: trim from the style', () => {
     const outside = (t: { block: { position: number[]; size: number[] } }) => {
       const [x, , z] = t.block.position;
       const [w, , d] = t.block.size;
-      return w < d ? Math.min(Math.abs(x! + 4), Math.abs(x! - 12)) < 0.04 : Math.min(Math.abs(z! + 4), Math.abs(z! - 4)) < 0.04;
+      return w! < d! ? Math.min(Math.abs(x! + 4), Math.abs(x! - 12)) < 0.04 : Math.min(Math.abs(z! + 4), Math.abs(z! - 4)) < 0.04;
     };
 
     it('a band from the door head to the ceiling, 3.0 to 3.5 m over each floor, outside and inside', () => {
@@ -366,9 +366,11 @@ describe('MapMaker 3b: trim from the style', () => {
         expect(mine.filter(outside).length, `storey ${z} outside`).toBeGreaterThanOrEqual(12);
         expect(mine.filter((t) => !outside(t)).length, `storey ${z} inside`).toBeGreaterThanOrEqual(6);
         for (const t of mine) {
-          expect(t.block.position[1]).toBeCloseTo(z * 4 + F.from, 6);
+          // (Drawn a few millimetres inside 3.0..3.5, so none of its faces lies on a lintel's foot or a cornice's.)
+          expect(F.inset).toBeLessThanOrEqual(0.005);
+          expect(t.block.position[1]).toBeCloseTo(z * 4 + F.from + F.inset, 6);
           expect(top(t)).toBeGreaterThan(z * 4 + F.to - 0.011);
-          expect(top(t)).toBeLessThanOrEqual(z * 4 + F.to + 1e-6);
+          expect(top(t)).toBeLessThanOrEqual(z * 4 + F.to - F.inset + 1e-6);
           // A thin band: a few centimetres proud of its wall.
           expect(Math.min(t.block.size[0], t.block.size[2])).toBeLessThanOrEqual(F.proud + 0.011);
         }
@@ -403,7 +405,7 @@ describe('MapMaker 3b: trim from the style', () => {
       const b = { ...def.building!, plinth: 1 };
       const out = buildingTrim(b, deriveBuilding(b), () => ({ frieze: { role: 'trim' } }));
       expect(out.length).toBeGreaterThan(0);
-      for (const t of out) expect(t.block.position[1]).toBeCloseTo(t.storey * 4 + F.from, 6);
+      for (const t of out) expect(t.block.position[1]).toBeCloseTo(t.storey * 4 + F.from + F.inset, 6);
     });
 
     it('lays its texture from its own foot and start: whole repeats from the start of each span', () => {
@@ -414,20 +416,36 @@ describe('MapMaker 3b: trim from the style', () => {
       const trim = setPieceTrim({ ...p, lift: 3.2 }, def, doc.classicStructure.theme, withTrim({ frieze: { material: 'core.jade_band' }, lintels: { role: 'trim' } }));
       const frieze = trim.filter((b) => b.surface?.material === 'core.jade_band');
       expect(frieze.length).toBeGreaterThan(0);
-      expect(frieze.every((b) => b.texOrigin === true)).toBe(true);
+      expect(frieze.every((b) => !!b.texOrigin)).toBe(true);
       // Every other kind keeps the world's texture as before.
       expect(trim.filter((b) => b.surface?.material !== 'core.jade_band').some((b) => b.texOrigin)).toBe(false);
       const low = frieze.filter((b) => b.min[1] < 7);
       expect(low.length).toBeGreaterThan(0);
       for (const b of low) {
-        expect(b.min[1]).toBeCloseTo(6.2, 6);
-        // The texture's v is 0 at the band's foot and 0.5 m (one repeat) at its top; u is 0 at its start.
-        expect(flatOf(b, b.min)).toEqual([0, 0, 0]);
-        expect(flatOf(b, [b.max[0], b.max[1], b.max[2]])[1]).toBeCloseTo(b.max[1] - b.min[1], 6);
+        expect(b.min[1]).toBeCloseTo(6.2 + F.inset, 6);
+        // The texture's v is 0 at the band's foot (6.20 m, a few millimetres under the box) and one 0.5 m repeat at
+        // its head; u is 0 at its start.
+        expect(b.texOrigin![1]).toBeCloseTo(6.2, 6);
+        const f0 = flatOf(b, b.min);
+        expect(f0[0]).toBeCloseTo(0, 9);
+        expect(f0[1]).toBeCloseTo(F.inset, 6);
+        expect(f0[2]).toBeCloseTo(0, 9);
+        const head = flatOf(b, [b.max[0], b.max[1], b.max[2]])[1];
+        expect(head).toBeGreaterThan(F.to - F.from - 0.011);
+        expect(head).toBeLessThanOrEqual(F.to - F.from - F.inset + 1e-6);
         // Without it, the foot would sit 0.4 of a repeat into the pattern (6.2 / 0.5 = 12.4).
         const { texOrigin: _o, ...plain } = b;
         void _o;
-        expect((flatOf(plain, b.min)[1] / 0.5) % 1).toBeCloseTo(0.4, 6);
+        expect(((flatOf(plain, b.min)[1] - F.inset) / 0.5) % 1).toBeCloseTo(0.4, 6);
+      }
+      // A copy turned a quarter or half turn (and mirrored) lays it from its own foot and start too.
+      for (const turn of [{ rotation: 1 as const }, { rotation: 2 as const, mirror: true }]) {
+        const t2 = setPieceTrim({ ...p, ...turn, lift: 3.2 }, def, doc.classicStructure.theme, withTrim({ frieze: { material: 'core.jade_band' } }));
+        for (const b of t2.filter((q) => q.min[1] < 7)) {
+          const f = flatOf(b, b.min);
+          expect(f[1]).toBeCloseTo(F.inset, 6);
+          expect(Math.abs(f[0]) + Math.abs(f[2])).toBeLessThan(1e-6);
+        }
       }
       // The faces drawn carry it (the texture coordinates come from `flat`).
       const faces = visibleFaces(low);
@@ -435,8 +453,10 @@ describe('MapMaker 3b: trim from the style', () => {
       for (const f of faces) for (const q of f.flat) expect(q[1]).toBeGreaterThanOrEqual(-1e-9);
       // A joining player gets it with the trim (the map as played, read back).
       const doc2 = { ...doc, setPieces: [{ ...p, lift: 3.2 }] };
-      const played = expandSetPieces(doc2, withTrim({ frieze: { material: 'core.jade_band' } })).map as MapDocument & { setPieceTrim?: WorldBox[] };
-      const welcome = loadMap(JSON.parse(JSON.stringify({ ...doc2, setPieceTrim: played.setPieceTrim })), undefined, { played: true });
+      const ex = expandSetPieces(doc2, withTrim({ frieze: { material: "core.jade_band" } }));
+      expect(ex.issues).toEqual([]);
+      const played = ex.map as MapDocument & { setPieceTrim?: WorldBox[] };
+      const welcome = loadMap(JSON.parse(JSON.stringify(played)), undefined, { played: true });
       expect(welcome.ok).toBe(true);
       if (!welcome.ok) return;
       const back = (welcome.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
