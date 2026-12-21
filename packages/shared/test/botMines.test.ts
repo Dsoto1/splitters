@@ -180,6 +180,46 @@ describe('bots and planted mines in a match', () => {
     match.destroy();
   });
 
+  // BOT-INV-CAP (docs/core-feel/2026-12-21-bot-guns.md, "Addition"): bots holding a hill all laid toward the same
+  // last-seen spot, 3 m apart at the least, and their side had 4-5 down round it at once, a wall of trigger circles
+  // (1.4 m each) their own teammates then stood before (the koth idle left after the pop fix).
+  it('four bots holding a hill lay at most 2 of their side\'s Inverters within 12 m, each 5 m or more from the other', () => {
+    const { match } = tdm(1);
+    const physics = (match as unknown as { physics: unknown }).physics;
+    const hill = at(6, 8);
+    const spots = [at(4, 4), at(4, 8), at(4, 12), at(7, 8)];
+    const laid: MineView[] = [];
+    const bots = spots.map(() => {
+      const b = brain();
+      b.lastKnown = { pos: at(24, 8), tick: 0 };
+      return b;
+    });
+    // Three rounds (each carries 2, and the last-seen spot stays fresh): every bot asked 20 times a round.
+    for (let round = 0; round < 3; round++)
+      bots.forEach((b, i) => {
+        const me = spots[i]!;
+        const v: Any = { tick: 60, self: { slot: 4 + i, pos: me, stance: 0, alive: true, health: 100, grounded: true }, physics, throwable: 'inverter', throwables: 2, allies: [], mines: laid.slice() };
+        for (let k = 0; k < 20; k++) {
+          b.throwPlan = null;
+          b.nextThrow = 0;
+          const before = b.invertersLaid;
+          b.considerInverter(v, undefined, false, true);
+          if (b.invertersLaid > before) {
+            // It lands where it was aimed: the far end of the reach (no doorway in the yard), 6.5 m out.
+            const y = b.throwPlan.yaw as number;
+            const pos = { x: me.x + Math.sin(y) * 6.5, y: 0, z: me.z + Math.cos(y) * 6.5 };
+            laid.push(mine(100 + laid.length, pos.x, pos.z, { ours: true }));
+            v.mines = laid.slice();
+          }
+        }
+      });
+    const near = laid.filter((m) => Math.hypot(m.pos.x - hill.x, m.pos.z - hill.z) < 12);
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.length).toBeLessThanOrEqual(2);
+    for (const a of near) for (const b of near) if (a !== b) expect(Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z)).toBeGreaterThanOrEqual(5 - 0.5);
+    match.destroy();
+  });
+
   /** Hemmed in by eight of an enemy's armed Gravity Inverters 3 m round it, nobody to fight, holding `gun`: seeds 1 and 2. */
   const hemmed = (gun: string) => {
     let popped = 0;
