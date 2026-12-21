@@ -19,7 +19,7 @@ describe('team colours from a wheel: the closeness check (owner, 2026-12-14)', (
 
   it("flags the close pairs of the owner's team reference (2026-12-14), and not its far ones", () => {
     const c: Record<string, string> = Object.fromEntries(TEAM_WHEEL_PRESETS.map((p) => [p.name, p.color]));
-    expect(TEAM_WHEEL_PRESETS).toHaveLength(20);
+    expect(TEAM_WHEEL_PRESETS).toHaveLength(22);
     const close: [string, string][] = [['Tide', 'Echo'], ['Tide', 'Stratus'], ['Echo', 'Surge'], ['Ember', 'Cinder'], ['Ember', 'Flint'], ['Ember', 'Talon'], ['Cinder', 'Flint'], ['Cinder', 'Talon'], ['Flint', 'Talon'], ['Rift', 'Phantom'], ['Rift', 'Havoc'], ['Apex', 'Volt'], ['Apex', 'Reign'], ['Volt', 'Reign']];
     for (const [a, b] of close) expect(colourClash([c[a]!, c[b]!], 1), `${a} / ${b}`).not.toBeNull();
     // Each of the owner's groups is one chain of close pairs: a Random pick kept clear of these keeps the group apart.

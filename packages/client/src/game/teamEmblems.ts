@@ -157,6 +157,27 @@ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
     fill: poly(16, 6, 32, 6, 32, 18, 42, 18, 42, 6, 58, 6, 58, 18, 68, 18, 68, 6, 84, 6, 84, 34, 74, 42, 76, 80, 86, 94, 14, 94, 24, 80, 26, 42, 16, 34) + 'M42 82L42 68A8 8 0 0 1 58 68L58 82Z' + poly(46.5, 46, 53.5, 46, 53.5, 58, 46.5, 58),
     rule: 'evenodd',
   },
+  // A leaf on its stem, tip to the upper right: a broad blade with a cut midrib and two pairs of side veins.
+  grove: {
+    fill:
+      'M20 80C12 52 32 20 90 10C82 66 50 88 20 80Z' +
+      poly(30, 74, 76, 26, 80, 22, 82, 26, 34, 77) +
+      poly(42, 60, 34, 40, 38, 38, 46, 56) +
+      poly(56, 46, 54, 26, 58, 25, 60, 42) +
+      poly(46, 66, 66, 70, 66, 74, 44, 70) +
+      poly(60, 52, 78, 50, 78, 54, 58, 56),
+    rule: 'evenodd',
+    // The stem.
+    stroke: 'M24 76L8 94',
+    w: 9,
+  },
+  // A branching coral on a rock: thick round-tipped branches spreading up from one trunk.
+  coral: {
+    fill: 'M24 96C24 86 36 82 50 82C64 82 76 86 76 96Z' + circle(26, 16, 7) + circle(11, 30, 6) + circle(50, 22, 7) + circle(75, 12, 7) + circle(89, 30, 6),
+    rule: 'nonzero',
+    stroke: 'M50 86C50 74 48 66 50 58C50 46 46 36 50 22M50 68C38 62 30 56 29 44C28 36 30 28 26 16M29 50C20 48 14 42 11 30M50 62C60 54 70 50 72 38C73 30 71 22 75 12M71 46C80 44 86 40 89 30',
+    w: 10,
+  },
 };
 
 /** Inner markup of an emblem in `color` (no <svg> around it). */

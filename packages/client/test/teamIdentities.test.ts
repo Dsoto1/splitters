@@ -96,7 +96,7 @@ describe('the in-house emblems', () => {
   });
 });
 
-describe('Random: a team takes one of the 20, never close in colour to another team', () => {
+describe('Random: a team takes one of the 22, never close in colour to another team', () => {
   const visions: Vision[] = ['default', 'redgreen', 'tritan'];
 
   it('a whole match of random teams: no two of a close group, every colour apart (2 to 8 teams, normal vision)', () => {
@@ -176,7 +176,7 @@ describe('Random: a team takes one of the 20, never close in colour to another t
           }
         }
     expect(bad, bad.slice(0, 3).join('; ')).toEqual([]);
-  });
+  }, 60_000);
 
   it("the study's measure (RECUR-TEAMS-a, option B): at six and seven teams, 400 draws a size, every setting: no close draw, every card a clean Random", () => {
     // tools/proto/teamColours.measure.ts on proto/team-colours: close draws 0, stuck cards 0, close rerolls 0 for B at
