@@ -70,7 +70,7 @@ export function fixture(mode: Mode, reversed: boolean, extra: Partial<MatchRules
 /** `c` goes over the edge this tick (at killY + 0.01, falling at 6 m/s), knocked off lately by `by` (their kill). */
 function falls(m: Match, c: Combatant, by: Combatant): void {
   c.move = { pos: { x: c.move.pos.x, y: m.killY + 0.01, z: 0 }, velY: -6, grounded: false };
-  c.knockedBy = { slot: by.slot, tick: m.tick, weapon: 'core.disc' };
+  c.knockedBy = { by, side: by.faction, tick: m.tick, weapon: 'core.disc' };
 }
 
 /** One step with a neutral input from everyone (as the audit queued them). */
@@ -194,7 +194,7 @@ describe('ME01: the whole final tick counts, then the result', () => {
 function burning(c: Combatant, by: Combatant): void {
   c.health = 0.01;
   c.burnTicks = 1;
-  c.statusBy = by.slot;
+  c.statusBy = { by, side: by.faction };
   c.statusWeapon = 'core.flamethrower';
 }
 
