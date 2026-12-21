@@ -779,6 +779,12 @@ const INVERTER_DROP = 2.6;
 const INVERTER_HOLD_CAP = 2;
 const INVERTER_HOLD_NEAR = 12;
 const INVERTER_HOLD_SPACING = 5;
+/**
+ * Holding a spot, and its side has max(2, ceil(living teammates / INVERTER_TEAM_SHARE)) Inverters down anywhere: none
+ * (BOT-INV-CAP step 3). Bots hold spots far apart and an Inverter lasts 90 s, so the 12 m cap alone left a side 4-10
+ * down at once over a koth map.
+ */
+const INVERTER_TEAM_SHARE = 3;
 
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
@@ -5423,7 +5429,8 @@ export class BotBrain {
    * enemy in sight 7-14 m off and closer than at its last decision), it drops one on the line between them, just out of
    * its own reach, and backs off; holding a spot (an objective to stand on, a post, cover) with nobody in sight but an
    * enemy seen or heard lately off that way, it lays one 4-6.5 m out toward them, in a doorway where the line crosses
-   * one; not while 2 or more of its side's are within 12 m of it, and 5 m or more from them (INVERTER_HOLD_CAP). Never
+   * one; not while 2 or more of its side's are within 12 m of it, nor while its side has a third of its team's down
+   * (at least 2), and 5 m or more from them (invertersRoom). Never
    * by a teammate, nor on its own way out (one under its feet would lift it).
    */
   private considerInverter(view: BotWorldView, target: CombatantView | undefined, underFire: boolean, holding: boolean): void {
@@ -5445,7 +5452,7 @@ export class BotBrain {
         at = { x: me.pos.x + (target.pos.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (target.pos.z - me.pos.z) * k };
         backOff = true;
       }
-    } else if (!target && !underFire && holding && (view.mines?.filter((m) => m.ours && m.lifts && horizontalDistance(m.pos, me.pos) < INVERTER_HOLD_NEAR).length ?? 0) < INVERTER_HOLD_CAP && this.rng() < 0.2 + this.tactical * 0.4) {
+    } else if (!target && !underFire && holding && this.invertersRoom(view) && this.rng() < 0.2 + this.tactical * 0.4) {
       const seen = this.lastKnown && tick - this.lastKnown.tick < TICK_RATE * 20 ? this.lastKnown.pos : this.heard && tick - this.heard.tick < TICK_RATE * 10 ? this.heard.pos : null;
       const d = seen ? horizontalDistance(me.pos, seen) : 0;
       if (seen && d > INVERTER_LAY[1] + 2 && d < 40) {
@@ -5481,6 +5488,23 @@ export class BotBrain {
     // Chased: it backs off the way it came while the mine arms (the dodge runs it clear of where it landed).
     this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, ...(backOff ? { clear: sol.impact, fuse: 1.2 } : {}) };
     this.invertersLaid++;
+  }
+
+  /**
+   * Room for one more Inverter laid holding a spot (BOT-INV-CAP): fewer than INVERTER_HOLD_CAP of its side's within
+   * INVERTER_HOLD_NEAR m of it, and fewer than max(2, ceil(living teammates / INVERTER_TEAM_SHARE)) down anywhere.
+   */
+  private invertersRoom(view: BotWorldView): boolean {
+    const me = view.self;
+    let near = 0;
+    let all = 0;
+    for (const m of view.mines ?? []) {
+      if (!m.ours || !m.lifts) continue;
+      all++;
+      if (horizontalDistance(m.pos, me.pos) < INVERTER_HOLD_NEAR) near++;
+    }
+    const team = (view.allies?.filter((a) => a.slot !== me.slot).length ?? 0) + 1;
+    return near < INVERTER_HOLD_CAP && all < Math.max(2, Math.ceil(team / INVERTER_TEAM_SHARE));
   }
 
   // ------------------------------------------------------------------ turrets and vehicles
