@@ -80,6 +80,43 @@ Between fights: 10.6 → 12.3 s. Engagement distance: 16.1 → 17.9 m.
   - Kills by mine rose to 98 of 1996, because bots now walk onto enemy mines.
   - That variant is not a proposal. It shows the lay rule itself doesn't idle bots; the wait in front of a mine does.
 
+## Follow-up: bots ignore only their own side's mines (`BOT_MINE_OWNSAFE=1`, lead 21:12)
+
+`proto/bot-mine-lay` fefedae1b5. Each bot's hazards keep only the armed Proximity Mines laid by a side it fights.
+A mine never goes off for its own side (`hostile(by, c)` in the sim), so a teammate's mine is never a real danger.
+Enemy mines are still in the hazards, as on main, and bots still know of every one of them. Same 16 matches, maps
+and seeds, the lay rule on. Data: `2026-12-21-bot-mine-lay/ownsafe.json` and `scorecard-ownsafe.txt`.
+
+| 16 matches | Without the lay rule | With it (every mine a hazard) | With it, own side's mines not hazards | With it, no mine a hazard (NOHAZ) |
+|---|---|---|---|---|
+| Limits broken (of 15) | 0 | 6 | **4** | 0 |
+| Idle out of a fight | 4.9% | 18.1% | **9.9%** | 5.2% |
+| Frozen | 0.8% | 4.9% | **2.3%** | 0.9% |
+| Kills a minute | 41.3 | 33.6 | **39.2** | 42.0 |
+| Mines laid | 0 | 273 | **338** | – |
+| Kills by mine | 0 | 36 | **54** | 98 |
+| Enemies hurt by a mine | 0 | 87 | **144** | – |
+| Never hurt an enemy | – | 204 (75%) | **231 (68%)** | – |
+| Self-blasts / team-blasts | – | 6 / 0 | **3 / 1** | – |
+
+The 4 limits still broken with own-side mines left out:
+- frozen 2.35% (limit 2.00%);
+- ctf: idle spells of 10 s+, 4.67 a match (limit 2.50);
+- koth: idle out of a fight 13.5% (limit 8%);
+- tdm: idle out of a fight 10.9% (limit 10%).
+
+What this shows:
+- Leaving out a bot's own side's mines takes away about **60% of the extra idle**: idle out of a fight goes from
+  +13.2 to +5.0 points over the matches without the rule.
+- The rest comes from the enemy's mines, which every bot knows of and stops in front of. With those left out as well
+  (NOHAZ), the idle is gone, but bots then walk onto them: 98 kills by mine.
+- So the first fix (part 1 below) needs both halves:
+  - a teammate's mine is passed, which is safe and measured here;
+  - an enemy's mine is popped from outside its blast, or routed round. Its effect has to be measured, as NOHAZ only
+    bounds it.
+- Kills by mine rise from 36 to 54. Bots that aren't held up by their own side's mines lay more (338) and live into
+  more fights.
+
 ## Recommendation (for GPT's review)
 
 Not landing the lay rule as built. In order:
