@@ -23,7 +23,7 @@ import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { deriveBuilding } from '../editor/building.ts';
-import { MAX_TRIM_PIECES, buildingTrim, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
+import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
   MAX_TILE_CELL,
   MAX_TILE_LEVEL,
@@ -638,6 +638,8 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
     const id = setPiecePartId(p.id, same ? t.part : 0);
     const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
     if (e.kind !== 'block') continue;
+    // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
+    if (t.shade) e.tint = shadeTint(e.tint, t.shade);
     out.push({ ...blockBox(e), kind: 'trim' });
   }
   return out;

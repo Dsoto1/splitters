@@ -1,6 +1,7 @@
 // MapMaker step 3b, the Trim pass (docs/MAPMAKER_DRESS.md sections 4 and 7): look-only trim from the style file
 // (`building.trim` in content/styles/<id>.json): a string course at each floor, plinth, skirting, sills and lintels, a
-// cornice under the roof (over the roof slab's edge), pilasters on long walls. Drawn only: never in collision or the
+// cornice under the roof (over the roof slab's edge), pilasters on long walls; ART03-G1 (2026-12-21) damp at the
+// foot, up to the tide line 0.6 m over the ground, and a salt line just above it. Drawn only: never in collision or the
 // navmesh, never stored in the map; a style that gives none (every shipped style but those that opt in) makes nothing.
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,6 +20,7 @@ import {
   roomCommand,
   setPieceTrim,
   styleHoles,
+  TRIM,
   type BuildingTrimStyle,
   type EditCommand,
   type MapDocument,
@@ -49,6 +51,10 @@ const house = (theme?: string): MapDocument => {
   return doc;
 };
 const ALL: BuildingTrimStyle = Object.fromEntries(TRIM_KINDS.map((k) => [k, { role: 'trim' }]));
+/** Every kind but the wear bands (ART03-G1), as the styles had them before. */
+const ALL_BUT_WEAR: BuildingTrimStyle = Object.fromEntries(TRIM_KINDS.filter((k) => k !== 'damp' && k !== 'salt').map((k) => [k, { role: 'trim' }]));
+/** The shipped styles that give damp and salt (none yet: the owner picks; docs/design/art/2026-12-21-art03-g1.md). */
+const WEAR_STYLES: string[] = [];
 /** The library with one style given a trim (Suburban Chaos, the style of the test maps' theme). */
 const withTrim = (trim: BuildingTrimStyle | undefined, id = 'suburban'): SetPieceLibrary => {
   const packs = new Map<string, SetPieceRolePack>(lib.packs);
@@ -211,5 +217,124 @@ describe('MapMaker 3b: trim from the style', () => {
     // A map file never carries it: read for editing or play from a file, it is worked out again (or not at all).
     const file = loadMap(JSON.parse(JSON.stringify({ ...doc, setPieceTrim: [{ min: [0, 0, 0], max: [1, 1, 1] }] })));
     expect(file.ok && (file.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim).toEqual(trim);
+  });
+
+  it('damp and salt (ART03-G1): a wet band from the foot to 0.6 m fading out, a faint broken salt line above it, outside only', () => {
+    const { out, n } = kinds({ damp: { role: 'stone' }, salt: { material: 'core.whitewash' } });
+    expect(Object.keys(n).sort()).toEqual(['damp', 'salt']);
+    const damp = out.filter((t) => t.kind === 'damp');
+    const salt = out.filter((t) => t.kind === 'salt');
+    // Round the ground storey's 12 outline sides, split at the door (13 spans): the band and its fade's thin steps.
+    expect(damp.length).toBe(13 * (1 + TRIM.damp.steps));
+    expect(salt.length).toBeGreaterThan(13);
+    for (const t of [...damp, ...salt]) expect(t.storey).toBe(0);
+    const top = (t: (typeof out)[number]) => t.block.position[1] + t.block.size[1];
+    // The tide line is fixed (ART03-Q5): the damp ends 0.6 m over the ground (the ground storey's floor, here 0).
+    expect(Math.max(...damp.map(top))).toBeCloseTo(TRIM.damp.height, 6);
+    expect(TRIM.damp.height).toBe(0.6);
+    // It starts below the ground, so no gap shows where the ground meets the wall.
+    expect(Math.min(...damp.map((t) => t.block.position[1]))).toBeLessThan(0);
+    // The fade: thin steps from TRIM.damp.fade up to the line (6 cm each here; the band's top clear of the plinth's 0.45), nothing of the damp above it.
+    const steps = new Set(damp.map((t) => +top(t).toFixed(3)));
+    expect(steps).toEqual(new Set([0.42, 0.48, 0.54, 0.6]));
+    // The salt line: just above the damp line, thin, broken: short pieces of different heights, gaps between some.
+    for (const t of salt) {
+      expect(t.block.position[1]).toBeCloseTo(TRIM.damp.height, 6);
+      expect(t.block.size[1]).toBeLessThanOrEqual(TRIM.salt.height + 1e-6);
+      expect(t.block.size[1]).toBeGreaterThanOrEqual(0.4 * TRIM.salt.height - 1e-6);
+      expect(Math.max(t.block.size[0], t.block.size[2])).toBeLessThan(TRIM.salt.piece * 1.5 + TRIM.salt.spread + 0.05);
+    }
+    expect(new Set(salt.map((t) => +t.block.size[1].toFixed(3))).size).toBeGreaterThan(5);
+    const saltLength = salt.reduce((n, t) => n + Math.max(t.block.size[0], t.block.size[2]), 0);
+    const dampLength = damp.filter((t) => +top(t).toFixed(3) === 0.6).reduce((n, t) => n + Math.max(t.block.size[0], t.block.size[2]), 0);
+    expect(saltLength).toBeLessThan(dampLength * 0.95);
+    expect(saltLength).toBeGreaterThan(dampLength * 0.5);
+    // The same building, the same line.
+    expect(kinds({ salt: { material: 'core.whitewash' } }).out).toEqual(salt);
+    // Neither crosses the doorway (bay 1's south side: x 0..4 on the line z = -4, the door 3 m wide in its middle).
+    for (const t of [...damp, ...salt]) {
+      const [x, , z] = t.block.position;
+      const [w] = t.block.size;
+      if (Math.abs(z + 4) < 0.2) expect(x + w / 2 <= 0.5 + 1e-6 || x - w / 2 >= 3.5 - 1e-6, `${t.kind} at ${x}`).toBe(true);
+    }
+    // Outside only: every box stands just off the outline (x -4 or 12, z -4 or 4), proud a few centimetres at most.
+    for (const t of [...damp, ...salt]) {
+      const [x, , z] = t.block.position;
+      const [w, , d] = t.block.size;
+      expect(Math.min(w, d)).toBeLessThanOrEqual(0.03);
+      const off = w < d ? Math.min(Math.abs(x + 4), Math.abs(x - 12)) : Math.min(Math.abs(z + 4), Math.abs(z - 4));
+      expect(off).toBeLessThan(0.03);
+    }
+  });
+
+  it('damp and salt: a raised floor moves the tide line up with the ground, not with the floor', () => {
+    const doc = house();
+    const { def } = pieceOf(doc);
+    const b = { ...def.building!, plinth: 1 };
+    const out = buildingTrim(b, deriveBuilding(b), () => ({ damp: { role: 'stone' } }));
+    const tops = out.map((t) => t.block.position[1] + t.block.size[1]);
+    // The ground is 1 m under the floor: the line stands at 0.6 m over it.
+    expect(Math.max(...tops)).toBeCloseTo(TRIM.damp.height - 1, 6);
+  });
+
+  it('damp in a role is the wall itself, a fifth darker and a little cool, fading back to the wall', () => {
+    const doc = house();
+    const { p, def } = pieceOf(doc);
+    const trim = setPieceTrim(p, def, doc.classicStructure.theme, withTrim({ damp: { role: 'stone' } }));
+    const wall = lib.packs.get('suburban')!.roles.stone!;
+    expect(trim.length).toBe(13 * (1 + TRIM.damp.steps));
+    expect(new Set(trim.map((t) => t.surface?.material))).toEqual(new Set([wall.material]));
+    const rgb = (h: string | null | undefined) => [1, 3, 5].map((i) => parseInt((h ?? '#ffffff').slice(i, i + 2), 16));
+    const tints = [...new Set(trim.map((t) => t.surface?.tint ?? null))];
+    expect(tints.length).toBe(1 + TRIM.damp.steps);
+    const levels = tints.map(rgb).sort((a, b) => a[0]! - b[0]!);
+    const base = rgb(wall.tint);
+    const dark = levels[0]!;
+    // Only darker (a tint never lightens), by 15 to 25 %, blue kept most (cool, not brown).
+    for (let i = 0; i < 3; i++) {
+      expect(dark[i]! / base[i]!).toBeGreaterThan(0.75);
+      expect(dark[i]! / base[i]!).toBeLessThan(0.85);
+    }
+    expect(dark[2]! / base[2]!).toBeGreaterThan(dark[0]! / base[0]!);
+    // The fade: each step nearer the wall, none lighter than it, the last within a few per cent of it (no top line).
+    for (let k = 1; k < levels.length; k++) for (let i = 0; i < 3; i++) {
+      expect(levels[k]![i]).toBeGreaterThan(levels[k - 1]![i]!);
+      expect(levels[k]![i]).toBeLessThanOrEqual(base[i]!);
+    }
+    for (let i = 0; i < 3; i++) expect(levels[levels.length - 1]![i]! / base[i]!).toBeGreaterThan(0.94);
+    // A style's own shade wins over the default.
+    const own = setPieceTrim(p, def, doc.classicStructure.theme, withTrim({ damp: { role: 'stone', shade: '#808080' } }));
+    expect(own.some((t) => t.surface?.tint === '#808080')).toBe(true);
+    // A shade on another kind darkens its role the same way; without one, nothing changes.
+    const sills = setPieceTrim(p, def, doc.classicStructure.theme, withTrim({ sills: { role: 'trim' } }));
+    expect(sills.every((t) => (t.surface?.tint ?? null) === (lib.packs.get('suburban')!.roles.trim!.tint ?? null))).toBe(true);
+  });
+
+  it('damp and salt leave every other kind as it was, and no shipped style changes its picture', () => {
+    const before = kinds(ALL_BUT_WEAR).out;
+    const after = kinds({ ...ALL_BUT_WEAR, damp: { role: 'stone' }, salt: { role: 'trim' } }).out;
+    expect(after.filter((t) => t.kind !== 'damp' && t.kind !== 'salt')).toEqual(before);
+    // The shipped styles' trim on the test house, fingerprinted on main before damp and salt existed (3dcd041de):
+    // identical boxes, materials and tints, so their pictures are unchanged.
+    const doc = house();
+    const { p, def } = pieceOf(doc);
+    const fnv = (s: string) => {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+      return h.toString(16).padStart(8, '0');
+    };
+    const got: Record<string, string> = {};
+    for (const pack of lib.packs.values()) {
+      if (!pack.building?.trim || WEAR_STYLES.includes(pack.id)) continue;
+      const t = setPieceTrim({ ...p, pack: pack.id }, def, 'core.suburban', lib);
+      // (Ids without the copy's own id, which is new on each run.)
+      got[pack.id] = `${t.length} ${fnv(JSON.stringify(t).split(p.id).join('#'))}`;
+    }
+    expect(got).toEqual({ collegiate: '86 a25b8eff', medieval: '52 15f881d5', imperial: '89 8c634532', urban: '66 20b504fd' });
+    // Only the styles listed give damp or salt.
+    for (const pack of lib.packs.values()) {
+      const t = pack.building?.trim ?? {};
+      expect(!!(t.damp || t.salt), pack.id).toBe(WEAR_STYLES.includes(pack.id));
+    }
   });
 });

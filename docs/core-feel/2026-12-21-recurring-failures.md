@@ -140,33 +140,33 @@ From `node tools/ci/flakes.mjs` as on main (3dcd041de7; 452 runs, the last 7 day
 | Check | Times (7 d) | Last seen | Owner | State |
 |---|---|---|---|---|
 | e2e arsenal | 18 | 12-21 | lane A (the flow; QUEUE "S · A", triage CI02); lane B weapons did its step fixes | Two step-timing shapes fixed (lane B, train 162400, 12-20). The client draw checks ("the fallen bot's core.rifle drops at its body") **open**; lane A's `seenAt` fix (triage batch E item 4) not built. Lane A's: evidence only. |
-| e2e splitscreen9 | 18 | 12-20 | lane B, split-screen session | SS9-MASK landed in train 223919 (6a977924c, 12-20 23:30); last failure before it. **Probably fixed**, watch. |
-| e2e flashing6 | 18 | 12-19 | lane B, split-screen session | farblast fix (train 091309, d6d5677b5, 12-19) and the CI03 splits; none since. **Probably fixed.** |
+| e2e splitscreen9 | 18 | 12-20 | lane B, split-screen session | SS9-MASK landed in train 223919 (6a977924c, 12-20 23:30); last failure before it. **Probably fixed**, watch. → **Closed** (§6 scan, weapons). |
+| e2e flashing6 | 18 | 12-19 | lane B, split-screen session | farblast fix (train 091309, d6d5677b5, 12-19) and the CI03 splits; none since. **Probably fixed.** → **Closed** (§6 scan, weapons). |
 | perf mapmaker | 17 | 12-21 | lane A (QUEUE Bugs "S · A"; lane B weapons gave data) | "Save with 10 copies" over 600 ms on slow runners; median-of-10 proposal not built. **Open.** Lane A's. |
-| e2e splitscreen10 | 14 | 12-20 | lane B (the lead's helper's `wip/fix-splitscreen-flakes`, landed 12-17) | **Recurred** 12-19/12-20 ("one shot, one hole, where they drew it": `holes 0, dropped 3`). No note or claim since. **Nobody on it.** |
-| e2e splitscreen6 | 13 | 12-20 | lane B (same) | **Recurred** 12-20 after c9282b4ab (12-17); new shape: the second player's cockpit view at the wheel. **Nobody on it.** |
-| e2e crashreport | 13 | 12-17 | lane B, core-feel session | `wip/fix-crashreport-slow` landed 12-17 (train 074110); none since. **Fixed.** |
+| e2e splitscreen10 | 14 | 12-20 | lane B (the lead's helper's `wip/fix-splitscreen-flakes`, landed 12-17) | **Recurred** 12-19/12-20 ("one shot, one hole, where they drew it": `holes 0, dropped 3`). No note or claim since. **Nobody on it.** → **Fix built** (§3): test cause, a spawn on the line of fire. `wip/fix-recur-ss10` a4e437c72 is in `wip/fixes-b-corefeel2-20261221` (core-feel), which checks on the lead's go. |
+| e2e splitscreen6 | 13 | 12-20 | lane B (same) | **Recurred** 12-20 after c9282b4ab (12-17); new shape: the second player's cockpit view at the wheel. **Nobody on it.** → **Reopened** (lead 17:27, §6): it failed with the SS9-MASK read in, in train 162846 (run 50846408335), on a new check ("their left stick drives the buggy…"). Owner: the split-screen session. Cause known: the flow's stick release is bound to the frame rate. |
+| e2e crashreport | 13 | 12-17 | lane B, core-feel session | `wip/fix-crashreport-slow` landed 12-17 (train 074110); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e party | 12 | 12-21 | lane A, hosted joins | Not root-caused; join diagnostics on main since 12-19, first captures 12-21 (lane B's evidence on notes-b HANDOFF). **Open**, lane A's. |
-| e2e chat | 12 | 12-17 | lane B lead | `wip/fix-flakes-b` landed 12-17 (a501fa7fc); none since. **Fixed.** |
+| e2e chat | 12 | 12-17 | lane B lead | `wip/fix-flakes-b` landed 12-17 (a501fa7fc); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e hostgame | 11 | 12-19 | lane A, hosted joins | as party. **Open**, lane A's. |
-| e2e classes | 11 | 12-18 | lane A (triage CI02) | `wip/fixes-20261218-flakes` (train 092149, 12-18); triage: partly fixed. None since 12-18. **Probably quiet.** |
-| e2e teams | 10 | 12-20 | lane B lead (collation) | Current shape "a card's Random changes that team only, still apart, focus kept" (Onyx → Vortex / Tide): no note, branch or claim. **Nobody on it.** |
-| e2e splitscreen2 | 9 | 12-18 | lane A on paper (GR-A1); fixed by lane B split-screen | `wip/fix-splitscreen2-ctf` landed 12-18 (train 195527); none since. **Fixed.** |
-| e2e flashing5 | 9 | 12-16 | lane A | lootlight fix landed 12-17; dusk moved to flashing11. **Fixed.** |
+| e2e classes | 11 | 12-18 | lane A (triage CI02) | `wip/fixes-20261218-flakes` (train 092149, 12-18); triage: partly fixed. None since 12-18. **Probably quiet.** → **Closed** (§6 scan, weapons). |
+| e2e teams | 10 | 12-20 | lane B lead (collation) | Current shape "a card's Random changes that team only, still apart, focus kept" (Onyx → Vortex / Tide): no note, branch or claim. **Nobody on it.** → **Root-caused** (§4): 2 of the 10 are this product shape. Fix: lane A, randomTeam.ts. Failing test `wip/test-recur-teams` 7cb6a1505. The other 8 are the phone shape, fixed 12-16. |
+| e2e splitscreen2 | 9 | 12-18 | lane A on paper (GR-A1); fixed by lane B split-screen | `wip/fix-splitscreen2-ctf` landed 12-18 (train 195527); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
+| e2e flashing5 | 9 | 12-16 | lane A | lootlight fix landed 12-17; dusk moved to flashing11. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e ctf | 8 | 12-21 | lane A (triage "ctf scoreboard") | "your row is visible on the scoreboard" (`hidden: true`, playing); diagnostics on main (dc429ffe4), not root-caused; recurred 12-21. **Open, nobody on it**; lane A's. |
-| e2e slidepeek | 7 | 12-14 | lane B lead | fixed 12-15; none since. **Fixed.** |
-| e2e colourvision | 6 | 12-19 | lane B, split-screen session | redraw + teammate hold (train 002418) and the per-palette split (train 050526); none since. **Probably quiet.** |
+| e2e slidepeek | 7 | 12-14 | lane B lead | fixed 12-15; none since. **Fixed.** → **Closed** (§6 scan, weapons). |
+| e2e colourvision | 6 | 12-19 | lane B, split-screen session | redraw + teammate hold (train 002418) and the per-palette split (train 050526); none since. **Probably quiet.** → **Closed** (§6 scan, weapons). |
 | job perf (mapmaker) | 5 | 12-20 | lane A (as perf mapmaker) | whole-job re-runs of the same Save. **Open**, lane A's. |
 | e2e lobby | 5 | 12-20 | lane A, hosted joins | as party. **Open**, lane A's. |
 | e2e fireteams | 5 | 12-20 | lane A (triage) | 8656ae6d2 (12-16) then **recurred** 12-20 ("your squadmate's assist": `mate 0`). **Nobody on it**; lane A's. |
 | e2e dodgeroll | 5 | 12-19 | lane A (check); lane B rendering evidence | diagnostics proposed (batch E item 5), not built. **Open.** |
-| optics.test.mjs "the 2x optic is a magnifying tube" | 5 | 12-17 | lane B, blast-pass session | 87cfae065 landed 12-17; last failure on that branch before it. **Fixed.** |
+| optics.test.mjs "the 2x optic is a magnifying tube" | 5 | 12-17 | lane B, blast-pass session | 87cfae065 landed 12-17; last failure on that branch before it. **Fixed.** → **Closed** (§6 scan, weapons). |
 | perf budget (frost_basin medium: starting explosion 42.4 ms > 40) | 4 | 12-20 | **none** | only old notes (11-28 GC cause, 12-07 lane B helper). **Unowned.** |
 | e2e vehicles | 4 | 12-19 | lane A | cause found by lane B (one long frame covers the air ticks; f144b8f4d), test-side fix proposed, not built. **Open**, lane A's. |
 | job unit | 4 | 12-18 | **none** | all four from one train run (50376505282), whole-run re-runs; nothing since 12-18. **Unowned, probably quiet.** |
-| e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** |
+| e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** → **Closed** (§5, lead 17:08): 132 clean runs since the diagnostic; it reopens on the next failure, with that failure's pingWhy line. |
 
-**Lane B, open with nobody on them, most frequent first:** splitscreen10 (14), splitscreen6 (13), teams (10). **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open ones (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B.
+**Lane B, after the §3–6 work (17:58 UTC):** splitscreen10 has a fix built (core-feel); splitscreen6 is reopened, owned by the split-screen session, cause known; teams is lane A's product fix; splitscreen4 and the ten rows §6 scanned are closed. **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open rows (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B. (As first written: splitscreen10 (14), splitscreen6 (13) and teams (10) had nobody on them.)
 
 ## 3. RECUR-SS10: e2e splitscreen10 "one shot, one hole, where they drew it" (claim df089d3e5)
 
@@ -236,7 +236,7 @@ The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the la
 
 | Check | Fix counted from | Since the fix: flow runs (first try passed / retried / failed) | of which run attempt 1 | CI runs | Last failure (any commit) | State |
 |---|---|---|---|---|---|---|
-| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 in the scan window | 30 | 30 | **12-21 ~16:50, with the fix** (train 162846, see below) | **Reopened** (lead 17:27) |
+| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 in the scan window | 30 | 30 | **12-21 ~16:50, with the fix** (train 162846, see below and §7) | **Reopened 12-21 17:14, new shape, owner split-screen** |
 | e2e splitscreen9 | 56d1ce562 | 34 / 0 / 0 | 31 | 31 | 12-20 19:33, without the fix | **Closed** |
 | e2e flashing6 | 04540466a (farblast), 0d5e892b0 (night moments → flashing9) | 110 / 0 / 0 (101 since 0d5e892b0) | 94 | 94 | 12-19 05:05, without | **Closed** |
 | e2e crashreport | 1048f78a4 | 197 / 0 / 0 | 167 | 168 | 12-17 05:49, without | **Closed** |
@@ -254,4 +254,91 @@ The flows split out of these rows have also been clean since their split: colour
 
 **The note below was written before the reopening:** RECUR-SS6 is closed with no reproduction needed. The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
 
-**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
+**Page error at E2E_THROTTLE=4 (local, not CI):** `ktx2/babylon.ktx2Decoder.js` importScripts failed in the worker. This is an artefact of my own runs: they overlapped, and with CI=1 both serve on port 4173 (see §7). Not a finding unless seen in a lone run.
+
+**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is not a recurring row.
+
+**Read (FLASH12-AS, lead 17:40 item 2): flashing12 did not fail on a moment.** In job 156670372908 (e2e 10/16), `warmvariants` ran first in the shard and took 1388 s over two attempts. Both failed on "a bot 78 m off firing draws its muzzle's star after the warm-up" (`draws 0, shots 1, noMuzzle 4`): the far-star miss that perf's R03-FAR-STAR (`wip/fix-r03-far-star`, starFlashOn keeps the sure frame while the gun has no muzzle) explains and fixes. flashing12 then started with 249 s left, ran into E2E_JOB_DEADLINE, and was closed mid-run. practicerange, horde and setupscreens were not run at all. The branch (lane A's AS-E1/AS-E2 set-piece work) changes only MapMaker set-piece code: setPieceAuthor, setPieceDefEdit, setPieceTools, editor.css and their test. Nothing for lane A; it counts under R03-FAR-STAR.
+
+## 7. RECUR-SS6 reopened: the "stopped, it is drawn where the match has it" check (weapons session, lead 17:27 UTC)
+
+**Failure.** Train `check/train-20261221-162846`, run 50846408335, job 156935224171. splitscreen6 failed both in-flow attempts, with readings `after.fromMiddle` 3.98 and 3.94; the check (e2e/run.mjs ~25100) wants more than 5 and less than 20. In the same job the chase camera at rest read 12.03.
+
+**What `fromMiddle` measures after the stop.** It is the distance from the second seat's camera to the middle of the buggy's box. In the chase view that camera is placed by `VehicleCamera.update` (packages/client/src/game/vehicleCamera.ts):
+- It stands `dist` behind and above a pivot. `dist` is 11.65 in this flow's half-height view at rest.
+- A ray is cast back from the pivot. Where it hits world geometry, the camera stands at `hit − 0.4` (`reach`).
+- So the reading is the distance to whatever stands behind the buggy where it comes to rest. Under 5 means a wall about 4 m behind.
+
+**It is not a frame-rate-bound spring.** I logged the camera's `dist` and `reach` and the buggy's pose every 2 s for 12 s after the stop. They stay constant to 0.01 m: the obstacle is really there.
+
+**Why it depends on the runner.** It depends on where the buggy stops:
+- The flow holds the left stick until a 100 ms node poll (`simWait`) sees the buggy more than 4 m from its start. Then `state()` waits for a drawn frame, and only then `stick(0)`. The buggy reaches 18 m/s, and the later the release, the faster it is going.
+- Then it coasts about 25 m along Cedar Lane (from x −8 to about x 21).
+- Released early (in-page, on the first frame past 4 m), it stays straight: yaw 1.57, camera clear, 11.65.
+- Released later (about 6 m or more), it is going fast enough to clip something near x 21 and turns to yaw ≈ 0.72–0.84. The chase orbit follows it, and the camera's ray then meets the south houses' front (the camera stops at z ≈ −3.92 in every such run).
+
+**Local runs** (main 3dcd041de, CI=1, with an uncommitted probe in the flow plus a page-side watcher that lets go of the stick D m from the start; one browser at a time except where marked):
+
+| Run | Released at x | Buggy at rest (x, z, yaw) | after.fromMiddle |
+|---|---|---|---|
+| flow as is, unthrottled | (late) | 21.71, 0.21, 0.83 | 6.8 (reach 6.34) |
+| flow as is, E2E_THROTTLE=4 | (late) | 21.73, 0.19, 0.83 | 6.7 (reach 6.27) |
+| flow as is, E2E_THROTTLE=6 | (late) | 21.70, 0.23, 0.84 | 6.88 |
+| D = 4 | −3.9 | 21.26, 1.35, **1.57** | **≈ 12 (reach 11.65)** |
+| D = 5 | 5.83 | 21.53, −0.37, 0.72 | **5.30** |
+| D = 6 † | 10.13 | — | 5.74 |
+| D = 7 | 7.57 | — | 5.42 |
+| D = 8 | 7.09 | 21.52, −0.32, 0.75 | 5.6 (reach 5.03) |
+| D = 8, THROTTLE=6 † | 15.41 | 21.86, 0.04, 0.73 | 5.90 |
+| D = 9 / 10 | 7.80 / 7.95 | — | 5.48 / 5.46 |
+| D = 12 / 16 / 20 | 8.98 / 12.75 / 20.72 | about 21.6, −0.2, 0.75 | 5.8–5.9 (reach 5.29–5.43) |
+
+† These two ran at the same time (my mistake). With CI=1 both serve on port 4173, which explains the `ktx2/babylon.ktx2Decoder.js` importScripts page errors in D = 6 and in the earlier THROTTLE=4 run, failing a later check. Those errors are my runs' artifact, not a finding.
+
+**No local run went under 5.** The closest was 5.30, 0.3 m over the line. CI's slow runner found a pose about 1.3 m closer to the wall.
+
+**CI distribution** (per run, 12-17 to 12-21, 222 readings: `2026-12-21-recurring-failures/ss6-fromMiddle-per-run.tsv`). These are the "after" readings in 172 passing splitscreen6 logs, 12-18 to 12-21:
+- 11–13 (clear behind): 17 runs.
+- Obstructed: 5–7 m in 63 runs, 7–9 m in 54, 9–11 m in 38.
+- Lowest before today: 5.87.
+
+So the check has been passing 1–1.5 m above its line for days, on most runners. The driving reading also changed on 12-20 22:45, from 12.04 to about 7: from then on SS9-MASK's `state()` waits for a drawn frame, so the buggy has moved further when it is read.
+
+**Conclusion.** This is a test-scenario fault, not a product bug. The chase camera correctly comes in front of a wall. The check assumes open ground behind a stop whose place depends on how late the stick is let go. The fix belongs to the split-screen session (the flow is theirs under its 16:45 claim). Options, not built and no threshold or timeout touched:
+- (a) Let go of the stick in-page on the frame the buggy passes 4 m. Locally that kept it straight and clear (11.65); on fast runners it matches the 12.0 that CI reads.
+- (b) Read the expected distance from the camera's own cast at the stop (`reach` versus `dist`), and check that the camera follows the buggy rather than a fixed distance.
+- (c) Drive it away from the houses.
+
+A failing reproduction under 5 was not reached locally. The next step to force one would be to set the buggy's stop pose to put the wall 4 m behind (a scenario edit in their flow): theirs to choose.
+
+## 8. RECUR-SS6 fixed in the test: the drive is stepped (split-screen session, the lead's A2, 18:34 UTC)
+
+**History, for the count in §2.** splitscreen6 ran in 161 CI runs from 12-17 to 12-21 and failed in 3:
+- two on 12-20, both the cockpit check reading `body: true`: a read between frames that saw a late-loaded character model before the next frame's `maskSeats` put it on its seat's layer. That was SS9-MASK (`state()` reads after a drawn frame since 56d1ce562, landed 12-20 22:39); none since;
+- one in train 162846 (§7): the chase camera at rest 3.98 / 3.94.
+The flow's slow times (606 and 616 s against 284–315 s) are slow runners, not retries.
+
+**The mechanism, one step further than §7.** On a slow page the drive is bound by drawn frames, not distance:
+- Letting go from the page on the first frame the buggy is drawn past 4 m (the lead's option A, with E2E_THROTTLE=6): it was let go at 6.6 m and 5.9 m/s and then coasted about 23 m on drag alone into the south garage (at rest x 21.5, 29.6 m on). Passed, at 5.73 driving / 5.48 stopped.
+- Braking from the same frame hook (the stick back from 4 m until under 0.3 m/s): the page drew **two frames between 6.1 m and 28.5 m** (the match runs in real time; at 6× a frame took over a second). The buggy stopped at (19.9, −1.9), yaw 0.35, against the garage: chase reach **3.11 driving, 2.77 stopped → the check failed**. This is the local failing reproduction, with the test's drive altered (a brake added), so labelled.
+- So no page-side release can bound the drive on a slow runner, and Cedar Lane has no 30 m of clear street (64 m across; props in the street either way: prop_070 at x −15).
+
+**The fix (test only; no assertion, bound or timeout changed): `wip/fixes-b-split4-20261221` 05226100e.**
+- The flow runs with the match on the page and the e2e frame clock (`splitRide(…, { stepped: true })`, as splitpose does).
+- For the drive the clock is frozen and stepped 50 ms a frame: the stick held until the buggy is drawn, and the match has it, past 4 m (the driving read is taken on the next frame); then the stick back until under 0.3 m/s; let go; stepped on until it is drawn where the match has it (the "settled" check), and the stopped read is taken.
+- Then a worker's timer steps the page on by the real time since the step before (at most 250 ms a frame), so the rest of the flow runs in real time as before; any error thrown in those frames fails the flow's last check (the frame clock catches them, so `pageerror` would not see them).
+- **What it no longer covers, and what keeps it:** with the match on the page, the main part no longer drives seat 2 with the match in its worker in real time. No other flow covers a second seat driving that way (splitscreen walks seat 2 on foot; splitscreen3's free camera isn't a ride), so a short last part keeps it: a second page, the match in its worker, real time: seated at the wheel, predicted, the buggy past 4 m, their cockpit camera with it (within 0.6 m of the driver's eye). Where it stops is not checked there.
+
+**Results** (local, CI=1, one browser at a time; software rendering):
+
+| Throttle | Runs | Result | Stop place (x, z, yaw) | Reach driving / stopped | Flow time |
+|---|---|---|---|---|---|
+| 1× | 1 | passed | 1.36, 1.40, 1.57 | 13.0 / 13.1 | 279 s |
+| 6× | 5 | 5 passed | the same | 13.0 / 13.1 | 489–575 s |
+| 10× | 2 | **both failed** | the same | 13.0 / 13.1 | ended by the runner's limits |
+
+**10× does not pass.** The stepped drive does, but the real-time last part never got its player seated: once ended by the 900 s no-check limit, once at 2400 s with that limit raised on this machine only. The old flow was not run at 10× by itself, so whether it passes there is not known. (Two earlier 10× runs, on versions of the last part since changed, failed in it too.)
+
+**Limits.** The unaltered old drive never failed locally; CI's failure is matched by mechanism (stop place by the garage), not by the same run. Software rendering.
+
+**Time.** The second page makes the flow longer: at 6×, 251–336 s in three runs with the earlier drives, 489–575 s now.

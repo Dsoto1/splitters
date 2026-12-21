@@ -3,7 +3,7 @@ import { TEAM_CLOSE_GROUPS, TEAM_IDENTITIES, cleanTeamEmblems, inCloseGroup, tea
 import { TEAM_EMBLEM_ART, teamEmblemBody } from '../src/game/teamEmblems.ts';
 import { setTeamEmblems, teamSymbolSvg, teamTag } from '../src/game/teamSymbols.ts';
 import { randomChoices, randomTeam, randomTeams } from '../src/frontend/randomTeam.ts';
-import { colourClash, type Vision } from '../src/frontend/teamColourPick.ts';
+import { colourClash, colourClashes, type Vision } from '../src/frontend/teamColourPick.ts';
 
 /** A seeded generator (mulberry32), so a failing roll can be replayed. */
 const seeded = (seed: number) => () => {
@@ -100,6 +100,83 @@ describe('Random: a team takes one of the 20, never close in colour to another t
     expect(randomTeam(now, 0, 'default', seeded(3)).id).not.toBe('tide');
     // Frost is not in Tide's group, but too close to its colour by CIEDE2000: Random parts them too.
     expect(randomChoices(now, 2).map((t) => t.id)).not.toContain('frost');
+  });
+
+  it("after Random teams (six or fewer), each card's own Random still keeps apart from the rest (RECUR-TEAMS)", () => {
+    // The e2e teams flow's step: Random teams for six, then one card's Random. CI 2026-12-14..20 failed it as
+    // Onyx → Vortex (Rift's colour, ΔE 22.8) and Onyx → Tide (Surge's close group): when the draw leaves a card no
+    // clean identity, its Random falls back to the furthest one, which can still be close. Unit: about 1 in 200 draws.
+    const bad: string[] = [];
+    for (let seed = 1; seed <= 1200; seed++) {
+      const n = 2 + (seed % 5);
+      const rng = seeded(seed);
+      const ts = randomTeams(n, 'default', rng);
+      for (let i = 0; i < n; i++) {
+        const now = { colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) };
+        const t = randomTeam(now, i, 'default', rng);
+        const colors = now.colors.map((c, j) => (j === i ? t.color : c));
+        const close = ts.some((o, j) => j !== i && inCloseGroup(o.id, t.id));
+        if (close || colourClash(colors, i, 'default') !== null) bad.push(`seed ${seed}: ${ts.map((x) => x.id).join(',')}, card ${i} → ${t.id}`);
+      }
+    }
+    expect(bad, bad.slice(0, 3).join('; ')).toEqual([]);
+  });
+
+  /** What the setup screen's warning shows for these teams (setupControls: colourClashes with the Colour vision setting). */
+  const warned = (ids: readonly string[], colors: readonly string[], v: Vision) =>
+    colourClashes(colors, v).length > 0 || ids.some((a, i) => ids.some((b, j) => j > i && inCloseGroup(a, b)));
+
+  it("after Random teams, every card keeps a clean identity of its own for its Random, in each Colour vision setting (RECUR-TEAMS)", () => {
+    // Six teams or fewer (normal vision and tritan); red-green, five or fewer: at six the 20 identities leave some card
+    // nothing apart under the red-green views whatever the draw, so its Random keeps the furthest-one fallback.
+    const most: Record<Vision, number> = { default: 7, tritan: 6, redgreen: 5 };
+    const bad: string[] = [];
+    for (const v of ['default', 'tritan', 'redgreen'] as Vision[])
+      for (let n = 2; n <= most[v]; n++)
+        for (let seed = 1; seed <= (v === 'default' ? 200 : 60); seed++) {
+          const rng = seeded(seed * 97 + n);
+          const ts = randomTeams(n, v, rng);
+          const now = { colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) };
+          if (warned(now.emblems, now.colors, v)) bad.push(`${v} n ${n} seed ${seed}: the draw itself`);
+          for (let i = 0; i < n; i++) {
+            if (!randomChoices(now, i, v).length) bad.push(`${v} n ${n} seed ${seed}: card ${i} (${ts[i]!.id}) has no clean choice`);
+            const t = randomTeam(now, i, v, rng);
+            const ids = now.emblems.map((id, j) => (j === i ? t.id : id));
+            if (warned(ids, now.colors.map((c, j) => (j === i ? t.color : c)), v)) bad.push(`${v} n ${n} seed ${seed}: card ${i} → ${t.id}`);
+          }
+        }
+    expect(bad, bad.slice(0, 3).join('; ')).toEqual([]);
+  });
+
+  it('seven and eight teams still draw, within a bounded number of tries, in every setting (the fallback kept)', () => {
+    for (const v of ['default', 'tritan', 'redgreen'] as Vision[])
+      for (const n of [7, 8])
+        for (let seed = 1; seed <= 6; seed++) {
+          let calls = 0;
+          const base = seeded(seed + n * 1000);
+          const ts = randomTeams(n, v, () => (calls++, base()));
+          expect(ts.length, `${v} ${n} ${seed}`).toBe(n);
+          expect(new Set(ts.map((t) => t.id)).size).toBe(n);
+          // At most 24 draws, each taking at most one random number a team.
+          expect(calls).toBeLessThanOrEqual(24 * n);
+        }
+  });
+
+  it("a card's Random changes that card only: the others' names, colours and identities stay as they were", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const n = 2 + (seed % 7);
+      const rng = seeded(seed);
+      const ts = randomTeams(n, 'default', rng);
+      const now = Object.freeze({ colors: Object.freeze(ts.map((t) => t.color)), emblems: Object.freeze(ts.map((t) => t.id)) });
+      const i = seed % n;
+      const t = randomTeam(now, i, 'default', rng);
+      expect(now.emblems).toEqual(ts.map((x) => x.id));
+      expect(t.id).not.toBe(ts[i]!.id);
+      expect(now.emblems.filter((_, j) => j !== i)).not.toContain(t.id);
+      // As setupControls' rollTeam applies it: only index i moves.
+      const next = now.emblems.map((id, j) => (j === i ? t.id : id));
+      next.forEach((id, j) => j !== i && expect(id).toBe(ts[j]!.id));
+    }
   });
 
   it('the close groups are the reference\'s', () => {
