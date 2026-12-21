@@ -236,7 +236,7 @@ The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the la
 
 | Check | Fix counted from | Since the fix: flow runs (first try passed / retried / failed) | of which run attempt 1 | CI runs | Last failure (any commit) | State |
 |---|---|---|---|---|---|---|
-| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 | 30 | 30 | 12-20 16:30, without the fix | **Closed** (20-first-attempt rule) |
+| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 in the scan window | 30 | 30 | **12-21 ~16:50, with the fix** (train 162846, see below) | **Reopened** (lead 17:27) |
 | e2e splitscreen9 | 56d1ce562 | 34 / 0 / 0 | 31 | 31 | 12-20 19:33, without the fix | **Closed** |
 | e2e flashing6 | 04540466a (farblast), 0d5e892b0 (night moments → flashing9) | 110 / 0 / 0 (101 since 0d5e892b0) | 94 | 94 | 12-19 05:05, without | **Closed** |
 | e2e crashreport | 1048f78a4 | 197 / 0 / 0 | 167 | 168 | 12-17 05:49, without | **Closed** |
@@ -250,6 +250,8 @@ The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the la
 
 The flows split out of these rows have also been clean since their split: colourvision2 69/0/0, colourvision3 68/0/0, flashing9 70/0/0, flashing11 69/0/0, flashing10 69/0/0.
 
-**RECUR-SS6 is closed with no reproduction needed.** The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
+**Reopened (lead, 17:27 UTC).** A run still in progress when I listed jobs failed afterwards: train `check/train-20261221-162846` run 50846408335 attempt 1, job 156935224171 (e2e 7/16). splitscreen6 failed both in-flow attempts (1221 s together) on a different check from the 12-20 one: "their left stick drives the buggy … stopped, it is drawn where the match has it". The readings were: driving fromMiddle 5.86 / 5.69; after the stop 3.98 / 3.94, where the check wants more than 5 and less than 20; drawnOff 0.01. The same job's chase reading at rest was 12.03. The mechanism is being worked under RECUR-SS6 (weapons session); this table's count stands for the 12-20 cockpit shape only.
+
+**The note below was written before the reopening:** RECUR-SS6 is closed with no reproduction needed. The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
 
 **Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
