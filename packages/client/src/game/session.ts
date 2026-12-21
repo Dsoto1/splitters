@@ -3028,6 +3028,8 @@ export class GameSession {
     this.botDebug = null;
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
+    // (What the HUD watches on the page let go with the match: M01f.)
+    this.hud.release();
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();

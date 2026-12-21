@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
 - Fixed: MapMaker keeps an unsaved draft an older tab left in browser storage when the maps library holds another draft of that map from the very same moment, instead of dropping it.
 - Fixed: that kept draft also survives when the browser refuses to store it in the maps library and you edit the map before the next visit.
 - Fixed: a kept draft no longer shows twice in Open… after the page closed while tidying old browser storage.
