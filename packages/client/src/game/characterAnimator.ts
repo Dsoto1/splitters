@@ -625,7 +625,7 @@ export class CharacterAnimator {
     this.clipGait = this.setUpClipGait();
     if (ch.locomotion === 'hover') this.hoverScale = hoverScaleOf(ch);
     this.play('aim_idle', 1);
-    this.observer = scene.onAfterAnimationsObservable.add(() => this.afterAnimations());
+    this.observer = scene.onAfterAnimationsObservable.add(this.onAfter);
     // The gate on every animated node, and the skeleton's matrices held while it is shut.
     patchAnimatables();
     for (const g of this.groups()) for (const t of g.targetedAnimations) if (t.target) (t.target as { _animGate?: AnimGate })._animGate = this.gate;
@@ -1406,6 +1406,8 @@ export class CharacterAnimator {
   private dormant = false;
 
   private disposed = false;
+  /** One callback for every add (a body at the edge of the cull can sleep and wake often). */
+  private readonly onAfter = (): void => this.afterAnimations();
 
   /**
    * The after-animation callback (aim, grip, smoothing) only on the scene while the body is alive and awake: a corpse or
@@ -1414,7 +1416,7 @@ export class CharacterAnimator {
    */
   private syncListen(): void {
     const want = !this.dead && !this.dormant && !this.disposed;
-    if (want && !this.observer) this.observer = this.scene.onAfterAnimationsObservable.add(() => this.afterAnimations());
+    if (want && !this.observer) this.observer = this.scene.onAfterAnimationsObservable.add(this.onAfter);
     else if (!want && this.observer) {
       this.scene.onAfterAnimationsObservable.remove(this.observer);
       this.observer = null;
