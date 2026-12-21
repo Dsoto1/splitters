@@ -48,8 +48,54 @@ process.on('exit', stop);
 for (let i = 0; i < 240 && !(await fetch(CLIENT).then((r) => r.ok, () => false)); i++) await sleep(250);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
 
+/** Before the page's code: wraps the manager of characterTextures.ts as it is made and logs its updates for own bodies. */
+function HOLD_LOG() {
+  const log = (self.__cqHold = { updates: 0, bodies: {}, copies: {}, prepares: [], heldAll: 0 });
+  const ids = new Map();
+  let mgr;
+  const wrap = (m) => {
+    const update = m.update, prepare = m.prepare;
+    m.prepare = function (...a) {
+      const p = { t: Math.round(performance.now()) };
+      log.prepares.push(p);
+      return prepare.apply(this, a).then((n) => ((p.done = Math.round(performance.now())), (p.maps = n), n));
+    };
+    const copyOf = (w) => { const t = w?._texture; if (!t) return null; const s = m.sharps.get(t); if (s) return s; for (const x of m.sharps.values()) if (x.hi === t) return x; return null; };
+    m.update = function (bodies, eye, zoom, h) {
+      const n = ++log.updates, t = Math.round(performance.now()), k = Math.max(1, zoom), same = 6.5 * Math.max(1, h / 1440);
+      const before = bodies.map((v) => { const b = m.bodies.get(v.root); return { shown: !!b?.shown, sharp: !!b?.sharp }; });
+      const r = update.call(this, bodies, eye, zoom, h);
+      const avatars = self.__cs?.view?.avatars;
+      bodies.forEach((v, i) => {
+        if (!v.own) return;
+        if (!ids.has(v.root)) ids.set(v.root, ids.size + 1);
+        const id = ids.get(v.root), b = m.bodies.get(v.root);
+        const p = v.root.getAbsolutePosition(), d = Math.hypot(p.x - eye.x, p.z - eye.z) / k;
+        const e = (log.bodies[id] ??= { id, slot: null, firstSeen: t, firstDrawn: null, firstSharp: null, refused: 0, changes: [] });
+        if (avatars) for (const [slot, a] of avatars) if (a.anim?.ch?.root === v.root) e.slot = slot;
+        if (v.drawn) e.firstDrawn ??= t;
+        if (b?.sharp) e.firstSharp ??= t;
+        if (!before[i].sharp && v.drawn && before[i].shown && d < same) e.refused++;
+        const s = copyOf(b?.wrappers[0]);
+        const copy = !s ? 'none' : s.failed ? 'failed' : s.ready ? 'ready' : 'loading';
+        const map = b?.wrappers[0]?._texture?.width ?? 0;
+        const key = [v.drawn, copy, map, d < same].join();
+        if (e.key !== key && e.changes.length < 60) e.changes.push({ n, t, drawn: v.drawn, d: +d.toFixed(1), map, copy });
+        e.key = key;
+      });
+      for (const [low, s] of m.sharps) {
+        const c = (log.copies[(low.url ?? '?').split('/').pop().slice(0, 40)] ??= { asked: Math.round(s.idleSince), readySeen: null });
+        if (s.ready) c.readySeen ??= t;
+      }
+      log.heldAll = m.stats.held;
+      return r;
+    };
+  };
+  Object.defineProperty(self, '__charTexturesMgr', { configurable: true, get: () => mgr, set: (m) => { mgr = m; if (m) wrap(m); } });
+}
+
 /** A match with the player as Balam and one bot per rig (looks set in the sim), every body built. */
-async function open({ graphics = GRAPHICS, map = MAP, bots = 4, seats = 1, look = 'core.aztecjaguar', extra = '', firstPerson = 'body' } = {}) {
+async function open({ graphics = GRAPHICS, map = MAP, bots = 4, seats = 1, look = 'core.aztecjaguar', extra = '', firstPerson = 'body', look2, seed = 1, holdLog = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   await ctx.addInitScript(
     ({ g, fp }) => {
@@ -107,10 +153,21 @@ async function open({ graphics = GRAPHICS, map = MAP, bots = 4, seats = 1, look 
     };
     self.Worker.prototype = W.prototype;
   });
+  if (holdLog) await ctx.addInitScript(HOLD_LOG);
   const page = await ctx.newPage();
+  // Seat 2's look (the couch screen's card in the game; no address asks for it): put into the join call as served.
+  if (look2) {
+    let put = 0;
+    await page.route('**/matchCode-*.js', async (route) => {
+      const r = await route.fetch();
+      const body = (await r.text()).replace(/(addSeat\((\w+)\.index,\w+\(\2\.index\),)(\w+)\?\.look/, (_, head) => (put++, `${head}${JSON.stringify(look2)}`));
+      if (!put) console.log('  (seat 2 look: join call not found)');
+      await route.fulfill({ response: r, body });
+    });
+  }
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   const t0 = Date.now();
-  await page.goto(`${CLIENT}/?test=1&seed=1&god=1&name=Tester&offline=${map}&gamemode=core.tdm&bots=${bots}&look=${look}${seats > 1 ? `&seats=${seats}` : ''}${extra}`);
+  await page.goto(`${CLIENT}/?test=1&seed=${seed}&god=1&name=Tester&offline=${map}&gamemode=core.tdm&bots=${bots}&look=${look}${seats > 1 ? `&seats=${seats}` : ''}${extra}`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__match, null, { timeout: 900000, polling: 1000 });
   const inPlay = (Date.now() - t0) / 1000;
   return { ctx, page, inPlay };
@@ -694,33 +751,96 @@ const MAPS_FN = `window.__cqMaps = () => {
     out.push({ slot, look: actor?.look, human: !actor?.bot, d: +Math.hypot(p.x - eye.x, p.z - eye.z).toFixed(1), map: size(a.anim.ch.meshes), sharp: b?.sharp ?? null, shown: b?.shown ?? null, hiddenSelf: !!a.hiddenSelf });
   }
   const fp = v.scene.meshes.filter((x) => /_fpForearms|_fpBody/.test(x.name) && !x.isDisposed()).map((x) => ({ mesh: x.name, enabled: x.isEnabled(), layer: x.layerMask, map: size([x]) }));
-  return { cam: cam.name, bodies: out, fp, ct: window.__charTextures?.() };
+  const arms = (v.seats ?? []).map((s) => ({ seat: s.index, look: s.fpArms?.look, map: size(s.fpArms?.anim?.ch?.meshes ?? []), meshes: (s.fpArms?.anim?.ch?.meshes ?? []).slice(0, 4).map((x) => x.material?.name), fpBody: !!s.fpBody }));
+  return { cam: cam.name, bodies: out, fp, arms, ct: window.__charTextures?.() };
 };`;
 const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const s = window.__cs.view.scene; let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); res(); } }); }), n);
 
-if (PART === 'hold') {
-  // Does a seat's own body (and the forearms its player sees) get its 2048 map? Solo, then split with both seats dressed the
-  // SAME way in both orders (a look swap), and split as a player starts it (seat 1's look from the page's address).
-  results.rows = [];
-  const cases = [
-    { name: 'solo, look from the address', seats: 1, looks: null },
-    { name: 'split, seat 1 look from the address', seats: 2, looks: null },
-    { name: 'split, both swapped: Balam seat 1', seats: 2, looks: ['core.aztecjaguar', 'core.abe'] },
-    { name: 'split, both swapped: Balam seat 2', seats: 2, looks: ['core.abe', 'core.aztecjaguar'] },
-  ];
-  for (const c of cases) {
-    const { ctx, page } = await open({ seats: c.seats, bots: 1 });
-    await page.evaluate(MAPS_FN);
-    if (c.looks) await page.evaluate((looks) => { const h = window.__match.combatants().filter((x) => !x.bot); looks.forEach((l, i) => h[i] && window.__match.swapLook(h[i], l)); }, c.looks);
-    const timeline = [];
-    for (let i = 0; i < 8; i++) {
-      await frames(page, 12);
-      timeline.push(await page.evaluate(() => { const r = window.__cqMaps(); return { bodies: r.bodies.filter((b) => b.human), fp: r.fp, held: r.ct?.held, swaps: r.ct?.swaps, cam: r.cam }; }));
+/** The paused frame with every seat's body at 1024 and at 2048: as it stands, and (split) with seat 1's body 2.5 m in front of seat 2. */
+async function holdPictures(page, c) {
+  await pause(page);
+  const out = {};
+  const shoot = async (tag) => {
+    const shots = {};
+    for (const [name, sharp] of [['1024', false], ['1024b', false], ['2048', true]]) {
+      await page.evaluate(async (sharp) => {
+        const v = window.__cs.view;
+        for (const x of window.__match.combatants()) if (!x.bot) { const ch = v.avatars.get(x.slot)?.anim?.ch; if (ch) await window.__charTexturesMgr.swapForTool(ch.meshes, sharp); }
+        for (let i = 0; i < 2; i++) v.scene.render();
+      }, sharp);
+      shots[name] = await page.screenshot({ type: 'png' });
+      if (name !== '1024b') writeFileSync(`${OUT}/hold-${c.name}-${tag}-${name}.png`, shots[name]);
     }
-    writeFileSync(`${OUT}/hold-${c.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, await page.screenshot({ type: 'png' }));
-    results.rows.push({ case: c.name, timeline });
-    const last = timeline.at(-1);
-    console.log(`hold ${c.name}: after ${timeline.length * 12} frames bodies ${JSON.stringify(last.bodies)}; first-person meshes ${JSON.stringify(last.fp)}; held ${timeline.map((t) => t.held)} swaps ${timeline.map((t) => t.swaps)}`);
+    const halves = c.seats > 1 ? { seat1: [0, 0, VW, VH / 2], seat2: [0, VH / 2, VW, VH] } : { view: [0, 0, VW, VH] };
+    out[tag] = Object.fromEntries(Object.entries(halves).map(([k, box]) => [k, { floor: diff(shots['1024'], shots['1024b'], box), change: diff(shots['1024b'], shots['2048'], box) }]));
+  };
+  await shoot('asis');
+  if (c.seats > 1 && !c.tp) {
+    await page.evaluate(() => {
+      const v = window.__cs.view, a = v.avatars.get(window.__cs.slot), cam = v.seats[1].camera, eye = cam.globalPosition, f = cam.getForwardRay(1).direction, len = Math.hypot(f.x, f.z) || 1;
+      a.root.position.set(eye.x + (f.x / len) * 2.5, eye.y - 1.6, eye.z + (f.z / len) * 2.5);
+      a.root.rotation.y = Math.atan2(-f.x, -f.z);
+      a.root.computeWorldMatrix(true);
+    });
+    await shoot('seat1-before-seat2');
+  }
+  return out;
+}
+
+if (PART === 'hold') {
+  // Do the bodies of the players on this screen get their 2048 map? Every update of characterTextures.ts is logged from the
+  // page's first (HOLD_LOG in open()), CQ_LOADS loads a case, a different seed (spawn places) each load. Then, in split:
+  // seat 2 put 14 m or more away, back beside seat 1, and seat 1 killed: what frees a refused body. Pictures on load 1.
+  results.rows = [];
+  const B = 'core.aztecjaguar', A = 'core.abe';
+  const cases = [
+    { name: 'solo-fp', seats: 1, look: B },
+    { name: 'solo-tp', seats: 1, look: B, tp: true },
+    { name: 'split-same', seats: 2, look: B, look2: B },
+    { name: 'split-balam-abe', seats: 2, look: B, look2: A },
+    { name: 'split-abe-balam', seats: 2, look: A, look2: B },
+    { name: 'split-same-tp', seats: 2, look: B, look2: B, tp: true },
+  ].filter((c) => !process.env.CQ_CASES || process.env.CQ_CASES.split(',').includes(c.name));
+  const LOADS = Number(process.env.CQ_LOADS ?? 5);
+  const state = (page) => page.evaluate(() => { const r = window.__cqMaps(); return { t: Math.round(performance.now()), cam: r.cam, bodies: r.bodies.filter((b) => b.human), fp: r.fp, arms: r.arms, ct: r.ct }; });
+  for (const c of cases) for (let load = 1; load <= LOADS; load++) {
+    const { ctx, page } = await open({ seats: c.seats, bots: 1, look: c.look, look2: c.look2, seed: load, holdLog: true });
+    await page.evaluate(MAPS_FN);
+    const row = { case: c.name, load, playAt: await page.evaluate(() => Math.round(performance.now())), steps: {} };
+    row.seatsApart = await page.evaluate(() => { const [a, b] = window.__match.combatants().filter((x) => !x.bot).map((x) => x.move.pos); return b ? +Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z).toFixed(2) : null; });
+    if (c.tp) await page.evaluate(() => { window.__cs.input.onAction.get('thirdPerson')(); for (const s of window.__couch?.seats ?? []) s.seat.input.onAction.get('thirdPerson')(); });
+    await frames(page, 60);
+    row.steps.start = await state(page);
+    if (load === 1) row.pictures = await holdPictures(page, c);
+    else if (c.seats > 1 && !c.tp) {
+      const place = (far) => page.evaluate((far) => {
+        const m = window.__match, [a, b] = m.combatants().filter((x) => !x.bot);
+        const spots = m.map.entities.filter((e) => /spawn/i.test(e.kind)).map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
+        const d = (p) => Math.hypot(p.x - a.move.pos.x, p.z - a.move.pos.z);
+        const to = far ? spots.sort((p, q) => d(q) - d(p))[0] : { x: a.move.pos.x + 1.5, y: a.move.pos.y, z: a.move.pos.z };
+        Object.assign(b.move.pos, to);
+        return +d(to).toFixed(1);
+      }, far);
+      row.apart = await place(true);
+      await frames(page, 24);
+      row.steps.apart = await state(page);
+      await place(false);
+      await frames(page, 24);
+      row.steps.beside = await state(page);
+      await page.evaluate(() => { const m = window.__match; m.kill(m.actor(window.__cs.slot), null, 'core.rockets'); });
+      row.died = await page.waitForFunction(() => !window.__match.actor(window.__cs.slot).alive, null, { timeout: 20000 }).then(() => true, () => false);
+      row.back = await page.waitForFunction(() => window.__match.actor(window.__cs.slot).alive, null, { timeout: 120000 }).then(() => true, () => false);
+      await frames(page, 40);
+      row.steps.respawned = await state(page);
+    }
+    row.log = await page.evaluate(() => window.__cqHold);
+    results.rows.push(row);
+    const brief = (s) => s.bodies.map((b) => `${b.slot}:${(b.look ?? '').replace('core.', '')} ${b.d}m ${b.map}`).join(', ');
+    console.log(`hold ${c.name} #${load}: ${Object.entries(row.steps).map(([k, s]) => `${k} [${brief(s)}] held ${s.ct?.held}`).join(' | ')}`);
+    if (load === 1) console.log(`  own-view meshes ${JSON.stringify(row.steps.start.fp)} arms ${JSON.stringify(row.steps.start.arms)}; pictures ${JSON.stringify(row.pictures)}`);
+    for (const b of Object.values(row.log.bodies)) console.log(`  slot ${b.slot} body ${b.id}: first drawn ${b.firstDrawn}, sharp ${b.firstSharp}, refused ${b.refused}; ${b.changes.map((x) => `${x.t}:${x.drawn ? 'D' : '-'}${x.d}m ${x.map} copy ${x.copy}`).join(' > ')}`.slice(0, 700));
+    console.log(`  copies ${JSON.stringify(row.log.copies)} prepare ${JSON.stringify(row.log.prepares)} play ${row.playAt} seats ${row.seatsApart} m apart in the sim`);
+    writeFileSync(`${OUT}/${PART}${process.env.CQ_CASES ? `-${process.env.CQ_CASES.replace(/,/g, '_')}` : ''}.json`, JSON.stringify(results, null, 1));
     await ctx.close();
   }
 } else if (PART === 'crowdstaged') {
