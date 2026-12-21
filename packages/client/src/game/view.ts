@@ -261,6 +261,7 @@ import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
 import { keepSplatsOff } from './splatPlace.ts';
+import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
@@ -3068,6 +3069,8 @@ export class GameView {
     a.flash?.setEnabled(false);
     a.flashRig?.hide();
     this.dropAvatarPair(a);
+    // A corpse lies still: once settled its parts may join the static shadow cache again (shadowCache.ts clearNeverStill).
+    clearNeverStill(a.root);
     this.corpses.push({ a, slot, born: performance.now() });
     while (this.corpses.length > (this.keepBodies ? MAX_CORPSES_KEPT : MAX_CORPSES)) this.retireAvatar(this.corpses.shift()!.a);
   }
@@ -5819,7 +5822,8 @@ export class GameView {
 
   private createAvatar(slot: number, spec: AvatarSpec, specKey: string): Avatar {
     // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
-    const root = keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene));
+    // A body's parts move with it: none joins the static shadow cache (shadowCache.ts markNeverStill).
+    const root = markNeverStill(keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene)));
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
