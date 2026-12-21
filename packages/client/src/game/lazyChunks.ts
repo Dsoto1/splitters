@@ -11,12 +11,23 @@
  *
  * Session code imports these instead of writing `import()` itself; types still come from `typeof import(...)`.
  */
+import { styleRetry, type StyleDocument } from './styleRetry.ts';
+
+// (M01-css-retry) A stylesheet that failed once is asked for again before the next load: styleRetry.ts. One record for
+// the page, made when this module loads; none without a document (tests that import session code).
+const styles = typeof document === 'undefined' ? null : styleRetry(document as unknown as StyleDocument);
+
+/** A chunk's load, after the swap of its own stylesheet if that failed (at once when it hasn't); `chunk` is its name. */
+const afterStyles = <T>(chunk: string, load: () => Promise<T>): Promise<T> => {
+  const ready = styles?.retry([chunk]);
+  return ready ? ready.then(load) : load();
+};
 
 /** The death recap (deathRecap.ts and deathRecap.css). */
-export const loadDeathRecap = () => import('./deathRecap.ts');
+export const loadDeathRecap = () => afterStyles('deathRecap', () => import('./deathRecap.ts'));
 
 /** The practice range's weapon picker (rangePicker.ts and its stylesheet). */
-export const loadRangePicker = () => import('./rangePicker.ts');
+export const loadRangePicker = () => afterStyles('rangePicker', () => import('./rangePicker.ts'));
 
 /** The pause menu's Loadout… panel (gunsmithPanel.ts and its stylesheet). */
-export const loadGunsmithPanel = () => import('../frontend/gunsmithPanel.ts');
+export const loadGunsmithPanel = () => afterStyles('gunsmithPanel', () => import('../frontend/gunsmithPanel.ts'));

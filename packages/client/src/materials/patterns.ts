@@ -697,6 +697,53 @@ function siltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   return c;
 }
 
+/**
+ * Stepped band (ART02 Architecture & Interiors; the study's `jade_band`, proto/art02-study, unchanged pixels): one repeat
+ * is one unit of a band, 0.5 m high and wide at `core.jade_band`'s scale: a rule of the accent top and bottom, and a
+ * four-step pyramid of the accent on the base's field. v runs up an upright face, so the pyramid stands the right way
+ * up on a wall. Both colours come from the material, so another entry can restyle the same band.
+ */
+function steppedBandPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const inlay = (k: number): RGB => shade(a, k * (0.92 + noise(u, v, 8, 803) * 0.16));
+  if (v < 0.09 || v > 0.91) return inlay(0.85);
+  if (v < 0.125 || v > 0.875) return shade(b, 0.78);
+  const y = (v - 0.125) / 0.75;
+  const x = Math.abs(u - 0.5);
+  const step = Math.min(3, Math.floor(y * 4));
+  const half = 0.44 - step * 0.11;
+  if (x < half) return half - x < 0.03 || fract(y * 4) > 0.86 ? inlay(1.22) : inlay(1);
+  // The bed's shadow just outside each riser.
+  if (x < half + 0.02) return shade(b, 0.8);
+  return shade(b, 0.94 + noise(u, v, 8, 801) * 0.1);
+}
+
+/**
+ * Fan tile (ART02; the study's `fan`, unchanged pixels): 2 × 2 tiles a repeat, rows offset half a tile, each a tile of
+ * the base with a seven-blade fan of the accent opening upward from its foot (v runs up a wall). Alternate blades are
+ * the accent lightened halfway to a pale blue, as the approved lapis sample was painted.
+ */
+function fanTilePaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n = 2;
+  const row = Math.floor(v * n);
+  const x = u * n + (row % 2) * 0.5;
+  const col = ((Math.floor(x) % n) + n) % n;
+  const fu = fract(x);
+  const fv = fract(v * n);
+  const tile = shade(b, 0.95 + hash(col, row, 811) * 0.06 + (noise(u, v, 16, 813) - 0.5) * 0.04);
+  if (edgeDist(fu, fv) < 0.022) return shade(b, 0.7);
+  const dx = fu - 0.5;
+  const dy = fv - 0.1;
+  if (dy < 0) return tile;
+  const r = Math.hypot(dx, dy);
+  if (r < 0.1) return shade(a, 0.8);
+  const t = (Math.atan2(dy, dx) / Math.PI) * 7;
+  const ft = fract(t);
+  const rim = 0.72 + 0.06 * Math.sin(ft * Math.PI);
+  if (r < 0.15 || r > rim || ft < 0.08 || ft > 0.92) return tile;
+  if (r > rim - 0.07) return shade(a, 0.8);
+  return Math.floor(t) % 2 === 0 ? shade(a, 1.05) : mix(a, [124, 164, 216], 0.5);
+}
+
 function rootPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const earth = shade(b, 0.8 + fbm(u, v, 171) * 0.35);
   // Leaf litter: scattered small leaves in greens and browns.
@@ -1137,6 +1184,8 @@ const PAINTERS: Record<PatternId, Painter> = {
   ripples: ripplesPaint,
   clay: clayPaint,
   silt: siltPaint,
+  stepped_band: steppedBandPaint,
+  fan_tile: fanTilePaint,
 };
 
 const cache = new Map<string, Uint8Array>();

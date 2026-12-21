@@ -65,8 +65,9 @@ describe('ART01: Rippled Sand in the library', () => {
   it('is a Ground material painted by its own pattern, appended to the library and the pattern list', () => {
     expect(def).toMatchObject({ displayName: 'Rippled Sand', category: 'Ground', pattern: 'ripples', base: '#b98f56', accent: '#93703f', scale: 3 });
     expect(def.texture).toBeUndefined();
-    expect(CORE_MATERIALS.slice(-3).map((m) => m.id)).toEqual(ADDED);
-    expect(PATTERN_IDS.slice(-3)).toEqual(['ripples', 'clay', 'silt']);
+    // ART02's Jade Stepped Band and Lapis Fan Tile (patterns stepped_band, fan_tile) were appended after them.
+    expect(CORE_MATERIALS.slice(-5).map((m) => m.id)).toEqual([...ADDED, 'core.jade_band', 'core.lapis_fan']);
+    expect(PATTERN_IDS.slice(-5)).toEqual(['ripples', 'clay', 'silt', 'stepped_band', 'fan_tile']);
     expect(isGroundMaterial(ID)).toBe(true);
     expect(GROUND_MATERIALS.slice(-3)).toEqual(ADDED);
   });

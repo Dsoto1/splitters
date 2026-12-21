@@ -105,6 +105,53 @@ or call's scope; they are listed for GPT and lane A, not measured here.
   `static` on the retry), but it depends on the helper's internal memo and on recognising its link, so it fights the
   helper. Filed in QUEUE under M01 for GPT.
 
+## M01-css-retry: the next recap styled after a failed load (2026-12-20, the core-feel session)
+
+Branch `wip/fix-m01-css-retry`, stacked on this one (108808203); the lead's go 03:10 UTC. The "smallest remedy" above,
+built without leaning on the helper's memo:
+
+- **Failing first** (89c96fbbd, `sceneretention`'s failed-load case): the next match's recap must be styled, with one
+  recap stylesheet link that has rules. On 108808203 it showed `position: static`. (A refused `<link>` in Chrome still
+  has an empty `sheet`, so the check counts rules.)
+- **Fix** (89c1638a8): `game/styleRetry.ts`, one capture-phase `error` listener on the document, added once when
+  lazyChunks.ts loads and the same function for the page's life, records failed `rel=stylesheet` links (links only;
+  each dropped when swapped or once out of the page). The three loaders, when a link is recorded, swap it for a fresh
+  one at the same address (crossorigin, nonce) and `import()` once it loads or fails, or after 4 s at most
+  (`STYLE_RETRY_WAIT_MS`: a stalled fetch must not hold the panel; past it the panel opens and the link, still in the
+  page, styles it when it lands). Two loads at once share one link. With nothing recorded `import()` runs at once, as
+  before. Unit tests: `styleRetry.test.ts` (7).
+- **Real page** (the same probe, a production build of 89c1638a8, Chromium 1243, another container): `sceneretention`, `pingrecap`,
+  `practicerange` and `armory` pass. The series beside this branch's:
+
+| Series (one tab) | survivors, this branch → retry | Heap at Home after the last visit, this branch → retry | Recaps |
+|---|---|---|---|
+| 5 visits (as above) | none → none | 204.0 → 199.7 MiB | styled → styled |
+| 8 visits (as above) | none → none | 216.4 → 223.0 MiB | styled → styled |
+| 3 visits, the first recap stylesheet refused | none → none | 183.8 → 175.5 MiB | visits 2 and 3 `static` → **`absolute` (styled)** |
+
+Workers 0, no page errors, controls as expected, in every check. At Home in the failed-load series: one recap
+stylesheet link either way; this branch keeps the helper's `load` and `error` listeners on the failed link, the retry
+replaced it and leaves none on the fresh one. The heap differences (−4.3, +6.6, −8.3 MiB) are one run each, in another container than this
+branch's runs: not attributed, and no spread measured. After the third visit of the 8-visit run the heap grows about 4.4
+MiB a visit (this branch: 3.6; Limits, below). JSON: `retry-s5.json`, `retry-s8.json`, `retry-fail.json`.
+
+### GPT's review: each load waits for its own stylesheet only (2026-12-20)
+
+GPT's review: a load waited for every swap in flight, so one panel's stalled retry held another panel back up to 4 s.
+- **Failing first** (e1ec22d22, `styleRetry.test.ts`): a stalled retry of one panel doesn't hold another; with both
+  failed, each waits only for its own; a link it can't place (`index-*.css`, `deathRecapExtra-*.css`) is swapped but
+  waited on by no load. All three failed on 89c1638a8.
+- **Fix** (59450d87d): each loader names its chunk (`afterStyles('deathRecap' | 'rangePicker' | 'gunsmithPanel', …)`;
+  a `lazyChunks.test.ts` case holds each name to its module's file name). A link is the chunk's own when its file is
+  `<chunk>-<hash>.css` (Vite's name for a chunk's stylesheet; `ownSheet`). Every recorded link is still swapped; any
+  other (the page's own index or vendor sheet, a name it can't tell) is waited on by none.
+- **Real page** (13114beb9, `sceneretention`'s third run "a hung stylesheet retry"; production build, Chromium 1243): the
+  recap's stylesheet refused, then its retry left hanging; the Loadout… panel asked for meanwhile has its stylesheet
+  (13 rules) 698 and 849 ms later (two runs), the recap still waiting; the recap shows when its 4 s wait ends (4233 ms), styled once the
+  hung answer comes; back in play the panel's slots compute `display: grid`; one recap link, with its rules; no scene or
+  view held at Home, no workers, no page errors. The same flow with the old wait (every swap) fails: the panel's
+  stylesheet came 4132 ms after the recap's ask, behind its wait.
+
 ## Limits
 
 - One renderer (SwiftShader, headless Chromium 1243), one machine, two to eight visits per tab; GPT's endurance runs

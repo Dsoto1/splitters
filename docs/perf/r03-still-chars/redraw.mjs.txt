@@ -1,0 +1,82 @@
+// R03-DRAW item 2 (perf session): why a frame draws every static caster. St. Jasper's, High, one view. Per frame,
+// per cascade: redraws its static casters? its square moved (state replaced with a new sphere)? its light turned?
+// Phase A: still (no turning). Phase B: 45° snap turns, 4 frames each. Phase C: slow turn, 3° a frame.
+//   node redraw.mjs <repo dir> <dist dir> <out json> [stillFrames]
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, dist, OUT, STILL = '260'] = process.argv.slice(2);
+const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', dist, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&offline=st_johns&god=1&bots=7&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => window.__cs.view.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => console.error('warm-up not finished'));
+const info = await page.evaluate(() => {
+  const v = window.__cs.view, cache = v.atmosphere.cache;
+  if (!cache) return { cache: false };
+  const rec = (window.__rd = { on: false, rows: [], phase: '' });
+  const ws = cache.watchStill.bind(cache);
+  let trig = [];
+  cache.watchStill = () => {
+    const snap = new Map([...cache.still].map(([m, r]) => [m, r.cached]));
+    ws();
+    trig = [];
+    for (const [m, was] of snap) {
+      const r = cache.still.get(m);
+      const now = r ? r.cached : null;
+      if (was !== now && (was || now)) trig.push(`${(m.name || '?').replace(/[0-9]+/g, '#').slice(0, 40)}:${was ? 'left' : 'joined'}${r ? (m.isEnabled() ? '' : ' disabled') : ' gone'}`);
+    }
+  };
+  const keep = cache.keepSquares.bind(cache);
+  cache.keepSquares = () => {
+    const before = cache.states.map((s) => s && s.sphere);
+    const dirty = cache.dirtyAll || cache.off;
+    keep();
+    if (!rec.on) return;
+    const n = cache.layers;
+    const eye = window.__cs.view.scene.activeCamera.globalPosition;
+    const row = { f: cache.frame, ph: rec.phase, dirty, red: [], moved: [], turned: [], need: [], trig, eye: [eye.x, eye.y, eye.z].map((v) => +v.toFixed(3)), sph: [] };
+    for (let i = 0; i < n; i++) {
+      row.red.push(cache.redraw[i] ? 1 : 0);
+      row.need.push(cache.need[i] ? 1 : 0);
+      row.moved.push(cache.states[i] && before[i] && cache.states[i].sphere !== before[i] && (cache.states[i].sphere.x !== before[i].x || cache.states[i].sphere.z !== before[i].z || cache.states[i].sphere.r !== before[i].r) ? 1 : 0);
+      row.turned.push(+(cache.turned[i] ?? 0).toFixed(2));
+      if (cache.redraw[i]) { const a = before[i], b = cache.fresh[i]; row.sph.push(a && b ? { i, kept: [a.x, a.z, a.r].map((v) => +v.toFixed(2)), fresh: [b.x, b.z, b.r].map((v) => +v.toFixed(2)), off: +Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z).toFixed(3) } : { i, none: true }); }
+    }
+    rec.rows.push(row);
+  };
+  return { cache: true, layers: cache.layers, stabilize: cache.csm?.stabilizeCascades ?? null, eyePos: (() => { const c = v.scene.activeCamera; return { cam: c.name, parent: c.parent?.name ?? null }; })() };
+});
+console.log(JSON.stringify(info));
+const frames = (n) => page.evaluate((n) => new Promise((res) => { const s = window.__cs.view.scene; let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); res(); } }); }), n);
+await page.evaluate(() => { window.__yaw0 = window.__cs.input.yaw; window.__rd.on = true; window.__rd.phase = 'still'; });
+await frames(+STILL);
+await page.evaluate(() => (window.__rd.phase = 'snap45'));
+for (let t = 1; t <= 16; t++) { await page.evaluate((t) => { window.__cs.input.yaw = window.__yaw0 + t * Math.PI / 4; }, t); await frames(4); }
+await page.evaluate(() => (window.__rd.phase = 'slow3'));
+for (let t = 1; t <= 120; t++) { await page.evaluate((t) => { window.__cs.input.yaw = window.__yaw0 + t * (3 * Math.PI / 180); }, t); await frames(1); }
+const rows = await page.evaluate(() => window.__rd.rows);
+writeFileSync(OUT, JSON.stringify({ info, rows }));
+const by = {};
+for (const r of rows) {
+  const b = (by[r.ph] ??= { frames: 0, redrawFrames: 0, layerRedraws: 0, moved: 0, dueOnly: 0, turnedOnly: 0, dirty: 0, framesAt: [] });
+  b.frames++;
+  if (r.dirty) b.dirty++;
+  const k = r.red.reduce((a, x) => a + x, 0);
+  if (k) { b.redrawFrames++; if (b.framesAt.length < 30) b.framesAt.push(`${r.f}:${r.red.join('')}${r.moved.some(Boolean) ? 'm' + r.moved.join('') : ''}`); }
+  b.layerRedraws += k;
+  if (r.trig.length) (b.trig ??= []).length < 30 && b.trig.push(`${r.f}: ${r.trig.join(', ')}`);
+  if (k && r.sph.length && (b.sph ??= []).length < 12) b.sph.push(`${r.f} eye ${r.eye.join(',')} ${JSON.stringify(r.sph)}`);
+  for (let i = 0; i < r.red.length; i++) if (r.red[i]) { if (r.moved[i]) b.moved++; else if (r.turned[i] > 0) b.turnedOnly++; else b.dueOnly++; }
+}
+console.log(JSON.stringify(by, null, 1));
+await browser.close();
+process.exit(0);

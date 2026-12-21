@@ -347,9 +347,10 @@ paired version:
   hosts ignore it. Right after the protocol check, before the ban list, the
   caps, the same-key lookup above and any seat, the host compares it with the
   map format it sends (the welcome's `map.formatVersion`; `mapFormatRefusal`).
-  A guest that reads less gets `{ t: "reject", reason: "map format v79 needs a
-  newer game: this host runs a newer map format (v79; your game reads up to
-  v78). Reload the page to update, or pick another game." }` and the dedicated
+  A guest that reads less gets `{ t: "reject", reason: "This game runs a newer
+  map format (v79; yours reads up to v78). Reload the page to update, or pick
+  another game." }` (free text: no client reads it; until 2026-12-21 it began
+  "map format v79 needs a newer game: …") and the dedicated
   server closes with **4013** `format` (`MAP_FORMAT_CLOSE`). The guest takes no
   place and appears on no roster. A refused tab with the same `pk` leaves the
   working tab playing. A `hello` without `mf` comes from a build older than the

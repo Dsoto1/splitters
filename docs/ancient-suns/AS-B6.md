@@ -145,3 +145,134 @@ On main both views follow Player 1's roof (gap 1, both orders) and Low hears the
 on the batch each view follows its own roof and Low hears the roof. Clear weather reads the same on both. Pictures:
 `shelter-p1cover-main-vs-batch.jpg`, `shelter-p2cover-main-vs-batch.jpg` (the rain streaks are faint at this size; the
 numbers are read from the draws).
+
+## Ambience beds in split screen (2026-12-21 ~06:15 UTC, main e29992f50)
+
+St. John's is the only main map with an indoor bed (`ambience.campus` outside, `ambience.indoor.hall` inside). Medium, two
+views, bots held off the map. A stand inside (the listener's room test, `view.roomShape`) at (−32.1, 0.1, 61.2) and one
+outside 111 m off. Each case was read after 3.5 s (`__cs.interiors()`). Probe, numbers and pictures:
+docs/ancient-suns/as-b6/beds/.
+
+| Case | Inside by view (P1, P2) | Listener inside | Outdoor bed | Indoor bed |
+|---|---|---|---|---|
+| Solo, inside | in | yes | 0.15 | 1 |
+| Solo, outside | out | no | 1 | 0 |
+| P1 inside, P2 outside | in, out | yes | 0.15 | 1 |
+| **P1 outside, P2 inside** | out, in | **no** | **1** | **0** |
+| Both inside | in, in | yes | 0.15 | 1 |
+| Both outside | out, out | no | 1 | 0 |
+
+- **The beds follow player 1 only.** The page has one listener, at the first view's camera (session.ts:
+  `listenerRoom.update(view.cameraPosition())`), and one bed for the match. When player 2 walks into the hall, they still
+  hear the campus at full level and no hall. It is the same one-listener limit as the rain's sound (WX-SHELTER: each view
+  draws its own roof, the sound follows P1). Solo and player 1 are right.
+- **Night bed:** one bed per match, swapped by the session's day cycle (`cricketsAt`), and the cycle is shared by every
+  view. So in split the crickets come in for everyone at once, as in solo. That is read from the code: test runs hold the
+  cycle still (`pinDayCycle`), so it wasn't driven here.
+- `indoorPlaying` read false in solo too: headless Chromium doesn't sound the loops. The gains above are what the game
+  sets.
+- **A gap against the split-screen design, not built.** docs/SPLIT_SCREEN.md ("Sound", and 2p's "own ears") places world
+  sounds by the nearest seat that can hear them. The beds and the room echo still sit at player 1. A fix could drive
+  the beds from every view's indoor level, e.g. the indoor bed at the highest seat's level and the outdoor bed at the
+  lowest. That is ListenerRoom per seat, about the size of WX-SHELTER's per-view shelter. It is the lead's call whether
+  to build it, since how two places' beds mix on one pair of speakers is a sound choice.
+
+- **Evidence limit (GPT MASTER, SS-BEDS, 2026-12-21):** these numbers, and SS-BEDS' `splitbeds` flow, are commanded gains read in headless Chromium, which plays no sound. Missing: a listening check on real speakers or headphones, one player in a room and one out in both orders, against solo and same-room. It's on the owner's hardware list.
+
+## ART02's finishes in split screen (2026-12-21 ~16:40 UTC, main 3dcd041de)
+
+The lead's order of 14:26: are ART02's jade band and lapis fan (now on main) still readable in each view of a two-seat
+split at Low, Medium and High, do they shimmer, and what do texture memory and draws per view cost against solo. Measured
+only, no code. **Software rendering**: headless Chromium, SwiftShader through ANGLE, 1280×720. The draws and memory
+compare split with solo; they are not a GPU's frame cost.
+
+**Setup.** The study map from core-feel's own tool, unchanged (`tools/proto/finish-study.mjs map --tag art02 --finishes
+core.jade_band,core.lapis_fan`, proto/art02-early-b 7e3389110; core-feel confirmed using it as is), built into main
+3dcd041de locally, not committed. The bays are P plaster | F1 jade | F2 lapis | F1' jade +0.2 m | W1 jade wall | W2 lapis
+wall. The probe is `as-b6/art02/split.mjs`. It uses the tool's stops, band boxes, statistics and strafe, measures per
+view (each camera's own viewport and matrices), and hides avatars and the HUD as the tool does. The states:
+- AS-B6's clear and rain presets at noon (12:30);
+- dusk (19:40) and night (01:00) on a 96-minute day cycle (`&daycycle=96`, set to the hour by the cycle's clock
+  offset).
+
+Both seat orders: one view at 6 m from a band and the other at 20 m (or 15 m), then swapped. Split is two views, top
+and bottom, each 1280×360.
+
+**Readable in every view.** The lane's Low bar on the screen side is the band's 20 m contrast against the plaster band
+(sd ratio ≥ 2):
+
+| | Noon | Rain | Dusk | Night | Band height at 20 m |
+|---|---|---|---|---|---|
+| Split Low, view 1 / view 2 | 11.0–11.4 / 11.0–11.4 | 11.0–11.3 / 11.0–11.4 | 5.1–5.9 / 4.9–5.9 | 5.4–6.2 / 5.3–6.3 | 9 px |
+| Split Medium | 11.0–11.4 both | 10.9–11.4 both | 4.1–4.8 / 4.4–5.2 | 5.4–6.4 both | 9 px |
+| Split High | 8.3–9.2 both | 8.2–9.1 both | 3.9–4.7 / 4.1–4.8 | 4.7–5.4 both | 9 px |
+| Solo Low / Medium / High | 11.0–11.6 / 11.0–11.6 / 8.7–9.3 | about the same | 4.8–5.9 / 4.5–5.5 / 4.0–4.9 | 5.5–6.5 / 5.5–6.6 / 5.1–6.2 | 12 px |
+
+- Every view in every state passes with room: the lowest reading is 3.9, view 1 at High at dusk.
+- In each state the two views and the two seat orders read the same, within 0.2 in brightness and ratio.
+- The texture side of the bar (texels across the band) is the texture's own and does not change with the view. It
+  stays as core-feel measured it.
+- Split's bands are 9 px tall at 20 m where solo's are 12. The views are half height, so the same field of view gives
+  fewer pixels. They still pass.
+
+Pictures, to the lead first: `as-b6/art02/sheet-split-states.jpg`. It shows Low, Medium and High at noon, the swapped
+order, lapis at 6 m, the walls, rain, dusk and night.
+
+**Split High reads about 6% darker than solo High, in both views and every state.** For example, the jade band at
+20 m at noon is 0.355 in split against 0.390 in solo. Low and Medium match solo. This fits the view budget, which halves
+bloom for two views (`viewBudget.ts`, TWO `bloom: 0.5`; docs/SPLIT_SCREEN.md section 8). I read that from the code and
+did not run it with the budget off (`?perfoff=viewbudget`). The finishes stay readable either way.
+
+**No shimmer in either view.** The strafe is 31 frames, 4 cm apart, at 18 m. Seat 2 strafes the same line 1.5 m
+behind seat 1. The table gives the band's mean luminance step, frame to frame:
+
+| | Split view 1 | Split view 2 | Solo |
+|---|---|---|---|
+| Low | ≤ 0.001 | ≤ 0.001 | ≤ 0.001 |
+| Medium | ≤ 0.001 | ≤ 0.001 | ≤ 0.001 |
+| High | ≤ 0.001 (range over the strafe ≤ 0.005) | ≤ 0.001 (≤ 0.004) | ≤ 0.006 |
+
+Two probe artefacts were found and taken out:
+- In the first pass, seat 2 was 60 cm behind seat 1 and the two bodies pushed each other. That read 0.10–0.15 in view
+  2 at Medium and High. At 1.5 m apart it is gone.
+- The first strafe frame after the jump from the draws stop is still settling at High (350 ms). That single frame
+  gave a 0.05–0.14 "step" in split and solo alike. Every other frame is flat.
+
+  The tool's `shots` strafe has the same first frame, so core-feel's High maxStep for jade and lapis (0.083 and 0.055
+  in art02-early's readout.json) may be that settling frame rather than the finish; their per-frame series would show
+  it. Strip: `as-b6/art02/strafe-split-high.jpg`.
+
+**Draws per view and texture memory, split against solo.** Measured at noon, each view at 20 m, over 10 frames.
+Draws are attributed to the view whose camera is being drawn. A shared pass done before view 1, such as the shadow
+maps, counts in view 1.
+
+| | Solo draws | Split: view 1 + view 2 = total | Solo textures (MiB*) | Split textures (MiB*) | Render targets solo → split |
+|---|---|---|---|---|---|
+| Low | 24 | 24 + 24 = 48 | 199 (174) | 204 (206) | 0 → 0 |
+| Medium | 50.5 (21.5 shadow + 29) | 51.2 + 30 = 81.2 | 201 (192) | 206 (224) | 2 (16 MiB) → 2 (16 MiB) |
+| High | 79 | 145 + 33 = 178 | 215 (243) | 210 (304) | 6 (53 MiB) → 5 (96 MiB) |
+
+\* MiB is width × height × 4 × layers, × 4/3 with mipmaps, summed over the scene's textures. It is an estimate of size,
+not the GPU's own count.
+
+- **The finishes add nothing per view.** They are layers of the level's texture array, drawn inside the map's merged
+  chunks, as core-feel found. So a second view draws the same chunk meshes again and loads no finish texture twice.
+  The texture array's layers are the same in solo and split at Low and Medium (4).
+- At Low and Medium, split's extra texture memory (+32 MiB) comes from other textures (5 more), not the finishes. I
+  have not attributed them.
+- At High, split doubles the draws (2.25×). The shared passes counted in view 1 make 145 there, and view 2 adds 33.
+  The render targets grow by 43 MiB: seat 2's own 2048 shadow map (viewBudget `seatShadowSize`) and its view's
+  targets.
+- Array layers at High are 10 in split against 7 in solo, not attributed.
+- None of this is the finishes' cost. On this map the finishes cost what plaster costs, in solo and in split.
+
+**Gaps.** None in the finishes.
+- The darker split High, put down to the bloom budget, is the one thing to confirm with the budget off, if wanted.
+- The "+32 MiB of other textures" in split is outside this study.
+
+Files: `as-b6/art02/`:
+- `split.mjs` (the probe);
+- `pass1-*.json` (all states, both orders, Low, Medium and High, split and solo);
+- `strafe-*.json` (the per-frame series with each view's eye);
+- `sheet-split-states.jpg`;
+- `strafe-split-high.jpg`.

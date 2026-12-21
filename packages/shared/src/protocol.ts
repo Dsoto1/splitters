@@ -47,7 +47,9 @@ export const MAP_FORMAT_CLOSE = 4013;
 export function mapFormatRefusal(sent: number, mf: number | undefined): string | null {
   const reads = mf ?? (sent > MF_INTRODUCED ? MF_INTRODUCED : undefined);
   if (reads === undefined || reads >= sent) return null;
-  return `map format v${sent} needs a newer game: this host runs a newer map format (v${sent}; your game reads up to v${reads}). Reload the page to update, or pick another game.`;
+  // One sentence, as the pages' own lines for the same case (client rejoinPolicy.ts leaveMessage, the lobby's tip);
+  // an older build shows it as it comes, after "Disconnected: " (MV-WORDING, 2026-12-21).
+  return `This game runs a newer map format (v${sent}; yours reads up to v${reads}). Reload the page to update, or pick another game.`;
 }
 
 export type Tuple3 = [number, number, number];

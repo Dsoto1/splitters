@@ -33,8 +33,16 @@ export function stillCaster(m: AbstractMesh): boolean {
  * M1 (docs/PERF_DRAWS_2026-11-23.md), nearly all of it the level and the props, which never move. Here the still casters'
  * box is kept (worked out again when the list changes and every STILL_BOUNDS_FRAMES frames) and only the moving ones are
  * added each frame: the same box. `?perfoff=casterbounds` leaves Babylon's.
+ *
+ * `casters` is where the casters come from: the map's own list, or (a further seat's cascades, whose own list is only a
+ * placeholder) the first map's. Babylon would fit that seat's depth to the placeholder's empty box, and with depth
+ * clamping every caster was flattened onto it: High's second view half as bright on sunlit walls (AS-B6 gap 3).
  */
-export function keepStillCasterBounds(generator: unknown, scene: Scene): void {
+export function keepStillCasterBounds(
+  generator: unknown,
+  scene: Scene,
+  casters: () => readonly (AbstractMesh | null | undefined)[] | null | undefined = () => (generator as CasterBoxOwner)._shadowMap?.renderList,
+): void {
   const g = generator as CasterBoxOwner;
   const stillMin = new Vector3();
   const stillMax = new Vector3();
@@ -42,13 +50,13 @@ export function keepStillCasterBounds(generator: unknown, scene: Scene): void {
   // went grew a new one: big battles step 4); `movingN` say how many are this frame's.
   const moving: (AbstractMesh | undefined)[] = [];
   let movingN = 0;
-  let seen: AbstractMesh[] | null = null;
+  let seen: readonly (AbstractMesh | null | undefined)[] | null = null;
   let seenLength = -1;
   let seenFrame = -1;
   g._computeShadowCastersBoundingInfo = () => {
     g._scbiMin.copyFromFloats(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
     g._scbiMax.copyFromFloats(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-    const list = g._shadowMap?.renderList;
+    const list = casters();
     if (list) {
       const frame = scene.getFrameId();
       if (list !== seen || list.length !== seenLength || frame - seenFrame >= STILL_BOUNDS_FRAMES) {

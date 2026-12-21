@@ -114,6 +114,7 @@ import {
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, numberInput, row, small, text } from './editorDom.ts';
 import { PIECE_PART_KINDS, ROLE_LABELS, rolesUsed } from './editorParts.ts';
+import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
 import { buildingBays } from './footprintOutline.ts';
 import {
@@ -1398,6 +1399,8 @@ export class SetPieceTools {
       parts.append(lab);
     });
     el.append(parts);
+    // A map's own piece: edits to the piece itself, every copy (Use style role, Make option from parts).
+    definitionEditRows(this.app, el, def, (part) => this.partLabel(part));
     const acts = document.createElement('div');
     acts.className = 'buttons';
     const explode = button('Explode to tiles', () => this.explode(p.id));

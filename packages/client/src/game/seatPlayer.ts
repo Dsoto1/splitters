@@ -501,11 +501,16 @@ export class SeatPlayer {
     const local = this.seat.local;
     const body = local && this.bodyDrawn ? poses.find((p) => p.slot === this.slot && p.alive) : undefined;
     this.tpAim = null;
+    const { view } = this.host;
+    view.setBodyBack(this.slot, this.index, null);
     if (!local || !body) return;
     const input = this.seat.input;
     if (this.ride) return void Object.assign(body, { yaw: input.yaw, pitch: input.pitch });
+    // The match's delayed copy of them, where the other views draw them (their rounds are judged there: SP01).
+    const judged = { x: body.x, y: body.y, z: body.z };
     const aim = ownAim(local, input.yaw, input.pitch);
     Object.assign(body, ownPose(local, this.drawnPos, input.yaw, aim.pitch), { aimYaw: aim.aimYaw });
+    view.setBodyBack(this.slot, this.index, judged, body);
     this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
   }
 
@@ -1116,7 +1121,7 @@ export class SeatPlayer {
   dispose(): void {
     this.sounds.leave();
     // (Its HUD's watch on the page let go with it: M01f.)
-    this.seat.hud.release();
+    this.seat.hud.leaveMatch();
     this.captions.dispose();
     this.seat.local?.vehicle?.dispose();
     this.seat.input.dispose();

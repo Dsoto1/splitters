@@ -68,4 +68,11 @@ describe('lazy chunks with a stylesheet (M01)', () => {
     expect(specs).toEqual(['./deathRecap.ts', './rangePicker.ts', '../frontend/gunsmithPanel.ts']);
     for (const s of specs) expect(bringsCss(f, s)).toBe(true);
   });
+
+  it("each loader names its own chunk for the stylesheet retry (M01-css-retry): the module's file name", () => {
+    const text = readFileSync(join(GAME, 'lazyChunks.ts'), 'utf8');
+    const calls = [...text.matchAll(/afterStyles\('([^']+)', \(\) => import\('([^']+)'\)/g)];
+    expect(calls.length).toBeGreaterThanOrEqual(3);
+    for (const [, chunk, spec] of calls) expect(spec!.split('/').pop()!.replace(/\.ts$/, '')).toBe(chunk);
+  });
 });

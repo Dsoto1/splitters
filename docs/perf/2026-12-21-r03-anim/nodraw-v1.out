@@ -1,0 +1,18 @@
+match 1: offline=st_johns&gamemode=core.tdm&bots=63&test=1&seed=1&god=1&govern=0; rules {"before":{"time":600,"score":40,"endTick":38164,"tick":3172},"after":{"time":0,"score":0,"endTick":null}}; thread worker
+  t=249s [playing] frame 879.3 (p95 1217, hitch 100%) js 6.0 render 38.0 msg 1.63; cull 3.14 shadow 5.87 chars 18.29 (av 2.37 anim 14.56 skin 1.35) fx 1.08 hud 0.38; animated/f 13.7 skinned/f 15.0; route draws 365 active 285 casters 39.0 chars-in-view 24.0; heap 470.1 MB; scene {"meshes":3745,"enabledMeshes":1532,"materials":1205,"multiMaterials":1,"textures":712,"engineTextures":783,"skeletons":125,"geometries":3283,"transformNodes":14354,"animationGroups":4576,"animatables":2930,"particleSystems":0,"lights":3,"postProcesses":2,"morphTargetManagers":0}; observers 1123 meshObs 2441; timers {"intervals":2,"timeouts":3}; avatars 63 (alive 63); fx {"vfx":3,"effects":0,"lasting":0,"splats":0,"debris":0,"corpses":32,"ragdolls":0}; match actors 63 alive 63 me {"x":-143.084,"y":-1.423,"z":70.879,"alive":true}
+  nodraw count round 1: anim 10.16 skin 1.47 avatars 2.07 hands 5.63 js 7.25 frame 855; per frame eligible 0.00 skipped 0.00 refused 0.00; leaks main 0 shadow 0 []; frames 30
+  nodraw skip round 1: anim 8.12 skin 1.32 avatars 2.05 hands 3.82 js 4.62 frame 806; per frame eligible 0.16 skipped 0.00 refused 0.16; leaks main 0 shadow 0 []; frames 32
+  nodraw count round 2: anim 8.14 skin 1.38 avatars 1.82 hands 3.60 js 4.58 frame 810; per frame eligible 0.22 skipped 0.00 refused 0.00; leaks main 0 shadow 0 []; frames 33
+  nodraw skip round 2: anim 7.79 skin 1.39 avatars 1.77 hands 3.22 js 4.30 frame 835; per frame eligible 0.18 skipped 0.00 refused 0.18; leaks main 0 shadow 0 []; frames 31
+  nodraw count round 3: anim 7.43 skin 1.33 avatars 1.80 hands 3.02 js 4.51 frame 847; per frame eligible 0.27 skipped 0.00 refused 0.00; leaks main 0 shadow 0 []; frames 31
+  nodraw skip round 3: anim 7.62 skin 1.40 avatars 1.78 hands 3.12 js 4.20 frame 824; per frame eligible 0.27 skipped 0.00 refused 0.27; leaks main 0 shadow 0 []; frames 32
+  nodraw proof heading 0: {"frames":36,"out":{"count2":{"same":0,"differ":36,"skippedFrames":0,"skippedBodies":0,"bad":[{"frame":8,"phase":"warm","diffPx":230398,"maxDelta":202},{"frame":9,"phase":"warm","diffPx":230398,"maxDelta":208},{"frame":10,"phase":"warm","diffPx":230396,"maxDelta":204},{"frame":11,"phase":"warm","diffPx":230394,"maxDelta":203},{"frame":12,"phase":"away","diffPx":230398,"maxDelta":183},{"frame":13,"phase":"away","diffPx":230397,"maxDelta":183}]},"skip":{"same":0,"differ":36,"skippedFrames":0,"skippedBodies":0,"bad":[{"frame":8,"phase":"warm","diffPx":230398,"maxDelta":202},{"frame":9,"phase":"warm","diffPx":230398,"maxDelta":208},{"frame":10,"phase":"warm","diffPx":230396,"maxDelta":204},{"frame":11,"phase":"warm","diffPx":230394,"maxDelta":203},{"frame":12,"phase":"away","diffPx":230398,"maxDelta":183},{"frame":13,"phase":"away","diffPx":230397,"maxDelta":183}]},"skip2":{"same":0,"differ":36,"skippedFrames":0,"skippedBodies":0,"bad":[{"frame":8,"phase":"warm","diffPx":230398,"maxDelta":202},{"frame":9,"phase":"warm","diffPx":230398,"maxDelta":208},{"frame":10,"phase":"warm","diffPx":230396,"maxDelta":204},{"frame":11,"phase":"warm","diffPx":230394,"maxDelta":203},{"frame":12,"phase":"away","diffPx":230398,"maxDelta":183},{"frame":13,"phase":"away","diffPx":230397,"maxDelta":183}]}}}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at oneMatch (/home/user/wt-anim/tools/perf/sustain.mjs:724:32)
+    at async file:///home/user/wt-anim/tools/perf/sustain.mjs:944:15
+
+Node.js v22.23.5

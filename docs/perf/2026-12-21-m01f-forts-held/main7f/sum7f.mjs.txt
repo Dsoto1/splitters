@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+for (const f of process.argv.slice(2)) {
+  const j = JSON.parse(readFileSync(f, 'utf8'));
+  console.log(`## ${f}: ${j.visits.length} visits, errors ${j.errors.length}${j.stopped ? ', stopped: ' + j.stopped : ''}`);
+  for (const v of j.visits) {
+    const h = (c) => `${JSON.stringify((c?.alive ?? []).map((x) => x.visit))} heap ${c?.heapMiB} wasm ${c?.wasmMiB} workers ${c?.workers} ctl ${c?.strong && c?.weakCleared ? 'ok' : 'BAD'}`;
+    const r = v.roster ?? {};
+    console.log(`${v.n} ${v.mode} ${v.map} seats ${JSON.stringify(v.seats ?? null)} roster ${JSON.stringify(r.by ?? {})} ticks/30s ${v.meas?.ticks ?? '?'} | +4.5s ${h(v.early)} | +30s ${h(v.late)}`);
+  }
+}

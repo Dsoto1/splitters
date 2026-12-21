@@ -96,3 +96,33 @@ and a WebAssembly memory never shrinks; not a leak (flat on the repeats, as in p
 hud.ts: its listeners are on its own class-menu buttons, its timers short (0.35–6 s) on its own elements. Minor, not
 M01f and not blocking: each new Hud appends its hold ring, charge bar, low-ammo cue, heavy-weapon cue and night cue to
 the page's `#hud` and never removes them (a few DOM nodes per match, with repeated ids; they hold no script).
+
+## Verification on integrated main 7fc1e5053 (solo and two seats; 2026-12-21 07:57–08:40 UTC, the weapons session)
+
+For GPT's open "verification on main" (the lead's order 04:17 UTC). Main 7fc1e5053 (train 053805, with
+`wip/fix-m01f-hud-observer`), production build, headless Chromium (software rendering; the figures are about what is
+held, not about speed). The same series as the branch proof: one tab, 5 Fort Wars returns (fort_meadow), then Bomb
+(diamond_park), Breakthrough (iron_coast), CTF (maple_court), TDM (maple_court); 8 v 8, 30 s warm-up + 30 s measured,
+Home collections at +4.5 s and +30 s.
+
+- **Solo** (1 human + 15 bots, probe2f settings): 9 visits, 0 errors.
+- **Two seats** (`probe2s`, a copy of probe2f that seats Player 2 from the menu's couch screen with a stubbed standard
+  gamepad: tap A, hold A to ready, Go, the quick picker, Custom match): 2 humans + 14 bots, the split view with 2
+  views on every visit, 9 visits, 0 errors.
+
+| Visit | Solo: held +4.5 s / +30 s | Solo heap / WASM at +30 s (MiB) | Two seats: held | Two seats heap / WASM (MiB) |
+|---|---|---|---|---|
+| Forts 1–5 | [] / [] | 92.5, 88.8, 89.6, 90.3, 91.1 / 4.8 | [] / [] | 94.3, 90.5, 91.5, 92.3, 93.2 / 4.8 |
+| Bomb | [] / [] | 121.4 / 15.8 | [] / [] | 125.0 / 15.8 |
+| Breakthrough | [] / [] | 138.7 / 54 | [] / [] | 142.2 / 54 |
+| CTF | [] / [] | 146.0 / 54 | [] / [] | 149.6 / 54 |
+| TDM | [] / [] | 147.7 / 54 | [] / [] | 150.7 / 54 |
+
+Every visit: workers left at Home 0, the controls check ok, 1,821–1,836 ticks per 30 s solo and 1,839–1,884 with two
+seats. The solo figures match the branch proof (92.5 / 88.9 / 89.8 / 90.5 / 91.3 / 123.1 / 140.8 / 146.8 / 148.6);
+two seats sit 1–4 MiB higher at each step and flat over the Forts returns (heap rises only with the first visit of a
+new map's modes, as solo). The Bomb → Breakthrough → CTF steps are the maps' own content staying loaded (WASM 15.8 → 54
+MiB is the larger maps' physics), not matches held: nothing is reachable from Home at either check.
+
+**M01f is verified on main, solo and two seats.** Data: `2026-12-21-m01f-forts-held/main7f/` (both series' JSON and
+logs, `summary.txt`, `probe2s.mjs.txt`, `proof7f.sh.txt`, `sum7f.mjs.txt`).
