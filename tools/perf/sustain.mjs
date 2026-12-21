@@ -1,0 +1,311 @@
+// R03-SUSTAIN (owner, 2026-12-21; proto/r03-sustain only, never merged): at equal workload, do costs grow over a match?
+// One offline bot match; the same camera route (the player held at spawn in god mode, eight headings a quarter-turn
+// apart, SUS_HOLD_S seconds each) run at each of SUS_PASSES seconds into the match; per pass the frame split, the
+// per-frame counts, the scene's totals, the page's live timers and Babylon observers, every Array/Map/Set on the view,
+// the session and the match (worker) by name, and the page's heap after a forced GC. SUS_MATCHES matches in turn.
+//
+//   node tools/perf/sustain.mjs   (after `pnpm build`)
+//   SUS_MAP=st_johns SUS_BOTS=63 SUS_MODE=core.tdm SUS_GRAPHICS=high SUS_PASSES=30,240,480,720 SUS_HOLD_S=2
+//   SUS_MATCHES=3 SUS_SEED=1 SUS_SIZE=640x360 SUS_QUERY=… SUS_JSON=<file> SUS_PORT=4893 CHROMIUM=<path>
+//   SUS_FREEZE=1  the held-bots control: from the first pass on every bot's inputs are dropped (they stand still)
+//
+// SwiftShader draws on the CPU: render times are the CPU drawing pixels. Compare counts and growth, not frame rates.
+import { spawn } from 'node:child_process';
+import { writeFileSync, appendFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const PORT = process.env.SUS_PORT ?? '4893';
+const CLIENT = `http://127.0.0.1:${PORT}`;
+const MAP = process.env.SUS_MAP ?? 'st_johns';
+const BOTS = Number(process.env.SUS_BOTS ?? 63);
+const MODE = process.env.SUS_MODE ?? 'core.tdm';
+const GRAPHICS = process.env.SUS_GRAPHICS ?? 'high';
+const PASSES = (process.env.SUS_PASSES ?? '30,240,480,720').split(',').map(Number);
+const HOLD_S = Number(process.env.SUS_HOLD_S ?? 2);
+const MATCHES = Number(process.env.SUS_MATCHES ?? 3);
+const SEED = Number(process.env.SUS_SEED ?? 1);
+const FREEZE = process.env.SUS_FREEZE === '1';
+const LOG = process.env.SUS_LOG;
+const log = (s) => {
+  console.log(s);
+  if (LOG) appendFileSync(LOG, `${s}\n`);
+};
+
+try {
+  await fetch(CLIENT);
+  console.error(`sustain: something already serves ${CLIENT}`);
+  process.exit(2);
+} catch {}
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', 'dist', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+const stop = () => {
+  try {
+    process.kill(-server.pid);
+  } catch {}
+};
+process.on('exit', stop);
+process.on('SIGINT', () => process.exit(130));
+for (let i = 0; i < 240 && !(await fetch(CLIENT).then((r) => r.ok, () => false)); i++) await sleep(250);
+
+/** Live timers on the page (setInterval, pending setTimeout, rAF callbacks). */
+const timerHook = () => {
+  const live = { intervals: new Set(), timeouts: new Set(), raf: 0 };
+  const si = window.setInterval.bind(window);
+  const st = window.setTimeout.bind(window);
+  const ci = window.clearInterval.bind(window);
+  const ct = window.clearTimeout.bind(window);
+  window.setInterval = (fn, ms, ...a) => {
+    const id = si(fn, ms, ...a);
+    live.intervals.add(id);
+    return id;
+  };
+  window.setTimeout = (fn, ms, ...a) => {
+    const id = st((...b) => {
+      live.timeouts.delete(id);
+      if (typeof fn === 'function') fn(...b);
+    }, ms, ...a);
+    live.timeouts.add(id);
+    return id;
+  };
+  window.clearInterval = (id) => (live.intervals.delete(id), ci(id));
+  window.clearTimeout = (id) => (live.timeouts.delete(id), ct(id));
+  window.__susTimers = () => ({ intervals: live.intervals.size, timeouts: live.timeouts.size });
+};
+
+/** Every Array/Map/Set reachable one or two steps from the roots, by path: sizes. */
+const collections = (roots, depth) => {
+  const out = {};
+  const seen = new Set();
+  const size = (v) => (Array.isArray(v) ? v.length : v instanceof Map || v instanceof Set ? v.size : ArrayBuffer.isView(v) ? -1 : null);
+  const walk = (o, path, d) => {
+    if (!o || typeof o !== 'object' || seen.has(o)) return;
+    seen.add(o);
+    let keys;
+    try {
+      keys = Object.keys(o);
+    } catch {
+      return;
+    }
+    for (const k of keys.slice(0, 400)) {
+      let v;
+      try {
+        v = o[k];
+      } catch {
+        continue;
+      }
+      if (!v || typeof v !== 'object') continue;
+      const s = size(v);
+      if (s !== null && s >= 0) out[`${path}.${k}`] = s;
+      else if (s === null && d > 1 && !(v.getClassName && /Mesh|Material|Texture|Node|Camera|Light|Engine|Scene/.test(v.getClassName?.() ?? ''))) walk(v, `${path}.${k}`, d - 1);
+    }
+  };
+  for (const [name, o] of Object.entries(roots)) walk(o, name, depth);
+  return out;
+};
+
+/** The scene's totals and the page's retained things, now. */
+const census = (collectionsSrc) => {
+  const cs = window.__cs;
+  const v = cs.view;
+  const scene = v.scene;
+  const engine = scene.getEngine();
+  let observers = 0;
+  const obsBy = {};
+  for (const [owner, o] of [['scene', scene], ['engine', engine]]) {
+    for (const k of Object.keys(o)) {
+      if (!/Observable$/.test(k)) continue;
+      const n = o[k]?.observers?.length ?? 0;
+      observers += n;
+      if (n) obsBy[`${owner}.${k}`] = n;
+    }
+  }
+  let meshObs = 0;
+  for (const m of scene.meshes) for (const k of ['onDisposeObservable', 'onBeforeRenderObservable', 'onAfterRenderObservable', 'onAfterWorldMatrixUpdateObservable']) meshObs += m[`_${k}`]?.observers?.length ?? m[k]?.observers?.length ?? 0;
+  const coll = new Function(`return (${collectionsSrc})`)()({ view: v, cs, scenario: v.scenario }, 2);
+  const avatars = [...v.avatars.values()];
+  return {
+    scene: {
+      meshes: scene.meshes.length,
+      enabledMeshes: scene.meshes.filter((m) => m.isEnabled()).length,
+      materials: scene.materials.length,
+      multiMaterials: scene.multiMaterials.length,
+      textures: scene.textures.length,
+      engineTextures: engine.getLoadedTexturesCache().length,
+      skeletons: scene.skeletons.length,
+      geometries: scene.geometries.length,
+      transformNodes: scene.transformNodes.length,
+      animationGroups: scene.animationGroups.length,
+      animatables: scene.animatables.length,
+      particleSystems: scene.particleSystems.length,
+      lights: scene.lights.length,
+      postProcesses: scene.postProcesses.length,
+      morphTargetManagers: scene.morphTargetManagers.length,
+    },
+    observers,
+    obsBy,
+    meshObs,
+    timers: window.__susTimers?.() ?? null,
+    avatars: avatars.length,
+    avatarsAlive: avatars.filter((a) => a.wasAlive).length,
+    avatarsCulled: avatars.filter((a) => a.culled).length,
+    shadowList: v.atmosphere?.shadows?.getShadowMap?.()?.renderList?.length ?? 0,
+    fx: {
+      vfx: v.vfx?.count ?? 0,
+      effects: v.effects?.length ?? 0,
+      lasting: v.lasting?.count ?? 0,
+      splats: v.splats?.count ?? 0,
+      debris: v.debrisBodies?.length ?? 0,
+      corpses: v.corpses?.length ?? 0,
+      ragdolls: avatars.filter((a) => a.ragdoll && !a.ragdoll.frozen).length,
+    },
+    coll,
+  };
+};
+
+/** The match's side (worker): its actors, live things and every collection on it. */
+const matchCensus = `(m, me, arg) => {
+  const out = {};
+  const seen = new Set();
+  const walk = (o, path, d) => {
+    if (!o || typeof o !== 'object' || seen.has(o)) return;
+    seen.add(o);
+    let keys; try { keys = Object.keys(o); } catch { return; }
+    for (const k of keys.slice(0, 400)) {
+      let v; try { v = o[k]; } catch { continue; }
+      if (!v || typeof v !== 'object') continue;
+      const s = Array.isArray(v) ? v.length : v instanceof Map || v instanceof Set ? v.size : null;
+      if (s !== null) out[path + '.' + k] = s;
+      else if (d > 1 && !ArrayBuffer.isView(v)) walk(v, path + '.' + k, d - 1);
+    }
+  };
+  walk(m, 'match', 2);
+  const actors = m.actors();
+  return { coll: out, actors: actors.length, alive: actors.filter((a) => a.alive).length, tick: m.tick, me: me ? { x: me.move.pos.x, y: me.move.pos.y, z: me.move.pos.z, alive: me.alive } : null,
+    heap: typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null };
+}`;
+
+async function pass(page, cdp, t) {
+  // Equal route: eight headings, HOLD_S each; the frames of the whole route and one sample a heading.
+  await page.evaluate(() => {
+    const p = window.__perf;
+    p.keep = 0;
+    p.use('profile', true);
+    p.reset();
+  });
+  const heads = [];
+  for (let k = 0; k < 8; k++) {
+    await page.evaluate((y) => {
+      window.__susYaw = y;
+    }, (k * Math.PI) / 4);
+    await sleep(Math.max(500, HOLD_S * 1000 - 500));
+    heads.push(
+      await page.evaluate(() => {
+        const c = window.__cs.view.perfCounts();
+        return { draws: c.draws, active: c.meshes, casters: c.casters, characters: c.characters };
+      }),
+    );
+    await sleep(500);
+  }
+  const split = await page.evaluate((sysNames) => {
+    const p = window.__perf;
+    const f = p.frames.slice();
+    p.use('profile', false);
+    const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
+    const p95 = (get) => f.map(get).sort((a, b) => a - b)[Math.floor(f.length * 0.95)] ?? 0;
+    return {
+      frames: f.length,
+      frameMs: avg((x) => x.dt),
+      frameP95: p95((x) => x.dt),
+      hitchPct: (100 * f.filter((x) => x.dt > 50).length) / Math.max(1, f.length),
+      js: avg((x) => x.js),
+      render: avg((x) => x.render),
+      msg: avg((x) => x.msg),
+      sys: Object.fromEntries(sysNames.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])),
+      n: Object.fromEntries(['animated', 'skinned', 'ragdolls', 'lasting', 'effects', 'built'].map((k, i) => [k, avg((x) => x.n[i] ?? 0)])),
+    };
+  }, ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands']);
+  const mean = (k) => heads.reduce((a, h) => a + h[k], 0) / heads.length;
+  await cdp.send('HeapProfiler.collectGarbage');
+  const heap = await cdp.send('Runtime.getHeapUsage');
+  const page1 = await page.evaluate(census, collections.toString());
+  const match = await page.evaluate((src) => window.__sim.eval(src), matchCensus);
+  return { t, split, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
+}
+
+async function oneMatch(browser, m) {
+  const [vw, vh] = (process.env.SUS_SIZE ?? '640x360').split('x').map(Number);
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
+  await ctx.addInitScript((g) => {
+    try {
+      localStorage.setItem('tiletrigger.graphics', g);
+      localStorage.setItem('cs.mapVote', '0');
+      localStorage.setItem('tiletrigger.frameCap', '0');
+    } catch {}
+  }, GRAPHICS);
+  await ctx.addInitScript(timerHook);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => log(`  page error: ${e.message}`));
+  const q = `offline=${MAP}&gamemode=${MODE}&bots=${BOTS}&test=1&seed=${SEED}&god=1&govern=0${process.env.SUS_QUERY ? `&${process.env.SUS_QUERY}` : ''}`;
+  await page.goto(`${CLIENT}/?${q}`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__sim, null, { timeout: 900000, polling: 1000 });
+  const t0 = Date.now();
+  const cdp = await ctx.newCDPSession(page);
+  // The route's camera: the player's yaw held to the heading asked, pitch level (a steady quarter-turn between passes).
+  await page.evaluate(() => {
+    window.__susYaw = 0;
+    setInterval(() => {
+      const i = window.__cs.input;
+      if (window.__cs.local?.state) {
+        i.yaw = window.__susYaw;
+        i.pitch = 0;
+      }
+    }, 16);
+  });
+  const rules = await page.evaluate(() =>
+    window.__sim.eval(`(m) => { const r = m.rules; const before = { time: r.timeLimitSeconds, score: r.scoreLimit, endTick: m.phaseEndTick, tick: m.tick };
+      try { r.scoreLimit = 0; } catch (e) {} m.phaseEndTick = Infinity; try { r.timeLimitSeconds = 0; } catch (e) {}
+      return { before, after: { time: r.timeLimitSeconds, score: r.scoreLimit, endTick: m.phaseEndTick } }; }`),
+  );
+  log(`match ${m}: ${q}; rules ${JSON.stringify(rules)}; thread ${await page.evaluate(() => window.__sim.mode)}`);
+  const out = [];
+  for (const at of PASSES) {
+    const wait = t0 + at * 1000 - Date.now();
+    if (wait > 0) await sleep(wait);
+    if (FREEZE && out.length === 0) {
+      log(`  freeze: ${JSON.stringify(await page.evaluate(() => window.__sim.eval(`(m) => { let n = 0; for (const a of m.actors()) if (a.bot || a.isBot || a.brain) n++; m.__susFreeze = true; return n; }`)))}`);
+    }
+    const phase = await page.evaluate(() => window.__cs.phase());
+    const r = await pass(page, cdp, Math.round((Date.now() - t0) / 1000));
+    r.phase = phase;
+    out.push(r);
+    const s = r.split.sys;
+    log(
+      `  t=${r.t}s [${phase}] frame ${r.split.frameMs.toFixed(1)} (p95 ${r.split.frameP95.toFixed(0)}, hitch ${r.split.hitchPct.toFixed(0)}%) js ${r.split.js.toFixed(1)} render ${r.split.render.toFixed(1)} msg ${r.split.msg.toFixed(2)}; cull ${s.cull.toFixed(2)} shadow ${s.shadow.toFixed(2)} chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (av ${s.avatars.toFixed(2)} anim ${s.anim.toFixed(2)} skin ${s.skin.toFixed(2)}) fx ${s.fx.toFixed(2)} hud ${s.hud.toFixed(2)}; animated/f ${r.split.n.animated.toFixed(1)} skinned/f ${r.split.n.skinned.toFixed(1)}; route draws ${r.route.draws.toFixed(0)} active ${r.route.active.toFixed(0)} casters ${r.route.casters.toFixed(1)} chars-in-view ${r.route.characters.toFixed(1)}; heap ${r.heapMB.toFixed(1)} MB; scene ${JSON.stringify(r.scene)}; observers ${r.observers} meshObs ${r.meshObs}; timers ${JSON.stringify(r.timers)}; avatars ${r.avatars} (alive ${r.avatarsAlive}); fx ${JSON.stringify(r.fx)}; match actors ${r.match.actors} alive ${r.match.alive} me ${JSON.stringify(r.match.me)}`,
+    );
+  }
+  await ctx.close();
+  return out;
+}
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const all = [];
+for (let m = 1; m <= MATCHES; m++) {
+  const res = await oneMatch(browser, m);
+  all.push(res);
+  if (process.env.SUS_JSON) writeFileSync(process.env.SUS_JSON, JSON.stringify(all, null, 1));
+  // What grew from the first pass to the last, in the collections (page and match) by name.
+  const a = res[0];
+  const z = res[res.length - 1];
+  const grew = (x, y) =>
+    Object.keys(y)
+      .filter((k) => (y[k] ?? 0) - (x[k] ?? 0) >= 5)
+      .map((k) => [k, x[k] ?? 0, y[k]])
+      .sort((p, q) => q[2] - q[1] - (p[2] - p[1]))
+      .slice(0, 25);
+  log(`  match ${m} collections grown by 5+ (page): ${JSON.stringify(grew(a.coll, z.coll))}`);
+  log(`  match ${m} collections grown by 5+ (match): ${JSON.stringify(grew(a.match.coll, z.match.coll))}`);
+  log(`  match ${m} observers grown: ${JSON.stringify(Object.keys(z.obsBy).filter((k) => z.obsBy[k] !== (a.obsBy[k] ?? 0)).map((k) => [k, a.obsBy[k] ?? 0, z.obsBy[k]]))}`);
+}
+await browser.close();
+stop();
+process.exit(0);
