@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
+- Fixed: standing in a room whose only way out is Breakable Planks or a breakable wall no longer counts as outside the play area, so you are no longer moved through the planks after a few seconds.
+- Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
+- Fixed: an objective marker on a moving platform (the mover, or a block or prop it carries) now follows the platform, on every player's screen, instead of staying where the platform was placed.
+- Fixed: rounds no longer skip off dirt, sand and other soft ground: a shot into the terrain is made of the ground it lands on (soil never ricochets), as its impact already showed.
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
 - **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.
@@ -39,6 +44,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with friendly fire off, a bullet in the air no longer hurts a teammate because its shooter left the match or changed team before it landed (it keeps the side it was fired for; with friendly fire on it hurts as the setting says).
 - Fixed: a player who takes the place of someone who just left no longer gets the kill, streak or hit for a bullet that player fired before leaving; the bullet still lands, credited to nobody.
 - Fixed: rockets, grenades, mines and discs keep the side they were fired, thrown or laid for: a player who takes a leaver's place no longer gets their kills or steers their guided rocket, and a mine no longer changes side (or blows up former teammates) when the one who laid it leaves or changes team.
+- Fixed: fire, toxic and goo fields, and the burning or poison they leave, keep the side they were lit for: a player who takes a leaver's place no longer gets their kills, and a fire no longer turns on former teammates (friendly fire off) when the one who lit it leaves or switches team.
+- Fixed: a fall after a disc, Overdrive or harpoon shove no longer counts as a kill for a player who took the shover's place after they left.
+- Fixed: a sticky grenade stuck to someone who leaves the match now goes off where they were, instead of jumping onto whoever takes their place.
+- Fixed: a Mechanic's sentry now comes down when its builder switches team (also when a bot is moved to keep the teams even), instead of going on firing at their new teammates.
 - Fixed: in MapMaker, a Save made in another tab while a page was opening could be deleted along with its versions (after a map was deleted in a tab without browser storage); a stale edit saved in the same second at the same size went over the save in between; and two copies of a map found in browser storage came back as one.
 - Fixed: in matches of more than 32 players, someone who took a place another player had just left could show for a moment where that player last stood; they now appear only where they are, and a far player who leaves stays on screen up to their last moment instead of blinking out early.
 - Fixed: MapMaker's My set pieces and My styles no longer drop your oldest one to make room when full (64 each): a new one is refused with a note to delete one first, and an Import says how many didn't fit.

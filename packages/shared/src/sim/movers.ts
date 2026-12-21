@@ -271,6 +271,32 @@ export class Movers {
     this.legs[k] = { from, to, start };
   }
 
+  /** Entity index -> the mover (index in `defs`) that carries it, and its placed position relative to that mover's hinge. */
+  private carried: Map<number, { k: number; local: Vec3 }> | null = null;
+
+  /**
+   * Where an entity tied to a mover is at `tick`: the mover itself, or a block or prop it carries (its placed position
+   * moved and turned with the platform). Null for anything no mover carries: it stays where it was placed. The HUD's
+   * objective marker reads this, so a marker on a moving platform follows it.
+   */
+  positionOf(entity: number, tick: number): Vec3 | null {
+    if (!this.carried) {
+      this.carried = new Map();
+      this.defs.forEach((def, k) => {
+        const rel = (p: readonly [number, number, number]): Vec3 => ({ x: p[0] - def.pivot.x, y: p[1] - def.pivot.y, z: p[2] - def.pivot.z });
+        this.carried!.set(def.i, { k, local: { x: 0, y: 0, z: 0 } });
+        for (const b of def.blocks) this.carried!.set(b.i, { k, local: rel(b.e.position) });
+        for (const p of def.props) this.carried!.set(p.i, { k, local: rel(p.e.position) });
+      });
+    }
+    const c = this.carried.get(entity);
+    if (!c) return null;
+    const def = this.defs[c.k]!;
+    const pose = this.pose(c.k, tick);
+    const [x, y, z] = pose.angle ? quatRotate(hingeQuat(def, pose.angle), c.local.x, c.local.y, c.local.z) : [c.local.x, c.local.y, c.local.z];
+    return { x: def.pivot.x + pose.offset.x + x, y: def.pivot.y + pose.offset.y + y, z: def.pivot.z + pose.offset.z + z };
+  }
+
   /** Every carried prop's base position and rotation at `tick` (for drawing). */
   *propTransforms(tick: number): Generator<{ prop: MoverProp; position: Vec3; rot: Rot }> {
     for (let k = 0; k < this.defs.length; k++) {

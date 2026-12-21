@@ -52,6 +52,47 @@ braceHall, completion doesn't depend on the reward (B7, B8).
 3. **The window's length is the timer's, whatever happens to the taker** (B3). That is good: no exploit, no stuck gate.
 4. **The duty cycle is bounded by the respawn** (B5): at most window ÷ respawn (60 % Stormvolt, 48 % Crossbow).
 
+## Follow-up: a shared shortcut opened by reaching the pickup's spot (2026-12-21)
+
+GPT MASTER c72f1df63, "AS-INV / AS-LOGIC / AS-B2-TEAM": test a shared shortcut triggered by the pickup location,
+with an ordinary alternate route, and keep weapon sets and host choices as they are. Lane B checks bot claims,
+unavailable pickups and reset; lane A checks the timer.
+
+The tests are Z1–Z4 on proto/as-b2 4985e4091, in the same file as B1–B8 (12 pass). Rows are in
+docs/verify/AS-B2/observations.txt.
+
+**Setup: `courtyardZone()`.** This is lane A's courtyard with one change, built from existing pieces only (no new
+field, no team filter, no loop):
+- A plain `zone` (3 × 3 × 3 m, who: any) sits on the Stormvolt pickup.
+- The gate rule reads WHEN *Players enter zone* `zn_storm`, IF *Door is locked* `gate_1`, DO the same unlock, open,
+  18 s timer and chime.
+- The IF means an entry during the window neither restarts nor extends it.
+- The pickup stays, as the lure.
+- The ordinary route A → C → D → G → B is unchanged (lane A's 1d).
+
+| Case | Pickup-driven (B1/B2/B6) | Spot-driven (Z) |
+|---|---|---|
+| **Z1 · bots, free-for-all** (4 bots, seeds 11–13, 180 s) | First open at 2.8–15.8 s. 5 openings, one per take. Gate open **43–49 %**. | First open at the same moment or 0.1 s earlier (bots walk over the spot to take the pickup). **7–9 openings** from 30–33 zone entries. Gate open **67–85 %**. 4–6 of 24–26 crossings were by the opener. |
+| **Z2 · bots, two teams** (TDM 2 v 2, seeds 21–23) | Other side's share of crossings: 55–81 %. | Still shared: the other side made **54–68 %** of crossings (17 of 25, 14 of 23, 14 of 26). Gate open **70–81 %**. First open at 1.4–3.4 s, in one seed 9 s before anyone took the Stormvolt. Openings by team: embers 8 : 1, 7 : 2, 5 : 3. In this run embers had bot profiles 0 and 2, tide 1 and 3. B2 dealt bots by the auto-balance, so Z2 and B2 compare on the shared-gate result, not on which team opened it. |
+| **Z3 · unavailable pickups** (8 host and map cases) | Gate opens in 5 of 8. Never with spears only, the pickup disabled by logic, or the pickup already taken (respawning). | **Gate opens in all 8.** The pickup rolls exactly what it rolls on the pickup-driven map in every case (Stormvolt, Hornet on mix-up, Flintlock on medieval with or without Keep fixed, Singularity on scifi Keep fixed, nothing with spears only). The host's set, weapons and mix-up are read back unchanged. |
+| **Z4 · reset** | B3: the window is the timer's. | The window lasted **18.6 s** to fully shut, although the opener left and re-entered 10 s in (the IF held: no restart). Still standing on the spot as it shut: **no reopening** (who: any fires on entry only). Step off and on: **re-armed**, opens. **Restart mid-window:** the gate is back shut, no stale timer reopens it in 25 s, and the next entry opens it. |
+
+**What it means:**
+1. **Host choices are kept, and the shortcut no longer depends on them.** The zone doesn't touch the pickup, so
+   every weapon set, Keep fixed, mix-up and spears only stay exactly the host's (Z3). The gate opens in every case,
+   including the three where the pickup-driven gate never can.
+2. **Bot claims rise sharply.** The spot is in room D, a crossroads, and bots pass through it about every 6 s. The
+   gate is open two-thirds to four-fifths of the match instead of half. Unlike the pickup (B5), nothing caps the
+   duty cycle: it re-arms the moment the gate shuts. Where the spot sits now decides how often the shortcut opens.
+   Off the main path, it opens less; that is the map maker's lever, with no new field needed.
+3. **Still neutral in team play** (Z2): the spot belongs to no team, so both sides use the window. Team restriction
+   stays deferred for owner review (AS-B2-TEAM).
+4. **Reset is clean** with today's rules: the window can't be extended by re-entry, nobody holds it open by
+   standing still, and a restart leaves no stale state. The timer itself is lane A's.
+
+**Not tried, per GPT:** team-restricted zones (the zone's own `team` filter exists but is deferred with team
+restrictions), positional loops, new fields, and changes to shipped pieces.
+
 ## Untested
 
 - The client: HUD countdown, chime and buzzer audibility, how a closing gate reads in play. No browser run.
