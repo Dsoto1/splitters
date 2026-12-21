@@ -18,6 +18,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 import sharp from 'sharp';
+import { installFrameClock } from '../../e2e/frameClock.mjs';
 
 const PORT = process.env.C15_PORT ?? '4336';
 const CLIENT = `http://127.0.0.1:${PORT}`;
@@ -28,6 +29,10 @@ const GUNS = (process.env.C15_GUNS ?? 'core.duty_pistol,core.battle_rifle,core.a
 const MODES = (process.env.C15_MODES ?? 'stand,run,fire').split(',');
 const PARTS = new Set((process.env.C15_PARTS ?? 'stills,cross,scope').split(','));
 const SHARE = Number(process.env.C15_SHARE ?? 0.076);
+// The page's own clock, stepped 1/60 s a frame once the bots are set (e2e/frameClock.mjs, the match on the page
+// thread): what is recorded is what a player at 60 fps sees, however slowly this machine draws (C15_CLOCK=0: the wall
+// clock).
+const CLOCK = process.env.C15_CLOCK !== '0';
 mkdirSync(DIR, { recursive: true });
 
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', process.env.C15_DIST ?? 'dist'], { stdio: 'ignore', detached: true });
@@ -45,15 +50,31 @@ for (let i = 0; i < 120; i++) {
 const ROW = { one: [56, 0, 48], yaw: Math.PI / 2 };
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, ...(process.env.C15_VIDEO ? { recordVideo: { dir: `${DIR}/video`, size: { width: 960, height: 540 } } } : {}) });
-await ctx.addInitScript((g) => {
+if (CLOCK) await ctx.addInitScript(installFrameClock);
+await ctx.addInitScript(([g, clock]) => {
   try {
+    if (clock) localStorage.setItem('tiletrigger.sim', 'main');
     localStorage.setItem('tiletrigger.graphics', g);
     localStorage.setItem('cs.mapVote', '0');
     localStorage.setItem('tiletrigger.frameCap', '0');
     localStorage.setItem('tiletrigger.renderScale', 'sharp');
   } catch {}
-}, process.env.C15_GRAPHICS ?? 'medium');
+}, [process.env.C15_GRAPHICS ?? 'medium', CLOCK]);
 const page = await ctx.newPage();
+let frozen = false;
+/** `ms` of the game's time: stepped frames once the clock is frozen, else the wall clock. */
+const wait = async (ms) => {
+  if (!frozen) return sleep(ms);
+  for (let left = Math.round(ms / (1000 / 60)); left > 0; left -= 20) await page.evaluate((n) => { for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 60); }, Math.min(20, left));
+};
+/** A page call that needs the game to run to finish (the sim's eval): frames stepped until it does. */
+const settle = async (p) => {
+  if (!frozen) return p;
+  let done = false;
+  p.then(() => (done = true), () => (done = true));
+  for (let i = 0; i < 600 && !done; i++) await page.evaluate(() => window.__frameClock.step(1000 / 60));
+  return p;
+};
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
 await page.goto(`${CLIENT}/?test=1&god=1&offline=maple_court&gamemode=core.tdm&bots=4`);
 let ok = false;
@@ -114,7 +135,7 @@ await sleep(4000);
 
 /** Bot `slot` driven by m.__c15[slot]: { mode: stand | fire | run | line, me, pos, yaw, d, half }. */
 const drive = (slot, cfg, weapon = null) =>
-  page.evaluate(
+  settle(page.evaluate(
     ([slot, cfg, weapon]) =>
       window.__sim.eval(
         ((m, _me, [slot, cfg, weapon]) => {
@@ -173,7 +194,7 @@ const drive = (slot, cfg, weapon = null) =>
         [slot, cfg, weapon],
       ),
     [slot, cfg, weapon],
-  );
+  ));
 const pinMe = () =>
   page.evaluate(
     ([slot, pos]) =>
@@ -236,6 +257,10 @@ if (clear.pick !== null) {
   await look(ROW.yaw, 0);
   await sleep(2500);
 }
+if (CLOCK) {
+  await page.evaluate(() => window.__frameClock.freeze());
+  frozen = true;
+}
 
 /** Spots `d` metres out along the view, `lat` metres to its side, on the ground (a ray down onto what's drawn). */
 const spot = (d, lat) =>
@@ -278,8 +303,8 @@ await page.evaluate(([a]) => {
     const dot = Math.min(1, Math.abs(e.gunRot.x * t.gunRot.x + e.gunRot.y * t.gunRot.y + e.gunRot.z * t.gunRot.z + e.gunRot.w * t.gunRot.w));
     const cam = v.scene.activeCamera;
     const dist = V.Distance(av.root.getAbsolutePosition(), cam.globalPosition);
-    const rq = av.root.rotationQuaternion;
-    const yaw = rq ? rq.toEulerAngles().y : av.root.rotation.y;
+    const fw = av.root.forward;
+    const yaw = Math.atan2(fw.x, fw.z);
     st.rows.push({ run: e.run, frame: e.frame, t: performance.now(), yaw, aimYaw: an.aimYaw ?? 0, dist, gun: V.Distance(e.gunPos, t.gunPos) * 100, deg: (2 * Math.acos(dot) * 180) / Math.PI, muzzle: V.Distance(muzzle(e.gunPos, e.gunRot), muzzle(t.gunPos, t.gunRot)) * 100, lHand: V.Distance(e.lHand, t.lHand) * 100, hasMuzzle: !!loc });
   });
 }, [slots.a]);
@@ -350,6 +375,7 @@ const grab = async (a, b) => {
           };
           done({ url: canvas.toDataURL('image/png'), W, H, a: at(a), b: at(b) });
         });
+        if (window.__frameClock?.frozen) window.__frameClock.step(1000 / 60);
       }),
     [a, b],
   );
@@ -365,9 +391,9 @@ const cropOf = (png, where, half) => {
 };
 const label = (text, w) => Buffer.from(`<svg width="${w}" height="28"><rect width="100%" height="100%" fill="#111"/><text x="8" y="20" font-family="sans-serif" font-size="16" fill="#eee">${text}</text></svg>`);
 /** A and B side by side (each crop scaled up), labelled. */
-const pair = async (png, wa, wb, file, titleA, titleB) => {
-  const half = Math.max(28, Math.round((wa.metre || 40) * 0.6));
-  const scale = Math.max(1, Math.min(6, Math.round(300 / (2 * half))));
+const pair = async (png, wa, wb, file, titleA, titleB, fixedHalf = 0, fixedScale = 0) => {
+  const half = fixedHalf || Math.max(28, Math.round((wa.metre || 40) * 0.6));
+  const scale = fixedScale || Math.max(1, Math.min(6, Math.round(300 / (2 * half))));
   const tiles = [];
   for (const [w, t] of [
     [wa, titleA],
@@ -420,15 +446,15 @@ if (PARTS.has('stills'))
           [slots.b, sb],
         ])
           await drive(slot, { mode, me: slots.me, pos: s.pos, yaw: s.toCam - Math.PI / 2, d, half }, gun);
-        await sleep(3500);
+        await wait(2000);
         for (let i = 0; i < 12; i++) {
           const [wa, wb] = [await onScreen(slots.a), await onScreen(slots.b)];
           if (wa.mid && wb.mid) break;
-          await sleep(1500);
+          await wait(1000);
         }
         await page.evaluate(() => ((window.__c15.rows = []), (window.__c15.on = true)));
         const name = `${gun.replace('core.', '')}-${d}m-${mode}`;
-        const shots = mode === 'run' ? 3 : 2;
+        const shots = process.env.C15_NOPICS ? 0 : mode === 'run' ? 3 : 2;
         const seen = [];
         for (let i = 0; i < shots; i++) {
           const { png, wa, wb } = await grab(slots.a, slots.b);
@@ -437,17 +463,24 @@ if (PARTS.has('stills'))
           if (wa.mid && wb.mid) await pair(png, wa, wb, `${DIR}/${name}-${i + 1}.png`, `now (${wa.detail}, ${wa.d.toFixed(1)} m)`, `coarse from 15 m (${wb.detail}, ${wb.d.toFixed(1)} m)`);
           else console.log(`${name}: a hand not found (A ${!!wa.mid}, B ${!!wb.mid})`);
           if (process.env.C15_FULL && i === 0) await sharp(PNG.sync.write(png)).resize(Math.round(png.width / 2)).toFile(`${DIR}/${name}-full.png`);
-          await sleep(mode === 'run' ? 400 : 1500);
+          await wait(mode === 'run' ? 700 : 500);
         }
-        // The numbers: a window of their own at a small size (faster frames, more evaluations; the bands go by the
-        // field of view, not the pixels).
-        await page.setViewportSize({ width: 640, height: 360 });
-        await sleep(Number(process.env.C15_STAT_S ?? 20) * 1000);
-        await page.setViewportSize({ width: VW, height: VH });
-        await sleep(1500);
+        // The numbers: a window of their own (game time; on the frozen clock, frames at 60 fps).
+        if (frozen) await wait(1000 * Number(process.env[`C15_STAT_${mode.toUpperCase()}`] ?? { stand: 1, fire: 3, run: 5 }[mode] ?? 3));
+        else {
+          // (On the wall clock: a small size for faster frames; the bands go by the field of view, not the pixels.)
+          await page.setViewportSize({ width: 640, height: 360 });
+          await sleep(Number(process.env.C15_STAT_S ?? 20) * 1000);
+          await page.setViewportSize({ width: VW, height: VH });
+          await sleep(1500);
+        }
         const rows = await page.evaluate(() => ((window.__c15.on = false), window.__c15.rows));
         // Steady: rows whose body turned under 3 degrees since the row before (the run's reversals turn on the wall clock).
         const steady = rows.filter((r, i) => i > 0 && Math.abs(Math.atan2(Math.sin(r.yaw - rows[i - 1].yaw), Math.cos(r.yaw - rows[i - 1].yaw))) < (3 * Math.PI) / 180);
+        if (!seen.length) {
+          const wa = await onScreen(slots.a);
+          seen.push({ a: { d: +wa.d.toFixed(1), detail: wa.detail, metre: +((wa.metre * 1080) / VH).toFixed(1) }, b: { d: 0, detail: (await onScreen(slots.b)).detail } });
+        }
         const row = { gun, d, mode, seen, emulated: summary(rows), steady: rows[0]?.yaw !== undefined ? summary(steady) : null, pxPerCm: +(seen[0].a.metre / 100).toFixed(3), raw: rows };
         out.stills.push(row);
         save();
@@ -455,18 +488,22 @@ if (PARTS.has('stills'))
       }
 
 if (PARTS.has('cross')) {
-  // The 15 m line in motion: both bots run out along the line of sight from 11 to 20 m and back, side by side; A on
-  // main's rules, B with the prototype's. Frames as fast as the browser makes screenshots, and (C15_VIDEO) a clip.
+  // The 15 m line in motion: both bots strafe out along the line of sight from 11 to 20 m and back, side by side, side
+  // on; A on main's rules, B with the prototype's. Every frame recorded (the body's distance, detail and the gun's place
+  // in the body), every C15_CROSS_EVERY-th frame drawn side by side; on the frozen clock these are consecutive frames
+  // at 60 fps, joined into an animated GIF.
   const gun = process.env.C15_CROSS_GUN ?? 'core.battle_rifle';
+  await page.evaluate(([b, share]) => ((globalThis.__protoCoarse = share), (globalThis.__protoCoarseSlots = new Set([b]))), [slots.b, SHARE]);
   const [sa, sb] = [await spot(14, -2.2), await spot(14, 2.2)];
   for (const [slot, s] of [
     [slots.a, sa],
     [slots.b, sb],
   ])
     await drive(slot, { mode: 'line', me: slots.me, pos: s.pos, near: 11, far: 20, ang: s.ang }, gun);
-  await page.evaluate(() => {
+  await wait(2000);
+  await page.evaluate(([a, b]) => {
     const v = window.__cs.view;
-    const st = (window.__c15x = { frames: [] });
+    const st = (window.__c15x = { frames: [], on: true, slots: { a, b } });
     v.scene.onAfterRenderObservable.add(() => {
       if (!st.on) return;
       for (const [k, slot] of Object.entries(st.slots)) {
@@ -476,22 +513,38 @@ if (PARTS.has('cross')) {
         const cam = v.scene.activeCamera;
         const root = av.root.getAbsolutePosition();
         const g = an.weapon.getAbsolutePosition().subtract(root);
-        st.frames.push({ k, t: performance.now(), d: +root.subtract(cam.globalPosition).length().toFixed(2), detail: an.detail, g: [g.x, g.y, g.z] });
+        const m = an.weapon.absoluteRotationQuaternion;
+        st.frames.push({ k, f: v.scene.getEngine().frameId, d: +root.subtract(cam.globalPosition).length().toFixed(2), detail: an.detail, g: [g.x, g.y, g.z], q: [m.x, m.y, m.z, m.w] });
       }
     });
-  });
-  await page.evaluate(([a, b]) => ((window.__c15x.slots = { a, b }), (window.__c15x.on = true)), [slots.a, slots.b]);
-  const t0 = Date.now();
+  }, [slots.a, slots.b]);
+  const N = Number(process.env.C15_CROSS_FRAMES ?? (frozen ? 420 : 40));
+  const EVERY = Number(process.env.C15_CROSS_EVERY ?? 2);
+  const tiles = [];
   let i = 0;
-  while (Date.now() - t0 < Number(process.env.C15_CROSS_S ?? 40) * 1000) {
+  for (let f = 0; f < N; f++) {
+    if (f % EVERY) {
+      await wait(1000 / 60);
+      continue;
+    }
     const { png, wa, wb } = await grab(slots.a, slots.b);
-    if (wa.mid && wb.mid && i < 60) await pair(png, wa, wb, `${DIR}/cross-${String(++i).padStart(2, '0')}.png`, `now ${wa.d.toFixed(1)} m ${wa.detail}`, `from 15 m ${wb.d.toFixed(1)} m ${wb.detail}`);
+    if (!wa.mid || !wb.mid) continue;
+    const file = `${DIR}/cross-${String(++i).padStart(3, '0')}.png`;
+    await pair(png, wa, wb, file, `now ${wa.d.toFixed(1)} m ${wa.detail}`, `from 15 m ${wb.d.toFixed(1)} m ${wb.detail}`, 40, 4);
+    tiles.push(file);
   }
   const frames = await page.evaluate(() => ((window.__c15x.on = false), window.__c15x.frames));
-  out.cross = { gun, shots: i, frames: frames.length };
+  if (tiles.length > 1) {
+    const size = await sharp(tiles[0]).metadata();
+    const same = await Promise.all(tiles.map((t) => sharp(t).resize(size.width, size.height, { fit: 'contain', background: '#111' }).png().toBuffer()));
+    await sharp(same, { join: { animated: true } })
+      .gif({ delay: Math.round((1000 / 60) * EVERY * Number(process.env.C15_GIF_SLOW ?? 2)), loop: 0 })
+      .toFile(`${DIR}/cross.gif`);
+  }
+  out.cross = { gun, shots: i, frames: frames.length, every: EVERY, clock: frozen ? '60 fps frame clock' : 'wall clock' };
   writeFileSync(`${DIR}/cross-frames.json`, JSON.stringify(frames));
   save();
-  console.log(`cross: ${i} side-by-side frames, ${frames.length} body-frames recorded`);
+  console.log(`cross: ${i} side-by-side frames (every ${EVERY}), ${frames.length} body-frames recorded`);
 }
 
 if (PARTS.has('scope')) {
@@ -501,17 +554,17 @@ if (PARTS.has('scope')) {
   const s = await spot(20, 0);
   await drive(slots.a, { mode: 'stand', me: slots.me, pos: s.pos, yaw: s.toCam - Math.PI / 2 }, 'core.battle_rifle');
   await drive(slots.b, { mode: 'stand', me: slots.me, pos: (await spot(20, 40)).pos, yaw: 0 }, 'core.battle_rifle');
-  await page.evaluate(([me]) => window.__sim.eval(((m, _me, me) => (m.give(m.slots[me], 'core.sniper'), 1)).toString(), me), [slots.me]);
-  await sleep(3000);
+  await settle(page.evaluate(([me]) => window.__sim.eval(((m, _me, me) => (m.give(m.slots[me], 'core.sniper'), 1)).toString(), me), [slots.me]));
+  await wait(3000);
   const hip = await onScreen(slots.a);
-  const hipPng = await shoot();
+  const hipPng = (await grab(slots.a, slots.b)).png;
   await page.evaluate(() => (window.__autoInput = { ...(window.__autoInput ?? {}), zoom: true }));
-  await sleep(2500);
+  await wait(2500);
   const scoped = await onScreen(slots.a);
-  const scopePng = await shoot();
+  const scopePng = (await grab(slots.a, slots.b)).png;
   const sc = await page.evaluate(() => window.__cs.scope());
-  await sharp(PNG.sync.write(hipPng)).resize(Math.round(VW / 2)).toFile(`${DIR}/scope-hip-20m.png`);
-  await sharp(PNG.sync.write(scopePng)).resize(Math.round(VW / 2)).toFile(`${DIR}/scope-4x-20m.png`);
+  await sharp(PNG.sync.write(hipPng)).resize(Math.round(hipPng.width / 2)).toFile(`${DIR}/scope-hip-20m.png`);
+  await sharp(PNG.sync.write(scopePng)).resize(Math.round(scopePng.width / 2)).toFile(`${DIR}/scope-4x-20m.png`);
   out.scope = { hip: { d: hip.d, fov: hip.fov, detail: hip.detail, metre: hip.metre }, scoped: { d: scoped.d, fov: scoped.fov, detail: scoped.detail, metre: scoped.metre }, scope: { scoped: sc.scoped, zoom: sc.zoom, fov: sc.fov } };
   save();
   console.log(`scope: hip ${hip.detail} (fov ${hip.fov.toFixed(3)}, 1 m ${hip.metre.toFixed(0)} px); 4x ${scoped.detail} (fov ${scoped.fov.toFixed(3)}, 1 m ${scoped.metre.toFixed(0)} px), body at ${scoped.d.toFixed(1)} m`);
