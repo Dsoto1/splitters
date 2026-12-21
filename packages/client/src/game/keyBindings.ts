@@ -1,5 +1,5 @@
 import { keysShape } from '@tiletrigger/shared';
-import { inputMode } from '../inputMode.ts';
+import { hintMode } from '../inputMode.ts';
 
 /**
  * Every keyboard and mouse action in one table (owner, 2026-11-23: "Q and E need to be the peeks. we need a way to
@@ -371,9 +371,12 @@ export const PAD_HINTS: Readonly<Record<string, string>> = {
   nextWeapon: 'Y', thirdPerson: 'R3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 
-/** What an in-game hint shows for an action: the controller's button when the last input was a controller, else its key. */
+/**
+ * What an in-game hint shows the first player for an action: the controller's button when their last input was a
+ * controller, else its key (inputMode.ts `hintMode`: another player's controller doesn't count).
+ */
 export function hintKey(action: string, b: Bindings = bindings()): string {
-  return (inputMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
+  return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
 }
 
 /** Both keys of an action, "F · Left Alt". */

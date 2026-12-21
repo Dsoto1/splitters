@@ -9,6 +9,7 @@ import type { ValidationIssue } from '../map/validate.ts';
 import type { EditCommand } from './commands.ts';
 import { newId } from './ids.ts';
 import { settlePropsCommand } from './operations.ts';
+import { fitGroundToSelectionCommand, GROUND_FIT_BLEND } from './groundFit.ts';
 
 /**
  * One-click fixes for the map's checks (MapMaker phase 0: beside click-to-locate in the issues list), for the problems
@@ -137,6 +138,18 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
       run: () => {
         const gone = doc.entities.filter((e) => e.kind === 'pickup' && isRetiredItem(e.item));
         return gone.length ? { command: { kind: 'removeEntities', entities: gone }, note: `Removed ${gone.length} pickup${gone.length === 1 ? '' : 's'} of items taken out of the game` } : { error: 'there are none left' };
+      },
+    };
+  }
+  if (issue.code === 'structure.door_sill') {
+    // The building's id leads the message (map/doorSills.ts): the existing Fit ground, to that building, one undo step.
+    const id = issue.message.split(':')[0]!;
+    if (!doc.setPieces?.some((p) => p.id === id)) return null;
+    return {
+      label: 'Fit ground to it',
+      run: () => {
+        const r = fitGroundToSelectionCommand(doc, { tiles: [], entities: [], setPieces: [id] }, GROUND_FIT_BLEND, catalog, library);
+        return 'error' in r ? r : { command: r.command, note: `Fitted the ground to it (${r.raised + r.lowered} points moved, at most ${Math.round(r.most * 100)} cm)` };
       },
     };
   }

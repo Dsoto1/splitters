@@ -1,0 +1,948 @@
+{
+ "started": "2026-12-21T00:43:57.748Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts"
+  },
+  {
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": ""
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts",
+   "loadS": 30,
+   "roster": {
+    "tick": 1773,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.forts"
+   },
+   "warm": {
+    "s": 30.7,
+    "ticks": 1826,
+    "frames": 123,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 1827,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 3653,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "meas": {
+    "s": 30.7,
+    "ticks": 1825,
+    "frames": 118,
+    "long": 0,
+    "maxMs": 300,
+    "start": {
+     "tick": 3718,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 5543,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": false
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797813942874,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": 98762,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 155,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797813968263,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": 98762,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 155.5,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 31
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts",
+   "loadS": 22,
+   "roster": {
+    "tick": 1357,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.forts"
+   },
+   "warm": {
+    "s": 30.6,
+    "ticks": 1820,
+    "frames": 122,
+    "long": 0,
+    "maxMs": 317,
+    "start": {
+     "tick": 1408,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 3228,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "meas": {
+    "s": 30.5,
+    "ticks": 1816,
+    "frames": 118,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 3289,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 5105,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": 98762,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 131160,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134392,
+       "ended": 149903,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134393,
+       "ended": 145796,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 145805,
+       "ended": 149666,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 155356,
+       "ended": 157905,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 177644,
+       "ended": 180289,
+       "collected": false
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 189082,
+       "ended": 191466,
+       "collected": false
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 207912,
+       "ended": 211624,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797814062859,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": 98762,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 131160,
+       "ended": 218985,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134392,
+       "ended": 149903,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134393,
+       "ended": 145796,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 145805,
+       "ended": 149666,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 155356,
+       "ended": 157905,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 177644,
+       "ended": 180289,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 189082,
+       "ended": 191466,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 207912,
+       "ended": 211624,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 217.6,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797814088391,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1948,
+       "ended": 3252,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 1950,
+       "ended": 3136,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2334,
+       "ended": 98762,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8516,
+       "ended": 28934,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 8518,
+       "ended": 25812,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 33496,
+       "ended": 36176,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 60916,
+       "ended": 64806,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 83645,
+       "ended": 85984,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 89880,
+       "ended": 92238,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 131160,
+       "ended": 218985,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134392,
+       "ended": 149903,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 134393,
+       "ended": 145796,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 145805,
+       "ended": 149666,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 155356,
+       "ended": 157905,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 177644,
+       "ended": 180289,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 189082,
+       "ended": 191466,
+       "collected": true
+      },
+      {
+       "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+       "made": 207912,
+       "ended": 211624,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 217.7,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 31.1
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813839714,
+   "closed": 1797813841009
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813839716,
+   "closed": 1797813840895
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797813840176,
+   "closed": 1797813936521
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813846578,
+   "closed": 1797813866694
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813846578,
+   "closed": 1797813863570
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813871810,
+   "closed": 1797813873935
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813899234,
+   "closed": 1797813902569
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813921924,
+   "closed": 1797813923745
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813928159,
+   "closed": 1797813930000
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797813968931,
+   "closed": 1797814056747
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813972924,
+   "closed": 1797813987666
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813972927,
+   "closed": 1797813983553
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813984533,
+   "closed": 1797813987426
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797813993594,
+   "closed": 1797813995665
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797814015893,
+   "closed": 1797814018047
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797814027389,
+   "closed": 1797814029226
+  },
+  {
+   "url": "1f98d484-66db-4418-8ec3-5d40f1588db9",
+   "made": 1797814046201,
+   "closed": 1797814049382
+  }
+ ],
+ "finished": "2026-12-21T00:48:08.446Z"
+}

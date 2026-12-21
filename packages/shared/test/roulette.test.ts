@@ -77,8 +77,11 @@ class Driver {
   }
 }
 
-/** The match's own kill (as a shot that downs `victim` would book it). */
-const kill = (m: Match, victim: Combatant, killer: Combatant | null, weapon = 'core.pistol') => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, weapon);
+/** The match's own kill (as a shot that downs `victim` would book it); a victim already down stands up first (a death counts once). */
+const kill = (m: Match, victim: Combatant, killer: Combatant | null, weapon = 'core.pistol') => {
+  if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+  (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, weapon);
+};
 const hurt = (m: Match, victim: Combatant, amount: number, by: Combatant | null) => (m as unknown as { damage(v: Combatant, a: number, k: Combatant | null, w: string): void }).damage(victim, amount, by, 'core.pistol');
 
 function roulette(extra: Partial<MatchRules> = {}, seed = 7) {

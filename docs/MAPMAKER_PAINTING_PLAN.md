@@ -367,6 +367,11 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
 - Unit test: `palette.test.ts` (client) gains the ordering.
 - E2E (`editorux`): the default shows the theme's packs first, and All shows everything. The `mapmaker.png` baseline is regenerated (`pnpm e2e:baselines`).
 
+**Cross-pack search (2026-12-15, the "Splitters FABLE 5.2" session, `wip/mapmaker-cross-pack-search`; feasibility review item 2).** No map format change.
+- With one Style Pack picked, the palette's search keeps to that pack ("N matches in <pack>", or "Nothing in <pack> matches …"), and a **Show N matches outside <pack>** button under the results lists the other packs' matches (Hide puts them away; a new search closes it). Each is marked with the packs it comes from (the first two, "+N" for more; "Core" for pieces in no pack), dashed, and picks the piece as its own card does. This map's themes and All pieces hide nothing, so they show no button.
+- Ctrl+K lists the pack's matches first, then the other packs', each marked "Piece · outside <pack>".
+- Code: `palette.ts` (`filter(keep, label, from)`, `find(query, outside)`, `renderOutside`), `paletteBuilder.ts` `filterPalette` (the pack's name and where a piece comes from), `commandSearch.ts`. "Use theme" is unchanged. E2E: `editorpieces` (Military Compound, "carriageway").
+
 **Phase 3: as built (2026-11-16, a helper of lane B's splitters22, `wip/painting-3`).** No map format change.
 - **The palette** (`paletteBuilder.ts` `filterPalette`, `palette.ts` `order`/`mark`, pure rules in `paletteCatalog.ts`):
   the Style Pack picker's first choice is **This map's themes**, the default (not remembered between sessions). The

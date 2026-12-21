@@ -661,6 +661,8 @@ describe('rockets hurt vehicles more (owner, 2026-11-08)', () => {
       .map((w) => [w.id, w.vehicleDamage])
       .sort();
     expect(declared).toEqual([
+      // The Anti-Materiel Rifle (2026-12-13): a .50 made for vehicles and cover.
+      ['core.anti_materiel', 2.5],
       ['core.blast_rockets', 2],
       ['core.guided', 2],
       ['core.heat_rpg', 2],

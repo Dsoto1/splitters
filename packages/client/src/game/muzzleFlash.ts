@@ -390,6 +390,7 @@ export class MuzzleFlashRig {
     if (!this.build(id)) return false;
     this.root.scaling.setAll(scale);
     this.firedAt = performance.now();
+    this.shown = false;
     for (const p of this.pieces) {
       if (opacity !== this.opacity) p.mat.setFloat('opacity', p.opacity * opacity);
       const l = p.layer;
@@ -426,10 +427,26 @@ export class MuzzleFlashRig {
   /** Tests and screenshots: hold every flash at this many ms after its shot (undefined: play normally). */
   static hold: number | undefined;
 
-  /** Animate; returns whether anything is showing. */
+  /** Whether the last shot has been on screen: false from fire() until a frame shows it. */
+  private shown = true;
+
+  /**
+   * Animate; returns whether anything is showing. A shot is drawn at least once: when a frame comes after its whole
+   * window (a frame over ~125 ms: a software GPU, a phone, Safari under 8 FPS), that frame shows it as a 60 FPS frame
+   * just after the shot would, then it goes (as the far star does: starFlashOn). Faster frames are unchanged.
+   */
   update(now = performance.now()): boolean {
     if (this.firedAt < 0) return false;
     if (MuzzleFlashRig.hold !== undefined) now = this.firedAt + MuzzleFlashRig.hold;
+    let any = this.pose(now);
+    if (!any && !this.shown && MuzzleFlashRig.hold === undefined) any = this.pose(this.firedAt + 1000 / 60);
+    this.shown = true;
+    if (!any) this.firedAt = -1;
+    return any;
+  }
+
+  /** Set every piece as it is `now`; whether any is on. */
+  private pose(now: number): boolean {
     const t = ((now - this.firedAt) / 1000) * SPEED;
     let any = false;
     for (const p of this.pieces) {
@@ -456,12 +473,12 @@ export class MuzzleFlashRig {
         else p.mesh.scaling.set(l.w * k, l.h * k, l.w * k);
       }
     }
-    if (!any) this.firedAt = -1;
     return any;
   }
 
   hide(): void {
     this.firedAt = -1;
+    this.shown = true;
     for (const p of this.pieces) p.mesh.setEnabled(false);
   }
 

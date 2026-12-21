@@ -1,0 +1,43 @@
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index 8b38da6e6..1bcd1e9a2 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -13895,6 +13895,38 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
+   });
+   check(rows.kinds.length > 0 && rows.missing.length === 0, `every kind of body in the match was warmed near and far (${rows.kinds.join(', ')}; missing: ${rows.missing.join(', ') || 'none'})`);
+   const settled = await page.evaluate(() => ((window.__warmTap.made = []), window.__cs.view.shaderCount()));
++
++  // TEMP (WARM-NUS-W evidence, not committed): programs built in play by (a) full aim and (b) the railgun's own star.
++  {
++    const st = () => page.evaluate(() => { const v = window.__cs.view; const vm = v.viewmodel?.getChildMeshes().filter((m) => m.getTotalVertices() > 0) ?? []; return { held: v.viewWeapon, opticRoot: v.opticRoot.scaling.asArray().map((x) => +x.toFixed(3)), gunNUS: [...new Set(vm.map((m) => m.nonUniformScaling))], star: { on: !!v.flash?.isEnabled(), nus: !!v.flash?.nonUniformScaling, parent: v.flash?.parent?.name ?? null } }; });
++    const nframes = (n) => page.evaluate(() => (window.__pf = 0)).then(() => page.waitForFunction((n) => ++window.__pf > n, n, { timeout: T(60000), polling: 'raf' }).catch(() => {}));
++    const take = () => page.evaluate(() => { const m = window.__warmTap.made.map((r) => ({ shaders: r.shaders, key: r.key, users: r.users.slice(0, 3) })); window.__warmTap.made = []; return m; });
++    console.log('NUSPROBE warm-time', JSON.stringify(await st()));
++    await nframes(30);
++    console.log('NUSPROBE baseline-hip 30 frames', JSON.stringify(await st()), JSON.stringify(await take()));
++    await page.evaluate(() => window.__give('core.pistol'));
++    await page.waitForFunction(() => window.__cs.view.viewWeapon === 'core.pistol' && window.__cs.local.raiseTicks === 0, null, { timeout: T(30000) }).catch(() => {});
++    await nframes(30);
++    console.log('NUSPROBE pistol-hip', JSON.stringify(await st()), JSON.stringify(await take()));
++    await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
++    await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).catch(() => {});
++    await nframes(30);
++    console.log('NUSPROBE pistol-full-aim', JSON.stringify(await st()), JSON.stringify(await take()));
++    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
++    await nframes(20);
++    take();
++    await page.evaluate(() => window.__give('core.railgun'));
++    await page.waitForFunction(() => window.__cs.view.viewWeapon === 'core.railgun' && window.__cs.local.raiseTicks === 0, null, { timeout: T(30000) }).catch(() => {});
++    await nframes(30);
++    console.log('NUSPROBE railgun-hip before firing', JSON.stringify(await st()), JSON.stringify(await take()));
++    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
++    await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).catch(() => {});
++    const atShot = await st();
++    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
++    await nframes(30);
++    console.log('NUSPROBE railgun-hip shot', JSON.stringify(atShot), JSON.stringify(await take()));
++    if (process.env.NUSPROBE_STOP) return void (await ctx.close());
++  }
+   await holdBots(page);
+   await playWithoutMouse(page);
+   const steps = T(120);

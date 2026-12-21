@@ -1,0 +1,34 @@
+{
+  "holds": [
+    {
+      "branch": "wip/fix-retained-builds",
+      "reason": "deploys the hub (packages/server/src/site.ts: LD01 retained builds' hashed files, LD04 versioned files)",
+      "next": "its check on the latest main; then the owner's backup and that day's go; the owner runs sudo tiletrigger-update",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/gr-a2-drift",
+      "reason": "deploys the hub (packages/server lobby health build fields; infra/tiletrigger-update.sh records its result)",
+      "next": "its check on the latest main; the owner's backup and that day's go; deploy soon after landing (or disable the Drift workflow until then, else it reports unknown and opens one issue after 6 h)",
+      "owner": "lane A lead",
+      "since": "2026-12-16"
+    },
+    {
+      "branch": "wip/fixes-20261217",
+      "sha": "954200384",
+      "reason": "CI05: changes packages/server (test/hubProcess.test.ts, test/fixtures/fakeJwks.mjs; test only, no server runtime change), so the hub rule applies; also carries the match batch (in the train that failed the classes sentry check)",
+      "next": "the owner's backup and that day's go; the classes sentry investigation settled; its check on the latest main",
+      "owner": "lane A lead",
+      "since": "2026-12-18"
+    },
+    {
+      "branch": "wip/s04-replay-tool",
+      "sha": "ba1713143",
+      "reason": "S04's replay tool and server bench line (packages/server/src/bench.ts, tools/mount-fit-replay.ts, package.json), split off wip/fix-s04-entry so the fix carries no hub hold; changes packages/server, so the hub rule applies",
+      "next": "decide whether it lands at all (measurement tooling only); if so, its check on the latest main, then the owner's backup and that day's go",
+      "owner": "lane A lead",
+      "since": "2026-12-18"
+    }
+  ]
+}

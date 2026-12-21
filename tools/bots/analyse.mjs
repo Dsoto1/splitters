@@ -496,14 +496,16 @@ function dither(d) {
   let aliveSamples = 0;
   for (const [, rows] of d.samples) for (const r of rows) if (r[1]) {
     aliveSamples++;
-    if (r[7] === 'fight') fightSamples++;
+    // (Closing in on its target, OPT_PRESS, is fighting: it shoots as it goes.)
+    if (r[7] === 'fight' || r[7] === 'closeIn') fightSamples++;
   }
   const fightMin = fightSamples / 2 / 60;
   let fightRoutes = 0;
   let fightGoals = 0;
   for (const e of d.events) {
-    if ((e[2] === 'goal' || e[2] === 'route') && e[4] === 'fight') fightRoutes++;
-    if (e[2] === 'goal' && e[4] === 'fight') fightGoals++;
+    const fighting = e[4] === 'fight' || e[4] === 'closeIn';
+    if ((e[2] === 'goal' || e[2] === 'route') && fighting) fightRoutes++;
+    if (e[2] === 'goal' && fighting) fightGoals++;
   }
   const botMin = aliveSamples / 2 / 60;
   const r = { flips, flipsPerBotMin: r2(flips / Math.max(botMin, 1e-9)), fightRoutesPerFightMin: r2(fightRoutes / Math.max(fightMin, 1e-9)), fightGoalsPerFightMin: r2(fightGoals / Math.max(fightMin, 1e-9)), fightShare: r2((100 * fightSamples) / Math.max(1, aliveSamples)) };

@@ -153,7 +153,11 @@ describe('benchmark personalities', () => {
     expect(kicks[0]).toBeLessThan(kickOf(gunplayOf(getWeapon(BENCH.pistol)).kick!, 0).pitch / 3);
     expect(kicks[10]!).toBeGreaterThanOrEqual(kicks[0]! * 3);
     expect(cones[10]!).toBeGreaterThan(a.base * 5);
-    expect(cones[19]!).toBeGreaterThan(a.base * 12);
+    // Wild, to a point: the cone stops at its cap, more than eight times a settled one (it was fifteen times, 90 mrad,
+    // which took the whole magazine to kill at 25 m; owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md and
+    // gunTuning.test.ts).
+    expect(cones[19]!).toBe(a.max);
+    expect(cones[19]!).toBeGreaterThan(a.base * 8);
     // Let go: even a 20-round spray is forgotten in half a second (a short burst almost at once).
     for (let i = 0; i < TICK_RATE / 2 + def.fireIntervalTicks; i++) recoilIdle(g, gp.kick, a, def.fireIntervalTicks);
     expect(spreadOf(a, g, still)).toBe(a.base);

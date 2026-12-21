@@ -1,10 +1,11 @@
 import { horizontalDistance, type Vec3 } from '../../math.ts';
-import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot } from '../../protocol.ts';
-import { TICK_RATE } from '../constants.ts';
+import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot, type RoundWinWhy } from '../../protocol.ts';
+import { CTF_SPAWN_CLEAR, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
 import { playbookFor } from '../../bots/playbooks.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
+import type { SpawnSpot } from '../spawns.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 
 /** Touching a flag: within this many metres of it (horizontally), and close in height. */
@@ -14,6 +15,32 @@ export const FLAG_CAPTURE_RADIUS = 1.8;
 /** Flag carriers move this much slower. */
 export const FLAG_CARRIER_SPEED = 0.85;
 const TOUCH_HEIGHT = 2;
+/**
+ * Overtime (owner, 2026-12-13): a match whose clock runs out with the captures level plays on, and the next capture
+ * wins. It lasts a fifth of the match's time, between these two (s). If nobody captures by then, the tie-break (owner,
+ * 2026-12-13): the side whose players carried the enemy flag longest over the match wins, then the side with more
+ * kills; a draw only if all three are level.
+ */
+export const CTF_OVERTIME_MIN_SECONDS = 120;
+export const CTF_OVERTIME_MAX_SECONDS = 180;
+export const ctfOvertimeSeconds = (timeLimitSeconds: number): number => Math.max(CTF_OVERTIME_MIN_SECONDS, Math.min(CTF_OVERTIME_MAX_SECONDS, Math.round(timeLimitSeconds / 5)));
+export const CTF_OVERTIME_TEXT = 'Overtime! The next capture wins';
+/**
+ * The carrier's armour (owner, 2026-12-13: "carrier armour (25-50% armour?)"): the share of the damage others deal
+ * them that the flag carrier doesn't take while they carry it. Chosen by bot matches: docs/bots/2026-12-13-mode-fixes6-ctf.md.
+ */
+export const FLAG_CARRIER_ARMOUR = 0.5;
+/** Why a tied CTF match went to a side after overtime (round_end `why`): more time carrying the enemy flag, then more kills. */
+export type CtfTieBreak = RoundWinWhy;
+
+/** A team's spawn points it may use in CTF: those at least CTF_SPAWN_CLEAR from its flag's base, else the farther half. */
+export function ctfSpawnSpots<T extends { pos: Vec3; team: string | null }>(spots: readonly T[], team: string, base: Vec3): T[] {
+  const own = spots.filter((sp) => sp.team === team);
+  const clear = own.filter((sp) => horizontalDistance(sp.pos, base) >= CTF_SPAWN_CLEAR);
+  if (clear.length || !own.length) return clear;
+  const far = own.map((sp) => ({ sp, d: horizontalDistance(sp.pos, base) })).sort((a, b) => b.d - a.d);
+  return far.slice(0, Math.ceil(far.length / 2)).map((x) => x.sp);
+}
 
 export type FlagState = typeof FLAG_HOME | typeof FLAG_CARRIED | typeof FLAG_DROPPED;
 
@@ -46,6 +73,18 @@ export class CtfMode implements ModeLogic {
   readonly captures = new Map<string, number>();
   /** Roles, escorts and flags in trouble for the Player Bots (ctfBots.ts), refreshed in step(). */
   readonly botPlan = new CtfBotPlan();
+  /** Overtime: the tick it ends, or null while the match is in normal time. */
+  overtimeEnd: number | null = null;
+  /**
+   * Kills each team's players scored this match, credited as they're scored (creditKill): the tie-break's last step.
+   * Kept here, not added up from who is in the match now, so a player leaving or a person taking a bot's place never
+   * moves them (audit BT03).
+   */
+  readonly teamKills = new Map<string, number>();
+  /** Ticks each team's players have carried the enemy flag this round: overtime's tie-break. */
+  readonly carryTicks = new Map<string, number>();
+  /** The carrier's armour (FLAG_CARRIER_ARMOUR; the bot measurements try others). */
+  carrierArmour = FLAG_CARRIER_ARMOUR;
 
   constructor(private readonly host: ModeHost) {
     const teams = host.teams.slice(0, 2);
@@ -76,6 +115,90 @@ export class CtfMode implements ModeLogic {
     for (const f of this.flags) this.sendHome(f);
     this.captures.clear();
     for (const t of this.host.teams) this.captures.set(t.id, 0);
+    this.overtimeEnd = null;
+    this.carryTicks.clear();
+    this.teamKills.clear();
+  }
+
+  creditKill(c: Combatant): void {
+    if (c.faction) this.teamKills.set(c.faction, (this.teamKills.get(c.faction) ?? 0) + 1);
+  }
+
+  /** Host handoff: each team's kills this match (the tie-break), for the checkpoint (`kt`). */
+  sideKills(): [string, number][] {
+    return this.host.teams.map((t) => [t.id, this.teamKills.get(t.id) ?? 0]);
+  }
+
+  /** Host handoff: the side kills a checkpoint carried. */
+  restoreSideKills(kills: readonly (readonly [string, number])[]): void {
+    this.teamKills.clear();
+    for (const [t, n] of kills) if (Number.isFinite(n) && n > 0 && this.host.teams.some((x) => x.id === t)) this.teamKills.set(t, Math.round(n));
+  }
+
+  /**
+   * The match clock ran out. With the captures level (two teams) the round goes to overtime: true, and the mode ends
+   * it itself (step: the next capture, or overtime's own clock running out). False: the match ends as usual.
+   */
+  overtime(): boolean {
+    if (this.overtimeEnd !== null) return true;
+    const [a, b] = this.host.teams;
+    if (!a || !b || this.flags.length < 2 || (this.captures.get(a.id) ?? 0) !== (this.captures.get(b.id) ?? 0)) return false;
+    this.overtimeEnd = this.host.tick + ctfOvertimeSeconds(this.host.rules.timeLimitSeconds) * TICK_RATE;
+    this.host.emit({ e: 'msg', text: CTF_OVERTIME_TEXT, secs: 5 });
+    return true;
+  }
+
+  /** Host handoff: in overtime now. */
+  inOvertime(): boolean {
+    return this.overtimeEnd !== null;
+  }
+
+  /** Host handoff: overtime goes on with `seconds` left (the checkpoint's clock, moved on by its age). */
+  resumeOvertime(seconds: number): void {
+    this.overtimeEnd = this.host.tick + Math.max(1, seconds) * TICK_RATE;
+  }
+
+  /** In overtime the match clock shows overtime's seconds left. */
+  clock(): number | null {
+    return this.overtimeEnd === null ? null : Math.max(0, Math.ceil((this.overtimeEnd - this.host.tick) / TICK_RATE));
+  }
+
+  /**
+   * Overtime, once a tick: a capture has broken the tie (it wins), or time is up: the tie-break (ctfTieBreak: more time
+   * carrying the enemy flag, then more kills; all level, a draw).
+   */
+  private stepOvertime(): void {
+    if (this.overtimeEnd === null) return;
+    const host = this.host;
+    const [a, b] = host.teams;
+    if (!a || !b) return;
+    const ca = this.captures.get(a.id) ?? 0;
+    const cb = this.captures.get(b.id) ?? 0;
+    if (ca !== cb) {
+      host.endRound(ca > cb ? a.id : b.id);
+      return;
+    }
+    if (host.tick < this.overtimeEnd) return;
+    const kills = (t: string) => this.teamKills.get(t) ?? 0;
+    const tb = ctfTieBreak([a.id, this.carryTicks.get(a.id) ?? 0, kills(a.id)], [b.id, this.carryTicks.get(b.id) ?? 0, kills(b.id)]);
+    const winner = tb.team === a.id ? a : tb.team === b.id ? b : null;
+    host.emit({ e: 'msg', text: ctfTieBreakText(winner?.name ?? null, tb), secs: 5 });
+    host.endRound(winner?.id ?? null, tb.why ?? undefined);
+  }
+
+  /** Host handoff: each team's seconds carrying the enemy flag (the tie-break), for the checkpoint. */
+  carryTimes(): [string, number][] {
+    return this.host.teams.map((t) => [t.id, Math.round(((this.carryTicks.get(t.id) ?? 0) / TICK_RATE) * 100) / 100]);
+  }
+
+  /** Host handoff: the carry times a checkpoint carried. */
+  restoreCarryTimes(times: readonly (readonly [string, number])[]): void {
+    for (const [t, s] of times) if (Number.isFinite(s) && s > 0) this.carryTicks.set(t, Math.round(s * TICK_RATE));
+  }
+
+  /** The carrier's armour: what others deal the flag carrier is cut by carrierArmour (their own blasts and falls aren't). */
+  damageTaken(victim: Combatant, attacker: Combatant | null): number {
+    return attacker && attacker !== victim && this.carried(victim) ? 1 - this.carrierArmour : 1;
   }
 
   step(): void {
@@ -89,6 +212,7 @@ export class CtfMode implements ModeLogic {
           this.drop(f, c?.move.pos ?? f.pos, c?.slot ?? null);
           continue;
         }
+        if (c.faction) this.carryTicks.set(c.faction, (this.carryTicks.get(c.faction) ?? 0) + 1);
         f.pos = { ...c.move.pos };
         // No jetpack while carrying: picking one up only tops up what they get back.
         if (c.jetFuel !== null) {
@@ -100,8 +224,10 @@ export class CtfMode implements ModeLogic {
         this.event('return', f, null);
       }
     }
-    for (const c of host.combatants()) {
-      if (!c.alive || c.mount || !c.faction) continue;
+    // Same-tick touches (owner, 2026-12-15; audit ME02): every return and theft of this tick first, then the captures,
+    // then the clock and overtime's tie-break, so the players' slot order never decides a capture at a deadline.
+    const players = host.combatants().filter((c) => c.alive && !c.mount && !!c.faction);
+    for (const c of players) {
       for (const f of this.flags) {
         if (f.state === FLAG_CARRIED || !touching(c.move.pos, f.pos, FLAG_TOUCH_RADIUS)) continue;
         if (f.team === c.faction) {
@@ -111,15 +237,15 @@ export class CtfMode implements ModeLogic {
           }
         } else if (this.flagOf(c.faction) && !this.carried(c)) this.take(f, c);
       }
+    }
+    for (const c of players) {
       // Bring it home while your own flag is there.
       const held = this.carried(c);
       const own = this.flagOf(c.faction);
       if (held && own && own.state === FLAG_HOME && touching(c.move.pos, own.base, FLAG_CAPTURE_RADIUS)) this.capture(held, c);
-      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction) ?? 0) >= host.rules.scoreLimit) {
-        host.endRound();
-        return;
-      }
+      if (host.rules.scoreLimit > 0 && (this.captures.get(c.faction!) ?? 0) >= host.rules.scoreLimit) host.scoreLimitReached();
     }
+    this.stepOvertime();
   }
 
   onKill(victim: Combatant): void {
@@ -159,6 +285,20 @@ export class CtfMode implements ModeLogic {
 
   blocksVehicle(c: Combatant): boolean {
     return !!this.carried(c);
+  }
+
+  /** Spawns off the flag (CTF_SPAWN_CLEAR): the team's own spawn points clear of its flag; null (the usual choice) for a team with none of its own. */
+  spawnSpots(c: Combatant): readonly SpawnSpot[] | null {
+    const own = this.flagOf(c.faction);
+    if (!own || !c.faction) return null;
+    const spots = ctfSpawnSpots(this.host.spawnPoints, c.faction, own.base);
+    return spots.length ? spots : null;
+  }
+
+  /** Nor beside a teammate standing within CTF_SPAWN_CLEAR of the team's own flag base (squad spawn, a fireteam's leader). */
+  spawnBeside(c: Combatant, mate: Combatant): boolean {
+    const own = this.flagOf(c.faction);
+    return !own || horizontalDistance(mate.move.pos, own.base) >= CTF_SPAWN_CLEAR;
   }
 
   botAwareness(c: Combatant): number {
@@ -268,6 +408,33 @@ export class CtfMode implements ModeLogic {
   private event(a: FlagAction, f: FlagRt, s: number | null): void {
     this.host.emit({ e: 'flag', a, team: f.team, s });
   }
+}
+
+/** One side's tie-break numbers: its team ID, ticks carrying the enemy flag, kills. */
+export type CtfTieSide = readonly [team: string, carryTicks: number, kills: number];
+
+/**
+ * The tie-break after overtime (owner, 2026-12-13), the captures being level: more time carrying the enemy flag wins,
+ * then more kills; all level, a draw (team null). `why` says which decided it.
+ */
+export function ctfTieBreak(a: CtfTieSide, b: CtfTieSide): { team: string | null; why: CtfTieBreak | null; a: CtfTieSide; b: CtfTieSide } {
+  if (a[1] !== b[1]) return { team: a[1] > b[1] ? a[0] : b[0], why: 'flag', a, b };
+  if (a[2] !== b[2]) return { team: a[2] > b[2] ? a[0] : b[0], why: 'kills', a, b };
+  return { team: null, why: null, a, b };
+}
+
+/** Seconds as the tie-break message shows them: whole seconds, or tenths where whole seconds would look level. */
+const carrySecs = (t: number, other: number): string => {
+  const s = t / TICK_RATE;
+  return Math.round(s) === Math.round(other / TICK_RATE) ? `${s.toFixed(1)} s` : `${Math.round(s)} s`;
+};
+
+/** The message when overtime runs out: who won and on what (`winner`: the winning team's name). */
+export function ctfTieBreakText(winner: string | null, tb: ReturnType<typeof ctfTieBreak>): string {
+  const [w, l] = tb.team === tb.b[0] ? [tb.b, tb.a] : [tb.a, tb.b];
+  if (tb.why === 'flag') return `Overtime over: ${winner} win on flag time (${carrySecs(w[1], l[1])} to ${carrySecs(l[1], w[1])})`;
+  if (tb.why === 'kills') return `Overtime over: ${winner} win on kills (${w[2]} to ${l[2]}; flag time level)`;
+  return 'Overtime over: a draw (captures, flag time and kills all level)';
 }
 
 const touching = (p: Vec3, target: Vec3, radius: number): boolean => horizontalDistance(p, target) <= radius && Math.abs(p.y - target.y) < TOUCH_HEIGHT;

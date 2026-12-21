@@ -20,6 +20,74 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## New guns, the other sixteen (2026-12-13)
+
+The owner's own Meshy models of 2026-11-27 (Meshy, owned; the Laser Cutter's file is of 2026-11-22, in the same Drive
+folder; docs/WEAPONS_INTAKE_1127.md #26, #27, #37-#40, #42, #44-#52; owner, 2026-12-13: "start the 16 remaining
+guns"), each a new weapon on an existing family's rules (no new kinds), its numbers pushed off its family's gun so it
+has its own reason to be picked up; held copies (`heldTriangles` four times the shared cut, 0.004 error) at Medium and
+High; a pickup each, at the end of the list; an icon each; not in a weapon set yet (the owner places them). No dual
+wielding.
+
+| Weapon (code) | Model | Family | What it is for | Sights |
+|---|---|---|---|---|
+| Laser Cutter (82) | Laser Cutter Carbine, 0.8 m | Laser Rifle (beam, heat) | 7 a shot every 2 ticks to 28 m only: a body in 0.47 s, overheats after 25 shots | its own reflex sight (a window), red dot or holo mark |
+| Flechette Launcher (83) | Pneumatic Flechette Launcher, 0.9 m | Nailgun (flying rounds) | 3 darts of 13 a pull at 95 m/s, every 12 ticks, stick on a miss, no bounce | a red dot (its rear flip-up is over the stock), holo, 2x |
+| Hunting Rifle (84) | Classic Hunting Rifle, 1.1 m | marksman | 80 a round (a body hit and anything), a 0.87 s bolt, 4 rounds, irons only | its own irons (fitted), no rail |
+| Vector SSG (85) | Futuristic Steyr SSG 69, 1.14 m | precision | 70 a round (two to a body, head kills), 0.47 s between shots, 8 rounds, flat (1250 m/s) | the long scope on its rail |
+| Anti-Materiel Rifle (86) | Heavy Anti-Materiel .50 Cal, 1.4 m | precision | 150 a round (a body kill), 2.5x on vehicles, twice the energy through cover; 1.4 s between shots, slows you | the long scope on its rail |
+| Revolving Rifle (87) | Civil War Revolving Percussion Rifle, 1.1 m | marksman | 50 a round, two to a body inside 30 m, 0.37 s between shots, six loaded round by round | its own irons (fitted), red dot, holo, 2x |
+| Blunderbuss (88) | Pirate Blunderbuss Hand Cannon, 0.75 m | shotgun (the Sawed-Off's style) | 18 pellets of 8 in a 120 mrad cone, one charge, a 2.5 shove; gone by 16 m | its own irons (fitted), red dot |
+| Net-Slug Scattergun (89) | Gladiator Net-Slug Scattergun, 0.95 m | shotgun (lever) | 6 slugs of 16 in a 28 mrad net, full to 14 m: the shotgun that reaches 20 m | a red dot (its rail blocks are over the line), holo |
+| Dragon Pistol (90) | Asian Dynasty Bronze Dragon Pistol, 0.42 m | pistol | 34 a round, three to a body, 0.27 s between shots, 6 rounds | a red dot (the dragon's head blocks the irons) |
+| Siege Culverin (91) | Medieval Siege Culverin Hand Cannon, 0.95 m | revolver (single heavy shot) | 110 a ball (a body kill to 15 m), a shove of 6, one charge, shells | its own irons (fitted), red dot, holo |
+| Scorpio (92) | Roman Scorpio Dart Carbine, 1.0 m | Crossbow (flying bolt) | 55 a dart (two kill) at 90 m/s, 0.37 s between, four darts | its own irons (fitted), red dot, holo |
+| Harpoon Bolter (93) | Viking Runic Harpoon Bolter, 1.05 m | Crossbow (flying bolt) | 90 a harpoon that reels whoever lives 3.5 m in, but 50 m/s and a steep drop; single-shot | its own irons (fitted), red dot |
+| Deck-Sweeper (94) | Pirate Deck-Sweeper Volley Carbine, 0.95 m | shotgun (both barrels) | four barrels one at a time (7 pellets of 10), or the second trigger fires all of them at once | a red dot (no sight line on the rail), holo |
+| Obsidian Rifle (95) | Aztec Macuahuitl Obsidian-Shard Rifle, 1.0 m | rifle | 25 a round at 600 rpm: four to a body inside 12 m (0.3 s), half damage by 30 m | its own irons (fitted), red dot, holo, 2x |
+| Bamboo Rockets (96) | Dynasty Bamboo Rocket Shotgun, 0.95 m | launchers (short rockets) | 4 small rockets a pull (12 impact, 30 splash over 1.8 m), burst by 24 m, two pulls a load | its own irons (fitted), red dot, holo |
+| Frost-Bore (97) | Viking Frost-Bore Shard Cannon, 1.0 m | Flak Cannon (shards) | 6 shards of 14 that bounce once, each chilling 0.08 for 2 s (the Freeze Ray's chill) | its own irons (fitted), red dot, holo |
+
+Hold points read off side and top views on a 1 cm grid (gridview), as for the first nine. Pictures:
+`docs/pictures/new-guns-2.jpg` (each gun from the side and in first person, at the hip and aimed).
+
+**Answered (owner, 2026-12-13: "your recs are good, go with them"; `wip/frost-harpoon`).**
+
+- **The Frost-Bore freezes on a solid hit** (shared `sim/frost.ts`). Each shard still adds its chill (the classic slow).
+  `FROST_SOLID_HITS` (4) shards of one blast (the shards fired on the same tick) into the same target within
+  `FROST_SOLID_WINDOW_SECONDS` (1 s) of the first freeze it solid for `FROST_SOLID_SECONDS` (1 s): no moving, turning,
+  jumping, sprinting, shooting, throwing, striking or using, and every hit still lands. It is the chill bar's own freeze
+  (`frozenTicks`, the `STATUS_FROZEN` bit, replicated as before; nothing new on the wire), which a full chill bar from
+  the Freeze Ray's beam also gives, so both now hold the look and both leave the target immune to another chill freeze
+  for `FREEZE_IMMUNE_SECONDS` (4 s) after the thaw; meanwhile chill still builds to `FREEZE_IMMUNE_CHILL_CAP` (0.9, a
+  hard slow); the Freeze Ray beam's full-bar freeze holding the look and giving the immunity is the owner's OK
+  (2026-12-13). The Freeze Ray's freeze blast (the block of ice) is its own thing and isn't touched by the immunity,
+  but held in its ice your look is held too (owner, 2026-12-13), as in a Frost-Bore freeze. Bots
+  freeze like players (their aim and feet held). Vehicles only take the shards' damage; anyone in a seat is never frozen
+  solid (the seat holds them already). The look: the existing frozen shell (the crystal-shard aura, or the still ice
+  block) on a frozen character, and in first person the freeze blast's gentle frost over the view's edges (`#frost-view`,
+  eased in and out, paler and slower with Reduce flashing on; the flicker check's freeze moment already covers it). A
+  point-blank blast (2.5 m) freezes; from 20 m it only chills.
+- **The Harpoon Bolter pulls** (shared `sim/reel.ts`). A harpoon that hits a player or bot who lives reels them up to
+  `HARPOON_PULL_METRES` (3.5 m) toward the shooter over about `HARPOON_PULL_SECONDS` (0.35 s), never closer than
+  `HARPOON_PULL_GAP` (1.5 m): a push velocity each tick (what the Grapple Hook's reel and a disc's knock use), so walls
+  and the level stop it as they stop walking. It breaks when the line between them is blocked, when either dies or is
+  seated, iced or on a zipline, and after `HARPOON_PULL_MAX_SECONDS` (0.6 s) stuck. Not pulled (heavy): anyone in a
+  vehicle or turret seat, held in a freeze blast's ice, or `HARPOON_HEAVY_SIZE` (1.5) or bigger (a Roulette giant);
+  vehicles only take the hit. A fall while reeled is the shooter's kill. Drawn with the Grapple Hook's rope
+  (`GameView.addRope`, whose end can now follow a body), from the shooter's muzzle to the one reeled in, on a new `reel`
+  event (protocol addition; older clients ignore it). Its damage went from 120 (a kill) to 90 so a 100-health body lives
+  through it and is reeled in (owner, 2026-12-13). Later, if it feels bad in play: a pulled human's own screen is
+  corrected in tugs during the pull (the host moves them; their prediction learns it from each snapshot, as for a
+  disc's knock), so predicting the reel on their client is parked.
+
+Pictures: `docs/pictures/frost-harpoon-frozen.png` (a frozen bot, third person), `frost-harpoon-edge.png` (your own
+view frozen: the frosted edge), `frost-harpoon-pull.png` (a harpoon's pull, mid-way).
+
+**Owner questions.** The Siege Culverin is a shouldered gun on the revolver family's rules, in
+slot 4 with shells: right slot? Where do the sixteen go in the weapon sets (the Historical set's periods: Rome, Vikings,
+medieval, Dynasty, Mesoamerica, Pirates, Civil War)?
+
 ## New guns, first nine (2026-11-30)
 
 The owner's own Meshy models of 2026-11-27 (Meshy, owned; docs/WEAPONS_INTAKE_1127.md #28-#36), each a new weapon on
@@ -33,10 +101,10 @@ its family's rules, its numbers a step off its family's gun (no pairs: dual wiel
 | Scorpion EVO (75) | CZ Scorpion EVO 3, 0.62 m | smg: 14 damage, 30 rounds | a red dot (its flip-ups didn't fit: blocked), holo and 2x offered |
 | Micro Uzi (76) | Micro Uzi, 0.58 m | machine pistol: 32 rounds | a red dot (its rear sight sits over the stock hinge) |
 | P90 (77) | FN P90, 0.5 m | smg: 13 damage, 50 rounds, a slower reload | a red dot (a bullpup: the rail's rear is over the stock), holo and 2x offered |
-| APC9 (78) | B&T APC9, 0.62 m | smg: 16 damage, a little slower | its own irons (fitted), red dot, holo and 2x offered |
+| APC9 (78) | B&T APC9, 0.62 m | smg: 16 damage, a little slower, its own small climb (since 2026-12-12; on the family's pattern it had none) | its own irons (fitted), red dot, holo and 2x offered |
 | Jungle Carbine (79) | Vietnam Jungle Carbine, 0.99 m | rifle: 20 rounds | a red dot (its carry-handle sight blocked the fit), holo and 2x offered |
-| M1 Garand (80) | WW2 M1 Garand, 1.1 m | battle rifle, semi only: 34 damage, 8 rounds, reloads only empty | its own irons (fitted), red dot, holo and 2x offered |
-| Squad Rifle (81) | WW2 Squad Automatic Rifle, 1.2 m | rifle: 26 damage, slower, 20 rounds | its own irons (fitted), red dot, holo and 2x offered |
+| M1 Garand (80) | WW2 M1 Garand, 1.1 m | battle rifle, semi only: 34 damage, 8 rounds, a round every 0.25 s (0.17 s before 2026-12-12), reloads only empty | its own irons (fitted), red dot, holo and 2x offered |
+| Squad Rifle (81) | WW2 Squad Automatic Rifle, 1.2 m | rifle: 24 damage (26 before 2026-12-12), slower, 20 rounds | its own irons (fitted), red dot, holo and 2x offered |
 
 Hold points read off a side view on a 1 cm grid (gridview): the grip in the pistol grip's middle (the rifle wrist for
 the Garand and the Squad Rifle), the support under the handguard, the butt in the shoulder; the pistols' grips moved
@@ -107,8 +175,8 @@ feel audit and the reasoning are in [GUNPLAY_AUDIT.md](GUNPLAY_AUDIT.md)):
 | Rate | 360 rpm, semi | 90 rpm, semi | 900 rpm | 600 rpm | 80 rpm | 48 rpm | a rocket per 1.5 s |
 | Magazine | 12 | 5 | 32 | 30 | 6 | 5 | 1 |
 | Velocity | 375 m/s | 300 m/s | 400 m/s | 820 m/s | hitscan pellets | 950 m/s, 2.5 × gravity | 30 m/s |
-| First kick | 0.012 rad | 0.12 rad | 0.003 rad, climbing to 0.011 | 0.010, then 0.0085 per round | 0.06 rad | 0.07 rad | — |
-| Spread | true first shot | true first shot, true again 0.6 s later (its own pace); 0.022 wider any sooner | tight 5 rounds, then +0.0065/round | tight 3, then +0.0012 | fixed 0.075 pattern | exact once settled; 0.03 no-scope | — |
+| First kick | 0.012 rad | 0.12 rad | 0.003 rad, climbing to 0.011 | 0.010, 0.0085, 0.0085, then less each round down to 0.003 (since 2026-12-12; was 0.0085 a round with no end) | 0.06 rad | 0.07 rad | — |
+| Spread | true first shot | true first shot, true again 0.6 s later (its own pace); 0.022 wider any sooner | tight 5 rounds, then +0.005/round to 0.05 (since 2026-12-12; was +0.0065 to 0.09) | tight 3, then +0.0012 | fixed 0.075 pattern | exact once settled; 0.03 no-scope | — |
 | Reload tactical / empty | 0.83 / 1.1 s | round by round: 0.3 s + 0.3 s a round + 0.17 s | 0.9 / 1.2 s | 1.4 / 1.8 s | shell by shell | 1.5 / 1.83 s | 0.9 s |
 | Equip | 0.15 s | 0.27 s | 0.2 s | 0.33 s | 0.27 s | 0.5 s | 0.53 s |
 | Falloff | 18→45 m to 65% | 25→60 m to 70% | 12→35 m to 55% (steep) | 30→80 m to 75% | 6→22 m to 25% (steep) | 150→300 m to 90% | self-damage ×0.75 |
@@ -319,6 +387,31 @@ with a 3 cm shaft; first person keeps the model as tuned. Beside a shield the sp
 hand, the point above the head (`SPEAR_SHIELD_3P`; owner, 2026-12-04: held level at the hip it read as a huge pole
 across the shield, and from the front as a stub). Two-handed without a shield it keeps the low guard.
 
+## Wrists on melee weapons, third person (2026-12-14)
+
+Owner, 2026-12-14, from Character Select: "those wrists though..." (Kato Emberline's battle axe, Shaka Mpande's spear
+beside his shield, Decimus Stonejaw's gladius). Measured with the grip sheet (`?mode=grips`: `__grips.pose(look,
+'loadout', 'third')` holds the look's thematic loadout as Character Select does, `__grips.wrists()` gives each wrist's
+bend off its rest, `__grips.meleeWrist(false)` puts the old hold back), the right wrist bent 177° (Kato), 165° (Elder
+Tomo's katana), 157° (Emir Tariq's scimitar), 153 to 171° (the Vikings' axes), 113 to 127° (the spears beside a
+shield: Shaka, the Zulu Warrior, the Gladiatrix). Not a rig problem: two causes in the hold (`game/shieldArm3p.ts`).
+
+- **The fist was half a turn off on an axe, a Scimitar or a katana** (edge along the model's y). The third-person guard
+  keeps those weapons' own turn, but the hand took first person's fist for a blade turned a quarter, so its fingers
+  pointed back at the elbow and its palm out. `fist3p` closes the fist for the turn the guard gives: the fingers round
+  the front, the palm in. A sword (edge along x) is turned edge-forward and keeps first person's fist.
+- **The spear beside a shield hung at the arm's full length** with the hand turned to the shaft, so the wrist folded a
+  quarter turn. It is now held in that fist, the hand up and forward (`SPEAR_SHIELD_FIST_3P`: the elbow bent, the
+  forearm reaching forward under it, as one holds a staff upright), the shaft as upright as before.
+- The elbow's bend (`straightWristPole`) now points where the forearm lines up with the fist, so the arm follows the
+  hand rather than the wrist folding to meet it.
+
+After: every right wrist on a held loadout weapon bends 27 to 55° (two-handed spears and the gladius were already
+there, 44 to 52°, and barely move). The free left hand by the thigh (about 94°) is its relaxed rest and unchanged.
+Pictures (top row before, bottom after; hand, front, side): docs/pictures/fixes-1214-wrists-kato.jpg, -shaka.jpg,
+-gladiator.jpg, -others.jpg (Elder Tomo, the Emir, both Vikings, the Zulu Warrior, the Gladiatrix), and in a match
+(-match.jpg: a bot with the spear and shield, then the gladius and shield).
+
 ## The shield arm (2026-11-29)
 
 **Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that
@@ -471,7 +564,7 @@ only the model, its holds and its muzzle changed, the old model kept as the fall
 | Singularity Cannon | Singularity Cannon | 14k triangles (2.8k from 12 m) for everyone; your own hands a finer cut, 60k (`heldTriangles`, `heldMaxError` 0.004) at 1024/2048 px; its purple core lit (`glow`, now on the held tiers too) | top rail with flush nubs, no sight of its own (`hasSight` false): a red dot by default, holographic allowed, on the rail (`mount` set by hand: the tool's pick was the stock) |
 | Modular Classic RPG | Blast Rockets, Guided Rocket | 12k / 2.4k; held 50k | its leaf sights are not fitted: launchers still aim over the tube (content/optics.json `none`) |
 | Steampunk Claw Grapple Gun, Loaded and Unloaded; Deployed Grapple Hook | Grapple Hook (now held as a long gun) | 10k / 2k; held 30k, both poses; the claw 4k | none (a tool) |
-| Tactical Combat Medkit | Medkit, Medi-Beam, small health pickup | 7.4k, 1024 px; red crosses recoloured green (owner, 2026-11-03) | — |
+| Tactical Combat Medkit | Medkit, Medi-Beam, small health pickup | 7.4k, 1024 px; red crosses recoloured green (owner, 2026-11-03); your own hands a finer cut, 24k (`heldTriangles`, `heldMaxError` 0.005) at 1024/2048 px (2026-12-19), the world copy (also the pickup) left exactly as built (`plainWorld`) | — |
 | Weapons Ammo Cache | the Ammo Box pickup (the general one) | 7.5k, its stencilled lettering painted out | — |
 
 **The grapple's two poses.** The loaded gun (claw in) is `view.model`; from a shot until the grapple can fire again
@@ -515,7 +608,7 @@ before); the other thirteen are new weapons, each with a reason to pick it up.
 | Ornate Flintlock Pistol | **Flintlock Pistol** (`core.flintlock_pistol`) | 2 · Medieval | One slow lead ball (210 m/s, falls fast): a body kill inside 8 m, always to the head, a shove; then 1.6 s to reload |
 | Break-Action Crossbow | **Crossbow** (`core.crossbow`) | 5 · Medieval | A bolt you watch fly (75 m/s, drops): 100 on a hit, no flash or tracer line; a 2.3x scope |
 | Blaster X-42 | **Blaster X-42** (`core.blaster_x42`) | 9 · Sci-fi | Orange bolts at 600 rpm (5 to a body, 0.4 s), fast (110 m/s) but not instant, no splash |
-| Laser Blaster Gun | **Laser Blaster** (`core.laser_blaster`) | 2 · Sci-fi | A sidearm that never reloads: instant blue shots, 5 to a body; nine quick ones overheat it |
+| Laser Blaster Gun | **Laser Blaster** (`core.laser_blaster`) | 2 · Sci-fi | A sidearm that never reloads: instant blue shots, 5 to a body within 15 m, fading to 30 % by 45 m like the Pulse Pistol (since 2026-12-12); nine quick ones overheat it |
 | Hornet Carbine | **Hornet** (`core.hornet`) | 2 · Chaos | Stingers that turn toward the nearest enemy ahead (22 m): easy hits, a short poison, slow kills |
 | Neon Pulse Rifle | the Laser Rifle's model; its beam cyan to match (was red) | 3 | — |
 | Arcstorm Carbine | the Arc Caster's model | 9 | — |

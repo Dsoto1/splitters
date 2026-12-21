@@ -1,0 +1,18 @@
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index 336ce87c0..ab8d9a014 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -24041,8 +24041,13 @@ async function splitscreen4Flow(browser) {
+     const theirs = await pinged(slots[1], T(15000), 12);
+     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ping.png` });
+     // (Down and up in one step: on a slow frame a pressed key counts as held, which opens the ping wheel instead.)
++    console.log('PINGDIAG hostBefore', JSON.stringify(await sim(page, (m, _me, sl) => { const c = m.slots[sl]; return { tick: m.tick, lastPing: c?.lastPing, pingAt: c?.pingAt }; }, slots[0]).catch((e) => String(e))));
++    console.log('PINGDIAG before', JSON.stringify(await page.evaluate(() => { const i = window.__cs.input; return { pad: i.padChoice, padId: i.padId, locked: i.locked, typing: i.typing, wheelOpen: i.wheelOpen, kind: i.wheelKind, say: i.sayQueued, pingKeyAt: i.pingKeyAt, pause: document.getElementById('pause').hidden, active: document.activeElement?.id || document.activeElement?.tagName, yaw: i.yaw, pitch: i.pitch, eye: window.__cs.local?.eye, seq: window.__cs.local?.seq }; })));
+     await page.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyT', key: 't', bubbles: true })); });
++    console.log('PINGDIAG after', JSON.stringify(await page.evaluate(() => { const i = window.__cs.input; return { locked: i.locked, typing: i.typing, wheelOpen: i.wheelOpen, kind: i.wheelKind, say: i.sayQueued, pingKeyAt: i.pingKeyAt }; })));
+     const ours = await pinged(slots[0], T(15000));
++    console.log('PINGDIAG host', JSON.stringify(await sim(page, (m, _me, sl) => { const c = m.slots[sl]; return { tick: m.tick, phase: m.phase, kind: c?.kind, alive: c?.alive, lastSeq: c?.lastSeq, q: c?.queue.length, pingAt: c?.pingAt, lastPing: c?.lastPing, yaw: c?.yaw, pitch: c?.pitch, facedAt: c?.facedAt, pos: c?.move.pos, away: !!c?.away }; }, slots[0]).catch((e) => String(e))));
++    if (!ours.ok || process.env.PING_DIAG) console.log('PINGDIAG', JSON.stringify(await page.evaluate(() => { const i = window.__cs.input; return { locked: i.locked, blocked: i.blocked, touch: i.touchEngaged, typing: i.typing, wheelOpen: i.wheelOpen, kind: i.wheelKind, say: i.sayQueued, pingKeyAt: i.pingKeyAt, pingOn: i.pingOn, pause: document.getElementById('pause').hidden, active: document.activeElement?.id || document.activeElement?.tagName, phase: window.__cs.phase(), keys: [...i.keys], yaw: i.yaw, pitch: i.pitch, eye: window.__cs.local?.eye, seq: window.__cs.local?.seq, alive: window.__cs.local?.alive }; })));
+     check(theirs.ok && theirs.wheel === null && ours.ok && errs.length === 0, `pings with two players (${mates ? 'teammates' : 'on opposite teams'}): each player's ping is a marker in their own view, and in the other's only for a teammate; every marker inside its view; the second player's tap of d-pad up opens no wheel (${JSON.stringify({ theirs, ours, errs })})`);
+     // The order wheel: the second player leads their own fireteam. D-pad up held opens the wheel in their view (the
+     // first player's stays shut), the right stick points at Hold here, letting go gives the order: their squad's

@@ -9,12 +9,21 @@ import type { ModelLibrary } from '../content/models.ts';
  * GPU-instanced mesh per piece and material, however many bays use it; the
  * city kit's and the Style Packs' facade files alike) and the models of
  * model-backed tiles (city buildings and streets, Neon Megacity towers). Rebuilt whenever the map changes;
- * `ready` settles once everything for the latest build is in the scene.
+ * `ready` settles once the latest build is done: in the scene, superseded, or failed (`error`); it never rejects, so a
+ * loading screen waiting on it always moves on.
  */
 export class CityVisuals {
   ready: Promise<void> = Promise.resolve();
+  /** Why the latest build failed (a file that didn't load), or null: it built, or is still building. */
+  error: unknown = null;
   private meshes: Mesh[] = [];
   private nodes: TransformNode[] = [];
+  /**
+   * The copies of the build in progress as they come in: disabled until every one is in and placed. They belong to the
+   * build from the moment they exist, so a failed sibling, a newer map or `dispose` takes them away (never left in the
+   * scene at the origin, owned by nobody).
+   */
+  private staged: TransformNode[] = [];
   private build = 0;
 
   constructor(
@@ -24,13 +33,26 @@ export class CityVisuals {
 
   setMap(doc: MapDocument): Promise<void> {
     const build = ++this.build;
-    this.ready = this.make(doc, build).catch(() => undefined);
+    this.retireStaged();
+    this.error = null;
+    this.ready = this.make(doc, build).catch((e: unknown) => {
+      // A failed build keeps the previous map (the copies it made are gone); a superseded one changes nothing.
+      if (build !== this.build) return;
+      this.error = e;
+      console.warn(`city: the map's models didn't all load (${(e as Error)?.message ?? e})`);
+    });
     return this.ready;
   }
 
   dispose(): void {
     this.build++;
+    this.retireStaged();
     this.clear();
+  }
+
+  private retireStaged(): void {
+    for (const n of this.staged) n.dispose();
+    this.staged = [];
   }
 
   private clear(): void {
@@ -47,18 +69,30 @@ export class CityVisuals {
     for (const p of pieces) (byFile.get(p.file) ?? byFile.set(p.file, []).get(p.file)!).push(p);
     const files = [...byFile.keys()];
     const facadeFiles = await Promise.all(files.map((f) => this.models.load(f)));
-    const tileNodes = await Promise.all(tiles.map((t) => this.models.instantiate(t.file, `${this.name}_${t.id}`, true)));
-    if (build !== this.build) {
-      for (const n of tileNodes) n.dispose();
-      return;
+    if (build !== this.build) return;
+    // Each copy is the build's as it comes in: placed, but hidden until all are in (a late one of a build that is no
+    // longer the latest goes at once).
+    const settled = await Promise.allSettled(
+      tiles.map((t) =>
+        this.models.instantiate(t.file, `${this.name}_${t.id}`, true).then((node) => {
+          if (build !== this.build) return node.dispose();
+          node.setEnabled(false);
+          node.position.set(...t.at);
+          node.rotation.y = t.yaw;
+          this.staged.push(node);
+        }),
+      ),
+    );
+    if (build !== this.build) return;
+    const failed = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (failed) {
+      this.retireStaged();
+      throw failed.reason;
     }
     this.clear();
-    tiles.forEach((t, i) => {
-      const node = tileNodes[i]!;
-      node.position.set(...t.at);
-      node.rotation.y = t.yaw;
-      this.nodes.push(node);
-    });
+    this.nodes = this.staged;
+    this.staged = [];
+    for (const n of this.nodes) n.setEnabled(true);
     files.forEach((f, k) => this.instanceFacades(facadeFiles[k]!, byFile.get(f)!));
   }
 

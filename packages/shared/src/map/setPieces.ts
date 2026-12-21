@@ -21,13 +21,17 @@
  */
 import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
-import { boxCorners, cellKey, rotateSide, rotateXZ } from './geometry.ts';
+import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
+import { deriveBuilding } from '../editor/building.ts';
+import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
   MAX_TILE_CELL,
   MAX_TILE_LEVEL,
   MapEntity,
   SetPieceDefinition,
   TilePlacement,
+  doorwayOf,
+  type DoorStyle,
   type MapDocument,
   type Rotation,
   type SetPieceMaterialRole,
@@ -37,6 +41,7 @@ import {
   type SetPieceRoleValues,
   type SetPieceRoleValuesInput,
   type SurfaceStyle,
+  type PostLook,
 } from './schema.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
@@ -46,7 +51,7 @@ import type { StructureGroundCuts } from './terrainCuts.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
-/** A role pack (content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */
+/** A role pack, or style (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */
 export interface SetPieceRolePack {
   id: string;
   displayName: string;
@@ -55,9 +60,16 @@ export interface SetPieceRolePack {
   /** Maps in these themes use it for a placement that names no pack. */
   themes: readonly string[];
   roles: SetPieceRoleValues;
+  /**
+   * (v69; docs/MAPMAKER_DRESS.md section 5) What a Build-tool building in this style takes besides materials, look only:
+   * its posts' look, and (step 3.3) `upper`: materials for the storeys above the ground storey (Medieval Village: stone
+   * below, timber and plaster above). A storey with a style of its own wears that instead. (Step 3b) `trim`: the look-only
+   * trim it gives (editor/buildingTrim.ts: string courses, plinth, skirting, sills, lintels, cornice, pilasters).
+   */
+  building?: { posts?: PostLook; upper?: SetPieceRoleValues; trim?: BuildingTrimStyle };
 }
 /** A role pack as the data gives it (tints may be left out). */
-export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles'> & { roles: SetPieceRoleValuesInput };
+export type SetPieceRolePackInput = Omit<SetPieceRolePack, 'roles' | 'building'> & { roles: SetPieceRoleValuesInput; building?: { posts?: PostLook; upper?: SetPieceRoleValuesInput; trim?: BuildingTrimStyle } };
 
 /** The set pieces and role packs an expansion reads (the shipped ones: setPieceLibrary.ts). */
 export interface SetPieceLibrary {
@@ -346,16 +358,20 @@ function mirrorKey(key: string, a2: number): string {
  */
 export const ROLE_THEME_SLOT: Record<SetPieceMaterialRole, 'walls' | 'trim' | 'floor' | 'roof' | 'solids' | 'metal'> = { stone: 'walls', trim: 'trim', floor: 'floor', paving: 'floor', roof: 'roof', wood: 'solids', metal: 'metal' };
 
-/** The role pack a placement is themed by: its own, else the one for the map's theme (null: the theme's own look). */
-export function placementPack(p: Pick<SetPiecePlacement, 'pack'>, theme: string, library: Pick<SetPieceLibrary, 'packs'>): SetPieceRolePack | null {
+/** The role pack a placement is themed by: its own, else (v69) its building's style, else the one for the map's theme (null: the theme's own look). */
+export function placementPack(p: Pick<SetPiecePlacement, 'pack'>, theme: string, library: Pick<SetPieceLibrary, 'packs'>, def?: { building?: { style?: string } }): SetPieceRolePack | null {
   if (p.pack) return library.packs.get(p.pack) ?? null;
+  // (v69) A building's own style, where the copy names none.
+  if (def?.building?.style) return library.packs.get(def.building.style) ?? null;
   for (const pack of library.packs.values()) if (pack.themes.includes(theme)) return pack;
   return null;
 }
 
-/** What a role is for one placement: its override, else its pack's, else the piece's own (undefined: the theme's). */
-function roleValue<K extends keyof SetPieceRoleValues>(role: K, p: SetPiecePlacement, def: SetPieceDefinition, pack: SetPieceRolePack | null): SetPieceRoleValues[K] | undefined {
-  return p.overrides?.roles?.[role] ?? pack?.roles[role] ?? def.roles?.[role];
+/** What a role is for one placement: its override, else its building's, its storey's style's, its pack's, else the piece's own (undefined: the theme's). */
+function roleValue<K extends keyof SetPieceRoleValues>(role: K, p: SetPiecePlacement, def: SetPieceDefinition, pack: SetPieceRolePack | null, storey?: SetPieceRolePack | null): SetPieceRoleValues[K] | undefined {
+  // (v69; docs/MAPMAKER_DRESS.md "three words, one ladder") the copy's own, the structure's Materials, its storey's
+  // style, the style, the piece's own.
+  return p.overrides?.roles?.[role] ?? def.building?.roles?.[role] ?? storey?.roles[role] ?? pack?.roles[role] ?? def.roles?.[role];
 }
 
 // ---------------------------------------------------------------- options
@@ -380,10 +396,21 @@ export function partInPlay(part: { when?: Record<string, string | readonly strin
 
 // ---------------------------------------------------------------- expansion
 
-/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
-export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
-  const pack = placementPack(p, theme, library);
-  const hidden = new Set(p.overrides?.hide ?? []);
+/**
+ * How one placement resolves its parts' material roles: the pack it is themed by, a storey's pack (its style, else its
+ * style's upper rule), and a part's material (a role, with the storey it names, through the ladder; else as given).
+ */
+function placementLooks(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>) {
+  const pack = placementPack(p, theme, library, def);
+  // (v69) A storey's style gives its parts' roles over the structure's style; a copy in a look of its own wears that.
+  // (Step 3.3) A storey above the ground with no style of its own wears its style's `upper` rule, then the style.
+  const storeyPack = (z: number | undefined): SetPieceRolePack | null => {
+    if (z === undefined) return null;
+    const id = p.pack ? undefined : def.building?.storeys.find((s) => s.z === z)?.style;
+    if (id) return library.packs.get(id) ?? null;
+    const upper = z > 0 ? pack?.building?.upper : undefined;
+    return upper ? { ...pack!, roles: upper } : null;
+  };
   // Metal no look gives is the theme's metal, else iron (ROLE_THEME_SLOT), never the theme's solids (which can be brick).
   const metal = (): SurfaceStyle => {
     const m = coreThemes.get(theme)?.slots.metal;
@@ -399,7 +426,21 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
     const m = coreThemes.get(theme)?.slots[slot === 'roof' ? 'floor' : slot];
     return m ? { material: m.material, tint: m.tint ?? null } : undefined;
   };
-  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack) ?? themed(v.role)) : v);
+  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole; storey?: number }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack, storeyPack(v.storey)) ?? themed(v.role)) : v);
+  return { pack, storeyPack, material };
+}
+
+/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
+export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
+  const { pack, material } = placementLooks(p, def, theme, library);
+  const hidden = new Set(p.overrides?.hide ?? []);
+  // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
+  // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
+  // gives its square sibling there, the Oak door: a leaf never stands taller than its doorway.
+  const lookDoor = (): DoorStyle | undefined => {
+    const d = roleValue('door', p, def, pack);
+    return d && (def.building || def.family === 'building') && doorwayOf(d) !== 'door' ? 'oak' : d;
+  };
   const glass = (v: string | { role: 'glass' }): 'breakable' | 'reinforced' | undefined => {
     const k = typeof v === 'string' ? v : roleValue('glass', p, def, pack);
     return k === 'breakable' || k === 'reinforced' ? k : undefined;
@@ -431,7 +472,7 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
       }
       tiles.push(TilePlacement.parse(t));
     } else {
-      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : roleValue('door', p, def, pack)));
+      const e = placeEntityPart(p, def, part, id, material, glass, (v) => (typeof v === 'string' ? v : lookDoor()));
       if (paint && 'material' in paint && e.kind === 'block' && !e.glass) {
         e.material = paint.material;
         e.tint = paint.tint ?? null;
@@ -566,6 +607,55 @@ function placeEntityPart(
   return { ...part, id, position, yaw } as MapEntity;
 }
 
+/** The most trim boxes a map as played carries (map/validate.ts reads no more back from a welcome). */
+export const MAX_PLAYED_TRIM = 16384;
+
+/**
+ * (MapMaker 3b, docs/MAPMAKER_DRESS.md) A building copy's trim in the map's frame: what its style (a storey's, where
+ * it has one of its own) gives under `building.trim` (editor/buildingTrim.ts), each box in its look's material (a role
+ * through the same ladder as the building's parts), as `trim` boxes: drawn only, never in collision or the navmesh.
+ * Ids: the part each dresses (`sp_<placement>_<index>`), so MapMaker levels and focuses them with it. None for a kit
+ * piece, or a building whose styles give no trim. `left`: the walls it leaves to neighbours (as its parts were derived);
+ * `shared`: its outline edges with another building beyond.
+ */
+export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
+  const b = def.building;
+  if (!b) return [];
+  const { pack, material } = placementLooks(p, def, theme, library);
+  const trimOf = (z: number): BuildingTrimStyle | undefined => {
+    const own = p.pack ? undefined : b.storeys.find((s) => s.z === z)?.style;
+    return own ? library.packs.get(own)?.building?.trim : pack?.building?.trim;
+  };
+  if (!b.storeys.some((s) => s.bays.length && trimOf(s.z))) return [];
+  const d = deriveBuilding(b, left);
+  // (A copy's parts as stored match what derivation makes now, but for a map older than the rules: then the trim takes
+  // the piece's first part's id.)
+  const same = d.parts.length === def.parts.length;
+  const hidden = new Set(p.overrides?.hide ?? []);
+  const out: WorldBox[] = [];
+  for (const t of buildingTrim(b, d, trimOf, shared).slice(0, MAX_TRIM_PIECES)) {
+    if (same && hidden.has(t.part)) continue;
+    const id = setPiecePartId(p.id, same ? t.part : 0);
+    const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
+    if (e.kind !== 'block') continue;
+    // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
+    if (t.shade) e.tint = shadeTint(e.tint, t.shade);
+    out.push({ ...blockBox(e), kind: 'trim' });
+  }
+  return out;
+}
+
+const trimCache = new WeakMap<SetPiecePlacement, { def: SetPieceDefinition; theme: string; packs: SetPieceLibrary['packs']; key: string; trim: WorldBox[] }>();
+
+function cachedTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
+  const key = shared ? [...shared].map(([z, s]) => `${z}:${[...s].sort().join(';')}`).join('|') : '';
+  const hit = trimCache.get(p);
+  if (hit && hit.def === def && hit.theme === theme && hit.packs === library.packs && hit.key === key) return hit.trim;
+  const trim = setPieceTrim(p, def, theme, library, left, shared);
+  trimCache.set(p, { def, theme, packs: library.packs, key, trim });
+  return trim;
+}
+
 /** What expanding a map's set pieces gives. */
 export interface SetPieceExpansion {
   /** The map as played: every placement's parts added to its tiles and entities, and no `setPieces` (nor `setPieceDefs`, nor `lookDefs`). */
@@ -636,7 +726,9 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const tiles: TilePlacement[] = [];
   const entities: MapEntity[] = [];
   // Buildings side by side: one wall on each edge they share (editor/buildingJoins.ts), derived as they expand.
-  const left = edgesLeftToNeighbours(placements, pieces);
+  const shared = new Map<string, Map<number, Set<string>>>();
+  const left = edgesLeftToNeighbours(placements, pieces, shared);
+  const trim: WorldBox[] = [];
   for (const p of placements) {
     const piece = pieces.get(p.piece);
     const def = piece && withEdgesLeft(piece, left.get(p.id));
@@ -672,6 +764,8 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       continue;
     }
     const parts = cachedParts(p, def, doc.classicStructure.theme, library, catalog);
+    // (MapMaker 3b) A building's trim, drawn only: carried on the map as played (`setPieceTrim`), never stored.
+    if (def.building && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
     for (const t of parts.tiles) partOf.set(t.id, p.id);
     for (const e of parts.entities) partOf.set(e.id, p.id);
     tiles.push(...parts.tiles);
@@ -686,7 +780,8 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       message: `as played the map has ${allTiles} tiles and ${allEntities} entities (its set pieces add ${tiles.length} and ${entities.length}): at most ${SET_PIECE_PLAYED_MAX.tiles} and ${SET_PIECE_PLAYED_MAX.entities}. Remove some set pieces or other pieces`,
     });
   }
-  const map: MapDocument & { basementCuts?: StructureGroundCuts['basementCuts'] } = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
+  const map: MapDocument & { basementCuts?: StructureGroundCuts['basementCuts'] } & PlayedTrim = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
+  if (trim.length) map.setPieceTrim = trim;
   // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, and
   // every basement's cut (whatever its copy's ground), so everything that reads the map as played (the ground kept
   // under floors, the bores' cuts, navigation, the server) sees the same ground. Never stored: the document keeps the

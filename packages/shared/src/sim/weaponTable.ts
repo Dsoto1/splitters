@@ -6,12 +6,16 @@
 import { CORE_WEAPONS, WEAPON_CODES } from '../content/weapons.generated.ts';
 import { THROWABLES, THROWABLE_DEFS } from '../content/equipment.generated.ts';
 import { ZONE_ACTIVE_SOUNDS, activeSoundOf, activeSoundUse, type ThrowableKind, type WeaponDefinition, type ZoneKind } from './weapons.ts';
+import { setUnlockWeapons } from '../net/unlocks.ts';
 
 /**
  * Every weapon, in network-code order. The data is content/weapons/*.json (families.json holds the defaults and the
  * gunplay families), built by tools/content/weapons.mjs; how to add one: docs/CONTENT_PIPELINE.md.
  */
 export { CORE_WEAPONS };
+
+// The weapons' rungs of the unlock ladder (net/unlocks.ts) come with the table.
+setUnlockWeapons(Object.values(CORE_WEAPONS));
 
 /**
  * A zone's maker as one number for snapshots (ZoneSnapshot's 7th field): a weapon's code (1 up), a throwable's

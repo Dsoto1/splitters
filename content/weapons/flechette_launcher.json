@@ -1,0 +1,48 @@
+{
+  "id": "core.flechette_launcher",
+  "code": 83,
+  "displayName": "Flechette Launcher",
+  "category": "smg",
+  "kind": "projectile",
+  "slot": 7,
+  "pellets": 3,
+  "spread": 0.014,
+  "fireIntervalTicks": 12,
+  "magazine": 20,
+  "reserveMax": 100,
+  "pickupAmmo": 40,
+  "reloadTicks": 100,
+  "raiseTicks": 20,
+  "botDesirability": 0.6,
+  "botRange": [2, 22],
+  "ammo": "light",
+  "projectile": {
+    "speed": 95,
+    "gravity": 1.5,
+    "fuseSeconds": 1.2,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 0,
+    "visual": "nail",
+    "impactDamage": 13,
+    "sticky": "world"
+  },
+  "view": {
+    "model": "guns/flechette_launcher.glb",
+    "held": { "medium": "guns/flechette_launcher.medium.glb", "high": "guns/flechette_launcher.high.glb" },
+    "fallback": "weapons/nailgun.glb",
+    "viewOffset": [0.22, -0.26, 0.62],
+    "tracer": "#d8d8d8",
+    "hold": { "style": "long", "grip": [0, -0.06, -0.2], "support": [0, 0.03, 0.22], "shoulder": [0, 0.05, -0.45] },
+    "impactSound": "impact.flesh.4",
+    "muzzleAt": [0, 0.105, 0.45],
+    "sound": "fire.nail.b",
+    "reloadSound": "reload.end.c"
+  },
+  "notes": {
+    "description": "Three steel darts a pull, five pulls a second: three volleys that all land kill. The darts fly fast and stick where they miss; no bouncing.",
+    "model": "The owner's own Pneumatic Flechette Launcher (the evening's file) (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit nailgun's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the Nailgun's rules (docs/WEAPONS_INTAKE_1127.md #27); the Nailgun's flying rounds as volleys: 3 darts of 13 at 95 m/s every 12 ticks (0.4 s to a body when all land), a tight 14 mrad pattern so they thin out past 15 m, no bounce."
+  }
+}

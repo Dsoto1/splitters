@@ -1,0 +1,376 @@
+{
+ "map": "st_johns",
+ "prewarmedMs": 102960,
+ "byPass": [
+  [
+   "main",
+   412.59999999999997
+  ],
+  [
+   "DepthRenderer",
+   36
+  ],
+  [
+   "sun_CSMShadowMap",
+   25.2
+  ],
+  [
+   "volumetricLightScatteringMap",
+   26
+  ],
+  [
+   "TileMaskTexture",
+   1
+  ]
+ ],
+ "rows": [
+  {
+   "pass": "main",
+   "kind": "other",
+   "draws": 78.4,
+   "plain": 74.4,
+   "inst": 2,
+   "thin": 2
+  },
+  {
+   "pass": "main",
+   "kind": "trees and shrubs",
+   "draws": 73,
+   "plain": 0,
+   "inst": 0,
+   "thin": 73
+  },
+  {
+   "pass": "main",
+   "kind": "level",
+   "draws": 72,
+   "plain": 63,
+   "inst": 0,
+   "thin": 9
+  },
+  {
+   "pass": "main",
+   "kind": "grass and flowers",
+   "draws": 51,
+   "plain": 2,
+   "inst": 0,
+   "thin": 49
+  },
+  {
+   "pass": "main",
+   "kind": "bodies (skinned)",
+   "draws": 43.8,
+   "plain": 43.8,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "main",
+   "kind": "glass",
+   "draws": 27,
+   "plain": 4,
+   "inst": 3,
+   "thin": 20
+  },
+  {
+   "pass": "main",
+   "kind": "pickups",
+   "draws": 22,
+   "plain": 1,
+   "inst": 1,
+   "thin": 20
+  },
+  {
+   "pass": "main",
+   "kind": "props",
+   "draws": 14,
+   "plain": 0,
+   "inst": 2,
+   "thin": 12
+  },
+  {
+   "pass": "main",
+   "kind": "(no mesh: post, sprites)",
+   "draws": 13,
+   "plain": 13,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "level",
+   "draws": 13,
+   "plain": 6,
+   "inst": 0,
+   "thin": 7
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "trees and shrubs",
+   "draws": 13,
+   "plain": 0,
+   "inst": 0,
+   "thin": 13
+  },
+  {
+   "pass": "sun_CSMShadowMap",
+   "kind": "bodies (skinned)",
+   "draws": 11.9,
+   "plain": 11.9,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "trees and shrubs",
+   "draws": 9,
+   "plain": 0,
+   "inst": 0,
+   "thin": 9
+  },
+  {
+   "pass": "main",
+   "kind": "sky, water, terrain",
+   "draws": 9,
+   "plain": 9,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "main",
+   "kind": "vehicles",
+   "draws": 8,
+   "plain": 8,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "sun_CSMShadowMap",
+   "kind": "other",
+   "draws": 6,
+   "plain": 0,
+   "inst": 6,
+   "thin": 0
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "other",
+   "draws": 4,
+   "plain": 3,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "sun_CSMShadowMap",
+   "kind": "trees and shrubs",
+   "draws": 4,
+   "plain": 0,
+   "inst": 0,
+   "thin": 4
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "other",
+   "draws": 4,
+   "plain": 3,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "level",
+   "draws": 4,
+   "plain": 4,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "pickups",
+   "draws": 3,
+   "plain": 0,
+   "inst": 0,
+   "thin": 3
+  },
+  {
+   "pass": "sun_CSMShadowMap",
+   "kind": "glass",
+   "draws": 3,
+   "plain": 0,
+   "inst": 0,
+   "thin": 3
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "sky, water, terrain",
+   "draws": 3,
+   "plain": 3,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "grass and flowers",
+   "draws": 3,
+   "plain": 2,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "sky, water, terrain",
+   "draws": 2,
+   "plain": 2,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "DepthRenderer",
+   "kind": "grass and flowers",
+   "draws": 1,
+   "plain": 1,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "glass",
+   "draws": 1,
+   "plain": 0,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "pickups",
+   "draws": 1,
+   "plain": 0,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "volumetricLightScatteringMap",
+   "kind": "other effects (splats, holes, casings, smoke)",
+   "draws": 1,
+   "plain": 1,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "TileMaskTexture",
+   "kind": "other",
+   "draws": 1,
+   "plain": 0,
+   "inst": 0,
+   "thin": 1
+  },
+  {
+   "pass": "main",
+   "kind": "other effects (splats, holes, casings, smoke)",
+   "draws": 1,
+   "plain": 1,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "main",
+   "kind": "bodies: guns, gear, capsules",
+   "draws": 0.4,
+   "plain": 0.4,
+   "inst": 0,
+   "thin": 0
+  },
+  {
+   "pass": "sun_CSMShadowMap",
+   "kind": "bodies: guns, gear, capsules",
+   "draws": 0.3,
+   "plain": 0.3,
+   "inst": 0,
+   "thin": 0
+  }
+ ],
+ "fxFrames": [
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  },
+  {
+   "meshes": 0,
+   "materials": 0,
+   "effectsPlaying": 0
+  }
+ ],
+ "hideMs": {
+  "base": 18.38,
+  "effects": 21.1,
+  "foliage": 17.9,
+  "trees": 18.67,
+  "vehicles": 20
+ }
+}

@@ -131,6 +131,11 @@ const ease = (dt: number, rate: number) => Math.min(1, dt * rate);
 
 export class VehicleCamera {
   views: VehicleViews = loadVehicleViews();
+  /**
+   * `remember: false` (split screen: a player after the first): their switch between cockpit and chase lasts while they
+   * play and leaves the saved choice, the first player's, alone.
+   */
+  constructor(private readonly opts: { remember?: boolean } = {}) {}
   /** The ride (index and seat) the state below belongs to. */
   private key: string | null = null;
   private lastYaw = 0;
@@ -162,7 +167,7 @@ export class VehicleCamera {
   toggle(def: MountDef): VehicleView {
     const cls = vehicleClass(def);
     this.views = { ...this.views, [cls]: this.views[cls] === 'cockpit' ? 'chase' : 'cockpit' };
-    saveVehicleViews(this.views);
+    if (this.opts.remember !== false) saveVehicleViews(this.views);
     this.reach = null;
     return this.views[cls];
   }
@@ -177,7 +182,12 @@ export class VehicleCamera {
     return def.seats[seat]?.role === 'driver' && def.kind === 'vehicle' && !def.airplane;
   }
 
-  update(dt: number, r: RideFrame, look: Look, cast: RayCast, baseFov: number): CameraPose {
+  /**
+   * `zoom`: how much nearer the view draws things than `baseFov` would (split screen's wide views, viewsProbe.ts
+   * viewZoom; 1: a whole screen). The chase camera stands that much further back, so the vehicle keeps its place in
+   * the frame (in a half-height view its wheels would be under the bottom edge).
+   */
+  update(dt: number, r: RideFrame, look: Look, cast: RayCast, baseFov: number, zoom = 1): CameraPose {
     const seat = r.def.seats[r.seat];
     const role = seat?.role ?? 'passenger';
     const driver = VehicleCamera.drives(r.def, r.seat);
@@ -263,7 +273,7 @@ export class VehicleCamera {
     const frac = clamp(speed / (r.def.vehicle?.maxSpeed ?? 20), 0, 1);
     this.orbitYaw += wrap(look.yaw - this.orbitYaw) * ease(dt, 5);
     const orbitPitch = clamp(look.pitch * 0.7 - 0.24, -1.1, 0.5);
-    const wantDist = r.def.airplane ? 10 + hz * 1.5 : 3.2 + hz * 1.6 + hy + frac * (2 + hz * 0.6);
+    const wantDist = (r.def.airplane ? 10 + hz * 1.5 : 3.2 + hz * 1.6 + hy + frac * (2 + hz * 0.6)) * zoom;
     this.dist = this.dist ? this.dist + (wantDist - this.dist) * ease(dt, 2) : wantDist;
     const fwd = viewDirection(this.orbitYaw, orbitPitch);
     const back = { x: -fwd.x, y: -fwd.y, z: -fwd.z };

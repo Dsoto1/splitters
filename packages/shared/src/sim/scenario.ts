@@ -38,6 +38,8 @@ import {
   zoneBox,
   targetZoneAt,
   type Aabb,
+  type GiveWayFloor,
+  type OBox,
 } from './scenarioDefs.ts';
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
@@ -1036,14 +1038,17 @@ export class Scenario {
           this.overBudget('firings', `map logic fired over ${RESOURCE_BUDGETS.ruleFiringsPerTick} rules in one tick: later events wait for the next tick`);
           return;
         }
-        // One rule firing over and over (a rule loop) is held to a few dozen times a second.
+        if (!rule.if.every((c) => this.check(c))) continue;
+        // One rule firing over and over (a rule loop) is held to a few dozen times a second. Only firings count: an
+        // event its IF was false for takes nothing from the second's allowance (it used to, and a rule could then
+        // miss the one event its IF held for). The events themselves are bounded by what raises them: the actions
+        // and firings a tick, and the depth.
         const w = this.ruleWindow.get(rule.id);
         if (!w || tick - w.start >= TICK_RATE) this.ruleWindow.set(rule.id, { start: tick, n: 1 });
         else if (++w.n > RESOURCE_BUDGETS.ruleFiringsPerSecond) {
           this.overBudget(`rate:${rule.id}`, `rule "${rule.name || rule.id}" fired over ${RESOURCE_BUDGETS.ruleFiringsPerSecond} times in a second: the extra firings are skipped`);
           continue;
         }
-        if (!rule.if.every((c) => this.check(c))) continue;
         if (rule.once) this.spentRules.add(rule.id);
         this.firingsThisTick++;
         this.run({ actions: rule.do, pc: 0, resumeTick: 0, instigator });
@@ -1334,8 +1339,8 @@ export class Scenario {
    * Ground bots stand on that can go (BOT_AI_PLAN.md Phase C item 2): the tops of breakable props and of free blocks
    * that crumble, break, hide or show (bridges, trapdoors, floors), and of movers' blocks that aren't lifts (drawbridges,
    * sliding floors), as the navmesh has them (in their idle state, a mover's at its first point). In a fixed order, after
-   * openings(): NavWorld.markOpenings flags the polygons on top of each with the bits left after the openings', and
-   * surfacesGone says which are gone now, so no route goes over a bridge that has fallen.
+   * openings(): NavWorld.markOpenings keeps the polygons on top of each, and surfacesGone says which are gone now
+   * (NavWorld.setGone flags their polygons goneFlag), so no route goes over a bridge that has fallen.
    */
   surfaces(): Aabb[] {
     return this.surfaceList().map((s) => s.box);
@@ -1366,28 +1371,56 @@ export class Scenario {
     return (this.surfaceCache = out);
   }
 
-  /** Which of surfaces() are gone now (broken, crumbled, hidden; a mover away from its first point), as navmesh flag bits after the openings'. */
-  surfacesGone(): number {
-    let k = (this.openingsN ??= this.openingCount());
-    if (k >= OPENING_BITS) return 0;
-    let mask = 0;
-    for (const s of this.surfaceList()) {
-      if (k >= OPENING_BITS) break;
-      const gone = s.d ? !s.d.alive || !!this.barrels.get(s.d.i)?.moved : s.mover !== undefined && !this.moverParked(s.mover);
-      if (gone) mask |= 1 << (k + 1);
-      k++;
+  /**
+   * Which of surfaces() are gone now (broken, crumbled, hidden; a mover away from its first point), in surfaces()'
+   * order, every one of them (NavWorld.setGone: one shared goneFlag on their polygons). The same array each call.
+   */
+  surfacesGone(): readonly boolean[] {
+    const list = this.surfaceList();
+    const out = (this.goneOut ??= new Array<boolean>(list.length).fill(false));
+    list.forEach((s, k) => {
+      out[k] = s.d ? !s.d.alive || !!this.barrels.get(s.d.i)?.moved : s.mover !== undefined && !this.moverParked(s.mover);
+    });
+    return out;
+  }
+
+  private goneOut: boolean[] | null = null;
+
+  /**
+   * The floors that give way when stood on (crumbling floors and trapdoors with a step trigger) that stand now, with
+   * when each goes once stepped on (stepBlocks). Bots keep from standing on them (BotWorldView.giveWay). The same array
+   * each call.
+   */
+  giveWayFloors(): readonly GiveWayFloor[] {
+    const out = (this.giveWayOut ??= []);
+    out.length = 0;
+    for (const d of this.destructibles.values()) {
+      const k = d.block;
+      if (!k || !d.alive || k.e.trigger !== 'step' || (k.e.behaviour !== 'crumble' && k.e.behaviour !== 'trapdoor')) continue;
+      out.push({ box: d.b.box, goesAt: k.triggeredAt === null ? null : k.triggeredAt + Math.round(k.e.delaySeconds * TICK_RATE) });
     }
-    return mask;
+    return out;
   }
 
-  private openingsN: number | null = null;
+  private giveWayOut: GiveWayFloor[] | null = null;
 
-  /** Doors and walls that block paths: how many openings() there are. */
-  private openingCount(): number {
-    let n = this.doors.size;
-    for (const d of this.destructibles.values()) if (d.b.blocksPaths) n++;
-    return n;
+  /**
+   * The floors that give way (as giveWayFloors) that are gone now: holes where a bridge's slab or a trapdoor was, till
+   * it comes back. A bot doesn't step into one (BotBrain.holeAhead): its route keeps off ground that's gone, but a
+   * fight's steps, backing off and a nudge don't follow a route.
+   */
+  holeFloors(): readonly OBox[] {
+    const out = (this.holeOut ??= []);
+    out.length = 0;
+    for (const d of this.destructibles.values()) {
+      const k = d.block;
+      if (!k || d.alive || k.e.trigger !== 'step' || (k.e.behaviour !== 'crumble' && k.e.behaviour !== 'trapdoor')) continue;
+      out.push(d.b.box);
+    }
+    return out;
   }
+
+  private holeOut: OBox[] | null = null;
 
   /** Whether mover k is parked at its first point (where the navmesh has its blocks). */
   private moverParked(k: number): boolean {

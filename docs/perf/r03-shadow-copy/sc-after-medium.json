@@ -1,0 +1,83 @@
+{
+ "quality": "medium",
+ "bots": "0",
+ "pose": {
+  "yaw": 1.571,
+  "pitch": 0
+ },
+ "rows": [
+  {
+   "label": "still",
+   "frames": 30,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 31,
+   "restored": 31,
+   "bad": []
+  },
+  {
+   "label": "turn 45°",
+   "frames": 6,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 90°",
+   "frames": 6,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 135°",
+   "frames": 6,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 180°",
+   "frames": 6,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "back, still",
+   "frames": 20,
+   "perFrame": 0,
+   "by": {},
+   "cmp": 0,
+   "same": 0,
+   "diff": [],
+   "copies": 21,
+   "restored": 21,
+   "bad": []
+  }
+ ],
+ "pageErrors": 0
+}

@@ -27,6 +27,8 @@ on:
 permissions:
   contents: read
   actions: read
+  # The flakes job reads perf jobs' "perf passed on retry" warnings from check runs (tools/ci/flakes.mjs).
+  checks: read
 
 # One run per branch: a new push to a check/ branch cancels the older run there (it is pointless now). Nothing else is
 # cancelled: every main commit must finish and publish main-latest (a fast-forward followed seconds later by a
@@ -60,10 +62,19 @@ jobs:
       bots: ${{ steps.plan.outputs.bots }}
       docs_only: ${{ steps.plan.outputs.docs_only }}
     steps:
+      # Every job waits for this one, so its checkout is the light one: the whole history (the merge base with main,
+      # for the changed files) but only commits and folders, and no models or raw assets in the tree (the plan reads
+      # tools/ci, e2e and the list of maps). Seconds where the full checkout took 50; git fetches a file it turns
+      # out to need (an earlier commit's e2e/run.mjs) by itself.
       - uses: actions/checkout@v4
         with:
-          # The merge base with main, for the changed files.
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/packages/client/public/
+            !/assets-src/
       # main is fast-forwarded only to commits that went green on a check branch: don't test them twice. Nor a
       # commit (on main or a check branch) whose code, docs left out, equals one that went green there: a docs-only
       # commit merged into a green batch re-ran the whole suite (tools/ci/greenTree.mjs decides; any other file differing runs).
@@ -73,7 +84,8 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const isGreenCheck = (r) => r.path === '.github/workflows/ci.yml' && r.event === 'push' && (r.head_branch ?? '').startsWith('check/') && r.id !== context.runId;
+            const isCheck = (r) => r.path === '.github/workflows/ci.yml' && r.event === 'push' && (r.head_branch ?? '').startsWith('check/') && r.id !== context.runId;
+            const isGreenCheck = (r) => isCheck(r) && r.conclusion === 'success';
             const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -107,16 +119,53 @@ jobs:
             // on a candidate that already went green): test what changed since the nearest earlier first-parent commit
             // that was, rather than everything (a flaky flow then held back the release; a small change on top of a
             // green candidate re-ran its whole suite).
+            // On a check branch, a nearer commit whose check run was red or cancelled counts for its e2e flows: the
+            // ones that passed there, and that nothing since touches, aren't run again (a one-line fix after a red
+            // run repeated every flow; docs/PROCESS.md, "A push after a red run"). The plan step decides which.
             if (context.ref === 'refs/heads/main' || context.ref.startsWith('refs/heads/check/')) {
               const { execSync } = require('child_process');
               const shas = execSync('git rev-list --first-parent -n 30 HEAD~1', { encoding: 'utf8' }).split('\n').filter(Boolean);
+              let carry = false;
               for (const sha of shas) {
-                const prior = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, status: 'success', per_page: 100 });
+                const prior = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, per_page: 100 });
                 if (prior.some(isGreenCheck)) {
                   core.setOutput('green_base', sha);
                   core.notice(`Testing what changed since ${sha.slice(0, 7)}, the nearest commit that passed on a check branch`);
                   break;
                 }
+                const red = prior.filter((r) => isCheck(r) && r.conclusion !== 'success').sort((a, b) => b.id - a.id)[0];
+                if (red && !carry && context.ref.startsWith('refs/heads/check/')) {
+                  carry = true;
+                  core.setOutput('carry_base', sha);
+                  core.setOutput('carry_run', String(red.id));
+                  core.notice(`The flows that passed on ${sha.slice(0, 7)} (${red.head_branch}, ${red.conclusion ?? red.status}: ${red.html_url}) may be carried over`);
+                }
+              }
+            }
+            // CI01 pilot, log only (tools/ci/altBase.mjs): on a single-branch check, the newest green main commit under
+            // the head, for a second plan printed beside the real one. It changes nothing that runs.
+            if (context.eventName === 'push' && context.ref.startsWith('refs/heads/check/') && !context.ref.startsWith('refs/heads/check/train-')) {
+              try {
+                const { pickAltBase } = await import(`${process.env.GITHUB_WORKSPACE}/tools/ci/altBase.mjs`);
+                const { execSync, spawnSync } = require('child_process');
+                const mainShas = execSync('git rev-list --first-parent -n 30 refs/remotes/origin/main', { encoding: 'utf8' }).split('\n').filter(Boolean);
+                const alt = await pickAltBase({
+                  head: context.sha,
+                  mainShas,
+                  isAncestor: (sha) => spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD']).status === 0,
+                  isGreen: async (sha) => {
+                    try {
+                      const r = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, status: 'success', per_page: 100 });
+                      return r.some((x) => x.path === '.github/workflows/ci.yml' && x.event === 'push');
+                    } catch {
+                      return null;
+                    }
+                  },
+                });
+                if (alt.base) core.setOutput('alt_base', alt.base);
+                else core.setOutput('alt_why', alt.why);
+              } catch (e) {
+                core.setOutput('alt_why', `the pilot couldn't look: ${e.message}`);
               }
             }
       # The flows' measured durations the shards are packed by: the newest table CI merged from its own timings
@@ -147,6 +196,25 @@ jobs:
           path: e2e
           run-id: ${{ steps.timings.outputs.run_id }}
           github-token: ${{ github.token }}
+      # What passed in the earlier red (or cancelled) run: its shards' timings, which hold passing flows only, and
+      # what that run had carried over itself. Missing or expired artifacts carry nothing over.
+      - if: steps.prior.outputs.carry_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-timings-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/carry
+          run-id: ${{ steps.prior.outputs.carry_run }}
+          github-token: ${{ github.token }}
+      - if: steps.prior.outputs.carry_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: e2e-carried
+          path: ${{ runner.temp }}/carry
+          run-id: ${{ steps.prior.outputs.carry_run }}
+          github-token: ${{ github.token }}
       - name: Plan
         id: plan
         env:
@@ -155,6 +223,7 @@ jobs:
           DISPATCH_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
           GREEN: ${{ steps.prior.outputs.green }}
           GREEN_BASE: ${{ steps.prior.outputs.green_base }}
+          CARRY_BASE: ${{ steps.prior.outputs.carry_base }}
         run: |
           if [ "$GREEN" = "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -174,8 +243,29 @@ jobs:
                 refs/heads/check/*) [ -n "$GREEN_BASE" ] && base="$GREEN_BASE" ;;
               esac ;;
           esac
+          carry=""
+          [ -n "$CARRY_BASE" ] && [ -z "$full" ] && carry="--carry-base $CARRY_BASE --carry-passed $RUNNER_TEMP/carry --carried-out $RUNNER_TEMP/carried/carried.json"
           # shellcheck disable=SC2086 # the flags are separate words
-          node tools/ci/select.mjs --github --base "$base" $full
+          node tools/ci/select.mjs --github --base "$base" $full $carry --json-out "$RUNNER_TEMP/plan/real.json"
+      # CI01 pilot, log only (tools/ci/altBase.mjs; docs/ci/2026-12-15-throughput-trial.md): the e2e plan against the
+      # newest green main under the head, beside the real one in the log and summary. Never changes what runs; never fails.
+      - name: CI01 pilot (log only)
+        if: steps.prior.outputs.green != 'true' && (steps.prior.outputs.alt_base != '' || steps.prior.outputs.alt_why != '')
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALT_BASE: ${{ steps.prior.outputs.alt_base }}
+          ALT_WHY: ${{ steps.prior.outputs.alt_why }}
+        run: |
+          if [ -n "$ALT_BASE" ]; then node tools/ci/altBase.mjs --real "$RUNNER_TEMP/plan/real.json" --alt-base "$ALT_BASE"
+          else node tools/ci/altBase.mjs --real "$RUNNER_TEMP/plan/real.json" --why "$ALT_WHY"; fi
+      # What this plan carried over, for the next push's plan should this run go red too.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-carried
+          path: ${{ runner.temp }}/carried/carried.json
+          retention-days: 14
+          if-no-files-found: ignore
 
   # The built site for the browser tests and the perf check (they don't build it again).
   build:
@@ -473,6 +563,9 @@ jobs:
     # A shard is planned at about 5 minutes; a failed flow runs twice.
     timeout-minutes: 45
     steps:
+      # When run.mjs must be done (E2E_JOB_DEADLINE): the job's 45 minutes from now, less 3 for the report and the
+      # artifacts. A retry that can't fit isn't started, so the job ends with its report instead of being cancelled.
+      - run: echo "E2E_JOB_DEADLINE=$(( $(date +%s) + (45 - 3) * 60 ))" >> "$GITHUB_ENV"
       # The site comes built (client-dist): no need for the client's models or the raw asset sources.
       - uses: actions/checkout@v4
         with:

@@ -78,6 +78,11 @@ export const DOME_SHOT_RANGE = 40;
 /** Seconds a line may wait before it's dropped (match flow and objectives wait longer). */
 const STALE = { flow: 8, objective: 5, multi: 3, streak: 3.5, special: 3.5, hype: 4 } as const;
 /**
+ * The most of one frame's time (s) that counts against a waiting line: on a slow machine (frames seconds apart: two
+ * views drawn in software) a line isn't old news before a frame could say it.
+ */
+export const MAX_FRAME_S = 0.25;
+/**
  * Hype fills the kills of a spree that say nothing else: about one time in two, at most once in this many seconds, a
  * beat after the line before it, and never straight after another hype line.
  */
@@ -140,11 +145,19 @@ interface Pending {
   at: number;
 }
 
+/**
+ * The one voice an announcer speaks with: when its next line may start, when the last one ends, and whether that was
+ * a hype line. Split screen (docs/SPLIT_SCREEN.md, "Sound"): every player on the screen has their own announcer for
+ * their own kills, and they share this, so there is one line at a time for the one pair of speakers.
+ */
+export interface AnnouncerVoice {
+  freeAt: number;
+  lastEnd: number;
+  lastWasHype: boolean;
+}
+
 export class Announcer {
   private queue: Pending[] = [];
-  /** When the next line may start, and when the last one ends. */
-  private freeAt = 0;
-  private lastEnd = 0;
   private lastHypeAt = -Infinity;
   private lastHype: VoiceLine | null = null;
   private headshotTurn = 0;
@@ -156,8 +169,6 @@ export class Announcer {
   /** This life: the longest chain announced, and every line said for its kills (none is said twice in a life). */
   private bestChain = 0;
   private lifeLines = new Set<VoiceLine>();
-  /** Whether the last line heard was a hype line (two never come back to back). */
-  private lastWasHype = false;
   private blastKills = 0;
   private blastKey: string | null = null;
   private blastAt = -Infinity;
@@ -179,9 +190,14 @@ export class Announcer {
     private readonly out: AnnouncerOut,
     private readonly me: () => number,
     private readonly rng: () => number = Math.random,
+    /** When the next line may start, when the last one ends, and whether it was hype (shared on a shared screen). */
+    readonly voice: AnnouncerVoice = { freeAt: 0, lastEnd: 0, lastWasHype: false },
   ) {}
 
   /** A new match (or rejoining): forget the last one's counts. */
+  /** The clock at the last update (null: none yet). */
+  private lastUpdate: number | null = null;
+
   reset(): void {
     this.queue = [];
     this.life = this.chain = this.blastKills = this.dryDeaths = 0;
@@ -213,15 +229,19 @@ export class Announcer {
 
   /** Call every frame: say the most important waiting line once the last one is done. */
   update(now: number): void {
+    // A long frame holds the waiting lines: only MAX_FRAME_S of it counts against them.
+    const lost = this.lastUpdate === null ? 0 : now - this.lastUpdate - MAX_FRAME_S;
+    if (lost > 0) for (const p of this.queue) p.at = Math.min(now, p.at + lost);
+    this.lastUpdate = now;
     this.queue = this.queue.filter((p) => now - p.at <= STALE[p.prio]);
-    if (!this.queue.length || now < this.freeAt) return;
+    if (!this.queue.length || now < this.voice.freeAt) return;
     this.queue.sort((a, b) => PRIORITY[a.prio] - PRIORITY[b.prio] || a.at - b.at);
     const next = this.queue[0]!;
     // Hype only into a quiet moment: never with another line waiting, and a beat after the last.
-    if (next.prio === 'hype' && now < this.lastEnd + HYPE_BEAT) return;
+    if (next.prio === 'hype' && now < this.voice.lastEnd + HYPE_BEAT) return;
     this.queue.shift();
     // Never two hype lines back to back.
-    if (next.prio === 'hype' && this.lastWasHype) return;
+    if (next.prio === 'hype' && this.voice.lastWasHype) return;
     let secs: number | null;
     if ('line' in next.what) {
       secs = this.out.speak(next.what.line);
@@ -235,9 +255,9 @@ export class Announcer {
       if (secs !== null) this.said.push(next.what.sound);
     }
     if (secs === null) return;
-    this.lastWasHype = next.prio === 'hype';
-    this.lastEnd = now + secs;
-    this.freeAt = Math.max(now + COOLDOWN, this.lastEnd + BREATH);
+    this.voice.lastWasHype = next.prio === 'hype';
+    this.voice.lastEnd = now + secs;
+    this.voice.freeAt = Math.max(now + COOLDOWN, this.voice.lastEnd + BREATH);
   }
 
   /** What waits to be said (tests). */
@@ -256,8 +276,8 @@ export class Announcer {
     this.said.push('fight_321');
     this.fightAt = now;
     this.queue = this.queue.filter((p) => p.group !== 'fight');
-    this.lastEnd = now + secs;
-    this.freeAt = Math.max(now + COOLDOWN, this.lastEnd + BREATH);
+    this.voice.lastEnd = now + secs;
+    this.voice.freeAt = Math.max(now + COOLDOWN, this.voice.lastEnd + BREATH);
     return true;
   }
 

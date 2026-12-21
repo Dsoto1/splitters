@@ -202,6 +202,18 @@ LOD level for placed props (merged instances) and for instanced copies (a
 crowd's held guns, pickups); the first-person gun, a plain copy, always draws
 full detail.
 
+**Close-up props (owner, 2026-12-13).** The resupply Weapons Cache (`weapons_cache`, the Ammo Box in play) is on
+the hero tier with its map sized by how close it is seen: `surface: rebake` from the full download with `bakeSize`
+and `textureSize` 2048, `normalSize` 1024, 15.0k triangles, `lod: [0.25, 15]`, 1.60 MB (was a 5.5k-triangle, 512 px
+rebake whose stencilled lettering smeared). An owner's Meshy remesh of the cache (15k triangles, its own 4096 px maps,
+imported with `meshSurface: texture`) was tried against the 2048 px rebake: the rebake from the full download kept the
+lettering and panel lines crisper (its charts spend the map on what shows; the remesh's own charts, shrunk to 2048,
+came out softer), so the rebake ships (pictures `docs/pictures/closeup-hero-weapons_cache-*.jpg`). The walk-over
+pickups (ammo cache, typed ammo boxes, health bag, medkit) were tried on the hero tier too (1024 px, 8-14k triangles)
+and kept as they were (owner, 2026-12-13): at 0.5 m they already carry about 1,000 px of map per metre, the pictures
+showed almost no difference, and it cost 5 MB. The texel density rule for the rest, and an audit of every
+Meshy-derived prop, are in [PROP_QUALITY.md](PROP_QUALITY.md).
+
 **Cockpit interiors.** A Meshy entry in `content/guns.json` may carry
 `interior: { out, label, box, triangles, maxError, textureSize, normalSize,
 budget }`: `prepare-guns.mjs` builds the body, then a second GLB from the same
@@ -672,6 +684,25 @@ maps and stay in code.
    `UPDATE_MATERIAL_FIXTURE=1 pnpm vitest run packages/shared/test/materialsData.test.ts` and read the diff (it also
    shows each material's ballistic class and terrain layer, so a rename that changes what bullets do shows there).
 
+**A new ground** (a material in the `Ground` category; ART01 Natural Terrain, docs/design/art/) is offered by
+MapMaker's Ground paint by itself, with a swatch painted from its pattern; nothing else lists grounds. Three things
+decide how it plays, and each is set, not guessed: its `surface` (footsteps, impacts and its ballistic class: `sand`,
+`dirt`, `gravel`, `grass`, `snow`, `rock`), its behaviour kind (plants, the Environment brush's filters, the ground
+past the border: a new pattern gets a `BY_PATTERN` line in `map/terrain.ts`, or the kind falls to a guess from the
+base colour), and the Ground themes that offer it first (`groundThemes[].grounds`: append only; a theme's `base` and
+the themes' order never change, since old maps resolve through them). A terrain holds 16 painted grounds of its own
+(`MAX_GROUNDS`); the library has no such limit, so a new ground needs no map format number. Lane B's budget
+(docs/perf/2026-12-18-art-budget.md) holds a painted ground to a 128 px tile unless it visibly repeats, and its
+painter to 5 ms (`docs/perf/2026-12-18-art-budget/paint-times.test.ts`).
+
+| Ground | Pattern | Plays as | Offered first by | Notes |
+|---|---|---|---|---|
+| Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-rippled-sand-{mapmaker,high,low,phone}.jpg`. |
+| Red Clay (`core.red_clay`) | `clay`, 128 px over 6 m | `dirt` (soil; dirt's footsteps and impacts, no red dust; behaviour kind dirt) | Desert, Moorland, Woodland | Dry clay: a mottle paler and darker than the base, drying cracks in patches over about a third of the tile (never a closed net, so it doesn't read as paving), each with a pale lip, pale and dark grit. The study's round-three painter (lane B's near patch: greyscale sd 0.028 to 0.037, mean at its control's). Static. The cell points behind the cracks come from a table made once (`pointsOf`). Laid over 6 m, not the study's 4 m (data only, the pixels unchanged): from above every painted ground shows its repeat (`docs/pictures/art01b-grounds-from-above.jpg`), clay's cracks most plainly; 6 m thins the grid while the cracks still read at player height, 8 m blurs them (`art01b-clay-scale-*.jpg`). |
+| River Silt (`core.river_silt`) | `silt`, 128 px over 4 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert, Moorland | Smooth wet mud: two sets of faint crossing flow lines, fine grain, a few pebbles; shine 0.12. Calm on purpose (lane B's clean patch: sd 0.009 to 0.014): it parts from sand and clay by being darker and by its shine, not by pattern. Static. |
+
+The clay and silt tests pin each tile's greyscale mean and standard deviation to the study's (`patternsArt01.test.ts`): a change that moves them is a different ground from the one measured, and needs its pictures and lane B's readout again. Pictures: `docs/pictures/art01b-*.jpg`.
+
 `pnpm content:rebuild` and `pnpm content:check` run it with the other data generators. The Workbench shows
 **Materials** (name, category, pattern, texture, colours, tiling, shine, glow, notes; id read-only) and **Themes**
 (name, sky, each slot's material and tint, notes; id read-only) from this file.
@@ -995,6 +1026,82 @@ barrels and boxes first; fences and walls, then containers, come next.
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
   to a family's size, collision or surface bumps its `assetVersion` with a note: it is a gameplay change.
 
+#### The kit's weathering
+
+One rust-and-grime material for the whole kit (owner, 2026-12-14), made in code by `tools/content/kit/weathering.mjs`
+and written by the kit build (`kitprops.mjs`) as `public/kit/weathering.webp` (384 px, lossless; locked and in
+provenance as generated, owned). A family takes it with `"wear": "steel"` (the containers now; crates and barriers
+can join the same way) and its generator gives each vertex two masks (glTF TEXCOORD_0, floats): x rust, y streaks
+(`m.wearOf(p, n)`, read by geom.mjs's quads). The material's extras carry `wear: { map, tile, macro }`, so every
+weathered family shares one material and one texture.
+
+- **The picture:** red, a rust field (broad blotch noise, clusters round cell points, fine raggedness) made uniform, so
+  a point rusts where its mask is above it and a mask of 0.2 rusts a fifth of what it covers; green, thin vertical
+  runs (uniform the same way). One repeat every 1.7 m.
+- **The client (`packages/client/src/content/kitWear.ts`, a material plugin, GLSL and WGSL; medium and high):** the
+  picture projected in world space along the axis each face looks most, so every copy shows its own patch. A sample
+  7.3 times larger varies the rust mask over metres (and darkens the paint as grime where it is high) and shifts the
+  fine one; between them no repeat shows at 20 m. Rust where the mask stands above the field: an orange-brown halo at
+  the edge, brown, a dark core where it stands far above, rough; the paint stained just round each spot. Runs stain
+  the paint brown where the streak mask stands above the streak field. Where the picture's texels grow smaller than a
+  pixel the spots give way to their average (the paint tinted as far as the mask says), so nothing shimmers. A level
+  with no masks (the baked far levels) takes only the grime. Low graphics draw none of it (the vertex tint remains).
+- **Calibration:** `rustAt` and `coverage` repeat the client's sum in JavaScript; a generator scales its rust masks
+  until `coverage` (area-weighted over the outside) is the share it wants.
+
+#### The containers (in place of the Meshy set, 2026-12-13)
+
+Owner, 2026-12-13: the Meshy shipping containers looked blurry up close (hero tier, but one 1024 px map over 6–12 m of
+box), "start on the in-house shipping containers". `tools/content/kit/container.mjs` builds them all; families in
+`content/kitprops/container.json`:
+
+- **Crisp at 1 m:** everything is geometry and vertex colour under the tiling painted-metal detail map, so edges stay
+  sharp at any distance. The door end: four recessed panels a leaf, header, sill and seal, locking bars with cams and
+  handles, hinges, stencilled marks and a data plate. Castings stand at the corners; rails run between them (no shared
+  planes: no family of the type is on the coplanar list any more).
+- **Weathering (owner, 2026-12-14: the rust decals' 4–6 % read as scattered spots, "measles", not an old box):** no
+  rust geometry. The kit's shared weathering material (below) draws rust, runs and grime where masks a vertex say: rust
+  thick at the bottom rail (a row at 0.42 m where it fades out), into the corners and up the corner posts, along the
+  door seam and the hinge edges, a little on the corrugations' ridges and on the roof; streaks strongest under the top
+  rail, fading down, more by the hinges and the seam (`zone` and position in `containerMesh`). The rust masks are then
+  scaled until the outside shows the paint's share (`wearTarget`, from `rusty`): 3.7–5 % on the clean paints, 20 %
+  rusty blue, 21.5 % rusty red, 26 % rusty, 30.5 % old blue (open doors' old blue too). Grime: by vertex, the paint
+  greyed and browned by `grime` and toward the rust, darker low and into the corners. The far levels are baked from
+  the colours the weathering averages to (`farC`); level 2 is tinted by the share.
+- **Open doors' detail:** both faces of each open leaf are built as a leaf (panels, bars, cams, hinges; the inside a
+  shade darker); the walls' insides are corrugated (the sheet's other face, 8 mm in), the plank floor grimier toward
+  the back and the walls, with a few scuffs and stains; the walls darker low and into the back corners.
+- **Builds:** closed (the default; `boxes: false` collides as its bounds with no boxes of its own, as the Meshy ones
+  did); `open` (degrees): hollow, a plank floor, its doors standing open, their tips on the footprint's edges, so the
+  box's width and length come from the footprint and the angle; each leaf collides as three boxes along it (a turned
+  box's own extents would reach past the footprint); `office`: a box `body` wide along one side of the footprint,
+  `windows` barred windows and a doorway (on whole corrugations) in its other long side, a steel step out to the
+  footprint's edge, the doors at the far end; collides as its walls round the openings, floor, ends, roof and step.
+- **Families:** `kit.container.shipping` (20 ft, the Kenney size; assetVersion 2, look only, nine paints),
+  `kit.container.shipping_40` (40 ft: two 20 ft end to end with their gap, 2.783 × 2.6 × 12.36 m), and the five that
+  play the Meshy props (aliases, variant 0 each, the Meshy prop's exact `size`):
+
+| Meshy prop | Kit family#variant | Size (m) | Collision as played |
+|---|---|---|---|
+| `prop.cargo_container` White Container | `kit.container.dry_58#0` white | 5.793 × 2.6 × 2.348 | its box, as before |
+| `prop.cargo_container_rusty_red` | `kit.container.dry_57#0` rusty_red | 5.663 × 2.6 × 2.333 | its box, as before |
+| `prop.cargo_container_rusty_blue` | `kit.container.dry_50#0` rusty_blue | 4.987 × 2.6 × 2.23 | its box, as before |
+| `prop.cargo_container_old_rusty` Old Rusty | `kit.container.open_doors#0` old_blue | 5.916 × 2.6 × 3.429 | its parts (were voxel boxes): the box 2.21 m wide inside its walls (was 2.3), 4.96 m long (was 5.36; the doors at 120° stand where the old ones did), floor 0.14 m (0.1–0.2), roof from 2.5 m (2.4) |
+| `prop.cargo_container_red` Red (Long) | `kit.container.site_office#0` red | 8.082 × 2.6 × 3.855 | its parts (were voxel boxes): the same box (z −1.927 to 1.15) and step (0.2 m, out to 1.927); three windows 1.15–2.0 m up (were 1.2–2.0) and the doorway, each edge within 35 cm of the old openings |
+
+  Paints read off the Meshy colour maps: white `#d9d9d6`, rusty blue `#3f8fcf` (rust 0.6), rusty red `#8a3236` (0.65),
+  old blue `#6f8ea3` (0.95), oxide red `#97372b` (0.35).
+- **Budgets:** the container kind 4200 / 900 / 120 triangles and its own byte cap (`budgets.maxBytesByKind`, 320 KB;
+  the long corrugated walls). The five that play the Meshy props: 3.05 MB → 0.91 MB (591–646 KB each, 6,900–7,000
+  triangles, a 1024 px map and a normal map; now 136–256 KB, 1,398–2,604 triangles at level 0), plus the shared
+  weathering picture once (101 KB) for every container.
+- **Not containers, left as they are** (the pack's other pieces): Army Crate, Wooden Crate, Wooden Crate (Cube), Low
+  Wooden Crate, Crate Stack, Sci-Fi Cargo Crate, Yellow Gantry Crane, IBC Tank.
+- **Files kept:** the Meshy container files stay in the build: MapMaker opens maps as made, and Concrete Annex, Iron
+  Compound, Iron Maw, Runway Nine and Saltmarsh Harbor (28 placements) still name them until Replace all moves them.
+- **Pictures:** `node tools/content/kit-container-pictures.mjs <url> <out>` (the lineup's `view`): each Meshy prop
+  beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-containers-*.jpg`); in a match on Iron Maw: `kit-containers-map-iron-maw-*.jpg` (site office, open doors, rusty blue).
+
 #### Doors as props (the dormitory's Oak Door)
 
 A door that never opens is a prop, not a door entity: no logic, nothing each tick, so a hall of 140 rooms costs what
@@ -1299,6 +1406,52 @@ The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a 
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
 
+#### Crates and barriers (in place of the Meshy set, 2026-12-13)
+
+Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
+`tools/content/kit/cargo.mjs` builds them (kinds `plankcrate`, `cratestack`, `armycrate`, `ammocrates`, `castbarrier`,
+`waterbarrier`); the weathering is shared in `tools/content/kit/wear.mjs`. Families in `content/kitprops/crate.json` and
+`content/kitprops/barrier.json`:
+
+- **Plank crates:** a frame of end battens round each face, boards with seams between them, an X or K brace, corner
+  plates, nail heads, cleats and skids on the low one, stencilled words (a 5 × 7 stencil font in wear.mjs, some strokes
+  worn away). The army crate and the WW2 ammo boxes: posts and rims round recessed plank panels, latches, hinges, steel
+  or rope handles, corner caps, a painted finish (the painted-wood detail map) worn to the wood on edges and corners.
+- **Barriers:** the jersey and the hazard block are one moulded profile extruded along the barrier, chamfered at the
+  ends, drain slots and lifting loops, the hazard stripes cut into the faces as diagonal bands (no picture); the plastic
+  water barrier is one moulded profile with lugs, fill caps, forklift slots and its bands, slightly glossy.
+- **Weathering (the lead's review: no blocky strips):** dirt, stains, scuffs, chips and rust are small irregular patches
+  (2.5–15 cm across) laid on the face as decals 0.5, 1.0, 1.6 or 2.1 mm off it: a star-shaped outline with noise in
+  its radius, its outer ring the colour under it (a soft edge), a rim tone and a core tone. More near edges and
+  corners; patches never overlap on one layer, so nothing z-fights (the coplanar check passes for every variant).
+  Edge wear is thin broken lines along corners (chipped paint, bare wood), clear of the corner plates and caps.
+- **Every level inside the size:** the faces stand 1.3 mm in from the bounds, so the decals stay inside.
+- **Families (aliases, variant 0 each, the Meshy prop's exact `size` and collision class):**
+
+| Meshy prop | Kit family#variant | Size (m) | Bytes before → after | Collision as played |
+|---|---|---|---|---|
+| `prop.cargo_wooden_crate` | `kit.crate.cargo#0` brown | 1.202 × 1 × 1.202 | 216,860 → 98,668 | its box, as before |
+| `prop.cargo_wooden_crate_cube` | `kit.crate.cargo_cube#0` brown | 1.213 × 1.2 × 1.213 | 212,816 → 113,032 | its box |
+| `prop.cargo_wooden_crate_low` | `kit.crate.cargo_low#0` tan | 2.549 × 0.6 × 1.202 | 219,692 → 124,044 | its box |
+| `prop.cargo_crate_stack` | `kit.crate.cargo_stack#0` brown | 2.093 × 1.6 × 0.873 | 247,800 → 124,728 | four boxes, one a crate (were six) |
+| `prop.cargo_army_crate` | `kit.crate.army#0` olive | 1.38 × 1 × 1.247 | 193,788 → 116,208 | its box |
+| `prop.ww2_ammo_crate` | `kit.crate.ammo_ww2#0` olive | 1.035 × 0.9 × 0.625 | 242,236 → 126,128 | its two boxes, as before |
+| `prop.jersey_barrier_hazard` | `kit.barrier.jersey_hazard#0` hazard | 1.939 × 0.9 × 0.808 | 141,200 → 116,252 | five boxes stepping up the profile (were five others) |
+| `prop.hazard_block_barrier` | `kit.barrier.hazard_block#0` yellow_black | 1.324 × 1 × 0.699 | 148,796 → 119,028 | three of its four boxes (the small loose one dropped) |
+| `prop.plastic_road_barrier` | `kit.barrier.water#0` orange | 2.551 × 1 × 0.454 | 165,624 → 112,188 | its box |
+
+  More paints in MapMaker: crates pine, weathered, olive, export red; army dark green, desert, grey; ammo brown, field
+  grey; jersey red/white, plain, worn; hazard block red/white, plain, worn; water barrier white, red, yellow. Breakable
+  ones keep their health and debris (wooden crates 60, ammo boxes 40); the army crate stays unbreakable.
+- **Budgets:** triangles per kind in `content/kitprops.json` (`plankcrate` 3400 / 120 / 40 … `waterbarrier` 1800 / 400 /
+  100); every file under `budgets.maxBytes` (140 KB). The nine Meshy props: 1.79 MB → 1.05 MB.
+- **Files kept:** the Meshy files stay in the build (maps open as made); placed maps still name the Meshy ids and play
+  them as the kit variants until Replace all moves them.
+- **Pictures:** `node tools/content/kit-crate-pictures.mjs <url> <out> [before|after|both]` (the lineup's `view`): each
+  Meshy prop beside its family from 1 m, both ends and 20 m (`docs/pictures/kit-crates-*.jpg`); in a match:
+  `kit-crates-map-runway-nine-jersey.jpg`, `kit-crates-map-runway-nine-water-barriers.jpg`,
+  `kit-crates-map-shingle-point-crates.jpg`.
+
 #### The dome kit
 
 Desert City domes built from parts, from the owner's reference sheet (2026-11-12): `tools/content/kit/dome.mjs`,
@@ -1426,7 +1579,7 @@ dressing; id, segments, trim and openings read-only) from these files.
 
 Set pieces (docs/SET_PIECES_PLAN.md) are multi-cell structures placed as one, made of the ordinary map pieces: a
 carriageway through a hall, an enclosed skybridge. They are data: `content/setpieces/<family>.json` (one family a
-file) and `content/setpieces/roles.json` (the role packs), checked and built by `tools/content/setpieces.mjs` into
+file) and `content/styles/<id>.json` (the styles: the role packs, one file each since map format v69; `content/setpieces/roles.json` before), checked and built by `tools/content/setpieces.mjs` into
 `packages/shared/src/content/setPieces.generated.ts` (`SET_PIECE_DEFS`, `SET_PIECE_PACKS`). Only map loading and
 MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's first download leaves them out
 (`node tools/ci/bundle-budget.mjs`).
@@ -1435,7 +1588,7 @@ MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's fir
 |---|---|
 | `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
 | `content/setpieces/aliases.json` `tiles` | Retired tiles: `tile` (a catalog tile kept loadable, out of MapMaker's palette), `piece` (the set piece that replaces it: it must cover exactly the tile's cells and levels unturned), `since`, `notes`. Generated into `SET_PIECE_TILE_ALIASES`; a map that places the tile plays the piece in its place (`map/setPieceAliases.ts`) and MapMaker's tile inspector offers Replace all. An entry is never removed. |
-| `content/setpieces/roles.json` `packs` | `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
+| `content/styles/<id>.json` | `order` (its place in the list: the first style that lists a theme is the theme's), `building` (optional, look only: `posts`, the post look a Build-tool building in this style takes), `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
 
 A part is a map piece in the piece's own frame: a **tile** (`kind: "tile"`, `tile`, `x`, `y`, `z` cells from the anchor
 cell, `rotation`, and `edges`, `glass`, `upperFloors` keyed in the tile's own frame, `surfaces`, `options`, as a map's
@@ -1476,7 +1629,7 @@ selection in MapMaker), so it plays anywhere.
    room options first: the tile, geometry and collision pipeline stays the one source of truth. A new kind of kit part
    is code (`map/catalog.ts`, `map/geometry.ts`) and an edge style is `content/tiles/edges.json` ("Tiles and edge
    styles"), never something only a set piece has.
-2. **Roles:** name roles for what should re-theme; add a role pack to `roles.json` for a new look (an id never
+2. **Roles:** name roles for what should re-theme; add a style file to `content/styles/` for a new look (an id never
    changes either: maps name packs).
 3. **Generate and check:** `node tools/content/setpieces.mjs` checks the files' shape (an unknown field is an error),
    the packs' materials, facades, door styles, themes and Style Packs, ids, families and the pieces and packs maps

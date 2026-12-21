@@ -51,6 +51,32 @@ export function warmupList<T>(specs: readonly T[], kindOf: (spec: T) => string |
 }
 
 /**
+ * Where the warm-up stands each of its bodies: near, or WARM_FAR_ROW back (past the low-detail distance, so a body's
+ * low-detail meshes and their shadows are drawn). Each kind of surface takes its rows in turn (its first body near, the
+ * next far…), and a kind with bodies in one row only gets one more, a copy of its first, in the other: each kind's full
+ * and low-detail programs are built before play. (Every other body far, by list place, left a kind with one body in
+ * one row: a training range's NPC mannequin near only, and the first one seen past 18 m built its program in the fight;
+ * e2e warmvariants.)
+ */
+export function warmupPlaces<T>(list: readonly T[], kindOf: (spec: T) => string | null): { spec: T; far: boolean }[] {
+  const out: { spec: T; far: boolean }[] = [];
+  const kinds = new Map<string, { first: T; near: boolean; far: boolean }>();
+  list.forEach((spec, i) => {
+    const k = kindOf(spec) ?? `#${i}`;
+    const seen = kinds.get(k);
+    const far = !!seen && !seen.far;
+    if (seen) seen[far ? 'far' : 'near'] = true;
+    else kinds.set(k, { first: spec, near: true, far: false });
+    out.push({ spec, far });
+  });
+  for (const k of kinds.values()) {
+    if (!k.far) out.push({ spec: k.first, far: true });
+    else if (!k.near) out.push({ spec: k.first, far: false });
+  }
+  return out;
+}
+
+/**
  * How far behind the warm-up's near row its far bodies stand (m): past the low-detail distance (content/characters.ts
  * LOD_DISTANCE, 18 m, further through a scope), so a body's low-detail meshes and their shadows are drawn and their
  * programs built before play.

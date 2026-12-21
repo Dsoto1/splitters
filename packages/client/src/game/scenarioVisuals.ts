@@ -72,6 +72,7 @@ import {
   type FigurePose,
   TARGET_PARTS,
   isPhysicalBarrel,
+  riverLines,
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
@@ -243,7 +244,7 @@ export class ScenarioVisuals {
     if (map) this.glass.build(map, { windowsOnly: !!this.opts.editor, skip: this.carriedBlocks });
     if (map) {
       this.liquids.map = map;
-      this.liquids.fx.liquids = mapLiquids(map.entities);
+      this.liquids.fx.liquids = mapLiquids(map.entities, map.terrain, map.paths);
     }
     entities.forEach((e, i) => {
       if (!isScenarioEntity(e)) return;
@@ -583,6 +584,8 @@ export class ScenarioVisuals {
     this.lights = undefined;
     for (const m of this.mats.values()) m.dispose();
     this.mats.clear();
+    for (const f of this.flowing) f.tex.dispose();
+    this.flowing = [];
   }
 
   // ---------------------------------------------------------------- materials
@@ -1640,6 +1643,30 @@ export class ScenarioVisuals {
     const root = new TransformNode(name, this.scene);
     const [w, h, d] = e.size;
     const look = e.tint ? { ...LIQUID_LOOKS[e.liquid], color: e.tint } : LIQUID_LOOKS[e.liquid];
+    if (e.lake) {
+      // A lake (map/lakes.ts): one surface over the cells its flood reaches, at its level; no volume (the ground holds it).
+      const l = this.liquids.lake(e);
+      // MapMaker: a float at its point, so a lake (a dry one too) can be seen and picked there.
+      if (this.opts.editor) {
+        const float = CreateCylinder(`${name}_point`, { diameter: 0.9, height: 0.5, tessellation: 12 }, this.scene);
+        float.parent = root;
+        float.position.y = h;
+        float.material = this.mat(`lakePoint${e.liquid}`, look.color, { emissive: 0.5 });
+      }
+      if (!l) return { root };
+      const [bx, by, bz] = l.box.position;
+      let mesh: Mesh;
+      if (this.liquids.shaded(e.liquid)) mesh = this.liquids.surface(name, l.box, look.color, l).mesh;
+      else {
+        mesh = new Mesh(`${name}_surface`, this.scene);
+        this.liquids.lakeGeometry(l).applyToMesh(mesh);
+        mesh.material = this.liquidMat(e.liquid, l.box.size[0], l.box.size[2], e.tint);
+      }
+      mesh.parent = root;
+      // (The root sits at the lake's point; the surface is laid out round its box's own centre.)
+      mesh.position.set(bx - e.position[0], by - e.position[1], bz - e.position[2]);
+      return { root };
+    }
     if (this.liquids.shaded(e.liquid)) {
       // Medium and high graphics: the liquid shader (waves, reflection, depth colour, foam; lava and acid flow).
       const { mesh } = this.liquids.surface(name, e, look.color);
@@ -1665,12 +1692,26 @@ export class ScenarioVisuals {
     return { root };
   }
 
+  private riverMeshes: Mesh[] = [];
+
+  /**
+   * The map's rivers (map/rivers.ts) drawn again: each a ribbon of water along its path. `ground` is the ground the
+   * rivers' lines are read from: the map's own terrain (as played in the game, as made in MapMaker, where the paths
+   * still lay).
+   */
+  rivers(doc: MapDocument, ground: MapDocument['terrain'], name = 'river'): void {
+    for (const m of this.riverMeshes) m.dispose();
+    this.riverMeshes = riverLines(ground, doc.paths).map((r) => {
+      const look = LIQUID_LOOKS[r.liquid];
+      return this.liquids.river(`${name}_${r.path.id}`, r, look.color, this.liquids.shaded(r.liquid) ? undefined : this.liquidMat(r.liquid, r.path.width + 1.6, 6));
+    });
+  }
+
   /** A liquid's surface; `tint` overrides its colour (green acid, murky sewer water). */
   private liquidMat(liquid: Liquid, w: number, d: number, tint?: string): StandardMaterial {
     const look = tint ? { ...LIQUID_LOOKS[liquid], color: tint } : LIQUID_LOOKS[liquid];
     const m = new StandardMaterial(`liquid_${liquid}_${this.mats.size}`, this.scene);
-    const tex = this.ripples();
-    const t = tex.clone();
+    const t = this.surfaceTexture('ripples');
     t.uScale = w / 6;
     t.vScale = d / 6;
     m.diffuseTexture = t;
@@ -1681,31 +1722,26 @@ export class ScenarioVisuals {
     m.alpha = look.alpha;
     m.backFaceCulling = false;
     this.flowing.push({ tex: t, speed: look.flow });
+    this.startFlow();
     this.mats.set(m.name, m);
     return m;
   }
 
-  /** A soft ripple pattern, made once and scrolled per liquid. */
-  private ripples(): Texture {
-    if (this.rippleTex) return this.rippleTex;
+  /**
+   * A surface's own scrolling texture (its own uScale/vScale and offsets), made from a pattern's pixels: a soft ripple
+   * (liquids), horizontal bands (force fields) or scattered motes (gravity zones). The pixels are made once; each
+   * surface gets its own RawTexture from them rather than a clone: Babylon's RawTexture.clone() makes and caches an
+   * engine texture, then drops it for the source's without releasing it, one leaked per clone until the page closes.
+   * The textures go with this class (dispose).
+   */
+  private surfaceTexture(kind: SurfacePattern): Texture {
     // Built while the match is being left: the scene (and its engine textures) are already gone.
     if (this.scene.isDisposed) return new Texture(null, this.scene);
-    const n = 128;
-    const px = new Uint8Array(n * n * 4);
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        const a = (x / n) * Math.PI * 2;
-        const b = (y / n) * Math.PI * 2;
-        const v = 0.5 + 0.18 * Math.sin(a * 3 + Math.sin(b * 2) * 1.5) + 0.14 * Math.sin(b * 5 + Math.cos(a * 2) * 2) + 0.08 * Math.sin((a + b) * 7);
-        const i = (y * n + x) * 4;
-        px[i] = px[i + 1] = px[i + 2] = Math.round(Math.max(0, Math.min(1, 0.72 + (v - 0.5) * 0.9)) * 255);
-        px[i + 3] = 255;
-      }
-    }
-    this.rippleTex = RawTexture.CreateRGBATexture(px, n, n, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
-    this.rippleTex.wrapU = this.rippleTex.wrapV = Texture.WRAP_ADDRESSMODE;
-    this.startFlow();
-    return this.rippleTex;
+    let p = this.patternPixels.get(kind);
+    if (!p) this.patternPixels.set(kind, (p = surfacePatternPixels(kind)));
+    const tex = RawTexture.CreateRGBATexture(p.px, p.n, p.n, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+    tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+    return tex;
   }
 
   /** Scroll every flowing texture each frame (liquids drift both ways; fields and gravity motes only along v). */
@@ -1722,37 +1758,9 @@ export class ScenarioVisuals {
   }
 
   private flowStarted = false;
-  private rippleTex: RawTexture | null = null;
+  private readonly patternPixels = new Map<SurfacePattern, { px: Uint8Array; n: number }>();
+  /** Every surface texture (liquids, fields, gravity motes), scrolled each frame and disposed with this class. */
   private flowing: { tex: Texture; speed: number; vOnly?: boolean }[] = [];
-
-  /** Horizontal bands (force fields) or scattered motes (gravity zones), white on black, made once each. */
-  private bandsTex: RawTexture | null = null;
-  private motesTex: RawTexture | null = null;
-  private pattern(kind: 'bands' | 'motes'): Texture {
-    const have = kind === 'bands' ? this.bandsTex : this.motesTex;
-    if (have) return have.clone();
-    if (this.scene.isDisposed) return new Texture(null, this.scene);
-    const n = 64;
-    const px = new Uint8Array(n * n * 4);
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const motes = kind === 'motes' ? Array.from({ length: 22 }, () => [rnd() * n, rnd() * n, 1 + rnd() * 1.6] as const) : [];
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        let v: number;
-        if (kind === 'bands') v = 0.35 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin((y / n) * Math.PI * 2 * 6), 6) + 0.3 * Math.pow(0.5 + 0.5 * Math.sin((y / n) * Math.PI * 2 * 1 + x * 0.05), 12);
-        else v = Math.max(0, ...motes.map(([mx, my, r]) => 1 - Math.hypot(Math.min(Math.abs(x - mx), n - Math.abs(x - mx)), Math.min(Math.abs(y - my), n - Math.abs(y - my))) / r));
-        const i = (y * n + x) * 4;
-        px[i] = px[i + 1] = px[i + 2] = Math.round(Math.min(1, v) * 255);
-        px[i + 3] = Math.round(Math.min(1, kind === 'bands' ? 0.5 + v * 0.5 : v) * 255);
-      }
-    }
-    const tex = RawTexture.CreateRGBATexture(px, n, n, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
-    tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-    if (kind === 'bands') this.bandsTex = tex;
-    else this.motesTex = tex;
-    return tex.clone();
-  }
 
   /**
    * A force field: a glowing sheet of scrolling bands between two emitter
@@ -1767,7 +1775,7 @@ export class ScenarioVisuals {
     sheet.parent = root;
     sheet.position.y = h / 2;
     const m = new StandardMaterial(`${name}_fieldmat`, this.scene);
-    const tex = this.pattern('bands');
+    const tex = this.surfaceTexture('bands');
     tex.uScale = Math.max(1, Math.round(Math.max(w, d) / 3));
     tex.vScale = Math.max(1, Math.round(h / 3));
     m.diffuseColor = Color3.Black();
@@ -1811,7 +1819,7 @@ export class ScenarioVisuals {
     vol.position.y = sy / 2;
     vol.isPickable = false;
     const m = new StandardMaterial(`${name}_gravmat`, this.scene);
-    const tex = this.pattern('motes');
+    const tex = this.surfaceTexture('motes');
     tex.uScale = Math.max(1, Math.round(Math.max(sx, sz) / 4));
     tex.vScale = Math.max(1, Math.round(sy / 4));
     const color = Color3.FromHexString(heavy ? '#ff9a5a' : '#8fc4ff');
@@ -2857,4 +2865,41 @@ function partShapeKey(m: Mesh): string | null {
   add(idx);
   const kinds = m.getVerticesDataKinds().sort().join(',');
   return `${m.material!.uniqueId}|${m.sideOrientation}|${kinds}|${pos.length}|${idx.length}|${h}`;
+}
+
+type SurfacePattern = 'ripples' | 'bands' | 'motes';
+
+/** A surface pattern's pixels (RGBA, n × n, tiling): white on black, the scrolling texture's look (surfaceTexture). */
+function surfacePatternPixels(kind: SurfacePattern): { px: Uint8Array; n: number } {
+  if (kind === 'ripples') {
+    const n = 128;
+    const px = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const a = (x / n) * Math.PI * 2;
+        const b = (y / n) * Math.PI * 2;
+        const v = 0.5 + 0.18 * Math.sin(a * 3 + Math.sin(b * 2) * 1.5) + 0.14 * Math.sin(b * 5 + Math.cos(a * 2) * 2) + 0.08 * Math.sin((a + b) * 7);
+        const i = (y * n + x) * 4;
+        px[i] = px[i + 1] = px[i + 2] = Math.round(Math.max(0, Math.min(1, 0.72 + (v - 0.5) * 0.9)) * 255);
+        px[i + 3] = 255;
+      }
+    }
+    return { px, n };
+  }
+  const n = 64;
+  const px = new Uint8Array(n * n * 4);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const motes = kind === 'motes' ? Array.from({ length: 22 }, () => [rnd() * n, rnd() * n, 1 + rnd() * 1.6] as const) : [];
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      let v: number;
+      if (kind === 'bands') v = 0.35 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin((y / n) * Math.PI * 2 * 6), 6) + 0.3 * Math.pow(0.5 + 0.5 * Math.sin((y / n) * Math.PI * 2 * 1 + x * 0.05), 12);
+      else v = Math.max(0, ...motes.map(([mx, my, r]) => 1 - Math.hypot(Math.min(Math.abs(x - mx), n - Math.abs(x - mx)), Math.min(Math.abs(y - my), n - Math.abs(y - my))) / r));
+      const i = (y * n + x) * 4;
+      px[i] = px[i + 1] = px[i + 2] = Math.round(Math.min(1, v) * 255);
+      px[i + 3] = Math.round(Math.min(1, kind === 'bands' ? 0.5 + v * 0.5 : v) * 255);
+    }
+  }
+  return { px, n };
 }

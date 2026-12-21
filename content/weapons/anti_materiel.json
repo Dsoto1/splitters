@@ -1,0 +1,42 @@
+{
+  "id": "core.anti_materiel",
+  "code": 86,
+  "displayName": "Anti-Materiel Rifle",
+  "category": "sniper",
+  "kind": "hitscan",
+  "slot": 5,
+  "family": "precision",
+  "damage": 150,
+  "fireIntervalTicks": 85,
+  "range": 1200,
+  "magazine": 5,
+  "reserveMax": 15,
+  "pickupAmmo": 5,
+  "reloadTicks": 150,
+  "reload": { "type": "magazine", "tactical": 125, "empty": 150, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 40,
+  "ammo": "sniper",
+  "handling": { "move": 0.88, "sprintExit": 16 },
+  "knockback": 3,
+  "vehicleDamage": 2.5,
+  "ballistic": { "velocity": 850, "energy": 6000 },
+  "kick": { "pitch": [0.12], "yaw": [0.01, -0.008], "visual": 1.3 },
+  "botDesirability": 0.62,
+  "botRange": [20, 140],
+  "view": {
+    "model": "guns/antimateriel_50.glb",
+    "held": { "medium": "guns/antimateriel_50.medium.glb", "high": "guns/antimateriel_50.high.glb" },
+    "fallback": "weapons/sniper.glb",
+    "viewOffset": [0.2, -0.2, 0.72],
+    "tracer": "#ffd27a",
+    "zoomFov": 0.35,
+    "hold": { "style": "long", "grip": [0, -0.04, -0.38], "support": [0, 0.02, 0.05], "shoulder": [0, -0.01, -0.69] },
+    "muzzleAt": [0, 0.05, 0.7],
+    "sound": "fire.heavy.c"
+  },
+  "notes": {
+    "description": "A .50 that kills with any body hit, punches through cover and hurts vehicles: slow to raise, slow to cycle, heavy to run with, five rounds.",
+    "model": "The owner's own Heavy Anti-Materiel .50 Cal (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit sniper rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the precision family's rules (docs/WEAPONS_INTAKE_1127.md #39); the heavy end of precision: 150 a round (a body kill), 1.4 s between shots, twice the energy through walls, 2.5x on vehicles, a shove; it slows you (0.88) and leaves a sprint late."
+  }
+}

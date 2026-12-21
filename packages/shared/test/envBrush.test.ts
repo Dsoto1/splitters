@@ -84,6 +84,12 @@ describe('environment brush: determinism', () => {
     // Grass never stands in a trunk.
     for (const g of plants.filter((p) => p.model === 'env.grass.clump')) for (const o of oaks) expect(Math.hypot(g.position[0] - o.position[0], g.position[2] - o.position[2])).toBeGreaterThan(envImpact('env.broadleaf.oak').reach * o.scale * 0.9);
   });
+  it('nothing on a drawn road, ground cover included, but beside it (owner, 2026-12-14)', () => {
+    const doc: MapDocument = { ...map(null), paths: [{ id: 'r', points: [[-30, 0, 0], [30, 0, 0]], closed: false, uses: ['road'], width: 6, style: 'dirt', lay: false }] };
+    const plants = envBrushDab(doc, brush({ species: [{ model: 'env.grass.clump', weight: 1 }], radius: 12, density: 60, filters: { ...ENV_BRUSH_DEFAULTS.filters, keepClear: false } }), 0, 0, ctx(doc)).plants;
+    expect(plants.length).toBeGreaterThan(10);
+    for (const p of plants) expect(Math.abs(p.position[2])).toBeGreaterThan(3.5 - 0.01);
+  });
   it('one dab adds at most MAX_ENV_PER_DAB', () => {
     const doc = map(null);
     expect(envBrushDab(doc, brush({ species: [{ model: 'env.grass.clump', weight: 1 }], radius: 40, density: 100 }), 0, 0, ctx(doc)).plants.length).toBe(MAX_ENV_PER_DAB);

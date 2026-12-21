@@ -57,13 +57,13 @@ function tsList(file, name) {
 export function schemas(root = ROOT, families = []) {
   const W = 'packages/shared/src/sim/weapons.ts';
   const list = (name) => tsList(W, name);
-  const status = obj({ kind: en(list('STATUS_KINDS')), seconds: num, 'amount?': num });
+  const status = obj({ kind: en(list('STATUS_KINDS')), seconds: num, 'amount?': num, 'solid?': bool });
   const projectile = obj({
     speed: num, gravity: num, fuseSeconds: num, splashRadius: num, splashDamage: num, splashEdgeDamage: num, selfDamageScale: num,
     visual: en(list('PROJECTILE_VISUALS')),
-    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'impactDamage?': num, 'maxBounces?': int,
+    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'float?': obj({ seconds: num, height: num }), 'shootable?': bool, 'impactDamage?': num, 'maxBounces?': int,
     'sticky?': en(['world', 'any']), 'homing?': obj({ turnRate: num, range: num }), 'drag?': num,
-    'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'status?': status,
+    'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'pull?': bool, 'status?': status,
     'ignites?': bool, 'guided?': obj({ turnRate: num }),
     'cluster?': obj({ count: int, speed: num, spec: lazy(() => projectile) }),
     'walker?': obj({ speed: num }), 'retrievable?': bool, 'heal?': num,
@@ -86,7 +86,7 @@ export function schemas(root = ROOT, families = []) {
   const hold = obj({ style: en(['pistol', 'long', 'melee']), grip: vec3, 'support?': vec3, 'shoulder?': vec3, 'rake?': num, 'trigger?': vec3, 'strap?': vec3, 'web?': vec3 });
   const flash = obj({ effect: str, 'scale?': num });
   const view = obj({
-    model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, 'modelScale3p?': vec3, 'faceFlip?': bool, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'beam?': bool,
+    model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, 'modelScale3p?': vec3, 'faceFlip?': bool, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'impact?': en(list('ROUND_IMPACT_LOOKS')), 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'wind?': obj({ sound: str, 'loop?': bool, 'rate?': arr(num), 'gain?': num }), 'beam?': bool,
     'muzzle?': flash, 'muzzleAt?': vec3, 'altShot?': obj({ sound: str, 'rate?': num, flash, 'smoke?': num }),
     'held?': obj({ medium: str, high: str }),
     'spent?': obj({ model: str, 'held?': obj({ medium: str, high: str }) }), 'hookModel?': str,
@@ -105,11 +105,11 @@ export function schemas(root = ROOT, families = []) {
     reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2), 'health?': num, 'blast?': num }), 'offhand?': bool, 'withShield?': bool,
     'deploy?': obj({ boxes: arr(obj({ half: vec3, at: tup(2) }), 1), health: num, model: str }),
     'grapple?': obj({ speed: num }), 'alt?': alt, 'burst?': obj({ count: int, intervalTicks: int }), 'windupTicks?': int,
-    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
+    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'charge?': obj({ maxTicks: int, minScale: num }), 'cone?': obj({ range: num, angle: num, push: num, lift: num }), 'recharge?': obj({ every: num }), 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,
     'headshot?': num, 'legshot?': num, 'armshot?': num, 'recoil?': obj({ bloom: num, maxBloom: num, recover: num }),
     'ballistic?': nullable(partial(ballistic)), 'accuracy?': partial(accuracy), 'kick?': partial(kick), 'reload?': reload,
-    'falloff?': falloff, 'handling?': partial(handling), 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
+    'falloff?': falloff, 'handling?': partial(handling), 'heard?': num, 'akimbo?': trueOr(obj({ ...partial(akimbo).shape, 'as?': en(families) })), botDesirability: num, botRange: tup(2), view, 'notes?': notes,
   });
   const family = obj({ ballistic: nullable(obj(ballistic)), accuracy: obj(accuracy), kick: obj(kick), falloff, handling: obj(handling), 'akimbo?': partial(akimbo), head: num, legs: num, arms: num, 'notes?': notes });
   const throwableView = obj({ model: str, 'fallback?': str, 'cover?': str, 'fit?': num, 'handOnly?': bool, 'looks?': obj({ 'military?': str, 'scifi?': str }) });
@@ -303,6 +303,9 @@ export function build(content, root = ROOT) {
     if (def.view.altShot && !sounds.has(def.view.altShot.sound)) problems.push(`${file}: sound ${def.view.altShot.sound} is not in content/sounds.json`);
     if (def.view.reloadSound && !sounds.has(def.view.reloadSound)) problems.push(`${file}: sound ${def.view.reloadSound} is not in content/sounds.json`);
     for (const k of ['explosionSound', 'impactSound', 'activeSound']) if (def.view[k] && def.view[k] !== 'none' && !sounds.has(def.view[k])) problems.push(`${file}: view.${k} ${def.view[k]} is not in content/sounds.json`);
+    if (def.view.wind && !sounds.has(def.view.wind.sound)) problems.push(`${file}: view.wind.sound ${def.view.wind.sound} is not in content/sounds.json`);
+    if (def.view.wind && !def.windupTicks && !def.charge) problems.push(`${file}: view.wind is for a gun that winds up (windupTicks) or charges (charge)`);
+    if (def.view.wind?.rate && def.view.wind.rate.length !== 2) problems.push(`${file}: view.wind.rate is [empty, full]`);
     if (def.view.cycle && !sounds.has(def.view.cycle.sound)) problems.push(`${file}: sound ${def.view.cycle.sound} is not in content/sounds.json`);
     // The pump or bolt is done before the next shot can come (60 ticks a second).
     if (def.view.cycle && (def.view.cycle.at < 0 || def.view.cycle.at >= def.fireIntervalTicks / 60)) problems.push(`${file}: view.cycle.at starts the pump within the fire interval (0 to ${(def.fireIntervalTicks / 60).toFixed(2)} s)`);

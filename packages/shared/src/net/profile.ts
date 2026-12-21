@@ -4,6 +4,9 @@ import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
 import { claimsOfficial } from './lobby.ts';
 import type { CampaignProgress } from '../campaign/progress.ts';
+import { nameFiltered } from './chat.ts';
+import { CLASS_IDS } from '../content/equipment.generated.ts';
+import { opticShape } from './clientMessages.ts';
 
 /**
  * Player profiles (the hub's /api/v1/profile, packages/server/src/profiles.ts):
@@ -92,6 +95,80 @@ export interface Profile {
   prefs: Record<string, string>;
   /** Story campaign progress (campaign/progress.ts): the hub merges what a browser sends with what it has (union), so no device's wins are lost. An older hub sends none. */
   campaign: CampaignProgress;
+  /**
+   * Split screen's saved guests (client couchGuests.ts; docs/SPLIT_SCREEN.md section 3): the players who sat beside
+   * you, newest first, each with a name and a character, so every browser you sign in on has them. An older hub sends
+   * none (undefined: keep this browser's).
+   */
+  guests?: ProfileGuest[];
+  /**
+   * When this account last started fresh (ms, the hub's clock; absent: never, or an older hub): a match played before
+   * it doesn't count, and a guest career doesn't move onto a reset account (docs/SAVE_INTEGRITY.md, SV06).
+   */
+  careerResetAt?: number;
+}
+
+/** A saved split-screen guest on the account. */
+export interface ProfileGuest {
+  id: string;
+  name: string;
+  look?: string;
+  /** The class they start as (a CLASS_IDS id). */
+  cls?: string;
+  /** Their controller settings (client couchGuests.ts GuestControls). */
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean };
+  /** The sight they want on every gun that takes it (GUEST_SIGHTS; absent: each gun's own). */
+  sight?: string;
+  /** Their own sight per gun (weapon id → optic kind), over `sight`. */
+  picks?: Record<string, string>;
+}
+
+/** A guest's sight for every gun that takes it (an optic kind), or `p1`: the same picks as Player 1's. */
+export const GUEST_SIGHTS = ['reddot', 'holo', 'x2', 'irons', 'p1'] as const;
+
+const ASSISTS = ['auto', 'off', 'low', 'standard', 'high'];
+
+/** A guest's controller settings, checked (each in its range); null when any is missing or out of shape. */
+function guestControlsShape(raw: unknown): ProfileGuest['controls'] | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const c = raw as Record<string, unknown>;
+  const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!num(c.look, 0.2, 3) || !num(c.aim, 0.2, 3) || !num(c.deadzone, 0.05, 0.3) || typeof c.invert !== 'boolean' || typeof c.rumble !== 'boolean' || typeof c.assist !== 'string' || !ASSISTS.includes(c.assist)) return null;
+  return { look: c.look as number, aim: c.aim as number, deadzone: c.deadzone as number, invert: c.invert, assist: c.assist, rumble: c.rumble };
+}
+
+/** Guests kept on an account (the client keeps as many). */
+export const PROFILE_GUESTS = 8;
+/** A guest name's longest. */
+export const GUEST_NAME_LEN = 16;
+
+/**
+ * An account's guests, checked: a list of at most PROFILE_GUESTS (a longer one is refused), each an id (`g` and up to 23 letters and digits), a name (no
+ * control characters, single spaces, at most GUEST_NAME_LEN, through the chat's name filter: one it masks is left out)
+ * maybe a character id, a class, controller settings and a sight (each in range, else left off); repeats and malformed entries left out. Null when it isn't a list or is too long.
+ */
+export function guestsShape(raw: unknown): ProfileGuest[] | null {
+  if (!Array.isArray(raw) || raw.length > PROFILE_GUESTS) return null;
+  const out: ProfileGuest[] = [];
+  for (const g of raw) {
+    if (!g || typeof g !== 'object' || Array.isArray(g)) continue;
+    const { id, name, look, cls, controls, sight, picks } = g as Record<string, unknown>;
+    if (typeof id !== 'string' || !/^g[a-z0-9]{1,23}$/.test(id) || out.some((o) => o.id === id) || typeof name !== 'string') continue;
+    // eslint-disable-next-line no-control-regex
+    const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+    if (!clean || clean.length > GUEST_NAME_LEN || nameFiltered(clean)) continue;
+    const ctl = guestControlsShape(controls);
+    out.push({
+      id,
+      name: clean,
+      ...(typeof look === 'string' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(look) ? { look } : {}),
+      ...(typeof cls === 'string' && (CLASS_IDS as readonly string[]).includes(cls) ? { cls } : {}),
+      ...(ctl ? { controls: ctl } : {}),
+      ...(typeof sight === 'string' && (GUEST_SIGHTS as readonly string[]).includes(sight) ? { sight } : {}),
+      ...(opticShape(picks) ? { picks: opticShape(picks)! } : {}),
+    });
+  }
+  return out;
 }
 
 /** A profile's key bindings, checked: at most 128 actions, each "key,alt" of short letter-and-digit codes; null when it isn't a map. */

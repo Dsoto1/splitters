@@ -2,6 +2,7 @@ import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import type { GraphicsQuality } from './graphicsSettings.ts';
+import { textureBytes } from '../textureBytes.ts';
 
 /**
  * The device's memory cap (docs/LOADING.md, "Small-memory devices"; QUEUE Bugs "St. Jasper's on an iPad, High",
@@ -92,15 +93,8 @@ export function scaledSize(width: number, height: number, cap: number | null): {
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
 }
 
-/** Bytes a texel of the compressed formats the KTX2 transcoder picks (GL enums: ASTC 4x4, BC7, BC1/3, ETC1/2, PVRTC). */
-const COMPRESSED_BPT: Readonly<Record<number, number>> = { 0x93b0: 1, 0x93d0: 1, 0x8e8c: 1, 0x8e8d: 1, 0x83f0: 0.5, 0x83f1: 0.5, 0x83f3: 1, 0x9274: 0.5, 0x9275: 0.5, 0x9278: 1, 0x9279: 1, 0x8d64: 0.5, 0x8c00: 0.5, 0x8c02: 0.5 };
-
-/** A texture's bytes on the card: compressed formats at their own size, mip chains and cube faces counted. */
-export function textureBytes(t: { width: number; height: number; depth?: number; format?: number; type?: number; generateMipMaps?: boolean; isCube?: boolean; is3D?: boolean; is2DArray?: boolean }): number {
-  const texel = COMPRESSED_BPT[t.format ?? -1] ?? (t.type === 1 ? 16 : t.type === 2 ? 8 : 4);
-  const layers = t.isCube ? 6 : t.is3D || t.is2DArray ? Math.max(1, t.depth ?? 1) : 1;
-  return t.width * t.height * texel * layers * (t.generateMipMaps ? 4 / 3 : 1);
-}
+/** A texture's bytes on the card (textureBytes.ts: shared with the memory readout). */
+export { textureBytes };
 
 /**
  * High's screen-sized render targets (crash reports 2026-12-02: "Unable to create texture" from a MultiRenderTarget, an
@@ -135,17 +129,57 @@ export function highTargetsMB(pixels: number, samples: number, ssao: boolean): n
   return (pixels * copies * (PIPELINE_BPP + (ssao ? PREPASS_BPP : 0))) / (1024 * 1024);
 }
 
-/** What High draws on this device, for a drawing buffer of `pixels`. */
-export function highEffects(b: DeviceBudget, gl: { pixels: number; maxSamples: number; drawBuffers: boolean; webgl2: boolean; webgpu: boolean }): HighEffects {
+/**
+ * What High draws on this device, for a drawing buffer of `pixels`.
+ *
+ * `supported`: the sample counts the card gives exactly for both of the pipeline's formats (half-float colour and
+ * depth-stencil; supportedSamples). A driver rounds a count it doesn't have up to one it does: asked for 2 where only
+ * 4 exists, it allocated 4 and the budget counted 2 (GPT audit DS02: 71 MiB estimated, 119 MiB made). So only a
+ * supported count is chosen, the largest within the budget, else 1 (FXAA smooths the edges instead). Without the list
+ * (WebGPU, tests), every count up to the card's most counts as supported, as before.
+ */
+export function highEffects(b: DeviceBudget, gl: { pixels: number; maxSamples: number; drawBuffers: boolean; webgl2: boolean; webgpu: boolean; supported?: readonly number[] }): HighEffects {
   const most = gl.webgpu ? 4 : gl.webgl2 ? Math.max(1, Math.min(4, gl.maxSamples || 4)) : 1;
   let ssao = !gl.webgpu && gl.drawBuffers;
-  let samples = most;
-  if (b.gpuBudgetMB !== null) {
-    const room = b.gpuBudgetMB * RENDER_TARGET_SHARE;
-    ssao = false;
-    while (samples > 1 && highTargetsMB(gl.pixels, samples, ssao) > room) samples = samples > 2 ? 2 : 1;
+  const room = b.gpuBudgetMB !== null ? b.gpuBudgetMB * RENDER_TARGET_SHARE : Infinity;
+  if (b.gpuBudgetMB !== null) ssao = false;
+  const counts = gl.supported ? [...gl.supported].filter((n) => n > 1 && n <= most) : [...new Set([most, 2])].filter((n) => n > 1 && n <= most);
+  counts.sort((x, y) => y - x);
+  let samples = 1;
+  for (const n of counts) {
+    if (highTargetsMB(gl.pixels, n, ssao) <= room) {
+      samples = n;
+      break;
+    }
   }
   return { ssao, samples, estimateMB: Math.round(highTargetsMB(gl.pixels, samples, ssao)) };
+}
+
+/**
+ * The multisample counts this WebGL2 card gives exactly for both of High's pipeline formats (RGBA16F colour and
+ * DEPTH24_STENCIL8): each count it lists, tried on a 1×1 renderbuffer and read back (RENDERBUFFER_SAMPLES), kept only
+ * when both formats got that count. Null where it can't be asked (WebGL1, WebGPU).
+ */
+export function supportedSamples(gl: WebGL2RenderingContext | null | undefined): number[] | null {
+  if (!gl || typeof (gl as { getInternalformatParameter?: unknown }).getInternalformatParameter !== 'function') return null;
+  const formats = [gl.RGBA16F, gl.DEPTH24_STENCIL8];
+  const exact = (format: number, n: number): boolean => {
+    const rb = gl.createRenderbuffer();
+    if (!rb) return false;
+    const was = gl.getParameter(gl.RENDERBUFFER_BINDING) as WebGLRenderbuffer | null;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, format, 1, 1);
+    const got = gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_SAMPLES) as number;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, was);
+    gl.deleteRenderbuffer(rb);
+    return got === n;
+  };
+  let common: number[] | null = null;
+  for (const f of formats) {
+    const listed = [...((gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES) as Int32Array | null) ?? [])];
+    common = common ? common.filter((n) => listed.includes(n)) : listed;
+  }
+  return (common ?? []).filter((n) => formats.every((f) => exact(f, n)));
 }
 
 /**
@@ -173,6 +207,11 @@ function info(): DeviceInfo {
   const nav = (typeof navigator !== 'undefined' ? navigator : {}) as Navigator & { deviceMemory?: number };
   const force = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('texcap') : null;
   return { userAgent: nav.userAgent ?? '', maxTouchPoints: nav.maxTouchPoints ?? 0, deviceMemory: nav.deviceMemory, force };
+}
+
+/** A KTX2 map whose levels over the cap were dropped before the transcoder (content/characterTextures.ts), for the report. */
+export function noteDeviceCapped(): void {
+  if (state) state.capped++;
 }
 
 /** The cap now (null: none). */

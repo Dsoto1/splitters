@@ -641,9 +641,16 @@ export class NavWorld {
   private findPathNow(a: Vec3, b: Vec3, shut = 0, partial = false, open = 0, agile = false, tall = false): Vec3[] | null {
     this.lastLow = false;
     const ext = { x: 2, y: 3, z: 2 };
-    const s = this.query.findNearestPoly(a, { halfExtents: ext });
-    const e = this.query.findNearestPoly(b, { halfExtents: ext });
+    let s = this.query.findNearestPoly(a, { halfExtents: ext });
+    let e = this.query.findNearestPoly(b, { halfExtents: ext });
     if (!s.success || !e.success || !s.nearestRef || !e.nearestRef) return null;
+    // On (or ending on) ground that has gone, beside ground that hasn't: from that instead. Recast merges a bridge's
+    // end slab with the strip of island at its foot, so a bot at the island's edge stood on the gone slab's polygon,
+    // and its search let gone ground in and went on over the gap (Sky Islands: 300 falls in 4 matches).
+    if (this.goneOn) {
+      s = this.offGone(a, s);
+      e = this.offGone(b, e);
+    }
     const start = s.nearestPoint;
     const end = e.nearestPoint;
     // On parts of the navmesh nothing joins: no route, and no search of everything reachable to find that out.
@@ -657,9 +664,10 @@ export class NavWorld {
       if (simProfile.on) simProfile.count('navSearchFail');
       return null;
     }
-    // (Off the polygons of surfaces that are gone, whatever else the route keeps out of; not the ones it starts or ends on:
-    // a bot riding a button-called lift, or going for someone on one, stands on ground that's "gone" from where it was.)
-    if (this.gone) shut |= this.gone & ~this.navMesh.getPolyFlags(s.nearestRef).flags & ~this.navMesh.getPolyFlags(e.nearestRef).flags;
+    // (Off the polygons of surfaces that are gone, whatever else the route keeps out of; not when it starts or ends on
+    // one: a bot riding a button-called lift, or going for someone on one, stands on ground that's "gone" from where it
+    // was. The bit is shared, so then no gone ground is kept off on that search; before, only that surface's.)
+    if (this.goneOn && !((this.navMesh.getPolyFlags(s.nearestRef).flags | this.navMesh.getPolyFlags(e.nearestRef).flags) & this.goneFlag)) shut |= this.goneFlag;
     const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}`;
     // A tall body, with low headroom on the map: round it, unless the route starts or ends under it (getting out from
     // under, or a goal there: crouching is the only way), or this start and end went under it before (crouching won:
@@ -742,7 +750,7 @@ export class NavWorld {
     const s = this.query.findNearestPoly(from, { halfExtents: ext });
     const e = this.query.findNearestPoly(to, { halfExtents: ext });
     if (!s.success || !s.nearestRef || !e.success || !e.nearestRef || e.nearestRef - g.base !== polys[polys.length - 1]) return null;
-    const mask = shut | this.gone;
+    const mask = shut | (this.goneOn ? this.goneFlag : 0);
     // The corridor polygon nearest `from` (later ones win ties: ahead, not back the way it came).
     const { centre } = polyShapes(g);
     let k = -1;
@@ -764,7 +772,7 @@ export class NavWorld {
     if (s.nearestRef - g.base !== polys[k]) {
       const target = this.query.closestPointOnPoly(g.base + polys[k]!, from);
       if (!target.success) return null;
-      const r = this.query.findPath(s.nearestRef, g.base + polys[k]!, s.nearestPoint, target.closestPoint, { maxPathPolys: MAX_PATH_POLYS, filter: this.filterFor(shut | this.gone, 0) });
+      const r = this.query.findPath(s.nearestRef, g.base + polys[k]!, s.nearestPoint, target.closestPoint, { maxPathPolys: MAX_PATH_POLYS, filter: this.filterFor(shut | (this.goneOn ? this.goneFlag : 0), 0) });
       const n = r.polys.size;
       const whole = r.success && n > 0 && r.polys.get(n - 1) === g.base + polys[k]!;
       for (let i = 0; whole && i < n - 1; i++) head.push(r.polys.get(i));
@@ -880,6 +888,16 @@ export class NavWorld {
     return (this.parts = { of, size, base });
   }
 
+  /** How near (m) a polygon of ground that hasn't gone may be to stand in for one that has, at a route's end. */
+  private static readonly OFF_GONE = { x: 0.6, y: 0.5, z: 0.6 };
+
+  /** The nearest polygon that hasn't gone, within OFF_GONE, for one that has (else that one: a lift rider's). */
+  private offGone<T extends { success: boolean; nearestRef: number; nearestPoint: Vec3 }>(p: Vec3, r: T): T {
+    if (!(this.navMesh.getPolyFlags(r.nearestRef).flags & this.goneFlag)) return r;
+    const o = this.query.findNearestPoly(p, { halfExtents: NavWorld.OFF_GONE, filter: this.filterFor(this.goneFlag) });
+    return o.success && o.nearestRef ? (o as unknown as T) : r;
+  }
+
   /** Route filters that keep out of shut openings, by mask (a few per match: doors open and shut). */
   private readonly filters = new Map<number, QueryFilter>();
 
@@ -904,17 +922,35 @@ export class NavWorld {
    * under the first OPENING_BITS of them get bit k + 1 each, so findPath's `shut` can keep a route out of the
    * ones shut to a bot. Sampled every 0.25 m over each opening's footprint, keeping only polygons the samples
    * stand over (not ones that merely come near). Once, at match start (and when the navmesh is rebuilt).
+   * Surfaces (boxes from `surfacesFrom` on: Scenario.surfaces), every one of them: their polygons are kept, for
+   * setGone to flag goneFlag (the first bit the openings leave free) while they are gone (docs/BOTS.md, "Ground that
+   * goes"). With no bit free (OPENING_BITS openings or more) they aren't tracked, as before.
    */
   markOpenings(boxes: readonly Aabb[], surfacesFrom = Infinity): void {
     const half = { x: 0.15, y: 0.9, z: 0.15 };
     const g = this.graph();
     const { centre } = polyShapes(g);
-    boxes.slice(0, OPENING_BITS).forEach((b, k) => {
-      const bit = 1 << (k + 1);
+    // (Gone ground's bit: the first one the openings leave free; none on a map with every bit a door's.)
+    this.goneFlag = surfacesFrom < OPENING_BITS ? 1 << (surfacesFrom + 1) : 0;
+    const surfaceBoxes = this.goneFlag ? boxes.slice(Math.min(surfacesFrom, boxes.length)) : [];
+    this.surfacePolys = surfaceBoxes.map(() => []);
+    this.goneNow = surfaceBoxes.map(() => false);
+    // Over a surface's top, within a little (m): a corner of a polygon made only of surfaces (a bridge's slabs, which
+    // Recast merges into polygons longer than one slab, whose middles may be over none: Sky Islands' bridges).
+    const overSurface = (x: number, y: number, z: number): boolean =>
+      surfaceBoxes.some((b) => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 && z >= b.min.z - 0.35 && z <= b.max.z + 0.35 && Math.abs(y - b.max.y) < 0.35);
+    const allOver = (i: number): boolean => {
+      for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) if (!overSurface(g.vxyz[v * 3]!, g.vxyz[v * 3 + 1]!, g.vxyz[v * 3 + 2]!)) return false;
+      return true;
+    };
+    boxes.forEach((b, k) => {
+      const surface = k >= surfacesFrom;
+      if (surface ? !this.goneFlag : k >= OPENING_BITS) return;
+      const bit = surface ? 0 : 1 << (k + 1);
       const marked = new Set<number>();
       // A surface (Scenario.surfaces: a bridge, a trapdoor): the polygons on its top, whose middles are over it (not the
-      // floor round a trapdoor that Recast merged it into); an opening: those its footprint stands over at its foot.
-      const surface = k >= surfacesFrom;
+      // floor round a trapdoor that Recast merged it into), or all of whose corners are over surfaces (a bridge's slabs
+      // merged into one polygon: it goes when any of them does); an opening: those its footprint stands over at its foot.
       const y = surface ? b.max.y : b.min.y + 0.3;
       // The footprint's sample points: over its bounds, or for a door turned off the grid (Aabb.obox) over the turned
       // slab itself, in its own frame (its bounds at 45° are a square 2.4 m across, the slab 0.4 m deep).
@@ -937,15 +973,18 @@ export class NavWorld {
           const i = r.nearestRef - g.base;
           const cx = centre[i * 3]!;
           const cz = centre[i * 3 + 2]!;
-          if (cx < b.min.x - 0.3 || cx > b.max.x + 0.3 || cz < b.min.z - 0.3 || cz > b.max.z + 0.3) continue;
           // (And at its top: not the floor beside a low one, sandbags or a charge's target, which goes on being floor.)
-          if (Math.abs(centre[i * 3 + 1]! - b.max.y) > 0.25) continue;
+          const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - b.max.y) <= 0.25;
+          if (!middle && !(i >= 0 && i < g.count && allOver(i))) continue;
+          const f = this.navMesh.getPolyFlags(r.nearestRef);
+          if (this.insideSolid && f.flags === 0) continue;
+          this.surfacePolys[k - surfacesFrom]!.push(r.nearestRef);
+          continue;
         }
         const f = this.navMesh.getPolyFlags(r.nearestRef);
         // (Never one left out as inside something solid: flags 0, disableInsideSolid.)
         if (this.insideSolid && f.flags === 0) continue;
         this.navMesh.setPolyFlags(r.nearestRef, (f.flags || 1) | bit);
-        this.usedBits |= bit;
         // (The graph's copy too: pathAlong reads a corridor's flags from it.)
         const gi = r.nearestRef - g.base;
         if (gi >= 0 && gi < g.count) g.flags[gi] = (f.flags || 1) | bit;
@@ -1019,19 +1058,53 @@ export class NavWorld {
     this.fitLeft -= n;
   }
 
-  /** Surfaces gone now (Scenario.surfacesGone: flag bits every route keeps off), and a count of changes to them. */
-  private gone = 0;
+  /** Each surface's polygons (markOpenings), which of them are gone (setGone), and how many gone surfaces each polygon is under. */
+  private surfacePolys: number[][] = [];
+  private goneNow: boolean[] = [];
+  private readonly goneUnder = new Map<number, number>();
+  /**
+   * The navmesh flag of ground that has gone (a crumbled slab, an open trapdoor, a broken floor, a mover's block away):
+   * one bit shared by all of a map's surfaces, the first its openings leave free (markOpenings); 0 when they leave none.
+   */
+  goneFlag = 0;
+  /** Some polygon is flagged goneFlag now (routes keep off it); and a count of changes to what's gone. */
+  private goneOn = false;
   goneVersion = 0;
-  /** Opening bits markOpenings gave to at least one polygon (a surface that flagged none changes no route). */
-  private usedBits = 0;
 
-  /** The match, when what's gone changes: every route search from now on keeps off those polygons. */
-  setGone(mask: number): void {
-    // (Only surfaces with ground on the navmesh: a breakable prop's top bots never stood on changes nobody's route, and
-    // bots needn't all plan again each time one breaks.)
-    mask &= this.usedBits;
-    if (mask === this.gone) return;
-    this.gone = mask;
+  /**
+   * The match, when what's gone changes (Scenario.surfacesGone, in surfaces' order): the polygons of a surface gone
+   * now get goneFlag (one bit shared by all of them: no limit on how many a map has), back when it is back; every
+   * route search from then on keeps off them. A polygon under two surfaces (a bridge strip over several slabs) is gone
+   * while either is.
+   */
+  setGone(gone: readonly boolean[]): void {
+    const g = this.graph();
+    let changed = false;
+    for (let k = 0; k < this.surfacePolys.length; k++) {
+      const now = !!gone[k];
+      if (now === this.goneNow[k]) continue;
+      this.goneNow[k] = now;
+      // (Only surfaces with ground on the navmesh: a breakable prop's top bots never stood on changes nobody's route, and
+      // bots needn't all plan again each time one breaks.)
+      for (const ref of this.surfacePolys[k]!) {
+        const n = (this.goneUnder.get(ref) ?? 0) + (now ? 1 : -1);
+        if (n > 0) this.goneUnder.set(ref, n);
+        else this.goneUnder.delete(ref);
+        const f = this.navMesh.getPolyFlags(ref).flags;
+        // (Never one left out as inside something solid or a failed link: flags 0 stays 0.)
+        if (f === 0) continue;
+        const next = n > 0 ? f | this.goneFlag : f & ~this.goneFlag;
+        if (next === f) continue;
+        this.navMesh.setPolyFlags(ref, next);
+        const gi = ref - g.base;
+        if (gi >= 0 && gi < g.count) g.flags[gi] = next;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    this.goneOn = this.goneUnder.size > 0;
+    // (A route that failed with the shared bit may not fail now: the same key means other ground gone.)
+    this.noRoute.clear();
     this.goneVersion++;
   }
 
@@ -1221,8 +1294,83 @@ export class NavWorld {
     // The polygon under the feet, as a squad spawn's walkable test finds it.
     const s = this.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 });
     if (!s || this.toMainNow()[s.index] === 1) return false;
+    // (NAV-PLANKS: ground cut off only by something you can break your way through is in play.)
+    if (this.joinedNow()[r.comp[s.index]!] === 1) return false;
     const size = this.compSizesNow();
     return size[r.comp[s.index]!]! < size[r.main]!;
+  }
+
+  /**
+   * Things that close a way but can be broken through (Breakable Planks and other breakable blocks, breakable walls):
+   * the navmesh has them as level, so ground behind one looks cut off. Match sets them (markNav); stranded() counts the
+   * ground either side of one as one play area (NAV-PLANKS, docs/ancient-suns/AS-B1.md: the out-of-play return moved
+   * players through standing planks). Routes don't change: bots still route round them.
+   */
+  joinThrough(boxes: readonly Aabb[]): void {
+    this.barriers = boxes;
+    this.joinedCache = null;
+  }
+
+  private barriers: readonly Aabb[] = [];
+  private joinedCache: Uint8Array | null = null;
+
+  /**
+   * Per component of routes: 1 when it joins the main area through breakable blockers (one or more, each touching
+   * ground on both of its sides), else 0. Worked out once, on first use.
+   */
+  private joinedNow(): Uint8Array {
+    if (this.joinedCache) return this.joinedCache;
+    const r = this.routesNow();
+    const toMain = this.toMainNow();
+    let n = 0;
+    for (let i = 0; i < r.comp.length; i++) n = Math.max(n, r.comp[i]! + 1);
+    // Components touching each other through a blocker are one set; a set touching ground that routes to the main area
+    // is joined to it.
+    const up = Int32Array.from({ length: n }, (_, i) => i);
+    const root = (c: number): number => {
+      while (up[c] !== c) c = up[c] = up[up[c]!]!;
+      return c;
+    };
+    const main = new Uint8Array(n);
+    const out = 0.9;
+    const look = (q: Vec3): number[] => {
+      const s = this.nearestPoly(q, { x: 0.6, y: 1.2, z: 0.6 });
+      if (!s) return [];
+      if (toMain[s.index] === 1) seenMain = true;
+      return [r.comp[s.index]!];
+    };
+    let seenMain = false;
+    for (const b of this.barriers) {
+      const cx = (b.min.x + b.max.x) / 2;
+      const cz = (b.min.z + b.max.z) / 2;
+      const y = b.min.y + 0.5;
+      // Out past opposite faces (west and east, north and south), at the middle and towards the ends: what is either
+      // side of it. Only ground on opposite sides is joined (a block standing in the open joins nothing new).
+      for (const xAxis of [true, false]) {
+        seenMain = false;
+        const lo: number[] = [];
+        const hi: number[] = [];
+        for (const f of [-1 / 3, 0, 1 / 3]) {
+          if (xAxis) {
+            const z = cz + f * (b.max.z - b.min.z);
+            lo.push(...look({ x: b.min.x - out, y, z }));
+            hi.push(...look({ x: b.max.x + out, y, z }));
+          } else {
+            const x = cx + f * (b.max.x - b.min.x);
+            lo.push(...look({ x, y, z: b.min.z - out }));
+            hi.push(...look({ x, y, z: b.max.z + out }));
+          }
+        }
+        if (!lo.length || !hi.length) continue;
+        const first = root(lo[0]!);
+        for (const c of [...lo, ...hi]) up[root(c)] = first;
+        if (seenMain) main[first] = 1;
+      }
+    }
+    const joined = new Uint8Array(n);
+    for (let c = 0; c < n; c++) if (main[c]) main[root(c)] = 1;
+    for (let c = 0; c < n; c++) joined[c] = main[root(c)]!;
+    return (this.joinedCache = joined);
   }
 
   private compSizes: Float64Array | null = null;

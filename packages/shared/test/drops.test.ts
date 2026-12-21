@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_SETTLE_TICKS, MOUNT_DEFS, loadMap, type MapDocument, type MapEntity, type Vec3, MAX_DROPS, TICK_RATE, chooseDrop, dropsInPlay, getWeapon, initPhysics, parseClientMessage, weaponCode, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_SETTLE_TICKS, MOUNT_DEFS, loadMap, type MapDocument, type MapEntity, type Vec3, MAX_DROPS, TICK_RATE, chooseDrop, dropsInPlay, getWeapon, initPhysics, parseClientMessage, pickupTakesHand, weaponByCode, weaponCode, type MatchRules } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -27,7 +27,11 @@ function arm(c: Combatant, id: string, mag: number, reserve: number, alt = 0, ho
   if (hold) c.current = weaponCode(def);
 }
 
-const kill = (m: Match, victim: Combatant, killer: Combatant | null) => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.rifle');
+/** The match's own kill; a victim already down stands up first (a death counts once, so a body can't be killed again). */
+const kill = (m: Match, victim: Combatant, killer: Combatant | null) => {
+  if (!victim.alive) Object.assign(victim, { alive: true, health: victim.maxHealth });
+  (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(victim, killer, 'core.rifle');
+};
 
 /** Step the match with an idle input for `who` each tick. */
 function run(m: Match, who: Combatant, ticks: number) {
@@ -94,7 +98,7 @@ describe('weapon drops', () => {
     expect(chooseDrop([w('core.battle_axe', 0, 0)], undefined, none)).toBeNull();
   });
 
-  it('someone without the weapon takes it whole, with its ammo, and it comes up', () => {
+  it('someone without the weapon takes it whole, with its ammo, into the inventory: the gun in hand stays (owner, 2026-12-14)', () => {
     const { match, killer, victim } = setup();
     arm(victim, 'core.rifle', 12, 34, 1);
     kill(match, victim, killer);
@@ -105,8 +109,31 @@ describe('weapon drops', () => {
     expect(w && [w.mag, w.reserve, w.alt]).toEqual([12, 34, 1]);
     expect(match.drops).toHaveLength(0);
     expect(events.some((e) => e.e === 'pickup' && e.s === killer.slot && e.id === `drop_${d.id}` && e.item === 'core.weapon_rifle')).toBe(true);
-    // A rifle is a better slot than the pistol: it comes up like a map pickup's.
+    // A gun was held: it stays in hand; the rifle waits in the inventory.
+    expect(killer.current).not.toBe(weaponCode(getWeapon('core.rifle')));
+    expect(weaponByCode(killer.current)?.kind).not.toBe('melee');
+  });
+
+  it('with no gun in hand (a knife), a gun picked up comes up', () => {
+    const { match, killer, victim } = setup();
+    arm(victim, 'core.rifle', 12, 34, 1);
+    kill(match, victim, killer);
+    const d = match.drops[0]!;
+    arm(killer, 'core.knife', 0, 0);
+    killer.move = { pos: { ...d.pos }, velY: 0, grounded: true };
+    run(match, killer, 3);
     expect(killer.current).toBe(weaponCode(getWeapon('core.rifle')));
+  });
+
+  it('pickupTakesHand: a gun in hand never changes; melee, a tool or nothing in hand takes a gun, or melee from a higher slot', () => {
+    const g = (id: string) => getWeapon(id);
+    expect(pickupTakesHand(g('core.pistol'), g('core.rifle'))).toBe(false);
+    expect(pickupTakesHand(g('core.rifle'), g('core.launcher'))).toBe(false);
+    expect(pickupTakesHand(g('core.rifle'), g('core.katana'))).toBe(false);
+    expect(pickupTakesHand(g('core.knife'), g('core.pistol'))).toBe(true);
+    expect(pickupTakesHand(g('core.medkit'), g('core.shotgun'))).toBe(true);
+    expect(pickupTakesHand(undefined, g('core.smg'))).toBe(true);
+    expect(pickupTakesHand(g('core.knife'), g('core.katana'))).toBe(false);
   });
 
   it('someone with the weapon takes its ammo up to their reserve cap; the rest stays on the ground', () => {

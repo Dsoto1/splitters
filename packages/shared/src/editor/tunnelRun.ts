@@ -1,5 +1,5 @@
 import { coreCatalog, SIDES, SIDE_DIRS, type Side, type TileCatalog } from '../map/catalog.ts';
-import { buildOccupancy, cellKey, rotateSide, walledUpSide, type CellOccupant } from '../map/geometry.ts';
+import { buildOccupancy, cellKey, rotateSide, tunnelEndKey, tunnelJoins, walledUpSide, type CellOccupant } from '../map/geometry.ts';
 import type { MapDocument, Rotation, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { expandSetPieces } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
@@ -176,10 +176,17 @@ export interface OpenEnd {
   family?: string;
 }
 
-/** The open ends of the given buried pieces (all of the map's when none are given). */
+/**
+ * The open ends of the given buried pieces (all of the map's when none are given). An end that joins a building or
+ * other blocks (map/geometry.ts tunnelJoins) is no open end, and neither is one facing a cell a set piece stands in
+ * (a building's wall: no portal or Dead End fits in the building's own cell).
+ */
 export function openEnds(doc: MapDocument, tileIds?: readonly string[], catalog: TileCatalog = coreCatalog): OpenEnd[] {
-  const { cells } = buildOccupancy(asBuilt(doc, catalog), catalog);
+  const built = asBuilt(doc, catalog);
+  const { cells } = buildOccupancy(built, catalog);
   const { cellSize, levelHeight } = doc.classicStructure;
+  const pieceCells = new Set<string>();
+  if (doc.setPieces?.length) for (const fp of expandSetPieces(doc, builtInSetPieces(), catalog).footprints.values()) for (const [x, y, z] of fp) pieceCells.add(cellKey(x, y, z));
   const want = tileIds ? new Set(tileIds) : null;
   const out: OpenEnd[] = [];
   for (const [key, occ] of cells) {
@@ -189,10 +196,13 @@ export function openEnds(doc: MapDocument, tileIds?: readonly string[], catalog:
     for (const { side, bore, family } of cellPorts(occ)) {
       const [dx, dy] = SIDE_DIRS[side];
       if (cells.has(cellKey(x + dx, y + dy, z)) || walledUp(cells, x, y, z, side, cellSize, levelHeight)) continue;
+      if (pieceCells.has(cellKey(x + dx, y + dy, z))) continue;
       out.push({ tile: occ.placement.id, side, x: x + dx, y: y + dy, z, bore, ...(family ? { family } : {}) });
     }
   }
-  return out;
+  if (!out.length) return out;
+  const joined = tunnelJoins(built, out.map((e) => ({ x: e.x - SIDE_DIRS[e.side][0], y: e.y - SIDE_DIRS[e.side][1], z: e.z, side: e.side })));
+  return joined.size ? out.filter((e) => !joined.has(tunnelEndKey({ x: e.x - SIDE_DIRS[e.side][0], y: e.y - SIDE_DIRS[e.side][1], z: e.z, side: e.side }))) : out;
 }
 
 /** The portal that goes on a buried piece's end: the tunnel kit's, of the end's bore, in the piece's family, or the vaulted Tunnel Portal. */

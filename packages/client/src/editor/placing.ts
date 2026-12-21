@@ -14,6 +14,7 @@ import {
   MOUNT_DEFS,
   moverGroupOf,
   newId,
+  lakeOf,
   newScenarioEntities,
   placeNpcCommand,
   placePresetCommand,
@@ -104,6 +105,8 @@ export class Placing {
       if (this.app.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'mount', position: p, model: this.app.tool.model, yaw: this.app.propYaw, faction: null, respawnSeconds: null }] })) this.app.setSelection({ tiles: [], entities: [id] });
     } else if (this.app.tool.kind === 'scenario' && this.app.hoverPoint) {
       const { p, yaw } = this.scenarioSpot(this.app.tool.key)!;
+      // The Lake card fills a basin in the terrain: nothing to fill on a map without one.
+      if (this.app.tool.key === 'water:lake' && !this.app.doc.terrain) return this.app.toast('A lake fills a basin in the terrain, and this map has no terrain (Ground → Terrain makes one)', true);
       let placed = newScenarioEntities(this.app.tool.key, p, yaw, this.app.doc);
       const entity = placed[placed.length - 1]!;
       const label = SCENARIO_PALETTE.find((x) => x.key === (this.app.tool as { key: string }).key)?.label ?? 'object';
@@ -111,7 +114,14 @@ export class Placing {
       const fit = entity.kind === 'door' ? fitDoor(this.app.doc, entity) : null;
       if (fit) placed = placed.map((e) => (e.id === fit.door.id ? fit.door : e));
       const add = { kind: 'addEntities' as const, entities: placed };
-      if (this.app.run(`Place ${label}`, fit?.commands.length ? { kind: 'batch', commands: [add, ...fit.commands] } : add)) this.app.setSelection({ tiles: [], entities: [entity.id] });
+      if (this.app.run(`Place ${label}`, fit?.commands.length ? { kind: 'batch', commands: [add, ...fit.commands] } : add)) {
+        this.app.setSelection({ tiles: [], entities: [entity.id] });
+        if (entity.kind === 'water' && entity.lake) {
+          // Say what it filled: a lake put on open ground runs to the edge of the terrain.
+          const f = lakeOf(entity, this.app.shownGround);
+          if (f) this.app.toast(f.spills ? `Lake: its water reaches the edge of the terrain. Sculpt a basin for it, or lower its Level in the inspector` : `Lake: ${f.count} cells filled, ${(f.level - f.lowest).toFixed(1)} m at its deepest. Its Level is in the inspector`, f.spills);
+        }
+      }
     } else if (this.app.tool.kind === 'npc' && this.app.hoverPoint) {
       const r = placeNpcCommand(this.app.doc, this.app.tool.key, this.placeSpot()!, this.app.scenarioYaw);
       if ('error' in r) return this.app.toast(r.error, true);

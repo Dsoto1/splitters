@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOBBY_EXPIRY_SECONDS } from '@tiletrigger/shared';
+import { LOBBY_EXPIRY_SECONDS, MAP_FORMAT_VERSION, needsNewerGame, parseServerInfo } from '@tiletrigger/shared';
 import { LobbyStore } from '../src/lobby.ts';
 
 const advert = (over: Record<string, unknown> = {}) => ({ code: 'ABC234', name: 'Friday night', host: 'Dave', map: 'Sandgate', mode: 'core.tdm', players: 2, max: 8, version: 2, relay: false, ...over });
@@ -58,5 +58,29 @@ describe('game browser list', () => {
     // Names lose control characters and are capped.
     store.add(advert({ code: 'EEE666', name: `x\u0000y${'z'.repeat(80)}` }), 'b');
     expect(store.list().find((g) => g.code === 'EEE666')!.name).toMatch(/^xyz+$/);
+  });
+});
+
+describe("a listing's map format (GPT audit MV01)", () => {
+  it('keeps a whole-number `mf` and drops anything else; a listing without one is listed as before', () => {
+    const store = new LobbyStore(() => 0);
+    store.add(advert({ code: 'ABC234', mf: 79 }), 'a');
+    store.add(advert({ code: 'DEF567', mf: 'v79' }), 'b');
+    store.add(advert({ code: 'GHJ234' }), 'c');
+    const byCode = Object.fromEntries(store.list().map((g) => [g.code, g.mf]));
+    expect(byCode).toEqual({ ABC234: 79, DEF567: undefined, GHJ234: undefined });
+  });
+
+  it('a game on a newer map format needs a newer game; this build\'s own, an older one, or none does not', () => {
+    expect(needsNewerGame(MAP_FORMAT_VERSION + 1)).toBe(true);
+    expect(needsNewerGame(MAP_FORMAT_VERSION)).toBe(false);
+    expect(needsNewerGame(MAP_FORMAT_VERSION - 2)).toBe(false);
+    expect(needsNewerGame(undefined)).toBe(false);
+  });
+
+  it("a server's /info carries `mf` (LAN discovery keeps it)", () => {
+    const info = { game: 'tiletrigger', version: 5, name: 'Box', map: 'Sandgate', mode: 'core.tdm', players: 0, bots: 4, max: 8, addresses: [] };
+    expect(parseServerInfo({ ...info, mf: 78 })?.mf).toBe(78);
+    expect(parseServerInfo(info)).not.toHaveProperty('mf');
   });
 });

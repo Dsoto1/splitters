@@ -2652,6 +2652,10 @@ export class GodotVfx {
   private readonly materials = new Map<string, ShaderMaterial>();
   /** Materials of steady plays (VfxOptions.steady): their clock is never advanced. */
   private readonly still = new Set<ShaderMaterial>();
+  /** Split screen's view budget (viewBudget.ts effects): the share of the cap effects away from every seat get. */
+  share = 1;
+  /** Split screen: every seat's camera, for what is near (GodotVfx.play); else the scene's camera. */
+  eyes: (() => readonly Vector3[]) | null = null;
   /** Materials of slowed plays (VfxOptions.slow) and the share of the clock's speed they run at. */
   private readonly slowed = new Map<ShaderMaterial, number>();
   private readonly meshes = new Map<string, Mesh>();
@@ -2710,10 +2714,13 @@ export class GodotVfx {
     // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in. While the frame
     // governor cuts (frameGovernor.ts), the cap is smaller for effects away from the camera (a minor one's at most 60 %
     // less, another's 40 %); within GOVERN_NEAR of the camera the full cap stands: near combat feedback is never cut.
+    // Split screen (the view budget, viewBudget.ts effects): every view draws every effect, so the ones away from all
+    // the seats share a smaller cap (a quarter with three or four views); near any seat the full cap stands.
     const cap = opts.minor ? this.caps.minor : this.caps.playing;
-    const eye = governor.level > 0 ? this.scene.activeCamera?.globalPosition : undefined;
-    const near = !eye || Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR;
-    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4))))) return false;
+    const cut = governor.level > 0 || this.share < 1;
+    const eyes = !cut ? null : (this.eyes?.() ?? (this.scene.activeCamera ? [this.scene.activeCamera.globalPosition] : null));
+    const near = !eyes || eyes.some((eye) => Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR);
+    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4) * this.share)))) return false;
     return !!this.begin(pack, effect, at, opts, false);
   }
 
@@ -2767,10 +2774,23 @@ export class GodotVfx {
     return n;
   }
 
-  /** Seed the effects' random draws (seedVfxDraws), or back to Math.random (null): for checks that take pictures. */
+  /**
+   * Seed the effects' random draws (seedVfxDraws), or back to Math.random (null): for checks that take pictures. Seeded,
+   * the effects' shader time (`u_time`), their frame count and the phase of the effects started from here count from
+   * this moment too: the page's frozen clock (e2e/frameClock.mjs) starts wherever the real one was when it stopped, and
+   * the frames and effects before it depend on how the page loaded, so without this the same seeded pieces were drawn
+   * at another point of their noise and stepped on other frames run to run (the flicker check's farblast, CI03).
+   */
   seedDraws(seed: number | null): void {
     seedVfxDraws(seed);
+    this.timeFrom = seed === null ? 0 : performance.now();
+    this.phaseFrom = seed === null ? 0 : this.serial;
+    if (seed !== null) this.frameNo = 0;
   }
+
+  /** Where the effects' shader time and phases count from (seedDraws); 0 when not seeded. */
+  private timeFrom = 0;
+  private phaseFrom = 0;
 
   /** Lasting effects playing now. */
   get loopCount(): number {
@@ -2891,7 +2911,7 @@ export class GodotVfx {
     }
     const level = loop ? 0 : 1;
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
-    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: id % 6, moved: false, smooth: blast };
+    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: (((id - this.phaseFrom) % 6) + 6) % 6, moved: false, smooth: blast };
     if (dim) this.applyGain(p);
     this.playing.push(p);
     return p;
@@ -2928,7 +2948,7 @@ export class GodotVfx {
 
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
-    const now = performance.now() / 1000;
+    const now = (performance.now() - this.timeFrom) / 1000;
     // The sun's direction and colours are set on a material only when they changed since it last had them (`fxlight`:
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.

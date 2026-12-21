@@ -28,9 +28,9 @@ import {
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
 import type { Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
-import { hintKey } from './keyBindings.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
+import { layoutMarkers } from './markerLayout.ts';
 import type { GameView } from './view.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -76,6 +76,14 @@ export class ModeHud {
   /** Split screen: the mode's HUD for another seat on this screen (same match, same world visuals). */
   forSeat(hud: Hud, slot: () => number): ModeHud {
     return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this);
+  }
+
+  /**
+   * Bomb and Hostage Rescue: the attacking (rescuing) team this round: the first team, the second once the sides have
+   * swapped at half (ModeSnapshot.sd).
+   */
+  get attackTeam(): string | null {
+    return this.teams[this.md?.sd ?? 0]?.id ?? null;
   }
 
   /** Breakthrough: is my team attacking this round? */
@@ -165,11 +173,11 @@ export class ModeHud {
       if (ev.a === 'move') this.hud.showMessage('The hill has moved!', 2.5);
       else if (ev.team !== null) this.hud.showMessage(ev.team === mine ? 'Your team holds the hill' : `${this.teamName(ev.team)} hold the hill!`, 2);
     } else if (ev.e === 'hostage') {
-      const rescuer = mine === this.teams[0]?.id;
+      const rescuer = mine === this.attackTeam;
       const text = ev.a === 'rescue' ? (rescuer ? 'Hostage rescued!' : 'A hostage has been rescued!') : ev.a === 'follow' ? (ev.s === me ? 'The hostage follows you: take it to a rescue zone' : rescuer ? '' : 'A hostage is being taken!') : ev.s === null && rescuer ? 'A hostage was left behind' : '';
       if (text) this.hud.showMessage(text, 2.5);
     } else if (ev.e === 'bomb') {
-      const attacker = mine === this.teams[0]?.id;
+      const attacker = mine === this.attackTeam;
       const site = ev.i !== undefined ? this.siteLabel(ev.i) : '';
       const text =
         ev.a === 'plant'
@@ -182,7 +190,7 @@ export class ModeHud {
               ? 'The bomb exploded!'
               : ev.a === 'pickup'
                 ? ev.s === me
-                  ? 'You have the bomb: plant it at a site (E, then hold still)'
+                  ? `You have the bomb: plant it at a site (${this.hud.useKey()}, then hold still)`
                   : attacker
                     ? `${name(ev.s)} has the bomb`
                     : ''
@@ -190,6 +198,11 @@ export class ModeHud {
                   ? 'The bomb has been dropped!'
                   : '';
       if (text) this.hud.showMessage(text, 3);
+    } else if (ev.e === 'sides') {
+      // The sides swapped at half: what you do from now on (a line like the others: no sound, no flash).
+      const attack = ev.team === mine;
+      const what = this.mode === 'core.hostage' ? (attack ? 'rescuing the hostages' : 'guarding the hostages') : attack ? 'attacking' : 'defending';
+      if (mine) this.hud.showMessage(`Sides swap: you are now ${what}`, 4);
     } else if (ev.e === 'elim') {
       if (ev.a === 'start') this.hud.showMessage(`Round ${ev.round}: fight!`, 2);
       else this.hud.showMessage(ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`, 3);
@@ -261,13 +274,13 @@ export class ModeHud {
       const screen = this.view.project({ x: p.x, y: p.y + 2.9, z: p.z });
       const { w, h } = this.hud.size();
       if (screen && screen.x > 30 && screen.x < w - 30 && screen.y > 60 && screen.y < h - 30) {
-        markers.push({ id, x: screen.x, y: screen.y, color, icon, label: text });
+        markers.push({ id, x: screen.x, y: screen.y, color, icon, label: text, dist });
         return;
       }
       // Off screen: an arrow round the edge, pointing the way.
       const bearing = Math.atan2(p.x - eye.x, p.z - eye.z) - yaw;
       const a = Math.atan2(Math.sin(bearing), Math.cos(bearing));
-      markers.push({ id, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon, label: text, edge: a });
+      markers.push({ id, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon, label: text, edge: a, dist });
     };
     for (const row of md.fl ?? []) {
       const [ti, state, x, y, z, carrier, secs] = row;
@@ -299,10 +312,13 @@ export class ModeHud {
     if (md.el) {
       const [round, next, ...alive] = md.el;
       const counts = this.teams.map((t, i) => `<span style="color:${t.color}">${teamSymbolSvg(i)}${alive[i] ?? 0}</span>`).join(' v ');
-      parts.push(`<span class="ms" data-round="${round}" style="color:#f2f2f2"><em>Round ${round} · ${next ? `next round in ${next}s` : `${counts} standing`}</em></span>`);
+      // Bomb and Hostage: your side this round (it changes when the sides swap at half).
+      const sided = (this.mode === 'core.bomb' || this.mode === 'core.hostage') && mine;
+      const side = sided ? (mine === this.attackTeam ? (this.mode === 'core.hostage' ? 'Rescue' : 'Attack') : this.mode === 'core.hostage' ? 'Guard' : 'Defend') : '';
+      parts.push(`<span class="ms" data-round="${round}"${sided ? ` data-side="${mine === this.attackTeam ? 'attack' : 'defend'}"` : ''} style="color:#f2f2f2"><em>Round ${round}${side ? ` · ${side}` : ''} · ${next ? `next round in ${next}s` : `${counts} standing`}</em></span>`);
     }
     if (md.hg) {
-      const rescuer = mine === this.teams[0]?.id;
+      const rescuer = mine === this.attackTeam;
       const me = this.slot();
       const total = md.hg.length;
       const rescued = md.hg.filter((h) => h[4] === HOSTAGE_RESCUED).length;
@@ -311,14 +327,14 @@ export class ModeHud {
       md.hg.forEach((h, i) => {
         if (h[4] === HOSTAGE_RESCUED) return;
         const at = { x: h[0], y: h[1], z: h[2] };
-        if (h[4] === HOSTAGE_WAITING) mark(`hostage_${i}`, at, '#e8d8a0', 'H', rescuer ? `Rescue (${hintKey('use')})` : 'Guard');
+        if (h[4] === HOSTAGE_WAITING) mark(`hostage_${i}`, at, '#e8d8a0', 'H', rescuer ? `Rescue (${this.hud.useKey()})` : 'Guard');
         else if (!rescuer) mark(`hostage_${i}`, at, '#ff4a3a', 'H', 'Stop them');
       });
       if (rescuer && mineLed) for (const [i, e] of this.map.entities.entries()) if (e.kind === 'rescue') mark(`rescue_${i}`, { x: e.position[0], y: e.position[1], z: e.position[2] }, '#3ddc84', '✚', 'Rescue zone');
     }
     if (md.bm) {
       const [state, x, y, z, carrier, secs, progress, actor, site] = md.bm;
-      const attacker = mine === this.teams[0]?.id;
+      const attacker = mine === this.attackTeam;
       const me = this.slot();
       const at = { x, y, z };
       let word = '';
@@ -336,7 +352,8 @@ export class ModeHud {
     }
     if (md.bt) this.btFrame(md, parts, mark, eye);
     this.hud.setModeStatus(parts.join(''));
-    this.hud.setModeMarkers(markers);
+    // Below the status line, labels uncrowded (markerLayout.ts).
+    this.hud.setModeMarkers(layoutMarkers(markers, { below: this.hud.modeStatusBottom() }));
   }
 
   /**
@@ -381,7 +398,7 @@ export class ModeHud {
       mark(`bt_${i}`, at, color, o.label, label);
       if (actor === me && progress >= 0) parts.push(`<span class="ms me"><em>${state === BT_OBJ_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
       else if (o.kind === 'target' && near(at, (e.kind === 'objective' ? e.radius : 2) + 0.2) && ((attacking && state === BT_OBJ_ACTIVE) || (!attacking && state === BT_OBJ_PLANTED))) {
-        parts.push(`<span class="ms me"><em>E: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
+        parts.push(`<span class="ms me"><em>${escapeHtml(this.hud.useKey())}: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
       }
     }
     if (current && need > (current.need ?? need) && outcome === BT_ROUND_PLAYING) parts.push(`<span class="ms" style="color:#ff7a5a"><em>Targets: ${gone} of ${current.need} destroyed (${need} to choose from)</em></span>`);

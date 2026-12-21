@@ -1,0 +1,10 @@
+{"run": 0, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 713, "max": 1005}, "startTick": 2746, "yFirstSeenTick": 2922, "reloadSeenTicks": 636}
+{"run": 1, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 732, "max": 1140}, "startTick": 3522, "yFirstSeenTick": 3733, "reloadSeenTicks": 636}
+{"run": 2, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 721, "max": 832}, "startTick": 4269, "yFirstSeenTick": 4445, "reloadSeenTicks": 636}
+{"run": 3, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 756, "max": 1029}, "startTick": 5013, "yFirstSeenTick": 5184, "reloadSeenTicks": 636}
+{"run": 4, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 742, "max": 941}, "startTick": 5766, "yFirstSeenTick": 5954, "reloadSeenTicks": 636}
+{"run": 0, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 1001, "max": 1287}, "startTick": 4224, "yFirstSeenTick": 4439, "reloadSeenTicks": 636}
+{"run": 1, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 1115, "max": 1373}, "startTick": 5286, "yFirstSeenTick": 5537, "reloadSeenTicks": 636}
+{"run": 2, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 1046, "max": 1152}, "startTick": 6347, "yFirstSeenTick": 6591, "reloadSeenTicks": 636}
+{"run": 3, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 1088, "max": 1348}, "startTick": 7412, "yFirstSeenTick": 7696, "reloadSeenTicks": 636}
+{"run": 4, "reloading": true, "broke": true, "finalMag": 4, "frameMs": {"p50": 1162, "max": 1329}, "startTick": 8573, "yFirstSeenTick": 8854, "reloadSeenTicks": 636}

@@ -5,13 +5,14 @@ import { HORDE_MAX_PLAYERS } from './horde.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
-import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type GameMode, type MatchRules } from './rules.ts';
+import { AIM_ASSIST_RULES, BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type AimAssistRule, type GameMode, type MatchRules } from './rules.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
 import { isWeaponSetId } from './weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { cleanDayCycle } from '../map/dayCycle.ts';
+import { cleanTeamEmblems } from '../content/teamIdentities.ts';
 import { fireteamMode, fireteamSize } from './fireteams.ts';
 import { POWERUP_KINDS } from './powerupRules.ts';
 
@@ -43,6 +44,8 @@ export interface MatchSetup extends CombatRules {
   /** Team names and colours by team order (empty entries: the map's). */
   teamNames?: string[];
   teamColors?: string[];
+  /** The owner's team identities by team order ('' for none; content/teamIdentities.ts): Match setup's Random. */
+  teamEmblems?: string[];
   /** How people are put on teams (absent: balanced). */
   assign?: TeamAssign;
   /** assign 'fixed': the team you join, by order from 0. */
@@ -59,6 +62,8 @@ export interface MatchSetup extends CombatRules {
   /** Random characters each life (absent: off). */
   randomChars?: boolean;
   emotes?: boolean;
+  /** Who may use aim assist (MatchRules.aimAssist; absent: everyone). */
+  aimAssist?: AimAssistRule;
   botStyle?: 'arena' | 'tactical';
   /** Which looks random bots wear (content/botNames.ts): absent, the map's own; empty, every look; else bot types (BOT_TYPES; an old name theme reads as its type). */
   botCast?: string[];
@@ -885,6 +890,7 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
   if (s.stats === false) rules.characterStats = false;
   if (s.randomChars) rules.randomCharacters = true;
   if (s.emotes === false) rules.emotes = false;
+  if (s.aimAssist === 'controllers' || s.aimAssist === 'off') rules.aimAssist = s.aimAssist;
   if (s.botStyle) rules.botStyle = s.botStyle;
   if (Array.isArray(s.botCast)) rules.botCast = validBotCast(s.botCast);
   if (s.themedNames === false) rules.themedNames = false;
@@ -962,6 +968,8 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
   const colors = (s.teamColors ?? []).slice(0, sizes.length).map((c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : ''));
   if (names.some(Boolean)) rules.teamNames = names;
   if (colors.some(Boolean)) rules.teamColors = colors;
+  const emblems = cleanTeamEmblems(s.teamEmblems, sizes.length);
+  if (emblems) rules.teamEmblems = emblems;
   if (s.assign === 'random') rules.teamAssign = 'random';
   if (s.assign === 'fixed') {
     rules.teamAssign = 'fixed';
@@ -1000,7 +1008,7 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
     if (Array.isArray(o.teams)) out.teams = validateTeamSizes(o.teams, 'core.tdm', undefined, BROWSER_MAX_PLAYERS).sizes;
     else delete out.teams;
   }
-  for (const k of ['teamNames', 'teamColors'] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
+  for (const k of ['teamNames', 'teamColors', 'teamEmblems'] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
   if (out.assign !== undefined && out.assign !== 'random' && out.assign !== 'fixed' && out.assign !== 'balanced') delete out.assign;
   if (out.playerTeam !== undefined) out.playerTeam = Math.round(num(out.playerTeam, 0, MAX_TEAMS - 1, 0));
   // A weapon set this build doesn't have (a setup saved by another version): the map's default instead.
@@ -1013,6 +1021,7 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
     else delete out.botCast;
   }
   if (out.themedNames !== undefined && out.themedNames !== false) delete out.themedNames;
+  if (out.aimAssist !== undefined && !AIM_ASSIST_RULES.includes(out.aimAssist)) delete out.aimAssist;
   if (o.botSet !== undefined) {
     const v = validateBotSet(o.botSet)?.set;
     if (v && botSetInUse(v)) out.botSet = v;

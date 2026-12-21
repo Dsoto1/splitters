@@ -562,6 +562,13 @@ A third-person body standing in its bind pose (a T-pose) was seen once (St. John
 
 is written down once per body per match (8 a match at most): who (name, slot, look, body, the character's node, NPC or not), its state (alive, spawning, dead), whether the spectator camera follows it and how you were watching (first or third person, following, kill cam, free camera), the match, whether the body came from the body pool and how many lives it has stood in, the detail level drawn, whether the legs are in the bind pose too, whether a gun is in its hands, the time since its spawn, death and body, its distance and place, and the animator's state (clip, playing clips and weights, dead, dormant, frozen, the LOD gate, smoothing, poses, armed).
 
+Counted in drawn frames (GPT audit A02, 2026-12-15): a hold counts only the frames the body was really drawn in a view
+(`CharacterAnimator.submissions`, the skinned meshes' main-pass renders), so a body masked from the camera or culled
+isn't "on screen" whatever its flags say, and can't take a report slot. A report carries `phase` (`startup`: the
+match's first 5 s; `play`), `drawnFrames`, and `submission` (seat, frame, mesh, life of the last drawn frame). A skin
+whose matrices are zero or not a number is reported apart, as `invalid` (2 at most), not as a bind pose; the first 5 s
+have their own 4 reports, so loading bodies don't use play's 8.
+
 Where to read it: the browser console (`[pose-check]` warnings), `window.__poseReports` (this page), `localStorage['tt.poseReports']` (the last 20, across games), and the end of the performance report (Pause → Settings → Copy performance report: "pose check: …"). Nothing shows on screen. It is off in `?test=1` runs unless a test sets `window.__poseCheck = true`; the `characters3` flow (a 26-bot crowd: far, culled, dying and pooled bodies) turns it on and expects no report.
 
 ### Authored clip sets (clip retargeting)
@@ -797,7 +804,7 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   (`BLADE_GUARD_3P`), the shield arm as "The shield arm" places it.
 - **Spear** (its hold's `support`: the front hand's place on the shaft, 42 cm ahead of the grip): two-handed and low
   (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and a little up, the point
-  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`).
+  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
   a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
@@ -2818,3 +2825,26 @@ name (the download's label in its manifest's notes).
 The eight from the subfolder `Meshy_AI_assets_20261128_152858` all download as `Meshy_AI_Meshy_Merged_Animations.glb`:
 each is saved as `Meshy_AI_Meshy_Merged_Animations_<Drive id>.glb` (its manifest's `source.file`). The Royal Engineers
 officer's ladder clips and the "indoor swing" dance (uploaded with him) are their own item, not built here.
+
+### Hank Shelton's futuristic variant (owner, 2026-11-30 and 2026-12-13)
+
+The owner found a variant for Coach Hank Shelton (`core.coachtortoise`) in the character uploads folder (2026-11-30:
+"found a variant for hank shelton"; import started 2026-12-13: "start the futuristic tortoise import"). Made by the owner
+in Meshy (Meshy, owned), built from the Drive download (rigged and animated on Meshy; rebaked, 12k triangles, a far copy
+of a quarter), grip fitted, hitboxes measured, portrait captured with the base's framing.
+
+| Look | Variant | Drive id | The download |
+|---|---|---|---|
+| Coach Hank Shelton (`core.coachtortoise`) | Classic (the base; the label is new) | (unchanged) | coach tortoise 15k |
+| Coach Hank 3000 (`core.coachtortoise_future`, `variantOf: core.coachtortoise`) | Future | 1Zh0_y8fQKNpTpv369Miv1pWvMPIUapDI | futuristic tortoise 15k (59 MB, Mixamo skeleton with finger chains) |
+
+- The build kept the download's own fingers (both hands whole) and re-seated its hips (2.5 cm) and ankles (5-6 cm), as
+  every rigged download is; hands 21-22 cm, no `fixes.hands` needed.
+- Grip fit: the rifle fitted (0.35 / 0.5 cm); the pistol's fit could not move the hands (5.8 / 5.0 cm from the
+  reference, an outlier, "none" kept), as on the base, whose support hand is fitted at the fit's limit. In the pictures
+  both hands sit on the pistol's grip, so it is left as measured.
+- Pictures: `docs/pictures/tortoise-variant.jpg` (rifle and pistol from the front, side and back, run, crouch, the
+  hands up close, the far copy at 28 m, the two looks side by side and their portraits).
+- Unlocks: a variant like the others (each look its own unlock through `characterUnlocked`); `wip/unlocks-up-front`
+  makes a variant follow its base.
+- The name and bio are ours, for the owner to confirm or rename.

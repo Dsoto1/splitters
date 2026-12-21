@@ -85,7 +85,10 @@ is still there; this says where each one is now.
 - **The Stairwell's copies are its options**: Stairwell (open under) and Basement Stairwell left the palette; the
   Stairwell's inspector has **Open under** and **Below ground** (the existing tile options that are tiles of their own,
   `optionOf` in content/tiles/core.json). The ids stay, so every map that names them loads and plays as before.
-- **Ways up**: the first group in the Build palette's Tiles: the stairs and ramps (Vertical) with Ladder, Climbing
+  (Phase 4: the Stairwell is a parts preset now; Open under is the stair's Open treads, Below ground the preset placed a
+  level down. A placed tile keeps its inspector options. docs/MAPMAKER_BUILD_TOOL.md, "The Stairwell and its options".)
+- **Ways up**: the first group in the Build palette's Tiles: the stairs and ramps (Vertical; Stairs, Spiral Stair,
+  Long Ramp and Open Stairs as their parts presets: docs/MAPMAKER_BUILD_TOOL.md, "Stair tiles as presets") with Ladder, Climbing
   Vines, Lift, Tower Elevator, Lift Cage, Jump Pad and Zipline, each also in its own group.
 - **Time of day in View ▾**: the sky's own look or a preset (Dawn to Night), an edit of the map's time as Map settings
   makes it (one undo step; the slider and the day cycle stay in Map settings).
@@ -117,6 +120,8 @@ is still there; this says where each one is now.
   inspector starts with the mode's own section (Paths: the map's paths; Test: ready or not, its first problem, spawns and
   pickups; Gameplay: counts of spawns, objectives, pickups, NPC squads and vehicles), after the line that links to
   Map settings (UI Phase 1: Map settings are no longer in the inspector).
+  A mode opens on the pane it was last on, and each pane keeps its scroll, for as long as MapMaker stays open (remembered
+  panes, 2026-12-15: `PaneMemory` in editorModes.ts); a new MapMaker starts on Build's Parts at the top.
 - **Folding panels:** the right dock's Outliner, Properties and Validation fold from their headings; the palette's
   groups fold from theirs; Backslash folds the asset browser to the left rail and Shift+Backslash cycles the right
   dock (above). All of it stays as each person left it (this browser's storage).
@@ -421,6 +426,10 @@ with the Tiles layer and in the map's picture, and play, Test and the menu's map
   flies out along the hole (no flash, nothing bright: Reduce flashing has nothing to calm), with the wall-break sound.
 - Bots keep treating a broken wall as a wall: it stays in the navmesh (routing through holes waits for the tiled
   navmesh, BOTS.md); they see and shoot through the hole.
+- The play area counts the ground either side of a breakable wall (and of a breakable block, such as Breakable
+  Planks) as one (NAV-PLANKS, 2026-12-20; `NavWorld.joinThrough`): a room whose only way out is one is in play, so the
+  out-of-play return never moves anyone through it. Bots still route round them (docs/ancient-suns/AS-B1.md); a
+  passage everyone must use is better a door or a Board barricade, which the navmesh reopens when broken.
 - The coverage map has two: the north wall of the room at (9, -7), explosives only, and every wall of the shop room at
   (14, 1), 200 health, shots too, its arched window's glass with them.
 
@@ -487,6 +496,32 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
+- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5).** A building's door on its ground
+  storey whose laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift is shown in
+  the message but not tested), stands more than 5 cm over the way in (the sill, or the foot of a plinth's porch steps), or
+  lies more than a step (0.3 m) under it, is a warning (`structure.door_sill`, naming the building, how far and the
+  path when one is the cause), with a one-click **Fit ground to it** (the existing Fit ground, one undo step). Doors
+  between two rooms, and doors onto another piece or tiles, aren't read. The usual cause (the doorway diagnostic of
+  2026-12-16): a laid path's ground is its own height, an average along 24 m of it, laid after the pad, so a path up
+  or down a slope meets a Fit building's sill 10-16 cm off; a lone path on flat ground stands 1 cm under the sill, an
+  overlap 2 cm over, planks 7 cm over, which is why the lift isn't tested. A 15 cm lip onto a building's base reads as meant, so only a drop past a step
+  is flagged. Shipped maps: Iron Coast (a casemate's doors over a bank, the Cliff Casemate's and a cliff stair's buried
+  1 m) and The Spillway (the Power Core Hall's door 75 cm over the road).
+- **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
+  that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
+  line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
+  is a joint: no closing face, not an open end, no warning, drawn as a green joint below ground; a basement, the
+  ground floor or an upper storey all the same. A tunnel cell is 8 m and a bay 4 m, so the centre line is a bay
+  corner: place the Opening on the corner the passage runs to (the Opening part snaps to bay corners as well as bay
+  middles), or leave both bays' sides open. An end at a wall, or at a door a bay's middle (half behind the lining),
+  keeps its face and the warning says how to join them ("ends at a wall on its west side: to join them, put an
+  opening in that wall on the passage's centre line..."). *Add a portal at the open end* and *Close open ends* leave
+  a building's cells alone. Bots path through a joint as through any doorway.
+- **No ground crosses a room (`map/structureGround.ts` `structurePad`).** Where a hill, or the earth banked over a
+  buried tunnel beside a building, would lie inside a floored storey at or over the ground floor, the surface is cut
+  out of the room (each storey from its floor to its ceiling; a bay with no floor is left alone), as a basement's
+  always was. Ground the building's pad laid under the ground floor stays whole. A player's own view keeps these cuts
+  too (`loadMap`'s `played` option reads them from the match's map; a map file never carries them).
 - **A tunnel under flat ground:** place the run a level down (Page Down). The surface stays as it is, and each
   portal digs its own ramp down from the field (2 m level at the mouth, then about 11 m of ramp for 4 m of depth).
   On level 0 of flat ground a buried run is an earth mound instead.
@@ -559,6 +594,24 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   only (stone, trim, floor, paving, roof, wood, metal, facade, doors, glass), so it fits any piece; paint on single
   parts stays with its placement. Layers: the Structure theme, then the look, then your paint. Copy and paste carry
   the looks the copied pieces wear (a paste into a map with a different look of the same id is refused).
+- **Edit the piece: every copy** (a map's own piece only: one saved with Save as set piece, `local.<name>` in the
+  map's `setPieceDefs`; not a shipped piece, nor a building, which the Build tool edits). Under its Parts, the inspector
+  lists the parts again with ticks (none ticked: the whole piece) and edits the piece itself, so every copy in the map
+  follows; each is one undo step, and the map keeps it through Save and reopening (`packages/shared/src/editor/setPieceAuthor.ts`;
+  no map format change):
+  - **Materials of its own** lists each material the parts wear as itself (not from a role: Save as set piece makes a
+    role only of a material the best-matching style gives exactly), with its tint and how many parts wear it. Pick a
+    role (Stone, Trim, Floor, Paving, Roof, Wood, Metal) and **Use style role**: those parts (or only the ticked ones)
+    take the role instead, so every copy wears its style's material for it, and a change of style restyles them. A
+    tint is part of the material (the same material tinted is another line); a block that takes a role leaves its tint
+    to the role. Paint on one part of one copy (Paint, "This surface only") still wins over the role on that copy.
+  - **Option from ticked parts**: name it (Ornament if left empty) and **Make option**: the ticked parts go under a new
+    option of the piece, **On** by default, so every copy keeps its look and each copy's **Options** row can switch the
+    group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
+    is the label in camelCase (`ornament`, then `ornament2`…); the parts get `when: { "ornament": "on" }`. A part
+    already under an option is under both. At least one part stays out of it, and a piece has at most 8 options.
+  These edit the map's copy only: the one in My set pieces stays as it was, and placing the piece again from My set
+  pieces puts that copy back in the map (MapMaker says so). Place more copies with Duplicate (Ctrl+D) instead.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
@@ -686,6 +739,44 @@ narrower gaps drop out of the bots' navmesh.
 
 Trim (baseboards, cornices, door and window frames, railing posts) is drawn
 with the map but never collides, and has its own paintable slot.
+
+### Weathering bands: damp and salt (Trim kinds, ART03-G1)
+
+A building's style may give two more look-only Trim kinds (`building.trim` in
+content/styles/<id>.json, beside the 3b kinds in docs/MAPMAKER_DRESS.md; code
+`editor/buildingTrim.ts`): weathering made from the building's own materials,
+with no texture, no shader and nothing that moves (ART03-Q1: 0 texture bytes).
+
+- **`damp`**: round the ground storey's outside walls, from just below the
+  ground up to the **tide line, 0.6 m over the ground** (fixed in code:
+  `TRIM.damp.height`, ART03-Q5; a raised floor's ground is under its base, so the
+  line follows the ground, not the floor), stopping at doorways as the plinth
+  does, 1.2 cm proud. Given in a role (`{ "role": "stone" }`, the wall's own
+  finish, its texture and coursing running through) it is that finish darkened
+  by a **shade** multiplied onto its tint (default `#c6cad4`: about a fifth
+  darker, blue kept most, so wet reads a little cool, not brown; a style may
+  give its own `"shade"`). From 0.42 m it fades out in three 6 cm steps, each
+  a quarter nearer the wall's colour, so it has no hard top line.
+- **`salt`**: a faint, broken line just above the tide line: pieces 0.5 to
+  1.1 m long, each 2 to 5 cm high, about one in four left out, laid out from
+  where they stand (the same building always gets the same line), same cut at
+  doorways. In the look the style gives, meant as a small lift over the wall:
+  the wall's material a step paler (`{ "material": "core.plaster", "tint": … }`
+  over a plaster tinted darker), or a pale material tinted near the wall's
+  colour where the wall has no tint to lift.
+- **Cost:** for a 4 × 2-bay house 52 damp boxes (13 spans × 4 steps) and about
+  45 salt pieces, merged into the level with the other trim; four more surface
+  styles for the damp steps, one for the salt, where a map uses them. Never in
+  collision, the navmesh or the map file; no map format number.
+- **Which styles:** a style opts in kind by kind. None of the shipped styles
+  gives them yet (no shipped style has a plaster wall; Desert City's sandstone
+  ashlar has no Trim; Imperial Arena's Dressed Limestone has Trim): the owner
+  picks from the comparison pictures (docs/design/art/2026-12-21-art03-g1.md).
+  Single-corner chips and moss in shade wait (ART03-Q4).
+- Tests: `packages/shared/test/buildingTrim.test.ts` (heights, the fade's
+  steps, the broken salt line, doorways, outside only, a raised floor, the
+  shade, and the shipped styles' trim
+  fingerprinted as on main so their pictures are unchanged).
 
 ## Where you can build: grid, playable boundary, build limit
 

@@ -1,0 +1,8 @@
+#!/bin/bash
+# M01f on integrated main 7fc1e5053: 5 Fort Wars returns, Bomb, Breakthrough, CTF, then TDM; solo (1+15) and two seats (2+14).
+cd /tmp/claude-0/s/635851531484/scratchpad/m01v
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome LIVE=1 TEAMS=8,8 WARM_S=30 MEAS_S=30 HOME1=4500 LATE=30000
+SEQ="none:fort_meadow:core.forts,none:fort_meadow:core.forts,none:fort_meadow:core.forts,none:fort_meadow:core.forts,none:fort_meadow:core.forts,none:diamond_park:core.bomb,none:iron_coast:core.breakthrough,none:maple_court:core.ctf,none:maple_court"
+echo "== solo $(date -u +%H:%M)"; SEQ=$SEQ BOTS=15 timeout 6000 node probe2s.mjs /home/user/wt-mainv 5220 m01f-main7f-solo.json > m01f-main7f-solo.log 2>&1; echo "exit $?"
+echo "== seats2 $(date -u +%H:%M)"; SEQ=$SEQ BOTS=14 SEATS=2 timeout 6000 node probe2s.mjs /home/user/wt-mainv 5221 m01f-main7f-seats2.json > m01f-main7f-seats2.log 2>&1; echo "exit $?"
+echo PROOF-DONE $(date -u +%H:%M)

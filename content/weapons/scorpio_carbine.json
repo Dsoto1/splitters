@@ -1,0 +1,60 @@
+{
+  "id": "core.scorpio_carbine",
+  "code": 92,
+  "displayName": "Scorpio",
+  "category": "sniper",
+  "kind": "projectile",
+  "slot": 5,
+  "fireMode": "semi",
+  "spread": 0.001,
+  "fireIntervalTicks": 22,
+  "range": 0,
+  "magazine": 4,
+  "reserveMax": 24,
+  "pickupAmmo": 8,
+  "reloadTicks": 96,
+  "raiseTicks": 18,
+  "projectile": {
+    "speed": 90,
+    "gravity": 5,
+    "fuseSeconds": 15,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 0,
+    "visual": "arrow",
+    "impactDamage": 55,
+    "sticky": "world"
+  },
+  "ammo": "sniper",
+  "recoil": { "bloom": 0, "maxBloom": 0, "recover": 0 },
+  "kick": {
+    "pitch": [0.015],
+    "yaw": [0.002, -0.002],
+    "variance": 0.002,
+    "delay": 4,
+    "settle": 8,
+    "rate": 0.12,
+    "visual": 0.4
+  },
+  "botDesirability": 0.55,
+  "botRange": [5, 40],
+  "view": {
+    "model": "guns/scorpio_carbine.glb",
+    "held": { "medium": "guns/scorpio_carbine.medium.glb", "high": "guns/scorpio_carbine.high.glb" },
+    "fallback": "weapons/marksman.glb",
+    "viewOffset": [0.2, -0.2, 0.6],
+    "tracer": "#e8e2d0",
+    "hold": { "style": "long", "grip": [0, -0.02, -0.25], "support": [0, 0, 0.15], "shoulder": [0, -0.02, -0.5] },
+    "reloadSound": "reload.end.c",
+    "impactSound": "impact.hard.1",
+    "muzzleAt": [0, 0.05, 0.5],
+    "muzzle": { "effect": "none" },
+    "sound": "fire.disc.b"
+  },
+  "notes": {
+    "description": "A repeating dart thrower: four darts, two hits kill; quicker and flatter than the Crossbow, and the darts stick where they miss.",
+    "model": "The owner's own Roman Scorpio Dart Carbine (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit marksman rifle's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the Crossbow's rules (docs/WEAPONS_INTAKE_1127.md #47); the Crossbow's flying bolt as a repeater: 55 a dart (two to a body) at 90 m/s with less drop, 0.37 s between darts, four in it; on its irons, no scope."
+  }
+}

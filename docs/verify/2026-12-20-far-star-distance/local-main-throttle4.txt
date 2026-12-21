@@ -1,0 +1,5 @@
+FARPROBE after step 3 {"me":{"x":-8,"y":0.02,"z":14},"meFromEye":0,"bot":{"x":-13.88,"y":0.02,"z":11.68},"botFromPin55":49.04,"botFromEye":6.32,"gun":"core.pistol","alive":true,"tick":589,"bots":[1,2],"slot":2} {"cam":{"x":-8,"z":14},"avatar":{"x":-13.88,"z":11.68}}
+PASS the bot stands past the pack flash's 45 m (55 m)
+FARPROBE 3b at the distance check {"me":{"x":-8,"y":0.02,"z":14},"meFromEye":0,"bot":{"x":-50.13,"y":-0.04,"z":-21.35},"botFromPin55":0,"botFromEye":55,"gun":"core.pistol","alive":true,"tick":609,"bots":[1,2],"slot":2} {"cam":{"x":-8,"z":14},"avatar":{"x":-50.13,"z":-21.35}}
+FARPROBE 3b after firing {"me":{"x":-8,"y":0.02,"z":14},"meFromEye":0,"bot":{"x":-50.13,"y":-0.04,"z":-21.35},"botFromPin55":0,"botFromEye":55,"gun":"core.pistol","alive":true,"tick":677,"bots":[1,2],"slot":2} {"cam":{"x":-8,"z":14},"avatar":{"x":-50.13,"z":-21.35}}
+PASS a bot 55 m off firing draws its muzzle's star after the warm-up ({"draws":5,"frames":27,"made":true,"nearestM":55})

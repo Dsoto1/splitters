@@ -10,6 +10,8 @@ import {
   parseBay,
   sideToMap,
   styleFits,
+  supportsHere,
+  supportsHereCommand,
   toMap,
   wallCommand,
   type BuildingData,
@@ -108,6 +110,31 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
       if (app.run(`Bay side: ${sel.selectedOptions[0]?.text ?? v}`, 'error' in r ? r : r.command)) redraw();
     });
     box.append(row(SIDE_NAMES[side], sel));
+  }
+  // (v70) Supports here: a bay that hangs (no storey of the building under it) can go without its supports.
+  const sup = supportsHere(app.doc, mx, my, level, app.placeLib);
+  if (sup?.hangs) {
+    const sel = document.createElement('select');
+    sel.id = 'ed-bld-supports-here';
+    sel.append(new Option('On', 'on'), new Option('Off', 'off'));
+    sel.value = sup.on ? 'on' : 'off';
+    sel.title = sup.rule
+      ? 'Posts and a beam under this bay of the floor, down to the ground or the floor below. Off: this bay hangs free; a post it shares with a bay still carried stays. Erase on a support post does the same.'
+      : 'Supports are off for the whole building (Why this shape? on its card): this choice is kept and shows when they are on again.';
+    sel.addEventListener('change', () => {
+      const r = supportsHereCommand(app.doc, [[mx, my]], level, sel.value === 'on', app.placeLib);
+      setPick({ id, z: st.z, bay });
+      if (app.run(`Supports here: ${sel.value}`, 'error' in r ? r : r.command)) redraw();
+    });
+    const all = button(sup.on ? 'Off for the whole floor' : 'On for the whole floor', () => {
+      const bays = st.bays.map((k) => toMap(p, ...parseBay(k)));
+      const r = supportsHereCommand(app.doc, bays, level, !sup.on, app.placeLib);
+      setPick({ id, z: st.z, bay });
+      if (app.run(`Supports: ${sup.on ? 'off' : 'on'} for ${levelName(level)}`, 'error' in r ? r : r.command)) redraw();
+    });
+    all.id = 'ed-bld-supports-floor';
+    all.title = `Every hanging bay of ${levelName(level)} in this building`;
+    box.append(row(sup.rule ? 'Supports here' : 'Supports here (building: off)', sel), all);
   }
   el.append(box);
 }

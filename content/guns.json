@@ -21,6 +21,16 @@
       "meshy": true,
       "glb": true
     },
+    "meshy-owned-drive-1214": {
+      "title": "Tile Trigger originals (made with Meshy): the owner's new-kind weapon models (textured GLB downloads from the owner's Drive, made 2026-11 and imported 2026-12-14)",
+      "creator": "Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-12-14: \"pretty sure they're mine, I made them in Meshy. i have been making and replacing all the originals\")",
+      "url": "https://www.meshy.ai",
+      "license": "Owned",
+      "licenseFile": "assets-src/meshy-owned/License.txt",
+      "retrieved": "2026-12-14",
+      "meshy": true,
+      "glb": true
+    },
     "meshy-owned-drive-1127": {
       "title": "Tile Trigger originals (made with Meshy): the owner's weapon models of 2026-11-27 (textured GLB downloads from the owner's Drive weapons folder)",
       "creator": "Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-11-27)",
@@ -357,6 +367,11 @@
       "surface": "rebake",
       "pbr": true,
       "textureSize": 1024,
+      "held": true,
+      "plainWorld": true,
+      "heldTriangles": 24000,
+      "heldMaxError": 0.005,
+      "heldBudget": "heldHero",
       "budget": "hero"
     },
     {
@@ -2978,6 +2993,342 @@
       ]
     },
     {
+      "out": "guns/laser_cutter.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_laser_cutter_carbine_3d_20261122_image-to-3d-texture.glb",
+      "label": "Laser Cutter Carbine: the Laser Cutter (the owner's own Meshy model, owner's Drive, 2026-11-22, with the 2026-11-27 weapons)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/flechette_launcher.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_pneumatic_flechette_launcher_3d_20261127_image-to-3d-texture.glb",
+      "label": "Pneumatic Flechette Launcher: the Flechette Launcher (the owner's own Meshy model, owner's Drive, 2026-11-27, the evening's file)",
+      "forward": "-x",
+      "length": 0.9,
+      "triangles": 14000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 56000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/hunting_rifle.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_classic_hunting_rifle_3d_20261127_image-to-3d-texture.glb",
+      "label": "Classic Hunting Rifle: the Hunting Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.1,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/future_ssg69.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_futuristic_steyr_ssg69_3d_20261127_image-to-3d-texture.glb",
+      "label": "Futuristic Steyr SSG 69: the Vector SSG (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.14,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/antimateriel_50.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_heavy_antimateriel_sniper_3d_20261127_image-to-3d-texture.glb",
+      "label": "Heavy Anti-Materiel .50 Cal: the Anti-Materiel Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.4,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/revolving_rifle.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_civil_war_revolving_rifle_3d_20261127_image-to-3d-texture.glb",
+      "label": "Civil War Revolving Percussion Rifle: the Revolving Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.1,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/pirate_blunderbuss.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_pirate_blunderbuss_cannon_3d_20261127_image-to-3d-texture.glb",
+      "label": "Pirate Blunderbuss Hand Cannon: the Blunderbuss (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.75,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/net_scattergun.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_gladiator_arena_scattergun_3d_20261127_image-to-3d-texture.glb",
+      "label": "Gladiator Net-Slug Scattergun: the Net-Slug Scattergun (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/dragon_pistol.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_dynasty_dragon_pistol_3d_20261127_image-to-3d-texture.glb",
+      "label": "Asian Dynasty Bronze Dragon Pistol: the Dragon Pistol (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.42,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/siege_culverin.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_medieval_siege_culverin_3d_20261127_image-to-3d-texture.glb",
+      "label": "Medieval Siege Culverin Hand Cannon: the Culverin (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/scorpio_carbine.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_roman_scorpio_carbine_3d_20261127_image-to-3d-texture.glb",
+      "label": "Roman Scorpio Dart Carbine: the Scorpio (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/harpoon_bolter.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_viking_harpoon_bolter_3d_20261127_image-to-3d-texture.glb",
+      "label": "Viking Runic Harpoon Bolter: the Harpoon Bolter (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.05,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/volley_carbine.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_pirate_volley_carbine_3d_20261127_image-to-3d-texture.glb",
+      "label": "Pirate Deck-Sweeper Volley Carbine: the Deck-Sweeper (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/obsidian_rifle.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_aztec_obsidian_rifle_3d_20261127_image-to-3d-texture.glb",
+      "label": "Aztec Macuahuitl Obsidian-Shard Rifle: the Obsidian Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/bamboo_rockets.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_dynasty_bamboo_rocket_shotgun_3d_20261127_image-to-3d-texture.glb",
+      "label": "Dynasty Bamboo Rocket Shotgun: the Bamboo Rockets (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/frost_bore.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_viking_frost_bore_cannon_3d_20261127_image-to-3d-texture.glb",
+      "label": "Viking Frost-Bore Shard Cannon: the Frost-Bore (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.0,
+      "triangles": 14000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 56000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
       "out": "pickups/ammo_light_box.glb",
       "pack": "meshy-community-drive-1128",
       "glb": "Universal_Cardstock_A.glb",
@@ -3080,6 +3431,74 @@
       "maxError": 0.02,
       "surface": "rebake",
       "normalSize": 256
+    },
+    {
+      "out": "guns/stormvolt.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_Stormvolt_Blaster_1109190242_texture.glb",
+      "label": "Stormvolt Blaster (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/14gWNK_xfFbaxdM-vAr8UZKQpXLG6Gi-R, 2026-11-10)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 12000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/lumen.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_Hyper_Lumen_Rifle_X_1111174232_texture.glb",
+      "label": "Hyper Lumen Rifle X (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/16nOHgV4zyeZdRikL8otDCylVkbRxkwpL, 2026-11-11)",
+      "forward": "-x",
+      "length": 0.95,
+      "triangles": 12000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/inverter_cube.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "temporal_stasis_cube_.glb",
+      "label": "Gravity Inverter: the temporal stasis cube (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/1UgfsisbLiBzCkhfMjw7oFf2IvFaBRFkS, 2026-11-21)",
+      "forward": "+z",
+      "height": 0.2,
+      "triangles": 3000,
+      "maxError": 0.08,
+      "normalSize": 256,
+      "surface": "rebake",
+      "pbr": true,
+      "glow": { "color": "#ffa62b", "cool": [120, 50, 20], "strength": 0.6 }
+    },
+    {
+      "out": "guns/repulsion.glb",
+      "pack": "meshy-owned-drive-1214",
+      "glb": "Meshy_AI_repulsion_cannon_model_20261121_image-to-3d-texture.glb",
+      "label": "Repulsion Cannon (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/1JSaPlKIG97A8FqO1pzALxqUjX526pDL3, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 14000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
     }
   ]
 }

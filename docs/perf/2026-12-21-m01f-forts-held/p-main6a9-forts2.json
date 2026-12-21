@@ -1,0 +1,991 @@
+{
+ "started": "2026-12-21T00:32:38.547Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts"
+  },
+  {
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": ""
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts",
+   "loadS": 30,
+   "roster": {
+    "tick": 1740,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.forts"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1816,
+    "frames": 121,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 1791,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 3607,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "meas": {
+    "s": 30.8,
+    "ticks": 1830,
+    "frames": 119,
+    "long": 0,
+    "maxMs": 317,
+    "start": {
+     "tick": 3671,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 5501,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797813262815,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": 97984,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 155.2,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797813288277,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": 97984,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 155.8,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 31
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "fort_meadow",
+   "mode": "core.forts",
+   "loadS": 27,
+   "roster": {
+    "tick": 1679,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.forts"
+   },
+   "warm": {
+    "s": 30.6,
+    "ticks": 1820,
+    "frames": 120,
+    "long": 0,
+    "maxMs": 433,
+    "start": {
+     "tick": 1731,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 3551,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "meas": {
+    "s": 30.5,
+    "ticks": 1817,
+    "frames": 116,
+    "long": 0,
+    "maxMs": 433,
+    "start": {
+     "tick": 3620,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    },
+    "end": {
+     "tick": 5437,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.forts"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": 97984,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 145556,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149443,
+       "ended": 169464,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149444,
+       "ended": 169464,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 174222,
+       "ended": 176958,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 180649,
+       "ended": 183296,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 201213,
+       "ended": 203835,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 220349,
+       "ended": 223126,
+       "collected": false
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 234318,
+       "ended": 237118,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797813404573,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": 97984,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 145556,
+       "ended": 239115,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149443,
+       "ended": 169464,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149444,
+       "ended": 169464,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 174222,
+       "ended": 176958,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 180649,
+       "ended": 183296,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 201213,
+       "ended": 203835,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 220349,
+       "ended": 223126,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 234318,
+       "ended": 237118,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 220.5,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797813429347,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3123,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 1927,
+       "ended": 3233,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2329,
+       "ended": 97984,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8371,
+       "ended": 25137,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 8372,
+       "ended": 27312,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 25560,
+       "ended": 29100,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 33994,
+       "ended": 36804,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 40111,
+       "ended": 42523,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 64772,
+       "ended": 67586,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 92027,
+       "ended": 94709,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 145556,
+       "ended": 239115,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149443,
+       "ended": 169464,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 149444,
+       "ended": 169464,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 174222,
+       "ended": 176958,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 180649,
+       "ended": 183296,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 201213,
+       "ended": 203835,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 220349,
+       "ended": 223126,
+       "collected": true
+      },
+      {
+       "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+       "made": 234318,
+       "ended": 237118,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 4.8,
+    "workers": 0,
+    "heapMiB": 220.6,
+    "alive": [
+     {
+      "visit": 1,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     },
+     {
+      "visit": 2,
+      "scene": true,
+      "view": true,
+      "disposed": true,
+      "meshes": 0
+     }
+    ],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 31.2
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813160494,
+   "closed": 1797813161684
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813160495,
+   "closed": 1797813161793
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797813160911,
+   "closed": 1797813256545
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813167202,
+   "closed": 1797813183700
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813167203,
+   "closed": 1797813185876
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813184994,
+   "closed": 1797813187664
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813193107,
+   "closed": 1797813195364
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813199170,
+   "closed": 1797813201085
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813223878,
+   "closed": 1797813226148
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813251145,
+   "closed": 1797813253270
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797813304128,
+   "closed": 1797813397677
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813309130,
+   "closed": 1797813328028
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813309131,
+   "closed": 1797813328028
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813333396,
+   "closed": 1797813335521
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813339623,
+   "closed": 1797813341856
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813360292,
+   "closed": 1797813362398
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813379443,
+   "closed": 1797813381689
+  },
+  {
+   "url": "8334d3c5-3d87-4158-9041-866bcacf9087",
+   "made": 1797813393428,
+   "closed": 1797813395682
+  }
+ ],
+ "heapDiff": "/tmp/m01snap-F4Auy1/home-2.heapsnapshot: 12615424 objects (7 s)\n\nGrew most since /tmp/m01snap-F4Auy1/home-1.heapsnapshot (by self size):\n     19.90 MB  +   2284  (4804)  (native) system / JSArrayBufferData\n     17.60 MB  + 654154  (1344054)  x\n      9.89 MB  +  66370  (362937)  (array) (object elements)\n      1.35 MB  +  48896  (275300)  Object\n      1.14 MB  +  19991  (42537)  Float32Array\n      1.03 MB  +  67629  (371839)  Array\n      1.00 MB  +  20156  (44316)  ArrayBuffer\n      0.79 MB  +  25754  (55156)  ie\n      0.69 MB  +  25754  (55156)  Sm\n      0.66 MB  +  19242  (41023)  G\n      0.55 MB  +   1877  (11876)  (array) \n      0.52 MB  +  26250  (94142)  (native) system / PropertyArray\n      0.51 MB  +   2877  (6126)  r\n      0.50 MB  +    329  (1910)  (array) (object properties)\n      0.45 MB  +    969  (1960)  ve\n      0.24 MB  +   1447  (2934)  Ie\n      0.21 MB  +   1040  (2275)  Ft\n      0.20 MB  +   7499  (24156)  (closure) \n      0.20 MB  +   6446  (27031)  be\n      0.19 MB  +   1740  (3510)  (native) Float32Array\n      0.19 MB  +   1815  (3664)  (native) ArrayBuffer\n      0.18 MB  +   3427  (7314)  aA\n      0.13 MB  +   1215  (3014)  (native) blink::UniqueElementData\n      0.12 MB  +    985  (1990)  FA\n      0.11 MB  +    813  (5878)  (native) system / WeakArrayList\n",
+ "paths_M01SceneTag": "/tmp/m01snap-F4Auy1/home-2.heapsnapshot: 12615424 objects (7 s)\n\n2 × M01SceneTag\n  path 1: Window [JSGlobalObject] / http://127.0.0 .__front → ar .root → <div id=\"menu\"> [9] → Text [3] → <div id=\"hud\" class=\"\" hidden=\"\"> [10] → blink::NodeRareData [2] → blink::NodeRareData::DataFieldWrapper<bl [1] → blink::HeapHashTableBacking<blink::HashT [3] → ResizeObserver [3] → V8ResizeObserverCallback [1] →  .context → system / Context / scope @1753569 (context this) → jt .rankPoints →  .context → system / Context / scope @6985059 (context this) → N1 .view → Ox .scene → pe .__m01tag → M01SceneTag\n  path 2: none left\n  path 1: Window [JSGlobalObject] / http://127.0.0 .__front → ar .root → <div id=\"menu\"> [9] → Text [3] → <div id=\"hud\" class=\"\" hidden=\"\"> [10] → blink::NodeRareData [2] → blink::NodeRareData::DataFieldWrapper<bl [1] → blink::HeapHashTableBacking<blink::HashT [1] → ResizeObserver [3] → V8ResizeObserverCallback [1] →  .context → system / Context / scope @1753569 (context this) → jt .rankPoints →  .context → system / Context / scope @6985059 (context this) → N1 .view → Ox .scene → pe .__m01tag → M01SceneTag\n  path 2: none left\n",
+ "finished": "2026-12-21T00:38:11.527Z"
+}

@@ -17,12 +17,15 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
+import { SMOKE_PUFF_PX, smokePuffPixels } from './smokePuff.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
@@ -115,7 +118,7 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
 
-export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime']);
+export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
 
 export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
@@ -197,7 +200,10 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       tip.material = mat(scene, '#1c1a14');
       break;
     }
-    case 'blasterBolt': {
+    case 'blasterBolt':
+    case 'voltBolt': {
+      // The Stormvolt's lightning bolt is the same streak, electric cyan (its tracer #7fe6ff), steady like the beams.
+      const [outer, inner, head] = look === 'voltBolt' ? ['#2fc8ff', '#d4f6ff', '#7fe6ff'] : ['#ff7a12', '#ffc27a', '#ffa040'];
       // The Blaster X-42's round, in the energy beams' family (createBeam: unlit, steady, no flicker under Reduce
       // flashing), retinted the gun's orange: a long orange streak with a warm core and a round head, so it reads as
       // an orange bolt from behind (your own shots) as well as from the side. It used to be a short lit cylinder with
@@ -205,18 +211,18 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       const streak = add(CreateCylinder(`blasterBolt_${id}`, { diameterTop: 0.05, diameterBottom: 0.02, height: 0.9, tessellation: 8 }, scene));
       streak.rotation.x = Math.PI / 2;
       streak.position.z = -0.4;
-      streak.material = beamMat(scene, '#ff7a12', 0.8);
+      streak.material = beamMat(scene, outer, 0.8);
       const core = add(CreateCylinder(`blasterBoltCore_${id}`, { diameterTop: 0.024, diameterBottom: 0.008, height: 0.75, tessellation: 6 }, scene));
       core.rotation.x = Math.PI / 2;
       core.position.z = -0.33;
-      core.material = beamMat(scene, '#ffc27a', 1);
+      core.material = beamMat(scene, inner, 1);
       // The streak grows out of the muzzle over its first 0.9 m (animateArsenalProjectile): never back into the gun or the eye.
       const tail = new TransformNode(`blasterBoltTail_${id}`, scene);
       tail.parent = node;
       tail.scaling.z = 0.05;
       streak.parent = tail;
       core.parent = tail;
-      add(CreateSphere(`blasterBoltHead_${id}`, { diameter: 0.075, segments: 8 }, scene)).material = beamMat(scene, '#ffa040', 0.9);
+      add(CreateSphere(`blasterBoltHead_${id}`, { diameter: 0.075, segments: 8 }, scene)).material = beamMat(scene, head, 0.9);
       break;
     }
     case 'nail': {
@@ -390,7 +396,8 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
       node.rotation.y += 0.25;
       node.rotation.x = 0.4;
       break;
-    case 'blasterBolt': {
+    case 'blasterBolt':
+    case 'voltBolt': {
       along();
       // Its streak as long as the way it has come, up to its own 0.9 m.
       const md = (node.metadata ??= {}) as { from?: Vector3 };
@@ -539,34 +546,23 @@ export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, tur
 /** How many puffs a smoke cloud is. */
 export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
-/** A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. */
-function smokeTexture(scene: Scene): DynamicTexture {
+/**
+ * A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. Made
+ * in code, white in every pixel with only its alpha shaped (smokePuff.ts; SAF01: Safari's canvas left rainbow dots in
+ * the faint edge).
+ */
+function smokeTexture(scene: Scene): RawTexture {
   const cached = puffTextures.get(scene);
   if (cached) return cached;
-  const tex = new DynamicTexture('smokePuff', { width: 64, height: 64 }, scene, true);
-  const ctx = tex.getContext();
-  ctx.clearRect(0, 0, 64, 64);
-  // Overlapping soft blobs: lumps on the edge, a dense middle.
-  let seed = 3;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 14; i++) {
-    const r = i === 0 ? 30 : 10 + rnd() * 12;
-    const a = rnd() * Math.PI * 2;
-    const d = i === 0 ? 0 : 6 + rnd() * 14;
-    const x = 32 + Math.cos(a) * d;
-    const y = 32 + Math.sin(a) * d;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(255,255,255,${i === 0 ? 0.8 : 0.45})`);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-  }
+  const tex = RawTexture.CreateRGBATexture(smokePuffPixels(), SMOKE_PUFF_PX, SMOKE_PUFF_PX, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+  tex.name = 'smokePuff';
   tex.hasAlpha = true;
-  tex.update();
+  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
+  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   puffTextures.set(scene, tex);
   return tex;
 }
-const puffTextures = new WeakMap<Scene, DynamicTexture>();
+const puffTextures = new WeakMap<Scene, RawTexture>();
 
 /**
  * The smoke's material: soft puffs in a steady mid grey (never white: no bright full-screen look when one fills the
@@ -895,6 +891,26 @@ export class ZoneVisuals {
       mesh.thinInstanceBufferUpdated('matrix');
       mesh.thinInstanceRefreshBoundingInfo(false);
     }
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): a smoke cloud's puff mesh as a cloud draws it (its material, a thin
+   * instance a puff), so a fight's first smoke grenade doesn't build its program (docs/perf/2026-12-18-r03-shaders-
+   * after-gate.md). One puff of zero size (an all-zero matrix: nothing on screen), gone at the returned end.
+   */
+  warmDraw(): () => void {
+    const puffs = CreatePlane('zone_smoke', { size: 1 }, this.scene);
+    puffs.material = smokeMaterial(this.scene);
+    puffs.isPickable = false;
+    puffs.alwaysSelectAsActiveMesh = true;
+    puffs.freezeWorldMatrix();
+    puffs.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    return () => puffs.dispose();
+  }
+
+  /** Ground hazards and fields drawn now, for the performance overlay's effect count (smoke clouds were left out: SAF01). */
+  effectCount(): number {
+    return this.zones.size;
   }
 
   /** The smoke clouds drawn now (their middles and radii), for what smoke hides on this screen (enemy markers). */

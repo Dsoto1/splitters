@@ -17,6 +17,7 @@
   "reload": { "type": "magazine", "tactical": 54, "empty": 72, "out": 0.3, "in": 0.65 },
   "raiseTicks": 12,
   "ammo": "light",
+  "kick": { "pitch": [0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.0025, 0.0025, 0.002, 0.002, 0.0015, 0.0015, 0.001], "delay": 4 },
   "botDesirability": 0.6,
   "botRange": [0, 18],
   "view": {
@@ -32,6 +33,7 @@
   "notes": {
     "description": "A steadier SMG: a little slower, a little harder-hitting, easy to keep on target.",
     "model": "The owner's own B&T APC9 SMG (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the smg's kit model is the fallback.",
-    "design": "Owner, 2026-11-27: a new gun on the smg family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Submachine Gun's."
+    "design": "Owner, 2026-11-27: a new gun on the smg family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Submachine Gun's.",
+    "kick": "Its own small pattern (2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md). On the family's kick it had no recoil at all: it fires every 5 ticks and the family's recoil starts settling after 3, so each round was gone before the next. `delay` 4 holds the recoil between rounds, and the pattern is gentle and tapers: 3 mrad a round for six rounds, then less, 1 a round from the thirteenth (27 mrad up after 10 rounds, 48 after its 30; the Submachine Gun is 61 and 281 after as many)."
   }
 }

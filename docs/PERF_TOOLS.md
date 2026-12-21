@@ -1,5 +1,8 @@
 # Performance tools
 
+Before starting a performance investigation, read docs/perf/TRIED.md: ideas already measured and turned down, with
+the evidence and what would reopen them.
+
 Three levels on a player's machine (the overlay, a match recording, a trace) and live figures on the
 dedicated host. They measure where each frame's (and each tick's) time goes on real hardware: CI renders
 on the CPU and can't see it. Nothing is uploaded anywhere: recordings and traces are files the browser
@@ -141,7 +144,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 
 `format: "tiletrigger-perf-recording"`, version 1:
 
-- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap, map, mode,
+- `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap (and from 2026-12-15
+  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which), map, mode,
   players and whether it was a server.
 - `perSecond`: one row a second, fields named in `secondFields`: frames, frame avg / p95 / max, each
   system's average and slowest frame (`characters`, `charAnim`, `charSkin`, `effects`, `ragdolls`,
@@ -153,12 +157,80 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   `geometries`, `textures`, `gpuTextures`, `gpuTextureMB`, `renderTargets`, `skeletons`, `domNodes`,
   `workers`; -1 where the browser has none). `memory` holds the heap limit, the Test start and Back to
   MapMaker snapshots made during the recording, and whether the match said the tab was slowing.
+  From 2026-12-15 (docs/perf/2026-12-15-real-hardware.md, section 4; appended, earlier fields keep their places):
+  the memory readout's `meshes` is named **`meshesAlive`** (every mesh in the scene; the row's own `meshes` is the
+  meshes drawn, by the last camera: before this date both were `meshes`); each camera's own draws and active meshes
+  (`drawsCam1`–`drawsCam4`, `meshesCam1`–`meshesCam4`; -1: no such camera; the first camera's draws include the
+  shadow maps); `seats`; the snapshot backlog that second over the whole page (`snapMerged`, `snapMost` the most in
+  one delivery, `snapLate` deliveries over a second behind: the "fell behind" warning's, `snapMergeMs`);
+  `pendingMax` (the most unacknowledged inputs of any seat); the browser's long tasks and long frames' blocking
+  time (`longTaskMs`, `blockingMs`); the tab (`hiddenMs`, `visChanges`, `focusChanges`); `poseReports` written.
+- From 2026-12-15 also `match.seats`; `view`: the canvas's drawing size and the engine's scaling at the start and the
+  end (`renderSize`, `scaling`, `…AtEnd`: render scale `auto` changes them) and whether the browser offers GPU timer
+  queries (`gpuTimer`); `poseReports`: the pose check's reports written while recording (poseCheck.ts), each with
+  why, for how long, and the body's state.
+- From late 2026-12-15 (T01b, T04, N11; docs/perf/2026-12-15-gpt-m1-review.md), appended to each second's row:
+  `humans` and `bots` (the match's own count from the host's stats, not avatars + 1: the header's `players` missed
+  both ways), `frameFrom` (the recording's frame number at the second's start), and the match worker's messages
+  handled that second (`msgs`, `msgAgeAvg`, `msgAgeMax`: ms from the worker posting to the page handling it, and the
+  oldest's `msgAgeMaxKind` 0 snapshot / 1 the other seats' / 2 other, `msgAgeMaxTick`, `msgAgeMaxSeat`). In the
+  header: `match.roster`, `match.rosterAtEnd`, `match.teamSizes`, and `view.samples` (High's multisampling chosen and
+  held). Each hitch has its `frame` number and `at` (its start on the page's clock: performance.timeOrigin + at finds
+  it in a Chrome trace of the same window); each long frame in it has its own `at` (one long frame seen by two hitches
+  is one event), `styleStart`, its scripts by `invokers` type, `forcedMs` and `pauseMs`.
+- **Frame times before 2026-12-15:** a recording's first frame could be measured from the last frame of the previous
+  time the probe was on (the gap between two recordings: 99 s, 139 s in the owner's M1 Pro files). compare.mjs leaves
+  a first second over 10 s out of the averages and hitches; the histograms still hold that one frame.
 - `histograms`: per system, frames per bucket (`buckets`, ms edges), for whole-match p95s.
 - `hitches`: every frame over 50 ms (up to 2,000): when, how long, how much of it the frame's own work
   covered (`busy`) and how much happened outside it (`outside`: building a character, a garbage collection,
   the browser), the split, the player's position and map, what was in view (characters, effects, lasting
   effects, ragdolls, draws, meshes, shadow casters), shaders built that second, the quality settings, and the
-  server's latest tick figures (with its split) when there is a server.
+  server's latest tick figures (with its split) when there is a server. Its `main` record lists the browser's long
+  tasks and long animation frames over it; a long frame's **`renderStart`** is how many ms into that frame its
+  rendering began (the time before it was tasks: scripts, a collection, a message's deserializing), not the render's
+  length; recordings before 2026-12-15 called it `render`.
+
+## Owner hardware checks
+
+Checks only real screens can make (a headless browser can't: its emulated pixel-ratio change fires no event).
+
+### The render scale through a pixel-ratio change (GPT audit DS01)
+
+The game draws at the render-scale setting on the screen's pixel ratio (displayScale.ts), and keeps doing so when the
+window moves to another screen or the browser zooms. Before the fix (2026-12-17), Babylon's own adaptation stacked on
+ours: after a move the game drew at a size nobody asked for. Run this after the fix lands; on an older build the same
+steps show the bug.
+
+The overlay (F3) shows it on its `pixels` line, `drawn W×H at R× (screen S×, window W×H)`: the pixels drawn, the
+drawn ratio, the screen's ratio and the window (the copied report has the same line). Without the overlay, the
+browser console (F12 → Console) during a match gives the same:
+
+```
+const e=__cs.view.scene.getEngine(); [devicePixelRatio, +(1/e.getHardwareScalingLevel()).toFixed(3), e.getRenderWidth()+'x'+e.getRenderHeight(), innerWidth+'x'+innerHeight]
+```
+
+It prints the screen's ratio, the drawn ratio, the drawn size and the window's size.
+
+1. Two screens, one 1× (an ordinary 1080p monitor) and one 2× (a Retina or HiDPI laptop panel); Chrome; a
+   **one-player** match (split screen's floor cap can rightly hold a slow machine at 0.75 or below); the window not
+   fullscreen. Options → Display → render scale **Auto**.
+2. On the 2× screen, read the line (F3). Drag the window wholly onto the 1× screen, wait 2 s, read it again; drag it
+   back, wait 2 s, read it again.
+3. The same with **Performance**, then **Standard**. (Ctrl + / Ctrl − zoom changes the ratio too, without a move.)
+
+Right (the drawn ratio; the drawn size is the window's times it, to a pixel):
+
+| Setting | On 2× | On 1× | Back on 2× |
+|---|---|---|---|
+| Auto | 1.25 | 1 | 1.25 |
+| Performance | 0.75 | 0.75 | 0.75 |
+| Standard | 1 | 1 | 1 |
+| Native | 2 | 1 | 2 |
+
+It depends only on the setting and the screen it is on now. Wrong: after 1× → 2×, Performance 1.5, Standard 2,
+Auto 2.5 (4–6× the pixels: the frame rate drops); after 2× → 1×, about half (Auto 0.625, Standard 0.5: blurry); or a
+"back on 2×" reading that differs from the first.
 
 ## Level 3: a trace
 
@@ -205,6 +277,18 @@ draw calls, both with players spread over the map and in one square (586 and 589
 2026-12-11; Medium draws 322). On the owner's Mac a draw costs about 0.023 ms of the frame
 (docs/core-feel/2026-12-11-review.md), so the count is what holds the frame rate. CI runs it with the other
 perf checks; lower the number as draws come out.
+
+## Split screen: each view's own draws and triangles
+
+`PERF_SEATS=2 node tools/perf/client-perf.mjs <map>` prints, after `per camera:`, an `accounting:` line
+(`tools/perf/cameraAccount.mjs`, GPT audit T03) that owns every draw and index of a frame once: each view's **main**
+pass (draws, triangles), its **own targets** (the shadow map drawn in its turn), its **post** quads, the **shared
+targets** drawn before any view, and **unassigned** draws (outside all of these: before the cameras, between them,
+after them). The cloud layer's shade picture (a procedural texture, one quad every other frame below High) is the
+0.5 unassigned draws a frame before the cameras; `PERF_UNASSIGNED=1` prints the stack of any unassigned draw. Its `legacy` figure is the old reading, `getActiveIndices()` at the camera's end: a whole-frame running
+count, so the second view's includes the first's and the shadow map's. Don't add the legacy figures per seat (the
+split baseline's triangle columns are legacy). `PERF_CAMERA_ORDER=reverse` draws the views the other way round: a view's
+main numbers shouldn't move with the order (the shadow map moves with the first view).
 
 ## A map's render counts, repeatably (still cameras)
 

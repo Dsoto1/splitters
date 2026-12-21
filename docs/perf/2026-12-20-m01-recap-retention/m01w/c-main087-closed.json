@@ -1,0 +1,897 @@
+{
+ "started": "2026-12-20T20:51:16.921Z",
+ "seq": [
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "none",
+   "map": "sandgate"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": "&keycard=1"
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 24,
+   "roster": {
+    "tick": 1432,
+    "by": {
+     "human:-": 1
+    },
+    "skills": {},
+    "humans": 1,
+    "bots": 0,
+    "live": 0,
+    "mode": "core.deathmatch"
+   },
+   "warm": {
+    "s": 30.4,
+    "ticks": 1813,
+    "frames": 171,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 1472,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 3285,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "meas": {
+    "s": 30.3,
+    "ticks": 1812,
+    "frames": 172,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 3326,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 5138,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "function",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797799984662,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": 101392,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 79,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797800010029,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": 101392,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 79.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 35,
+   "roster": {
+    "tick": 1870,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1819,
+    "frames": 155,
+    "long": 0,
+    "maxMs": 300,
+    "start": {
+     "tick": 1908,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3727,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.4,
+    "ticks": 1815,
+    "frames": 158,
+    "long": 0,
+    "maxMs": 267,
+    "start": {
+     "tick": 3776,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5591,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": 101392,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134592,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143734,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143735,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 162389,
+       "ended": 165825,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 204717,
+       "ended": 207059,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 205526,
+       "ended": 208036,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 208266,
+       "ended": 210730,
+       "collected": false
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 215400,
+       "ended": 217640,
+       "collected": false
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 218497,
+       "ended": 220716,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "object",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797800118026,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": 101392,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134592,
+       "ended": 235106,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143734,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143735,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 162389,
+       "ended": 165825,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 204717,
+       "ended": 207059,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 205526,
+       "ended": 208036,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 208266,
+       "ended": 210730,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 215400,
+       "ended": 217640,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 218497,
+       "ended": 220716,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 120.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797800143490,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 2990,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 1667,
+       "ended": 4321,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2122,
+       "ended": 101392,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12822,
+       "ended": 22922,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 12824,
+       "ended": 22923,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 23720,
+       "ended": 26124,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134592,
+       "ended": 235106,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143734,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 143735,
+       "ended": 161959,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 162389,
+       "ended": 165825,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 204717,
+       "ended": 207059,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 205526,
+       "ended": 208036,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 208266,
+       "ended": 210730,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 215400,
+       "ended": 217640,
+       "collected": true
+      },
+      {
+       "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+       "made": 218497,
+       "ended": 220716,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 121.3,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797799878608,
+   "closed": 1797799879929
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797799878612,
+   "closed": 1797799881260
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797799879144,
+   "closed": 1797799978329
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797799895213,
+   "closed": 1797799899861
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797799895214,
+   "closed": 1797799899861
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797799901033,
+   "closed": 1797799903061
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797800011552,
+   "closed": 1797800112045
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800021829,
+   "closed": 1797800038900
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800021830,
+   "closed": 1797800038900
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800040221,
+   "closed": 1797800042764
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800082048,
+   "closed": 1797800083998
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800082931,
+   "closed": 1797800084972
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800085657,
+   "closed": 1797800087670
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800092703,
+   "closed": 1797800094576
+  },
+  {
+   "url": "5cd5fa7d-81e2-40b9-a7cf-3627fcbfd97f",
+   "made": 1797800095825,
+   "closed": 1797800097655
+  }
+ ],
+ "finished": "2026-12-20T20:55:43.945Z"
+}

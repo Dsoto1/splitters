@@ -30,13 +30,39 @@
 // evaluation, game JS; ms on this machine) and the shadow pass's own draws over 40 frames; PERF_WALK=<m> then walks the
 // camera that far ahead and prints the same over the walk (static shadow cache redraws, levels of detail changing).
 //
+// PERF_SEATS=1|2|3|4: real split screen (docs/perf/2026-12-13-split-baseline.md): a bot match with `?seats=N`, so each seat
+// is its own player with its own camera, HUD, first-person gun and prediction (not `?views=N`, which draws one camera N
+// times). Both players are kept alive and turn a quarter turn a second, each its own way. PERF_PLACE=near (seat 2 four
+// metres from seat 1, looking the same way), far (seat 2 at the spawn farthest from seat 1) or fight (seat 1 put
+// beside a living bot every PERF_ROAM seconds, default 4, seat 2 near it: a firefight in both views). PERF_GOVERN=0
+// (held off, a driven page's default), 1 (held at its most) or auto. Over PERF_SECONDS (after PERF_WARM, default 15) it
+// prints frame time (median, p95, p99, 1 % low, frames over 50 ms), the game's JS and render (perfProbe), the game's
+// per-system split, and per camera: draw calls, active meshes, the seat's own first-person meshes in view, triangles,
+// the time from the camera's start to its end, its post-processes; the shared part before the cameras; garbage
+// collection (a CDP trace: scavenges and full collections, ms a second); and with PERF_ALLOC=1 the allocations by our
+// own functions (MB a second; PERF_ALLOC=survivors then also profiles, over PERF_SURVIVE_S seconds (default 60) with a GC
+// trace beside it, only what outlived the scavenges: what fills the old space between full collections; PERF_ALLOC_RAW=<prefix> keeps the profiles; PERF_SOURCEMAPS=<a build made with
+// `vite build --sourcemap`> names minified frames by source file and line; PERF_CPU=1 a CPU profile, PERF_DOM=1 a DOM
+// census). PERF_COUNT=worldPlanes,... counts calls a frame of those GameView methods; PERF_COUNT_ANIM=setDormant,play,...
+// those of CharacterAnimator (setDormant: real changes only).
+// PERF_CAMERA_ORDER=reverse draws the views the other way round (T03: each view's accounting mustn't change).
+// PERF_PROPCELLS=1 counts the merged prop squares' level changes and the index lists they set again unchanged (R05).
+// PERF_UNASSIGNED=1 prints the stacks of the draws the accounting leaves unassigned (counted).
+// PERF_CENSUS=1: per camera, the active-mesh walk's candidates, still and moving, and what a grid of the still ones
+// would leave it (plan A of docs/perf/2026-12-13-split-baseline.md). PERF_STILLS=<s>: the switched-on meshes not frozen that
+// didn't move in that many seconds, by name (what could be frozen). PERF_JSON=<file> appends each run's numbers as a JSON line. Software rendering: frame times are diagnostic; counts
+// (draws, meshes, triangles), allocations and GC are what compare.
+//
 // SwiftShader renders on the CPU, so its frame rate is far below a real GPU's;
 // compare runs on the same machine, and lean on draw calls, meshes and triangles.
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { alloc, cpu, gc, useSourceMaps } from './cdpSteps.mjs';
+import { cameraAccount } from './cameraAccount.mjs';
+useSourceMaps(process.env.PERF_SOURCEMAPS);
 
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['norman_shores', 'apex_ring'];
 const PORT = process.env.PERF_PORT ?? '4295';
@@ -49,6 +75,7 @@ const QUERY = process.env.PERF_QUERY ? `&${process.env.PERF_QUERY}` : '';
 const STILL = process.env.PERF_STILL === '1';
 const STILL_FRAMES = Math.max(2, Number(process.env.PERF_STILL_FRAMES ?? 8));
 const STILL_WAIT = Number(process.env.PERF_STILL_WAIT ?? 90);
+const SEATS = Number(process.env.PERF_SEATS ?? 0);
 
 /**
  * The still mode's viewpoints, from the map file alone: the play area is the map's boundary, else what its
@@ -95,7 +122,8 @@ function stillViews(map) {
   return process.env.PERF_STILL_EXTRA_ONLY === '1' ? views.slice(views.length - JSON.parse(process.env.PERF_STILL_EXTRA ?? '[]').length) : views;
 }
 
-const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
+// PERF_DIST=<folder>: the build to serve (default packages/client/dist), e.g. a copy of the build before a change.
+const preview = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', ...(process.env.PERF_DIST ? ['--outDir', process.env.PERF_DIST] : [])], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {
     process.kill(-preview.pid, 'SIGTERM');
@@ -396,7 +424,736 @@ async function measureStill(id, ctx, page, errors) {
   }
 }
 
+/** PERF_SEATS=1-4: a bot match with real seats, measured per camera (see the top of this file). */
+async function measureSeats(id, ctx, page, errors) {
+  const place = process.env.PERF_PLACE ?? 'near';
+  const govern = process.env.PERF_GOVERN ?? '0';
+  const warm = Number(process.env.PERF_WARM ?? 15);
+  const roam = Number(process.env.PERF_ROAM ?? 4);
+  const counted = (process.env.PERF_COUNT ?? 'worldPlanes,worldCameras').split(',').filter(Boolean);
+  const seatQ = SEATS > 1 ? `&seats=${SEATS}` : '';
+  await page.goto(`${CLIENT}/?offline=${id}&gamemode=${MODE}&bots=${BOTS}&god=1&govern=${govern}${seatQ}${QUERY}`);
+  let ok = false;
+  // Checked from here every 2 s (a page's own polling was starved by St. Jasper's slow frames in software).
+  page.on('crash', () => errors.push('the page crashed'));
+  const ready = (n) => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.slot >= 0);
+  for (let i = 0; i < 450 && !ok && !page.isClosed(); i++) {
+    ok = await page.evaluate(ready, SEATS).catch(() => false);
+    if (!ok) await sleep(2000);
+    if (!ok && process.env.PERF_DEBUG && i % 15 === 0) console.log(`${id}: waiting (${await page.evaluate(() => `${window.__cs?.phase ? window.__cs.phase() : 'no session'}, inventory ${window.__cs?.local?.inventory?.size ?? '-'}, seat 2 slot ${window.__couch?.seats?.[0]?.slot ?? '-'}`).catch((e) => e.message)})`);
+  }
+  if (!ok) {
+    if (process.env.PERF_SHOTS) await page.screenshot({ path: `${process.env.PERF_SHOTS}/nostart-${id}.png` }).catch(() => {});
+    return void console.log(`${id}: match did not start ${errors.join('; ')}`);
+  }
+  // Both players kept alive; placed as PERF_PLACE asks (in the match's own thread or worker: window.__sim.eval).
+  await page.evaluate(
+    ([where, every]) => {
+      const slots = [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)];
+      const run = (fn, arg) => window.__sim?.eval(fn.toString(), arg).catch(() => 0);
+      const keep = (m, _me, ss) => {
+        for (const s of ss) {
+          const c = m.slots[s];
+          // (Invulnerable too, as `?test=1&god=1` makes the first player: a blast's one hit otherwise still kills.)
+          if (c) Object.assign(c, { health: 100, invulnerable: true });
+          // (Never idle: a seat that only turns would be handed to a bot after 90 s, and its prediction then replays 120
+          // unacknowledged inputs a reconcile, which is not what a playing seat costs.)
+          m.resetIdle?.(s);
+        }
+        return 0;
+      };
+      setInterval(() => run(keep, slots), 100);
+      // Seat 2 beside seat 1 (near), at the spawn farthest from it (far); in a fight, seat 1 beside a living bot first.
+      const put = (m, _me, a) => {
+        const [s1, s2, mode, k, more] = a;
+        const one = m.slots[s1];
+        const two = s2 === undefined ? null : m.slots[s2];
+        if (!one) return 0;
+        const at = (c, p) => {
+          const q = m.nav.closestPoint(p, { x: 4, y: 10, z: 4 });
+          if (q) c.move = { ...c.move, pos: { x: q.x, y: q.y + 0.05, z: q.z }, velY: 0, grounded: true };
+        };
+        if (mode === 'fight') {
+          const others = m.combatants().filter((c) => c.alive && c !== one && c !== two && !c.mount);
+          const o = others[k % Math.max(1, others.length)];
+          if (o) at(one, { x: o.move.pos.x + Math.cos(k * 2.4) * 6, y: o.move.pos.y, z: o.move.pos.z + Math.sin(k * 2.4) * 6 });
+        }
+        if (!two) return 1;
+        const p = one.move.pos;
+        if (mode === 'far') {
+          const spawns = m.map.entities.filter((e) => e.kind === 'spawn');
+          let best = null;
+          let d = -1;
+          for (const e of spawns) {
+            const dd = Math.hypot(e.position[0] - p.x, e.position[2] - p.z);
+            if (dd > d) [best, d] = [e, dd];
+          }
+          if (best) at(two, { x: best.position[0], y: best.position[1], z: best.position[2] });
+        } else at(two, { x: p.x + 4, y: p.y, z: p.z });
+        // Seats 3 and 4 (PERF_SEATS=3|4): four metres from seat 1 the other ways.
+        (more ?? []).forEach((s, i) => {
+          const c = m.slots[s];
+          if (c) at(c, { x: p.x + (i ? -4 : 0), y: p.y, z: p.z + (i ? 0 : 4) });
+        });
+        return 1;
+      };
+      let k = 0;
+      const step = () => run(put, [slots[0], slots[1], where, k++, slots.slice(2)]);
+      step();
+      setInterval(step, (where === 'fight' ? every : 5) * 1000);
+      // Each seat turns a quarter turn a second, the second the other way.
+      const t0 = performance.now();
+      setInterval(() => {
+        const a = ((performance.now() - t0) / 1000) * (Math.PI / 2);
+        if (window.__cs.local?.state) window.__cs.input.yaw = a;
+        (window.__couch?.seats ?? []).forEach((o, i) => {
+          if (o.seat?.input) o.seat.input.yaw = (i % 2 ? a : -a) + Math.PI * (i + 1) * 0.5;
+        });
+      }, 16);
+    },
+    [place, roam],
+  );
+  // Settled first: right after the start a slow machine's match worker runs seconds behind, every seat holds up to 120
+  // unacknowledged inputs and each reconcile replays them all (St. Jasper's, two seats, software rendering: minutes of
+  // ~95 ms a frame in message handling). Measured once every seat's unacknowledged inputs stay under PERF_SETTLE
+  // (default 30) for two checks running, at most PERF_SETTLE_MAX seconds (default 600).
+  // PERF_TRACE=<s>: first, every second for that long, each seat's unacknowledged inputs and, with the match on the
+  // page's thread (PERF_QUERY=sim=main), the sim loop's ticks, dropped ticks and slowest wake that second;
+  // PERF_THROTTLE=<n> slows the page's CPU n times (CDP) from the start: a slower machine, or one under load.
+  if (process.env.PERF_THROTTLE || process.env.PERF_TRACE) {
+    const tc = await ctx.newCDPSession(page);
+    if (process.env.PERF_THROTTLE) await tc.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.PERF_THROTTLE) });
+    const end = Date.now() + Number(process.env.PERF_TRACE ?? 0) * 1000;
+    const tt0 = Date.now();
+    await page.evaluate(() => globalThis.__simWake?.reset());
+    while (Date.now() < end && !page.isClosed()) {
+      await sleep(1000);
+      const r = await page
+        .evaluate(() => {
+          const w = globalThis.__simWake;
+          const seats = [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0);
+          const out = { seats, ticks: w?.ticks ?? null, dropped: w?.dropped ?? null, maxWakeMs: w ? Math.round(w.maxWakeMs) : null };
+          w?.reset();
+          return out;
+        })
+        .catch(() => null);
+      if (r) console.log(`  trace ${Math.round((Date.now() - tt0) / 1000)} s: unacknowledged ${JSON.stringify(r.seats)}${r.ticks !== null ? `; sim ticks ${r.ticks}, dropped ${r.dropped}, slowest wake ${r.maxWakeMs} ms` : ''}`);
+    }
+  }
+  const settleT0 = Date.now();
+  const settleMax = Number(process.env.PERF_SETTLE_MAX ?? 600) * 1000;
+  const settleUnder = Number(process.env.PERF_SETTLE ?? 30);
+  let calm = 0;
+  let pending = null;
+  while (Date.now() - settleT0 < settleMax && calm < 2 && !page.isClosed()) {
+    pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
+    calm = pending && Math.max(...pending) < settleUnder ? calm + 1 : 0;
+    if (calm < 2) await sleep(3000);
+  }
+  const settledS = Math.round((Date.now() - settleT0) / 1000);
+  if (process.env.PERF_DEBUG) console.log(`${id}: settled after ${settledS} s (unacknowledged inputs ${JSON.stringify(pending)})`);
+  await sleep(warm * 1000);
+  const cdp = await ctx.newCDPSession(page);
+  // Layouts and style recalculations (the HUDs' DOM writes show here), from the page's own metrics.
+  await cdp.send('Performance.enable');
+  const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  // PERF_FREEZES=1: materials frozen and thawed over the run (meshSelection.ts freezeStaticMaterials), by name: a
+  // material that thaws and freezes again each round makes every mesh drawn with it work out its shader again.
+  if (process.env.PERF_FREEZES === '1')
+    await page.evaluate(() => {
+      const any = window.__cs.view.scene.materials[0];
+      let proto = Object.getPrototypeOf(any);
+      while (proto && !Object.prototype.hasOwnProperty.call(proto, 'freeze')) proto = Object.getPrototypeOf(proto);
+      const log = (window.__freezes = { freeze: {}, unfreeze: {} });
+      for (const k of ['freeze', 'unfreeze']) {
+        const was = proto[k];
+        proto[k] = function (...args) {
+          log[k][this.name] = (log[k][this.name] ?? 0) + 1;
+          return was.apply(this, args);
+        };
+      }
+    });
+  const m0 = await metrics();
+  // The garbage collector is traced over the same seconds as the frames.
+  const gcRun = gc(cdp, SECONDS);
+  // Per-camera accounting (cameraAccount.mjs, GPT audit T03): its source into the page.
+  await page.evaluate(`window.__cameraAccount = ${cameraAccount.toString()}`);
+  const stats = await page.evaluate(
+    async ([seconds, names, animNames, cameraOrder, unassignedOn, propCells]) => {
+      const view = window.__cs.view;
+      const scene = view.scene;
+      const engine = scene.getEngine();
+      const p = window.__perf;
+      // Calls a frame of the GameView methods named in PERF_COUNT (wrapped on the instance for the measure only).
+      const calls = Object.fromEntries(names.map((n) => [n, 0]));
+      const undo = [];
+      for (const n of names) {
+        const f = view[n];
+        if (typeof f !== 'function') continue;
+        view[n] = function (...a) {
+          calls[n]++;
+          return f.apply(this, a);
+        };
+        undo.push(() => delete view[n]);
+      }
+      // PERF_COUNT_ANIM=setDormant,play,...: the same for CharacterAnimator methods (wrapped on its prototype; setDormant
+      // counts only real changes): how often a frame, or a second, bodies fall asleep, wake and start clips.
+      const animProto = (() => {
+        for (const a of view.avatars?.values() ?? []) if (a.anim) return Object.getPrototypeOf(a.anim);
+        return null;
+      })();
+      for (const n of animNames) {
+        const f = animProto?.[n];
+        if (typeof f !== 'function') continue;
+        const k = `anim.${n}`;
+        calls[k] = 0;
+        animProto[n] = n === 'setDormant' ? function (on, ...a) { if (on !== this.dormant) calls[k]++; return f.call(this, on, ...a); } : function (...a) { calls[k]++; return f.apply(this, a); };
+        undo.push(() => { animProto[n] = f; });
+      }
+      // PERF_PROPCELLS=1 (GPT audit R05): each merged prop square's level change (PropBatches.showLevels) and the index
+      // lists it sets: how many repeat the mesh's current list exactly (an upload and submesh rebuild for nothing), their
+      // bytes, and the time showLevels takes (with what Babylon does on the way).
+      const cells = { calls: 0, ms: 0, maxMs: 0, sets: 0, same: 0, sameBytes: 0, changedBytes: 0, perCallMax: 0 };
+      const pb = view.propBatches;
+      const pbProto = propCells && pb ? Object.getPrototypeOf(pb) : null;
+      let inShow = 0;
+      if (pbProto?.showLevels) {
+        const show = pbProto.showLevels;
+        pbProto.showLevels = function (cell) {
+          const t = performance.now();
+          const sets0 = cells.sets;
+          inShow++;
+          try {
+            return show.call(this, cell);
+          } finally {
+            inShow--;
+            const d = performance.now() - t;
+            cells.calls++;
+            cells.ms += d;
+            cells.maxMs = Math.max(cells.maxMs, d);
+            cells.perCallMax = Math.max(cells.perCallMax, cells.sets - sets0);
+          }
+        };
+        undo.push(() => delete pbProto.showLevels);
+        const meshProto = (() => {
+          for (const c of pb.cells?.values?.() ?? []) for (const m of c.meshes ?? []) if (m.mesh) return Object.getPrototypeOf(m.mesh);
+          return null;
+        })();
+        const setIdx = meshProto?.setIndices;
+        if (setIdx) {
+          meshProto.setIndices = function (indices, ...a) {
+            if (inShow) {
+              cells.sets++;
+              const cur = this.getIndices?.(false, true);
+              let same = !!cur && cur.length === indices.length;
+              if (same) for (let i = 0; i < indices.length; i++) if (cur[i] !== indices[i]) { same = false; break; }
+              const bytes = indices.length * 4;
+              if (same) (cells.same++, (cells.sameBytes += bytes));
+              else cells.changedBytes += bytes;
+            }
+            return setIdx.call(this, indices, ...a);
+          };
+          undo.push(() => { meshProto.setIndices = setIdx; });
+        }
+      }
+      let frameDraws = 0;
+      const counter = engine._drawCalls;
+      const add = counter?.addCount?.bind(counter);
+      if (counter && add) counter.addCount = (n, f) => ((frameDraws += n), add(n, f));
+      // Every draw and index of a frame owned once: shared targets, each camera's own targets, post-process quads and
+      // main view, and anything unassigned (cameraAccount.mjs; T03). `frameDraws` is reset each frame below, so the
+      // accountant reads a running total of its own.
+      let allDraws = 0;
+      const addAll = counter?.addCount;
+      // PERF_UNASSIGNED=1: where the unassigned draws come from (the stack of each, counted).
+      const unassignedStacks = new Map();
+      let accountant = null;
+      if (counter && addAll)
+        counter.addCount = (n, f) => {
+          allDraws += n;
+          if (unassignedOn && accountant?.outside()) {
+            const st = (new Error().stack ?? '').split('\n').slice(2, 12).map((l) => l.trim()).join(' < ');
+            unassignedStacks.set(st, (unassignedStacks.get(st) ?? 0) + n);
+          }
+          return addAll(n, f);
+        };
+      // PERF_CAMERA_ORDER=reverse: the views drawn the other way round (T03: each view's own numbers mustn't change).
+      if (cameraOrder === 'reverse' && scene.activeCameras?.length > 1) scene.activeCameras.reverse();
+      accountant = window.__cameraAccount(scene, () => allDraws);
+      // Per camera: draws, time, active meshes (and the seat's own first-person ones: layer bits above the default
+      // mask), triangles. Shared: from the frame's render start to the first camera (animations, skinning, shadows
+      // queued once).
+      const OWN = 0xf0000000 | 0;
+      const cams = new Map();
+      let frameStart = 0;
+      let lastEnd = 0;
+      let shared = 0;
+      let frames = 0;
+      const cam = (c) => {
+        let r = cams.get(c);
+        if (!r) cams.set(c, (r = { name: c.name, frames: 0, draws: 0, ms: 0, active: 0, own: 0, tris: 0, targets: 0, targetMs: 0, targetDraws: 0, post: 0, t: 0, d: 0, tt: 0, td: 0 }));
+        return r;
+      };
+      const obs = [
+        [scene.onBeforeRenderObservable, () => ((frameStart = performance.now()), (lastEnd = 0), (frameDraws = 0), frames++)],
+        [
+          scene.onBeforeCameraRenderObservable,
+          (c) => {
+            const r = cam(c);
+            r.t = performance.now();
+            r.d = frameDraws;
+            if (!lastEnd) shared += r.t - frameStart;
+          },
+        ],
+        [
+          scene.onBeforeRenderTargetsRenderObservable,
+          () => {
+            const r = scene.activeCamera && cam(scene.activeCamera);
+            if (r) [r.tt, r.td] = [performance.now(), frameDraws];
+          },
+        ],
+        [
+          scene.onAfterRenderTargetsRenderObservable,
+          () => {
+            const r = scene.activeCamera && cam(scene.activeCamera);
+            if (r?.tt) {
+              r.targetMs += performance.now() - r.tt;
+              r.targetDraws += frameDraws - r.td;
+            }
+          },
+        ],
+        [
+          scene.onAfterCameraRenderObservable,
+          (c) => {
+            const r = cam(c);
+            lastEnd = performance.now();
+            r.frames++;
+            r.ms += lastEnd - r.t;
+            r.draws += frameDraws - r.d;
+            const act = scene.getActiveMeshes();
+            r.active += act.length;
+            let own = 0;
+            for (let i = 0; i < act.length; i++) if (act.data[i].layerMask & OWN) own++;
+            r.own += own;
+            r.tris += scene.getActiveIndices() / 3;
+            r.post = (c._postProcesses ?? []).filter(Boolean).length;
+          },
+        ],
+      ].map(([o, f]) => [o, o.add(f)]);
+      // Long tasks (over 50 ms) on the page's thread.
+      let longTasks = 0;
+      const lt = new PerformanceObserver((l) => (longTasks += l.getEntries().length));
+      try {
+        lt.observe({ entryTypes: ['longtask'] });
+      } catch {}
+      p.keep = 0;
+      p.use('seats', true);
+      p.reset();
+      const heap0 = performance.memory?.usedJSHeapSize ?? 0;
+      await new Promise((r) => setTimeout(r, seconds * 1000));
+      const f = p.frames.slice();
+      p.use('seats', false);
+      lt.disconnect();
+      for (const [o, h] of obs) o.remove(h);
+      const account = accountant.result();
+      accountant.stop();
+      if (counter && add) counter.addCount = add;
+      for (const u of undo) u();
+      const st = window.__perfStats ? window.__perfStats(f) : null;
+      const sysNames = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
+      const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
+      const per = [...cams.values()].map((r) => {
+        const n = Math.max(1, r.frames);
+        // (`tris`: the camera's own main-view triangles, from the accountant; `legacyTris`: the old reading, the counter
+        // at the camera's end, which runs on through the frame: kept apart, not summed. T03.)
+        const a = account.cameras.find((x) => x.name === r.name);
+        return { name: r.name, frames: r.frames, draws: r.draws / n, ms: r.ms / n, targetMs: r.targetMs / n, targetDraws: r.targetDraws / n, active: r.active / n, own: r.own / n, tris: a ? a.mainTris : 0, legacyTris: r.tris / n, mainDraws: a?.main ?? null, ownTargets: a?.targets ?? null, ownTargetTris: a?.targetTris ?? null, postDraws: a?.post ?? null, post: r.post };
+      });
+      return {
+        frames: f.length,
+        renders: frames,
+        stats: st,
+        sys: Object.fromEntries(sysNames.map((k, i) => [k, avg((x) => x.sys[i])])),
+        // The probe's counts a frame (perfProbe COUNT: characters animated, skeletons skinned, …).
+        counts: Object.fromEntries(Object.entries({ animated: 0, skinned: 1, ragdolls: 2 }).map(([k, i]) => [k, avg((x) => x.n?.[i] ?? 0)])),
+        sim: avg((x) => x.sim),
+        msg: avg((x) => x.msg),
+        sharedMs: shared / Math.max(1, frames),
+        cameras: per,
+        // T03: the scene's shared targets (drawn before any camera), draws no pass owns, and the cameras' order(s).
+        account: { sharedTargets: account.sharedTargets, sharedTargetTris: account.sharedTargetTris, unassigned: account.unassigned, unassignedWhere: account.unassignedWhere, unassignedStacks: [...unassignedStacks].sort((a, b) => b[1] - a[1]).slice(0, 4), drawsPerFrame: account.drawsPerFrame, orders: account.orders },
+        propCells: propCells ? { ...cells, seconds, frames } : null,
+        calls: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / Math.max(1, frames)])),
+        callsPerS: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, v / seconds])),
+        longTasks,
+        heapGrowMB: ((performance.memory?.usedJSHeapSize ?? 0) - heap0) / 1048576,
+        meshes: scene.meshes.length,
+        materials: scene.materials.length,
+        // How far apart the seats' cameras were at the end (m): near, far or fight as asked.
+        seatGap: (([a, b]) => (a && b ? Math.round(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 10) / 10 : null))((view.seats ?? []).map((x) => x.camera.globalPosition)),
+        players: window.__cs.view.avatars?.size ?? null,
+        // The host's own count (its last stats message: match.combatants() by kind), not the avatars drawn.
+        roster: (({ humans, bots } = window.__cs.serverStats?.() ?? {}) => ({ humans: humans ?? null, bots: bots ?? null }))(),
+        governor: window.__governor ? { level: window.__governor.level, held: window.__governor.held, ups: window.__governor.ups } : null,
+      };
+    },
+    [SECONDS, counted, (process.env.PERF_COUNT_ANIM ?? '').split(',').filter(Boolean), process.env.PERF_CAMERA_ORDER ?? '', process.env.PERF_UNASSIGNED === '1', process.env.PERF_PROPCELLS === '1'],
+  );
+  const g = await gcRun;
+  const m1 = await metrics();
+  const perFrame = (k) => (m1[k] - m0[k]) / Math.max(1, stats.renders);
+  stats.settledS = settledS;
+  stats.pending = await page.evaluate(() => [window.__cs.local, ...(window.__couch?.seats ?? []).map((o) => o.seat.local)].map((l) => l?.pendingCount ?? 0)).catch(() => null);
+  stats.dom = { layouts: perFrame('LayoutCount'), styles: perFrame('RecalcStyleCount'), layoutMs: perFrame('LayoutDuration') * 1000, styleMs: perFrame('RecalcStyleDuration') * 1000, nodes: m1.Nodes };
+  // PERF_DOM=1: what the DOM node count is made of. CDP's `Nodes` counts every node the renderer still holds,
+  // detached ones waiting for the collector included: here it is read against the nodes in the document (by the
+  // body's child, or the nearest element with an id, that holds them), and again after a full collection.
+  if (process.env.PERF_DOM === '1') {
+    const census = () =>
+      page.evaluate(() => {
+        const by = new Map();
+        const all = document.getElementsByTagName('*');
+        for (const el of all) {
+          let k = el;
+          while (k.parentElement && k.parentElement !== document.body && !k.id) k = k.parentElement;
+          const key = k === el && !el.id ? el.tagName.toLowerCase() : `${k.tagName.toLowerCase()}#${k.id || '?'}${k.className && typeof k.className === 'string' ? `.${k.className.split(' ')[0]}` : ''}`;
+          by.set(key, (by.get(key) ?? 0) + 1);
+        }
+        // CDP's count takes in every node, text and comments too: counted the same way here.
+        const w = document.createTreeWalker(document, NodeFilter.SHOW_ALL);
+        let every = 1;
+        while (w.nextNode()) every++;
+        return { attached: every, elements: all.length, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12) };
+      });
+    const c0 = await census();
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.collectGarbage');
+    await sleep(500);
+    const m2 = await metrics();
+    const c1 = await census();
+    stats.domCensus = { nodesBefore: m1.Nodes, nodesAfterGc: m2.Nodes, attached: c0.attached, attachedAfter: c1.attached, top: c0.top };
+    console.log(`  DOM: CDP nodes ${m1.Nodes}, after a full collection ${m2.Nodes}; in the document ${c0.attached} (${c0.elements} elements; then ${c1.attached}); elements by holder: ${c0.top.map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  }
+  if (process.env.PERF_FREEZES === '1') {
+    const f = await page.evaluate(() => window.__freezes).catch(() => null);
+    const line = (o) => { const e = Object.entries(o ?? {}).sort((a, b) => b[1] - a[1]); return `${e.reduce((a, [, n]) => a + n, 0)} (${e.length} materials; most: ${e.slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', ')})`; };
+    console.log(`  materials over ${SECONDS} s, ${stats.renders} frames: frozen ${line(f?.freeze)}; thawed ${line(f?.unfreeze)}`);
+  }
+  const allocs = process.env.PERF_ALLOC === '1' || process.env.PERF_ALLOC === 'survivors' ? await alloc(cdp, SECONDS, process.env.PERF_ALLOC_RAW) : null;
+  // PERF_ALLOC=survivors: then a second profile over PERF_SURVIVE_S seconds (default 60) of only what outlived the
+  // scavenges (promoted to the old space, which a full collection then has to clear), with the GC trace over the same
+  // seconds: the old space's growth between full collections, by the function that allocated it.
+  let survivors = null;
+  if (process.env.PERF_ALLOC === 'survivors') {
+    const s = Number(process.env.PERF_SURVIVE_S ?? 60);
+    const [sv, sg] = await Promise.all([alloc(cdp, s, process.env.PERF_ALLOC_RAW, true), gc(cdp, s)]);
+    survivors = { ...sv, gc: sg, seconds: s };
+  }
+  // PERF_CPU=1: a CPU profile of the page's thread over the same seconds (PERF_CPU_RAW=<prefix> keeps it): the top
+  // functions by their own time, named through PERF_SOURCEMAPS when given.
+  if (process.env.PERF_CPU === '1') {
+    const c = await cpu(cdp, SECONDS, process.env.PERF_CPU_RAW);
+    console.log(`  CPU (ms a second): garbage collector ${c.gcMsPerS.toFixed(1)}, idle ${c.idleMsPerS.toFixed(1)}; top by own time:`);
+    for (const [k, v] of c.top.slice(0, 25)) console.log(`    ${v}  ${k}`);
+  }
+  await cdp.detach().catch(() => {});
+  const r1 = (x) => (x === undefined || x === null ? '-' : (Math.round(x * 10) / 10).toString());
+  const st = stats.stats ?? {};
+  const draws = stats.cameras.reduce((a, c) => a + c.draws, 0);
+  const row = `| ${id} | ${GRAPHICS} | ${SEATS} | ${SEATS > 1 ? place : '-'} | ${govern} | ${stats.players} | ${r1(st.median)} | ${r1(st.p95)} | ${r1(st.p99)} | ${r1(st.low1)} | ${st.over50 ?? '-'} | ${r1(st.js)} | ${r1(st.render)} | ${r1(draws)} | ${stats.cameras.map((c) => r1(c.draws)).join(' + ')} | ${stats.cameras.map((c) => r1(c.active)).join(' + ')} | ${stats.cameras.map((c) => r1(c.tris / 1e6)).join(' + ')} M | ${r1(g.MinorGC?.msPerS ?? 0)} / ${r1(g.MajorGC?.msPerS ?? 0)} | ${stats.frames} |`;
+  console.log(row, errors.length ? `errors: ${errors.slice(0, 3).join('; ')}` : '');
+  console.log(`  per camera: ${stats.cameras.map((c) => `${c.name}: ${r1(c.ms)} ms (targets ${r1(c.targetMs)} ms, ${r1(c.targetDraws)} draws), ${r1(c.draws)} draws, ${r1(c.active)} active (own ${r1(c.own)}), ${c.post} post`).join(' | ')}; shared before the cameras ${r1(stats.sharedMs)} ms; seats ${stats.seatGap ?? '-'} m apart`);
+  // T03 (cameraAccount.mjs): each view's own main draws and triangles, its own targets (shadow maps), its post quads;
+  // the shared targets, the unassigned draws and the cameras' order. `legacy` is the old cumulative reading.
+  if (stats.account) console.log(`  accounting: ${stats.cameras.map((c) => `${c.name}: main ${r1(c.mainDraws)} draws ${r1(c.tris / 1e6)} M tris, own targets ${r1(c.ownTargets)} draws ${r1((c.ownTargetTris ?? 0) / 1e6)} M, post ${r1(c.postDraws)} (legacy ${r1(c.legacyTris / 1e6)} M)`).join(' | ')}; shared targets ${r1(stats.account.sharedTargets)} draws ${r1(stats.account.sharedTargetTris / 1e6)} M; unassigned ${r1(stats.account.unassigned)} (before the cameras ${r1(stats.account.unassignedWhere?.before ?? 0)}, between ${r1(stats.account.unassignedWhere?.between ?? 0)}, after ${r1(stats.account.unassignedWhere?.after ?? 0)}); order ${Object.entries(stats.account.orders).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
+  if (stats.propCells) {
+    const c = stats.propCells;
+    console.log(`  prop squares (R05): showLevels ${c.calls} calls (${r1(c.calls / c.seconds)} a second, ${r1(c.calls / Math.max(1, c.frames))} a frame), ${r1(c.ms)} ms in all, longest ${r1(c.maxMs)} ms; index lists set ${c.sets} (most in one call ${c.perCallMax}), the same as before ${c.same} (${r1(c.sameBytes / 1024)} KB), changed ${c.sets - c.same} (${r1(c.changedBytes / 1024)} KB)`);
+  }
+  for (const [st, n] of stats.account?.unassignedStacks ?? []) console.log(`  unassigned draw (${n}): ${st}`);
+  console.log(`  system ms a frame: ${Object.entries(stats.sys).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}; sim ${r1(stats.sim)}, net in ${r1(stats.msg)}`);
+  if (stats.counts) console.log(`  counts a frame: ${Object.entries(stats.counts).map(([k, v]) => `${k} ${r1(v)}`).join(', ')}`);
+  console.log(`  roster (the host's count): ${stats.roster?.humans ?? '?'} humans, ${stats.roster?.bots ?? '?'} bots; avatars drawn ${stats.players}`);
+  console.log(`  settled after ${stats.settledS} s; unacknowledged inputs at the end ${JSON.stringify(stats.pending)}`);
+  console.log(`  DOM a frame: ${r1(stats.dom.layouts)} layouts (${r1(stats.dom.layoutMs)} ms), ${r1(stats.dom.styles)} style recalculations (${r1(stats.dom.styleMs)} ms), ${stats.dom.nodes} nodes`);
+  console.log(`  calls a frame: ${JSON.stringify(stats.calls)} (a second: ${JSON.stringify(stats.callsPerS)}); long tasks ${stats.longTasks}; GC ${JSON.stringify(g)}; governor ${JSON.stringify(stats.governor)}`);
+  // PERF_CENSUS=1 (docs/perf/2026-12-13-split-baseline.md, plan A step 1): what each camera's active-mesh walk goes
+  // through, and what a grid of the still meshes would leave it. Per camera: the candidates (as the game's provider
+  // gives them), the still ones (frozen world matrix) and the moving ones, the active (drawn) meshes, and the still
+  // candidates in PERF_CENSUS_CELL-metre cells (default 32) whose box touches that camera's frustum. Averaged over
+  // PERF_CENSUS_FRAMES frames (default 10), the views turning as in the measure.
+  // PERF_FAMILIES=1: per camera, its drawn meshes by family (the name to its first digit or separator, as `env`,
+  // `prop`, `map`, `meshy`, `pickupBatch`, `view`: what each kind of thing costs in a view), counted in submeshes (about a
+  // main-pass draw each), averaged over PERF_CENSUS_FRAMES frames (default 10).
+  if (process.env.PERF_FAMILIES === '1') {
+    const fam = await page.evaluate(async (frames) => {
+      const scene = window.__cs.view.scene;
+      const per = new Map();
+      let done = 0;
+      await new Promise((resolve) => {
+        const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+          const r = per.get(cam.name) ?? { n: 0, by: new Map() };
+          r.n++;
+          const act = scene.getActiveMeshes();
+          for (let i = 0; i < act.length; i++) {
+            const m = act.data[i];
+            const k = (m.name || '(none)').split(/[0-9_.:/ ]/)[0] || m.name.slice(0, 12);
+            r.by.set(k, (r.by.get(k) ?? 0) + (m.subMeshes?.length ?? 1));
+          }
+          per.set(cam.name, r);
+          if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) done++;
+          if (done >= frames) {
+            scene.onAfterCameraRenderObservable.remove(obs);
+            resolve();
+          }
+        });
+      });
+      return [...per].map(([name, r]) => [name, [...r.by].map(([k, v]) => [k, Math.round((v / r.n) * 10) / 10]).sort((a, b) => b[1] - a[1]).slice(0, 14)]);
+    }, Number(process.env.PERF_CENSUS_FRAMES ?? 10));
+    for (const [name, rows] of fam) console.log(`  families, ${name}: ${rows.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  }
+  if (process.env.PERF_CENSUS === '1') {
+    const census = await page.evaluate(
+      async ([cellSize, frames]) => {
+        const scene = window.__cs.view.scene;
+        const sum = new Map();
+        const movingByName = new Map();
+        const cell = (x) => Math.floor(x / cellSize);
+        let done = 0;
+        await new Promise((resolve) => {
+          const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+            // (The scene keeps the frustum of the camera just drawn; a camera fills its own only when asked.)
+            const planes = scene.frustumPlanes ?? scene._frustumPlanes;
+            if (!planes) return;
+            const cands = scene.getActiveMeshCandidates();
+            let still = 0;
+            const cells = new Map();
+            for (let i = 0; i < cands.length; i++) {
+              const m = cands.data[i];
+              if (!m.isWorldMatrixFrozen || m.alwaysSelectAsActiveMesh) continue;
+              still++;
+              const bb = m.getBoundingInfo().boundingBox;
+              const c = bb.centerWorld;
+              const k = `${cell(c.x)},${cell(c.z)}`;
+              let e = cells.get(k);
+              if (!e) cells.set(k, (e = { n: 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] }));
+              e.n++;
+              const lo = bb.minimumWorld;
+              const hi = bb.maximumWorld;
+              e.min = [Math.min(e.min[0], lo.x), Math.min(e.min[1], lo.y), Math.min(e.min[2], lo.z)];
+              e.max = [Math.max(e.max[0], hi.x), Math.max(e.max[1], hi.y), Math.max(e.max[2], hi.z)];
+            }
+            // A cell's box against the frustum: outside if wholly behind any plane (its farthest corner along the normal).
+            let inView = 0;
+            let cellsIn = 0;
+            for (const e of cells.values()) {
+              let outside = false;
+              for (const p of planes) {
+                const n = p.normal;
+                const x = n.x >= 0 ? e.max[0] : e.min[0];
+                const y = n.y >= 0 ? e.max[1] : e.min[1];
+                const z = n.z >= 0 ? e.max[2] : e.min[2];
+                if (n.x * x + n.y * y + n.z * z + p.d < 0) {
+                  outside = true;
+                  break;
+                }
+              }
+              if (!outside) {
+                inView += e.n;
+                cellsIn++;
+              }
+            }
+            // (The moving candidates by name, digits stripped: what the walk can't skip.)
+            for (let i = 0; i < cands.length; i++) {
+              const m = cands.data[i];
+              if (m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh) continue;
+              const k = (m.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 32);
+              movingByName.set(k, (movingByName.get(k) ?? 0) + 1);
+            }
+            const r = sum.get(cam) ?? { name: cam.name, n: 0, cands: 0, still: 0, active: 0, stillInCells: 0, cells: 0, cellsIn: 0 };
+            r.n++;
+            r.cands += cands.length;
+            r.still += still;
+            r.active += scene.getActiveMeshes().length;
+            r.stillInCells += inView;
+            r.cells += cells.size;
+            r.cellsIn += cellsIn;
+            sum.set(cam, r);
+            if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) done++;
+            if (done >= frames) {
+              scene.onAfterCameraRenderObservable.remove(obs);
+              resolve();
+            }
+          });
+        });
+        const calls = [...sum.values()].reduce((a, r) => a + r.n, 0);
+        const moving = [...movingByName].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, Math.round(v / Math.max(1, calls))]);
+        return { moving, cams: [...sum.values()].map((r) => {
+          const k = (v) => Math.round(v / r.n);
+          const cands = k(r.cands);
+          const still = k(r.still);
+          const walked = cands - still + k(r.stillInCells);
+          return { name: r.name, candidates: cands, still, moving: cands - still, active: k(r.active), cells: k(r.cells), cellsInView: k(r.cellsIn), stillInView: k(r.stillInCells), walkedAfter: walked, walkCut: Math.round((1 - walked / Math.max(1, cands)) * 100) };
+        }) };
+      },
+      [Number(process.env.PERF_CENSUS_CELL ?? 32), Number(process.env.PERF_CENSUS_FRAMES ?? 10)],
+    );
+    stats.census = census;
+    console.log(`  census, moving candidates by name (a camera's walk): ${census.moving.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    for (const c of census.cams) console.log(`  census ${c.name}: ${c.candidates} candidates (${c.still} still, ${c.moving} moving), ${c.active} active; still in view by ${process.env.PERF_CENSUS_CELL ?? 32} m cells: ${c.stillInView} (${c.cellsInView} of ${c.cells} cells); walk ${c.candidates} -> ${c.walkedAfter} (-${c.walkCut} %)`);
+  }
+  // PERF_STILLS=<s> (docs/perf/2026-12-13-split-baseline.md, "the still meshes nobody froze"): every switched-on mesh
+  // whose world matrix is not frozen, its matrix read at the start and then every second for that many seconds; the
+  // ones that never changed are listed by name (digits stripped) with their count.
+  if (Number(process.env.PERF_STILLS ?? 0) > 0) {
+    const stills = await page.evaluate(async (secs) => {
+      const scene = window.__cs.view.scene;
+      const first = new Map();
+      const moved = new Set();
+      const read = () => {
+        for (const m of scene.meshes) {
+          if (m.isWorldMatrixFrozen || !m.isEnabled()) continue;
+          const a = m.getWorldMatrix().m;
+          const before = first.get(m);
+          if (!before) first.set(m, Float32Array.from(a));
+          else if (!moved.has(m)) for (let i = 0; i < 16; i++) if (Math.abs(a[i] - before[i]) > 1e-5) { moved.add(m); break; }
+        }
+      };
+      read();
+      for (let t = 0; t < secs; t++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        read();
+      }
+      const by = new Map();
+      let n = 0;
+      for (const m of first.keys()) {
+        if (moved.has(m) || m.isDisposed()) continue;
+        n++;
+        const k = (m.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 40);
+        by.set(k, (by.get(k) ?? 0) + 1);
+      }
+      return { unfrozen: first.size, still: n, moved: moved.size, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 25) };
+    }, Number(process.env.PERF_STILLS));
+    stats.stills = stills;
+    console.log(`  stills: ${stills.unfrozen} unfrozen meshes switched on, ${stills.moved} moved, ${stills.still} never did over ${process.env.PERF_STILLS} s:`);
+    for (const [k, v] of stills.top) console.log(`    ${v}  ${k}`);
+  }
+  // PERF_BODIES=1 (docs/perf/2026-12-13-split-baseline.md, "characters"): per camera, the characters by distance from
+  // it (bands: under 8 m, 8–18 m (LOD_DISTANCE), 18–40 m, past 40 m): how many are in view, each one's switched-on
+  // meshes, its meshes drawn and their submeshes (a draw each in the main pass), how many of those are low-detail
+  // (`_lod`) copies; and the held guns' meshes (`held_`) drawn. Averaged over PERF_BODIES_FRAMES frames (default 10).
+  if (process.env.PERF_BODIES === '1') {
+    const bodies = await page.evaluate(async (frames) => {
+      const view = window.__cs.view;
+      const scene = view.scene;
+      const owner = new Map();
+      const enabledPer = new Map();
+      for (const [slot, a] of view.avatars ?? []) {
+        if (!a.root) continue;
+        const ms = a.root.getChildMeshes(false);
+        enabledPer.set(slot, ms.filter((m) => m.isEnabled()).length);
+        for (const m of ms) owner.set(m, slot);
+      }
+      const bands = [8, 18, 40, Infinity];
+      const band = (d) => bands.findIndex((b) => d < b);
+      const acc = new Map();
+      let n = 0;
+      await new Promise((resolve) => {
+        const obs = scene.onAfterCameraRenderObservable.add((cam) => {
+          const act = scene.getActiveMeshes();
+          const per = new Map();
+          let held = 0;
+          let heldDraws = 0;
+          for (let i = 0; i < act.length; i++) {
+            const m = act.data[i];
+            const slot = owner.get(m);
+            if (slot === undefined) {
+              if (/^held_/.test(m.name)) {
+                held++;
+                heldDraws += m.subMeshes?.length ?? 1;
+              }
+              continue;
+            }
+            const r = per.get(slot) ?? { meshes: 0, draws: 0, lod: 0 };
+            r.meshes++;
+            r.draws += m.subMeshes?.length ?? 1;
+            if (/_lod/.test(m.name)) r.lod++;
+            per.set(slot, r);
+          }
+          const eye = cam.globalPosition;
+          const c = acc.get(cam) ?? { name: cam.name, frames: 0, held: 0, heldDraws: 0, outBodies: 0, outDraws: 0, bands: bands.map(() => ({ bodies: 0, enabled: 0, meshes: 0, draws: 0, lod: 0 })) };
+          c.frames++;
+          // Bodies drawn in this camera that lie outside its view (a 1.2 m sphere at the chest against its frustum):
+          // their meshes skip Babylon's own test (alwaysSelectAsActiveMesh), so only the game's crowd rule keeps them out.
+          const planes = scene.frustumPlanes ?? scene._frustumPlanes;
+          for (const [slot, r] of per) {
+            const p = view.avatars.get(slot)?.root?.position;
+            if (!p || !planes) continue;
+            let outside = false;
+            for (const pl of planes) if (pl.normal.x * p.x + pl.normal.y * (p.y + 0.9) + pl.normal.z * p.z + pl.d < -1.2) outside = true;
+            if (outside) {
+              c.outBodies++;
+              c.outDraws += r.draws;
+            }
+          }
+          c.held += held;
+          c.heldDraws += heldDraws;
+          for (const [slot, r] of per) {
+            const a = view.avatars.get(slot);
+            const p = a?.root?.position;
+            if (!p) continue;
+            const b = c.bands[band(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z))];
+            b.bodies++;
+            b.enabled += enabledPer.get(slot) ?? 0;
+            b.meshes += r.meshes;
+            b.draws += r.draws;
+            b.lod += r.lod;
+          }
+          acc.set(cam, c);
+          if (cam === scene.activeCameras?.[scene.activeCameras.length - 1] || !scene.activeCameras?.length) n++;
+          if (n >= frames) {
+            scene.onAfterCameraRenderObservable.remove(obs);
+            resolve();
+          }
+        });
+      });
+      const r1 = (x) => Math.round(x * 10) / 10;
+      return [...acc.values()].map((c) => ({
+        name: c.name,
+        held: r1(c.held / c.frames),
+        heldDraws: r1(c.heldDraws / c.frames),
+        outBodies: r1(c.outBodies / c.frames),
+        outDraws: r1(c.outDraws / c.frames),
+        bands: c.bands.map((b, i) => ({ upTo: bands[i], bodies: r1(b.bodies / c.frames), enabledEach: b.bodies ? r1(b.enabled / b.bodies) : 0, drawnEach: b.bodies ? r1(b.meshes / b.bodies) : 0, drawsEach: b.bodies ? r1(b.draws / b.bodies) : 0, lodShare: b.meshes ? Math.round((b.lod / b.meshes) * 100) : 0, draws: r1(b.draws / c.frames) })),
+      }));
+    }, Number(process.env.PERF_BODIES_FRAMES ?? 10));
+    stats.bodies = bodies;
+    for (const c of bodies) {
+      console.log(`  bodies ${c.name}: held guns ${c.held} meshes, ${c.heldDraws} draws a frame; drawn though outside this camera's view: ${c.outBodies} bodies, ${c.outDraws} draws`);
+      for (const b of c.bands) console.log(`    < ${b.upTo} m: ${b.bodies} bodies in view; each ${b.enabledEach} meshes on, ${b.drawnEach} drawn, ${b.drawsEach} draws (${b.lodShare} % low-detail); ${b.draws} draws a frame`);
+    }
+  }
+  const allocLines = (a, label) => {
+    console.log(`  ${label}: ${a.mbPerS} MB/s; by our functions (first of ours on the stack):`);
+    for (const [k, v] of a.byOurFunction.slice(0, 20)) console.log(`    ${v} MB/s  ${k}`);
+    console.log(`  ${label}, by the allocating function (and the first of ours it serves):`);
+    for (const [k, parts] of a.topByOurs) console.log(`    ${a.top.find(([n]) => n === k)?.[1]} MB/s  ${k}  <=  ${parts.map(([o, v]) => `${o} ${v}`).join('; ')}`);
+  };
+  if (survivors) {
+    allocLines(survivors, `survivors over ${survivors.seconds} s`);
+    console.log(`  GC over the same seconds: ${JSON.stringify(survivors.gc)}`);
+  }
+  if (allocs) {
+    allocLines(allocs, 'allocations');
+  }
+  if (process.env.PERF_JSON) appendFileSync(process.env.PERF_JSON, `${JSON.stringify({ map: id, graphics: GRAPHICS, seats: SEATS, place, govern, bots: BOTS, query: QUERY, ...stats, gc: g, domCensus: stats.domCensus ?? null, alloc: allocs ? { mbPerS: allocs.mbPerS, byOurFunction: allocs.byOurFunction.slice(0, 25), top: allocs.top.slice(0, 25) } : null, survivors: survivors ? { mbPerS: survivors.mbPerS, seconds: survivors.seconds, gc: survivors.gc, byOurFunction: survivors.byOurFunction.slice(0, 25), top: survivors.top.slice(0, 25) } : null })}\n`);
+  rows.push(row);
+}
+
 const args = process.env.PERF_GPU ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+// PERF_JS_FLAGS: V8 flags for the page (e.g. `--max-semi-space-size=1`: a young generation small enough that scavenges
+// come as often in wall time as on a fast machine's frames, so objects that live a fraction of a second survive them here too).
+if (process.env.PERF_JS_FLAGS) args.push(`--js-flags=${process.env.PERF_JS_FLAGS}`);
 // CHROMIUM (or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH): the browser binary to launch instead of Playwright's own (as e2e/run.mjs).
 const exe = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 const browser = await chromium.launch(exe ? { args, executablePath: exe } : { args });
@@ -418,6 +1175,11 @@ for (const id of maps) {
   page.on('pageerror', (e) => errors.push(e.message));
   if (STILL) {
     await measureStill(id, ctx, page, errors);
+    await ctx.close();
+    continue;
+  }
+  if (SEATS) {
+    await measureSeats(id, ctx, page, errors);
     await ctx.close();
     continue;
   }
@@ -521,6 +1283,13 @@ for (const id of maps) {
   if (process.env.PERF_DEBUG) console.log(`  biggest: ${stats.top.join(' | ')}`);
   rows.push(row);
   await ctx.close();
+}
+if (SEATS) {
+  console.log('\n| Map | Graphics | Seats | Seat 2 | Governor | Players | Median ms | p95 | p99 | 1 % low fps | Over 50 ms | JS ms | Render ms | Draws | Draws per camera | Active meshes per camera | Triangles per camera | GC ms/s (minor / full) | Frames |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of rows) console.log(r);
+  await browser.close();
+  stop();
+  process.exit(0);
 }
 if (STILL) {
   console.log('\n| Map | Graphics | View | Draw calls | Active / all meshes | Triangles drawn | Shadow casters | Materials | Settled |\n|---|---|---|---|---|---|---|---|---|');

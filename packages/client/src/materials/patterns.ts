@@ -594,6 +594,156 @@ function inlayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
 }
 
 /** Root cover (Style Pack 06): dark earth and leaf litter crossed by knotted roots, each lit along its top. */
+/**
+ * Wind-rippled sand (ART01 Natural Terrain; a 3 m repeat, designed for 128 px): eight asymmetric ripples a repeat (a
+ * gentle windward face, a short lee shadow), crests that wander and pinch, a fine grain. The relief is a ratio of the
+ * base colour, so a recolour keeps its contrast.
+ */
+function ripplesPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const w = v * 8 + noise(u, v, 4, 741) * 0.9 + Math.sin(u * Math.PI * 4 + noise(u, v, 2, 743) * 2) * 0.12;
+  const f = fract(w);
+  const ramp = f < 0.72 ? f / 0.72 : 1 - (f - 0.72) / 0.28; // windward rise, lee fall
+  const light = f < 0.72 ? 0.96 + ramp * 0.09 : 0.9 + ramp * 0.08;
+  let c = shade(mix(b, a, clamp01(1 - ramp) * 0.38), light + (noise(u, v, 16, 745) - 0.5) * 0.06);
+  if (hash(Math.floor(u * 128), Math.floor(v * 128), 747) > 0.96) c = shade(c, 0.93);
+  return c;
+}
+
+/** The wrapped n × n lattice's feature points (x, y pairs inside each cell), worked out once per lattice and seed. */
+const cellPoints = new Map<number, Float32Array>();
+function pointsOf(n: number, seed: number): Float32Array {
+  const key = n * 4096 + seed;
+  let p = cellPoints.get(key);
+  if (!p) {
+    p = new Float32Array(n * n * 2);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      p[(y * n + x) * 2] = 0.15 + hash(x, y, seed) * 0.7;
+      p[(y * n + x) * 2 + 1] = 0.15 + hash(x, y, seed + 1) * 0.7;
+    }
+    cellPoints.set(key, p);
+  }
+  return p;
+}
+/** How far a point is from the nearest border of a wrapped cell pattern (second-nearest minus nearest feature point; 0 on a border). The points come from a table and the distances stay squared until the end. */
+function cellEdge(u: number, v: number, n: number, seed: number): number {
+  const pts = pointsOf(n, seed);
+  const x = u * n, y = v * n;
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let d1 = 81, d2 = 81;
+  for (let dy = -1; dy <= 1; dy++) {
+    const cy = yi + dy, row = (((cy % n) + n) % n) * n;
+    for (let dx = -1; dx <= 1; dx++) {
+      const cx = xi + dx, i = (row + (((cx % n) + n) % n)) * 2;
+      const ex = x - cx - pts[i]!, ey = y - cy - pts[i + 1]!;
+      const d = ex * ex + ey * ey;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+  }
+  return Math.sqrt(d2) - Math.sqrt(d1);
+}
+/**
+ * Red clay (ART01 Natural Terrain; designed for 128 px over 4 m, laid over 6 m by the material's scale so the repeat
+ * shows less from above): dry clay. A mottle that swings lighter than
+ * the base as well as darker (sun-bleached dusty patches against damper ones), drying cracks in patches (plates about
+ * a fifth of the repeat, over about a third of the surface, never a closed net, so it doesn't read as paving), each dark at the core
+ * with a pale curled lip beside it, the cracked ground a little paler, and pale and dark grit.
+ */
+function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n8 = noise(u, v, 8, 709) - 0.5, n16 = noise(u, v, 16, 710) - 0.5;
+  const mott = n8 * 0.55 + n16 * 0.4;
+  // Tone: over the accent on the damp side, bleached over the base on the dry side.
+  const allow = clamp01((noise(u, v, 4, 713) - 0.52) * 5);
+  const tone = -0.03 + mott * 0.95 - allow * 0.1;
+  let c = tone > 0 ? mix(b, a, Math.min(1, tone)) : shade(b, 1 - tone * 0.55);
+  if (allow > 0) {
+    const crack = cellEdge(u + (mott - 0.1) * 0.08, v + (allow - 0.5) * 0.04, 5, 705);
+    if (crack < 0.06) c = mix(c, shade(a, 0.62), allow * (1 - crack / 0.06) * 0.75);
+    else if (crack < 0.16) c = shade(c, 1 + allow * (1 - (crack - 0.06) / 0.1) * 0.09);
+  }
+  const g = hash(Math.floor(u * 128), Math.floor(v * 128), 711);
+  if (g > 0.985) c = mix(c, [222, 184, 152], 0.32);
+  else if (g < 0.012) c = shade(c, 0.8);
+  return c;
+}
+/**
+ * River silt (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): smooth wet mud. Two sets of faint flow lines
+ * (5 and 8 across the repeat) ride two different wide meanders, so they cross and never stack into rows; each fades
+ * along its length. A fine grain and a few small pebbles on the drier ground (one cell's own pebble, no neighbour
+ * search). Calm on purpose: it parts from its neighbours by value and by its shine, not by pattern.
+ */
+function siltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n2 = noise(u, v, 2, 721), n4 = noise(u, v, 4, 723), n3 = noise(u, v, 3, 727), n8 = noise(u, v, 8, 725);
+  // Gentle meanders (a turn at most), so the lines stay long and don't curl into a figure that shows every repeat.
+  const w1 = v * 5 + n2 * 0.9 + n4 * 0.35;
+  const w2 = v * 8 - n2 * 0.6 + n3 * 0.8 + u; // one whole turn across the repeat: the second set runs at a slant
+  // Thin lines, not a wave: only the crest of each turn draws, lighter on one set and darker on the other. Each fades
+  // along its length but never quite out.
+  const s1 = Math.sin(w1 * Math.PI * 2), s2 = Math.sin(w2 * Math.PI * 2);
+  const l1 = (s1 > 0 ? s1 * s1 : 0) * (0.35 + 0.65 * n3);
+  const l2 = (s2 > 0 ? s2 * s2 : 0) * (0.35 + 0.65 * n4);
+  const lines = (l1 * 0.8 - l2 * 0.8) * 0.15;
+  const grain = (hash(Math.floor(u * 128), Math.floor(v * 128), 737) - 0.5) * 0.05;
+  // Tone: mid-frequency mottle only (nothing at the repeat's own wavelength, so no 4 m blotches from above).
+  let c = mix(b, a, clamp01(0.3 + lines + (n8 - 0.5) * 0.14 + grain));
+  if (n3 < 0.4) {
+    // Pebbles: one cell in eight on the drier ground, each inside its own cell (2 to 6 cm across).
+    const x = u * 9, y = v * 9, xi = Math.floor(x), yi = Math.floor(y);
+    if (hash(xi, yi, 731) > 0.875) {
+      const r = 0.07 + hash(xi, yi, 735) * 0.1;
+      const d = Math.hypot(x - xi - 0.3 - hash(xi, yi, 729) * 0.4, y - yi - 0.3 - hash(xi, yi, 730) * 0.4);
+      if (d < r) c = mix(c, shade([126, 114, 104], 0.85 + hash(xi, yi, 733) * 0.2), clamp01(((r - d) / r) * 2.5) * 0.8);
+    }
+  }
+  return c;
+}
+
+/**
+ * Stepped band (ART02 Architecture & Interiors; the study's `jade_band`, proto/art02-study, unchanged pixels): one repeat
+ * is one unit of a band, 0.5 m high and wide at `core.jade_band`'s scale: a rule of the accent top and bottom, and a
+ * four-step pyramid of the accent on the base's field. v runs up an upright face, so the pyramid stands the right way
+ * up on a wall. Both colours come from the material, so another entry can restyle the same band.
+ */
+function steppedBandPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const inlay = (k: number): RGB => shade(a, k * (0.92 + noise(u, v, 8, 803) * 0.16));
+  if (v < 0.09 || v > 0.91) return inlay(0.85);
+  if (v < 0.125 || v > 0.875) return shade(b, 0.78);
+  const y = (v - 0.125) / 0.75;
+  const x = Math.abs(u - 0.5);
+  const step = Math.min(3, Math.floor(y * 4));
+  const half = 0.44 - step * 0.11;
+  if (x < half) return half - x < 0.03 || fract(y * 4) > 0.86 ? inlay(1.22) : inlay(1);
+  // The bed's shadow just outside each riser.
+  if (x < half + 0.02) return shade(b, 0.8);
+  return shade(b, 0.94 + noise(u, v, 8, 801) * 0.1);
+}
+
+/**
+ * Fan tile (ART02; the study's `fan`, unchanged pixels): 2 × 2 tiles a repeat, rows offset half a tile, each a tile of
+ * the base with a seven-blade fan of the accent opening upward from its foot (v runs up a wall). Alternate blades are
+ * the accent lightened halfway to a pale blue, as the approved lapis sample was painted.
+ */
+function fanTilePaint(u: number, v: number, b: RGB, a: RGB): RGB {
+  const n = 2;
+  const row = Math.floor(v * n);
+  const x = u * n + (row % 2) * 0.5;
+  const col = ((Math.floor(x) % n) + n) % n;
+  const fu = fract(x);
+  const fv = fract(v * n);
+  const tile = shade(b, 0.95 + hash(col, row, 811) * 0.06 + (noise(u, v, 16, 813) - 0.5) * 0.04);
+  if (edgeDist(fu, fv) < 0.022) return shade(b, 0.7);
+  const dx = fu - 0.5;
+  const dy = fv - 0.1;
+  if (dy < 0) return tile;
+  const r = Math.hypot(dx, dy);
+  if (r < 0.1) return shade(a, 0.8);
+  const t = (Math.atan2(dy, dx) / Math.PI) * 7;
+  const ft = fract(t);
+  const rim = 0.72 + 0.06 * Math.sin(ft * Math.PI);
+  if (r < 0.15 || r > rim || ft < 0.08 || ft > 0.92) return tile;
+  if (r > rim - 0.07) return shade(a, 0.8);
+  return Math.floor(t) % 2 === 0 ? shade(a, 1.05) : mix(a, [124, 164, 216], 0.5);
+}
+
 function rootPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   const earth = shade(b, 0.8 + fbm(u, v, 171) * 0.35);
   // Leaf litter: scattered small leaves in greens and browns.
@@ -1031,6 +1181,11 @@ const PAINTERS: Record<PatternId, Painter> = {
     const f = over ? fract(u * n) : fract(v * n);
     return mix(b, a, 0.25 + Math.sin(f * Math.PI) * -0.25 + (over ? 0 : 0.25));
   },
+  ripples: ripplesPaint,
+  clay: clayPaint,
+  silt: siltPaint,
+  stepped_band: steppedBandPaint,
+  fan_tile: fanTilePaint,
 };
 
 const cache = new Map<string, Uint8Array>();

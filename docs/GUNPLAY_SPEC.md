@@ -608,6 +608,17 @@ Tactical by about 0.72.
 
 The long guns did not move: at Standard damage by impact speed gives exactly the old distances (§37).
 
+**The newer guns beside the benchmark guns (owner, 2026-12-12; docs/core-feel/2026-12-12-gun-tuning.md).** Three guns
+from the later intakes killed quicker than the benchmark guns they sit beside (the Squad Rifle a third quicker than
+the Assault Rifle, the M1 Garand nearly twice as quick as the Battle Rifle and the Marksman Rifle, the Laser Blaster
+the same at every range). Same measure as the table above, before → after:
+
+| Gun | Change | 10 m | 25 m | 50 m | 100 m |
+|---|---|---|---|---|---|
+| Squad Rifle | damage 26 → 24 | .35 (4) → **.47 (5)** | .37 (4) → **.48 (5)** | .52 (5) → **.63 (6)** | .80 (7) |
+| M1 Garand | a round every 10 → 15 ticks (0.25 s) | .33 (3) → **.50 (3)** | .35 (3) → **.52 (3)** | .37 (3) → **.53 (3)** | .60 (4) → **.85 (4)** |
+| Laser Blaster | the Pulse Pistol's falloff (§37) | .53 (5) | .53 (5) → **.80 (7)** | .53 (5) → **2.13 (17)** | – (reach 80 m) |
+
 Arms as their own zone (2026-11-17, §11) moved one cell: the SMG at 100 m, 20 → 22 rounds (1.53 → 1.67 s), its spread
 there putting some rounds on an arm. Every other ideal body cell is unchanged (the report aims at the chest's middle);
 hip-fire, ADS and tracking cells, which spray, take about one round more in places. Arcade and Tactical scale as before.
@@ -691,6 +702,32 @@ Avoid random or inconsistent recentering.
 Players must be able to counter vertical recoil through input.
 
 Do not completely negate their input with animation.
+
+**Implementation note (owner, 2026-12-12): climb that tapers.** A kick's `pitch` is a list, one value a round, the
+last repeating (`KickSpec`, `kickOf` in shared `sim/gunplay.ts`). The rifle family's was one kick and then 8.5 mrad a
+round with no end: held without pulling down, the Assault Rifle was 86 mrad up after 10 rounds and 257 after its
+magazine (a chest at 25 m is about 24 tall). It now tapers: 10, 8.5, 8.5, 7, 6, 5, 4.5, 4, 3.5, then 3 a round, which
+is 60 mrad after 10 rounds and 120 after 30. The first three rounds are unchanged, so a tap and the Burst Rifle's
+burst feel as they did; the Jungle Carbine shares the pattern (90 mrad over its 20 rounds, was 171). What it changes
+is how much there is to pull down, and how far out a light pull keeps a spray on the target (pulling a tenth of the
+recoil each input, a kill at 75 m takes 1.2 s and 12 rounds; it took 2.5 s and 25). A spray nobody pulls down at all
+is the same for its first four rounds, so it is no better at 25 m: aimed at the middle of the chest, the fourth round
+already passes over the head and the rest of the magazine follows it (4.9 s, before and after). Data only: the list
+already expressed it, and the sim was not changed.
+
+A gun that fires slower than its recoil's `delay` (the inputs before the aim starts to settle) settles between its own
+rounds. Two SMGs on the family's 3-tick delay settled fully every round, so their pattern never got past its first
+value and there was nothing to pull down: the APC9 (a round every 5 ticks: 3 mrad, then back to nothing) and the
+Woodland SMG (every 7: 9 mrad). The APC9 now has `delay` 4 and a small pattern of its own (3 mrad a round for six
+rounds, tapering to 1 from the thirteenth: 27 mrad after 10 rounds, 48 over its 30; the Submachine Gun is 61 and 281
+after as many). The Woodland SMG has `delay` 5, which leaves one settling tick between rounds, so its own pattern (9,
+11, 13, 15) builds as it was written and levels off near 48 mrad (42 after 10 rounds). The Squad Rifle (every 7 ticks
+on the rifle's 5-tick delay) already levelled off that way (42 mrad after 10 rounds, 54 after its 20, never past 59);
+it keeps the old rifle pattern as its own, because on the tapered one its recoil would sink back while the trigger is
+held. Not touched, and still climbing without an end: the 900 rpm SMGs past their fifth round (281 mrad over 30
+rounds), the Desert Carbine (361 over its magazine), the Spin Gun (600 over 120 rounds) and the two machine pistols
+(144 and 192 over a magazine). No other automatic gun settles fully between its rounds. Tests:
+`packages/shared/test/gunTuning.test.ts`, `recoil.test.ts`.
 
 ---
 
@@ -855,6 +892,25 @@ now (120 mrad, settling in 0.77 s, yours to pull down), which you can see, not a
 only gain: the Marksman's follow-up shots at its top rate 1.4 and 1.8 mrad (were 6 and 11), the Pistol's third 2 (was
 5). Bots fire by the same rule. Tests: `packages/shared/test/semiRecovery.test.ts`, `benchmarks.test.ts` (the
 revolver's rhythm).
+
+**Implementation note (owner, 2026-12-12): the SMG family's cone.** The family's sustained-fire spread (`perShot` 6.5
+mrad a round from the seventh round on, `max` 90 mrad, reached on the nineteenth) made the Submachine Gun need its
+whole magazine at 25 m: over 100 fights with real spread (the gun report's lab, from the hip, recoil pulled down), 3.4
+s and 33 rounds at the median against an ideal 0.83 s and 13, and only two fights in five ended inside the 32 rounds.
+Now `perShot` is 5 and `max` 50 (reached on the fifteenth round): 1.2 s and 18 rounds at 25 m from the hip, 0.97 s and
+15 aimed, every fight inside the magazine. 10 to 20 m did not move (0.40 s and 7 rounds at 10 m). At 30 m it still
+takes more than a magazine (3.5 s), and the Assault Rifle (0.52 s at 25 and at 30 m) keeps the middle distance. All of
+this is with the recoil pulled down, as the report measures: with no pull at all the family's climb (61 mrad after 10
+rounds, not changed) still carries a held spray over a target from 20 m out (3.7 s at 25 m, before and after). The
+SMGs without spread numbers of their own move with it: the APC9 (1.4 s and 17 rounds at 25 m, was 2.2 s and 27), the
+P90 (1.6 s and 25 of its 50, was 4.9 s and 51), the Scorpion EVO (1.4 s and 22, was 3.3 s and 32) and the Woodland SMG
+(25 m as before, 0.97 s; 30 m 2.0 s and 18 rounds, was 4.4 s and 26). The Amarillo (4, 110) keeps its own numbers. The
+Compact Carbine, "the SMG that reaches", stays the tighter one (owner, 2026-12-13, decision 19a): `perShot` 4, `max` 40
+(was 5 and 70), at 40 m it kills inside its 40 rounds
+in 39 fights of 40 (median 1.48 s and 23 rounds; was 22 of 40, 1.68 s and 26), where the Submachine Gun kills in none. The example above still holds: tight for the first rounds (six leave in
+the settled cone), rapidly wider to the fifteenth, steady again a moment after letting go. Tests:
+`packages/shared/test/gunTuning.test.ts`, `benchmarks.test.ts`. docs/core-feel/2026-12-12-gun-tuning.md has the tables
+and what was tried.
 
 ---
 
@@ -1406,7 +1462,12 @@ categories, in this order everywhere (the wheel clockwise from the top, the keys
 melee weapons and tools (medkit, grapple, builder, medi-beam) → Melee & gadgets; energy cells or heat → Energy;
 explosives and the `lmg` family → Heavy; the other specials → Pistols if a sidearm (slot 2), else Heavy; otherwise its
 pickup `category`. A new weapon, or one whose category the Weapon Manager changes, lands in its slice with no code
-change. (`slot` stays in the data: pickups' auto-switch and bots still read it.)
+change. (`slot` stays in the data: bots still read it, and so does a pickup's switch with no gun in hand.)
+
+**Picking up a weapon** (owner, 2026-12-14: "when picking up new weapons it shouldn't just change to it. only if i dont
+have a weapon"): a new weapon, from a map pickup or a drop, goes into the inventory; the weapon in hand changes only
+when no gun is held (a melee weapon or a tool, or nothing): then a gun comes up, or a melee weapon from a higher slot
+(`sim/drops.ts pickupTakesHand`). Bots choose what they hold themselves, so nothing changes for them.
 
 - **Category keys** (default 1-8; Options → Controls → Weapons rebinds them, docs/CONTROLS.md): away from the category, the key takes out the weapon you used last in it (its first, the first time);
   again, the next one you hold in it, round to the first. Holding the key doesn't spin through it.
@@ -2289,6 +2350,7 @@ against the data and the sim (the stated body shots at the best range, at Standa
 | SMG | 15 m | 7 | 35 % (35 m), was 55 % | 100 m (200) |
 | Machine Pistol | 8 m | 15 | 35 % (25 m), was 50 % | 60 m (60: already short) |
 | Pulse Pistol | 15 m | 5 | 30 % (45 m), was 45 % | 90 m (110) |
+| Laser Blaster (since 2026-12-12: the Pulse Pistol's falloff) | 15 m | 5 | 30 % (45 m), was full damage at every range | 80 m (80) |
 | Hand Cannon | 20 m | 2 | 40 % (55 m), was 70 % from 60 m | 110 m (140) |
 | Heavy Revolver | 25 m | 2 (to about 50 m; a head shot kills to about 45 m) | 40 % (65 m), was 70 % from 60 m | 110 m (300; owner, 2026-11-16: "short range yes") |
 | Assault Rifle | 25 m | 6 | 60 % (70 m) | 500 m |
@@ -2599,6 +2661,11 @@ the edit side by side) and takes notes. It writes nothing: **Send changes** make
 into the weapon content data in the repo; a session lands it. Hidden weapons (`"hidden": true`) leave random pickups,
 sets, class loadouts, Roulette and MapMaker's palette; placed on a map they still spawn. The flow for the owner, step
 by step: docs/FEATURES.md, "Weapon Manager".
+
+**Ballistics choice (owner, 2026-11-27).** The Manage tab also picks a gun's round (its family's, a family's §4
+profile from families.json, or hitscan) and its impact look (`view.impact`: one of `ROUND_IMPACT_LOOKS`, the landing
+looks of projectiles with no blast; absent, the surface's own). Only existing profiles and looks; a round from a gun
+with a look lands through client `projectileLand`, so Reduce flashing calms it as it does that projectile's.
 
 ---
 
@@ -3209,6 +3276,104 @@ them to reload or to an ammo box. A dedicated server sets them as Match rules (`
 ## Phase G6 — Exotic Arsenal
 
 Only after the conventional gunplay foundation is excellent should production expand aggressively into strange weapons/ammunition.
+
+### As built: the Stormvolt Blaster (new kinds, group 1, 2026-12-14)
+
+The first of the new kinds (docs/weapons/2026-12-14-group1-plan.md): `core.stormvolt`, code 98, the owner's own Meshy
+model (content provenance: Meshy, owned). A burst trigger (3 bolts, 4 ticks apart, a pull every 22 ticks) firing
+lightning bolts: projectiles at 120 m/s with no drop (`voltBolt`, the Blaster X-42's streak retinted electric cyan, unlit
+and steady like the beams), 18 each. A bolt that strikes a player **leaps on** to the nearest other enemy within 5 m in
+sight, for half its damage (`chain` `{ jumps: 1, range: 5, falloff: 0.5 }`, Match.chainLightning with `bolt`): the
+leap's arc is drawn from where the bolt struck, not from the muzzle (protocol `arc` `b`), and a bolt with nobody to leap
+to draws no arc. A bolt on a shield, a wall or a vehicle does not leap. No magazine: heat (0.06 a bolt, cooling 0.008 a
+tick). Irons only: its only sight is a front post (content/sight-fit.json excludes it; content/optics.json `none`).
+Bots: desirability 0.68, `botRange` 6-35 m. A map pickup only (`rolls: false`) until the owner has played it. Flicker
+check: the night scene's `stormvolt` moment (flashing6): three bursts into two bots 3 m apart; with Reduce flashing on,
+the leap is one steady beam.
+
+### As built: the Hyper Lumen Rifle X (new kinds, group 1, 2026-12-14)
+
+`core.lumen`, code 99, the owner's own Meshy model. A marksman beam you **charge on release**: a new weapon field
+`charge { maxTicks, minScale }` (`{ 60, 0.25 }`: 1 s to full). Holding the trigger charges (the combatant's `windup`
+counts the ticks); letting go fires, its damage `chargeScale`: from a quarter at a tap to all of it at a full charge. A
+shot is still a shot: a reload, a swap or a freeze while charging drops the charge, and nothing fires while the trigger
+is held. 95 to the body at a full charge (no kill on 100 health), ×2.2 to the head (209: a kill through full armour);
+the owner: a full charge kills only with a headshot. A tap does about 24. The host and the client's prediction count
+the same ticks and fire on the same one (`packages/client/test/chargePrediction.test.ts`); the `shot` event carries
+the charge as `c` (0-1, optional). Heat, no magazine: 0.2 a shot, cooling 0.006 a tick (five shots from cold).
+
+- **Trace:** a pale violet beam that lingers, wider and longer the fuller the charge (0.025 + 0.085 × charge wide, 220
+  + 780 × charge ms), with a pale core past half a charge. Reduce flashing: no core, the trace at 60 % brightness (a
+  charge weapon never takes the fast beams' steady-beam path). Your own trace follows your prediction, which stops at
+  the level, not at players: it runs on past the player it hits, as every beam gun's does.
+- **HUD:** a thin bar under the crosshair fills while charging, brighter once full; steady (no blink). Split-screen
+  seats show their own.
+- **Sight:** the model's own tube sight, looked through with a red dot (content/optics.json window; content/sight-fit.json
+  excludes it); no other optic offered.
+- **Bots** (bots/aim.ts): hold while lined up and let go once charged enough: a fifth of a charge under 20 m, three
+  fifths to 45 m, a full one further (`packages/shared/test/botCharge.test.ts`); `fireReach` leaves charge weapons out.
+  `botRange` 20-90 m.
+- **Flicker check:** the night scene's `lumen` moment (flashing6): a full charge, then two partial ones while the first
+  trace still shows. Pictures: docs/pictures/lumen-charge.jpg.
+
+### As built: the Repulsion Cannon (new kinds, group 1, 2026-12-15)
+
+`core.repulsion`, code 100, the owner's own Meshy model. A blast of force in a cone, no rounds: two new weapon fields,
+`cone { range, angle, push, lift }` (`{ 8, 40, 9, 4 }`) and `recharge { every }` (`{ 4 }`). Owner: 3 blasts, one back
+every 4 s. Its magazine is the 3 charges (no reserve, no reload; a charge comes back every 4 s by itself while it isn't
+full, host and prediction counting the same ticks: `packages/client/test/rechargePrediction.test.ts`). A 15-tick wind-up
+(a quarter second; letting go starts it again), then 36 ticks between blasts.
+
+- **The blast** (sim `match.ts` `coneBlast`): everyone within 8 m and 20° of the aim, in line of sight, is thrown out
+  along the line from the shooter and up (full strength to 2 m, a third at 8 m) and takes 15 × that; a shield held
+  toward it takes 40 % of the push (braced). Thrown grenades and armed mines in the cone fly on with it, a stuck mine
+  coming loose. No shot is traced: the `shot` event has no ends (the shooter's kick and sound) and a new `wave` event
+  carries where it went off, its direction and reach.
+- **The look** (client `view.ts` `forceWave`): nearly invisible, "like Banshee": the air bends in bands rolling out
+  along the cone (the heat haze's wave mode, `heatHaze.ts`; Medium and High), dull dust off the floor rolling on along
+  it (patchFire's `fan` drift, the blasts' own dust), the grass bowed, and bodies in it (alive or already down) shoved
+  along it. Nothing brightens, so Reduce flashing needs nothing more (the haze's own calm motion applies).
+- **HUD:** three pips in the ammo counter, filled while ready.
+- **Sight:** none (valves and the tank on top: content/optics.json `none`, content/sight-fit.json excludes it).
+- **Bots** (bots/aim.ts): wind it up only with someone inside three quarters of its reach (6 m) and in front, and hold
+  through the wind-up (`packages/shared/test/botCharge.test.ts`); `botRange` 0-8 m. Since 2026-12-18 (docs/BOTS.md,
+  "The Repulsion Cannon"): out to 95 % of its reach when the shove would put them out of the world, into a hazard or a
+  killing fall (`bots/shove.ts`), never with a teammate in the cone, and an enemy's wail with a bot in front: it runs
+  sideways off the line.
+- **Flicker check:** the day scene's `repulsion` moment (flashing6, without uniform buffers): blasts at two bots 3 m off,
+  0 transitions/s with the setting on and off, at Low and at High (with the haze). Pictures:
+  docs/pictures/repulsion-wave.jpg; the pips in a normal match (3, 2 after a blast, 3 again after 4 s): docs/pictures/repulsion-pips.jpg.
+
+### As built: the Gravity Inverter, and mines you can shoot (new kinds, group 1, 2026-12-15)
+
+`inverter`, throwable code 14, the owner's own Meshy model (the temporal stasis cube, its blue lights made amber:
+content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, `rolls: false` (map pickups only;
+weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
+(`{ 2, 4 }`) and `shootable`.
+
+- **The lift** (sim `match.ts` `lift`): once armed (1.2 s after it stops), anyone whose feet come within 1.4 m of it,
+  the one who laid it too, floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
+  gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
+  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
+  from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
+  their own `fl` and client prediction floats the same (`packages/client/test/floatPrediction.test.ts`).
+- **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
+  round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
+  projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter
+  breaks and lifts no one (a `float` event with `pop`). Rounds go on through.
+- **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round every armed Proximity Mine and its own side's
+  Inverters, an enemy's Inverter once it has seen it, and shoots one in its way. A bot with no grenades picks the Inverter up (`botValue`
+  0.45) and drops one in the way of an enemy running at it, or lays one toward the enemy while it holds a spot.
+- **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
+  steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22
+  bits of grit and small stones (1-8 cm, mostly small) rising off the ground over its first second armed to hang in it, bobbing and drifting round; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+  column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
+  few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
+  lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
+- **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
+  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
+  Reduce flashing on and off).
 
 ---
 

@@ -1,0 +1,16 @@
+t=334 frames 30 anim 11.55
+t=427 frames 32 anim 10.98
+placeHands
+  0-4    on: 0.00 ms / 0.0 calls; off: 0.28 ms / 1.0 calls
+  4-8    on: 0.50 ms / 1.8 calls; off: 0.69 ms / 1.9 calls
+  8-15   on: 0.94 ms / 3.8 calls; off: 1.05 ms / 3.3 calls
+  15-25  on: 1.12 ms / 1.4 calls; off: 0.75 ms / 1.4 calls
+  25-40  on: 0.02 ms / 0.3 calls; off: 0.09 ms / 0.2 calls
+  >40    on: 0.00 ms / 0.0 calls; off: 0.00 ms / 0.0 calls
+pose
+  0-4    on: 0.00 ms / 0.0 calls; off: 0.82 ms / 1.0 calls
+  4-8    on: 0.66 ms / 1.8 calls; off: 0.89 ms / 1.9 calls
+  8-15   on: 1.25 ms / 3.8 calls; off: 1.32 ms / 3.3 calls
+  15-25  on: 1.32 ms / 1.4 calls; off: 0.92 ms / 1.4 calls
+  25-40  on: 0.04 ms / 0.3 calls; off: 0.11 ms / 0.2 calls
+  >40    on: 0.00 ms / 0.0 calls; off: 0.00 ms / 0.0 calls

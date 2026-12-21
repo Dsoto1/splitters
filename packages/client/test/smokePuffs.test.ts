@@ -120,3 +120,16 @@ describe('smoke puffs as thin instances (arsenalVisuals.ts)', () => {
     expect(meshes[0]!.isDisposed()).toBe(true);
   });
 });
+
+describe('the performance overlay counts smoke clouds (SAF01: its effect count left them out)', () => {
+  it('a smoke cloud on the ground is an effect while it is drawn, and none once it has gone', () => {
+    const s = scene();
+    const z = new ZoneVisuals(s);
+    const snap = (x: number, left: number) => [ZONE_KINDS.indexOf('smoke'), x, 0, 2, 4, left] as unknown as ZoneSnapshot;
+    expect(z.effectCount()).toBe(0);
+    z.apply([snap(1, 10), snap(9, 1.25)], 1000);
+    expect(z.effectCount()).toBe(2);
+    z.apply([], 1200);
+    expect(z.effectCount()).toBe(0);
+  });
+});

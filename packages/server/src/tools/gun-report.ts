@@ -24,7 +24,7 @@ import {
   type Vec3,
   type WeaponDefinition,
 } from '@tiletrigger/shared';
-import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
+import { Match, botChargeTicks, initNavigation, type Combatant } from '@tiletrigger/shared/match';
 
 /**
  * Gunplay measurement report (docs/GUNPLAY_AUDIT.md, appendix D): drives the real shared sim (Match: the same code the
@@ -132,6 +132,8 @@ class Lab {
   def: WeaponDefinition = PISTOL;
   /** Where the target is held (feet). */
   spot: Vec3 = { x: 10, y: 0, z: 0 };
+  /** The distance (m) of the last reset: a bot charges a charge gun by it. */
+  dist = 10;
 
   constructor() {
     this.match = new Match(deck(), { mode: 'core.deathmatch', scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: 1_000_000, startingWeapons: ['core.pistol'], startingGrenades: 0, intermissionTicks: 60, bodySizes: false, characterStats: false, friendlyFire: 'off' }, 1);
@@ -162,6 +164,7 @@ class Lab {
 
   /** Both respawned, the shooter at the origin facing +x with `def` up, the target `dist` m away facing it. */
   reset(def: WeaponDefinition, dist: number, armour: boolean, seed: number, exact: boolean): void {
+    this.dist = dist;
     for (const c of [this.a, this.t]) {
       this.inside.spawn(c);
       c.shieldUntil = 0;
@@ -250,12 +253,18 @@ class Lab {
     if (ads) for (let i = 0; i < 60; i++) this.step({ ...this.aimAt(aim, def), buttons: BUTTON_ZOOM });
     const zoom = ads ? BUTTON_ZOOM : 0;
     const clicker = (def.fireMode ?? 'auto') !== 'auto';
+    // A charge-on-release gun (the Hyper Lumen) fires as it is let go: held as long as a bot charges it at this
+    // distance (aim.ts botChargeTicks), let go a tick, and held again once it can fire.
+    const charge = def.charge ? botChargeTicks(def.charge.maxTicks, this.dist) : 0;
+    let held = 0;
     const start = this.inside.tick;
     for (let n = 0; n < CAP_TICKS + 600; n++) {
       if (!this.t.alive) break;
       const justFired = this.fired.length > 0 && this.fired[this.fired.length - 1] === this.inside.tick;
       // After `limit` rounds the trigger stays released (rounds in flight, splash and burns still land).
-      const release = (clicker && justFired) || this.fired.length >= limit;
+      const letGo = charge > 0 && held >= charge;
+      const release = (clicker && justFired) || this.fired.length >= limit || letGo;
+      held = release ? 0 : held + 1;
       const g = this.a.gun;
       this.step({ ...this.aimAt(aim, def), buttons: (release ? 0 : BUTTON_FIRE) | zoom, rc: [Math.max(0, g.rp), g.ry] });
       if (this.fired.length && this.inside.tick - this.fired[0]! > CAP_TICKS) break;
@@ -744,14 +753,31 @@ if (json && !from) {
   writeFileSync(p, `${JSON.stringify(out, null, 1)}\n`);
   console.log(`\nwrote ${p}`);
 }
+/**
+ * Bot curves held at an earlier measurement instead of this run's, by name, each with the question that holds it.
+ * Keep this short: every gun here is a decision waiting on the owner, and the test (weaponBands.test.ts) names the
+ * list so it can't grow quietly.
+ *
+ * - core.revolver: measured 2026-12-10 (before G2a, 0bba62d21, 2026-12-11: paced semi-automatic shots are true). After
+ *   G2a it kills in 0.8 s at 40-50 m and its band reaches 55 m, past the owner's "clearer ranges" rule of 2026-11-16
+ *   (pistols and revolvers 40 m or less; weaponBands.test.ts). Which direction wins (the range rule, or G2a's paced
+ *   accuracy) is the owner's call (HANDOFF, owner questions, 2026-12-19); the answer removes this line.
+ */
+const HELD_BOT_CURVES: Readonly<Record<string, readonly (number | null)[]>> = {
+  'core.revolver': [667, 667, 683, 700, 1050, 1400, 1417, 7833, 7867, null, null, null, null, null],
+};
 const bandsOut = args.get('bands');
 if (bandsOut) {
   // The bots' weapon bands' data (shared/src/bots/weaponBands.ts): every gun's bot curve, from a whole run.
   if (chosen && !from) throw new Error('--bands needs every gun: run without --weapons (or from a whole run with --from)');
   const p = resolve(root, bandsOut === 'true' ? 'packages/shared/src/bots/weaponBands.generated.ts' : bandsOut);
-  const rows = reports
-    .filter((r) => r.botSweep)
-    .map((r) => `  '${r.id}': [${SWEEP.map((d) => r.botSweep![d] ?? 'null').join(', ')}],`);
+  // A gun that kills at no distance (the Repulsion Cannon kills by shoving, which a flat lab can't show) is left out
+  // and named: in the table its curve would make ttkEdge -1 everywhere, and bots would never prefer it.
+  const kills = (r: WeaponReport) => SWEEP.some((d) => r.botSweep![d] !== null && r.botSweep![d] !== undefined);
+  const measured = reports.filter((r) => r.botSweep && kills(r));
+  const none = reports.filter((r) => r.botSweep && !kills(r));
+  const curve = (r: WeaponReport) => HELD_BOT_CURVES[r.id] ?? SWEEP.map((d) => r.botSweep![d] ?? null);
+  const rows = measured.map((r) => `  '${r.id}': [${curve(r).map((t) => t ?? 'null').join(', ')}],${HELD_BOT_CURVES[r.id] ? ' // held: BOT_TTK_HELD' : ''}`);
   if (!rows.length) throw new Error('no bot curves in this run (an older JSON? measure again)');
   writeFileSync(
     p,
@@ -766,9 +792,15 @@ if (bandsOut) {
       ...rows,
       '};',
       '',
+      "/** Held at an earlier measurement, not this run's: gun-report.ts HELD_BOT_CURVES says why (each an owner question). */",
+      `export const BOT_TTK_HELD: readonly string[] = [${Object.keys(HELD_BOT_CURVES).map((id) => `'${id}'`).join(', ')}];`,
+      '',
+      '/** Measured with no kill at any distance: out of BOT_TTK, so their hand-set botRange decides and their edge is 0. */',
+      `export const BOT_TTK_UNMEASURED: readonly string[] = [${none.map((r) => `'${r.id}'`).join(', ')}];`,
+      '',
       '/** Draw (ms): switching to the gun until its first round leaves (spin-up and charge included). */',
       'export const BOT_DRAW_MS: Readonly<Record<string, number>> = {',
-      ...reports.filter((r) => r.botSweep && r.drawMs !== null).map((r) => `  '${r.id}': ${r.drawMs},`),
+      ...measured.filter((r) => r.drawMs !== null).map((r) => `  '${r.id}': ${r.drawMs},`),
       '};',
       '',
     ].join('\n'),

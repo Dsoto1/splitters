@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { REDUCE_FLASHING_EVENT, SAFE_BLINK, SAFE_LIGHT, blastSize, blastStrength, blinkLevel, ease, indicator, loadReduceFlashing, reduceFlashing, resetReduceFlashingCache, saveReduceFlashing } from '../src/game/reduceFlashing.ts';
+import { REDUCE_FLASHING_EVENT, SAFE_BLINK, SAFE_LIGHT, blastSize, blastStrength, blinkLevel, ease, indicator, loadReduceFlashing, reduceFlashing, reduceFlashingSetting, resetReduceFlashingCache, saveReduceFlashing, setCalmViews } from '../src/game/reduceFlashing.ts';
 import { CALM_HEAVY, CALM_HURT, HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade } from '../src/game/hurtVignette.ts';
 import { STEADY_ARC, SteadyArcs } from '../src/game/steadyArcs.ts';
 
@@ -39,6 +39,18 @@ describe('the Reduce flashing setting', () => {
       },
     });
     expect(loadReduceFlashing()).toBe(true);
+  });
+
+  it('three or four views on one screen take the calm effects with it off; the setting itself stays as saved', () => {
+    saveReduceFlashing(false);
+    setCalmViews(true);
+    try {
+      expect(reduceFlashing()).toBe(true);
+      expect(reduceFlashingSetting()).toBe(false);
+    } finally {
+      setCalmViews(false);
+    }
+    expect(reduceFlashing()).toBe(false);
   });
 
   it('is saved with the other settings, read back, and announced so the pause menu and a running match follow', () => {

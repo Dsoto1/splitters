@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import { emptyCareer, regionForTimeZone, usernameProblem, type MatchSummary } fr
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { ProfileStore, profileHandler } from '../src/profiles.ts';
+import { CHAT_WORDS_ROT13, rot13 } from '../../shared/src/net/chatWords.ts';
 import { TicketSigner, verifyTicket } from '../src/tickets.ts';
 
 const cleanup: (() => void)[] = [];
@@ -34,7 +35,7 @@ describe('profiles', () => {
   it('gives each account a unique username (whatever the case) and a region, kept across restarts', () => {
     const dir = temp();
     const store = new ProfileStore(dir);
-    expect(store.get('a')).toEqual({ username: null, region: null, favClass: null, career: emptyCareer(), emblem: null, title: null, vouched: { matches: 0, wins: 0, kills: 0, deaths: 0, seconds: 0 }, optics: {}, keys: {}, prefs: {}, campaign: { maps: [], sectors: [], convergences: [], characters: [] } });
+    expect(store.get('a')).toEqual({ username: null, region: null, favClass: null, career: emptyCareer(), emblem: null, title: null, vouched: { matches: 0, wins: 0, kills: 0, deaths: 0, seconds: 0 }, optics: {}, keys: {}, prefs: {}, campaign: { maps: [], sectors: [], convergences: [], characters: [] }, guests: [] });
     expect(store.update('a', { username: 'Toshi_92', region: 'na-east' })).toMatchObject({ username: 'Toshi_92', region: 'na-east' });
     // Taken, whatever the case; but the owner may change its own case.
     expect(store.problem('b', 'toshi_92')).toBe('that name is taken');
@@ -118,6 +119,54 @@ describe('profiles', () => {
     expect(() => store.importCareer('a', { ...guest, kills: 3 * 501 })).toThrow(/range/);
     expect(store.importCareer('a', guest)).toMatchObject({ matches: 3, kills: 20 });
     expect(() => store.importCareer('a', guest)).toThrow(/already/);
+  });
+
+  it('starts an account fresh: its career back to empty, its name and campaign kept', () => {
+    const store = new ProfileStore(temp());
+    const guest = { ...emptyCareer(), matches: 3, wins: 1, kills: 20, deaths: 10, shots: 500, hits: 120, seconds: 1500, weaponKills: { 'core.rifle': 15 } };
+    store.importCareer('a', guest);
+    expect(store.get('a').career.matches).toBe(3);
+    expect(store.resetCareer('a')).toMatchObject({ matches: 0, kills: 0 });
+    expect(store.get('a').career).toMatchObject({ matches: 0, wins: 0, kills: 0 });
+    // A reset account isn't a new one (SV06, docs/SAVE_INTEGRITY.md): no guest career moves onto it by itself.
+    expect(() => store.importCareer('a', guest)).toThrow(/started fresh/);
+  });
+
+  it('resets Story apart from the career: a device holding the old wins cannot merge them back', () => {
+    const dir = temp();
+    const store = new ProfileStore(dir);
+    let t = 1_000_000;
+    store.now = () => t;
+    const old = { maps: ['jade_empire/jungle_steps'], sectors: [], convergences: [], characters: ['core.chimp_aztec'] };
+    store.update('a', { username: 'Toshi_92', campaign: old });
+    store.importCareer('a', { ...emptyCareer(), matches: 3, wins: 1, kills: 20, deaths: 10, shots: 500, hits: 120, seconds: 1500 });
+    expect(store.resetCampaign('a')).toEqual({ maps: [], sectors: [], convergences: [], characters: [], resetAt: t });
+    expect(store.get('a')).toMatchObject({ username: 'Toshi_92', career: { matches: 3 }, campaign: { maps: [], characters: [], resetAt: t } });
+    // Another device's old copy (no reset time) changes nothing; a win made after the reset counts.
+    expect(store.update('a', { campaign: old }).campaign.maps).toEqual([]);
+    expect(store.update('a', { campaign: { ...old, maps: ['lockdown/runway_nine'], characters: [], resetAt: t } }).campaign.maps).toEqual(['lockdown/runway_nine']);
+    // A second reset in the same millisecond still comes after the first.
+    expect(store.resetCampaign('a').resetAt).toBe(t + 1);
+    store.flush();
+    expect(new ProfileStore(dir).get('a').campaign).toEqual({ maps: [], sectors: [], convergences: [], characters: [], resetAt: t + 1 });
+  });
+
+  it('POST /api/v1/profile/campaign/reset resets the signed-in account\'s Story, POST only', async () => {
+    const store = new ProfileStore(temp());
+    store.update('a', { campaign: { maps: ['jade_empire/jungle_steps'] } });
+    const handle = profileHandler(store, { verify: async (token) => ({ sub: token, tokenUse: 'access', exp: Math.floor(Date.now() / 1000) + 3600 }), trustProxy: false });
+    const server = createServer((req, res) => void handle(req, res, () => ((res.statusCode = 404), res.end())));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    cleanup.push(() => server.close());
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/profile/campaign/reset`;
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+    expect((await fetch(url, { headers: { Authorization: 'Bearer a' } })).status).toBe(405);
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer a', 'Content-Type': 'application/json' }, body: '{}' });
+    expect(res.status).toBe(200);
+    const { campaign } = (await res.json()) as { campaign: { maps: string[]; resetAt: number } };
+    expect(campaign.maps).toEqual([]);
+    expect(campaign.resetAt).toBeGreaterThan(0);
+    expect(store.get('a').campaign).toEqual(campaign);
   });
 
   it('keeps an emblem and an earned title, and shows a public card by username', () => {
@@ -221,5 +270,41 @@ describe('profiles', () => {
     store.update('a', { username: 'Toshi_92', keys: { leanLeft: 'KeyP,' } });
     expect(store.get('a').keys).toEqual({ leanLeft: 'KeyP,' });
     expect(store.card('toshi_92')).not.toHaveProperty('keys');
+  });
+
+  it('an account saved before guests were kept still loads, with none', () => {
+    const dir = temp();
+    writeFileSync(join(dir, 'profiles.json'), JSON.stringify({ old: { username: 'Old_1', region: null, at: 1, keys: { fire: 'Mouse0,' } } }));
+    const p = new ProfileStore(dir).get('old');
+    expect(p.username).toBe('Old_1');
+    expect(p.keys).toEqual({ fire: 'Mouse0,' });
+    expect(p.guests).toEqual([]);
+  });
+
+  it("keeps split screen's saved guests with the account: checked, at most eight, a masked name left out", () => {
+    const dir = temp();
+    const store = new ProfileStore(dir);
+    expect(store.get('a').guests).toEqual([]);
+    const bad = rot13(CHAT_WORDS_ROT13.find(([, k]) => k === 'word')![0]);
+    const list = [{ id: 'gkim1', name: '  Kim  ', look: 'meshy_abe' }, { id: 'gjo', name: 'Jo', look: '<img>' }, { id: 'gx', name: bad }, { id: 'BAD', name: 'Caps id' }, { id: 'gkim1', name: 'Again' }, { id: 'glong', name: 'x'.repeat(17) }];
+    expect(store.update('a', { guests: list }).guests).toEqual([{ id: 'gkim1', name: 'Kim', look: 'meshy_abe' }, { id: 'gjo', name: 'Jo' }]);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, name: `G${i}` }));
+    expect(store.update('a', { guests: many(8) }).guests).toHaveLength(8);
+    // Nine are refused (and the eight kept), as is anything that isn't a list.
+    expect(() => store.update('a', { guests: many(9) })).toThrow(/bad guests/);
+    expect(store.get('a').guests).toHaveLength(8);
+    expect(() => store.update('a', { guests: { id: 'g1' } })).toThrow(/bad guests/);
+    // A class and controls are kept when in range; out of range or unknown, left off.
+    const controls = { look: 1.5, aim: 1, deadzone: 0.15, invert: true, assist: 'high', rumble: false };
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J', cls: 'wizard', controls: { ...controls, look: 50 } }] }).guests).toEqual([{ id: 'gk', name: 'K', cls: 'medic', controls }, { id: 'gj', name: 'J' }]);
+    // A guest's sights: an optic kind or Player 1's picks; anything else left off.
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X', sight: 'laser' }] }).guests).toEqual([{ id: 'gk', name: 'K', sight: 'holo' }, { id: 'gj', name: 'J', sight: 'p1' }, { id: 'gx', name: 'X' }]);
+    // Their own picks per gun: a list of short ids, else left off.
+    expect(store.update('a', { guests: [{ id: 'gk', name: 'K', picks: { 'core.m4': 'reddot' } }, { id: 'gj', name: 'J', picks: { 'Bad Gun': 'x' } }] }).guests).toEqual([{ id: 'gk', name: 'K', picks: { 'core.m4': 'reddot' } }, { id: 'gj', name: 'J' }]);
+    // Kept across restarts; not on the public card.
+    store.update('a', { username: 'Toshi_92', guests: [{ id: 'gsam', name: 'Sam' }] });
+    store.flush();
+    expect(new ProfileStore(dir).get('a').guests).toEqual([{ id: 'gsam', name: 'Sam' }]);
+    expect(store.card('toshi_92')).not.toHaveProperty('guests');
   });
 });

@@ -14,6 +14,7 @@ import {
   type BuildingEdgeStyle,
   type BuildingStair,
   type PostLook,
+  type SeatKind,
   type EdgeStyle,
   type EditCommand,
   type MapDocument,
@@ -66,10 +67,10 @@ export function fitTopBar(top: HTMLElement): void {
 
 
 
-export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string; /** A tile the Build tool covers, placed as a building of parts (editor/presets.ts). */ preset?: boolean } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' } | BuildToolState;
+export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string; /** A tile the Build tool covers, placed as a building of parts (editor/presets.ts). */ preset?: boolean } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'style'; /** (MapMaker 3.2) the style a click puts on ('' the map theme's). */ style: string } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' } | BuildToolState;
 
 /** The Build tool (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): the part in hand, the opening style and stair kind it puts down. */
-export type BuildToolState = { kind: 'build'; part: BuildPart; style: BuildingEdgeStyle; stair: BuildingStair['kind']; /** (v63) the Post part's look. */ post?: PostLook };
+export type BuildToolState = { kind: 'build'; part: BuildPart; style: BuildingEdgeStyle; stair: BuildingStair['kind']; /** (v63) the Post part's look. */ post?: PostLook; /** (v75) the Deck part's height (m over the level's floor). */ deck?: number; /** (v76) the Seats part's aisle. */ seats?: SeatKind };
 
 /** What the pointer can pick: a tile, an entity, or a set piece (any of its parts picks the whole placement). */
 export type Hit = { kind: 'tile' | 'entity' | 'setpiece'; id: string };
@@ -196,6 +197,7 @@ export const SCENARIO_ICONS: Record<ScenarioPaletteKey, string> = {
   'block:roof': '<path d="M4 34L28 12l24 22" fill="none" stroke="#3e403d" stroke-width="7"/><rect x="12" y="34" width="32" height="16" fill="#cac19c"/><rect x="24" y="40" width="8" height="10" fill="#5a3a24"/>',
   'water:pool': '<rect x="6" y="18" width="44" height="28" fill="#f0ece4"/><rect x="10" y="22" width="36" height="20" fill="#3fc8e8"/><path d="M14 30q4-3 8 0t8 0t8 0" stroke="#d8f6ff" stroke-width="2" fill="none"/><path d="M40 10v14M44 10v14M40 14h4M40 19h4" stroke="#8c9298" stroke-width="2"/>',
   'water:swamp': '<rect x="6" y="24" width="44" height="22" fill="#5a6a32"/><path d="M14 24q2-10 4-14M38 24q-1-9 2-13" stroke="#6fbf4a" stroke-width="2" fill="none"/>',
+  'water:lake': '<path d="M4 40q6-16 14-14t10-8 12 4 12 18z" fill="#7a8a5a"/><path d="M10 40q4-10 12-9t9-5 9 3 8 11z" fill="#3f8fb0"/><path d="M16 36q4-3 8 0t8 0t8 0" stroke="#bfe6f5" stroke-width="2" fill="none"/>',
   'block:glass': '<rect x="8" y="8" width="40" height="40" fill="#bfe3e8" fill-opacity=".45" stroke="#8aa8b0" stroke-width="3"/><path d="M16 38l12-24M26 40l10-20" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
   'block:glass_reinforced': '<rect x="8" y="8" width="40" height="40" fill="#9cc4cc" fill-opacity=".55" stroke="#5a6a70" stroke-width="5"/><path d="M28 28l-9-7M28 28l10-5M28 28l-3 12M28 28l8 9" stroke="#fff" stroke-width="1.6"/>',
   'block:field': '<rect x="6" y="8" width="5" height="40" fill="#2a2f3a"/><rect x="45" y="8" width="5" height="40" fill="#2a2f3a"/><rect x="11" y="10" width="34" height="36" fill="#5ad8ff" fill-opacity=".35"/><path d="M11 16h34M11 24h34M11 32h34M11 40h34" stroke="#5ad8ff" stroke-width="2"/>',
@@ -245,6 +247,8 @@ export function toolKey(tool: Tool): string {
       return `bothint:${tool.hint}`;
     case 'build':
       return `build:${tool.part}`;
+    case 'style':
+      return `style:${tool.style || '@theme'}`;
     default:
       return tool.kind;
   }

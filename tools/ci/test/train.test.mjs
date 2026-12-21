@@ -205,7 +205,7 @@ describe('the train (scratch repositories)', () => {
   });
 
   it('refuses branches that are not wip/ or check/, and --land off a train branch', () => {
-    expect(trainRun('--no-push', 'main').stderr).toMatch(/main: not a wip\/ or check\/ branch/);
+    expect(trainRun('--no-push', 'main').stderr).toMatch(/main: not a wip\/, check\/ or claude\/ branch/);
     expect(trainRun('--land', 'HEAD', '--branch', 'main').stderr).toMatch(/not a check\/train-\* branch/);
   });
 });

@@ -1,7 +1,9 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MountView, type NoiseView, type OrderGoal, type PickupView, type SeatView } from '../bots/brain.ts';
+import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type WailView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { STEPS, SHOT_HEARD, gunLoudness } from '../bots/notice.ts';
+import { LightField } from '../bots/light.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
 import { botSetInUse, mapBotSet, type BotEntry, type BotSet } from './botSet.ts';
 import { SightCache } from '../bots/sight.ts';
@@ -46,6 +48,7 @@ import {
   STATUS_POISON,
   STATUS_SLOW,
   type GameEvent,
+  type RoundWinWhy,
   type MatchPhase,
   type NpcSnapshot,
   type PlayerSnapshot,
@@ -58,6 +61,7 @@ import {
   type MountSnapshot,
   type CoverSnapshot,
   type IceSnapshot,
+  type TeamState,
   RECAP_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
@@ -85,7 +89,7 @@ import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
 import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
-import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
+import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, pickupTakesHand, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
@@ -101,13 +105,13 @@ import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts'
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
-import { terrainHeightAt } from '../map/terrain.ts';
+import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
 import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -116,6 +120,7 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
+import { blockOBox, oboxAabb } from './scenarioDefs.ts';
 import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
@@ -141,7 +146,9 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, chargeScale, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { FROST_SOLID_TICKS, FROZEN_HELD_BUTTONS, FREEZE_IMMUNE_CHILL_CAP, freezeImmune, immuneAfter, tallyFrostHit, type FrostTally } from './frost.ts';
+import { HARPOON_HEAVY_SIZE, HARPOON_PULL_MAX_TICKS, HARPOON_PULL_SPEED, reelLength, reelProgress, reelVelocity, type Reel } from './reel.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
 import { SplashThin, smallSplash } from './smallSplash.ts';
 
@@ -195,7 +202,13 @@ const PING_HEARD = 90;
 export const COUNTDOWN_SECONDS = 3;
 /** Switch team (pause menu, Tab board, O): the shortest time between two asks by one player. */
 export const TEAM_SWITCH_COOLDOWN_SECONDS = 10;
-/** Modes where the dead wait for the next round: a team switch waits for it too. */
+/**
+ * The team lock (docs/GAME_MODES.md, "Switching team"): voluntary switches close for the rest of a match at the earliest
+ * of this much live play, TEAM_LOCK_SHARE of its time limit, or any team reaching TEAM_LOCK_SHARE of the score limit.
+ */
+export const TEAM_LOCK_SECONDS = 120;
+export const TEAM_LOCK_SHARE = 0.25;
+/** Modes played in rounds (the dead wait for the next round): teams lock as the first round goes live. */
 const ROUND_MODES: ReadonlySet<string> = new Set(['core.elim', 'core.bomb', 'core.hostage']);
 /** Vehicle crashes: closing speed (m/s) below which nothing is hurt, and damage per m/s over it (split by weight). */
 /** Most ticks a driven rigid vehicle waits for its driver's next input before it goes on without (MountRt.driveWait): a lost packet's resend at 150 ms. */
@@ -228,6 +241,8 @@ export interface WeaponState {
   overheated?: boolean;
   /** A second trigger with its own cooldown (AltFire.cooldownTicks): the tick it is ready again. */
   altReadyAt?: number;
+  /** A weapon that recharges (WeaponDefinition.recharge): ticks toward its next round. */
+  recharging?: number;
   /** Mounted guns: the tick it last fired (they cool when idle, manned or not). */
   firedTick?: number;
   /**
@@ -401,6 +416,9 @@ export interface Spectator {
   assists: number;
   /** Tick they started watching. */
   since: number;
+  /** The team they were on (team modes) and the match it was in (Match.matchNo): they go back to it in that match. */
+  team?: string;
+  match?: number;
 }
 
 /** Lunar (MatchRules.lunar): the least knockback any blast has (the disc launcher's), so explosions throw players about. */
@@ -474,8 +492,6 @@ export interface Combatant {
    * hold runs out (null: idle but still connected).
    */
   away?: { name: string; key: string | null; why: 'afk' | 'dropped'; until: number | null; since?: number };
-  /** Switch team (Match.switchTeam): their kills when they joined the team they are on now; the team's score counts only those after it. */
-  teamBase?: number;
   /** A signed-in player playing under their username, checked by the host (account ticket): shown as a verified account. */
   account?: boolean;
   /**
@@ -585,9 +601,21 @@ export interface Combatant {
   impact: ImpactState;
   chill: number;
   frozenTicks: number;
+  /** The Frost-Bore's shards of one blast on this body so far (sim/frost.ts): enough of them freeze it solid. */
+  frost?: FrostTally;
+  /** No chill freeze before this tick (sim/frost.ts FREEZE_IMMUNE_SECONDS after the last thawed). */
+  freezeImmuneUntil?: number;
+  /** Reeled in by a harpoon (sim/reel.ts). */
+  reel?: Reel;
   /** Held in a block of ice by a freeze blast (its IceBlock's id): can't move or act, takes FREEZE_DPS (Match.freezeSolid). */
   ice?: number;
-  statusBy: number | null;
+  /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
+  float?: { t: number; total: number; height: number } | undefined;
+  /**
+   * Who started the burn, poison or ice on them and the side they did it for (a Zone's or a round's `by` and `side`,
+   * BT04-P): it goes on by their rules (Match.firedBy) and is credited only while they are still in their place.
+   */
+  statusBy: { by: Combatant; side: string | null } | null;
   statusWeapon: string;
   queue: PlayerInput[];
   lastSeq: number;
@@ -603,20 +631,37 @@ export interface Combatant {
   /** Classes: the player's class and its ability state, and the class's movement multiplier. */
   cls?: ClassState;
   classSpeed?: number;
-  /** Disc Arena: a power disc's throws left, and who last knocked this player about (credit for a fall). */
+  /** Disc Arena: a power disc's throws left. */
   discPower?: { kind: DiscPower; shots: number };
-  knockedBy?: { slot: number; tick: number; weapon: string };
+  /**
+   * Who last shoved this player (a disc, Overdrive, a harpoon) and the side they did it for: credit for a fall soon
+   * after, by their rules then (Match.firedBy) and only while they are still in their place (BT04-P).
+   */
+  knockedBy?: { by: Combatant; side: string | null; tick: number; weapon: string };
   /** Tick it last spawned (or the round began): Disc Arena's spawn guard. */
   spawnedAt?: number;
   /** Spawn protection runs until this tick (0: none, or dropped by firing): Match.shielded. */
   shieldUntil?: number;
   /** MapMaker's Play from here: where this player's lives start (feet, facing) until play begins (Match.startHere). */
   startAt?: { pos: Vec3; yaw: number; pitch: number };
+  /**
+   * The tick this life's facing was set (its spawn, or Play from here turning it): until the player's inputs name it
+   * (PlayerInput `lf`), their yaw and pitch were made before the view saw it and are not taken (applyInputs).
+   */
+  facedAt?: number;
 }
 
 interface Projectile {
   id: number;
+  /** Its shooter's slot, as events and the snapshot name them (only while they are still in their place: Match.shotSlot). */
   owner: number;
+  /**
+   * Who fired, threw or laid it, and the team they did it for (their faction then), as a Bullet's (audit A3 / BT04-P):
+   * it goes by their rules (Match.firedBy) and lands for them only while they are still in their place (Match.here).
+   * What a projectile spawns (bomblets, an airstrike's bombs, a split disc, a disc left lying) is the same shooter's.
+   */
+  by: Combatant;
+  side: string | null;
   spec: ProjectileSpec;
   /** Weapon (or thrown equipment) credited for kills. */
   weapon: string;
@@ -627,9 +672,14 @@ interface Projectile {
   /** Mines: stuck in place, and the tick they arm. */
   stuck?: boolean;
   armAt?: number;
+  /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
+  popped?: boolean;
   bounces?: number;
-  /** Sticky projectiles riding on a player: whose, and where on them. */
-  stuckTo?: number;
+  /**
+   * Sticky projectiles riding on a player: who (the person, not their slot: it never jumps to whoever takes the slot
+   * after them, BT04-P), and where on them.
+   */
+  stuckTo?: Combatant;
   stuckOffset?: Vec3;
   /** Arena discs: an extra disc (triple throws, splits) that doesn't come back to its thrower. */
   extra?: boolean;
@@ -654,6 +704,15 @@ interface Projectile {
  */
 interface Bullet {
   owner: number;
+  /**
+   * Who fired it: the shooter themselves, not their slot (audit A3 / BT04). A round lands for them only while they
+   * are still in their place (Match.here); once they have left the match it lands for nobody, whoever has their slot.
+   * It still flies by their rules (Match.firedBy): who it can hit, friendly fire, spawn protection and damage are as
+   * if they stood there.
+   */
+  by: Combatant;
+  /** The team they fired it for (their faction then): a round keeps its side whatever its shooter does next. */
+  side: string | null;
   trig: Trigger;
   /** Muzzle point (for falloff and the impact event). */
   origin: Vec3;
@@ -709,7 +768,14 @@ interface Zone {
   /** When it came (smoke billows out from then: smokeRadius). */
   start: number;
   endTick: number;
+  /** Its shooter's slot, as events name them (only while they are still in their place: Match.shotSlot). */
   owner: number;
+  /**
+   * Who made it and the side they made it for, as the Projectile it came from (BT04-P): it burns, poisons and pulls by
+   * their rules (Match.firedBy) and is credited only while they are still in their place, whoever has the slot now.
+   */
+  by: Combatant;
+  side: string | null;
   weapon: string;
 }
 
@@ -841,6 +907,11 @@ const tuple = (v: Vec3): Tuple3 => [r3(v.x), r3(v.y), r3(v.z)];
 /** Chest height above the feet (m). */
 const CHEST = PLAYER.height * 0.55;
 const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
+/** A planted shootable mine's hit sphere (Match.shootMines): its radius, and its middle above where it sits. */
+const MINE_HIT_RADIUS = 0.25;
+const MINE_HIT_LIFT = 0.1;
+/** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
+const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
 /** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
@@ -950,6 +1021,8 @@ export class Match {
   private nextProjectileId = 1;
   private covers: Cover[] = [];
   private ices: IceBlock[] = [];
+  /** A harpoon's reel is under way on someone (Combatant.reel): stepReels has work. */
+  private reeling = false;
   private nextIceId = 1;
   /** Ammo boxes: placed crates and deployed ones (sim/resupply.ts). */
   private boxes: AmmoBox[] = [];
@@ -997,7 +1070,7 @@ export class Match {
    */
   readonly watchers = new Set<number>();
   /** The movement environment handed to stepMovement, refilled per actor (applyInputs). */
-  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined };
+  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined, float: undefined };
   /** Where the people (and watchers) are this tick, in big matches only (relaxedMove). */
   private watched: Vec3[] | null = null;
   /** The cuts buried tunnels make in the ground (groundBore.ts): bots in or over one never move coarsely (relaxedMove). */
@@ -1023,6 +1096,14 @@ export class Match {
   private readonly ambient: { mount: number; driver: TrackDriver; stuck: number }[] = [];
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
+  /** Blasts of force being wound up (the Repulsion Cannon's wail), kept half a second: what bots in front of them hear (wailsFor). */
+  private wails: WailView[] = [];
+  /** Recent footsteps (bots/notice.ts STEPS), for bots' noticing; and each mover's last place, time in the air and next step. */
+  private steps: StepView[] = [];
+  private readonly stepX = new Float64Array(MAX_PLAYER_SLOTS).fill(NaN);
+  private readonly stepZ = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepAir = new Float64Array(MAX_PLAYER_SLOTS);
+  private readonly stepNext = new Float64Array(MAX_PLAYER_SLOTS);
   /**
    * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
    * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
@@ -1042,6 +1123,11 @@ export class Match {
   private markNav(nav: NavWorld): void {
     nav.markOpenings([...this.scenario.openings(), ...this.scenario.surfaces()], this.scenario.openings().length);
     nav.markLifts(liftLinks(this.map));
+    // (NAV-PLANKS: ground behind something you can break through is in the play area, not cut off.)
+    nav.joinThrough([
+      ...this.map.entities.flatMap((e) => (e.kind === 'block' && e.behaviour === 'breakable' ? [oboxAabb(blockOBox(e))] : [])),
+      ...cachedWallSections(this.map, this.geometry).map((w) => oboxAabb(w.bounds)),
+    ]);
   }
   /** The navmesh came from `opts.nav` (built ahead) or the process's navCache, not built at load. */
   readonly navReused: boolean;
@@ -1181,7 +1267,7 @@ export class Match {
     this.ladders = mapLadders(map.entities);
     this.ziplines = mapZiplines(map.entities);
     this.zipRides = this.ziplines.flatMap((z) => ziplineLinks([z], this.physics).map((l) => ({ ...l, ...(z.team ? { team: z.team } : {}) })));
-    this.liquids = mapLiquids(map.entities);
+    this.liquids = mapLiquids(map.entities, map.terrain, map.paths);
     this.gravityZones = mapGravityZones(map.entities);
     this.phaseEndTick = this.roundEndTick();
     if (opts.startGate) {
@@ -1260,7 +1346,8 @@ export class Match {
           killY: this.killY,
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
-          endRound: (winner) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner)),
+          endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
+          scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           respawn: (c) => {
             this.leaveMount(c, false);
@@ -1282,6 +1369,9 @@ export class Match {
           physics: this.physics,
           spawnPoints: this.spawnPoints,
           rebuildNav: (extra) => this.rebuildNav(extra),
+          retrip: () => {
+            this.trips = null;
+          },
         })
       : null;
     this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
@@ -1626,13 +1716,24 @@ export class Match {
     return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde' ? PLAYERS_FACTION : null;
   }
 
-  /** Kills per team in Team Deathmatch; objective modes keep their own score. */
+  /**
+   * Team Deathmatch's score: each team's points (kills, Roulette's bonus kills, the Leader variant's bounties), credited
+   * to the team that earned them when they were earned. Roster changes never move them: a switch, a spectator, someone
+   * leaving or coming back, a bot taking a place (docs/GAME_MODES.md, "Switching team"). A new match clears them.
+   */
+  private readonly teamPoints = new Map<string, number>();
+
+  /** `team` earned `n` points (Team Deathmatch's ledger; objective modes keep their own score). */
+  private creditTeam(team: string | null | undefined, n: number): void {
+    if (!team || !n || !this.teams) return;
+    this.teamPoints.set(team, (this.teamPoints.get(team) ?? 0) + n);
+  }
+
+  /** Points per team in Team Deathmatch (the ledger, teamPoints); objective modes keep their own score. */
   teamScores(): Map<string, number> {
     if (this.mode) return this.mode.teamScores();
     const out = new Map<string, number>((this.teams ?? []).map((t) => [t.id, 0]));
-    for (const c of this.combatants()) if (c.faction && out.has(c.faction)) out.set(c.faction, out.get(c.faction)! + c.kills - (c.teamBase ?? 0));
-    for (const [team, n] of this.leaderBounty) if (out.has(team)) out.set(team, out.get(team)! + n);
-    for (const [team, n] of this.teamBank) if (out.has(team)) out.set(team, out.get(team)! + n);
+    for (const [team, n] of this.teamPoints) if (out.has(team)) out.set(team, out.get(team)! + n);
     return out;
   }
 
@@ -1672,6 +1773,42 @@ export class Match {
 
   actor(id: number): Combatant | undefined {
     return id >= NPC_ID_BASE ? this.npcs.get(id) : (this.slots[id] ?? undefined);
+  }
+
+  /**
+   * Is `c` still in their place in the match? Not once they have left it (Match.remove), even with someone new in
+   * their slot: a newcomer is a new combatant. A body a bot plays for an away player, or took over where it stood
+   * (setAway, handToBot), and a player back in theirs (comeBack) are the same combatant throughout.
+   */
+  private here(c: Combatant): boolean {
+    return this.actor(c.slot) === c;
+  }
+
+  /**
+   * Whose rules a round in flight goes by (audit A3 / BT04): its shooter's, on the team they fired it for. Usually
+   * the shooter themselves. One who has left the match still stands for their round (the combatant is kept by it:
+   * their team, stats and boosts as they left), so it passes their former teammates with friendly fire off, hurts
+   * them by the setting with it on, and hits their enemies, as it would have; it is credited to nobody (damage and
+   * kill ask `here`). One who has changed team since stands in as they were on the old team (a copy, so no credit either).
+   */
+  private firedBy(b: { by: Combatant; side: string | null }): Combatant {
+    if (b.by.faction !== b.side) b.by = { ...b.by, faction: b.side };
+    return b.by;
+  }
+
+  /**
+   * A projectile's shooter while they are still in their place (case a: dead or respawned in it, the same combatant),
+   * else null: no credit, ammo back, steering or facing for whoever has their slot now (BT04-P). firedBy is what it
+   * goes by for who it strikes, trips on and hurts.
+   */
+  private shooterHere(p: { by: Combatant; side: string | null }): Combatant | null {
+    const by = this.firedBy(p);
+    return this.here(by) ? by : null;
+  }
+
+  /** The slot a projectile's events name: its shooter's while they are here, else -1 (as `impact`: nobody's). */
+  private shotSlot(p: { owner: number; by: Combatant; side: string | null }): number {
+    return this.shooterHere(p) ? p.owner : -1;
   }
 
   /** Recent NPC spawn ticks (the per-second and per-minute spawn budgets). */
@@ -1794,6 +1931,7 @@ export class Match {
       streak: undefined,
       order: undefined,
       ice: undefined,
+      float: undefined,
       glider: undefined,
       fallPeak: undefined,
       padFlight: undefined,
@@ -1801,6 +1939,7 @@ export class Match {
       discPower: undefined,
       knockedBy: undefined,
       spawnedAt: undefined,
+      facedAt: undefined,
       shieldUntil: undefined,
       bot: undefined,
       moveOwed: undefined,
@@ -1852,6 +1991,7 @@ export class Match {
     c.move = { pos: { ...at.pos }, velY: 0, grounded: false };
     c.yaw = at.yaw;
     c.pitch = at.pitch;
+    c.facedAt = this.tick;
   }
 
   addHuman(name: string, look?: string, team?: string | null): Combatant | null {
@@ -1954,7 +2094,7 @@ export class Match {
    * else, at a spawn point, never in the bot's place. Null when there is no bot
    * to remove or no free slot after.
    */
-  takeOverBot(name: string, look?: string, party?: string): Combatant | null {
+  takeOverBot(name: string, look?: string, party?: string, team?: string): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
     const bots = all.filter((c) => c.kind === 'bot' && !c.away);
@@ -1963,7 +2103,9 @@ export class Match {
     const people = (team: string | null) => all.filter((c) => c.kind === 'human' && c.faction === team).length / (team ? (targets.get(team) ?? 1) : 1);
     const score = (c: Combatant) => c.kills - c.deaths;
     // Random or fixed assignment: the team is chosen first and one of its bots makes room.
-    const want = this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined;
+    // `team`: someone back in the match they played on that team (keptTeam): a bot there makes room.
+    const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
+    const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
     // A party stays together: the team most of the joiner's party is on, while it has a bot to give way.
     const with_ = party ? this.partyTeam(party) : undefined;
@@ -1973,12 +2115,32 @@ export class Match {
     const from = out.name;
     this.botThought.delete(out.slot);
     this.remove(out.slot);
-    const c = this.addHuman(name, look, want !== undefined && out.faction === want ? want : out.faction);
+    const c = this.addHuman(name, look, forced ?? (want !== undefined && out.faction === want ? want : out.faction));
     if (c) {
       if (party) c.party = party;
       this.pendingEvents.push({ e: 'takeover', s: c.slot, from, to: name });
     }
     return c;
+  }
+
+  /**
+   * Team modes: the team each player whose held place ran out (BotFiller.release) was on in this match, by their
+   * reconnect key. Back in the same match they go back to it (HU08: a reconnect is no way to change side); a new match
+   * forgets them.
+   */
+  private readonly keptTeams = new Map<string, string>();
+
+  keepTeam(key: string, team: string): void {
+    if (this.teams) this.keptTeams.set(key, team);
+  }
+
+  /** The team kept for the first of `keys` that has one (keepTeam), in this match. */
+  keptTeam(keys: readonly string[]): string | undefined {
+    for (const k of keys) {
+      const t = this.keptTeams.get(k);
+      if (t !== undefined) return t;
+    }
+    return undefined;
   }
 
   /** Free-for-all: the living people (and kept places) of `c`'s party, besides `c` (none: an empty set). */
@@ -2214,6 +2376,8 @@ export class Match {
     this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
     this.roulette?.forget(slot);
+    // Awards and callouts follow the person: the next to take this slot starts fresh (audit BT04).
+    this.awards.forget(slot);
     this.readySlots.delete(slot);
     this.leaveMount(c, false);
     this.physics.removeCollider(c.collider);
@@ -2230,14 +2394,18 @@ export class Match {
 
   /** Team switches waiting for the player's next spawn: slot -> the team they go to, and the bot moving the other way (if one keeps the teams even). */
   private readonly teamMoves = new Map<number, { to: string; bot?: number }>();
-  /** Bots moving the other way for a player's switch: bot slot -> the team they go to. */
+  /** Bots set aside to move the other way for a player's switch (they move with the player, never alone): bot slot -> the team. */
   private readonly botMoves = new Map<number, string>();
   /** When each player last asked to switch (tick). */
   private readonly teamAsked = new Map<number, number>();
   /** Counts team switches that took effect: hosts send everyone the roster again when it changes. */
   teamMoved = 0;
-  /** Kills each team keeps from players who left it for another (Team Deathmatch's score). */
-  private readonly teamBank = new Map<string, number>();
+  /** Teams are locked for the rest of this match (updateTeamLock); a new match opens them again. */
+  private teamLock = false;
+  /** The tick this match's live play began (the team lock's clock). */
+  private liveFrom = 0;
+  /** Counts matches on this instance (startRound): a spectator's team is kept for the match it was in. */
+  private matchNo = 0;
 
   /** The team a player moves to at their next spawn (an index into `teams`), or -1. */
   pendingTeam(slot: number): number {
@@ -2246,12 +2414,47 @@ export class Match {
   }
 
   /**
+   * Whether voluntary team switches are closed for the rest of this match (docs/GAME_MODES.md, "Switching team"): in a
+   * round mode once play is live; otherwise at the earliest of TEAM_LOCK_SECONDS of live play, TEAM_LOCK_SHARE of the
+   * time limit, or any team reaching TEAM_LOCK_SHARE of the score limit (Breakthrough: its first sector taken). Limits
+   * that are off don't count. Once locked it stays locked until a new match, whatever happens to the clock or scores.
+   */
+  teamsLocked(): boolean {
+    this.updateTeamLock();
+    return this.teamLock;
+  }
+
+  /** Latches the team lock when a threshold is reached (every tick in play, and when asked); switches still waiting expire then. */
+  private updateTeamLock(): void {
+    if (this.teamLock || !this.teams || this.phase !== 'playing') return;
+    const r = this.rules;
+    const live = this.tick - this.liveFrom;
+    let lock = ROUND_MODES.has(r.mode) || live >= TEAM_LOCK_SECONDS * TICK_RATE || (r.timeLimitSeconds > 0 && live >= TEAM_LOCK_SHARE * r.timeLimitSeconds * TICK_RATE);
+    if (!lock && !this.zombies) {
+      // (Fractions compared as they are, before any rounding: 10 of 40 locks, 9 doesn't.)
+      const top = Math.max(0, ...this.teamScores().values());
+      lock = r.mode === 'core.breakthrough' ? top > 0 : r.scoreLimit > 0 && top >= TEAM_LOCK_SHARE * r.scoreLimit;
+    }
+    if (!lock) return;
+    this.teamLock = true;
+    this.expireTeamMoves('Teams are locked for this match: your switch was called off');
+  }
+
+  /** Every switch still waiting is called off (the team lock, the match's end): nobody moves, the bots set aside included. */
+  private expireTeamMoves(text: string | null): void {
+    if (text) for (const slot of this.teamMoves.keys()) this.pendingEvents.push({ e: 'msg', text, secs: 4, s: slot });
+    this.teamMoves.clear();
+    this.botMoves.clear();
+  }
+
+  /**
    * Switch team (pause menu, Tab board, O; docs/MULTIPLAYER_PROTOCOL.md "Switch team"): the player moves to team `to`
-   * (an index; undefined: the next team round) at their next spawn, which doesn't count as a death; in round modes
-   * the next round. Asking again while a switch waits (or `to` -1, or their own team) cancels it. A short cooldown
-   * between asks. Refused when it would leave the teams uneven, unless a bot on the other team can move the other
-   * way (at its own next spawn) to keep them even. The player is told how it went (a `msg` event). Returns whether a
-   * switch now waits.
+   * (an index; undefined: the next team round) at their next spawn, which doesn't count as a death; before play begins
+   * (waiting, the countdown), at once. Asking again while a switch waits (or `to` -1, or their own team) cancels it. A
+   * short cooldown between asks. Refused when it would leave the teams uneven, unless a bot on the other team can move
+   * the other way (with the player, at the same moment) to keep them even; refused once the teams are locked for the
+   * match (teamsLocked). The player is told how it went (a `msg` event). Returns whether a switch now waits (or, before
+   * play, was made).
    */
   switchTeam(slot: number, to?: number): boolean {
     const c = this.slots[slot];
@@ -2268,6 +2471,12 @@ export class Match {
       return false;
     }
     if (target < 0 || target === from || !teams[target]) return false;
+    // The host decides, whatever a client's menu showed: nobody changes side once the teams are locked, or between matches.
+    if (this.phase === 'intermission' || this.teamsLocked()) {
+      if (waiting) this.dropTeamMove(slot);
+      tell('Teams are locked for this match');
+      return false;
+    }
     const last = this.teamAsked.get(slot);
     if (last !== undefined && this.tick - last < TEAM_SWITCH_COOLDOWN_SECONDS * TICK_RATE) {
       tell(`Wait ${Math.ceil((last + TEAM_SWITCH_COOLDOWN_SECONDS * TICK_RATE - this.tick) / TICK_RATE)} s to switch team again`);
@@ -2279,29 +2488,9 @@ export class Match {
     }
     const dest = teams[target]!.id;
     if (waiting) this.dropTeamMove(slot);
-    // Each team's size as it will be once the switches waiting now are done, against its target (uneven team sizes).
-    const targets = this.teamTargets();
-    const count = new Map(teams.map((t) => [t.id, 0]));
-    for (const o of this.combatants()) {
-      if (o.kind === 'npc' || !o.faction || !count.has(o.faction)) continue;
-      const t = this.teamMoves.get(o.slot)?.to ?? this.botMoves.get(o.slot) ?? o.faction;
-      count.set(t, (count.get(t) ?? 0) + 1);
-    }
-    const total = [...targets.values()].reduce((a, b) => a + b, 0) || 1;
-    const all = [...count.values()].reduce((a, b) => a + b, 0);
-    // A team's players over its share of everyone (even teams: over the average).
-    const over = (n: Map<string, number>, id: string) => n.get(id)! - (all * targets.get(id)!) / total;
-    const spread = (n: Map<string, number>) => Math.max(...teams.map((t) => over(n, t.id))) - Math.min(...teams.map((t) => over(n, t.id)));
-    const after = new Map(count);
-    after.set(c.faction, after.get(c.faction)! - 1);
-    after.set(dest, after.get(dest)! + 1);
     let bot: Combatant | undefined;
-    if (spread(after) > Math.max(1, spread(count)) + 1e-9) {
-      // A bot on the team they go to moves the other way (a random bot: the host's own set bots keep their teams):
-      // the dead first (they move sooner), then the lowest scorer.
-      bot = this.combatants()
-        .filter((o) => o.kind === 'bot' && !o.away && o.faction === dest && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet)
-        .sort((a, b) => Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
+    if (this.switchNeedsBot(c, dest)) {
+      bot = this.balancingBot(dest);
       if (!bot) {
         tell(`${name(dest)} has more players: switching would leave the teams uneven`);
         return false;
@@ -2310,34 +2499,105 @@ export class Match {
     this.teamAsked.set(slot, this.tick);
     this.teamMoves.set(slot, { to: dest, ...(bot ? { bot: bot.slot } : {}) });
     if (bot) this.botMoves.set(bot.slot, c.faction);
-    // The dead (and waiting for a respawn) move at it; in round modes the next round.
-    const when = ROUND_MODES.has(this.rules.mode) ? 'at the next round' : c.alive ? 'when you next respawn' : 'at your respawn';
-    tell(`Switching to ${name(dest)} ${when}`);
+    // Before play begins everyone stands at their spawn: the switch is made now (the player, and the bot with them).
+    if (this.phase !== 'playing') {
+      tell(`Switching to ${name(dest)}`);
+      if (c.alive) {
+        this.leaveMount(c, false);
+        this.spawn(c);
+      }
+      return true;
+    }
+    tell(`Switching to ${name(dest)} ${c.alive ? 'when you next respawn' : 'at your respawn'}`);
     return true;
   }
 
-  /** A player's waiting switch is called off (they cancelled, left or spectate): the bot moving for it stays. */
+  /** Whether `c` moving to `dest` leaves the teams more uneven than now (against their targets), so a bot must move the other way. */
+  private switchNeedsBot(c: Combatant, dest: string): boolean {
+    const teams = this.teams!;
+    // Each team's size as it will be once the switches waiting now are done, against its target (uneven team sizes).
+    const targets = this.teamTargets();
+    const count = new Map(teams.map((t) => [t.id, 0]));
+    for (const o of this.combatants()) {
+      if (o.kind === 'npc' || !o.faction || !count.has(o.faction)) continue;
+      const t = (o === c ? undefined : this.teamMoves.get(o.slot)?.to) ?? this.botMoves.get(o.slot) ?? o.faction;
+      count.set(t, (count.get(t) ?? 0) + 1);
+    }
+    const total = [...targets.values()].reduce((a, b) => a + b, 0) || 1;
+    const all = [...count.values()].reduce((a, b) => a + b, 0);
+    // A team's players over its share of everyone (even teams: over the average).
+    const over = (n: Map<string, number>, id: string) => n.get(id)! - (all * targets.get(id)!) / total;
+    const spread = (n: Map<string, number>) => Math.max(...teams.map((t) => over(n, t.id))) - Math.min(...teams.map((t) => over(n, t.id)));
+    const after = new Map(count);
+    after.set(c.faction!, after.get(c.faction!)! - 1);
+    after.set(dest, after.get(dest)! + 1);
+    return spread(after) > Math.max(1, spread(count)) + 1e-9;
+  }
+
+  /**
+   * A bot on `team` to move the other way for a switch (a random bot: the host's own set bots keep their teams): the
+   * dead first (nobody sees them go), then the lowest scorer.
+   */
+  private balancingBot(team: string): Combatant | undefined {
+    return this.combatants()
+      .filter((o) => this.canBalance(o, team))
+      .sort((a, b) => Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
+  }
+
+  private canBalance(o: Combatant | null | undefined, team: string): o is Combatant {
+    return !!o && o.kind === 'bot' && !o.away && o.faction === team && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet;
+  }
+
+  /** A player's waiting switch is called off (they cancelled, left or spectate; it expired): the bot set aside for it stays where it is. */
   private dropTeamMove(slot: number): void {
     const m = this.teamMoves.get(slot);
     if (m) {
       this.teamMoves.delete(slot);
       if (m.bot !== undefined) this.botMoves.delete(m.bot);
     }
+    // (A bot set aside for someone's switch leaving: that switch finds another at its spawn, or is called off.)
     this.botMoves.delete(slot);
   }
 
-  /** At a spawn: a player's (or a bot's) waiting switch takes effect. */
-  private applyTeamMove(c: Combatant): void {
+  /**
+   * At the player's spawn: their waiting switch takes effect, together with the bot moving the other way (one moment,
+   * both or neither: HU07). Checked again first: the teams not locked, the player still theirs to move, a bot still
+   * there to keep the teams even (another one if that one has gone); otherwise it is called off and nobody moves.
+   */
+  private commitTeamMove(c: Combatant): void {
     const m = this.teamMoves.get(c.slot);
-    const to = m?.to ?? this.botMoves.get(c.slot);
-    if (to === undefined) return;
-    this.teamMoves.delete(c.slot);
-    this.botMoves.delete(c.slot);
-    if (!c.faction || to === c.faction || !this.teams?.some((t) => t.id === to)) return;
-    // The team they leave keeps the kills they made for it.
-    this.teamBank.set(c.faction, (this.teamBank.get(c.faction) ?? 0) + c.kills - (c.teamBase ?? 0));
-    c.teamBase = c.kills;
+    if (!m) return;
+    this.dropTeamMove(c.slot);
+    const teams = this.teams;
+    const from = c.faction;
+    if (!teams || !from || c.kind !== 'human' || c.away || from === m.to || !teams.some((t) => t.id === m.to)) return;
+    const tell = (text: string): void => void this.pendingEvents.push({ e: 'msg', text, secs: 4, s: c.slot });
+    if (this.phase === 'intermission' || this.teamsLocked()) return tell('Teams are locked for this match: your switch was called off');
+    let bot: Combatant | undefined;
+    if (m.bot !== undefined || this.switchNeedsBot(c, m.to)) {
+      const kept = m.bot !== undefined ? this.slots[m.bot] : null;
+      bot = this.canBalance(kept, m.to) ? kept : this.balancingBot(m.to);
+      if (!bot) return tell(`Switch called off: ${teams.find((t) => t.id === m.to)!.name} has more players`);
+    }
+    this.joinTeam(c, m.to);
+    if (bot) {
+      this.joinTeam(bot, from);
+      // A bot alive in the fight goes to its new side's spawn now (no death counted), carrying nothing over.
+      if (bot.alive) {
+        if (this.phase === 'playing') this.mode?.onLeave(bot);
+        this.leaveMount(bot, false);
+        this.spawn(bot);
+      }
+    }
+  }
+
+  /**
+   * `c` plays for `to` from now on (a switch; also a bot moved to keep the teams even). Points they earned stay with
+   * the team that earned them (teamPoints). Their built sentry comes down (Classes.onTeamChange).
+   */
+  private joinTeam(c: Combatant, to: string): void {
     c.faction = to;
+    this.classes?.onTeamChange(c);
     this.teamMoved++;
     this.squadsDirty = true;
     this.rolesFor = -1;
@@ -2345,7 +2605,7 @@ export class Match {
     this.squadLeads = null;
     this.fireteams?.scores.leave(c.slot);
     this.assistHits.leave(c.slot);
-    if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
+    if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams!.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
   }
 
   /**
@@ -2359,7 +2619,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.slots[slot];
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
+    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), ...(this.teams && c.faction ? { team: c.faction, match: this.matchNo } : {}) };
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
     this.remove(slot);
@@ -2370,12 +2630,25 @@ export class Match {
     return true;
   }
 
-  /** A spectator joins play again, in the slot kept for them, with the score they had (team: the rules' assignment). */
+  /**
+   * A spectator joins play again, in the slot kept for them, with the score they had. Team modes: the team they left in
+   * this match (HU08: never the other one, with their kills; the team's points stayed where they were earned), with a bot
+   * there making room (BotFiller.rejoin). Null when that team is full of people (they keep watching, told so). In a later
+   * match, or one they never played: the rules' assignment.
+   */
   joinFromSpectating(slot: number): Combatant | null {
     const s = this.spectators.get(slot);
     if (!s) return null;
+    const team = s.team !== undefined && s.match === this.matchNo && this.teams?.some((t) => t.id === s.team) ? s.team : undefined;
+    if (team !== undefined) {
+      const on = this.combatants().filter((c) => c.faction === team);
+      if (on.length >= (this.teamTargets().get(team) ?? Infinity) && !on.some((c) => c.kind === 'bot' && !c.away)) {
+        this.pendingEvents.push({ e: 'msg', text: `${this.teams!.find((t) => t.id === team)!.name} is full: you can join when a place opens`, secs: 4, s: slot });
+        return null;
+      }
+    }
     this.spectators.delete(slot);
-    const c = this.addCombatant('human', s.name, undefined, slot);
+    const c = this.addCombatant('human', s.name, team, slot);
     if (!c) return null;
     this.chooseLook(c, validLookId(s.look));
     c.kills = s.kills;
@@ -2507,6 +2780,12 @@ export class Match {
       if (say && !c.queue[0]!.say) c.queue[0]!.say = say;
       // Nor a press of Dodge (sent once per press): the oldest input kept takes it.
       if (dropped.some((i) => i.buttons & BUTTON_DODGE)) c.queue[0]!.buttons |= BUTTON_DODGE;
+      // Nor a press of quick melee (a tap: often in one input alone): the player's own screen threw that punch at once,
+      // so dropped it was a blow they saw land and the match never struck (e2e arsenal on a slow runner, 2026-12-16).
+      if (dropped.some((i) => i.buttons & BUTTON_MELEE)) c.queue[0]!.buttons |= BUTTON_MELEE;
+      // Nor a press of Use (E: one input per press; holding sends BUTTON_USE_HOLD after it): at an ammo box, a door or
+      // a seat the press did nothing, and the hold that followed had no use to hold (e2e classes on a slow page).
+      if (dropped.some((i) => i.buttons & BUTTON_USE)) c.queue[0]!.buttons |= BUTTON_USE;
     }
   }
 
@@ -2517,8 +2796,13 @@ export class Match {
     this.stepFireteams();
     if (this.phase === 'intermission') {
       // The match is over: inputs are taken and dropped (acknowledged, so clients keep nothing to replay, and none waits
-      // to move anyone at the next round's start; a graceful end, owner 2026-11-29).
-      for (const c of this.actors()) this.dropInputs(c);
+      // to move anyone at the next round's start; a graceful end, owner 2026-11-29). A quick message among them still
+      // goes out (the end screen offers the menu and the wheel, as text chat; the chat flow's dropped line, FLAKES.md).
+      for (const c of this.actors()) {
+        const say = c.npc ? undefined : c.queue.find((i) => i.say && i.say <= QUICK_MESSAGES.length)?.say;
+        if (say) this.quickMessage(c, say, false);
+        this.dropInputs(c);
+      }
       if (this.tick >= this.phaseEndTick) this.startRound();
     } else if (this.phase === 'waiting' || this.phase === 'countdown') {
       // Loading, then the countdown: everyone stands at their spawn and can only look around.
@@ -2543,6 +2827,9 @@ export class Match {
       else if (this.phase === 'countdown' && this.tick >= this.phaseEndTick) this.beginPlay();
     } else {
       const prof = simProfile.on;
+      // A score limit reached in this tick ends the round at its end (scoreLimitReached).
+      this.stepping = true;
+      this.limitReached = false;
       let t = prof ? performance.now() : 0;
       const lap = (key: string) => {
         const now = performance.now();
@@ -2558,6 +2845,7 @@ export class Match {
       const actors = this.actors();
       this.watched = this.botBudget(actors) > 1 ? actors.filter((c) => c.alive && (c.kind === 'human' || this.watchers.has(c.slot))).map((c) => c.move.pos) : null;
       for (const c of actors) this.applyInputs(c);
+      if (this.reeling) this.stepReels();
       if (this.scenario.barrels.size) this.pushBarrels(actors);
       if (prof) lap('players');
       if (this.ambient.length && this.road) this.driveAmbient(this.road);
@@ -2582,15 +2870,25 @@ export class Match {
       if (this.phase === 'playing') this.zombies?.step();
       if (this.phase === 'playing') this.classes?.step();
       this.stepOutOfBounds();
+      // The team lock first: a switch still waiting at it expires before this tick's spawns could make it.
+      this.updateTeamLock();
       this.spawnDue();
       for (const c of this.npcs.values()) if (!c.alive && this.tick >= c.npc!.removeAt) this.removeNpc(c.slot);
-      if (this.tick >= this.phaseEndTick) this.endRound();
+      // The whole tick has counted: a score limit reached in it ends the round now, on the scores as they stand.
+      this.stepping = false;
+      if (this.limitReached) {
+        this.limitReached = false;
+        this.endRound();
+      }
+      // Time is up, unless the mode plays on in overtime (CTF with the captures level).
+      if (this.tick >= this.phaseEndTick && !(this.phase === 'playing' && this.mode?.overtime?.())) this.endRound();
       if (prof) lap('scenario');
     }
     this.recordHistory();
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
+    this.noteSteps();
     this.noteObjectives(events);
     this.awards.events(
       events,
@@ -2747,16 +3045,24 @@ export class Match {
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
       // A physics barrel with its fuse lit: its blast's reach.
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
+      // Armed Proximity Mines lying about (a teammate's is stepped round as well: one list for every bot): the reach that
+      // sets them off.
+      ...this.armedMines(),
     ];
+    // Gravity Inverters lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has
+    // seen it (BotBrain.noteMines; docs/BOTS.md, "Mines").
+    const planted = this.plantedMines();
     // Physics barrels moved off their place (the navmesh has them where they were placed): stepped round like ice.
     const iceAndBarrels = this.scenario.barrels.size ? [...this.ices, ...this.scenario.barrels.obstacles()] : this.ices;
     const spawnPoints = this.spawnPoints.map((s) => s.pos);
     // Team Deathmatch bots roam toward the other side's spawns, so the teams meet in the middle.
     const teamRoam = new Map<string, Vec3[]>();
     for (const t of this.teams ?? []) {
+      // (Its base: the spawns it uses now, the other team's once Bomb's or Hostage's sides have swapped.)
+      const base = this.baseOf(t.id);
       // Teams without bases of their own roam the whole map.
-      if (!this.spawnPoints.some((s) => s.team === t.id)) continue;
-      const away = this.spawnPoints.filter((s) => s.team !== null && s.team !== t.id).map((s) => s.pos);
+      if (!this.spawnPoints.some((s) => s.team === base)) continue;
+      const away = this.spawnPoints.filter((s) => s.team !== null && s.team !== base).map((s) => s.pos);
       if (away.length) teamRoam.set(t.id, away);
     }
     const coop = this.rules.mode === 'core.coop';
@@ -2764,6 +3070,7 @@ export class Match {
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     const noises = this.noises.length ? this.noises : undefined;
+    const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
     const factionViews = new Map<string, CombatantView[]>();
     for (const o of actors) {
@@ -2808,6 +3115,9 @@ export class Match {
     const cap = every > 1 ? Math.ceil(thinkers / every) + BOT_THINK_SLACK : Infinity;
     let thoughts = 0;
     const deferredBefore = this.botDeferred;
+    // Floors that give way when stood on (crumbling floors, trapdoors): bots don't stand on them.
+    const giveWay = this.scenario.giveWayFloors();
+    const holes = this.scenario.holeFloors();
     const deferred = new Set<number>();
     const n = actors.length;
     const from = every > 1 && n ? (this.tick * 7) % n : 0;
@@ -2865,12 +3175,20 @@ export class Match {
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         hazards,
+        mines: planted.length ? this.minesFor(c, planted) : undefined,
+        wails: this.wails.length ? this.wailsFor(c) : undefined,
+        fall: this.fallView,
+        pads: this.pads.length ? this.pads : undefined,
+        giveWay: giveWay.length ? giveWay : undefined,
+        holes: holes.length ? holes : undefined,
         orderGoal: orderGoal ?? null,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
+        light: this.botLight(),
+        steps: aware < Infinity ? undefined : steps,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
@@ -3097,7 +3415,8 @@ export class Match {
           arms: c.bot.jobIn(d.planFor(c.slot)),
         });
       }
-      const towards = this.spawnPoints.filter((s) => s.team !== null && s.team !== t.id && !s.generated).map((s) => s.pos);
+      const base = this.baseOf(t.id);
+      const towards = this.spawnPoints.filter((s) => s.team !== null && s.team !== base && !s.generated).map((s) => s.pos);
       const own = trips.filter((x) => x.team === t.id).map((x) => x.trip);
       // Fireteams: its bot-led squads as the director's (fixed) squads, leader first, the members alive.
       const fixed = ft ? ft.teamSquads(t.id).filter((q) => !q.human && q.leader !== null).map((q) => [q.leader!, ...q.members.filter((m) => m !== q.leader && this.slots[m]?.alive)]) : null;
@@ -3303,12 +3622,67 @@ export class Match {
   }
 
   /**
+   * Footsteps (bots/notice.ts STEPS; docs/BOTS.md, "Noticing"): each person and bot on foot makes a step now and then
+   * by how it moves (sprinting heard furthest, walking less, crouch-walking and creeping not at all) and one on landing
+   * from a jump; kept STEPS.keep ticks. Only made while a bot is in the match to hear them.
+   */
+  private noteSteps(): void {
+    const tick = this.tick;
+    const keep = this.steps;
+    let n = 0;
+    for (const st of keep) if (tick - st.tick < STEPS.keep) keep[n++] = st;
+    keep.length = n;
+    const slots = this.slots;
+    let hearer = false;
+    for (const c of slots) if (c && c.kind === 'bot' && c.alive) {
+      hearer = true;
+      break;
+    }
+    if (!hearer) return;
+    // Each mover's last place, time in the air and next step: plain numbers by slot (no object per mover).
+    const X = this.stepX;
+    const Z = this.stepZ;
+    const air = this.stepAir;
+    const next = this.stepNext;
+    for (const c of slots) {
+      if (!c) continue;
+      const p = c.move.pos;
+      const i = c.slot;
+      if (Number.isNaN(X[i]!)) {
+        X[i] = p.x;
+        Z[i] = p.z;
+        air[i] = 0;
+        next[i] = tick;
+      }
+      const speed = Math.hypot(p.x - X[i]!, p.z - Z[i]!) / TICK_DT;
+      X[i] = p.x;
+      Z[i] = p.z;
+      if (!c.alive || c.mount || c.move.zip !== undefined || c.move.climb || c.move.chute) {
+        air[i] = 0;
+        continue;
+      }
+      if (!c.move.grounded) {
+        air[i]!++;
+        continue;
+      }
+      let range = 0;
+      if (air[i]! >= STEPS.airTicks) range = STEPS.land;
+      else if (tick >= next[i]! && speed > STEPS.walkSpeed && !stanceOf(c.move)) range = c.move.sprint ? STEPS.sprint : STEPS.walk;
+      air[i] = 0;
+      if (!range) continue;
+      next[i] = tick + (c.move.sprint ? STEPS.sprintEvery : STEPS.walkEvery);
+      keep.push({ pos: { x: p.x, y: p.y, z: p.z }, tick, by: c.slot, range });
+    }
+  }
+
+  /**
    * What bots hear and feel this tick: gunfire and explosions become noises
    * (kept for a second), and shots passing close to (or hitting) someone mark
    * them as under fire, with where it came from.
    */
   private noteCombat(events: readonly GameEvent[]): void {
     this.noises = this.noises.filter((n) => this.tick - n.tick < TICK_RATE);
+    if (this.wails.length) this.wails = this.wails.filter((w) => this.tick - w.tick < TICK_RATE / 2);
     let actors: Combatant[] | undefined;
     for (const ev of events) {
       if (ev.e === 'explode') this.noises.push({ pos: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, tick: this.tick, by: ev.s, range: 60 });
@@ -3322,9 +3696,11 @@ export class Match {
       }
       if (ev.e !== 'shot' || ev.s < 0) continue;
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
-      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
+      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`);
+      // and by the gun's own loudness (bots/notice.ts LOUD: a machine gun's or a shotgun's further, a pistol's less far).
       const heardBy = this.actor(ev.s);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1) });
+      const loud = (BOT_SWITCHES.quietGuns ? gunLoudness(CORE_WEAPONS[ev.w]) : 1) * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1);
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -3395,8 +3771,8 @@ export class Match {
   /** Disc Arena: a bot sidesteps and hops an enemy disc about to hit it, and never walks off the edge. */
   private dodgeDiscs(c: Combatant, input: PlayerInput): void {
     const floorAt = (p: Vec3) => this.physics.raycastHit({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }, 6) !== null;
-    const discs = this.projectiles.filter((p) => p.spec.disc && p.owner !== c.slot && !p.stuck).map((p) => ({ pos: p.pos, vel: p.vel, owner: this.actor(p.owner) }));
-    const threats = discs.filter((d) => !d.owner || this.hostile(d.owner, c));
+    const discs = this.projectiles.filter((p) => p.spec.disc && !p.stuck).map((p) => ({ pos: p.pos, vel: p.vel, owner: this.firedBy(p) }));
+    const threats = discs.filter((d) => d.owner !== c && this.hostile(d.owner, c));
     if (threats.length && dodgeDisc(input, { pos: c.move.pos, yaw: input.yaw, grounded: c.move.grounded }, threats, floorAt)) return;
     keepOnDeck(input, { ...c.move, padFlight: !!c.padFlight }, floorAt);
   }
@@ -3404,8 +3780,6 @@ export class Match {
   /** Where a teammate told this bot to be ("Follow me!" / "Hold here!"), while the order lasts. */
   /** Team leaders (rules.leaders): team ID -> leader slot. */
   private readonly leaderOf = new Map<string, number>();
-  /** Leader variant: points each team earned by downing enemy leaders. */
-  private readonly leaderBounty = new Map<string, number>();
 
   /** Whether `c` leads their team (rules.leaders). */
   isLeader(c: Combatant): boolean {
@@ -3446,7 +3820,7 @@ export class Match {
     const team = victim.faction!;
     const scorer = killer && killer !== victim && killer.faction && this.hostile(killer, victim) ? killer.faction : null;
     const n = this.rules.leaders === 'vip' && scorer && !this.mode ? LEADER_BOUNTY : 0;
-    if (n && scorer) this.leaderBounty.set(scorer, (this.leaderBounty.get(scorer) ?? 0) + n);
+    if (n && scorer) this.creditTeam(scorer, n);
     this.pendingEvents.push({ e: 'leader', a: 'down', s: victim.slot, team, ...(n ? { n } : {}) });
   }
 
@@ -3724,8 +4098,19 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
-      c.yaw = input.yaw;
-      c.pitch = input.pitch;
+      // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
+      // walking, jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
+      if (c.frozenTicks > 0 && !c.mount && c.alive) {
+        input.yaw = c.yaw;
+        input.pitch = c.pitch;
+        input.forward = input.right = 0;
+        input.buttons &= ~FROZEN_HELD_BUTTONS;
+      }
+      // (An input made before the view took this life's facing keeps the life's own: its spawn's, or Play from here's.)
+      if (input.lf === undefined || c.facedAt === undefined || input.lf >= c.facedAt) {
+        c.yaw = input.yaw;
+        c.pitch = input.pitch;
+      }
       // The class screen (Classes): works while you're down too.
       const pick = this.classes && !c.npc ? classFromSay(input.say) : null;
       if (pick) {
@@ -3785,6 +4170,8 @@ export class Match {
       // beside a one-handed blade with no second trigger of its own: no sprint, a little slower (the move below).
       c.shieldUp = !c.mount && (input.buttons & BUTTON_ALT) !== 0 && !!raisableShield(mine?.def, carriedDefs(c));
       if (c.shieldUp) input.buttons &= ~BUTTON_SPRINT;
+      // Floating (a Gravity Inverter): no jump, no sprint (client prediction masks the same).
+      if (c.float) input.buttons &= ~(BUTTON_JUMP | BUTTON_SPRINT);
 
       const zipBefore = c.move.zip;
       let sprintEnded = false;
@@ -3875,6 +4262,7 @@ export class Match {
           env.weaponMove = handlingOf(c).move * (c.shieldUp ? SHIELD_RAISE_MOVE : 1);
           // Floaters stay upright, gliders can't crouch (sim/constants.ts stanceFor; client prediction passes the same).
           env.locomotion = locomotionOf(c.look);
+          env.float = c.float;
           // Bots ride a zipline to its end: a stray E (a door, a vehicle) or a stuck-hop must not drop them off it.
           if (c.bot && c.move.zip !== undefined) input.buttons &= ~(BUTTON_USE | BUTTON_JUMP);
           const sprinted = !!c.move.sprint;
@@ -3892,6 +4280,11 @@ export class Match {
           c.moveSpeed = hypot(c.move.pos.x - was.x, c.move.pos.z - was.z) / dt;
           if (c.jetFuel !== null) c.jetFuel = stepJetFuel(c.jetFuel, !!c.move.jet);
         }
+      }
+      if (c.float) {
+        // The float counts on; its rise is no fall (the drop is measured from where it ends: Match.trackFall).
+        c.fallPeak = undefined;
+        if (++c.float.t >= c.float.total) c.float = undefined;
       }
       if (c.fireCooldown > 0) c.fireCooldown--;
       if (c.fireCooldown2 > 0) c.fireCooldown2--;
@@ -3986,13 +4379,28 @@ export class Match {
       // Spin-up and charge: the trigger has to be held this long first.
       if (def.windupTicks) {
         const able = fireDown && c.raiseTicks === 0 && c.reloadTicks === 0 && !frozen && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0);
+        const was = c.windup;
         c.windup = able ? Math.min(def.windupTicks, c.windup + 1) : Math.max(0, c.windup - 2);
+        // A blast of force starting to wind up: its wail, which bots in front of it hear (wailsFor).
+        const cone = was === 0 && c.windup > 0 && !def.alt ? getWeapon(def.id).cone : undefined;
+        if (cone) this.wails.push({ by: c.slot, pos: { ...c.move.pos }, yaw: c.yaw, tick: this.tick, reach: cone.range, half: ((cone.angle / 2) * Math.PI) / 180 });
       }
       // No dropped clicks: a person's press of a semi or burst trigger while the gun cycles is kept (133 ms) and fires
       // the moment the gun is ready, held or not (gunplay.ts triggerBuffer; the prediction runs the same step).
-      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
+      c.fireBuffer = triggerBuffer(c.fireBuffer, (pressed & BUTTON_FIRE) !== 0, c.kind === 'human' && !gun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && c.raiseTicks === 0, c.fireCooldown > 0 || c.burstLeft > 0);
       let fired = false;
-      if (c.burstLeft > 0) {
+      if (def.charge && !gun) {
+        // Charge on release (the Hyper Lumen): held, it charges (c.windup counts the ticks); let go, it fires, its
+        // damage scaled by the charge (chargeScale). Anything that stops the gun (a reload, a swap, a freeze) drops it.
+        if (fireDown && ready && !c.semiLatch && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0)) c.windup = Math.min(def.charge.maxTicks, c.windup + 1);
+        else if (!fireDown && c.windup > 0 && ready && (def.magazine === 0 || roundsReady(held) > 0) && spendRound(held)) {
+          const t = chargedTrigger(def, firing, c.windup);
+          c.windup = 0;
+          c.fireCooldown = firing.interval;
+          this.fire(c, t, input.viewTick ?? 0);
+          fired = true;
+        } else c.windup = 0;
+      } else if (c.burstLeft > 0) {
         // The rest of a burst follows on its own timer.
         if (--c.burstTimer <= 0) {
           if (!frozen && c.reloadTicks === 0 && spendRound(held)) {
@@ -4082,6 +4490,16 @@ export class Match {
       if (fired && gun) gun.firedTick = this.tick;
       if (bottomless) fillMagazine(held);
       else if (!gun) feedMagazine(held, this.combat);
+      // Charges that come back by themselves (WeaponDefinition.recharge: the Repulsion Cannon), held or not.
+      for (const w of c.weapons.values()) {
+        const r = w.def.recharge;
+        if (!r) continue;
+        if (w.mag >= w.def.magazine) w.recharging = 0;
+        else if ((w.recharging = (w.recharging ?? 0) + 1) >= Math.round(r.every * TICK_RATE)) {
+          w.mag++;
+          w.recharging = 0;
+        }
+      }
       // Heat weapons cool when not firing (mounted guns cool in stepMounts); bloom settles.
       for (const w of c.weapons.values()) {
         if (!w.def.heat || (fired && w === held)) continue;
@@ -4279,6 +4697,8 @@ export class Match {
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
+      by: shooter,
+      side: shooter.faction,
       spec,
       weapon,
       pos: add(eye, scale(aim, 0.5)),
@@ -4311,6 +4731,13 @@ export class Match {
   }
 
   /** A person's attachments on `weapon` (sim/attachments.ts; their loadout's picks): bots carry none. */
+  /** How dark spots are, for bots' noticing (bots/light.ts): built the first time a bot looks, kept for the match. */
+  private lightField: LightField | null = null;
+
+  private botLight(): LightField {
+    return (this.lightField ??= new LightField(this.map, this.geometry, this.rules));
+  }
+
   private modsFor(c: Combatant, weapon: string): AttachmentMods {
     return c.kind === 'human' && c.optics ? attachmentMods(weapon, c.optics) : NO_MODS;
   }
@@ -4339,9 +4766,55 @@ export class Match {
     }
   }
 
+  /**
+   * A cone of force (WeaponDefinition.cone: the Repulsion Cannon): everyone in the cone in sight from the eye is thrown
+   * away from the shooter and up, full at 2 m and a third at its far end, and takes the trigger's damage scaled the
+   * same; a shield held toward it braces (BRACED_PUSH). Thrown grenades and armed mines in it fly too (a planted mine
+   * comes loose). Sends a `wave` for the ripple the clients draw.
+   */
+  private coneBlast(shooter: Combatant, def: Trigger, cone: NonNullable<WeaponDefinition['cone']>, eye: Vec3, aim: Vec3): void {
+    const cosHalf = Math.cos(((cone.angle / 2) * Math.PI) / 180);
+    const reach = (to: Vec3): number | null => {
+      const d = Math.hypot(to.x, to.y, to.z);
+      if (d > cone.range || d < 0.05 || dot(to, aim) / d < cosHalf) return null;
+      return d <= 2 ? 1 : 1 - (2 / 3) * Math.min(1, (d - 2) / Math.max(0.01, cone.range - 2));
+    };
+    const away = (to: Vec3, k: number): Vec3 => {
+      // Out along the line from the shooter (sideways along the aim when right on top of them), and up.
+      const h = Math.hypot(to.x, to.z) > 0.2 ? to : aim;
+      const n = Math.hypot(h.x, h.z) || 1;
+      return { x: (h.x / n) * cone.push * k, y: cone.lift * k, z: (h.z / n) * cone.push * k };
+    };
+    for (const c of this.actors()) {
+      if (c === shooter || !c.alive || c.mount || this.sheltered(c)) continue;
+      const at = chest(c.move.pos);
+      const to = sub(at, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, at)) continue;
+      const braced = this.blastOnShield(c, eye);
+      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
+    }
+    for (const p of this.projectiles) {
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      const to = sub(p.pos, eye);
+      const k = reach(to);
+      if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;
+      const v = away(to, k);
+      p.vel = { x: (p.stuck ? 0 : p.vel.x) + v.x, y: (p.stuck ? 0 : p.vel.y) + v.y, z: (p.stuck ? 0 : p.vel.z) + v.z };
+      p.stuck = false;
+    }
+    // (The shot itself, for its sound and the gun's kick on every screen: no rounds.)
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'wave', s: shooter.slot, from: tuple(eye), d: tuple(aim), r: cone.range });
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
+    const cone = def.alt ? undefined : getWeapon(def.id).cone;
+    if (cone) return this.coneBlast(shooter, def, cone, eye, aim);
     const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
@@ -4435,6 +4908,7 @@ export class Match {
         // Breakable glass on the way shatters; a round that went through some hits a little softer (GLASS.passDamage).
         const panes = this.scenario.glassAlong(eye, dir, wallAt);
         this.scenario.shootGlass(eye, dir, wallAt, shooter.slot);
+        this.shootMines(eye, dir, wallAt);
         for (const t of along) struck.push({ slot: t.slot, dir, zone: t.zone, dist: t.d, keep: GLASS.passDamage ** panes.filter((d) => d < t.d).length });
         to.push(tuple(add(eye, scale(dir, wallAt))));
         hits.push(along[0]?.slot ?? null);
@@ -4453,6 +4927,7 @@ export class Match {
       }
       // Shots go through breakable glass, shattering it on the way (sim/glass.ts), and lose a little for each pane.
       const broke = this.scenario.shootGlass(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z), shooter.slot);
+      this.shootMines(eye, dir, hypot(shot.end.x - eye.x, shot.end.y - eye.y, shot.end.z - eye.z));
       to.push(tuple(shot.end));
       hits.push(shot.hitSlot);
       const zone = shot.hitSlot !== null ? shot.zone : 0;
@@ -4460,7 +4935,7 @@ export class Match {
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
       else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
-    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...(def.charged !== undefined ? { c: Math.round(def.charged * 100) / 100 } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
     for (const { slot, dir, zone, dist, keep } of struck) {
@@ -4485,7 +4960,7 @@ export class Match {
     const eye = this.eyeOf(shooter);
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
       const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
-      this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
+      this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
   }
@@ -4493,21 +4968,22 @@ export class Match {
   /** A disc struck a player: shove them along its flight (credit for a fall), maybe freeze them. */
   private discHit(victim: Combatant, p: Projectile, dir: Vec3): void {
     const disc = p.spec.disc!;
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     // Just spawned: the disc glances off.
     if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE) return;
-    if (p.spec.status) this.applyStatus(victim, p.spec.status, owner ?? null, p.weapon);
+    if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
-    if (owner && owner !== victim) victim.knockedBy = { slot: owner.slot, tick: this.tick, weapon: p.weapon };
+    if (owner && owner !== victim) victim.knockedBy = { by: owner, side: p.side, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
-    this.pendingEvents.push({ e: 'knock', s: p.owner, t: victim.slot });
+    this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
   }
 
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
   private fallKill(c: Combatant): void {
     const k = c.knockedBy;
-    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.actor(k.slot) : undefined;
+    // The shover's, on the side they shoved for, only while they are still here: never whoever has their slot now.
+    const by = k && this.tick - k.tick <= DISC_KNOCK_CREDIT_SECONDS * TICK_RATE ? this.shooterHere(k) : null;
     c.knockedBy = undefined;
     if (by && by !== c && this.hostile(by, c)) this.kill(c, by, k!.weapon);
     else this.kill(c, null, 'core.fall');
@@ -4540,7 +5016,7 @@ export class Match {
       const [ux, uz] = h > 0.05 ? [dx / h, dz / h] : [Math.sin(c.yaw), Math.cos(c.yaw)];
       o.bumpedAt = this.tick;
       o.move = { ...o.move, vx: (o.move.vx ?? 0) + ux * OVERDRIVE_PUSH, vz: (o.move.vz ?? 0) + uz * OVERDRIVE_PUSH, velY: Math.max(o.move.velY, OVERDRIVE_LIFT), grounded: false };
-      o.knockedBy = { slot: c.slot, tick: this.tick, weapon: OVERDRIVE_WEAPON };
+      o.knockedBy = { by: c, side: c.faction, tick: this.tick, weapon: OVERDRIVE_WEAPON };
       o.hurtAt = this.tick;
       this.pendingEvents.push({ e: 'knock', s: c.slot, t: o.slot });
       if (OVERDRIVE_DAMAGE > 0) this.damage(o, OVERDRIVE_DAMAGE, c, OVERDRIVE_WEAPON);
@@ -4548,11 +5024,15 @@ export class Match {
   }
 
   /** Lightning jumps from the first target to the nearest enemies in reach (with a clear line), weaker each jump. */
-  private chainLightning(shooter: Combatant, def: Trigger, first: number, from: Vec3): void {
+  /**
+   * Lightning that leaps on from the struck player to the nearest other enemies (the weapon's `chain`). `damage`: what
+   * the first hit did (the trigger's own by default; a bolt's impact for a projectile weapon, the Stormvolt). `bolt`: a
+   * bolt struck, not a beam: no arc is drawn unless it leaps (the bolt itself already showed the first hit).
+   */
+  private chainLightning(shooter: Combatant, def: Pick<Trigger, 'chain' | 'damage' | 'id'>, first: number, from: Vec3, damage = def.damage, bolt = false): void {
     const chain = def.chain!;
     const hit = new Set([first]);
     let at = this.actor(first)!;
-    let damage = def.damage;
     const pts: Tuple3[] = [tuple(from), tuple(chest(at.move.pos))];
     for (let j = 0; j < chain.jumps; j++) {
       const here = chest(at.move.pos);
@@ -4573,11 +5053,12 @@ export class Match {
       this.damage(next, damage, shooter, def.id);
       at = next;
     }
-    this.pendingEvents.push({ e: 'arc', s: shooter.slot, pts });
+    if (bolt && hit.size < 2) return;
+    this.pendingEvents.push(bolt ? { e: 'arc', s: shooter.slot, pts, b: 1 } : { e: 'arc', s: shooter.slot, pts });
   }
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
-  private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string): void {
+  private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string, shot = this.tick): void {
     if (!c.alive || (by && by !== c && !this.canHurt(by, c))) return;
     const ticks = Math.round(st.seconds * TICK_RATE);
     if (st.kind === 'burn') c.burnTicks = Math.max(c.burnTicks, ticks);
@@ -4585,14 +5066,86 @@ export class Match {
     else if (st.kind === 'slow') c.slowTicks = Math.max(c.slowTicks, ticks);
     else if (st.kind === 'freeze') this.freezeSolid(c, ticks);
     else if (c.frozenTicks === 0) {
-      c.chill = Math.min(1, c.chill + (st.amount ?? 0.1));
-      if (c.chill >= 1) {
-        c.frozenTicks = FROZEN_TICKS;
-        c.chill = 0;
+      // Every shard chills (the classic slow); a solid close hit of one blast freezes solid (sim/frost.ts). After a
+      // chill freeze, a while immune: chill still slows, short of freezing. Nobody in a seat is frozen solid.
+      const immune = freezeImmune(c.freezeImmuneUntil ?? 0, this.tick);
+      let solid = false;
+      if (st.solid && !c.mount) {
+        const r = tallyFrostHit(c.frost, by?.slot ?? -1, shot, this.tick);
+        c.frost = r.tally;
+        solid = r.solid && !immune;
       }
+      c.chill = Math.min(immune ? FREEZE_IMMUNE_CHILL_CAP : 1, c.chill + (st.amount ?? 0.1));
+      if (solid) this.freezeChill(c, FROST_SOLID_TICKS);
+      else if (c.chill >= 1) this.freezeChill(c, FROZEN_TICKS);
     }
-    c.statusBy = by?.slot ?? null;
+    // Kept even once they have left or changed side (firedBy stands in): damage() credits only one still here.
+    c.statusBy = by ? { by, side: by.faction } : null;
     c.statusWeapon = weapon;
+  }
+
+  /**
+   * Frozen solid by chill (a full chill bar, or a Frost-Bore's solid hit) for `ticks`: no moving, turning, shooting or
+   * using (Match.applyInputs), every hit still lands; then immune to another for FREEZE_IMMUNE_SECONDS (sim/frost.ts).
+   */
+  private freezeChill(c: Combatant, ticks: number): void {
+    c.frozenTicks = ticks;
+    c.chill = 0;
+    c.frost = undefined;
+    c.freezeImmuneUntil = immuneAfter(this.tick, ticks);
+    c.reel = undefined;
+  }
+
+  /**
+   * A harpoon struck `c` (ProjectileSpec.pull) and they lived: reel them toward `by` (sim/reel.ts). Not the heavy: in
+   * a seat, held in ice, on a zipline, a giant; nor a teammate the harpoon can't hurt.
+   */
+  private startReel(c: Combatant, by: Combatant, weapon: string): void {
+    if (!c.alive || !by.alive || c === by || !this.canHurt(by, c)) return;
+    if (c.mount || c.ice !== undefined || c.frozenTicks > 0 || c.move.zip !== undefined || c.size >= HARPOON_HEAVY_SIZE) return;
+    const dx = by.move.pos.x - c.move.pos.x;
+    const dz = by.move.pos.z - c.move.pos.z;
+    const left = reelLength(hypot(dx, dz));
+    if (left < 0.05) return;
+    const had = c.reel;
+    c.reel = { by: by.slot, left, ticks: HARPOON_PULL_MAX_TICKS, last: { x: c.move.pos.x, z: c.move.pos.z }, weapon };
+    this.reeling = true;
+    // A fall while reeled in (off a ledge) is the harpoon's.
+    c.knockedBy = { by, side: by.faction, tick: this.tick, weapon };
+    const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, left);
+    c.move = { ...c.move, vx, vz };
+    if (!had || had.by !== by.slot) this.pendingEvents.push({ e: 'reel', s: by.slot, t: c.slot, on: 1 });
+  }
+
+  /**
+   * Reels under way (after everyone moved): count how far each target came, and pull on for the next move, until it
+   * has gone its length or its time, or the line breaks (a wall between them, either gone, seated or in ice).
+   */
+  private stepReels(): void {
+    let any = false;
+    for (const c of this.actors()) {
+      const r = c.reel;
+      if (!r) continue;
+      const by = this.actor(r.by);
+      const dx = by ? by.move.pos.x - c.move.pos.x : 0;
+      const dz = by ? by.move.pos.z - c.move.pos.z : 0;
+      r.left -= reelProgress(r.last, c.move.pos, dx, dz);
+      r.last = { x: c.move.pos.x, z: c.move.pos.z };
+      r.ticks--;
+      const broken = !by || !by.alive || !c.alive || !!c.mount || c.ice !== undefined || c.frozenTicks > 0 || c.move.zip !== undefined || !this.physics.lineOfSight(chest(c.move.pos), chest(by.move.pos));
+      const done = r.left <= 0.02 || r.ticks <= 0 || reelLength(hypot(dx, dz)) <= 0;
+      if (broken || done) {
+        c.reel = undefined;
+        // Reeled its length: it stops there (the push's carry would take them on past it). A broken line lets go.
+        if (done && !broken) c.move = { ...c.move, vx: 0, vz: 0 };
+        this.pendingEvents.push({ e: 'reel', s: r.by, t: c.slot, on: 0, ...(broken ? { x: 1 as const } : {}) });
+        continue;
+      }
+      any = true;
+      const [vx, vz] = reelVelocity(dx, dz, HARPOON_PULL_SPEED, Math.min(r.left, reelLength(hypot(dx, dz))));
+      c.move = { ...c.move, vx, vz };
+    }
+    this.reeling = any;
   }
 
   /**
@@ -4687,6 +5240,7 @@ export class Match {
       const world = this.physics.raycastHit(eye, dir, range);
       const shot = resolveHitscan(eye, dir, range, world?.dist ?? null, targets);
       if (yawOffset === 0) this.scenario.shootGlass(eye, dir, shot.distance, shooter.slot);
+      this.shootMines(eye, dir, shot.distance);
       if (shot.hitSlot !== null) {
         // The swing that connected meets their shield's face (its shape, a little fattened as the swing is): blocked.
         const t = shapes.find((b) => b.slot === shot.hitSlot);
@@ -4923,11 +5477,14 @@ export class Match {
     for (const p of this.projectiles) {
       const spec = p.spec;
       p.age++;
-      const owner = this.actor(p.owner);
+      // Whose rules it goes by (`by`: who it strikes, trips on, hurts and how), and its shooter while still here
+      // (`owner`: credit, ammo back, steering). Not whoever has their slot now (audit A3 / BT04-P).
+      const by = this.firedBy(p);
+      const owner = this.here(by) ? by : null;
       if (p.stuckTo !== undefined) {
-        // Riding on a player until the fuse runs out (it stays where they fell if they die).
-        const host = this.actor(p.stuckTo);
-        if (host?.alive) p.pos = add(host.move.pos, p.stuckOffset!);
+        // Riding on a player until the fuse runs out (it stays where they fell if they die, or where they were if they left).
+        const host = p.stuckTo;
+        if (host.alive && this.here(host)) p.pos = add(host.move.pos, p.stuckOffset!);
         if (--p.ticksLeft <= 0) this.explode(p, p.pos);
         else keep.push(p);
         continue;
@@ -4943,11 +5500,28 @@ export class Match {
         keep.push(p);
         continue;
       }
+      if (p.stuck && p.popped) {
+        // Shot (popMine): a mine goes off, a Gravity Inverter breaks.
+        if (spec.float) this.pendingEvents.push({ e: 'float', s: owner ? p.owner : -1, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
+        else this.explode(p, p.pos);
+        continue;
+      }
       if (p.stuck) {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
         const trigger = spec.mine?.triggerRadius ?? 0;
-        const near = armed && this.actors().some((c) => c.alive && (!owner || c !== owner) && (!owner || this.hostile(owner, c)) && distance(chest(c.move.pos), p.pos) <= trigger);
+        if (spec.float) {
+          // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          if (on.length) {
+            this.lift(p, on);
+            continue;
+          }
+          if (--p.ticksLeft > 0) keep.push(p);
+          continue;
+        }
+        // (Its side's: the one who laid it, gone or on another team since, is no exception: BT04-P.)
+        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && distance(chest(c.move.pos), p.pos) <= trigger);
         if (near || --p.ticksLeft <= 0) {
           this.explode(p, p.pos);
           continue;
@@ -4956,10 +5530,10 @@ export class Match {
         continue;
       }
       if (p.walking) {
-        if (this.walk(p, owner ?? null)) keep.push(p);
+        if (this.walk(p, by)) keep.push(p);
         continue;
       }
-      if (spec.homing && owner) this.steer(p, owner, spec.homing, !!spec.heal);
+      if (spec.homing) this.steer(p, by, spec.homing, !!spec.heal);
       if (spec.guided && owner?.alive) this.guide(p, owner, spec.guided.turnRate);
       if (spec.drag) p.vel = scale(p.vel, Math.max(0, 1 - spec.drag * TICK_DT));
       p.vel = { x: p.vel.x, y: p.vel.y - spec.gravity * TICK_DT, z: p.vel.z };
@@ -4980,18 +5554,20 @@ export class Match {
         continue;
       }
       // Grenades and rockets fly through breakable glass, shattering it (sim/glass.ts).
-      if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, p.owner);
+      if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, owner ? p.owner : null);
+      // (and pop the shootable mines it flies into: Match.shootMines)
+      if (len > 0) this.shootMines(p.pos, dir, wall?.dist ?? len);
       let hitDist = wall?.dist ?? null;
       let victim: Combatant | null = null;
       // The thrown or launched thing struck a shield's face (a spear, a rocket's own impact: blasts get round it).
       let onShield = false;
       for (const c of this.actors()) {
         // Your own discs never hit you.
-        if (!c.alive || (c === owner && (p.age < OWNER_GRACE_TICKS || spec.disc))) continue;
+        if (!c.alive || (c === by && (p.age < OWNER_GRACE_TICKS || spec.disc))) continue;
         // A healing slime touches only teammates (not its owner); everything else harms only those it can hurt.
         if (spec.heal) {
-          if (!owner || c === owner || this.hostile(owner, c)) continue;
-        } else if (owner && c !== owner && !this.canHurt(owner, c)) continue;
+          if (c === by || this.hostile(by, c)) continue;
+        } else if (c !== by && !this.canHurt(by, c)) continue;
         const d = rayTarget(p.pos, dir, this.shotBody(c), len, PROJECTILE_THICKNESS);
         if (d !== null && d <= len && (hitDist === null || d < hitDist)) {
           hitDist = d;
@@ -5004,7 +5580,7 @@ export class Match {
         if (victim && spec.retrievable) {
           // A spear: through them, then it drops at their feet for someone to pick up.
           this.landEvent(p, at, victim);
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
           const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 4);
           p.pos = { x: at.x, y: down ? at.y + 0.2 - down.dist + 0.1 : victim.move.pos.y + 0.1, z: at.z };
           p.vel = { x: 0, y: 0, z: 0 };
@@ -5014,9 +5590,9 @@ export class Match {
         }
         if (victim && spec.sticky === 'any') {
           // Sticks to the player it hits and rides along until it goes off.
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
-          if (spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
-          p.stuckTo = victim.slot;
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
+          if (spec.status) this.applyStatus(victim, spec.status, by, p.weapon);
+          p.stuckTo = victim;
           // On the body itself, not out on the hit shapes' margin (HITBOX_MARGIN): at most a quarter metre from its middle.
           const ox = at.x - victim.move.pos.x;
           const oz = at.z - victim.move.pos.z;
@@ -5028,7 +5604,7 @@ export class Match {
         if (!victim && wall && spec.walker && wall.normal.y > 0.6) {
           // Landed: off it goes, the way it was thrown.
           const h = hypot(p.vel.x, p.vel.z);
-          p.heading = h > 0.1 ? { x: p.vel.x / h, y: 0, z: p.vel.z / h } : { x: Math.sin(owner?.yaw ?? 0), y: 0, z: Math.cos(owner?.yaw ?? 0) };
+          p.heading = h > 0.1 ? { x: p.vel.x / h, y: 0, z: p.vel.z / h } : { x: Math.sin(by.yaw), y: 0, z: Math.cos(by.yaw) };
           p.pos = add(at, scale(wall.normal, 0.05));
           p.vel = { x: 0, y: 0, z: 0 };
           p.walking = true;
@@ -5058,14 +5634,14 @@ export class Match {
           this.landEvent(p, at, null, true);
           // A grenade (anything bouncing but a disc, which rings on its own) knocking on the surface: heard by everyone
           // (sound pass 2), only for a real knock, not a roll.
-          if (!spec.disc && -vn >= BOUNCE_SOUND_SPEED) this.pendingEvents.push({ e: 'bounce', s: p.owner, w: p.weapon, p: tuple(at), n: Math.round(-vn * 10) / 10 });
+          if (!spec.disc && -vn >= BOUNCE_SOUND_SPEED) this.pendingEvents.push({ e: 'bounce', s: owner ? p.owner : -1, w: p.weapon, p: tuple(at), n: Math.round(-vn * 10) / 10 });
           p.vel = scale({ x: p.vel.x - 2 * vn * n.x, y: p.vel.y - 2 * vn * n.y, z: p.vel.z - 2 * vn * n.z }, spec.bounce);
           p.pos = add(at, scale(n, 0.05));
           p.bounces = (p.bounces ?? 0) + 1;
           if (spec.disc?.split && p.bounces === 1) {
             // A splitting disc: two more fly off either side of the bounce.
             const plain = { ...spec, disc: { push: spec.disc.push, lift: spec.disc.lift } };
-            for (const v of splitVelocities(p.vel)) this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, spec: plain, weapon: p.weapon, pos: { ...p.pos }, vel: v, ticksLeft: p.ticksLeft, age: p.age, bounces: 1, extra: true });
+            for (const v of splitVelocities(p.vel)) this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, by: p.by, side: p.side, spec: plain, weapon: p.weapon, pos: { ...p.pos }, vel: v, ticksLeft: p.ticksLeft, age: p.age, bounces: 1, extra: true });
           }
           if (--p.ticksLeft <= 0 || (spec.maxBounces !== undefined && p.bounces > spec.maxBounces)) this.explode(p, p.pos);
           else keep.push(p);
@@ -5085,9 +5661,15 @@ export class Match {
           this.explode(p, at);
           continue;
         }
-        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
-        if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
-        if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, p.owner);
+        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, by, p.weapon, false, onShield);
+        // A lightning bolt (the Stormvolt): it leaps on from the player it struck (not from a shield).
+        // (Thrown things fly under their throwable's id, not a weapon's: only a weapon's bolt can chain.)
+        const bolt = victim && owner && !onShield && spec.impactDamage ? CORE_WEAPONS[p.weapon] : undefined;
+        if (bolt?.chain && victim && owner) this.chainLightning(owner, bolt, victim.slot, at, spec.impactDamage, true);
+        // (The shot: the tick it left the gun, the same for every shard of one blast.)
+        if (victim && spec.status) this.applyStatus(victim, spec.status, by, p.weapon, this.tick - p.age);
+        if (victim && spec.pull && owner && !onShield) this.startReel(victim, owner, p.weapon);
+        if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, owner ? p.owner : null);
         this.landEvent(p, at, victim);
         this.explode(p, at);
         continue;
@@ -5107,7 +5689,7 @@ export class Match {
   private capProjectiles(): void {
     let excess = this.projectiles.length - RESOURCE_BUDGETS.activeProjectiles;
     this.budgetWarning('projectiles', `over ${RESOURCE_BUDGETS.activeProjectiles} projectiles in flight: the oldest are removed`);
-    const human = (p: Projectile) => this.slots[p.owner]?.kind === 'human';
+    const human = (p: Projectile) => p.by.kind === 'human';
     const drop = new Set<Projectile>();
     for (const pass of [false, true]) {
       for (const p of this.projectiles) {
@@ -5159,7 +5741,7 @@ export class Match {
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
       const dir = this.roundDir(shooter, def, aim, spread, p);
-      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
+      const b: Bullet = { owner: shooter.slot, by: shooter, side: shooter.faction, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5173,7 +5755,7 @@ export class Match {
         to.push(tuple(end.at));
         hits.push(end.victim?.slot ?? null);
         zones.push(end.zone);
-        if (end.victim && end.victim.armor > 0) armored = true;
+        if (end.victim && this.armouredFor(end.victim, shooter)) armored = true;
         ends.push(end);
       } else {
         // Still flying: clients draw it on from here; its landing comes as an `impact` event.
@@ -5202,43 +5784,42 @@ export class Match {
     if (!this.bullets.length) return;
     const keep: Bullet[] = [];
     // Who each bullet can hit, built once per side for the pass (nobody moves during it): in a
-    // big fight hundreds of rounds are in the air from dozens of shooters on two sides.
-    const targets = new Map<number | string, ShotTargets>();
+    // big fight hundreds of rounds are in the air from dozens of shooters on two sides. A side shares one list only
+    // while its rounds pass its own (friendly fire off: the same enemies for all of them). With friendly fire on, or
+    // no teams, who a round can hit depends on who fired it (everyone but its own shooter, and never an NPC's
+    // teammate), so each shooter has their own: a teammate's round in the air first must not lend its list, which
+    // leaves that teammate out, to a round fired through them (audit A3 / BT04: shot order chose who was hit).
+    const perShooter = (this.rules.friendlyFire ?? 'off') !== 'off';
+    const targets = new Map<Combatant | string, ShotTargets>();
     for (const b of this.bullets) {
       if (b.born === this.tick) {
         keep.push(b);
         continue;
       }
-      const side = this.actor(b.owner)?.faction;
-      const key = side === null || side === undefined ? b.owner : side;
+      const by = this.firedBy(b);
+      const key = perShooter || by.faction === null ? by : by.faction;
       let list = targets.get(key);
-      if (!list) targets.set(key, (list = this.liveTargets(b.owner)));
+      if (!list) targets.set(key, (list = this.targetsFor(by, 0)));
       const end = this.flyTick(b, list);
       if (!end) {
         keep.push(b);
         continue;
       }
-      const owner = this.actor(b.owner) ?? null;
+      // A round whose shooter has left (or changed team) lands for nobody (audit A3 / BT04): no kill, streak, hit or
+      // marker for whoever has their slot now, so the event names no shooter (-1, as a trap's shot does) and no input
+      // of theirs. What it does to whom it strikes is still by its shooter's rules (firedBy).
+      const owner = this.here(by) ? by : null;
       this.pendingEvents.push({
-        e: 'impact', s: b.owner, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
+        e: 'impact', s: owner ? b.owner : -1, w: b.trig.id, from: tuple(b.origin), to: tuple(end.at), hit: end.victim?.slot ?? null,
         ...(end.zone ? { z: end.zone } : {}),
-        ...(end.victim && end.victim.armor > 0 ? { ar: 1 as const } : {}),
+        ...(end.victim && this.armouredFor(end.victim, by) ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
-        ...(b.q !== undefined ? { q: b.q } : {}),
+        ...(owner && b.q !== undefined ? { q: b.q } : {}),
       });
-      this.bulletHit(owner, b.trig, end);
+      this.bulletHit(by, b.trig, end);
     }
     this.bullets = keep;
-  }
-
-  /** Living actors a bullet of `owner`'s can hit, where they are now (allies are passed through unless friendly fire is on, as with every shot). */
-  private liveTargets(owner: number): ShotTargets {
-    const shooter = this.actor(owner);
-    if (shooter) return this.targetsFor(shooter, 0);
-    return this.actors()
-      .filter((o) => o.alive && o.slot !== owner && !this.sheltered(o))
-      .map((o) => this.shotBody(o));
   }
 
   /** One tick of flight (BULLET_SUBSTEPS segments). Returns where it ended, or null while it flies on. */
@@ -5317,28 +5898,29 @@ export class Match {
       b.scale *= kept;
     }
     // Breakable glass before whatever stops it shatters, and the round goes on a little weaker (GLASS.passDamage).
-    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), b.owner);
+    const panes = this.scenario.shootGlass(a, u, Math.min(best, len), this.here(b.by) ? b.owner : null);
+    this.shootMines(a, u, Math.min(best, len));
     if (panes) {
       b.scale *= GLASS.passDamage ** panes;
       b.energy = Math.max(PENETRATION_MIN_ENERGY, b.energy - penetrationLoss('glass', GLASS.thickness) * panes);
     }
     if (victim) {
       const at = add(a, scale(u, best));
-      const gp = this.gunplayFor(this.actor(b.owner), getWeapon(b.trig.id));
+      const gp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       const damage = b.trig.damage * this.zoneScale(gp, zone) * this.bulletFalloff(b, gp, best, len) * b.scale;
       return { at, victim: this.actor(victim.slot) ?? null, zone, damage, dir: u };
     }
     if (wall) {
       const at = add(a, scale(u, wall.dist));
-      const mat = this.materialAt(wall.handle);
+      const mat = this.materialAt(wall.handle, at);
       const spec = MATERIAL_BALLISTICS[mat];
       // The round hurts what it strikes: vehicles, turrets and sandbags as any shot does; doors, crates and
       // glass by their material (glass shatters, concrete barely chips).
-      const owner = this.actor(b.owner) ?? null;
-      const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
-      const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
+      const owner = this.here(b.by) ? b.by : null;
+      const raw = this.boosted(b.by, b.trig.damage * b.scale);
+      const wgp = this.gunplayFor(b.by, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
-      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner, { at, dir: u });
+      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, owner ? b.owner : null, { at, dir: u });
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
       const n = wall.normal;
       const grazing = Math.asin(Math.min(1, Math.abs(u.x * n.x + u.y * n.y + u.z * n.z)));
@@ -5406,8 +5988,8 @@ export class Match {
     return add(start, scale(u, -back.dist));
   }
 
-  /** What a collider is made of, ballistically (gunplay.ts). */
-  private materialAt(handle: number): BallisticMaterial {
+  /** What a collider is made of, ballistically (gunplay.ts); `at`, where it was struck, picks the terrain's ground. */
+  private materialAt(handle: number, at?: Vec3): BallisticMaterial {
     const mount = this.mountBodies.get(handle);
     if (mount) {
       const surface = mount.def.armour?.surface;
@@ -5427,7 +6009,12 @@ export class Match {
     const env = this.physics.shapeAt(handle);
     if (env) return SURFACE_TYPES[env.surface].ballistic;
     const box = this.physics.boxAt(handle);
-    if (!box) return 'concrete';
+    if (!box) {
+      // The terrain: the ground under the hit, as the client draws it (fxMap terrainSurfaceAt), by its ballistic class.
+      const terrain = this.map.terrain;
+      if (terrain && at && this.physics.isTerrain(handle)) return surfaceMaterial(groundAt(terrain, at.x, at.z) ?? groundBase(terrain));
+      return 'concrete';
+    }
     if (box.kind === 'prop') {
       // A prop's box, or a facade piece's collision (map/geometry.ts packFacadeBoxes: its own material).
       const e = this.entityById(box.sourceId);
@@ -5479,7 +6066,7 @@ export class Match {
   private landEvent(p: Projectile, at: Vec3, victim: Combatant | null, bounce = false): void {
     const spec = p.spec;
     if (spec.splashRadius > 0 || spec.zone || spec.cover || spec.ammoBox || spec.cluster || spec.airstrike || spec.ignites) return;
-    this.pendingEvents.push({ e: 'land', s: p.owner, w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
+    this.pendingEvents.push({ e: 'land', s: this.shotSlot(p), w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
   }
 
   /** Whether projectile `p`'s splash at `at` goes out as an `explode` event: blasts always, a stream's small splashes thinned. */
@@ -5488,9 +6075,111 @@ export class Match {
     return this.splashThin.take(p.owner, p.weapon, at, (this.tick * 1000) / TICK_RATE);
   }
 
+  /**
+   * A Gravity Inverter goes off under `on` (stepProjectiles): each floats up for its `float.seconds` to about its
+   * `float.height` (MoveEnv `float`; jump and sprint masked in applyInputs), then drops; a float already running starts over.
+   */
+  private lift(p: Projectile, on: readonly Combatant[]): void {
+    const f = p.spec.float!;
+    const total = Math.round(f.seconds * TICK_RATE);
+    for (const c of on) {
+      c.float = { t: 0, total, height: f.height };
+      // Off the ground now: no step-down snapping them back onto it.
+      c.move = { ...c.move, grounded: false };
+    }
+    this.pendingEvents.push({ e: 'float', s: this.shotSlot(p), p: tuple(p.pos), t: on.map((c) => c.slot), n: total, h: f.height });
+  }
+
+  /**
+   * A planted shootable mine hit by a round or a thrown thing (spec `shootable`): a mine that goes off goes off (its
+   * blast credited to whoever laid it), a Gravity Inverter just breaks: on the next step of the projectiles.
+   */
+  /** Planted mines once armed, as hazard boxes for the bots (runBots): the reach that sets each off. */
+  /** How a fall ends on this map, for the bots (BotWorldView.fall). */
+  private get fallView(): { killY: number; gravity: number; damage: boolean } {
+    return (this.fallViewCache ??= { killY: this.killY, gravity: this.phys.gravity, damage: this.phys.fallDamage });
+  }
+  private fallViewCache: { killY: number; gravity: number; damage: boolean } | undefined;
+
+  /** The wails (blasts of force winding up) bot `c` hears: an enemy's, within 15 m. */
+  private wailsFor(c: Combatant): WailView[] | undefined {
+    let out: WailView[] | undefined;
+    for (const w of this.wails) {
+      const by = this.actor(w.by);
+      if (!by || by === c || !this.hostile(by, c) || horizontalDistance(w.pos, c.move.pos) > 15) continue;
+      (out ??= []).push(w);
+    }
+    return out;
+  }
+
+  /** Armed mines that don't lift (the Proximity Mine), in every bot's hazards as boxes (Gravity Inverters: minesFor). */
+  private armedMines(): { min: Vec3; max: Vec3 }[] {
+    const out: { min: Vec3; max: Vec3 }[] = [];
+    for (const p of this.projectiles) {
+      const r = p.spec.mine?.triggerRadius;
+      if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
+      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
+    }
+    return out;
+  }
+
+  /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
+  private plantedMines(): Projectile[] {
+    const out: Projectile[] = [];
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && p.spec.float) out.push(p);
+    return out;
+  }
+
+  /**
+   * Bot `c`'s view of the planted mines: where, how near sets each off, whether it's armed, and whether it is its own
+   * side's (its own, or a teammate's: not someone it fights). The brain steps round its side's armed ones and an
+   * enemy's once it has seen it; an enemy's that can be shot it may pop (BotBrain.mineAhead).
+   */
+  private minesFor(c: Combatant, planted: readonly Projectile[]): MineView[] {
+    return planted.map((p) => {
+      // The side it was laid for, whoever has its layer's slot now (BT04-P).
+      const by = this.firedBy(p);
+      return {
+        id: p.id,
+        pos: p.pos,
+        reach: p.spec.mine!.triggerRadius,
+        armed: this.tick >= (p.armAt ?? 0),
+        ours: by === c || !this.hostile(by, c),
+        shootable: !!p.spec.shootable,
+        lifts: !!p.spec.float,
+      };
+    });
+  }
+
+  /**
+   * A round or a thrown thing along `dir` from `origin`, `dist` m: the planted shootable mines it passes within
+   * MINE_HIT_RADIUS of pop (popMine). Rounds go on (a mine is small: it doesn't stop them).
+   */
+  private shootMines(origin: Vec3, dir: Vec3, dist: number): void {
+    if (!(dist > 0)) return;
+    for (const p of this.projectiles) {
+      if (!p.stuck || p.popped || !p.spec.shootable) continue;
+      const ox = p.pos.x - origin.x;
+      const oy = p.pos.y + MINE_HIT_LIFT - origin.y;
+      const oz = p.pos.z - origin.z;
+      const t = ox * dir.x + oy * dir.y + oz * dir.z;
+      if (t < 0 || t > dist + MINE_HIT_RADIUS) continue;
+      const dx = ox - dir.x * t;
+      const dy = oy - dir.y * t;
+      const dz = oz - dir.z * t;
+      if (dx * dx + dy * dy + dz * dz <= MINE_HIT_RADIUS * MINE_HIT_RADIUS) this.popMine(p);
+    }
+  }
+
+  private popMine(p: Projectile): void {
+    // (Marked, and acted on in stepProjectiles: this may run while that walks the list.)
+    p.popped = true;
+  }
+
   private explode(p: Projectile, at: Vec3): void {
     const spec = p.spec;
-    const owner = this.actor(p.owner) ?? null;
+    const by = this.firedBy(p);
+    const owner = this.here(by) ? by : null;
     if (spec.disc) {
       // Its flight is over: the disc drops to the ground there for anyone to pick up, like ammo (extras just
       // vanish). Over the void it goes back to its thrower, and so does one left lying (stepProjectiles).
@@ -5507,28 +6196,28 @@ export class Match {
     // A stream's small splash close behind the last one sent for its shooter isn't sent (the clients would draw none for
     // it: sim/smallSplash.ts); the bots still hear the stream by the ones sent. Its damage, status, zone and fire are as
     // ever, below.
-    if (spec.splashRadius > 0 && this.splashSent(p, at)) this.pendingEvents.push({ e: 'explode', s: p.owner, p: tuple(at), r: spec.splashRadius, w: p.weapon });
-    if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, owner, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
+    if (spec.splashRadius > 0 && this.splashSent(p, at)) this.pendingEvents.push({ e: 'explode', s: owner ? p.owner : -1, p: tuple(at), r: spec.splashRadius, w: p.weapon });
+    if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
-    if (spec.zone) this.spawnZone(spec.zone, at, p.owner, p.weapon);
+    if (spec.zone) this.spawnZone(spec.zone, at, p, p.weapon);
     if (spec.cluster) {
       // Bomblets thrown out and up all round.
       for (let i = 0; i < spec.cluster.count; i++) {
         const a = ((i + this.rng() * 0.6) / spec.cluster.count) * Math.PI * 2;
         const up = 0.55 + this.rng() * 0.35;
         const out = Math.sqrt(1 - up * up);
-        this.spawnProjectile(p.owner, spec.cluster.spec, p.weapon, { x: at.x, y: at.y + 0.2, z: at.z }, scale({ x: Math.cos(a) * out, y: up, z: Math.sin(a) * out }, spec.cluster.speed));
+        this.spawnProjectile(p, spec.cluster.spec, p.weapon, { x: at.x, y: at.y + 0.2, z: at.z }, scale({ x: Math.cos(a) * out, y: up, z: Math.sin(a) * out }, spec.cluster.speed));
       }
     }
     if (spec.airstrike) {
       // Bombs in a line along the thrower's facing, falling from high above the marker.
-      const yaw = owner?.yaw ?? 0;
+      const yaw = by.yaw;
       const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
       const n = spec.airstrike.count;
       for (let i = 0; i < n; i++) {
         const off = (i - (n - 1) / 2) * spec.airstrike.spacing;
-        this.spawnProjectile(p.owner, spec.airstrike.bomb, p.weapon, { x: at.x + f.x * off, y: at.y + spec.airstrike.height + i * 1.5, z: at.z + f.z * off }, { x: 0, y: -8, z: 0 });
+        this.spawnProjectile(p, spec.airstrike.bomb, p.weapon, { x: at.x + f.x * off, y: at.y + spec.airstrike.height + i * 1.5, z: at.z + f.z * off }, { x: 0, y: -8, z: 0 });
       }
       this.pendingEvents.push({ e: 'msg', text: 'Airstrike inbound!', secs: 3 });
     }
@@ -5538,7 +6227,7 @@ export class Match {
 
   /** A sandbag wall on the ground where it landed, square to the thrower; nothing when someone stands in the way. */
   private deployCover(p: Projectile, at: Vec3, cover: NonNullable<ProjectileSpec['cover']>): void {
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     // Back off a wall it struck so the bags sit in front of it.
     const back = { x: -Math.sin(yaw) * 0.35, z: -Math.cos(yaw) * 0.35 };
@@ -5765,8 +6454,15 @@ export class Match {
     return resupplyReach(m.def.resupply!, m.pos, m.yaw, c.move.pos) !== null;
   }
 
-  private spawnProjectile(owner: number, spec: ProjectileSpec, weapon: string, pos: Vec3, vel: Vec3): void {
-    this.projectiles.push({ id: this.nextProjectileId++, owner, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
+  /**
+   * What projectile `from` spawns (bomblets, an airstrike's bombs): its shooter's, on its side. (A slot: one made now
+   * by whoever is in it, on their side: tests and the e2e flows' harness.)
+   */
+  private spawnProjectile(from: Projectile | number, spec: ProjectileSpec, weapon: string, pos: Vec3, vel: Vec3): void {
+    const made = typeof from === 'number' ? this.actor(from) : undefined;
+    const src = made ? { owner: made.slot, by: made, side: made.faction } : typeof from === 'number' ? null : from;
+    if (!src) return;
+    this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
   /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
@@ -6068,7 +6764,7 @@ export class Match {
 
   /** An Ammo Box Kit lands: a box on the ground there, square to the thrower; their older one goes. */
   private deployBox(p: Projectile, at: Vec3): void {
-    const owner = this.actor(p.owner);
+    const owner = this.shooterHere(p);
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     const back = { x: -Math.sin(yaw) * 0.4, z: -Math.cos(yaw) * 0.4 };
     const from = { x: at.x + back.x, y: at.y + 0.4, z: at.z + back.z };
@@ -6081,8 +6777,9 @@ export class Match {
       if (owner?.alive && !owner.throwable) owner.throwable = { kind: 'ammo_box', count: 1 };
       return;
     }
-    for (const old of this.boxes.filter((b) => b.kind === 'deployed' && b.owner === p.owner)) this.removeBox(old);
-    this.addBox('deployed', pos, yaw, p.owner);
+    // (A kit thrown by one who has left since: a box of nobody's; it takes none of the newcomer's in their slot.)
+    if (owner) for (const old of this.boxes.filter((b) => b.kind === 'deployed' && b.owner === p.owner)) this.removeBox(old);
+    this.addBox('deployed', pos, yaw, owner ? p.owner : null);
   }
 
   /**
@@ -7121,6 +7818,7 @@ export class Match {
       .map((c) => this.shotBody(c));
     const shot = resolveHitscan(muzzle, dir, def.range, world && world.handle !== m.body.handle ? world.dist : null, targets);
     this.scenario.shootGlass(muzzle, dir, shot.distance, m.builtBy ?? null);
+    this.shootMines(muzzle, dir, shot.distance);
     this.pendingEvents.push({ e: 'shot', s: -1, w: def.id, from: tuple(muzzle), to: [tuple(shot.end)], hit: [shot.hitSlot] });
     // A built sentry's kills are its builder's.
     if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
@@ -7263,7 +7961,8 @@ export class Match {
     return this.physics.lineOfSight(a, b) && !smokeBlocks(a, b, this.smokeClouds());
   }
 
-  private spawnZone(spec: ZoneSpec, at: Vec3, owner: number, weapon: string): void {
+  private spawnZone(spec: ZoneSpec, at: Vec3, from: { owner: number; by: Combatant; side: string | null }, weapon: string): void {
+    const { owner, by, side } = from;
     let pos = at;
     // Puddles, flames and smoke settle on the floor below (smoke billows up from where the grenade lies); toxic
     // clouds and fields stay where they burst.
@@ -7272,14 +7971,16 @@ export class Match {
       if (down) pos = { x: at.x, y: at.y + 0.3 - down.dist, z: at.z };
     }
     const endTick = this.tick + Math.round(spec.seconds * TICK_RATE);
-    // A fresh splash on top of a puddle of the same kind just tops it up.
-    const same = this.zones.find((z) => z.kind === spec.kind && distance(z.pos, pos) < spec.radius * 0.5);
+    // A fresh splash on top of a puddle of the same kind, for the same side, just tops it up (and it is the newer
+    // shooter's). One for another side lays its own: a zone never changes side in its life (BT04-P).
+    const same = this.zones.find((z) => z.kind === spec.kind && z.side === side && distance(z.pos, pos) < spec.radius * 0.5);
     if (same) {
       same.endTick = Math.max(same.endTick, endTick);
       same.owner = owner;
+      same.by = by;
       return;
     }
-    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, weapon });
+    this.zones.push({ kind: spec.kind, pos, radius: spec.radius, start: this.tick, endTick, owner, by, side, weapon });
     if (this.zones.length > MAX_ZONES) this.zones.shift();
   }
 
@@ -7303,8 +8004,8 @@ export class Match {
       }
       if (z.kind === 'singularity') {
         // The field collapses with a bang.
-        this.pendingEvents.push({ e: 'explode', s: z.owner, p: tuple(z.pos), r: 5, w: z.weapon });
-        this.splash(z.pos, 5, 90, 20, this.actor(z.owner) ?? null, z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
+        this.pendingEvents.push({ e: 'explode', s: this.shotSlot(z), p: tuple(z.pos), r: 5, w: z.weapon });
+        this.splash(z.pos, 5, 90, 20, this.firedBy(z), z.weapon, 0.6, blastKnockback({ splashDamage: 90 }));
         this.ignite(z.pos, 5);
       }
     }
@@ -7316,7 +8017,7 @@ export class Match {
       for (const z of this.zones) {
         // Smoke only hides (smokeClouds): nothing happens to whoever stands in it.
         if (z.kind === 'smoke' || !inZone(z, c.move.pos)) continue;
-        const owner = this.actor(z.owner) ?? null;
+        const owner = this.firedBy(z);
         switch (z.kind) {
           case 'fire':
             this.applyStatus(c, { kind: 'burn', seconds: 2 }, owner, z.weapon);
@@ -7361,7 +8062,7 @@ export class Match {
   private stepStatuses(): void {
     for (const c of this.actors()) {
       if (!c.alive) continue;
-      const by = c.statusBy === null ? null : (this.actor(c.statusBy) ?? null);
+      const by = c.statusBy && this.firedBy(c.statusBy);
       if (c.burnTicks > 0) {
         c.burnTicks--;
         this.damage(c, BURN_DPS / TICK_RATE, by, c.statusWeapon);
@@ -7397,23 +8098,26 @@ export class Match {
       if (status && c.alive) this.applyStatus(c, status, owner, weapon);
     }
     const boost = owner && owner.damageTicks > 0 ? DAMAGE_BOOST : 1;
+    // Mounts, boxes and the map's destructibles remember who hit them (wrecks and cook-offs credit them later): only
+    // an owner still here (a blast of one who has left is nobody's: BT04-P). The mode's pieces go by their side.
+    const credit = owner && this.here(owner) ? owner : null;
     for (const m of this.mounts) {
       if (!m.alive) continue;
       const centre = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
       const d = Math.max(0, distance(at, centre) - Math.min(m.def.half[0], m.def.half[2]));
-      if (d <= radius) this.damageMount(m, (damage + (edge - damage) * (d / radius)) * boost, owner, false, 'blast', weapon);
+      if (d <= radius) this.damageMount(m, (damage + (edge - damage) * (d / radius)) * boost, credit, false, 'blast', weapon);
     }
     for (const b of [...this.boxes]) {
       if (!b.body) continue;
       const d = Math.max(0, distance(at, { x: b.pos.x, y: b.pos.y + AMMO_BOX_HALF[1], z: b.pos.z }) - AMMO_BOX_HALF[2]);
-      if (d <= radius) this.damageBox(b, (damage + (edge - damage) * (d / radius)) * boost, owner);
+      if (d <= radius) this.damageBox(b, (damage + (edge - damage) * (d / radius)) * boost, credit);
     }
     for (const cv of [...this.covers]) {
       const d = Math.max(0, distance(at, { x: cv.pos.x, y: cv.pos.y + cv.half.y, z: cv.pos.z }) - cv.half.x);
       // Bags soak blasts well: explosives are the way through, just slower than you'd like. A planted shield takes them plain.
       if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.kind ? 1 : 1.5));
     }
-    this.scenario.splash(at, radius, damage * boost, edge * boost, owner?.slot ?? null, this.physics);
+    this.scenario.splash(at, radius, damage * boost, edge * boost, credit?.slot ?? null, this.physics);
     this.mode?.splash?.(at, radius, damage * boost, edge * boost, owner);
   }
 
@@ -7459,9 +8163,21 @@ export class Match {
     return zone === 1 ? headMultiple(gp.head, this.combat.headshots) : zoneScale(gp, zone);
   }
 
+  /**
+   * A hit on `victim` meets armour (the shot's `ar`: the shooter's armour hit marker and clank): their armour pool, or
+   * the mode's (CTF: the flag carrier's armour against the enemy).
+   */
+  private armouredFor(victim: Combatant, attacker: Combatant | null): boolean {
+    return victim.armor > 0 || (!!this.mode?.damageTaken && this.mode.damageTaken(victim, attacker) < 1);
+  }
+
   /** Apply damage through armor and the attacker's damage boost. */
   private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
+    // Whoever gets the credit: the attacker while they are still in their place. A round in flight whose shooter has
+    // left (firedBy) is still theirs for every rule below (friendly fire, spawn protection, their damage), and
+    // nobody's for the rest: no marker, damage number, assist, heal or kill for whoever has their slot (A3 / BT04).
+    const credit = attacker && this.here(attacker) ? attacker : null;
     // Overdrive: nothing hurts them (a fall out of the map still kills).
     if (victim.power.overdrive > 0) return;
     // Shut inside a sealed vehicle (the Tank): nothing from outside reaches the crew; they die with it (destroyMount).
@@ -7488,6 +8204,9 @@ export class Match {
     // Character stats: the attacker's damage dealt (melee strength for a melee hit), the victim's armor.
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
+    // The mode's armour (CTF: the flag carrier's, FLAG_CARRIER_ARMOUR).
+    const modeArmour = this.mode?.damageTaken?.(victim, attacker) ?? 1;
+    amount *= modeArmour;
     // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
     // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
     // What it stopped comes off the shield (a blast's share `guard.blast` times over), and it may break.
@@ -7509,10 +8228,10 @@ export class Match {
       }
     }
     // A heavy hit (content/match-play.json heavyHit): the big-hit effect on them, the screen edge if it's you.
-    if (attacker && attacker !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: attacker.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
-    const armoured = dmg < hit;
+    if (credit && credit !== victim && hit >= MATCH_PLAY.heavyHit) this.pendingEvents.push({ e: 'hurt', a: 'big', s: victim.slot, k: credit.slot, n: Math.round(hit), p: [round2(victim.move.pos.x), round2(victim.move.pos.y + 1.1 * victim.size), round2(victim.move.pos.z)] });
+    const armoured = dmg < hit || modeArmour < 1;
     // Vampire: a share of what the hit took off them (never more than they had) comes back to the attacker.
-    if (attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
+    if (credit && attacker && attacker !== victim && attacker.alive && attacker.power.vampire > 0 && this.hostile(attacker, victim)) {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
       attacker.health = Math.min(attacker.maxHealth, attacker.health + took * VAMPIRE_SHARE);
     }
@@ -7520,11 +8239,11 @@ export class Match {
     if (victim.kind === 'human' && hit > 0) {
       const list = (victim.taken ??= []);
       while (list.length && (list[0]![0] < this.tick - RECAP_SECONDS * TICK_RATE || list.length >= 64)) list.shift();
-      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
+      list.push([this.tick, credit && credit !== victim ? credit.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
-    if (attacker && attacker !== victim) {
+    if (credit && attacker && attacker !== victim) {
       // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
       if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
       const k = victim.size;
@@ -7533,7 +8252,7 @@ export class Match {
     }
     // A hard hit knocks a zipline rider off the line (keeping the ride's momentum).
     if (victim.move.zip !== undefined && dmg >= ZIP.knockDamage) victim.move = leaveZipline(this.ziplines, victim.move);
-    if (victim.health <= 0) this.kill(victim, attacker === victim ? null : attacker, weapon, head);
+    if (victim.health <= 0) this.kill(victim, credit === victim ? null : credit, weapon, head);
   }
 
   /**
@@ -7570,6 +8289,12 @@ export class Match {
   }
 
   private kill(victim: Combatant, killer: Combatant | null, weapon: string, head = false): void {
+    // A death counts once (match integrity): a body already down (or waiting for its spawn wave) is no kill, death,
+    // score, award or feed line again, whichever path reached it (a hit, a fall, a wreck, the respawn key).
+    if (!victim.alive) return;
+    // A killer who has left the match (their round, blast or wreck landed after): the death counts, for nobody. Never
+    // whoever has their slot now (A3 / BT04).
+    if (killer && !this.here(killer)) killer = null;
     victim.hold = undefined;
     this.leaveMount(victim, false);
     victim.alive = false;
@@ -7588,7 +8313,11 @@ export class Match {
     this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}), ...(assisters.length ? { as: assisters } : {}) });
     if (victim.kind === 'human') this.recap(victim, killer, weapon);
     // Only players score; NPC kills of players count as the player's death.
-    if (killer && !killer.npc && !teamKill) killer.kills++;
+    if (killer && !killer.npc && !teamKill) {
+      killer.kills++;
+      this.creditTeam(killer.faction, 1);
+      this.mode?.creditKill?.(killer);
+    }
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
     victim.streak = 0;
     if (teamKill) {
@@ -7631,13 +8360,32 @@ export class Match {
     if (this.roulette) {
       const scorer = killer && !killer.npc && killer !== victim && !teamKill ? killer : null;
       const r = this.roulette.onKill(victim, scorer, !!scorer);
-      if (scorer && r.bonus) scorer.kills += r.bonus;
+      if (scorer && r.bonus) {
+        scorer.kills += r.bonus;
+        this.creditTeam(scorer.faction, r.bonus);
+      }
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
       if (victim.kind === 'bot') this.roulette.botChoose(victim, this.botBodyStyle(victim));
     }
     if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
-    if (score >= this.rules.scoreLimit) this.endRound();
+    if (score >= this.rules.scoreLimit) this.scoreLimitReached();
+  }
+
+  /** A score reached the limit during this tick's play: the round ends once the whole tick has counted (scoreLimitReached). */
+  private limitReached = false;
+  /** Inside step()'s play: a score limit reached now waits for the tick's end. */
+  private stepping = false;
+
+  /**
+   * A score reached the match's limit (owner, 2026-12-15; audit ME01, ME03). The whole tick counts before the result:
+   * during step(), every other credit of the same tick still applies (falls, burns, captures in any slot order), then
+   * the round ends at the tick's end and the scores decide it (higher wins, level is a draw); nothing scores after.
+   * Outside a step (a host command, a test), at once.
+   */
+  private scoreLimitReached(): void {
+    if (this.stepping) this.limitReached = true;
+    else this.endRound();
   }
 
   // ---------------------------------------------------------------- pickups
@@ -7705,7 +8453,8 @@ export class Match {
     if (owned) return takeDropAmmo(owned, d);
     c.weapons.set(code, { def: d.def, mag: Math.min(d.def.magazine, d.mag), reserve: Math.min(d.def.reserveMax, d.reserve), alt: d.alt });
     d.mag = d.reserve = d.alt = 0;
-    if (d.def.slot > (weaponByCode(c.current)?.slot ?? 0)) this.switchTo(c, code);
+    // Into the inventory; in hand only with no gun held (pickupTakesHand).
+    if (pickupTakesHand(weaponByCode(c.current), d.def)) this.switchTo(c, code);
     // Taken whole: it goes (a heat weapon has no ammo to run out of).
     d.until = -1;
     return true;
@@ -7903,8 +8652,8 @@ export class Match {
           return true;
         }
         c.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: Math.min(def.reserveMax, ammoGiven(def.pickupAmmo, this.combat.ammo)), alt: def.alt?.ammo === 'own' ? (def.alt.pickup ?? 0) : 0 });
-        // New guns come up immediately, like most arena shooters.
-        if (def.slot > (weaponByCode(c.current)?.slot ?? 0)) this.switchTo(c, weaponCode(def));
+        // Into the inventory; it comes up only when no gun is held (owner, 2026-12-14; pickupTakesHand).
+        if (pickupTakesHand(weaponByCode(c.current), def)) this.switchTo(c, weaponCode(def));
         return true;
       }
       case 'jetpack':
@@ -7948,7 +8697,7 @@ export class Match {
    * spawns beside a teammate out of the fight (squad spawn).
    */
   private spawn(c: Combatant): void {
-    if (this.teamMoves.size || this.botMoves.size) this.applyTeamMove(c);
+    if (this.teamMoves.size) this.commitTeamMove(c);
     this.ensureSpawnCapacity();
     const relook = this.relookOnSpawn(c);
     const enemies: Vec3[] = [];
@@ -7962,7 +8711,9 @@ export class Match {
     }
     // A mode may say where (Breakthrough: the side's spawn group for the sector in play).
     const forMode = this.mode?.spawnSpots?.(c) ?? null;
-    const own = forMode?.length ? forMode : this.teams && c.faction ? this.spawnPoints.filter((sp) => sp.team === c.faction) : [];
+    // (A team's spawns: its own, or the other team's once Bomb's or Hostage's sides have swapped: ModeLogic.spawnTeam.)
+    const base = c.faction ? this.baseOf(c.faction) : null;
+    const own = forMode?.length ? forMode : this.teams && base ? this.spawnPoints.filter((sp) => sp.team === base) : [];
     const shared = this.spawnPoints.filter((sp) => sp.team === null);
     // A team without spawns of its own (more teams than the map has bases) uses the shared ones, else anyone's, farthest from enemies.
     // Free-for-all: the shared points, or every point on the map (team bases too) when there are fewer shared points
@@ -7975,9 +8726,9 @@ export class Match {
     const rotating = !!this.teams && c.faction !== null && !own.length;
     const calm = this.tick - TICK_RATE * 4;
     const mates = rotating && c.faction ? this.combatants().filter((o) => o !== c && o.alive && o.faction === c.faction && (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : undefined;
-    const side = rotating && c.faction ? this.spawnSides.of(c.faction) : null;
+    const side = rotating && base ? this.spawnSides.of(base) : null;
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
-    const home = own.length && own.some((sp) => sp.generated) && c.faction ? this.sideHome(c.faction) : null;
+    const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
     const pick = pickSpawn({ tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng });
     let best: SpawnSpot | undefined = candidates[pick];
@@ -7997,7 +8748,7 @@ export class Match {
     // Play from here: until play begins, this player's lives start where MapMaker's camera was (startHere).
     const at = c.startAt;
     const sp = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
-    if (rotating && c.faction) this.spawnSides.note(c.faction, sp.pos);
+    if (rotating && base) this.spawnSides.note(base, sp.pos);
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
@@ -8008,6 +8759,9 @@ export class Match {
     c.alive = true;
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
+    c.float = undefined;
+    c.frost = c.reel = undefined;
+    c.freezeImmuneUntil = 0;
     c.impact = newImpact();
     c.jetFuel = null;
     c.glider = undefined;
@@ -8026,6 +8780,7 @@ export class Match {
     c.discPower = undefined;
     c.knockedBy = undefined;
     c.spawnedAt = this.tick;
+    c.facedAt = this.tick;
     c.fireCooldown = 0;
     c.throwCooldown = 0;
     c.reloadTicks = 0;
@@ -8249,6 +9004,11 @@ export class Match {
     this.spawnPoints.push(...mapSpots, ...made);
   }
 
+  /** Whose spawn points (and end of the map) a team uses now: its own, unless the mode says (ModeLogic.spawnTeam). */
+  private baseOf(team: string): string {
+    return this.mode?.spawnTeam?.(team) ?? team;
+  }
+
   /** The middle of a side's own spawn points (the map's), or null when it has none. */
   private sideHome(side: string): Vec3 | null {
     return centroid(this.spawnPoints.filter((sp) => sp.team === side && !sp.generated).map((sp) => sp.pos));
@@ -8295,7 +9055,7 @@ export class Match {
   /** The map a "Next map" logic action sent everyone on to (a suite map ID; hosts check it), once the round has ended. */
   nextMap: string | null = null;
 
-  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null): void {
+  private endRound(forced?: number | null, outcome?: 'victory' | 'defeat', next?: string, winTeam?: string | null, why?: RoundWinWhy): void {
     if (this.phase !== 'playing') return;
     if (next) this.nextMap = next;
     const ranked = this.combatants().sort((a, b) => b.kills - a.kills);
@@ -8304,6 +9064,8 @@ export class Match {
     const tied = forced === undefined && top && ranked[1] && ranked[1].kills === top.kills;
     this.phase = 'intermission';
     this.phaseEndTick = this.tick + this.rules.intermissionTicks;
+    // Switches still waiting end with the match: nobody moves at the next one's start (HU07).
+    this.expireTeamMoves(null);
     // The match's awards (and Roulette's), with the round's end: the scoreboard shows them.
     const players = this.combatants().filter((c) => c.kind !== 'npc');
     // (Fireteams: the objective plays of this last tick counted first.)
@@ -8321,7 +9083,8 @@ export class Match {
       // team wins; a mode can name the team: Breakthrough's attack, or the better of its two rounds).
       const scores = [...this.teamScores()].sort((x, y) => y[1] - x[1]);
       const team = winTeam !== undefined ? winTeam : named && !named.npc ? named.faction : scores.length > 1 && scores[0]![1] === scores[1]![1] ? null : (scores[0]?.[0] ?? null);
-      this.pendingEvents.push({ e: 'round_end', winner: null, team });
+      // (A tie-break decided it: CTF after overtime, on flag time or kills.)
+      this.pendingEvents.push({ e: 'round_end', winner: null, team, ...(why && team ? { why } : {}) });
       return;
     }
     this.pendingEvents.push(outcome ? { e: 'round_end', winner: null, outcome, ...(next ? { next } : {}) } : { e: 'round_end', winner: top && !tied ? top.slot : null });
@@ -8342,6 +9105,12 @@ export class Match {
       c.weapons.set(weaponCode(def), { def, mag: Math.max(0, Math.min(def.magazine, mag)), reserve: Math.max(0, Math.min(def.reserveMax, reserve)), alt: def.alt?.max ?? 0 });
     }
   }
+
+  /**
+   * Host handoff: the mode's own state from a checkpoint (Breakthrough's `bt`), set by BotFiller.restore and put back
+   * by resume() after its reset of the mode (then cleared).
+   */
+  handedMode: BreakthroughCheckpoint | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -8438,6 +9207,9 @@ export class Match {
       this.squadsDirty = true;
     }
     c.kills = p.k;
+    // Team Deathmatch's points, as a checkpoint from before the ledger (no `teams`) gives them: the members' kills.
+    // resume() puts the old host's own totals in their place when the checkpoint carries them.
+    this.creditTeam(c.faction, p.k);
     c.deaths = p.d;
     c.selfKills = p.x ?? 0;
     c.objective = p.o ?? 0;
@@ -8480,20 +9252,43 @@ export class Match {
   /**
    * Host handoff: carry on a match restored from a checkpoint in `phase`, with `timeLeft` seconds of it to
    * go: no start gate, countdown or round_start. Objective modes get their team scores back. A checkpoint
-   * from before the round began just starts as a new match does.
+   * from before the round began just starts as a new match does. `overtime` (the checkpoint's `ot`): the round was
+   * in overtime (CTF) and `timeLeft` is overtime's; the match's own time is up, and the mode carries overtime on.
+   * `sideKills` (the checkpoint's `kt`): CTF's kills per side, the tie-break.
    */
-  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][]): void {
+  resume(phase: MatchPhase, timeLeft: number, teams?: readonly [string, number][], carry?: readonly [string, number][], locked?: boolean, overtime?: boolean, sideKills?: readonly [string, number][]): void {
     if (phase === 'playing') {
       this.phase = 'playing';
+      const ot = !!overtime && this.rules.timeLimitSeconds > 0 && !!this.mode?.resumeOvertime;
+      // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
+      this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
       this.zombies?.reset();
-      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? this.tick + Math.max(1, timeLeft) * TICK_RATE : Infinity;
+      this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
+      if (ot) this.mode!.resumeOvertime!(timeLeft);
     } else if (phase === 'intermission') {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
-    if (teams?.length) this.mode?.restoreScores?.(new Map(teams));
+    // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    this.handedMode = null;
+    if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
+    else if (teams?.length && this.teams && !this.zombies) {
+      // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
+      this.teamPoints.clear();
+      for (const [team, n] of teams) if (this.teams.some((t) => t.id === team)) this.teamPoints.set(team, n);
+    }
+    if (locked && this.teams) this.teamLock = true;
+    if (carry?.length) this.mode?.restoreCarryTimes?.(carry);
+    // CTF's side kills (the tie-break): the checkpoint's (`kt`), else, from an older host, the restored players' own.
+    if (this.mode?.restoreSideKills) {
+      const sum = new Map<string, number>();
+      if (!sideKills) for (const c of this.combatants()) if (c.faction && !c.npc) sum.set(c.faction, (sum.get(c.faction) ?? 0) + c.kills);
+      this.mode.restoreSideKills(sideKills ?? [...sum]);
+    }
   }
 
   /** What `c` would carry into the next map of a chain. */
@@ -8519,6 +9314,7 @@ export class Match {
     // Drop routes start from their first point as play begins (off the map's edge, for a run-in).
     for (const m of this.mounts) if (m.route) m.routeT0 = this.tick;
     this.phase = 'playing';
+    this.liveFrom = this.tick;
     for (const c of this.combatants()) {
       c.spawnedAt = this.tick;
       // Play from here: from now on, lives start at the spawn points.
@@ -8543,7 +9339,7 @@ export class Match {
   private startRound(): void {
     this.beforeRound?.();
     this.phase = 'playing';
-    this.roundBegan = this.tick;
+    this.roundBegan = this.liveFrom = this.tick;
     for (const m of this.mounts) if (m.route) m.routeT0 = this.tick;
     this.phaseEndTick = this.roundEndTick();
     for (const p of this.pickups) p.availableAt = 0;
@@ -8555,7 +9351,16 @@ export class Match {
     for (const b of [...this.ices]) this.removeIce(b, false);
     this.uavUntil.clear();
     this.jamUntil.clear();
-    this.leaderBounty.clear();
+    // A new match: every per-match team credit and team switch state goes together (HU01: none of it may carry over).
+    this.teamPoints.clear();
+    this.teamMoves.clear();
+    this.botMoves.clear();
+    this.teamAsked.clear();
+    this.teamLock = false;
+    this.matchNo++;
+    this.keptTeams.clear();
+    // Spectators' kept scores were this match's.
+    for (const s of this.spectators.values()) s.kills = s.deaths = s.selfKills = s.objective = s.assists = 0;
     for (const c of this.combatants()) {
       c.kills = 0;
       c.selfKills = 0;
@@ -8580,6 +9385,11 @@ export class Match {
       return;
     }
     this.pendingEvents.push({ e: 'round_start' });
+  }
+
+  /** Host handoff: the round plays on in overtime (CTF), so the clock (timeLeftSeconds) is overtime's: the checkpoint's `ot`. */
+  inOvertime(): boolean {
+    return this.phase === 'playing' && !!this.mode?.inOvertime?.();
   }
 
   timeLeftSeconds(): number {
@@ -8665,6 +9475,10 @@ export class Match {
         // Worn down (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what is left of it, drawn on it and as the bar.
         const sw = shieldLeftPercent(c);
         if (sw !== null) s.sw = sw;
+        // Winding up or charging a gun with a sound for it (WeaponView `wind`): how far, so the others hear it.
+        const held = c.weapons.get(c.current)?.def;
+        const top = held?.view.wind ? (held.charge?.maxTicks ?? held.windupTicks ?? 0) : 0;
+        if (top > 0 && c.windup > 0) s.wu = Math.max(1, Math.min(100, Math.round((100 * c.windup) / top)));
       }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;
@@ -8971,6 +9785,11 @@ export class Match {
     // Nor beside one outside the play area (Atomic Court, 2026-11-19: one player crawled out under the fence and half
     // the team spawned out there with him): the map's boundary, or ground that doesn't route back to the spawns.
     if (!this.inPlay(mate.move.pos)) return null;
+    // Not on top of someone already there (AS-B4, 2026-12-20: two teammates respawning on one tick took the same
+    // place): a place within SPAWN_TAKEN of anyone alive but the teammate is skipped; with all six taken, the first
+    // that is otherwise fine, as before, so a full squad still always gets a spot.
+    const others = this.actors().filter((o) => o.alive && o !== mate).map((o) => o.move.pos);
+    let fallback: { pos: Vec3; yaw: number } | null = null;
     for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2, 0, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
       const yaw = mate.yaw + a;
       const pos = { x: mate.move.pos.x + Math.sin(yaw) * 1.4, y: mate.move.pos.y, z: mate.move.pos.z + Math.cos(yaw) * 1.4 };
@@ -8981,9 +9800,13 @@ export class Match {
       if (!this.physics.lineOfSight({ x: mate.move.pos.x, y: mate.move.pos.y + 1, z: mate.move.pos.z }, { x: pos.x, y: pos.y + 1, z: pos.z })) continue;
       const at = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
       if (!walkable(at) || !this.inPlay(at)) continue;
+      if (others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < SPAWN_TAKEN)) {
+        fallback ??= { pos: at, yaw: mate.yaw };
+        continue;
+      }
       return { pos: at, yaw: mate.yaw };
     }
-    return null;
+    return fallback;
   }
 
   /** The driver of a rigid vehicle gets its whole state, to predict it from (PrivateState.vp, wheelPhysics.ts rigidWire). */
@@ -9017,6 +9840,7 @@ export class Match {
     const c = this.slots[slot];
     if (!c) return undefined;
     return {
+      ...(c.facedAt !== undefined ? { lf: c.facedAt } : {}),
       inv: [...c.weapons.entries()].sort((a, b) => a[0] - b[0]).map(([code, w]) => (w.def.heat ? [code, w.mag, w.reserve, w.alt, Math.round((w.heat ?? 0) * 100) + (w.overheated ? 100 : 0)] : [code, w.mag, w.reserve, w.alt])),
       ...(statusSpeed(c) !== 1 ? { ms: Math.round(statusSpeed(c) * 1000) } : {}),
       ...(c.speedMul !== 1 || c.stats.jump !== 1 || c.stats.stamina !== 1 ? { bs: [Math.round(c.speedMul * 1000), Math.round(c.stats.jump * 1000), Math.round(c.stats.stamina * 1000)] as [number, number, number] } : {}),
@@ -9032,6 +9856,7 @@ export class Match {
       sp: c.speedTicks,
       dm: c.damageTicks,
       ...(powersWire(c.power) ? { px: powersWire(c.power) } : {}),
+      ...(c.float ? { fl: [c.float.t, c.float.total, Math.round(c.float.height * 10)] as [number, number, number] } : {}),
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
@@ -9046,7 +9871,26 @@ export class Match {
       ...(this.roulette ? { rp: this.roulette.privateState(c) } : {}),
       ...(c.hold ? { hu: [HOLD_KINDS.indexOf(c.hold.kind), Math.max(0, this.tick - c.hold.start), c.hold.ticks] as [number, number, number] } : {}),
       ...(this.teamMoves.has(slot) ? { tm: this.pendingTeam(slot) } : {}),
+      ...(c.kind === 'human' && c.alive ? this.noticedBy(c) : {}),
     };
+  }
+
+  /**
+   * The noticed cue (PrivateState `nb`; bots/notice.ts): enemy bots whose meter on this player is partly filled (not
+   * yet noticed), in tenths, the fullest two. A pass over the bots per snapshot; nothing sent when none.
+   */
+  private noticedBy(c: Combatant): Pick<PrivateState, 'nb'> {
+    let nb: [number, number][] | undefined;
+    for (const b of this.combatants()) {
+      if (b.kind !== 'bot' || !b.alive || !b.bot || !this.hostile(b, c)) continue;
+      const level = b.bot.noticeOf(c.slot, this.tick);
+      if (level <= 0 || level >= 1) continue;
+      const tenths = Math.max(1, Math.min(9, Math.round(level * 10)));
+      (nb ??= []).push([b.slot, tenths]);
+    }
+    if (!nb) return {};
+    nb.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    return { nb: nb.slice(0, 2) };
   }
 
   /** Compact NPC state for snapshots (see NpcSnapshot). */
@@ -9090,7 +9934,7 @@ export class Match {
       players: this.playerSnapshots(),
       score: this.scores(),
       ev: events,
-      pr: this.projectiles.map((p) => (p.muzzle && p.age < MUZZLE_NAMED_TICKS && STREAM_VISUALS.has(p.spec.visual) ? [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual), p.owner] : [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual)])),
+      pr: this.projectiles.map((p) => (p.muzzle && p.age < MUZZLE_NAMED_TICKS && STREAM_VISUALS.has(p.spec.visual) && this.shooterHere(p) ? [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual), p.owner] : [p.id, r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), PROJECTILE_VISUALS.indexOf(p.spec.visual)])),
       pk: this.pickups.filter((p) => !p.enabled || p.ruledOut || this.tick < p.availableAt).map((p) => p.id),
       ...(this.pickups.some((p) => p.item !== p.placed) ? { pw: this.pickupItems() } : {}),
       ...(this.drops.length ? { dw: this.dropSnapshots() } : {}),
@@ -9106,8 +9950,16 @@ export class Match {
       ...(this.rules.leaders && this.teams ? { ld: this.teams.map((t) => this.leaderOf.get(t.id) ?? -1) } : {}),
       ...(this.fireteams && this.teams ? { fs: this.fireteams.squads.map((q) => squadSnapshot(q, this.teams!.findIndex((t) => t.id === q.team), this.fireteams!.scores.squad(q.id).points, q.human && q.ordered ? null : (this.mode?.squadRole?.(q.id) ?? null))) } : {}),
       ...(this.roulette?.snapshot() ? { rl: this.roulette.snapshot()! } : {}),
+      ...(this.teams && !this.zombies ? { tw: this.teamState() } : {}),
       ...(this.mode ? { md: this.mode.snapshot() } : this.zombies ? { md: { ts: [this.zombies.wave], zb: this.zombies.snapshot() } } : {}),
     };
+  }
+
+  /** Snapshot `tw`: whether teams are locked, and Team Deathmatch's points in team order (the ledger). */
+  teamState(): TeamState {
+    const teams = this.teams ?? [];
+    const scores = this.mode ? null : this.teamScores();
+    return { ...(this.teamsLocked() ? { tl: 1 as const } : {}), ...(scores ? { ts: teams.map((t) => scores.get(t.id) ?? 0) } : {}) };
   }
 
   roster(): RosterEntry[] {
@@ -9221,6 +10073,13 @@ const SQUAD_STRAY = 14;
 
 /** People in the match: players, and away players whose place a bot keeps for them. */
 const isPerson = (c: Combatant) => c.kind === 'human' || !!c.away;
+
+/**
+ * Places in the match that are someone's: players, places a bot keeps for an away player (idle, or dropped and held
+ * for their reconnect) and spectators. A host's player cap counts these, so a held place is never given to a newcomer
+ * (GPT audit BT02); the player it is held for takes it back (`reclaim`), and it is free again once the hold runs out.
+ */
+export const placesTaken = (m: Pick<Match, 'combatants' | 'spectatorCount'>): number => m.combatants().filter(isPerson).length + m.spectatorCount;
 
 /** Which bot gives way first (lowest first): random bots, then the host's set from its last entry back (the first ones stay longest). */
 const setRank = (c: Combatant): number => (c.botSet ? 1_000_000 - c.botSet.index : 0);
@@ -9429,10 +10288,12 @@ export class BotFiller {
    * to make room (Match.takeOverBot) and they spawn normally, or they get a slot
    * of their own when there is no bot. Then the fill is kept.
    */
-  join(name: string, look: string | undefined, fill: number, party?: string): Combatant | null {
-    let c = this.match.takeOverBot(name, look, party);
+  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = []): Combatant | null {
+    // Back in the same match after their held place ran out: the team they played on (Match.keptTeam).
+    const kept = this.match.keptTeam(keys);
+    let c = this.match.takeOverBot(name, look, party, kept);
     if (!c) {
-      c = this.match.addHuman(name, look, party ? this.match.partyTeam(party) : undefined);
+      c = this.match.addHuman(name, look, kept ?? (party ? this.match.partyTeam(party) : undefined));
       if (c && party) c.party = party;
     }
     this.rebalance(fill);
@@ -9488,7 +10349,11 @@ export class BotFiller {
    */
   hold(slot: number, why: 'afk' | 'dropped', key: string | null, fill: number, holdSeconds: number = AWAY.holdSeconds): boolean {
     const c = this.match.slots[slot];
-    if (!c) return false;
+    // A spectator has no body to keep: their link closing frees their place (GPT audit BT01; it used to stay listed for good).
+    if (!c) {
+      if (this.match.isSpectator(slot)) this.leave(slot, fill);
+      return false;
+    }
     if (why === 'dropped' && (!key || holdSeconds <= 0)) {
       this.leave(slot, fill);
       return false;
@@ -9547,6 +10412,8 @@ export class BotFiller {
     mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
+    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
+    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
     return mine;
   }
@@ -9615,6 +10482,7 @@ export class BotFiller {
   private release(slot: number): void {
     const c = this.match.slots[slot];
     if (!c?.away) return;
+    if (c.away.key && c.faction) this.match.keepTeam(c.away.key, c.faction);
     delete c.away;
     delete c.party;
     c.name = this.nameFor(c.look, c);
@@ -9693,7 +10561,12 @@ interface Trigger {
   pair?: AkimboSpec;
   off?: true;
   falloff?: FalloffSpec;
+  /** A charge weapon's shot: how full the charge was (0-1; the shot event's `c`). (Not `charge`: a WeaponDefinition's field.) */
+  charged?: number;
 }
+
+/** A shield held toward a Repulsion blast (Match.coneBlast): the share of the throw that still moves its holder. */
+const BRACED_PUSH = 0.4;
 
 /** Leader variant (rules.leaders 'vip'): extra points for downing an enemy team's leader. */
 export const LEADER_BOUNTY = 3;
@@ -9781,6 +10654,14 @@ function primaryTrigger(def: WeaponDefinition, firing?: Firing): Trigger {
     ...(def.recoil ? { recoil: def.recoil } : {}),
     ...(def.headshot !== undefined ? { headshot: def.headshot } : {}),
   };
+}
+
+/** A charge weapon's shot on release after `held` ticks: its damage scaled, the charge (0-1) carried to the shot event. */
+function chargedTrigger(def: WeaponDefinition, firing: Firing, held: number): Trigger {
+  const t = primaryTrigger(def, firing);
+  t.damage = def.damage * chargeScale(def.charge!, held);
+  t.charged = Math.min(1, held / def.charge!.maxTicks);
+  return t;
 }
 
 /** A round from one gun of a pair: the weapon's own trigger with the pair's trade; `off`: the second gun's. */

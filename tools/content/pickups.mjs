@@ -138,9 +138,9 @@ export function build(content, root = ROOT) {
     } else if (displayName === undefined && e.kind !== 'disc') problems.push(`${where}: "displayName" is missing (only weapon pickups and disc powers take theirs from elsewhere)`);
     if (botValue === undefined) problems.push(`${where}: "botValue" is missing (only weapon pickups have a default)`);
     else if (!(botValue >= 0 && botValue <= 1)) problems.push(`${where}: botValue must be 0-1`);
-    // `rolls: false`: a weapon pickup that lies only where a map maker placed it (random pickups, the host's mix-up and
-    // weapon sets never roll it); only `false` means anything, and only on a weapon pickup.
-    if (p.rolls !== undefined && (p.rolls !== false || e.kind !== 'weapon')) problems.push(`${where}: "rolls" is only false, on a weapon pickup (one random pickups never roll)`);
+    // `rolls: false`: a weapon or grenade pickup that lies only where a map maker placed it (random pickups, the host's
+    // mix-up and weapon sets never roll it); only `false` means anything, and only on a weapon or throwable pickup.
+    if (p.rolls !== undefined && (p.rolls !== false || (e.kind !== 'weapon' && e.kind !== 'throwable'))) problems.push(`${where}: "rolls" is only false, on a weapon or throwable pickup (one random pickups never roll)`);
     if (!(p.respawnSeconds > 0)) problems.push(`${where}: respawnSeconds must be above 0`);
     if ((e.kind === 'health' || e.kind === 'armor') && !(e.amount > 0)) problems.push(`${where}: amount must be above 0`);
     if ((e.kind === 'powerup' || e.kind === 'uav') && !(e.seconds > 0)) problems.push(`${where}: seconds must be above 0`);

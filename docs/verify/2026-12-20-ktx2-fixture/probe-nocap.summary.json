@@ -1,0 +1,89 @@
+{
+ "texcap": "off",
+ "given": [],
+ "heldInPlay": [],
+ "routedGunModels": 12,
+ "pageErrors": 0,
+ "nonCharacterMaps": {
+  "in": 36,
+  "decodes": 36,
+  "uploads": 36,
+  "inPlay": 0,
+  "bytesBefore": 1965876,
+  "bytesAfter": 1965876,
+  "levelsDroppedForDevice": [
+   0
+  ]
+ },
+ "characterMaps": {
+  "in": 126,
+  "wholeUploadsOffMatch": 2,
+  "decodesSpread": 124
+ },
+ "order": {
+  "oDecodeWithCharacterInFlight": 0,
+  "oDecodeInPlayWithOtherRunning": 0,
+  "oDecodeBeforePlayMaxRunning": 33,
+  "oUploadsWithCharacterUploadsWaiting": 0,
+  "firstODecodeMs": 1932,
+  "lastCharacterDecodeEndMs": 124322
+ },
+ "workers": {
+  "cores": 4,
+  "poolCap": 2,
+  "blobWorkersMade": 4,
+  "maxBlobWorkersAlive": 2,
+  "otherWorkers": 1
+ },
+ "card": [
+  {
+   "kind": "2048x2048 0x93b0 inTable true ready true",
+   "n": 12,
+   "readout": 5592405,
+   "exact": 5592432,
+   "readoutVsExact": 1
+  },
+  {
+   "kind": "2048x2048 0x9274 inTable true ready true",
+   "n": 12,
+   "readout": 2796203,
+   "exact": 2796216,
+   "readoutVsExact": 1
+  },
+  {
+   "kind": "1024x1024 0x9274 inTable true ready true",
+   "n": 12,
+   "readout": 699051,
+   "exact": 699064,
+   "readoutVsExact": 0.99998
+  }
+ ],
+ "restore": {
+  "wentAway": true,
+  "back": true,
+  "redrawn": true,
+  "contextState": {
+   "bodies": 61,
+   "rebuilding": 0,
+   "line": "WebGL context lost 1 time: at 05:29:45 UTC, back after 4.0 s, 6 characters still undrawn after 73.3 s"
+  },
+  "oIn": 36,
+  "oInMarkedRestore": 0,
+  "oUploads": 36,
+  "oInToUploadMsMax": 0,
+  "cardAfter": [
+   {
+    "kind": "2048 0x93b0 ready true",
+    "n": 12
+   },
+   {
+    "kind": "2048 0x9274 ready true",
+    "n": 12
+   },
+   {
+    "kind": "1024 0x9274 ready true",
+    "n": 12
+   }
+  ]
+ }
+}

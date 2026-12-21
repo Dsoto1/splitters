@@ -3,7 +3,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BUTTON_ZOOM, BUTTON_SPRINT } from '@tiletrigger/shared';
 import { AimLatch, COMBAT_PREFS_EVENT, DEFAULT_COMBAT_PREFS, SHAKE_SCALE, combatPrefs, loadCombatPrefs, parseCombatPrefs, resetCombatPrefsCache, saveCombatPrefs, shakeScale } from '../src/game/combatPrefs.ts';
-import { blastRumble, fireRumble, hitRumble, rumble, scaledRumble, vibrationSupported } from '../src/game/rumble.ts';
+import { TEST_RUMBLE, blastRumble, fireRumble, hitRumble, rumble, scaledRumble, testRumble, vibrationSupported } from '../src/game/rumble.ts';
 import { CRASH_REACH, SHAKE_MS, addShake, blastReach, blastShake, crashShake, rollScale, shakeLeft, shotShake } from '../src/game/cameraShake.ts';
 import { HIT_KICK, addKick } from '../src/game/hitKick.ts';
 
@@ -265,10 +265,20 @@ describe('camera shake', () => {
     const src = (f: string) => readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8');
     const session = src('session.ts');
     const view = src('view.ts');
-    // Every shake call in the session passes one of cameraShake.ts's amounts.
+    // Every shake call passes one of cameraShake.ts's amounts: the session's (blasts and crashes), a shot's
+    // (ownShot.ts, every player on the screen), and a further player's own blasts and crashes (seatPlayer.ts jolt,
+    // handed blastShake or crashShake).
     const calls = session.match(/this\.view\.shake\(([^;]*)\);/g) ?? [];
-    expect(calls.length).toBeGreaterThanOrEqual(3);
+    expect(calls.length).toBeGreaterThanOrEqual(2);
     for (const c of calls) expect(c).toMatch(/view\.shake\((blastShake|crashShake|jolt)\b/);
+    const own = src('ownShot.ts');
+    expect(own.match(/view\.shake\(([^;]*)\);/g)).toEqual(['view.shake(jolt);']);
+    expect(own).toMatch(/const jolt = shotShake\(/);
+    const seat = src('seatPlayer.ts');
+    expect(seat.match(/view\.shake\(([^;]*)\);/g)).toEqual(['view.shake(shake(n));']);
+    const jolts = seat.match(/this\.jolt\([^;]*\);/g) ?? [];
+    expect(jolts.length).toBe(2);
+    for (const j of jolts) expect(j).toMatch(/\(near\) => (blastShake|crashShake)\(/);
     // The view's shake and hit kick read the setting; its camera is posed only in setCamera.
     expect(/this\.shakeAmount = addShake\(/.test(view)).toBe(true);
     expect(/addKick\(.*, amount\);/.test(view)).toBe(true);
@@ -297,6 +307,29 @@ describe('controller vibration', () => {
     expect(half.strong).toBeCloseTo(e.strong * 0.5, 10);
     expect(half.weak).toBeCloseTo(e.weak * 0.5, 10);
     expect(half.duration).toBe(Math.round(e.duration));
+  });
+
+  it("the couch screen's test: that controller buzzes, and it says so; or the setting is off, or it can't", () => {
+    const played: number[] = [];
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const buzz = { connected: true, mapping: 'standard', vibrationActuator: { playEffect: (_: string, p: { strongMagnitude: number }) => (played.push(p.strongMagnitude), Promise.resolve('complete')) } };
+    const still = { connected: true, mapping: 'standard' };
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [still, buzz] } });
+    try {
+      saveCombatPrefs({ vibration: true, vibrationStrength: 1 });
+      expect(testRumble(1, true)).toBe('ok');
+      expect(played).toEqual([TEST_RUMBLE.strong]);
+      // Only that controller: the first one can't vibrate, and the test says so.
+      expect(testRumble(0, true)).toBe('none');
+      // Their Vibration off, or everyone's (Options → Accessibility): no buzz.
+      expect(testRumble(1, false)).toBe('off');
+      saveCombatPrefs({ vibration: false });
+      expect(testRumble(1, true)).toBe('off');
+      expect(played).toHaveLength(1);
+    } finally {
+      saveCombatPrefs({ vibration: true, vibrationStrength: DEFAULT_COMBAT_PREFS.vibrationStrength });
+      if (original) Object.defineProperty(globalThis, 'navigator', original);
+    }
   });
 
   it('a mocked controller: rumbles only when one is in use and the setting is on, at the player\'s strength; fails silently', () => {

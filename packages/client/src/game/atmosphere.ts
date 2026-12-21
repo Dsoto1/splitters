@@ -5,6 +5,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
@@ -19,10 +20,11 @@ import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { perfOn } from './perfSwitches.ts';
-import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from './deviceBudget.ts';
+import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
+import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
 export * from './graphicsSettings.ts';
 
@@ -37,8 +39,6 @@ const AHEAD = 0.4;
  */
 const BOX_SHARED_MAX = 135;
 const BOX_STEP = 10;
-/** Split screen: bloom at this share of its strength (section 8's two-view column). */
-const SPLIT_BLOOM = 0.5;
 /** A caster smaller across than this many texels of its shadow map is left out of that map. */
 const MIN_TEXELS = 6;
 
@@ -72,6 +72,18 @@ export class Atmosphere {
   private ssao: SSAO2RenderingPipeline | null = null;
   private readonly pending: AbstractMesh[] = [];
   private readonly observers: Observer<unknown>[] = [];
+  /**
+   * Split screen: told just before (`before`) and after each shadow map is drawn, with the camera the map follows
+   * (null: the main map). The view poses a local player in third person there as that camera's view draws them
+   * (GameView.setBodyBack, SP01): the maps are drawn once a frame, before any view.
+   */
+  shadowDraw: ((cam: Camera | null, before: boolean) => void) | null = null;
+
+  /** Calls `shadowDraw` around each draw of `map` (one per cascade). */
+  private watchShadowDraw(map: RenderTargetTexture, cam: Camera | null): void {
+    map.onBeforeRenderObservable.add(() => this.shadowDraw?.(cam, true));
+    map.onAfterRenderObservable.add(() => this.shadowDraw?.(cam, false));
+  }
 
   constructor(
     private readonly scene: Scene,
@@ -130,6 +142,7 @@ export class Atmosphere {
     const csm = s instanceof CascadedShadowGenerator ? s : null;
     const at = new Vector3();
     const map = s.getShadowMap();
+    if (map) this.watchShadowDraw(map, null);
     /** The square the map being drawn covers, worked out once per map per frame. */
     const square = { frame: -1, layer: -1, ok: false, kx: 0, ky: 0, minRadius: 0 };
     let counted = -1;
@@ -157,11 +170,10 @@ export class Atmosphere {
     this.casterDepthTest = perfOn('cascadedepth');
     const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
     if (map) {
-      map.getCustomRenderList = (pass, list, length) => {
-        if (!list) return null;
+      /** This frame's casters (`near`, and `nearMoving` without the static ones), sorted once a frame from `list`. */
+      const sortCasters = (list: readonly AbstractMesh[], length: number): void => {
         const frame = scene.getFrameId();
-        const pick = () => (cache && !cache.drawsStatic(pass) ? nearMoving : near);
-        if (frame === nearFrame) return pick();
+        if (frame === nearFrame) return;
         nearFrame = frame;
         near.length = 0;
         nearMoving.length = 0;
@@ -233,7 +245,17 @@ export class Atmosphere {
           near.push(m);
           if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving.push(m);
         }
-        return pick();
+      };
+      map.getCustomRenderList = (pass, list, length) => {
+        if (!list) return null;
+        sortCasters(list, length);
+        return cache && !cache.drawsStatic(pass) ? nearMoving : near;
+      };
+      // A further seat's own cascades (setCameras) draw the same casters, every one of them (the static cache is this map's).
+      this.castersNow = () => {
+        const list = map.renderList;
+        if (list) sortCasters(list, list.length);
+        return near;
       };
       s.customAllowRendering = (sub) => {
         const m = sub.getRenderingMesh();
@@ -308,14 +330,39 @@ export class Atmosphere {
       const engine = scene.getEngine();
       const caps = engine.getCaps() as { maxMSAASamples?: number; drawBuffersExtension?: boolean };
       // High's screen-sized targets within a small device's budget (deviceBudget.ts highEffects; the iPad crash).
-      const fx = highEffects(thisDevice(), {
-        pixels: engine.getRenderWidth() * engine.getRenderHeight(),
-        maxSamples: caps.maxMSAASamples ?? 4,
-        drawBuffers: caps.drawBuffersExtension !== false,
-        webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
-        webgpu,
-      });
+      // (Only sample counts the card gives exactly for both of the pipeline's formats: a count it rounds up was
+      // counted low in the budget; GPT audit DS02. Probed once a card.)
+      const supported = webgpu ? null : samplesOf(engine);
+      this.pickHigh = () =>
+        highEffects(thisDevice(), {
+          pixels: engine.getRenderWidth() * engine.getRenderHeight(),
+          maxSamples: caps.maxMSAASamples ?? 4,
+          drawBuffers: caps.drawBuffersExtension !== false,
+          webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
+          webgpu,
+          ...(supported ? { supported } : {}),
+        });
+      const fx = this.pickHigh();
       this.highEffects = fx;
+      // A new drawing-buffer size: the frame after it, the post-processes' targets of the old sizes go (Babylon keeps
+      // each size for 100 more frames: a window dragged through 30 sizes held some 250 targets, past a small device's
+      // budget; DS03); once the size has settled, the samples are chosen again for it (DS02).
+      const onResize = engine.onResizeObservable.add(() => {
+        this.trimDue = true;
+        clearTimeout(this.settle);
+        this.settle = setTimeout(() => this.resettleHigh(), SETTLE_MS);
+      });
+      this.disposers.push(() => {
+        engine.onResizeObservable.remove(onResize);
+        clearTimeout(this.settle);
+      });
+      this.observers.push(
+        scene.onAfterRenderObservable.add(() => {
+          if (!this.trimDue) return;
+          this.trimDue = false;
+          trimTargetCaches(this.scene);
+        }) as Observer<unknown>,
+      );
       try {
         this.pipeline = new DefaultRenderingPipeline('atmos', true, scene, [camera]);
         this.pipeline.bloomEnabled = true;
@@ -349,8 +396,36 @@ export class Atmosphere {
     }
   }
 
+  /** High's effects for the drawing buffer now (set when High's pipeline is made). */
+  private pickHigh: (() => HighEffects) | null = null;
+  /** A resize happened: the old sizes' post-process targets go after the next frame (trimTargetCaches). */
+  private trimDue = false;
+  private settle: ReturnType<typeof setTimeout> | undefined;
+  private readonly disposers: (() => void)[] = [];
+
+  /**
+   * The drawing buffer has settled at a new size: High's samples chosen again for it (GPT audit DS02: a match that
+   * started small kept 4 samples at full HD where the budget allowed 2, or none). One view takes it at once; a split
+   * screen keeps its 1 and takes it when it is one view again (setCameras reads oneView).
+   */
+  private resettleHigh(): void {
+    const p = this.pipeline;
+    if (!p || !this.pickHigh) return;
+    const fx = this.pickHigh();
+    this.highEffects = fx;
+    const fxaa = fx.samples <= 1;
+    if (this.oneView) Object.assign(this.oneView, { samples: fx.samples, fxaa });
+    if (this.cameras.length > 1) return;
+    if (p.samples !== fx.samples) p.samples = fx.samples;
+    if (p.fxaaEnabled !== fxaa) p.fxaaEnabled = fxaa;
+  }
+
   /** The cameras the world is drawn for: the one it was made with, or every seat's (setCameras). */
   private cameras: Camera[] = [];
+  /** This frame's shadow casters, as the first view's map draws them (High: a further seat's cascades take them). */
+  private castersNow: () => readonly AbstractMesh[] = () => [];
+  /** High, split screen: each further seat's own cascades, fitted to its own view (setCameras). */
+  private readonly seatShadows = new Map<Camera, CascadedShadowGenerator>();
   /** Medium: the shadow box's half-size now (BOX; larger while it holds several seats' views). */
   private boxHalf = BOX;
   /** High's anti-aliasing and bloom as made for one view (setCameras gives a split screen less). */
@@ -360,20 +435,32 @@ export class Atmosphere {
    * The cameras the world is drawn for (split screen: one a seat; the first is the one this was made with). With more
    * than one, every view gets the tone mapping and post effects, at the view budget (docs/SPLIT_SCREEN.md, section 8:
    * no ambient occlusion, bloom at half strength, FXAA for multisampling), and Medium's one shadow map covers every
-   * seat's view (follow). High's cascades stay fitted to the first seat's view. One camera again: as made.
+   * seat's view (follow). High: each further seat gets cascades of its own, fitted to its view (seatCascades); the
+   * first view's stay fitted to it. One camera again: as made.
    */
+  /** What each view draws with the views there are now (viewBudget.ts; the game's view sets it before setCameras). */
+  private budget: ViewBudget = viewBudget(2);
+
+  setBudget(b: ViewBudget): void {
+    this.budget = b;
+  }
+
   setCameras(cameras: readonly Camera[]): void {
     const was = this.cameras.length ? this.cameras : [this.camera];
     const next = cameras.length ? [...cameras] : [this.camera];
     this.cameras = next;
     this.boxAt = null;
     const many = next.length > 1;
+    this.seatCascades(many ? next.filter((cam) => cam !== this.camera) : []);
     const p = this.pipeline;
     if (p) {
       for (const cam of was) if (!next.includes(cam)) p.removeCamera(cam);
       for (const cam of next) if (!was.includes(cam)) p.addCamera(cam);
       this.oneView ??= { samples: p.samples, fxaa: p.fxaaEnabled, bloom: p.bloomWeight };
-      p.bloomWeight = this.oneView.bloom * (many ? SPLIT_BLOOM : 1);
+      // (The view budget's share of bloom, viewBudget.ts: half with two views, none with three or four.)
+      const bloom = many ? this.budget.bloom : 1;
+      p.bloomWeight = this.oneView.bloom * bloom;
+      if (p.bloomEnabled !== bloom > 0) p.bloomEnabled = bloom > 0;
       const samples = many ? 1 : this.oneView.samples;
       const fxaa = many ? true : this.oneView.fxaa;
       if (p.samples !== samples) p.samples = samples;
@@ -394,6 +481,70 @@ export class Atmosphere {
         this.dropAmbientOcclusion(e);
       }
     }
+  }
+
+  /**
+   * High, split screen: cascades for each further seat's camera, fitted to its own view. The one cascaded map follows
+   * the first seat's view, and a second player elsewhere on the map had almost no shadows (owner, 2026-12-13). Babylon
+   * keeps a light's shadow generators by camera and each view reads its own; every map is drawn once a frame, so a
+   * seat costs one more shadow pass. Its casters are the first map's (castersNow, already sorted by the nearest
+   * seat), drawn in full: the static shadow cache is the first map's alone. The same settings, so no material changes.
+   */
+  private seatCascades(cams: readonly Camera[]): void {
+    const main = this.shadows;
+    if (!(main instanceof CascadedShadowGenerator)) return;
+    const size = this.budget.seatShadowSize;
+    for (const [cam, gen] of this.seatShadows) {
+      // (Kept while its seat plays at the size the budget gives it; three and four views: a quarter of the texels.)
+      if (cams.includes(cam) && gen.mapSize === size) continue;
+      gen.dispose();
+      this.seatShadows.delete(cam);
+    }
+    for (const cam of cams) {
+      if (this.seatShadows.has(cam)) continue;
+      const gen = new CascadedShadowGenerator(size, this.sun, undefined, cam);
+      gen.numCascades = main.numCascades;
+      gen.lambda = main.lambda;
+      gen.shadowMaxZ = main.shadowMaxZ;
+      gen.stabilizeCascades = main.stabilizeCascades;
+      gen.cascadeBlendPercentage = main.cascadeBlendPercentage;
+      gen.usePercentageCloserFiltering = main.usePercentageCloserFiltering;
+      gen.filteringQuality = main.filteringQuality;
+      gen.bias = main.bias;
+      gen.normalBias = main.normalBias;
+      gen.darkness = main.darkness;
+      gen.transparencyShadow = main.transparencyShadow;
+      const map = gen.getShadowMap();
+      if (map) {
+        // The casters come from the first map each frame. Its own list is a placeholder of one empty mesh: Babylon
+        // watches a list's array (two maps on one array undid each other), and a material compiled while this seat's
+        // view is drawn gets its shadow code only if the map's list isn't empty (with none, it went without shadows in
+        // both views).
+        map.renderList = [this.seatShadowKeep()];
+        map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
+        this.watchShadowDraw(map, cam);
+      }
+      // Its depth range fits the first map's casters, not its placeholder: Babylon fits it to the map's own list, and
+      // a box round one empty mesh flattened every caster onto it (High's second view half as bright: SS-SEAT2-SHADOW).
+      keepStillCasterBounds(gen, this.scene, () => main.getShadowMap()?.renderList);
+      this.seatShadows.set(cam, gen);
+    }
+  }
+
+  private keep: Mesh | null = null;
+  /** The seats' maps' placeholder (seatCascades): no geometry, never drawn, outside the world. */
+  private seatShadowKeep(): Mesh {
+    if (!this.keep || this.keep.isDisposed()) {
+      this.keep = new Mesh('seatShadowKeep', this.scene);
+      this.keep.setEnabled(false);
+      this.keep.isPickable = false;
+    }
+    return this.keep;
+  }
+
+  /** Split screen at High: how many seats have cascades of their own (tests). */
+  get seatCascadeCount(): number {
+    return this.seatShadows.size;
   }
 
   /** Ambient occlusion is detached while the screen is split (setCameras). */
@@ -635,19 +786,74 @@ export class Atmosphere {
     return this.shadowDir ?? this.sun.direction;
   }
 
-  /** A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again. */
+  /**
+   * A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again, and so is every
+   * batch of shadow proxies, from its sources (GPT graphics-recovery audit GR01). The proxies keep no copy of their
+   * triangles once uploaded (shadowProxy.ts, `proxydata`), and Babylon rebuilds a buffer from the data its geometry
+   * kept: they came back as zeros and an empty index list, and the static scenery cast no shadow (the shadow map's draw
+   * of them failed) until the map was loaded again. Rebuilding invalidates the static cache. The work and the passing
+   * memory are the start's (the sources' triangles sorted into squares once more); nothing more is kept.
+   */
   restored(): void {
     this.cache?.restored();
+    // (`?perfoff=proxydata`: they kept their triangles, and Babylon restored them itself.)
+    if (perfOn('proxydata')) for (const b of this.batches) this.rebuild(b);
   }
 
   dispose(): void {
     for (const o of this.observers) o.remove();
+    for (const d of this.disposers.splice(0)) d();
     for (const b of this.batches) for (const p of b.proxies) p.dispose();
     this.cache?.dispose();
     this.pipeline?.dispose();
     this.ssao?.dispose();
+    for (const gen of this.seatShadows.values()) gen.dispose();
+    this.seatShadows.clear();
+    this.keep?.dispose();
+    this.keep = null;
     this.shadows?.dispose();
   }
+}
+
+/** How long the drawing buffer keeps one size before High's samples are chosen again for it (ms). */
+const SETTLE_MS = 300;
+
+/** The supported sample counts, probed once per engine (deviceBudget.ts supportedSamples). */
+const probed = new WeakMap<object, number[] | null>();
+function samplesOf(engine: object): number[] | null {
+  if (!probed.has(engine)) probed.set(engine, supportedSamples((engine as { _gl?: WebGL2RenderingContext })._gl));
+  return probed.get(engine) ?? null;
+}
+
+/** A post-process's own cache of targets by size (Babylon 9.32 PostProcess: `_textureCache`, `_textures`). */
+interface CachedTargets {
+  _textureCache?: { texture: { dispose(): void } }[];
+  _textures?: { data: unknown[]; length: number };
+}
+
+/**
+ * Every post-process the scene's cameras draw with lets go of the targets it isn't using now (the old sizes, after a
+ * resize). Babylon frees one only after 100 more frames; a drag through many sizes kept them all that long (DS03).
+ * Returns how many went.
+ */
+export function trimTargetCaches(scene: { cameras: readonly object[] }): number {
+  let freed = 0;
+  const seen = new Set<CachedTargets>();
+  for (const cam of scene.cameras as readonly { _postProcesses?: readonly (CachedTargets | null)[] }[]) {
+    for (const pp of cam._postProcesses ?? []) {
+      if (!pp || seen.has(pp) || !pp._textureCache) continue;
+      seen.add(pp);
+      const inUse = new Set(pp._textures ? pp._textures.data.slice(0, pp._textures.length) : []);
+      for (let i = pp._textureCache.length - 1; i >= 0; i--) {
+        const entry = pp._textureCache[i]!;
+        if (inUse.has(entry.texture)) continue;
+        entry.texture.dispose();
+        pp._textureCache.splice(i, 1);
+        freed++;
+      }
+    }
+  }
+  return freed;
 }
 
 /** Into a shadow map's list, and out of it again when the mesh goes. */

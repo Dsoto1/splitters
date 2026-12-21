@@ -1,0 +1,170 @@
+{
+ "texcap": "off",
+ "given": [
+  [
+   "core.battle_rifle",
+   121988
+  ],
+  [
+   "core.crossbow",
+   125949
+  ],
+  [
+   "core.freeze_ray",
+   128830
+  ],
+  [
+   "core.harpoon_bolter",
+   131433
+  ],
+  [
+   "core.heart_taser",
+   134257
+  ],
+  [
+   "core.goo_gun",
+   136689
+  ],
+  [
+   "core.blunderbuss",
+   138980
+  ],
+  [
+   "core.flare_gun",
+   141719
+  ]
+ ],
+ "heldInPlay": [
+  "guns/combat_knife.high.glb?v=9178d614d#image1",
+  "guns/combat_knife.high.glb?v=9178d614d#image0",
+  "guns/combat_knife.high.glb?v=9178d614d#image2",
+  "guns/glock19.high.glb?v=9178d614d#image1",
+  "guns/glock19.high.glb?v=9178d614d#image0",
+  "guns/glock19.high.glb?v=9178d614d#image2",
+  "guns/ak47_modular.high.glb?v=9178d614d#image1",
+  "guns/ak47_modular.high.glb?v=9178d614d#image0",
+  "guns/ak47_modular.high.glb?v=9178d614d#image2",
+  "guns/scope_rifle.high.glb?v=9178d614d#image1",
+  "guns/scope_rifle.high.glb?v=9178d614d#image0",
+  "guns/scope_rifle.high.glb?v=9178d614d#image2",
+  "guns/scar_modular.high.glb?v=9178d614d#image1",
+  "guns/scar_modular.high.glb?v=9178d614d#image0",
+  "guns/scar_modular.high.glb?v=9178d614d#image2"
+ ],
+ "routedGunModels": 61,
+ "pageErrors": 0,
+ "nonCharacterMaps": {
+  "in": 183,
+  "decodes": 124,
+  "uploads": 123,
+  "inPlay": 1,
+  "bytesBefore": 9993203,
+  "bytesAfter": 9993203,
+  "levelsDroppedForDevice": [
+   0
+  ]
+ },
+ "characterMaps": {
+  "in": 129,
+  "wholeUploadsOffMatch": 2,
+  "decodesSpread": 127
+ },
+ "order": {
+  "oDecodeWithCharacterInFlight": 1,
+  "oDecodeInPlayWithOtherRunning": 0,
+  "oDecodeBeforePlayMaxRunning": 120,
+  "oUploadsWithCharacterUploadsWaiting": 0,
+  "firstODecodeMs": 1854,
+  "lastCharacterDecodeEndMs": 190616
+ },
+ "waitInPlay": {
+  "held": {
+   "n": 15,
+   "neverDecoded": 14,
+   "neverOnCard": 15,
+   "toDecodeP50": 78296,
+   "toDecodeMax": 78296,
+   "toCardP50": null,
+   "toCardMax": null
+  },
+  "other": {
+   "n": 45,
+   "neverDecoded": 45,
+   "neverOnCard": 45,
+   "toDecodeP50": null,
+   "toDecodeMax": null,
+   "toCardP50": null,
+   "toCardMax": null
+  },
+  "decodeStartsWithCharactersInFlight": 1
+ },
+ "workers": {
+  "cores": 4,
+  "poolCap": 2,
+  "blobWorkersMade": 4,
+  "maxBlobWorkersAlive": 2,
+  "otherWorkers": 1
+ },
+ "card": [
+  {
+   "kind": "2048x2048 0x93b0 inTable true ready true",
+   "n": 41,
+   "readout": 5592405,
+   "exact": 5592432,
+   "readoutVsExact": 1
+  },
+  {
+   "kind": "2048x2048 0x9274 inTable true ready true",
+   "n": 41,
+   "readout": 2796203,
+   "exact": 2796216,
+   "readoutVsExact": 1
+  },
+  {
+   "kind": "1024x1024 0x9274 inTable true ready true",
+   "n": 41,
+   "readout": 699051,
+   "exact": 699064,
+   "readoutVsExact": 0.99998
+  },
+  {
+   "kind": "0x0 0x-1 inTable false ready false",
+   "n": 60,
+   "readout": 0,
+   "exact": 64,
+   "readoutVsExact": 0
+  }
+ ],
+ "restore": {
+  "wentAway": true,
+  "back": true,
+  "redrawn": true,
+  "contextState": {
+   "bodies": 63,
+   "rebuilding": 0,
+   "line": "WebGL context lost 1 time: at 06:04:46 UTC, back after 2.5 s, 13 characters still undrawn after 66.6 s"
+  },
+  "oIn": 123,
+  "oInMarkedRestore": 123,
+  "oUploads": 144,
+  "oInToUploadMsMax": 142655,
+  "cardAfter": [
+   {
+    "kind": "2048 0x93b0 ready true",
+    "n": 48
+   },
+   {
+    "kind": "2048 0x9274 ready true",
+    "n": 48
+   },
+   {
+    "kind": "1024 0x9274 ready true",
+    "n": 47
+   },
+   {
+    "kind": "0 0x-1 ready false",
+    "n": 40
+   }
+  ]
+ }
+}

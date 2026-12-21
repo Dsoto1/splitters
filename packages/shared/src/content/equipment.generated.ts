@@ -4,7 +4,7 @@ import type { ClassDef } from '../sim/classes.ts';
 import type { ThrowableDefinition } from '../sim/weapons.ts';
 
 /** Thrown equipment (G), in code order: a snapshot sends the code (its index here). */
-export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box'] as const;
+export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box', 'inverter'] as const;
 export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], ThrowableDefinition>> = {
   frag: {
     kind: 'frag',
@@ -39,6 +39,7 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       selfDamageScale: 0.8,
       visual: 'mine',
       mine: { armSeconds: 1.2, triggerRadius: 2.2 },
+      shootable: true,
     },
     explosionSound: 'explosion.alt.1',
     view: { model: 'guns/at_mine.glb' },
@@ -315,6 +316,28 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       ammoBox: true,
     },
     view: { model: 'props/weapons_cache.glb' },
+  },
+  // group: New weapon kinds, group 1 (docs/weapons/2026-12-14-group1-plan.md, section 4).
+  // design: A floor mine: whoever walks over it once armed (the one who laid it too) floats up for 2 s, to about 4 m (a ceiling stops them), can still shoot but can't jump or sprint, then drops. It can be seen (a steady amber glow) and shot: one hit breaks it.
+  inverter: {
+    kind: 'inverter',
+    displayName: 'Gravity Inverter',
+    max: 2,
+    throwIntervalTicks: 45,
+    projectile: {
+      speed: 10,
+      gravity: 14,
+      fuseSeconds: 90,
+      splashRadius: 0,
+      splashDamage: 0,
+      splashEdgeDamage: 0,
+      selfDamageScale: 0,
+      visual: 'inverter',
+      mine: { armSeconds: 1.2, triggerRadius: 1.4 },
+      float: { seconds: 2, height: 4 },
+      shootable: true,
+    },
+    view: { model: 'guns/inverter_cube.glb' },
   },
 };
 

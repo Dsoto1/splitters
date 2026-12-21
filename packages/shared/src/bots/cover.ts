@@ -41,6 +41,12 @@ export interface CoverQuery {
   away?: boolean;
   /** The bot's body size (BODY_SIZES scale, absent = 1): its eye heights scale with it. */
   eyeScale?: number;
+  /**
+   * Spots a body can't stand on though the navmesh has them (a still vehicle's hull: what hides behind a parked
+   * skyfighter is mostly inside it). Before, bots on Sky Islands' west island picked cover under the parked skyfighter
+   * and pushed against its side for seconds at a time.
+   */
+  blocked?: (p: Vec3) => boolean;
   rng: () => number;
 }
 
@@ -115,6 +121,7 @@ export function findCover(q: CoverQuery): CoverSpot | null {
       if (!p || Math.abs(p.y - from.y) > 2.5) continue;
       if (tried.some((t) => horizontalDistance(t, p) < 0.8)) continue;
       tried.push(p);
+      if (q.blocked?.(p)) continue;
       const dThreat = hypot(threat.x - p.x, threat.z - p.z);
       if (dThreat < 3) continue;
       const spot = assessSpot(physics, p, threat, q.eyeScale ?? 1);

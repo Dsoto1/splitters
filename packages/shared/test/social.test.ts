@@ -52,3 +52,25 @@ it('a quick message from a player who is down still goes out (the menu and the w
   match.step();
   expect(me.emoteUntil).toBeUndefined();
 });
+
+it("a quick message on the match's end screen still goes out (the menu and the wheel are offered there); nothing else is taken", () => {
+  // (The chat flow's flake, docs/FLAKES.md: on the flows' shared server, bots end a match every few minutes, and Alice's
+  // "Need ammo!" or the wheel's "Thanks!" pressed in the intermission was dropped with the rest of her inputs.)
+  const match = new Match(room(), { ...DEFAULT_DEATHMATCH_RULES, timeLimitSeconds: 1, intermissionTicks: 300 });
+  const me = match.addHuman('me')!;
+  while (match.phase !== 'intermission') match.step();
+  const at = { ...me.move.pos };
+  match.queueInputs(me.slot, [{ seq: 1, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: 0, say: 8 }]);
+  expect(match.step().filter((e) => e.e === 'say')).toEqual([{ e: 'say', s: me.slot, m: 8 }]);
+  // Still one a second; the inputs themselves are dropped as before (acknowledged, nobody moves).
+  match.queueInputs(me.slot, [{ seq: 2, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: 0, say: 5 }]);
+  expect(match.step().some((e) => e.e === 'say')).toBe(false);
+  expect(me.queue).toEqual([]);
+  expect(me.move.pos).toEqual(at);
+  for (let i = 0; i < 61; i++) match.step();
+  // The dance doesn't play there.
+  match.queueInputs(me.slot, [{ seq: 3, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0, say: EMOTE_DANCE }]);
+  match.step();
+  expect(me.emoteUntil).toBeUndefined();
+  expect(match.phase).toBe('intermission');
+});

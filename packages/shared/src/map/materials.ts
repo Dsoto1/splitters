@@ -131,6 +131,16 @@ export const PATTERN_IDS = [
   'graffiti',
   /** Style Pack 14: painted plaster fallen away in patches to the brick behind (the accent). */
   'spalled_plaster',
+  /** ART01 Natural Terrain: wind-rippled sand, asymmetric ripples with wandering crests (128 px over 3 m). */
+  'ripples',
+  /** ART01 Natural Terrain: dry red clay, a mottle paler and darker than the base, drying cracks in patches (128 px, laid over 6 m). */
+  'clay',
+  /** ART01 Natural Terrain: smooth wet river silt, faint crossing flow lines, a few pebbles (128 px over 4 m). */
+  'silt',
+  /** ART02 Architecture & Interiors: a band unit, accent rules top and bottom and a four-step accent pyramid on the base (128 px; `core.jade_band`). */
+  'stepped_band',
+  /** ART02 Architecture & Interiors: 2 × 2 offset tiles of the base, each with a seven-blade accent fan opening upward (128 px; `core.lapis_fan`). */
+  'fan_tile',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

@@ -18,12 +18,12 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { BAY } from '@tiletrigger/shared';
+import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
@@ -171,6 +171,22 @@ export class EditorView {
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
+  /** The ground each lake was last drawn on, and that drawing's key part (setEntities). */
+  private readonly lakeShown = new Map<string, { ground: MapDocument['terrain']; sig: string }>();
+
+  /** What a lake's drawing depends on besides the entity: its point and the ground its flood covers (worked out once a ground). */
+  private lakeKey(e: Extract<MapEntity, { kind: 'water' }>): string {
+    const at = `${e.position.join(',')}:${e.size[1]}`;
+    const had = this.lakeShown.get(e.id);
+    if (had && had.ground === this.shownTerrain && had.sig.startsWith(`${at}|`)) return had.sig;
+    const t = this.shownTerrain;
+    const f = lakeOf(e, t);
+    let sum = 0;
+    if (f && t) for (let r = f.r0; r <= f.r1 + 1; r++) for (let c = f.c0; c <= f.c1 + 1; c++) sum = (sum * 31 + t.heights[r * t.cols + c]!) | 0;
+    const sig = `${at}|${f ? `${f.count},${f.c0},${f.r0},${f.c1},${f.r1},${sum}` : 'dry'}`;
+    this.lakeShown.set(e.id, { ground: t, sig });
+    return sig;
+  }
   /** The laid ground `shownTerrain` was kept under the floors from. */
   private shownLaid: MapDocument['terrain'] = null;
   /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's re-bedded base (settle.ts rebeddedY). */
@@ -205,6 +221,8 @@ export class EditorView {
     hemi.groundColor = new Color3(0.3, 0.3, 0.32);
     new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), this.scene).intensity = 0.5;
     this.styler = new MapStyler(this.scene);
+    // Sculpt strokes move the ground in place (previewTerrain).
+    this.styler.terrainKeep = true;
     this.dimStyler = new MapStyler(this.scene, this.styler);
     this.pieceStyler = new MapStyler(this.scene, this.styler);
     this.backdrop = new BackdropVisuals(this.scene, this.styler);
@@ -474,6 +492,8 @@ export class EditorView {
    */
   seeThrough: ((b: WorldBox) => boolean) | null = null;
   seeThroughKey = '';
+  /** The parts of buildings' decks (deck, legs, rails, steps) and the level each stands on: set before `setMap` (the map it is given has its set pieces expanded). */
+  deckLevels: ReadonlyMap<string, number> = new Map();
 
   setMap(doc: MapDocument, level: number, showAll: boolean, all: readonly WorldBox[] = buildMapGeometry(doc)): WorldBox[] {
     const visibleTiles = showAll ? doc.classicStructure.tiles : doc.classicStructure.tiles.filter((t) => t.z <= level);
@@ -488,7 +508,12 @@ export class EditorView {
     const tileZ = new Map(doc.classicStructure.tiles.map((t) => [t.id, t.z]));
     // (A free block is a 'floor' box however tall: a slab goes by its top, a wall of blocks (a building's, MapMaker
     // phase 1) or a pillar by its middle, so it is drawn on its own level, not ghosted as the level above.)
+    // (Decks: a building's deck, its legs and its rails belong to the storey they stand on, however high the deck: a
+    // slab 2 m up or more would go by its top to the level above and be cut away while it is being drawn.)
+    const deckZ = this.deckLevels;
     const levelOf = (b: WorldBox) => {
+      const deck = deckZ.get(b.sourceId);
+      if (deck !== undefined) return deck;
       const byHeight = boxLevel(b, levelHeight);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
@@ -608,6 +633,8 @@ export class EditorView {
       this.pathMeshes = buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath');
       for (const m of this.guideLines) m.dispose();
       this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+      // (Rivers' water: read from the ground as made, where their paths still lay.)
+      this.scenario.rivers(doc, doc.terrain, 'edriver');
     } else if (this.pathsUnder) {
       // Only the paths the ground changed under, drawn again on it; the rest keep their meshes.
       const ids = this.pathsUnder;
@@ -625,6 +652,7 @@ export class EditorView {
         for (const m of this.pathMeshes) (ids.has(pathOfMesh(m) ?? '') ? gone : keep).push(m);
         disposePathMeshes(gone);
         this.pathMeshes = [...keep, ...buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', ids)];
+        if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
           for (const m of this.guideLines) m.dispose();
           this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
@@ -637,20 +665,22 @@ export class EditorView {
     this.border.update(doc, boxes);
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
-    const water = mapLiquids(doc.entities).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
+    const water = mapLiquids(doc.entities, shown.terrain).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
     // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
     // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
-    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
+    // (And on the drawn paths: plants keep off them, foliage.ts.)
+    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}:${JSON.stringify(doc.paths ?? [])}` : '';
     if (shown.terrain !== this.foliageTerrain || foliageKey !== this.foliageKey) {
       this.foliageTerrain = shown.terrain;
       this.foliageKey = foliageKey;
-      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water);
+      void this.foliage.grow(shown.terrain, boxes, doc.metadata.id, water, doc.paths ?? []);
     }
     // Below ground the ground turns to glass, so the tunnels under it show (and back at Ground it returns).
     this.glassBelow(level);
     this.area.setMap(doc, level, this.shownTerrain);
     // Light fixtures and hung props are drawn fastened to the ceiling over them (settle.ts fixtureGap, hungPropLift).
     this.scenario.ceilings = boxes;
+    this.scenario.liquids.lakeGround = this.shownTerrain;
     this.setEntities(doc, level, showAll, this.selectedShown);
     // Glass in glazed windows (after the backdrop, whose sky it reflects).
     // (Only when a tile changed: window glass comes from the tiles alone, and an edit leaves most of them the very same.)
@@ -1096,8 +1126,10 @@ export class EditorView {
       if (this.outlinerHidden(e.id)) continue;
       seen.add(e.id);
       // Rebuild a marker when the entity changed kind, item or any scenario property.
-      const key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, e.kind === 'encounter' ? factionColor(e.faction) : e.kind === 'flag' ? this.scenario.teamColor(e.team) : null, dynamic.has(e.id));
+      let key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, e.kind === 'encounter' ? factionColor(e.faction) : e.kind === 'flag' ? this.scenario.teamColor(e.team) : null, dynamic.has(e.id));
       let m = this.markers.get(e.id);
+      // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
+      if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
         disposePropNode(m.node);
@@ -1852,7 +1884,11 @@ export class EditorView {
     // with their open ends (amber, closed with a plain face until a portal or a Dead End goes there) and their joints
     // (green) marked; the other levels' stay on the ground over them.
     const below = level < 0 && lines.some((l) => Math.round(l.y / levelHeight) === level);
-    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? level : ''}` : '';
+    // (The ends that join a building or other blocks, marked as joints: they change with the blocks, not the passages.)
+    const cells = below ? buildOccupancy(doc).cells : null;
+    const ends = cells ? buriedOpenEnds(cells, cellSize, levelHeight).filter((e) => e.z === level) : [];
+    const joined = tunnelJoins(doc, ends);
+    const key = lines.length ? `${lines.map((l) => `${l.a},${l.b},${l.y}`).join(';')}|${doc.terrain ? doc.terrain.heights.length : 0}|${this.drawnCuts}|${doc.terrain === this.drawnTerrain}|${below ? `${level}:${[...joined].join(';')}` : ''}` : '';
     if (key === this.buriedKey && (!lines.length || doc.terrain === this.buriedOn)) return;
     this.buriedKey = key;
     this.buriedOn = doc.terrain;
@@ -1889,8 +1925,7 @@ export class EditorView {
         }
       }
     }
-    if (below) {
-      const { cells } = buildOccupancy(doc);
+    if (cells) {
       const half = cellSize / 2;
       const amber = new Color4(1, 0.72, 0.2, 1);
       const green = new Color4(0.45, 1, 0.55, 1);
@@ -1900,8 +1935,12 @@ export class EditorView {
         const cz = y * cellSize + sz * half;
         return [new Vector3(cx - sz * w, z * levelHeight + h, cz + sx * w), new Vector3(cx + sz * w, z * levelHeight + h, cz - sx * w)];
       };
-      for (const e of buriedOpenEnds(cells, cellSize, levelHeight)) {
-        if (e.z !== level) continue;
+      for (const e of ends) {
+        if (joined.has(tunnelEndKey(e))) {
+          dashes.push(across(e.x, e.y, e.z, e.side, 0.1, 1.2));
+          colors.push([green, green]);
+          continue;
+        }
         // A frame across the closed end and a cross in it.
         const [a0, b0] = across(e.x, e.y, e.z, e.side, 0.1, 1.8);
         const [a1, b1] = across(e.x, e.y, e.z, e.side, 3, 1.8);
@@ -1932,6 +1971,11 @@ export class EditorView {
 
   /** Redraw only the terrain (live preview while a brush is dragged). */
   previewTerrain(doc: MapDocument): void {
+    // A sculpt stroke moves the ground's vertices where they are; anything else (a ground painted) builds it again.
+    if (this.styler.patchTerrainHeights(doc)) {
+      this.drawnTerrain = undefined;
+      return;
+    }
     this.styler.buildTerrain(doc, 'edmap');
     this.glassBelow(this.shownLevel);
     // Built from a preview: the next setMap rebuilds it from the document.
@@ -1994,8 +2038,12 @@ export class EditorView {
     return this.glass.active;
   }
 
-  /** Terrain brush outline draped over the ground; null hides it. */
-  setBrushRing(t: TerrainData | null, x: number, z: number, radius: number, color = '#ffd34d'): void {
+  /**
+   * The brush ring draped over the ground; null hides it. Its edge is where the brush reaches and the tick is its
+   * middle. A sculpt brush's `marks` (brushRingMarks, fractions of the radius) add what it does between the two: a
+   * solid circle round its full-strength core and a dashed one where its strength is half.
+   */
+  setBrushRing(t: TerrainData | null, x: number, z: number, radius: number, color = '#ffd34d', marks: { half: number | null; core: number | null } = { half: null, core: null }): void {
     this.brushRing?.dispose();
     this.brushRing = undefined;
     if (!t) return;
@@ -2010,7 +2058,10 @@ export class EditorView {
       return pts;
     };
     const cy = (terrainHeightAt(t, x, z) ?? t.baseY) + 0.12;
-    this.brushRing = CreateLineSystem('brushRing', { lines: [ring(radius), ring(radius * 0.5), [new Vector3(x, cy, z), new Vector3(x, cy + 1.2, z)]] }, this.scene);
+    // Dashes: every other one of the circle's 64 pieces.
+    const dashed = (pts: Vector3[]) => pts.slice(0, -1).flatMap((p, i) => (i % 2 ? [] : [[p, pts[i + 1]!]]));
+    const lines = [ring(radius), ...(marks.core === null ? [] : [ring(radius * marks.core)]), ...(marks.half === null ? [] : dashed(ring(radius * marks.half))), [new Vector3(x, cy, z), new Vector3(x, cy + 1.2, z)]];
+    this.brushRing = CreateLineSystem('brushRing', { lines }, this.scene);
     this.brushRing.color = Color3.FromHexString(color);
     this.brushRing.isPickable = false;
   }

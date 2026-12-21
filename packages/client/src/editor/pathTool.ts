@@ -24,6 +24,10 @@ import {
   newId,
   pathGeometry,
   pathUses,
+  riverCurrent,
+  riverDepth,
+  riverLine,
+  riverUphill,
   pathWithLength,
   racePath,
   trackPointAt,
@@ -71,18 +75,21 @@ interface DrawnPath {
 }
 
 /** What a new path is drawn as (the pane's choice, or the palette card / Shift+G that opened the tool). */
-export type PathKind = 'road' | 'race' | 'route';
-const KIND_LABELS: Record<PathKind, string> = { road: 'Road, street or trail', race: 'Track (NPC traffic)', route: 'Route (AI guide line)' };
+export type PathKind = 'road' | 'race' | 'route' | 'river';
+const KIND_LABELS: Record<PathKind, string> = { road: 'Road, street or trail', race: 'Track (NPC traffic)', route: 'Route (AI guide line)', river: 'River (carves its bed, carries water)' };
 /** A new path of each kind: its uses, style, width, and whether it starts closed (a track is a circuit at once). */
 const KIND_DEFAULTS: Record<PathKind, { uses: PathUse[]; style: PathStyle; width: number; closed: boolean; lay: boolean }> = {
   road: { uses: ['road'], style: 'dirt', width: 3, closed: false, lay: true },
   race: { uses: ['road', 'race'], style: 'asphalt', width: 12, closed: true, lay: true },
   route: { uses: ['route'], style: 'dirt', width: 3, closed: false, lay: false },
+  // A river (terrain T5): 6 m of water, its bed gravel, carved at load from its first point down to its last.
+  river: { uses: ['river'], style: 'gravel', width: 6, closed: false, lay: true },
 };
 const USE_LABELS: Record<PathUse, [string, string]> = {
   road: ['Road (drawn)', 'Drawn in the game in its style; laid into the ground if you like'],
   race: ['Track (NPC traffic)', 'NPC cars lap it in every mode (set how many below), and wrecked ones come back from its pit lane. One track per map'],
   route: ['Route (AI guide)', 'An invisible line for the AI: bots driving vehicles follow it, and NPC squads told to patrol it walk it. Shown dashed here, never drawn in the game'],
+  river: ['River', 'Carves its bed into the terrain along the path, level or downhill from its first point to its last, and carries water: shallow to wade unless made deeper. Worked out when the map loads'],
 };
 const VEHICLE_LABELS: Record<(typeof RACE_VEHICLES)[number], string> = { hover_bike: 'Hover Bike', speeder: 'Speeder', troop_buggy: 'Troop Buggy' };
 /** A track made when the Go-Kart was a track vehicle still names it (it laps Hover Bikes: map/mountAliases.ts). */
@@ -90,7 +97,7 @@ const RETIRED_LABEL = (v: string): string | null => (isRetiredMount(v) ? `${RETI
 
 /** A short name for a path (the pane's list, the encounter inspector's route picker). */
 export function pathLabel(p: MapPath, i: number): string {
-  const what = p.uses.map((u) => (u === 'road' ? PATH_LOOKS[p.style].label : u === 'race' ? 'Track' : 'Route')).join(' + ');
+  const what = p.uses.map((u) => (u === 'road' ? PATH_LOOKS[p.style].label : u === 'race' ? 'Track' : u === 'river' ? 'River' : 'Route')).join(' + ');
   return `${i + 1}. ${what} · ${p.closed ? 'loop' : 'open'} · ${Math.round(pathGeometry(p).length)} m`;
 }
 
@@ -314,7 +321,7 @@ export class PathTool {
     const i = this.paths.findIndex((q) => q.id === id);
     const p = this.paths[i];
     if (!p) return null;
-    const what = p.uses.map((u) => (u === 'road' ? PATH_LOOKS[p.style].label : u === 'race' ? 'Track' : 'Route')).join(' + ');
+    const what = p.uses.map((u) => (u === 'road' ? PATH_LOOKS[p.style].label : u === 'race' ? 'Track' : u === 'river' ? 'River' : 'Route')).join(' + ');
     return { title: `Path ${i + 1}: ${what}`, lines: [`${Math.round(pathGeometry(p).length)} m · ${p.points.length} points · ${p.closed ? 'a loop' : 'open'}${pathUses(p, 'road') ? ` · ${p.width} m wide` : ''}`] };
   }
 
@@ -387,7 +394,7 @@ export class PathTool {
   /** A new path of the pane's kind through these points. */
   private newPath(points: [number, number, number][]): MapPath {
     const k = KIND_DEFAULTS[this.kind];
-    const id = newId(this.kind === 'race' ? 'race' : this.kind === 'route' ? 'route' : 'path');
+    const id = newId(this.kind === 'race' ? 'race' : this.kind === 'route' ? 'route' : this.kind === 'river' ? 'river' : 'path');
     return PathSchema.parse({ id, points, uses: k.uses, style: this.style, width: this.width, closed: k.closed, lay: k.lay, ...(this.kind === 'race' ? { race: { ...DEFAULT_RACE } } : {}) });
   }
 
@@ -797,6 +804,24 @@ export class PathTool {
       row('Style', select('ed-path-style', styles, path.style, (v) => ((this.style = v as PathStyle), set('Path style', { style: v as PathStyle }))));
       check('ed-path-lay', 'Lay into the ground', 'Level the ground under the path, blend its edges and paint it (worked out when the map loads, so the ground follows the path when you move it). Off: the path keeps its own height, like a raised track', path.lay, (v) => set(v ? 'Lay path into the ground' : 'Lay path on top', { lay: v }));
     }
+    if (pathUses(path, 'river')) {
+      heading('River');
+      row('Water depth (m)', num('ed-path-river-depth', riverDepth(path), 0.2, 6, 0.1, (v) => v !== undefined && set('River depth', { river: { ...path.river, depth: v } }))).title = 'How deep the water stands over the bed. Up to 1 m players wade (slowed a little); deeper they swim';
+      row('Current (m/s)', num('ed-path-river-current', riverCurrent(path), 0, 4, 0.5, (v) => v !== undefined && set('River current', { river: { ...path.river, current: v || undefined } }))).title = 'How hard the water pushes whoever wades or swims in it downstream. 0: none. Players wade at about 4 m/s, so 2 is a river you can still cross and 4 sweeps you along; down a waterfall it pushes twice as hard';
+      row('Bed', select('ed-path-style', styles, path.style, (v) => ((this.style = v as PathStyle), set('River bed', { style: v as PathStyle })))).title = 'The ground the bed is painted (its style\'s ground: gravel, sand, dirt, stone)';
+      const t = this.host.doc().terrain ?? null;
+      const up = t ? riverUphill(t, path) : [];
+      const falls = t ? (riverLine(t, path)?.falls ?? []) : [];
+      const note = document.createElement('p');
+      note.className = 'ed-note';
+      note.id = 'ed-path-river-note';
+      note.textContent = !t
+        ? 'A river needs a terrain to carve its bed into.'
+        : up.length
+          ? `Runs uphill ${up.map((u) => `from ${Math.round(u.from)} m to ${Math.round(u.to)} m (up ${u.rise} m)`).join(', ')}: water does not climb, so the bed is dug through the rise there, a cutting that deep. Move those points lower, or draw it from its other end.`
+          : `Runs level or downhill from its first point to its last (the arrows). Its bed is carved when the map loads; a river that ends in a lake joins it.${falls.length ? ` ${falls.length === 1 ? 'A waterfall' : `${falls.length} waterfalls`} on its way (${falls.map((f) => `${Math.round(f.drop * 10) / 10} m`).join(', ')}): where the ground drops 1.5 m or more at 35° or steeper.` : ''}`;
+      el.append(note);
+    }
     if (race) this.racePane(el, path, set, row, num, check, select, buttons);
     if (pathUses(path, 'route')) {
       heading('Route');
@@ -871,4 +896,4 @@ export class PathTool {
 }
 
 /** Uses in their usual order (so a path's list reads the same however it was ticked). */
-const PATH_USE_ORDER: readonly PathUse[] = ['road', 'race', 'route'];
+const PATH_USE_ORDER: readonly PathUse[] = ['road', 'race', 'route', 'river'];

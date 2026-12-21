@@ -1,0 +1,37 @@
+{
+  "order": 8,
+  "id": "jungle",
+  "displayName": "Jungle Ruins",
+  "stylePack": "jungle",
+  "themes": [
+    "core.jungle_temple",
+    "core.ancient_temple",
+    "core.ruins"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.carved_stone"
+    },
+    "trim": {
+      "material": "core.temple_sandstone"
+    },
+    "floor": {
+      "material": "core.mossy_stone"
+    },
+    "paving": {
+      "material": "core.pbr_mossy_cobble"
+    },
+    "roof": {
+      "material": "core.palm_thatch"
+    },
+    "wood": {
+      "material": "core.mossy_planks"
+    },
+    "metal": {
+      "material": "core.gold_leaf"
+    },
+    "facade": "temple",
+    "door": "oak",
+    "glass": "none"
+  }
+}

@@ -117,9 +117,10 @@ describe('the sets (content/weapon-sets.json)', () => {
     for (const id of WEAPON_SET_IDS) if (id !== 'standard') expect(set(id).spawn?.[0], id).toBe('core.knife');
     // (The Smoke Grenade, the weapons intake of 2026-11-06, in Military and Sci-fi.)
     expect(set('military').throwables).toEqual(['frag', 'mine', 'smoke']);
-    expect(set('scifi').throwables).toEqual(['sticky', 'vortex', 'smoke']);
+    // (The Gravity Inverters in Sci-fi and Chaos: group 1 in random spawns, 2026-12-18.)
+    expect(set('scifi').throwables).toEqual(['sticky', 'vortex', 'smoke', 'inverter']);
     expect(set('medieval').throwables).toEqual(['incendiary', 'holy']);
-    expect(set('chaos').throwables).toEqual(['sheep', 'holy', 'cluster']);
+    expect(set('chaos').throwables).toEqual(['sheep', 'holy', 'cluster', 'inverter']);
     expect(set('mixed').throwables).toBe('all');
     // The sniper guns are scoped (what the bots' sniper role looks for: a zoom, no second trigger).
     for (const g of ['core.marksman', 'core.railgun']) expect(!!getWeapon(g).view.zoomFov && !getWeapon(g).alt, g).toBe(true);
@@ -268,19 +269,22 @@ describe('pickups roll within the set', () => {
 
   it("grenade pickups hold the set's grenades; Standard's stay as placed", () => {
     expect(ids(pool('military', { item: 'core.vortex_grenades' }))).toEqual(['core.grenades', 'core.mines', 'core.smoke_grenades']);
-    expect(ids(pool('chaos', { item: 'core.grenades' }))).toEqual(['core.sheep', 'core.holy_bomb', 'core.cluster_bombs']);
-    expect(ids(pool('scifi', { item: 'core.grenades' }))).toEqual(['core.sticky_grenades', 'core.vortex_grenades', 'core.smoke_grenades']);
+    expect(ids(pool('chaos', { item: 'core.grenades' }))).toEqual(['core.sheep', 'core.holy_bomb', 'core.cluster_bombs', 'core.inverter_mines']);
+    expect(ids(pool('scifi', { item: 'core.grenades' }))).toEqual(['core.sticky_grenades', 'core.vortex_grenades', 'core.smoke_grenades', 'core.inverter_mines']);
     expect(pool('military', { item: 'core.grenades', keepFixed: true })).toBeNull();
     expect(pool('standard', { item: 'core.grenades' })).toBeNull();
     const every = setThrowablePool(set('mixed'))!;
-    expect(every.length).toBe(CORE_ITEMS.filter((i) => i.effect.kind === 'throwable').length);
+    // Every grenade pickup random pickups may roll (the Gravity Inverters' too since 2026-12-18).
+    expect(every.length).toBe(CORE_ITEMS.filter((i) => i.effect.kind === 'throwable' && i.rolls !== false).length);
+    expect(every.some((i) => i.id === 'core.inverter_mines')).toBe(true);
     expect(setThrowablePool(set('military'))).toBe(setThrowablePool(set('military')));
   });
 
   it('a grenade pickup deals from a deck of the set\'s grenades: every kind before a repeat, never twice running', () => {
     const pool = setThrowablePool(set('chaos'))!;
-    const deals = Array.from({ length: 18 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id);
-    expect(Array.from({ length: 18 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id)).toEqual(deals);
+    // (Whole rounds of deals: six of Chaos's grenades.)
+    const deals = Array.from({ length: pool.length * 6 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id);
+    expect(Array.from({ length: pool.length * 6 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id)).toEqual(deals);
     for (let r = 0; r < deals.length; r += pool.length) expect(new Set(deals.slice(r, r + pool.length)).size).toBe(pool.length);
     expect(deals.filter((d, i) => i > 0 && d === deals[i - 1])).toEqual([]);
     // Each pickup its own order.
@@ -325,7 +329,7 @@ describe('in a match', () => {
       const nades: string[] = [];
       for (let life = 0; life < 12; life++) {
         guns.push(held(c)!);
-        expect(['sheep', 'holy', 'cluster']).toContain(c.throwable?.kind);
+        expect(['sheep', 'holy', 'cluster', 'inverter']).toContain(c.throwable?.kind);
         nades.push(c.throwable!.kind);
         (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(c, null, 'core.rifle');
         for (let i = 0; i < 5 && !c.alive; i++) {
@@ -333,8 +337,8 @@ describe('in a match', () => {
           m.step();
         }
       }
-      // Chaos's three grenades, each once every three lives.
-      for (let r = 0; r < 12; r += 3) expect(new Set(nades.slice(r, r + 3)).size).toBe(3);
+      // Chaos's four grenades, each once every four lives.
+      for (let r = 0; r < 12; r += 4) expect(new Set(nades.slice(r, r + 4)).size).toBe(4);
       return guns;
     };
     const a = lifeGuns(9);

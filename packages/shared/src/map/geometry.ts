@@ -76,6 +76,16 @@ export interface WorldBox {
   breakWall?: number;
 }
 
+/**
+ * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths, damp and salt,
+ * skirting, sills, lintels, cornices, pilasters), worked out as its set pieces expand and never stored in a map file. It
+ * is drawn with the other trim (buildMapDecor) and never collides. A joining player's welcome brings it with the map
+ * (map/validate.ts reads it back), as it brings the structures' ground cuts.
+ */
+export interface PlayedTrim {
+  setPieceTrim?: WorldBox[];
+}
+
 /** The most breakable wall sections a map plays (sim/breakWalls.ts): walls marked past it stay solid (a validator warning). */
 export const MAX_BREAK_WALLS = 64;
 
@@ -549,12 +559,89 @@ export interface BuriedOpenEnd {
   side: Side;
 }
 
+/** The measures of "a body can pass" at a passage's end (tunnelJoins), metres. */
+export const TUNNEL_JOIN = {
+  /** Half the width of the way that must be clear, on the passage's centre line. */
+  half: 0.4,
+  /** The clear way's height over the passage's floor: from what a body steps over to its head. */
+  low: 0.35,
+  high: 1.85,
+  /** How far past the end the way must be clear (a wall on the cell's line and what stands just inside it). */
+  out: 0.6,
+  /** How far above or below the passage's floor the floor beyond may be. */
+  step: 0.3,
+} as const;
+
+/** An end's name: its cell and side. */
+export const tunnelEndKey = (e: { x: number; y: number; z: number; side: Side }): string => `${e.x},${e.y},${e.z}:${e.side}`;
+
+/**
+ * The passage ends that join something built of blocks (owner, 2026-12-13: "a tunnel joins a building on any level"):
+ * a building from the Build tool, a structure, free blocks laid by hand, on whatever level the passage is. An end
+ * joins when, just past it, there is a floor at the passage's own height (TUNNEL_JOIN.step) and nothing stands in a
+ * body's way on the passage's centre line (an opening or an open side there; a door's leaf is no block). Such an end
+ * is no open end: it gets no closing face, no warning, and no portal or Dead End from the tunnel tools. The map is the
+ * map as played (set pieces expanded: their blocks are the map's).
+ */
+export function tunnelJoins(map: MapDocument, ends: readonly { x: number; y: number; z: number; side: Side }[]): Set<string> {
+  const out = new Set<string>();
+  for (const [key, what] of tunnelEndsFace(map, ends)) if (what === 'joined') out.add(key);
+  return out;
+}
+
+/**
+ * What each passage end faces in the map's blocks: `joined` (tunnelJoins), or `wall` (blocks stand in a body's way
+ * there: a building's wall, a door off the passage's centre line); ends facing no block are left out.
+ */
+export function tunnelEndsFace(map: MapDocument, ends: readonly { x: number; y: number; z: number; side: Side }[]): Map<string, 'joined' | 'wall'> {
+  const out = new Map<string, 'joined' | 'wall'>();
+  if (!ends.length) return out;
+  const { cellSize, levelHeight } = map.classicStructure;
+  let blocks: ReturnType<typeof worldBoxBounds>[] | null = null;
+  for (const e of ends) {
+    blocks ??= blockBoxes(map).map(worldBoxBounds);
+    if (!blocks.length) break;
+    const [dx, dy] = SIDE_DIRS[e.side];
+    // The middle of the end's line, and the clear way from just inside it to TUNNEL_JOIN.out past it.
+    const mx = (e.x + dx * 0.5) * cellSize;
+    const mz = (e.y + dy * 0.5) * cellSize;
+    const floor = e.z * levelHeight;
+    const along = (m: number, d: number): [number, number] => (d ? [Math.min(m - d * 0.05, m + d * TUNNEL_JOIN.out), Math.max(m - d * 0.05, m + d * TUNNEL_JOIN.out)] : [m - TUNNEL_JOIN.half, m + TUNNEL_JOIN.half]);
+    const [x0, x1] = along(mx, dx);
+    const [z0, z1] = along(mz, dy);
+    // Where a foot lands past the end.
+    const fx = mx + dx * (TUNNEL_JOIN.out - 0.15);
+    const fz = mz + dy * (TUNNEL_JOIN.out - 0.15);
+    let stood = false;
+    let blocked = false;
+    for (const b of blocks) {
+      if (b.max[0] <= x0 + 1e-6 || b.min[0] >= x1 - 1e-6 || b.max[2] <= z0 + 1e-6 || b.min[2] >= z1 - 1e-6) continue;
+      if (b.max[1] > floor + TUNNEL_JOIN.low && b.min[1] < floor + TUNNEL_JOIN.high) {
+        blocked = true;
+        break;
+      }
+      if (Math.abs(b.max[1] - floor) <= TUNNEL_JOIN.step && b.min[0] <= fx && b.max[0] >= fx && b.min[2] <= fz && b.max[2] >= fz) stood = true;
+    }
+    if (blocked) out.set(tunnelEndKey(e), 'wall');
+    else if (stood) out.set(tunnelEndKey(e), 'joined');
+  }
+  return out;
+}
+
 /**
  * The ends of buried passages (isBuriedPassage) that lead to nothing built and aren't walled up: without a portal or a
  * Dead End there, the passage would look out into the ground's underside (owner, 2026-11-18). Each is closed with a
- * plain face of the piece's own lining (buriedEndCaps) and validation warns about it (tunnel.mouth_buried).
+ * plain face of the piece's own lining (buriedEndCaps) and validation warns about it (tunnel.mouth_buried). Given the
+ * map as played, the ends that join something built of blocks (tunnelJoins) are left out.
  */
-export function buriedOpenEnds(cells: Map<string, CellOccupant>, cellSize: number, levelHeight: number): BuriedOpenEnd[] {
+export function buriedOpenEnds(cells: Map<string, CellOccupant>, cellSize: number, levelHeight: number, played?: MapDocument): BuriedOpenEnd[] {
+  const all = allBuriedOpenEnds(cells, cellSize, levelHeight);
+  if (!played || !all.length) return all;
+  const joined = tunnelJoins(played, all);
+  return joined.size ? all.filter((e) => !joined.has(tunnelEndKey(e))) : all;
+}
+
+function allBuriedOpenEnds(cells: Map<string, CellOccupant>, cellSize: number, levelHeight: number): BuriedOpenEnd[] {
   const out: BuriedOpenEnd[] = [];
   for (const [key, occ] of cells) {
     if (!isBuriedPassage(occ.def)) continue;
@@ -576,10 +663,11 @@ export const END_CAP_THICKNESS = 0.3;
  * The faces closing buried passages' open ends (buriedOpenEnds): a wall across the whole side, from under the floor to
  * the top of the piece's bore, in the piece's own lining (its family's rock, brick or concrete), solid in play.
  */
-function buriedEndCaps(cells: Map<string, CellOccupant>, cellSize: number, levelHeight: number, catalog: TileCatalog): WorldBox[] {
+function buriedEndCaps(cells: Map<string, CellOccupant>, cellSize: number, levelHeight: number, catalog: TileCatalog): { boxes: WorldBox[]; ends: BuriedOpenEnd[] } {
   const half = cellSize / 2;
   const out: WorldBox[] = [];
-  for (const { occ, x, y, z, side } of buriedOpenEnds(cells, cellSize, levelHeight)) {
+  const ends = allBuriedOpenEnds(cells, cellSize, levelHeight);
+  for (const { occ, x, y, z, side } of ends) {
     const drawn = catalog.drawn(occ.placement) ?? occ.def;
     const lining = drawn.solids?.find((b) => b.kind === 'wall' && b.surface)?.surface;
     // The bore's top at this storey of the piece (its cut boxes are in the piece's frame, from its own level).
@@ -588,7 +676,7 @@ function buriedEndCaps(cells: Map<string, CellOccupant>, cellSize: number, level
     const b = sideBox(side, x * cellSize, y * cellSize, half, -half, half, z * levelHeight - TILE_DIMENSIONS.floorThickness, z * levelHeight + top, 0, END_CAP_THICKNESS, occ.placement.id, 'wall');
     out.push({ ...b, endCap: true, ...(lining ? { surface: { material: lining.material, tint: lining.tint ?? null } } : {}) });
   }
-  return out;
+  return { boxes: out, ends };
 }
 
 /**
@@ -817,7 +905,8 @@ export function blockBox(e: Extract<MapEntity, { kind: 'block' }>): WorldBox {
   return {
     min: [x - w / 2, y, z - d / 2],
     max: [x + w / 2, y + h, z + d / 2],
-    kind: 'floor',
+    // Cover (v74 `paint`): a solid box in the theme's cover paint, as a tile's own crates are.
+    kind: e.paint === 'solids' && !e.material ? 'solid' : 'floor',
     sourceId: e.id,
     ...(e.yaw ? { yaw: e.yaw } : {}),
     ...(e.pitch ? { pitch: e.pitch } : {}),
@@ -859,6 +948,8 @@ interface TilePart {
   a: WorldBox[];
   b: WorldBox[];
   c: WorldBox[];
+  /** Collision: the passage end each of `a`'s closing faces is on (the map's blocks decide which stay: tunnelJoins). */
+  ends?: BuriedOpenEnd[];
 }
 
 interface TilePartEntry {
@@ -975,7 +1066,8 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
     for (const solid of def.solids ?? []) if (solid.kind !== 'trim') solids.push(rotateLocalBox(solid, placement.rotation, cx, baseY, cz, placement.id, solid.kind ?? 'solid'));
   }
   // Buried passages' ends that join nothing are closed (no looking out into the ground's underside).
-  return { lead: boxes, a: buriedEndCaps(cells, cellSize, levelHeight, catalog), b: cover, c: solids };
+  const caps = buriedEndCaps(cells, cellSize, levelHeight, catalog);
+  return { lead: boxes, a: caps.boxes, b: cover, c: solids, ends: caps.ends };
 }
 
 function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): WorldBox[] {
@@ -984,11 +1076,15 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   if (decor) {
     boxes.push(...part.a);
     boxes.push(...blockDoorwayTrim(map));
+    for (const b of (map as MapDocument & PlayedTrim).setPieceTrim ?? []) boxes.push(b);
     boxes.push(...part.b);
     boxes.push(...part.c);
     return boxes;
   }
-  boxes.push(...part.a);
+  // (An end that joins a building or other blocks is left open: tunnelJoins.)
+  const joined = part.ends?.length ? tunnelJoins(map, part.ends) : null;
+  if (joined?.size) part.a.forEach((cap, i) => joined.has(tunnelEndKey(part.ends![i]!)) || boxes.push(cap));
+  else boxes.push(...part.a);
   boxes.push(...propBoxes(map));
   boxes.push(...blockBoxes(map));
   boxes.push(...part.b);

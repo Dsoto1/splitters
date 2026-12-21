@@ -143,6 +143,21 @@ const LINEUP5: [string, number, number, number, number][] = [
   ['env.rock.sandstone_spires', 1, 24, -46, 0.4],
 ];
 
+/**
+ * The retired Meshy plants (owner, 2026-12-13: "retire the trees, make in house banana plant"): each beside the species
+ * it plays as (editor/natureSwap.ts, at the swap's size), the Meshy one in the "before" set; the Banana Plant's three
+ * looks. Between the first lineup's camera and the second's (behind the first's views, so the baseline doesn't change).
+ * [species, variant index, the old prop, x, z, yaw, size factor]. Views: meshy-trees, meshy-banana.
+ */
+const LINEUP6: [string, number, string, number, number, number, number][] = [
+  ['env.broadleaf.oak', 0, 'prop.mn_oak', -14, -36, 0.3, 0.8],
+  ['env.broadleaf.birch', 0, 'prop.mn_birch', -4, -36, 1.1, 0.9],
+  ['env.conifer.spruce', 0, 'prop.mn_fir', 4, -36, 2.0, 0.98],
+  ['env.palm.banana', 0, 'prop.mn_banana', 11, -38, 0.6, 1],
+  ['env.palm.banana', 1, 'prop.mn_banana', 15, -38, 2.2, 1],
+  ['env.palm.banana', 2, 'prop.mn_banana', 19, -38, 4.1, 1],
+];
+
 const EYE = 1.7;
 
 interface LabState {
@@ -238,6 +253,10 @@ export async function openEnvLab(engine: AbstractEngine, canvas: HTMLCanvasEleme
   }
   for (const [i, [model, variant, x, z, yaw]] of LINEUP4.entries()) entities.push(ent(`lineup4_${i}`, model, [x, 0, z], variant, yaw));
   for (const [i, [model, variant, x, z, yaw]] of LINEUP5.entries()) entities.push(ent(`lineup5_${i}`, model, [x, 0, z], variant, yaw));
+  for (const [i, [model, variant, old, x, z, yaw, k]] of LINEUP6.entries()) {
+    entities.push(ent(`lineup6_${i}`, model, [x, 0, z], variant, yaw, k));
+    oldEntities.push(ent(`old6_${i}`, old, [x + BEFORE_X, 0, z], undefined, yaw));
+  }
   // A cliff wall of four panels side by side (the seams), the old cliff pieces in the "before" set.
   for (let k = 0; k < 4; k++) {
     entities.push(ent(`wall_${k}`, 'env.cliff.face', [-12 + k * 8, 0, 30], k % 2));
@@ -315,6 +334,9 @@ export async function openEnvLab(engine: AbstractEngine, canvas: HTMLCanvasEleme
   VIEWS['variety-cliffs'] = [new Vector3(51, EYE, -65), new Vector3(51, 4.5, -48)];
   VIEWS.jungle = [new Vector3(51, EYE, -67), new Vector3(51, 4, -56)];
   VIEWS.spires = [new Vector3(24, EYE, -84), new Vector3(24, 4, -62)];
+  VIEWS['meshy-trees'] = [new Vector3(-5, EYE, -54), new Vector3(-5, 4, -36)];
+  VIEWS['meshy-banana'] = [new Vector3(15, EYE, -45), new Vector3(15, 1.4, -38)];
+  for (const k of ['meshy-trees', 'meshy-banana']) VIEWS[`before-${k}`] = [VIEWS[k]![0].add(new Vector3(BEFORE_X, 0, 0)), VIEWS[k]![1].add(new Vector3(BEFORE_X, 0, 0))];
   VIEWS['lod-row'] = [new Vector3(-40, EYE, -4), new Vector3(-40, 3, 60)];
   VIEWS.overview = [new Vector3(-30, 28, -45), new Vector3(0, 0, 20)];
   // The ground's grass fading at its range (fadeStrip): standing at the strip's near end, looking along it.

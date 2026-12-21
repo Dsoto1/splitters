@@ -1,0 +1,221 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Meshes/instancedMesh';
+import { ImpactVisuals } from '../src/game/impactVisuals.ts';
+import { Splats } from '../src/game/splatDecals.ts';
+import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
+import { SteadyArcs } from '../src/game/steadyArcs.ts';
+import { warmOpticGlass } from '../src/game/opticHousing.ts';
+import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
+import { GUN_LENS } from '../src/game/gunLens.ts';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+
+// The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
+// the e2e flow warmvariants checks the programs): here, that each draws nothing to see and leaves nothing behind.
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+// The holes' and smoke's textures are drawn on a canvas: a do-nothing one under Node.
+const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : noop2d()), set: () => true });
+(globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class {
+  constructor(
+    public width: number,
+    public height: number,
+  ) {}
+  getContext(): unknown {
+    return noop2d();
+  }
+};
+
+function scene(): Scene {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const s = new Scene(engine);
+  new FreeCamera('cam', new Vector3(0, 2, -6), s);
+  return s;
+}
+
+const names = (s: Scene): string[] => s.meshes.map((m) => m.name).sort();
+/** A thin-instanced mesh's instances' matrices, all zero (each draws to a point: nothing on screen). */
+const allZero = (m: Mesh): boolean => {
+  const n = m.thinInstanceCount;
+  const buf = (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData;
+  return n > 0 && !!buf && Array.from(buf.subarray(0, n * 16)).every((v) => v === 0);
+};
+
+describe('the warm-up draws of a fight\'s pieces', () => {
+  it('bullet holes: one zero-size hole on the level\'s mesh and a prop look\'s, back to none at the end', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const before = names(s);
+    const end = fx.warmDraw();
+    const level = s.getMeshByName('bulletHoles') as Mesh;
+    const prop = s.getMeshByName('bulletHolesWarm') as Mesh;
+    expect(allZero(level)).toBe(true);
+    expect(allZero(prop)).toBe(true);
+    expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
+    end();
+    expect(level.thinInstanceCount).toBe(0);
+    // (The puff's mesh goes back to its pool, kept for the first puffs in play.)
+    expect(names(s).filter((n) => n !== 'puff')).toEqual(before);
+    expect(fx.holesInLevel).toBe(0);
+  });
+
+  it('puffs: one in a puff\'s own material (not the dust\'s), a speck, uniform; back to its pool, material gone at the end', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const end = fx.warmDraw();
+    const puff = s.meshes.find((m) => m.name === 'puff' && m.isEnabled()) as Mesh;
+    expect(puff.material?.name).toBe('puff_warm');
+    expect(puff.alwaysSelectAsActiveMesh).toBe(true);
+    expect(puff.scaling.x).toBeLessThan(0.01);
+    expect(puff.scaling.x).toBe(puff.scaling.y);
+    expect(puff.scaling.y).toBe(puff.scaling.z);
+    end();
+    expect(puff.isEnabled()).toBe(false);
+    expect(puff.alwaysSelectAsActiveMesh).toBe(false);
+    expect(s.materials.some((m) => m.name === 'puff_warm')).toBe(false);
+  });
+
+  it('bullet holes: a hole made during the warm-up stays', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const end = fx.warmDraw();
+    const level = s.getMeshByName('bulletHoles') as Mesh;
+    (fx as unknown as { holeCount: number }).holeCount = 1;
+    level.thinInstanceCount = 1;
+    end();
+    expect(level.thinInstanceCount).toBe(1);
+  });
+
+  it('splats: a patch of every look on the stage, near invisible, with its own material, gone at the end', () => {
+    const s = scene();
+    const splats = new Splats(s, () => null);
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = splats.warmDraw(stage);
+    const made = s.meshes.filter((m) => m.parent === stage);
+    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch']);
+    for (const m of made) {
+      expect(m.visibility).toBeLessThanOrEqual(0.01);
+      expect(m.receiveShadows).toBe(true);
+      expect(m.material?.name).toBe(m.name);
+    }
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it('smoke: one zero-size puff of the cloud\'s material, gone at the end', () => {
+    const s = scene();
+    const zones = new ZoneVisuals(s);
+    const before = names(s);
+    const end = zones.warmDraw();
+    const puffs = s.getMeshByName('zone_smoke') as Mesh;
+    expect(puffs.material?.name).toBe('arsenal_smoke');
+    expect(allZero(puffs)).toBe(true);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(zones.effectCount()).toBe(0);
+  });
+
+  it('an arc beam: stretched as a beam is, additive at a thousandth, gone at the end', () => {
+    const s = scene();
+    const arcs = new SteadyArcs(s);
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const end = arcs.warmDraw(stage);
+    const beam = s.getMeshByName('steadyArc_warm') as Mesh;
+    expect(beam.scaling.x).toBeCloseTo(0.035);
+    expect(beam.scaling.y).toBeGreaterThan(1);
+    expect((beam.material as unknown as { alpha: number }).alpha).toBeLessThanOrEqual(0.001);
+    expect(arcs.count).toBe(0);
+    end();
+    expect(names(s)).toEqual(before);
+  });
+
+  it('a sight\'s glass: a speck on the stage, gone at the end', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = warmOpticGlass(s, stage);
+    const glass = s.getMeshByName('opticGlass_warm') as Mesh;
+    expect(glass.parent).toBe(stage);
+    glass.computeWorldMatrix(true);
+    const size = glass.getBoundingInfo().boundingBox.extendSize;
+    expect(Math.max(size.x, size.y)).toBeLessThanOrEqual(0.001);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+  it('a far player\'s star flash: a speck on the stage, its texture turned as a fired flash\'s is (the same program), gone at the end', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    // A fired flash's texture is turned (kickFlash): Babylon then reads its UVs through the texture's matrix, another program.
+    const fired = createStarFlash(s, 'fired', 0.55);
+    kickFlash(fired, 1);
+    const firedTex = (fired.material as StandardMaterial).diffuseTexture!;
+    (firedTex as unknown as { wAng: number }).wAng = 0;
+    expect(firedTex.getTextureMatrix().isIdentityAs3x2()).toBe(true);
+    fired.material!.dispose(false, false);
+    fired.dispose();
+    const end = warmStarFlash(s, stage, 'prewarm_star_flash', 0.55);
+    const star = s.getMeshByName('prewarm_star_flash') as Mesh;
+    expect(star.parent).toBe(stage);
+    expect(star.isEnabled()).toBe(true);
+    expect(star.alwaysSelectAsActiveMesh).toBe(true);
+    expect(Math.max(star.scaling.x, star.scaling.y)).toBeLessThan(0.01);
+    const tex = (star.material as StandardMaterial).diffuseTexture!;
+    expect(tex.getTextureMatrix().isIdentityAs3x2()).toBe(false);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+    // The texture is every flash's: it stays.
+    expect(s.textures.includes(tex)).toBe(true);
+  });
+
+  it('your own star at the hip: also warmed under the hip view root\'s scaling (GUN_LENS, GUN_LENS, 1), so its non-uniform program is built too; gone at the end', () => {
+    // Your own star hangs under the view root, which the hip draws GUN_LENS larger across the view axis only
+    // (view.ts opticRoot): a non-uniform world matrix, Babylon's NONUNIFORMSCALING define, a program of its own. Warmed
+    // uniform only, a railgun shot from the hip built it in play (docs/perf/2026-12-20-warm-nus-weapons-review.md;
+    // e2e warmvariants' hip shot).
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    const end = warmStarFlash(s, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    const star = s.getMeshByName('prewarm_own_star') as Mesh;
+    expect(star.isEnabled()).toBe(true);
+    expect(star.alwaysSelectAsActiveMesh).toBe(true);
+    star.computeWorldMatrix(true);
+    expect(star.nonUniformScaling).toBe(true);
+    // Still a speck: no bigger on screen than the far star's warm.
+    const world = star.getWorldMatrix();
+    expect(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!)).toBeLessThan(0.01);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it('a star warmed without a parent scale stays uniform (the far star: no parent, drawn uniform)', () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const end = warmStarFlash(s, stage, 'prewarm_star_flash', 0.55);
+    const star = s.getMeshByName('prewarm_star_flash') as Mesh;
+    star.computeWorldMatrix(true);
+    expect(star.nonUniformScaling).toBe(false);
+    end();
+  });
+});

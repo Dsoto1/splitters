@@ -1,0 +1,47 @@
+PASS recap and loadout: a match from the menu, in play
+PASS recap and loadout: downed, the death recap shows, styled ({"rows":1,"position":"absolute"})
+PASS recap and loadout: a second match
+PASS recap and loadout: the Loadout… panel's code and stylesheet load
+PASS recap and loadout: a third match
+PASS recap and loadout: the death recap shows again, its stylesheet already loaded ({"rows":1,"position":"absolute"})
+PASS recap and loadout: at Home after each match and delayed collection, no old match scene or view is left in memory (after 1: []; after 2: []; after 3: [])
+PASS recap and loadout: no worker left at Home (0,0,0)
+PASS recap and loadout: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (after 1: physics [], watchers 0/0; after 2: physics [], watchers 0/0; after 3: physics [], watchers 0/0)
+PASS recap and loadout: the collection works: a held control kept, an unheld one cleared ({"strong":true,"weakCleared":true})
+PASS a failed stylesheet load: a match from the menu, in play
+PASS a failed stylesheet load: a second match
+PASS a failed stylesheet load: the recap's stylesheet refused once, the next match's recap still shows ({"failed":null,"retried":{"rows":1,"position":"static"}})
+PASS a failed stylesheet load: at Home after each match and delayed collection, no old match scene or view is left in memory (after 1: []; after 2: [])
+PASS a failed stylesheet load: no worker left at Home (0,0)
+PASS a failed stylesheet load: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (after 1: physics [], watchers 0/0; after 2: physics [], watchers 0/0)
+PASS a failed stylesheet load: the collection works: a held control kept, an unheld one cleared ({"strong":true,"weakCleared":true})
+PASS the key card and the range picker: a match from the menu, in play
+PASS the key card and the range picker: the key card shows (keycard=1)
+PASS the key card and the range picker: the Practice range from Quick Play
+PASS the key card and the range picker: the weapon picker opens
+PASS the key card and the range picker: a third match
+PASS the key card and the range picker: leaving keeps readers that belong to someone else ({"keyCard":true,"rangePicker":true})
+PASS the key card and the range picker: at Home after each match and delayed collection, no old match scene or view is left in memory (after 1: []; after 2: []; after 3: [])
+PASS the key card and the range picker: no worker left at Home (0,0,0)
+PASS the key card and the range picker: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (after 1: physics [], watchers 0/0; after 2: physics [], watchers 0/0; after 3: physics [], watchers 0/0)
+PASS the key card and the range picker: the collection works: a held control kept, an unheld one cleared ({"strong":true,"weakCleared":true})
+PASS a second welcome and a match left mid-frame: a match from the menu, in play
+PASS a second welcome and a match left mid-frame: a second welcome: your player on a new prediction world, the last one freed, play goes on ({"replaced":true,"oldFreed":true,"newLive":true,"going":true})
+PASS a second welcome and a match left mid-frame: left from inside a frame: the world freed after it, a message for the closed match touches nothing ({"freed":true,"threw":null})
+PASS a second welcome and a match left mid-frame: at Home after each match and delayed collection, no old match scene or view is left in memory (after 1: [])
+PASS a second welcome and a match left mid-frame: no worker left at Home (0)
+PASS a second welcome and a match left mid-frame: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (after 1: physics [], watchers 0/0)
+PASS a second welcome and a match left mid-frame: the collection works: a held control kept, an unheld one cleared ({"strong":true,"weakCleared":true})
+PASS Fort Wars, its status line: match 1 from the menu, in play
+PASS Fort Wars, its status line: match 1 shows its mode's status line ("⚑Your flag: Home⚑Tide flag: Home")
+PASS Fort Wars, its status line: match 2 from the menu, in play
+PASS Fort Wars, its status line: match 2 shows its mode's status line ("⚑Your flag: Home⚑Tide flag: Home")
+PASS Fort Wars, its status line: at Home after each match and delayed collection, no old match scene or view is left in memory (after 1: []; after 2: [])
+PASS Fort Wars, its status line: no worker left at Home (0,0)
+PASS Fort Wars, its status line: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (after 1: physics [], watchers 0/0; after 2: physics [], watchers 0/0)
+PASS Fort Wars, its status line: the collection works: a held control kept, an unheld one cleared ({"strong":true,"weakCleared":true})
+PASS Fort Wars from the address, in its build phase (barrier up)
+PASS M01e: a second Forts welcome: a new Forts client, the last one disposed (one barrier, one panel) ({"replaced":true,"barriers":1,"panels":1})
+PASS M01e: a welcome for another mode leaves no Forts client, the last world freed, and the match's next Forts state touches nothing of it ({"forts":false,"oldFreed":true,"barriers":0,"panels":0,"errors":[]})
+PASS no page errors ()
+FLOW sceneretention PASS in 438 s

@@ -1,0 +1,564 @@
+{
+ "started": "2026-12-20T08:02:39.484Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  },
+  {
+   "kind": "none",
+   "map": "maple_court"
+  }
+ ],
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 43,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797753846411,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 138.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.8
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797753871249,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 139.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 30,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797753942999,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 151,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.7
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797753967965,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 151.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 3,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 31,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754040393,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 155,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.8
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754065259,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 155.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.6
+   }
+  },
+  {
+   "n": 4,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 40,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754154320,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 152.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754179031,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 152.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 5,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 40,
+   "recapShown": false,
+   "live": {
+    "workers": 2,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754261726,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 155.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754286349,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 155.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 6,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 46,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754375205,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 159.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754399949,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 159.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 7,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 39,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754481196,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 162.3,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754505976,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 162.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 8,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 47,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754595830,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 164,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754620653,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 164.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 9,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 45,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754707811,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 166.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.9
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754732737,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 166.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 10,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 46,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754821518,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 167.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754846316,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 168.1,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 11,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 39,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797754928322,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 169.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 6.1
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797754952900,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 170.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 12,
+   "kind": "none",
+   "map": "maple_court",
+   "loadS": 39,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "links": [],
+    "listeners": []
+   },
+   "early": {
+    "label": "+5s",
+    "at": 1797755034527,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 171,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 5.8
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797755059351,
+    "keyCardHook": "undefined",
+    "workers": 0,
+    "heapMiB": 171.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [],
+    "listeners": [],
+    "atS": 30.7
+   }
+  }
+ ],
+ "errors": [
+  "process is not defined"
+ ],
+ "heapDiff": "/tmp/m01snap-N81DXL/home-12.heapsnapshot: 3213324 objects (3 s)\n\nGrew most since /tmp/m01snap-N81DXL/home-3.heapsnapshot (by self size):\n     51.94 MB  +     96  (635)  (native) system / JSArrayBufferData\n      3.42 MB  +  69381  (335181)  (array) (object elements)\n      1.90 MB  +  60193  (268579)  Object\n      1.06 MB  +  69371  (340214)  Array\n      0.84 MB  +   2979  (4420)  (native) blink::NetworkResourcesData::ResourceData\n      0.72 MB  +    190  (8709)  (array) \n      0.43 MB  +  16236  (21648)  PA\n      0.35 MB  +  15318  (20424)  SC\n      0.30 MB  +    646  (5788)  (native) system / WeakArrayList\n      0.30 MB  +  10344  (57712)  (native) system / PropertyArray\n      0.29 MB  +  15318  (20424)  RI\n      0.21 MB  +   1242  (1657)  (native) blink::XHRReplayData\n      0.07 MB  +      3  (1381)  (array) (object properties)\n      0.02 MB  +    854  (32936)  x\n      0.02 MB  +    330  (4847)  (native) WebGLUniformLocation\n      0.02 MB  +    316  (408)  (native) DOMRectReadOnly\n      0.02 MB  +    114  (150)  (native) LayoutShift\n      0.01 MB  +    513  (684)  tI\n      0.01 MB  +    236  (3310)  Float64Array\n      0.01 MB  +    236  (6041)  ArrayBuffer\n      0.01 MB  +    270  (360)  (native) system / WeakCell\n      0.01 MB  +    387  (516)  aI\n      0.01 MB  +    158  (204)  (native) LayoutShiftAttribution\n      0.01 MB  +    341  (2394)  (native) system / ProtectedFixedArray\n      0.01 MB  +     90  (203)  Uint32Array\n",
+ "finished": "2026-12-20T08:24:33.868Z"
+}

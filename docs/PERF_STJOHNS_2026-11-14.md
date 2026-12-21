@@ -139,7 +139,9 @@ frozen pose recomputes every joint (most of it), then the clips, materials and n
 frame with several deaths paid for each, and a new round all of them at once. Now `View.retireAvatar` hides it and
 drops its ragdoll, hitbox, flash and canopy at once, and the rest goes over the next frames (`game/frameSpread.ts`:
 1.5 ms a frame after the first step, and at least a twentieth of what waits, so a slow page still keeps up). The
-pool is topped up first thing in `updateAvatars`, before that frame's respawns.
+pool is topped up first thing in `updateAvatars`, before that frame's respawns. (2026-12-15, GPT audit AS5: the avatar is marked retired the
+moment this starts, so a character still being built for it is disposed when it comes in, never attached to the going
+avatar, whose animator step may already have run; `client/test/avatarRetireRace.test.ts`.)
 
 | ms of body work in a frame (this box) | before | after |
 |---|---|---|

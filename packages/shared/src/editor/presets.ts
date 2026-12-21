@@ -8,12 +8,14 @@
  *
  * Covered means the parts do everything the tile does today: one plain storey of walls, openings and floor
  * (`convertibleTile`), no room options (layout, ceiling, corners, facade, dressing: `configurable` rooms keep theirs
- * until phases 2–3) and no other role (the Platform becomes another piece's floor on an upper level).
+ * until phases 2–3) and no other role (the Platform becomes another piece's floor on an upper level). Phase 4: the stair
+ * tiles the Stair part draws are covered too (`STAIR_TILES` in buildTool.ts: the tile's stair standing free on its cells).
  */
 import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
 import type { MapDocument, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { isTileOptionTwin } from './tileVariants.ts';
 import { convertibleTile, convertTileCommand, joinTouchingCommand } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { placeTileCommand } from './operations.ts';
@@ -32,7 +34,8 @@ export function isCoveredTile(def: TileDefinition | undefined, catalog: TileCata
 
 /** Every covered tile, in the catalogue's order. */
 export function presetTiles(catalog: TileCatalog = coreCatalog): TileDefinition[] {
-  return catalog.all().filter((d) => isCoveredTile(d, catalog));
+  // (A tile's option twins are that tile with an option on: the preset is the plain tile's.)
+  return catalog.all().filter((d) => !isTileOptionTwin(d) && isCoveredTile(d, catalog));
 }
 
 /**

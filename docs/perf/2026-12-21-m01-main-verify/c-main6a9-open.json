@@ -1,0 +1,5664 @@
+{
+ "started": "2026-12-21T03:46:06.751Z",
+ "seq": [
+  {
+   "kind": "none",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "recap",
+   "map": "sandgate"
+  },
+  {
+   "kind": "gunsmith",
+   "map": "sandgate"
+  },
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "none",
+   "map": "sandgate"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": "&keycard=1"
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 36,
+   "roster": {
+    "tick": 1973,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1817,
+    "frames": 134,
+    "long": 0,
+    "maxMs": 383,
+    "start": {
+     "tick": 2012,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3829,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.4,
+    "ticks": 1816,
+    "frames": 143,
+    "long": 0,
+    "maxMs": 317,
+    "start": {
+     "tick": 3880,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5696,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "object",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797824876652,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 107,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797824902127,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 107.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 2,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 26,
+   "roster": {
+    "tick": 1548,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.6,
+    "ticks": 1821,
+    "frames": 144,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 1591,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3412,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.6,
+    "ticks": 1821,
+    "frames": 136,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 3468,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5289,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault RifleBoglurkerAssault Rifle951 hit · 1 headBo",
+    "styled": "absolute"
+   },
+   "recapMs": 1069,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825002293,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 103.6,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825027555,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 103.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 3,
+   "kind": "recap",
+   "map": "sandgate",
+   "loadS": 24,
+   "roster": {
+    "tick": 1444,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1817,
+    "frames": 142,
+    "long": 0,
+    "maxMs": 317,
+    "start": {
+     "tick": 1489,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3306,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.6,
+    "ticks": 1821,
+    "frames": 140,
+    "long": 0,
+    "maxMs": 350,
+    "start": {
+     "tick": 3358,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5179,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recap": {
+    "rows": 2,
+    "text": "Downed byBoglurkerwith the Assault Rifle115 HP leftBoglurkerAssault Rifle951 hit",
+    "styled": "absolute"
+   },
+   "recapMs": 1139,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825126586,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 105.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825152018,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 105.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 4,
+   "kind": "gunsmith",
+   "map": "sandgate",
+   "loadS": 27,
+   "roster": {
+    "tick": 1650,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.7,
+    "ticks": 1828,
+    "frames": 134,
+    "long": 0,
+    "maxMs": 317,
+    "start": {
+     "tick": 1693,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3521,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.7,
+    "ticks": 1825,
+    "frames": 123,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 3575,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5400,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "gunsmith": "core.rifle",
+   "gunsmithCss": true,
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": null,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825255636,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 108,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825281037,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 108.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 5,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 18,
+   "roster": {
+    "tick": 1072,
+    "by": {
+     "human:-": 1
+    },
+    "skills": {},
+    "humans": 1,
+    "bots": 0,
+    "live": 0,
+    "mode": "core.deathmatch"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1818,
+    "frames": 162,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 1112,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 2930,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "meas": {
+    "s": 30.5,
+    "ticks": 1816,
+    "frames": 170,
+    "long": 0,
+    "maxMs": 300,
+    "start": {
+     "tick": 2976,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 4792,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "function",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825382878,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 122.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825408157,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 123,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 6,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 15,
+   "roster": {
+    "tick": 888,
+    "by": {
+     "human:-": 1
+    },
+    "skills": {},
+    "humans": 1,
+    "bots": 0,
+    "live": 0,
+    "mode": "core.deathmatch"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1821,
+    "frames": 163,
+    "long": 0,
+    "maxMs": 267,
+    "start": {
+     "tick": 926,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 2747,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "meas": {
+    "s": 30.4,
+    "ticks": 1812,
+    "frames": 167,
+    "long": 0,
+    "maxMs": 267,
+    "start": {
+     "tick": 2790,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 4602,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "function",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825506478,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": 733680,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 123.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825531987,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": 733680,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 123.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  },
+  {
+   "n": 7,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 26,
+   "roster": {
+    "tick": 1580,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1816,
+    "frames": 135,
+    "long": 0,
+    "maxMs": 333,
+    "start": {
+     "tick": 1622,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3438,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.7,
+    "ticks": 1824,
+    "frames": 129,
+    "long": 0,
+    "maxMs": 300,
+    "start": {
+     "tick": 3493,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5317,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": 733680,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 766774,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771151,
+       "ended": 788739,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771152,
+       "ended": 787302,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 795828,
+       "ended": 798400,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 810253,
+       "ended": 812500,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 849602,
+       "ended": 852264,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825633815,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": 733680,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 766774,
+       "ended": 860832,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771151,
+       "ended": 788739,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771152,
+       "ended": 787302,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 795828,
+       "ended": 798400,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 810253,
+       "ended": 812500,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 849602,
+       "ended": 852264,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 858054,
+       "ended": 860574,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 123.7,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825659391,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 2316,
+       "ended": 3779,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 2501,
+       "ended": 103635,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11727,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 11728,
+       "ended": 34586,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 61747,
+       "ended": 64396,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 71125,
+       "ended": 73379,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 84472,
+       "ended": 86895,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 88306,
+       "ended": 90789,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 136331,
+       "ended": 229422,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140221,
+       "ended": 155064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 140222,
+       "ended": 155510,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 155511,
+       "ended": 159236,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 165362,
+       "ended": 167564,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 177354,
+       "ended": 179483,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 198381,
+       "ended": 201088,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 217479,
+       "ended": 220158,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 218493,
+       "ended": 222006,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 261744,
+       "ended": 353779,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265635,
+       "ended": 281698,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 265636,
+       "ended": 280603,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 289168,
+       "ended": 291542,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 312640,
+       "ended": 314826,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 322519,
+       "ended": 325064,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 326176,
+       "ended": 328701,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 386277,
+       "ended": 482796,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390678,
+       "ended": 410278,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 390679,
+       "ended": 408717,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 417312,
+       "ended": 419492,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 433206,
+       "ended": 435581,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 440180,
+       "ended": 442892,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 454105,
+       "ended": 457445,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 479809,
+       "ended": 482537,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 515360,
+       "ended": 609960,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521600,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 521601,
+       "ended": 530248,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 530878,
+       "ended": 533281,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 642579,
+       "ended": 733680,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646292,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 646293,
+       "ended": 651714,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 654464,
+       "ended": 656805,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 766774,
+       "ended": 860832,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771151,
+       "ended": 788739,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 771152,
+       "ended": 787302,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 795828,
+       "ended": 798400,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 810253,
+       "ended": 812500,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 849602,
+       "ended": 852264,
+       "collected": true
+      },
+      {
+       "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+       "made": 858054,
+       "ended": 860574,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 15.3,
+    "workers": 0,
+    "heapMiB": 124.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/deathRecap-DXlP0AVN.css",
+     "/assets/gunsmithPanel-DBp2Sh8P.css",
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "gunsmithPanel-DBp2Sh8P.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 31.1
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824769087,
+   "closed": 1797824770544
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824769088,
+   "closed": 1797824770544
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797824769339,
+   "closed": 1797824870401
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824780384,
+   "closed": 1797824801353
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824780384,
+   "closed": 1797824801353
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824829085,
+   "closed": 1797824831163
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824838338,
+   "closed": 1797824840150
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824851687,
+   "closed": 1797824853665
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824855597,
+   "closed": 1797824857559
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797824903127,
+   "closed": 1797824996194
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824907829,
+   "closed": 1797824921834
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824907829,
+   "closed": 1797824922281
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824923288,
+   "closed": 1797824926001
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824932588,
+   "closed": 1797824934334
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824944516,
+   "closed": 1797824946249
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824965637,
+   "closed": 1797824967856
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824984721,
+   "closed": 1797824986929
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797824985762,
+   "closed": 1797824988773
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825028536,
+   "closed": 1797825120548
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825033137,
+   "closed": 1797825048465
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825033137,
+   "closed": 1797825047371
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825056357,
+   "closed": 1797825058309
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825079830,
+   "closed": 1797825081592
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825089748,
+   "closed": 1797825091830
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825093369,
+   "closed": 1797825095466
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825153061,
+   "closed": 1797825249563
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825158721,
+   "closed": 1797825177044
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825158721,
+   "closed": 1797825175484
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825184536,
+   "closed": 1797825186259
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825200495,
+   "closed": 1797825202351
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825207491,
+   "closed": 1797825209660
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825221320,
+   "closed": 1797825224210
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825247043,
+   "closed": 1797825249310
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825282142,
+   "closed": 1797825376726
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825289625,
+   "closed": 1797825297017
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825289626,
+   "closed": 1797825297017
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825298069,
+   "closed": 1797825300048
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825409359,
+   "closed": 1797825500446
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825413712,
+   "closed": 1797825418483
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825413712,
+   "closed": 1797825418483
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825421637,
+   "closed": 1797825423574
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825533565,
+   "closed": 1797825627600
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825539158,
+   "closed": 1797825555508
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825539159,
+   "closed": 1797825554070
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825563055,
+   "closed": 1797825565168
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825577520,
+   "closed": 1797825579267
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825616864,
+   "closed": 1797825619033
+  },
+  {
+   "url": "e2be12b2-c388-4a1d-9486-1be209e0a43d",
+   "made": 1797825625332,
+   "closed": 1797825627342
+  }
+ ],
+ "finished": "2026-12-21T04:01:00.094Z"
+}

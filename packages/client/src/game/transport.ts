@@ -17,7 +17,7 @@ export interface Transport {
    * Split screen (docs/SPLIT_SCREEN.md): one more local player sits down at seat `i` (1 to 3). The answer is a
    * `seat` message; while seated, `seats` follows each snapshot. Absent: this transport plays one player.
    */
-  addSeat?(i: number, name: string, look?: string): void;
+  addSeat?(i: number, name: string, look?: string, op?: Record<string, string>): void;
   dropSeat?(i: number): void;
   /** Everything for the match has loaded (the start countdown waits for it). */
   sendReady(): void;
@@ -28,7 +28,8 @@ export interface Transport {
   /** Between matches: vote for the next map (option `i` of the open vote; hosts that don't know it ignore it). */
   sendVote?(i: number): void;
   /** Your optic choices changed mid-match (opticPrefs.ts): the whole list (hosts that don't know it ignore it). */
-  sendOptics?(op: Record<string, string>): void;
+  /** `seat`: a split-screen seat's (only transports with `addSeat`). */
+  sendOptics?(op: Record<string, string>, seat?: number): void;
   /** A line of text chat (`team`: to your team only): only when the welcome said the host relays it (`ch`). */
   sendChat?(x: string, team: boolean): void;
   /** Deliver snapshots waiting merged (SnapshotCoalescer) now: the session calls it as a frame begins. */

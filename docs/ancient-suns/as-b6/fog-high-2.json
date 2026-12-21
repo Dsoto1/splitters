@@ -1,0 +1,85 @@
+{
+ "results": [
+  {
+   "tag": "high-2-fog-p1-out_p2-cover",
+   "fogBanks": 18,
+   "fogDensity": 0.00825,
+   "particles": 0,
+   "views": [
+    {
+     "eye": [
+      -32,
+      1.72,
+      -97
+     ],
+     "roof": false,
+     "draws": 5,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    },
+    {
+     "eye": [
+      -20,
+      1.62,
+      -93
+     ],
+     "roof": true,
+     "draws": 5,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    }
+   ],
+   "soundShelter": 0,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  },
+  {
+   "tag": "high-2-fog-p1-cover_p2-out",
+   "fogBanks": 18,
+   "fogDensity": 0.00825,
+   "particles": 0,
+   "views": [
+    {
+     "eye": [
+      -20,
+      1.62,
+      -93
+     ],
+     "roof": true,
+     "draws": 5,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    },
+    {
+     "eye": [
+      -32,
+      1.72,
+      -97
+     ],
+     "roof": false,
+     "draws": 5,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    }
+   ],
+   "soundShelter": 0,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  }
+ ],
+ "errs": []
+}

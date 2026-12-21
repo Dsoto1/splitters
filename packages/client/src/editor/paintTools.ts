@@ -98,7 +98,7 @@ export class PaintTools {
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
     const shown = layerStyle(layers);
     // Right-click takes your paint off: the look below shows (the set piece's look, else the theme).
-    const below = layers.look.style ? 'the look' : 'the theme';
+    const below = layers.look.style ? 'the style' : 'the theme';
     return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. Right-click resets to ${below}.`, bad: false };
   }
 
@@ -202,10 +202,10 @@ export class PaintTools {
 /** The shown layer's material name. */
 const layerStyle = (l: SurfaceLayers): string => {
   const s = l[l.winner].style;
-  return s?.material.displayName ?? 'its look';
+  return s?.material.displayName ?? 'its style';
 };
 
-/** The chain as words: "Structure theme Imperial Arena: Opus → Set piece look Imperial (the theme's): Marble ✓ → Your paint: none". */
+/** The chain as words: "Structure theme Imperial Arena: Opus → Style Imperial (the theme's): Marble ✓ → Your paint: none". */
 export function chainText(l: SurfaceLayers): string {
   return (['base', 'look', 'paint'] as const)
     .map((k) => {

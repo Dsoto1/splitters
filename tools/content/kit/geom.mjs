@@ -24,12 +24,13 @@ export const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 /**
  * One flat quad (a, b, c, d counter-clockwise seen from outside), its own normal, colour per corner (a function of the
- * corner's position, or one colour).
+ * corner's position, or one colour). A mesh with `wearOf(p, n)` (a weathered generator's masks, kit/weathering.mjs)
+ * gives each corner its masks as its texture coordinates.
  */
 export function quad(m, a, b, c, d, colour) {
   const n = norm(cross(sub(b, a), sub(d, a)));
   const col = typeof colour === 'function' ? colour : () => colour;
-  const i = [a, b, c, d].map((p) => m.vertex(p, n, [0, 0], col(p, n)));
+  const i = [a, b, c, d].map((p) => m.vertex(p, n, m.wearOf ? m.wearOf(p, n) : [0, 0], col(p, n)));
   m.quad(i[0], i[1], i[2], i[3]);
 }
 
@@ -50,7 +51,7 @@ export function triN(m, a, b, c, want, colour) {
 export function tri(m, a, b, c, colour) {
   const n = norm(cross(sub(b, a), sub(c, a)));
   const col = typeof colour === 'function' ? colour : () => colour;
-  const i = [a, b, c].map((p) => m.vertex(p, n, [0, 0], col(p, n)));
+  const i = [a, b, c].map((p) => m.vertex(p, n, m.wearOf ? m.wearOf(p, n) : [0, 0], col(p, n)));
   m.tri(i[0], i[1], i[2]);
 }
 

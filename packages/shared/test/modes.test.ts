@@ -188,14 +188,17 @@ describe('Capture the Flag', () => {
     place(a, 8, -2);
     let ev = steps(match, 2);
     expect(ev.some((e) => e.e === 'flag' && e.a === 'capture')).toBe(false);
-    // A's carrier dies; the flag drops, a B player returns it, and now B's carrier scores.
+    // A's carrier dies; the flag drops, a B player returns it, and B's carrier,
+    // waiting at base, scores in that same tick (returns come before captures: ME02).
     kill(match, a);
     steps(match, 1);
     place(b2, 8.3, -2);
     ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'flag', a: 'return', team: B.id, s: b2.slot });
-    ev = steps(match, 1);
     expect(ev).toContainEqual({ e: 'flag', a: 'capture', team: A.id, s: b.slot });
+    expect(ev.findIndex((e) => e.e === 'flag' && e.a === 'return')).toBeLessThan(
+      ev.findIndex((e) => e.e === 'flag' && e.a === 'capture'),
+    );
     expect(match.teamScores().get(B.id)).toBe(1);
     expect(ctf.flagOf(A.id)!.state).toBe(FLAG_HOME);
     expect(b.modeSpeed).toBeUndefined();
@@ -245,6 +248,9 @@ describe('Capture the Flag with bots', () => {
     // the engage hysteresis (fix 9) off, none on two others), so twelve of them failed about one time in three whenever
     // anything reshuffled the matches, with flag play unchanged: noticing has 59 takes over these twelve seeds played
     // out in full, to main's 55. Owner, 2026-12-12: "ok, a take in 10 of 12 is fine".)
+    // (Core-feel bot fixes, 2026-12-11: with objective runners running between fights and holding a target like everyone
+    // else, flags were taken a fifth less often; they now do neither, and over seeds 1-42 flags taken are 195 as before,
+    // captures 59 against 62: docs/BOTS.md, "Going for an objective".)
     let captured = 0;
     let taken = 0;
     for (let seed = 1; seed <= 12; seed++) {

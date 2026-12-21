@@ -1,4 +1,4 @@
-import type { Tuple3, Vec3 } from '@tiletrigger/shared';
+import { SHOT_TRIGGER, type GameEvent, type Tuple3, type Vec3 } from '@tiletrigger/shared';
 import type { HoleRef } from './impactVisuals.ts';
 
 /**
@@ -74,6 +74,24 @@ export function shotStops(ev: { to: Tuple3[]; hit: (number | null)[]; fl?: numbe
   return ev.to.map((t, i) => (flying.has(i) ? { kind: 'flying' } : (ev.hit[i] ?? null) !== null ? { kind: 'body' } : { kind: 'surface', at: v(t) }));
 }
 
+/**
+ * The match's word on a round of this screen's from a snapshot the page got too late to show (snapshotMerge.ts
+ * lateEvents): it settles the record of what the page drew (a hole kept, slid or taken away) and draws nothing new:
+ * no sound, marker, tracer, splash or hole, so a long stall doesn't fire a burst of the player's own automatic fire
+ * (BR03; Reduce flashing). `rounds`: the record of whoever on this screen fired it (null: nobody here).
+ */
+export function settleLate(ev: GameEvent, rounds: OwnRounds | null, now: number): void {
+  if (!rounds) return;
+  // (With the surfaces it passed, `pn`: a round this page drew stopping on a wall the match's went through is still
+  // that round's hole. The surfaces no round reached are left undrawn, and so not counted drawn.)
+  const marks = ev.e === 'shot' || ev.e === 'impact' ? (ev.pn ?? []).map(v) : [];
+  const left =
+    ev.e === 'shot' ? rounds.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, now)
+    : ev.e === 'impact' ? rounds.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: v(ev.to) }, marks, now)
+    : null;
+  if (left) rounds.tally.drawn -= left.length;
+}
+
 export class OwnRounds {
   private shots: Shot[] = [];
   /** Rounds kept, slid, dropped, and surfaces drawn from the match's word (tests and the e2e flow). */
@@ -94,8 +112,10 @@ export class OwnRounds {
    * of them for a shot this page never drew), or null with no `q` (the caller draws as before).
    */
   shot(seq: number | undefined, trigger: number, stops: readonly RoundStop[], marks: readonly Vec3[], now: number): Vec3[] | null {
-    this.expire(now);
-    if (seq === undefined) return null;
+    if (seq === undefined) return (this.expire(now), null);
+    // Paired before the others age: an answer that comes late (a page that stalled, a slow machine running every seat)
+    // is still its own shot's, not a stranger's two seconds on (2026-12-14: a slow runner's answers came past
+    // ANSWER_S, so expiring first dropped the very shot being answered and drew its hole again).
     const open = this.shots.filter((s) => s.answered === undefined && s.trigger === trigger && Math.abs(s.seq - seq) <= PAIR_TICKS);
     // The one fired on the same input; else the nearest before it, else after it.
     const shot = open.find((s) => s.seq === seq) ?? open.filter((s) => s.seq < seq).pop() ?? open.find((s) => s.seq > seq);
@@ -104,10 +124,12 @@ export class OwnRounds {
       if (s.kind === 'surface') surfaces.push(s.at);
     });
     if (!shot) {
+      this.expire(now);
       this.tally.drawn += surfaces.length;
       return surfaces;
     }
     shot.answered = seq;
+    this.expire(now);
     // Shots of yours from before it the match never answered: it didn't fire them (the gun wasn't ready there), so
     // they leave no hole.
     for (const s of this.shots) if (s.answered === undefined && s.trigger === trigger && s.seq < shot.seq) this.unanswered(s);
@@ -124,9 +146,10 @@ export class OwnRounds {
 
   /** The match's `impact` event for a round of yours that was still flying: the surfaces to draw (null: no `q`). */
   impact(seq: number | undefined, stop: RoundStop, marks: readonly Vec3[], now: number): Vec3[] | null {
-    this.expire(now);
-    if (seq === undefined) return null;
+    if (seq === undefined) return (this.expire(now), null);
+    // (Its rounds found before the old shots are forgotten: a late impact still settles its own round.)
     const waiting = this.shots.filter((s) => s.answered === seq).flatMap((s) => s.rounds.filter((r) => !r.settled));
+    this.expire(now);
     const surfaces = [...marks];
     if (stop.kind === 'surface') surfaces.push(stop.at);
     if (!waiting.length) {

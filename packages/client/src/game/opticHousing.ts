@@ -133,6 +133,28 @@ function glassMaterial(scene: Scene, o: CarriedOptic): ShaderMaterial {
   return m;
 }
 
+/**
+ * The loading gate's warm-up (GameView.prewarm): the glass's program (one for every optic: the mark's sizes are
+ * uniforms), drawn once on a speck of glass on `parent` (the warm-up's stage, under the loading screen), so a sight's
+ * first look through it in a match doesn't build it (docs/perf/2026-12-18-r03-shaders-after-gate.md). Its mark and
+ * lens stay zero: a faint tint the size of a pinhead, hidden. Gone at the returned end.
+ */
+export function warmOpticGlass(scene: Scene, parent: TransformNode): () => void {
+  const m = new ShaderMaterial('opticGlass_warm', scene, { vertex: 'ttOpticGlass', fragment: 'ttOpticGlass' }, { attributes: ['position'], uniforms: ['worldViewProjection', 'mark', 'lens', 'colour', 'tint'], needAlphaBlending: true });
+  m.backFaceCulling = false;
+  m.disableDepthWrite = true;
+  m.alphaMode = Constants.ALPHA_COMBINE;
+  const glass = CreatePlane('opticGlass_warm', { size: 0.002, sideOrientation: Mesh.DOUBLESIDE }, scene);
+  glass.material = m;
+  glass.parent = parent;
+  glass.isPickable = false;
+  glass.alwaysSelectAsActiveMesh = true;
+  return () => {
+    glass.dispose();
+    m.dispose();
+  };
+}
+
 /** A box from its low corner's middle: `w` across, `h` up from `y`, `d` along, centred on x and on `z`. */
 function box(scene: Scene, w: number, h: number, d: number, x: number, y: number, z: number): Mesh {
   const b = CreateBox('opticPart', { width: w, height: h, depth: d }, scene);

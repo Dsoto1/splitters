@@ -115,7 +115,10 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   const slopeAxis: 'x' | 'z' = alongX ? 'z' : 'x';
   const hipAxis: 'x' | 'z' = alongX ? 'x' : 'z';
   const lift = SKIN / Math.cos(Math.atan(rise / half));
-  // The fill: courses, each as wide as the slope leaves room for at its top (2 cm under the skin).
+  // The fill: courses, each as wide as the slope leaves room for at its top (2 cm under the skin). A gable's and a
+  // lean-to's show at their ends (and a lean-to's on its high side): wall there, so they take the walls' material
+  // (MapMaker 3.0); a hip's are all under its skin and keep the roof's.
+  const fill: BlockRole = hip ? 'roof' : 'stone';
   const n = Math.ceil(rise / COURSE - 1e-6);
   for (let k = 0; k < n; k++) {
     const yb = base + k * COURSE;
@@ -125,7 +128,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     const [va, vb] = lean ? [v0 + inset, v1] : [v0 + inset, v1 - inset];
     const [ua, ub] = hip ? [u0 + inset, u1 - inset] : [u0 + BARGE.inset / 2, u1 - BARGE.inset / 2];
     if (vb - va < 0.1 || ub - ua < 0.1) continue;
-    out.push(box(ua, ub, va, vb, yb, yt, 'roof'));
+    out.push(box(ua, ub, va, vb, yb, yt, fill));
   }
   // The skin: a tilted slab on each slope (a hip's in strips, each as long as the face is wide at its top).
   const strips = hip ? 4 : 1;
@@ -206,7 +209,9 @@ export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
 /** What a stair's socket, exits and parts are worked out from: its kind, bottom bay and way up, and (v67) its options. */
-export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails'>>;
+export type StairShape = Pick<BuildingStair, 'kind' | 'bay' | 'dir'> & Partial<Pick<BuildingStair, 'turn' | 'long' | 'exit' | 'wide' | 'look' | 'open' | 'rails' | 'storeys'>>;
+/** A ladder climbs up to this many storeys in one run (24 m; docs/MAPMAKER_SUPPORTS_LADDERS.md part B). */
+export const LADDER_MAX_STOREYS = 6;
 /** (v67) Kinds that turn (so can turn left), and kinds that can run over three bays. */
 export const TURNING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral']);
 export const LONG_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['straight', 'ramp']);
@@ -453,10 +458,12 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
     case 'ladder': {
       // Against the bay's far side, facing back into the bay (you climb toward `dir`).
       const reach = BAY / 2 - 0.35;
-      parts.push({ kind: 'ladder', position: [r3(cx + dx * reach), r3(y0), r3(cz + dz * reach)], yaw: Math.atan2(-dx, -dz) + 0, height: STOREY, width: 0.9 } as SetPiecePart);
+      // (One run through every storey it climbs: the floors it passes are open over its bay, a shaft.)
+      const rise = STOREY * Math.max(1, Math.min(LADDER_MAX_STOREYS, s.storeys ?? 1));
+      parts.push({ kind: 'ladder', position: [r3(cx + dx * reach), r3(y0), r3(cz + dz * reach)], yaw: Math.atan2(-dx, -dz) + 0, height: rise, width: 0.9 } as SetPiecePart);
       const [px, pz] = [cx + dx * reach, cz + dz * reach];
       const [hw, hd] = dx !== 0 ? [0.15, 0.45] : [0.45, 0.15];
-      top = { min: [r3(px - hw), r3(y0 + STOREY - RISE), r3(pz - hd)], max: [r3(px + hw), r3(y0 + STOREY), r3(pz + hd)] };
+      top = { min: [r3(px - hw), r3(y0 + rise - RISE), r3(pz - hd)], max: [r3(px + hw), r3(y0 + rise), r3(pz + hd)] };
       break;
     }
     case 'l': {

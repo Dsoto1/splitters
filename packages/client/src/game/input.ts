@@ -212,9 +212,14 @@ export class InputState {
   private padBAt = 0;
   /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
   private padBackAt = 0;
+  /** The controller's next reading starts afresh (rebasePad), and the one read last (its Gamepad.id). */
+  private padRebase = false;
+  private padId: string | null = null;
   private padBProne = false;
   /** A controller has been used since the page loaded (its sticks and triggers count). */
   padActive = false;
+  /** Set by the session each frame: the right stick's turn speed multiplier from aim assist (aimAssist.ts stickSlowdown; 1: none). */
+  padSlow = 1;
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
   wheelOpen = false;
   /** Which wheel is open: the weapon wheel or (Fireteams) the order wheel. Only one at a time. */
@@ -267,6 +272,16 @@ export class InputState {
     this.setBindings(this.b);
     const off = onBindingsChange((b) => this.setBindings(b));
     this.abort.signal.addEventListener?.('abort', off);
+    // Its controller gone (GPT audit I03): what it held is let go at once, and when a controller reads here again its
+    // first reading is only noted, so a button held through a quick unplug (or on a replacement) fires nothing.
+    window.addEventListener?.(
+      'gamepaddisconnected',
+      (e) => {
+        const at = (e as GamepadEvent).gamepad?.index;
+        if (this.padChoice === 'first' || this.padChoice === at) this.rebasePad();
+      },
+      opts,
+    );
     if (this.padOnly) return;
     window.addEventListener('gamepadconnected', () => this.checkPadMapping(), opts);
     window.addEventListener(
@@ -290,20 +305,13 @@ export class InputState {
       },
       opts,
     );
-    window.addEventListener(
-      'blur',
-      () => {
-        this.keys.clear();
-        this.throwAiming = false;
-        this.aimLatch.cancel();
-        this.wheelKeyAt = this.padWheelAt = 0;
-        this.closeWheel(false);
-        // (Hold to crouch: the key's release won't come now.)
-        if (this.crouchHold) this.endCrouchHold();
-        this.fireTap = null;
-      },
-      opts,
-    );
+    // Play left (BR01, docs/audits/gpt/BROWSER-RESUME.md): the window lost focus (a tab switch, a minimized window),
+    // the page hid, or this seat's mouse was let go. What is held is let go, and a press no tick has read yet is
+    // dropped, so it doesn't act once play comes back. (A controller seat keeps going when the first player's mouse
+    // is let go: its pad is its own.)
+    window.addEventListener('blur', () => this.leavePlay(), opts);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.leavePlay(), opts);
+    document.addEventListener('pointerlockchange', () => !this.padOnly && document.pointerLockElement !== this.canvas && this.leavePlay(), opts);
     // Pointer events, not mouse events: Safari drops the compatibility mousedown under
     // pointer lock (the engine cancels pointerdown). `buttons` also covers chorded presses.
     const buttons = (e: PointerEvent) => {
@@ -739,8 +747,41 @@ export class InputState {
     this.abort.abort();
   }
 
+  /**
+   * Leaving play (BR01): held keys let go (their keyups may never come), and the presses waiting for the next tick read
+   * (Jump, Use, Dodge, Reload, a throw, a weapon or fire mode asked for, wheel steps, a click) dropped. A class or
+   * Roulette pick and a respawn asked for from the pause menu stay: they are choices, made with the pointer free.
+   */
+  private leavePlay(): void {
+    this.keys.clear();
+    this.throwAiming = false;
+    this.aimLatch.cancel();
+    this.wheelKeyAt = this.padWheelAt = 0;
+    this.closeWheel(false);
+    // (Hold to crouch: the key's release won't come now.)
+    if (this.crouchHold) this.endCrouchHold();
+    this.fireTap = null;
+    this.jumpQueued = this.jumpNext = false;
+    this.reloadQueued = this.useQueued = this.dodgeQueued = this.throwQueued = this.fireModeQueued = false;
+    this.altTap = false;
+    this.slotRequest = 0;
+    this.wheelSteps = 0;
+  }
+
   /** This seat's controller pressed Menu (split screen: the pause menu says who paused). */
   onMenu: (() => void) | null = null;
+
+  /**
+   * Its controller's held buttons let go, and the next reading only noted (a controller gone, or this seat given
+   * another one: padOwners.ts). Nothing held through it fires.
+   */
+  rebasePad(): void {
+    this.padRebase = true;
+    const p = this.pad;
+    p.move = { x: 0, y: 0 };
+    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
+    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+  }
 
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
@@ -815,6 +856,8 @@ export class InputState {
       this.pollPad(dt, scale, invert);
       return;
     }
+    // Frozen solid (the session sets lookHeld): the mouse, keys and sticks don't turn you (the host holds your look too).
+    const held: [number, number] | null = this.lookHeld ? [this.yaw, this.pitch] : null;
     this.yaw += move.dx * MOUSE_SENSITIVITY * scale;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - move.dy * MOUSE_SENSITIVITY * scale * invert));
     // A finger dragging on the right of the screen (touchControls.ts).
@@ -827,7 +870,11 @@ export class InputState {
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
+    if (held) [this.yaw, this.pitch] = held;
   }
+
+  /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
+  lookHeld = false;
 
   /** Told once per pad (by id) that its layout isn't standard, so the game ignores it. Set by the session (a HUD message). */
   onNotice: ((text: string) => void) | null = null;
@@ -848,15 +895,29 @@ export class InputState {
     this.checkPadMapping();
     const pad = seatPad(this.padChoice);
     const p = this.pad;
-    if (!pad) {
+    this.padId ??= pad?.id ?? null;
+    if (!pad || this.padRebase) {
       p.move = { x: 0, y: 0 };
       p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
-      return;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+      // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
+      if (!pad) {
+        this.padRebase = true;
+        this.padId = null;
+        return;
+      }
     }
     // (One reading of the clock a poll: taps and holds are told apart by it.)
     const now = this.padClock();
     const down = pad.buttons.map((b) => b.pressed || b.value > 0.4);
+    // A controller read afresh (back, come after none, or another at its index): its buttons now are where it starts.
+    if (this.padRebase || (this.padId !== null && pad.id !== this.padId)) {
+      this.padRebase = false;
+      this.padId = pad.id;
+      p.prev = down;
+      this.padBackAt = 0;
+      return;
+    }
     const pressed = (i: number) => !!down[i] && !p.prev[i];
     const dz = this.mouse.padDeadzone;
     const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes.map((v) => deadzone(v, dz));
@@ -868,8 +929,10 @@ export class InputState {
     if (this.wheelOpen) {
       if (Math.hypot(rx, ry) > 0.35) this.aimWheel(rx * 1.5, ry * 1.5);
     } else {
-      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * dt;
-      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * invert * dt));
+      // Aim assist's slowdown while the crosshair is on an enemy (the stick only: never the mouse).
+      const slow = this.padSlow;
+      this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];

@@ -42,6 +42,14 @@ export function bootStep<T>(label: string, p: Promise<T>): Promise<T> {
   return p;
 }
 
+/**
+ * The game's code is running: index.html's start-up watchdog (window.__bootWatch) stands down, and takes down its
+ * "taking longer than it should" line if it showed one (from here this file's own limit, BOOT_MAX_MS, takes over).
+ */
+export function bootStarted(): void {
+  (window as { __bootWatch?: { started(): void } }).__bootWatch?.started();
+}
+
 /** The first screen is ready (or something else took over): fade the loading screen out. */
 export function finishBoot(): void {
   if (finished) return;

@@ -212,6 +212,7 @@ The building is selected as a whole by a click on it with Select; **Alt-click (O
 it** (section 14), for Delete to take out just that part.
 
 | Alt-click a building (Select) | pick the one part under the pointer: a floor, a ceiling or roof slab, a wall or opening, a stair or a post (section 14) |
+| Ctrl+drag (⌘+drag on a Mac) with Select | a selection box from anywhere, over tiles and floors too; a building only partly in it gives the floors in it, for Delete (section 15) |
 
 ## 6. Open questions for the owner
 
@@ -427,7 +428,16 @@ MapMaker) took minutes.
 
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point), `option` / `options`,
-`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, `tile`,
+`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
+tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
+`"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with
+`radius`, `hold` in ms, `strength` and `falloff` as the tab's sliders: docs/MAPMAKER_TERRAIN.md, T1), `ramp`
+(`from`, `to`: points; `width`, default 8; `fromY`, `toY`, `blend` optional) and `plateau` (`from`, `to`: corners;
+`y`, `blend` optional, `snap: false` for the corners as given: docs/MAPMAKER_TERRAIN.md, T2), `paintrules` (`rules`:
+the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ranges and `plants`, or `"starter"`;
+`repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
+point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
+upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
@@ -450,6 +460,42 @@ Openings): Corner, T-Junction, Corridor (Clear), Corridor (Windowed), Platform (
 end with nothing next to it comes out walled, as the tile's does, and a room built against it with an opening opens
 it. Room and Yard (room options) and the Platform (another piece's floor on an upper level) stay in Tiles until phases
 2–3. Old maps keep their tiles; no format change.
+
+**Stair tiles as presets (phase 4, vertical pieces, step 1; `STAIR_TILES` in `editor/buildTool.ts`).** The stair tiles
+whose shape the Stair part already draws are covered too: **Stairs** (a straight flight two bays wide), **Spiral
+Stair**, **Long Ramp** (a long ramp two bays wide) and **Open Stairs** (a straight flight) are presets and leave the
+Tiles tab; the Ways up group shows their presets. Placed, the tile becomes that stair standing free on the tile's own
+cells, climbing the tile's own way, exactly as the Stair part puts a stair on open ground: a floor of its own under it
+and where it steps off, every side open (no walls or ceiling unless the map maker adds them), its landing on the level
+above, joined to any building it touches. So the landing takes the bay or two past the tile's cells: with a tile or
+building in the way there the preset is refused, with the reason. A two-bay-wide stair on open ground now gets both
+bays it steps off into (it had one). Convert to parts takes a placed Stairs, Spiral Stair, Long Ramp, Open Stairs or
+plain **Stairwell** (a U stair, in and out on the same side). Old maps keep their tiles.
+
+**The Stairwell and its options (phase 4, step 2, first part).** The **Stairwell** is a preset too (a U stair turning
+left), out of the Tiles tab. Its two options were tiles of their own, reached from the tile's inspector; as parts they
+are the Stair part's own: **Open under** is the stair's Open treads box on the Building card, and **Below ground** is
+the same preset placed a level down (pick the Basement level, then place it): a stair standing below ground has the
+ground over it cut out, as every room below ground has (it needs the room cuts of "a tunnel joins a building on any
+level"). Convert to parts takes a placed Stairwell with either option on: the open-under one becomes the U stair with
+open treads, the below-ground one the U stair a level down with its pit's sides walled, open only where the stair is
+stepped onto (`walled` in `STAIR_TILES`). Old maps keep their tiles.
+
+**Fire Escape and Grand Flight (phase 4, step 2, second part).** Two more tiles the Stair part draws with its options:
+the **Fire Escape** is the open metal U stair with handrails (stack one a storey from the same bay: a U carries the one
+below on up), and the **Grand Flight** is two two-bay-wide flights side by side in one building, handrails where its
+stepped parapets were (`flights: 2` in `STAIR_TILES`). Both are presets and leave the Tiles tab; Convert to parts takes
+placed ones. Their floors and landings are the building's own (concrete until painted), not the tile's steel grating.
+Still tiles, for shapes parts don't have: Watchtower (a 1.5 m lookout), Scaffold Bay (decks at 2 m and 4 m), Seating
+Tier and its Vomitorium (rows of seats), Pit (a hole smaller than a bay), Drop Shaft.
+
+**Layouts with boxes of their own (phase 4, step 3).** A layout tile's cover and pillars are plain boxes in its definition (`solids`). Convert to parts, and so the presets, takes a tile with at most 8 of them when each is square to the tile, on or over its floor, and a plain solid (`plainBoxes`: none turned, tilted, see-through, a step, or of kind wall, floor or trim). A box a storey high, at most 1.5 m square and within 1.5 m of a bay corner becomes that corner's post (look Pillar): the Crossroads' four pillars move from 3 m out to its corners, onto the bay grid. Every other box becomes a Block object of the same size where it stood, in the tile's own material, added in the same undo step: the room collides exactly as the tile did (`layoutPresets.test.ts`). The cover keeps its colour (step 4, map format v74): a Block with no material takes the theme's floor paint, or with `paint: 'solids'` the theme's cover paint, built as a `solid` box as a tile's cover is (`blockBox`); converted cover has it, and the Block card's Material offers both (Theme's floor paint, Theme's cover paint). A material chosen for the block wins over either. The Blocks are the map's objects, not the building's: they are selected, moved and deleted by themselves, and moving the building leaves them. The Courtyard's low walls are Blocks and not Half walls, because a Half wall runs a whole bay edge and would close the gap in their middle. Presets from this step: Dead End, Long Corridor, Crossroads, Courtyard (Crates), Courtyard (Low Wall), Courtyard (Ruins), and since step 4 the Corridor (the browser flows that placed it as their test tile place the Room tile now). Rooms with options keep their tile, but a placed one with no layout chosen converts the same way. Not taken: tiles with floors of their own, tiles of two storeys, steps, and ground slabs.
+
+**Decks and steps (phase 4, step 5; map format v75).** Two parts for heights between floors, in the Parts tab's "Decks and steps" group. A **Deck** (a card per height, 0.5 to 3 m; drag bays) is a bay's own floor raised that far over the level's floor: a 0.25 m slab (bays of one height merge), a thin leg under each corner of a slab (the Supports rule), and a rail on every side nobody passes (the Rails rule, decks 1 m up or more): none toward a deck as high, toward steps arriving or leaving there, or where a wall stands. In a building the floor under it stays; on open ground it stands by itself on bays with no floor, and joins what it touches. **Steps** (click a bay, R turns them) are a flight across one bay: risers of 0.25 m on treads of 0.5 m, ending on the bay's far side, where they arrive on the bay beyond. They take their heights from what is round them: up to the deck ahead (1.5 m when there is none yet), from the deck behind when there is one (open treads then), else from the floor (solid). A flight climbs 2 m at most; from a 2 m deck a second flight reaches 4 m, the level above's floor. Shift+click, or Erase, takes a deck or steps out and leaves the bay. Stored as the storey's `decks` list (`BuildingDeck`: `bay`, `height`, and for a flight `steps: { from, dir }`), one a bay, never under a stair; derived in `deckParts` (building.ts); commands `deckCommand`, `stepsCommand`, `deckAt` (buildTool.ts); tests `decks.test.ts`. The **Watchtower** converts with them (`DECK_TILES`) and is a preset: its lookout is the east two bays at 1.5 m (4 m deep on the bay grid, where the tile's was 2.2 m), its steps the south-west bay. The **Scaffold Bay stays a tile**: its 2 m and 4 m decks lie over each other in the same bays and its switchback's flights and landings are 3.2 m and 2.4 m long, finer than the 4 m bays, and a level's 0.5 m floor slab over a 2 m deck leaves 1.5 m of headroom where the tile's planks leave 1.9 m. It needs decks stacked in one bay and thin upper decks; not built.
+
+**Seats and floor holes (phase 4, step 6; map format v76).** Two more parts in the "Decks and steps" group. **Seats** are a flight of steps made of rows (`steps.seats`): risers of 0.5 m, a metre deep, four rows climbing 2 m across a bay, solid to the floor; `full` across the bay, or `left`/`right` with an aisle stair 1.2 m wide on that side of the climb (two bays side by side, aisles together, are a stand with a stair up its middle). Behind a deck or more rows they climb on from that height, to the level above at 4 m. **Floor hole** cuts a 2 x 2 m quarter of a bay out of a building's floor (`holes`, one entry per bay, its quarters by corner: SW, SE, NW, NE); the bay's last quarter takes its whole floor out (`noFloor`); Shift+click makes the floor whole again; never under a stair or in a stairwell. Presets: the **Seating Tier** (two bays of rows to 2 m, two more to 4 m, aisles in the middle; the tile's seat-edge trim is left out), the **Pit** (each bay's inner quarter cut: the tile's 4 x 4 m hole) and the **Drop Shaft** (the south bays with no floor, the north bays' south halves cut: a ledge 2 m deep where the tile's was 2.5 m, its two rails left out). The **Vomitorium** stays a tile: its 3.2 m passage under the top rows is not on the bay grid.
+
+**A passage under seats (phase 4, step 7; map format v77).** Two more values of a flight's `seats`: `passage_left` and `passage_right` (cards "Passage under seats (left)" and "(right)"). The bay is split along the climb: a passage `SEATS.passage` (1.6 m) wide on that side, open at the floor, and an aisle stair across the other 2.4 m (the flight's 0.25 m risers, solid to the floor). A row bridges the passage only where its underside clears `SEATS.clear` (3 m over the storey's floor): a lintel from 3 m up to the row's top. So a first bay (floor to 2 m) is a stair beside open floor, and the bay behind it (2 m to 4 m) roofs the passage with its top two rows. Two bays side by side, passages together, make a way 3.2 m wide, a Round arch's width. The Seating Tier (Vomitorium) is a preset of four such bays (`DECK_TILES`); the tile's trim over the passage's mouth is left out.
 
 **The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
 building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
@@ -687,3 +733,38 @@ there either: a second Alt-click on its line went to the ring before, `editorApp
 top gives ceiling, wall, floor; the Erase rule's wall without its face; no duplicates; stepping, wrapping and starting
 again) and `editorfree` (from Level 2, the roof's edge picks Level 1's ceiling and names the wall; Alt-click again picks
 the wall; Delete takes out only it; one undo). Picture: docs/pictures/mapmaker-alt-click-again.jpg.
+
+## 15. Ctrl+drag draws a selection box anywhere (`wip/mapmaker-box-select`, 2026-12-14)
+
+**Why.** After adding a second floor over the first, the owner wanted the second floor's middle gone and its edge kept
+(a gallery round an opening). Box select only started on empty ground, and on a floor every press hits the building, so
+it took about ten Alt-clicks, one floor at a time. Owner's choice (2026-12-14): **hold Ctrl (⌘ on a Mac) and drag,
+anywhere, to draw a selection box**, over tiles too, on the level being edited. Alt-click still picks one part and steps
+through what is under the pointer.
+
+- **Ctrl+drag or ⌘+drag** with Select starts the box wherever the press is: on a tile, a building, a thing, the move
+  handle or the turning ring. It never moves, picks a part or steps through what is under the pointer. **Shift+Ctrl**
+  adds to the selection (the floors a box picked before stay picked). A Ctrl/⌘ click without a drag selects nothing,
+  as a click on empty ground does (it opens no path).
+- What it picks, on the level being edited: tiles, set pieces and things whose middle is inside the box, as box select
+  always has; a **building wholly in the box** is selected whole; a **building only partly in it** gives the **floors
+  of its bays whose middle is in the box** (`floorsInBox`, shared `editor/partPick.ts`; bays with a stair, a stairwell
+  or no floor are left out). They are marked red as an Alt-click part is, the building is selected (as for Alt-click),
+  and the inspector names them ("4 floors of Building · Level 1") with a Delete button. A plain drag on empty ground
+  works as before (a building partly in that box is still picked whole by its middle).
+- **Delete** takes out the floors and everything else the box picked whole, as one undo step (`boxDeleteCommand`,
+  client `editor/partPick.ts`; `erasePartsCommand` in shared). Each floor goes through `eraseCommand`, as an Alt-click
+  Delete does, **and the ceiling under it goes too**: without that, the level below's room gets its own ceiling at the
+  same height where the floor was (the room rule) and nothing looks gone. The edge's floors, the walls, the level's own
+  ceiling and the building stay. A floor Delete can't take out is left, and the toast says how many and why.
+- **Mac Ctrl-click:** Chrome on a Mac sends Ctrl-click as a left press (with a context-menu event that MapMaker already
+  swallows); MapMaker's own menu opens on a right press, so nothing it did is lost. Held Ctrl or ⌘ already meant "move
+  without snapping" during a Select drag of things (`FREE_PLACE_KEYS`); that still works if Ctrl goes down after the
+  drag has started (the snap reads the held key each move), but a drag can no longer *start* with Ctrl held.
+- Shown in the Select tool's hint line, the `?` keys list (Mouse: "Ctrl+drag") and the inspector's line under the
+  floors. Checks: shared `partPick.test.ts` (floors in a box, a whole building, stairs, one-step Delete, refusals, the
+  slab opening), client `partPick.test.ts` (Delete with tiles too, one undo step through the app), and `editorfree`
+  (a 4 × 4-bay room with a second floor: a Ctrl+drag from on top of the floor draws the box and moves nothing, picks
+  the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
+  Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
+  above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).

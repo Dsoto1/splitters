@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
 import { gunAxes } from '../src/game/characterAnimator.ts';
 import { meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
@@ -106,7 +106,8 @@ describe('melee guards in third person and Character Select', () => {
     scene.getEngine().dispose();
     // (The fist comes from the holds' module, loaded on demand: kept out of the menu's first JS, docs/LOADING.md.)
     const holds = readFileSync(new URL('packages/client/src/game/shieldArm3p.ts', root), 'utf8');
-    expect(holds).toMatch(/const f = this\.fist\(m, edgeY\);\n\s*turnHand\(/);
+    expect(holds).toMatch(/const f = fistOn\(m\);\n\s*turnHand\(/);
+    expect(holds).toMatch(/const fistOn = \(w: Matrix\) => \(wristOn \? fist3p\(w, kind, edgeY\) : this\.fist\(w, edgeY\)\);/);
     expect(readFileSync(new URL('packages/client/src/game/characterAnimator.ts', root), 'utf8')).toMatch(/shieldArm3p\.melee\(/);
     const m = Matrix.Compose(Vector3.One(), rot, Vector3.Zero());
     for (const edgeY of [false, true]) {
@@ -141,6 +142,36 @@ describe('melee guards in third person and Character Select', () => {
     expect(spear.view.hold.support![2]).toBeGreaterThan(spear.view.hold.grip[2] + 0.3);
     // The free left hand beside a blade hangs low.
     expect(FREE_ARM_3P.down).toBeGreaterThan(0.8);
+  });
+
+  it("close the fist round an axe's, a Scimitar's and an upright spear's handle with the fingers forward, the wrist in line (2026-12-14)", () => {
+    // (Owner, 2026-12-14, "those wrists though...": these kept their turn in the guard but took first person's fist for
+    // a blade turned a quarter, so the fingers pointed back at the elbow, the palm out, and the wrist folded double.)
+    // The facing is +z ahead and +x right; a right hand's palm faces in (-x) and its fingers go round the front.
+    const cases: [MeleeGuard, string, boolean][] = [
+      [BLADE_READY_3P, 'blade', true],
+      [BLADE_GUARD_3P, 'bladeShield', true],
+      [SPEAR_SHIELD_FIST_3P, 'spearShield', false],
+    ];
+    for (const [g, kind, edgeY] of cases) {
+      const { rot } = guardPlace(g, Vector3.Zero(), Quaternion.Identity(), 0.6);
+      const f = fist3p(Matrix.FromQuaternionToRef(rot, new Matrix()), kind, edgeY);
+      expect(f.fingers.z, kind).toBeGreaterThan(0.3);
+      expect(f.palm.x, kind).toBeLessThan(-0.5);
+    }
+    // A sword (edge along x) is turned edge-forward by guardPlace and keeps first person's fist.
+    const { rot } = guardPlace(BLADE_READY_3P, Vector3.Zero(), Quaternion.Identity(), 0.6, { y: false });
+    const m = Matrix.FromQuaternionToRef(rot, new Matrix());
+    const f = fist3p(m, 'blade', false);
+    const want = meleeFist(gunAxes(m), {});
+    expect(f.fingers.subtract(want.fingers).length()).toBeLessThan(1e-9);
+    // The spear beside a shield held in that fist: the hand up and forward of the old hang (the forearm reaches
+    // forward under the fist), the shaft as upright as before.
+    const hang = place(SPEAR_SHIELD_3P);
+    const fist = place(SPEAR_SHIELD_FIST_3P);
+    expect(fist.hand.y).toBeGreaterThan(hang.hand.y + 0.05);
+    expect(fist.hand.z).toBeGreaterThan(hang.hand.z + 0.05);
+    expect(fist.along.subtract(hang.along).length()).toBeLessThan(1e-9);
   });
 
   it('every melee weapon is held as melee, never in the gun aim pose; only the spear takes both hands', () => {

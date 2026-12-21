@@ -159,8 +159,13 @@ export class TouchControls {
       e.preventDefault();
       e.stopPropagation();
     };
-    /** Track one finger from pointerdown on `target` until it lifts (captured, so it can leave the button). */
-    const track = (target: HTMLElement, h: { down: (e: PointerEvent) => void; move?: (e: PointerEvent) => void; up: (e: PointerEvent) => void }) => {
+    /**
+     * Track one finger from pointerdown on `target` until it lifts (captured, so it can leave the button). `up` is
+     * called for a lift and for a touch the browser called off (pointercancel, or the capture lost: a system gesture,
+     * the page hidden); `cancelled` says which, and a cancelled touch only lets go: nothing it would do on a lift
+     * (BR02, docs/audits/gpt/BROWSER-RESUME.md).
+     */
+    const track = (target: HTMLElement, h: { down: (e: PointerEvent) => void; move?: (e: PointerEvent) => void; up: (e: PointerEvent, cancelled: boolean) => void }) => {
       const fingers = new Set<number>();
       target.addEventListener(
         'pointerdown',
@@ -185,7 +190,7 @@ export class TouchControls {
       );
       const end = (e: PointerEvent) => {
         if (!fingers.delete(e.pointerId)) return;
-        h.up(e);
+        h.up(e, e.type !== 'pointerup');
       };
       target.addEventListener('pointerup', end, opts);
       target.addEventListener('pointercancel', end, opts);
@@ -228,8 +233,10 @@ export class TouchControls {
           b.classList.add('on');
           this.input.virtualAction(action, true);
         },
-        up: () => {
+        up: (_e, cancelled) => {
           b.classList.remove('on');
+          // Throw throws on its lift: a touch called off calls the throw off instead.
+          if (cancelled && action === 'throw') this.input.cancelThrow();
           this.input.virtualAction(action, false);
         },
       });
@@ -336,7 +343,8 @@ export class TouchControls {
         }
         setMove(v.x, v.y);
       },
-      up: (e) => {
+      up: (e, cancelled) => {
+        if (centre?.id === e.pointerId && cancelled) endCentre();
         if (centre?.id === e.pointerId) {
           // Tap or hold, by when the finger really went down and came up (event times): on a slow frame the
           // lift can be handled after the hold timer ran, so a tap that crouched by mistake stands back up.

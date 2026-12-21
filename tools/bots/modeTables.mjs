@@ -90,6 +90,12 @@ function block(title, rs) {
     const carrySec = sum(carries.map((c) => c[4]));
     L.push(`- Flags: ${f1(o('flag_take') / rs.length)} takes, ${f1(o('flag_capture') / rs.length)} captures, ${f1(o('flag_drop') / rs.length)} drops, ${f1(o('flag_return') / rs.length)} returns a match; first take after median ${f1(med(rs.map((r) => r.obj.firstTake ?? r.seconds)))} s; ${pct(capped.length, carries.length)} of carries reach home (capped carry median ${f1(med(capped.map((c) => c[0])))} s)`);
     L.push(`- Escorts: a carrier had a teammate within 15 m ${pct(escSec, carrySec)} of carry time (mean ${f1(mean(carries.filter((c) => c[4]).map((c) => c[2])))} escorts); chased by a defender within 30 m ${pct(o('chasedSeconds'), o('carrySeconds'))} of carry time; a flag was away from home ${pct(o('carriedSeconds') + o('droppedSeconds'), o('ctfSamples') * 2)} of the time`);
+    // The carrier's armour and the tie-break (docs/bots/2026-12-13-mode-fixes6-ctf.md).
+    const dropped = carries.filter((c) => c[1] === 'drop');
+    const ot = rs.filter((r) => r.endedBy === 'overtime');
+    const whyOf = (r) => (r.end?.why ? r.end.why : r.end?.team ? (r.obj.overtimeOver ? 'away' : 'capture') : 'draw');
+    L.push(`- Carriers (armour ${[...new Set(rs.map((r) => r.carrierArmour ?? '–'))].join('/')}): a carry lasts median ${f1(med(carries.map((c) => c[0])))} s (p75 ${f1(q(carries.map((c) => c[0]), 0.75))}); a carrier killed after median ${f1(med(dropped.map((c) => c[0])))} s (p75 ${f1(q(dropped.map((c) => c[0]), 0.75))}); ${pct(dropped.length, carries.length)} of carries end with the carrier killed`);
+    L.push(`- Overtime: ${ot.length} matches; decided by ${['capture', 'flag', 'kills', 'away', 'draw'].map((k) => `${k} ${ot.filter((r) => whyOf(r) === k).length}`).join(', ')}`);
     L.push(`- Where bots stand: by their own flag ${pct(o('atHome'), o('botSamples'))}, by the enemy's ${pct(o('atEnemyBase'), o('botSamples'))}, in between ${pct(o('between'), o('botSamples'))}`);
   }
   if (mode === 'core.koth') {

@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import type { Scene } from '@babylonjs/core/scene';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import type { MapDocument, MountDef, TileDefinition } from '@tiletrigger/shared';
+import { ModelThumbnails } from '../src/frontend/modelThumbs.ts';
+
+/**
+ * MapMaker's one picture maker draws its pictures one at a time: a picture that fails must fail only for whoever asked
+ * for it (the queue goes on to the next), and a mount whose tire file fails leaves nothing of the body behind.
+ */
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+  vi.restoreAllMocks();
+});
+
+type Inner = { scene: Scene; models: { instantiate: (path: string, name: string) => Promise<TransformNode> } };
+function setup() {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const thumbs = new ModelThumbnails(engine);
+  const inner = thumbs as unknown as Inner;
+  return { thumbs, inner };
+}
+const outcome = (p: Promise<string>) =>
+  p.then(
+    (v) => v,
+    (e: unknown) => `failed: ${(e as Error).message}`,
+  );
+
+describe('ModelThumbnails', () => {
+  it('a failed picture fails only for its own asker: the queue goes on, and the picture can be asked for again', async () => {
+    const { thumbs } = setup();
+    const proto = ModelThumbnails.prototype as unknown as Record<string, (...a: unknown[]) => Promise<string>>;
+    let broken = true;
+    const started: string[] = [];
+    vi.spyOn(proto, 'render' as never).mockImplementation((async (path: string) => {
+      started.push(path);
+      await Promise.resolve();
+      if (path === 'bad.glb' && broken) throw new Error('bad.glb: 404');
+      return `pic:${path}`;
+    }) as never);
+    vi.spyOn(proto, 'renderTile' as never).mockImplementation((async (def: TileDefinition) => (started.push(`tile:${def.id}`), `tile:${def.id}`)) as never);
+    vi.spyOn(proto, 'renderMount' as never).mockImplementation((async (def: MountDef) => (started.push(`mount:${def.model}`), `mount:${def.model}`)) as never);
+    vi.spyOn(proto, 'renderMap' as never).mockImplementation((async () => (started.push('map'), 'map')) as never);
+
+    const bad = thumbs.get('bad.glb');
+    const queued = thumbs.get('queued.glb');
+    const again = thumbs.get('queued.glb');
+    const tile = thumbs.getTile({ id: 'wall' } as TileDefinition);
+    const mount = thumbs.getMount({ id: 'jeep', model: 'jeep.glb', wheels: { model: 'tire.glb', at: [[1, 0, 1]], radius: 0.4, width: 0.3 } } as unknown as MountDef);
+    const map = thumbs.getMap('set', {} as MapDocument, []);
+    expect(again).toBe(queued);
+    // (Before: every one of these failed with bad.glb's error, and none of them started.)
+    expect(await Promise.all([bad, queued, tile, mount, map].map(outcome))).toEqual(['failed: bad.glb: 404', 'pic:queued.glb', 'tile:wall', 'mount:jeep.glb', 'map']);
+    expect(await outcome(thumbs.get('later.glb'))).toBe('pic:later.glb');
+    // The failed one is asked again (forgotten, not cached) and comes in now.
+    broken = false;
+    expect(await outcome(thumbs.get('bad.glb'))).toBe('pic:bad.glb');
+    expect(started).toEqual(['bad.glb', 'queued.glb', 'tile:wall', 'mount:jeep.glb', 'map', 'later.glb', 'bad.glb']);
+  });
+
+  for (const order of ['body first', 'a tire after the failure'] as const) {
+    it(`a mount whose tire file fails leaves no model in the picture scene (${order})`, async () => {
+      const { thumbs, inner } = setup();
+      vi.spyOn(ModelThumbnails.prototype as unknown as Record<string, () => Promise<string>>, 'renderMeshes').mockImplementation(async () => 'png');
+      let tires = 0;
+      inner.models.instantiate = async (path: string, name: string) => {
+        if (path === 'tire.glb') {
+          const k = tires++;
+          // The first tire fails; with `a tire after the failure` the second comes in later than that.
+          if (k === 0) {
+            await new Promise((r) => setTimeout(r, 1));
+            throw new Error('tire.glb: 404');
+          }
+          if (order === 'a tire after the failure') await new Promise((r) => setTimeout(r, 10));
+        }
+        const root = new TransformNode(name, inner.scene);
+        CreateBox(`${name}_box`, { size: 1 }, inner.scene).parent = root;
+        return root;
+      };
+      const def = { id: 'jeep', model: 'jeep.glb', wheels: { model: 'tire.glb', at: [[1, 0, 1], [-1, 0, 1]], radius: 0.4, width: 0.3 } } as unknown as MountDef;
+      expect(await outcome(thumbs.getMount(def))).toBe('failed: tire.glb: 404');
+      await new Promise((r) => setTimeout(r, 30));
+      const left = inner.scene.transformNodes.filter((n) => /^thumb(body|tire)/.test(n.name) && !n.isDisposed());
+      // (Before: the body, and a late tire, stayed in the picture scene for good.)
+      expect(left.map((n) => n.name)).toEqual([]);
+    });
+  }
+});

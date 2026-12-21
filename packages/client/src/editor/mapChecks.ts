@@ -1,5 +1,6 @@
 import {
   coreCatalog,
+  ctfSpawnIssues,
   initPhysics,
   issueFix,
   namedIssue,
@@ -140,7 +141,7 @@ export class MapChecks {
   settle(): void {
     if (!this.stale) return;
     this.stale = false;
-    this.app.issues = [...validateMap(this.app.doc), ...this.portIssues()];
+    this.app.issues = [...validateMap(this.app.doc), ...ctfSpawnIssues(this.app.doc), ...this.portIssues()];
   }
 
   private sendCheck(token: number): void {
@@ -198,7 +199,7 @@ export class MapChecks {
   /** The checks of the document as it is now came back: the issues list, the overlaps, and navigation next. */
   private checked(token: number, issues: ValidationIssue[], spots: CoplanarSpot[], zIssues: ValidationIssue[]): void {
     this.stale = false;
-    this.app.issues = [...issues, ...this.portIssues()];
+    this.app.issues = [...issues, ...ctfSpawnIssues(this.app.doc), ...this.portIssues()];
     if (this.app.issues.some((i) => i.severity === 'error')) {
       this.navIssues = [];
       this.padIssues = [];

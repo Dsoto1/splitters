@@ -28,7 +28,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
   setpieces: 'structure',
   advanced: 'structure',
   props: 'props',
-  plants: 'nature',
+  cover: 'nature',
   terrain: 'terrain',
   entities: 'gameplay',
   npcs: 'npcs',
@@ -86,13 +86,19 @@ export const RETIRED_PROPS: ReadonlySet<string> = new Set([
   ...['pine_tall', 'pine_tall_b', 'pine_round', 'pine_small', 'pine_ground', 'pine', 'pine_crooked', 'palm', 'palm_bent', 'palm_short', 'palm_tall'].map((id) => `prop.${id}`),
   // bushes, hedges, cacti and other plants.
   ...['bush', 'bush_large', 'bush_leafy', 'bush_cone', 'hedge', 'hedge_large', 'hedge_gate', 'cactus', 'cactus_tall', 'corn', 'wheat', 'lily', 'mushrooms', 'mushroom_tall', 'hanging_moss'].map((id) => `prop.${id}`),
+  // The Meshy community trees and banana plant (owner, 2026-12-13): they play as the Oak, Silver Birch, Spruce and our
+  // Banana Plant already (shared map/natureAliases.ts NATURE_PLAYED_AS); Replace all moves a map over.
+  'prop.mn_oak',
+  'prop.mn_birch',
+  'prop.mn_fir',
+  'prop.mn_banana',
   // Kit props, Phase 6 (docs/PROCEDURAL_ENVIRONMENT.md §11): the Kenney crates, barrels and boxes our generated families
   // replace (content/kitprops.json `aliases`: as played they already draw the family; Replace all moves a map over).
   ...KIT_ALIASES.map((a) => a.from),
 ]);
 /** The generated species offered in Nature's prop categories in their place (pictured from their first variant, in the `environment` atlas), by category. */
 export const GROUND_COVER_SPECIES: Readonly<Record<string, readonly string[]>> = {
-  Trees: ['env.broadleaf.oak', 'env.broadleaf.maple', 'env.broadleaf.acacia', 'env.conifer.pine_tall', 'env.conifer.spruce', 'env.palm.coconut', 'env.palm.leaning', 'env.cactus.saguaro'],
+  Trees: ['env.broadleaf.oak', 'env.broadleaf.maple', 'env.broadleaf.acacia', 'env.conifer.pine_tall', 'env.conifer.spruce', 'env.palm.coconut', 'env.palm.leaning', 'env.palm.banana', 'env.cactus.saguaro'],
   'Plants & Flowers': ['env.grass.clump', 'env.flower.meadow', 'env.fern.bracken', 'env.shrub.broadleaf', 'env.shrub.laurel', 'env.hedge.privet', 'env.hedge.yew', 'env.water.eelgrass'],
   'Rocks & Wood': ['env.rock.pebbles'],
 };
@@ -149,6 +155,11 @@ export const REPLACEMENTS: Readonly<Record<string, string>> = {
   'prop.bush_cone': 'env.shrub.laurel',
   'prop.hedge': 'env.hedge.privet',
   'prop.hedge_large': 'env.hedge.yew',
+  // The retired Meshy plants: the species each plays as.
+  'prop.mn_oak': 'env.broadleaf.oak',
+  'prop.mn_birch': 'env.broadleaf.birch',
+  'prop.mn_fir': 'env.conifer.spruce',
+  'prop.mn_banana': 'env.palm.banana',
   // Kit props: each retired crate, barrel and box → the family (and variant) its alias plays it as.
   ...Object.fromEntries(KIT_ALIASES.map((a) => [a.from, a.variant ? `${a.model}#${a.variant}` : a.model])),
 };
@@ -245,7 +256,7 @@ export function setPieceFamilyOrder(family: string): number {
 
 /**
  * Whether a set piece goes with a Style Pack (the palette's pack picker): one of the role packs it suits is that Style
- * Pack's look (roles.json `stylePack`, or the same id). A piece that names no pack (the player's own) goes with every one.
+ * Pack's look (its style file's `stylePack`, or the same id). A piece that names no pack (the player's own) goes with every one.
  */
 export function setPieceSuitsStylePack(def: Pick<SetPieceDefinition, 'packs'>, stylePack: string, packs: ReadonlyMap<string, { stylePack?: string }>): boolean {
   if (!def.packs.length) return true;

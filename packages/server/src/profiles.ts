@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { usernameWordProblem } from '@tiletrigger/shared/chat';
-import { emptyProgress, mergeProgress, progressShape, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
+import { emptyProgress, mergeProgress, progressShape, resetProgress, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, guestsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
 import { clientIp } from './clientIp.ts';
 import type { VerifiedUser } from './auth.ts';
 
@@ -23,9 +23,30 @@ interface Stored {
   /** Key bindings (client keyBindings.ts: action → "key,alt", changes from the defaults only; shape checked here). */
   keys?: Record<string, string>;
   prefs?: Record<string, string>;
+  /** Split screen's saved guests (shared net/profile.ts guestsShape). */
+  guests?: unknown;
   /** Story campaign progress (shared campaign/progress.ts), merged by union with each save. */
   campaign?: CampaignProgress;
+  /**
+   * The ids of the last RECEIPTS_MAX matches this account was credited with (oldest first; docs/SAVE_INTEGRITY.md,
+   * SV03): a match sent again with one of them (its reply was lost) is answered as taken, not counted again.
+   */
+  receipts?: string[];
+  /** The ids of the last few guest careers moved onto this account (SV05): the same move again is answered as done. */
+  imports?: string[];
+  /** When this account last started fresh (ms, the hub's clock; SV06): absent for one that never did. */
+  careerResetAt?: number;
 }
+
+/** A refusal that says the request came too late (HTTP 409): a match from before Start fresh (SV06). */
+export class Conflict extends Error {}
+
+/** Match receipts kept per account (ids of ~40 bytes: ~20 KB at most); docs/SAVE_INTEGRITY.md, "The hub's stored profile". */
+export const RECEIPTS_MAX = 500;
+/** Guest-career moves remembered per account (SV05). */
+export const IMPORTS_MAX = 20;
+/** A match's id as a browser makes it (a UUID, or its fallback of letters, digits and dashes). */
+const MATCH_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 /** How long the hub remembers the tickets it gave for a join code (a host's report comes at a match's end). */
 const TICKET_MEMORY_MS = 6 * 3600_000;
@@ -68,7 +89,7 @@ export class ProfileStore {
 
   get(sub: string): Profile {
     const p = this.bySub.get(sub);
-    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress() };
+    return { username: p?.username ?? null, region: p?.region ?? null, favClass: p?.favClass ?? null, career: readCareer(p?.career) ?? emptyCareer(), emblem: cleanEmblemCode(p?.emblem), title: p?.title && isTitleId(p.title) ? p.title : null, vouched: readVouched(p?.vouched), optics: opticShape(p?.optics, true) ?? {}, keys: keysShape(p?.keys) ?? {}, prefs: prefsShape(p?.prefs) ?? {}, campaign: progressShape(p?.campaign) ?? emptyProgress(), guests: guestsShape(p?.guests) ?? [], ...(p?.careerResetAt ? { careerResetAt: p.careerResetAt } : {}) };
   }
 
   /** A player's public card by username (any case), or null when no account has that name. */
@@ -144,7 +165,7 @@ export class ProfileStore {
   }
 
   /** Change what's given (`username`, `region`, `favClass`); throws with a message for the page. */
-  update(sub: string, patch: { username?: unknown; region?: unknown; favClass?: unknown; emblem?: unknown; title?: unknown; optics?: unknown; keys?: unknown; prefs?: unknown; campaign?: unknown }): Profile {
+  update(sub: string, patch: { username?: unknown; region?: unknown; favClass?: unknown; emblem?: unknown; title?: unknown; optics?: unknown; keys?: unknown; prefs?: unknown; campaign?: unknown; guests?: unknown }): Profile {
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
     const next = { ...cur, at: Date.now() };
     if (patch.username !== undefined) {
@@ -181,11 +202,22 @@ export class ProfileStore {
       if (!k) throw new Error('bad settings');
       next.prefs = k;
     }
+    if (patch.guests !== undefined) {
+      const g = guestsShape(patch.guests);
+      if (!g) throw new Error('bad guests');
+      next.guests = g;
+    }
     if (patch.campaign !== undefined) {
       const c = progressShape(patch.campaign);
       if (!c) throw new Error('bad campaign progress');
       // A union with what the hub has: a browser that missed another device's wins never takes them away.
-      next.campaign = mergeProgress(progressShape(cur.campaign) ?? emptyProgress(), c);
+      const mine = progressShape(cur.campaign) ?? emptyProgress();
+      // Only Reset Story (resetCampaign) moves this account's reset time on (SV10): a save carrying a newer one (an
+      // older browser's copy that held another account's reset, on a shared device) is taken as this account's own
+      // time, so it adds its wins and erases nothing.
+      const { resetAt: _theirs, ...lists } = c;
+      const sent = (c.resetAt ?? 0) > (mine.resetAt ?? 0) ? { ...lists, ...(mine.resetAt ? { resetAt: mine.resetAt } : {}) } : c;
+      next.campaign = mergeProgress(mine, sent);
     }
     if (patch.title !== undefined) {
       if (patch.title !== null && !isTitleId(patch.title)) throw new Error('unknown title');
@@ -204,18 +236,37 @@ export class ProfileStore {
    * out of bounds. (How often an account may send one is the handler's: a few a minute.)
    */
   addMatch(sub: string, summary: unknown): Career {
+    return this.takeMatch(sub, summary).career;
+  }
+
+  /**
+   * A match summary, once (SV03): with an `id` (newer browsers), one already credited to this account answers with
+   * the career as it is (`duplicate`), so a browser that lost the reply can send it again safely. Without one (older
+   * browsers) every delivery counts, as before.
+   */
+  takeMatch(sub: string, summary: unknown): { career: Career; receipt?: string; duplicate?: true } {
     const why = matchProblem(summary);
     if (why) throw new Error(why);
+    const id = (summary as { id?: unknown }).id;
+    if (id !== undefined && (typeof id !== 'string' || !MATCH_ID.test(id))) throw new Error('bad match id');
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const receipts = Array.isArray(cur.receipts) ? cur.receipts.filter((r): r is string => typeof r === 'string') : [];
+    if (id && receipts.includes(id)) return { career: readCareer(cur.career) ?? emptyCareer(), receipt: id, duplicate: true };
+    // SV06: a match played before this account started fresh (the browser says which start it knew, `since`, and the
+    // match ended before the reset by its own clock) doesn't count. Older browsers send no `since`: counted, as before.
+    const since = (summary as { since?: unknown }).since;
+    const reset = cur.careerResetAt ?? 0;
+    const ended = (summary as MatchSummary).at;
+    if (reset && typeof since === 'number' && since < reset && (typeof ended !== 'number' || ended * 1000 < reset)) throw new Conflict('your career was reset after this match');
     // Its history line's time: the browser's own (a match that waited for the hub ended earlier), within the last
     // HISTORY_AGE_DAYS and not ahead of the hub's clock; else now.
     const now = Math.floor(Date.now() / 1000);
     const said = (summary as MatchSummary).at;
     const at = typeof said === 'number' && said <= now + 60 && said >= now - HISTORY_AGE_DAYS * 86_400 ? Math.min(said, now) : now;
     const career = addMatch(readCareer(cur.career) ?? emptyCareer(), cleanSummary(summary as MatchSummary), at);
-    this.bySub.set(sub, { ...cur, career, at: Date.now() });
+    this.bySub.set(sub, { ...cur, career, ...(id ? { receipts: [...receipts, id].slice(-RECEIPTS_MAX) } : {}), at: Date.now() });
     this.save(true);
-    return career;
+    return { career, ...(id ? { receipt: id } : {}) };
   }
 
   /**
@@ -225,13 +276,79 @@ export class ProfileStore {
   importCareer(sub: string, career: unknown): Career {
     const why = careerProblem(career);
     if (why) throw new Error(why);
+    // SV05: newer browsers say which move this is and which account it is for.
+    const { importId, for: meant } = career as { importId?: unknown; for?: unknown };
+    if (importId !== undefined && (typeof importId !== 'string' || !MATCH_ID.test(importId))) throw new Error('bad transfer id');
+    if (meant !== undefined && meant !== sub) throw new Error('this career is for another account');
     const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const imports = Array.isArray(cur.imports) ? cur.imports.filter((r): r is string => typeof r === 'string') : [];
+    if (importId && imports.includes(importId)) return readCareer(cur.career) ?? emptyCareer();
     if ((readCareer(cur.career)?.matches ?? 0) > 0) throw new Error('this account has a career already');
+    // SV06: an account that started fresh isn't a new one: a guest career here doesn't move onto it by itself.
+    if (cur.careerResetAt) throw new Error('this account has started fresh: its career is its own');
     const next = readCareer(career)!;
-    this.bySub.set(sub, { ...cur, career: next, at: Date.now() });
+    this.bySub.set(sub, { ...cur, career: next, ...(importId ? { imports: [...imports, importId].slice(-IMPORTS_MAX) } : {}), at: Date.now() });
     this.save(true);
     return next;
   }
+
+  /**
+   * Start fresh (the owner, 2026-12-13): this account's career back to empty, so its levels, challenges, milestones
+   * and the unlocks worked out from them start over; a title it had earned is taken off (it is no longer earned).
+   * Campaign progress, the name and the settings stay.
+   */
+  resetCareer(sub: string): Career {
+    return this.startFresh(sub).career;
+  }
+
+  /** Start fresh, stamped (SV06): strictly after any start before it. */
+  startFresh(sub: string): { career: Career; careerResetAt: number } {
+    const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    const career = emptyCareer();
+    const title = cur.title && hasTitle(career, cur.title) ? cur.title : undefined;
+    const careerResetAt = Math.max(this.now(), (cur.careerResetAt ?? 0) + 1);
+    this.bySub.set(sub, { ...cur, career, title, careerResetAt, at: Date.now() });
+    this.save(true);
+    return { career, careerResetAt };
+  }
+
+  /**
+   * Reset Story (the owner, 2026-12-13: apart from Start fresh): this account's campaign progress back to none (no
+   * stages won, sectors repaired, convergences found or Story characters), stamped with the hub's time so a device
+   * still holding the old wins can't merge them back (shared campaign/progress.ts mergeProgress). The career stays.
+   */
+  resetCampaign(sub: string): CampaignProgress {
+    const cur = this.bySub.get(sub) ?? { username: null, region: null, at: 0 };
+    // Strictly after any reset before it, even within the same millisecond.
+    const campaign = resetProgress(Math.max(this.now(), (cur.campaign?.resetAt ?? 0) + 1));
+    this.bySub.set(sub, { ...cur, campaign, at: Date.now() });
+    this.save(true);
+    return campaign;
+  }
+
+  /**
+   * On disk before the answer (SV09, owner-approved; docs/SAVE_INTEGRITY.md, "SV09: measured"): what the handler
+   * changed is written, and this resolves once it is (rejects when the write fails: the answer is then an error, and the
+   * browser sends again later). Everything changed in the same turn of the event loop goes in one write (requests that
+   * arrive while a write runs share the next one), so a burst costs a write per turn, not per request.
+   */
+  committed(): Promise<void> {
+    this.commit ??= new Promise<void>((resolve, reject) =>
+      setImmediate(() => {
+        this.commit = null;
+        if (this.saveTimer) clearTimeout(this.saveTimer);
+        this.saveTimer = null;
+        try {
+          this.write(true);
+          resolve();
+        } catch (e) {
+          reject(e as Error);
+        }
+      }),
+    );
+    return this.commit;
+  }
+  private commit: Promise<void> | null = null;
 
   /** Write anything waiting now (a match's write waits a moment; a shutdown or a test calls this). */
   flush(): void {
@@ -255,9 +372,20 @@ export class ProfileStore {
     this.saveTimer.unref?.();
   }
 
-  private write(): void {
+  /** The whole file, in one step (a temp file renamed over it). `sync`: flushed to the disk first (fsync), as a confirmed write is. */
+  private write(sync = false): void {
     const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(Object.fromEntries(this.bySub)));
+    const data = JSON.stringify(Object.fromEntries(this.bySub));
+    if (!sync || process.env.PROFILES_FSYNC === '0') writeFileSync(tmp, data);
+    else {
+      const fd = openSync(tmp, 'w');
+      try {
+        writeFileSync(fd, data);
+        fsyncSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+    }
     renameSync(tmp, this.file);
   }
 }
@@ -268,11 +396,15 @@ export class ProfileStore {
  *   PUT  /api/v1/profile                 { username?, region? } → the profile, or { error }
  *   GET  /api/v1/profile/check?name=…    { ok, problem? }: whether this account could take the name
  *   PUT  /api/v1/profile                 also { favClass } (a class id, or null)
- *   POST /api/v1/profile/match           a match summary (shared/net/career.ts) → { career }, or { error }
+ *   POST /api/v1/profile/match           a match summary (shared/net/career.ts), optionally with its `id` → { career, receipt?, duplicate? }, or { error }
  *   POST /api/v1/profile/career          a guest's career, moved once onto an account with none → { career }, or { error }
+ *   POST /api/v1/profile/career/reset    start fresh: this account's career back to empty → { career, careerResetAt }
+ *   POST /api/v1/profile/match           also `since` (the start-fresh time the browser knew): from before the last → 409
+ *   POST /api/v1/profile/campaign/reset  reset Story: this account's campaign progress back to none → { campaign }
  *   PUT  /api/v1/profile                 also { emblem } ("<id>.<colour>", or null) and { title } (an earned title id, or null)
  *   GET  /api/v1/profile/card?u=<name>   anyone: that player's public card (PublicCard), or 404
  *   PUT  /api/v1/profile                 also { campaign } (campaign progress: merged with the hub's by union)
+ *   PUT  /api/v1/profile                 also { guests } (split screen's saved guests: shared guestsShape; the list replaces the hub's)
  *   POST /api/v1/profile/vouch           signed in (a host): its end-of-match standings (net/vouch.ts) → { counted }
  */
 export function profileHandler(store: ProfileStore, o: { verify: ((token: string) => Promise<VerifiedUser>) | null; trustProxy: boolean }) {
@@ -283,7 +415,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://hub');
     const path = url.pathname.replace(/\/+$/, '');
-    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/card', '/api/v1/profile/vouch'];
+    const routes = ['/api/v1/profile', '/api/v1/profile/check', '/api/v1/profile/match', '/api/v1/profile/career', '/api/v1/profile/career/reset', '/api/v1/profile/campaign/reset', '/api/v1/profile/card', '/api/v1/profile/vouch'];
     if (!routes.includes(path)) return next();
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
@@ -318,7 +450,7 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
       return send(200, problem ? { ok: false, problem } : { ok: true });
     }
     if (path === '/api/v1/profile/check') return send(405, { error: 'method not allowed' });
-    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/vouch';
+    const posting = path === '/api/v1/profile/match' || path === '/api/v1/profile/career' || path === '/api/v1/profile/career/reset' || path === '/api/v1/profile/campaign/reset' || path === '/api/v1/profile/vouch';
     if (path === '/api/v1/profile' && req.method === 'GET') return send(200, store.get(user.sub));
     if (req.method !== (posting ? 'POST' : 'PUT')) return send(405, { error: 'method not allowed' });
     const chunks: Buffer[] = [];
@@ -338,12 +470,21 @@ export function profileHandler(store: ProfileStore, o: { verify: ((token: string
     }
     if (typeof body !== 'object' || body === null) return send(400, { error: 'send a JSON object' });
     try {
-      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? send(200, { career: store.addMatch(user.sub, body) }) : send(429, { error: 'slow down' });
-      if (path === '/api/v1/profile/career') return send(200, { career: store.importCareer(user.sub, body) });
+      // A career change is answered once it is on disk (SV09): a hub stopped right after can't lose a confirmed one.
+      const durable = async (out: unknown) => {
+        await store.committed();
+        send(200, out);
+      };
+      if (path === '/api/v1/profile/match') return matches.allow(user.sub) ? await durable(store.takeMatch(user.sub, body)) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/career') return await durable({ career: store.importCareer(user.sub, body) });
+      if (path === '/api/v1/profile/career/reset') return writes.allow(user.sub) ? await durable(store.startFresh(user.sub)) : send(429, { error: 'slow down' });
+      if (path === '/api/v1/profile/campaign/reset') return writes.allow(`c:${user.sub}`) ? await durable({ campaign: store.resetCampaign(user.sub) }) : send(429, { error: 'slow down' });
       if (path === '/api/v1/profile/vouch') return matches.allow(`v:${user.sub}`) ? send(200, store.vouch(user.sub, body)) : send(429, { error: 'slow down' });
       return send(200, store.update(user.sub, body as Record<string, unknown>));
     } catch (e) {
-      return send(400, { error: (e as Error).message });
+      // (A write that failed: the change may not be kept, so not a refusal: the browser tries again later.)
+      if ((e as NodeJS.ErrnoException).code) return send(503, { error: 'could not save now' });
+      return send(e instanceof Conflict ? 409 : 400, { error: (e as Error).message });
     }
   };
 }

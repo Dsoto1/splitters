@@ -1,0 +1,15 @@
+#!/bin/bash
+# GPT's integrated M01 series (MASTER 03:28 UTC): on the build in $1 (a dist dir), label $2. One at a time.
+cd /tmp/claude-0/s/819811973769/scratchpad/m01
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome
+B=$1; L=$2; P=${3:-4700}
+run() { echo "== $L-$1 $(date -u +%H:%M)"; OUTDIR=$PWD/$B timeout 9000 node probe.mjs /home/user/splitters $P int-$L-$1.json > int-$L-$1.log 2>&1; echo "exit $?"; grep '^{' int-$L-$1.log | cut -c1-200; P=$((P+1)); }
+# A: no recap, first recap, cached recap, Loadout, range picker (left open), with the key card on.
+SEQ="none:sandgate,recap:sandgate,recap:sandgate,gunsmith:sandgate,range:practice_range,none:sandgate" URLX="&keycard=1" RANGE_CLOSE=none HEAP=1 run A
+# Failed load: the first recap stylesheet refused, then two recaps.
+SEQ="recap:sandgate,recap:sandgate,recap:maple_court" RECAP_FAIL=1 run F
+# GPT's 12 returns: Maple Court, 1 human + 15 live bots, 30 s in play, heap snapshots after visits 3 and 12.
+S12=$(printf 'none:maple_court,%.0s' $(seq 12)); SEQ=${S12%,} LIVE=1 BOTS=15 PLAY_S=30 SNAP=3,12 run R12
+# GPT's 14 alternating: Maple Court and Glasswork Office, the same.
+S14=$(for i in $(seq 7); do printf 'none:maple_court,none:glasswork_office,'; done); SEQ=${S14%,} LIVE=1 BOTS=15 PLAY_S=30 SNAP=3,14 run A14
+echo "INTEGRATED-DONE $L"

@@ -8,7 +8,7 @@
  * The designer edits the scratch map with the same shared commands as a map (editor/buildTool.ts); everything built on
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
-import { BAY, bayKey, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
+import { BAY, bayKey, shiftAddress, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
 import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -64,11 +64,19 @@ export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): 
       ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
       ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
       ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
+      ...(s.noSupports ? { noSupports: s.noSupports.map(bay) } : {}),
+      // (v75) decks and steps.
+      ...(s.decks ? { decks: s.decks.map((d) => ({ ...d, bay: bay(d.bay) })) } : {}),
+      // (v76) floor holes.
+      ...(s.holes ? { holes: s.holes.map((h) => ({ ...h, bay: bay(h.bay) })) } : {}),
       // (v63) posts by corner (a corner's key is the bay it is the south-west corner of).
       ...(s.posts ? { posts: Object.fromEntries(Object.entries(s.posts).map(([k, v]) => [bay(k), v])) } : {}),
     };
   });
-  return { ...b, storeys };
+  // (v69) Its paint and parts left out, by address: they move with their bays and storeys.
+  const paint = b.paint ? Object.fromEntries(Object.entries(b.paint).map(([k, v]) => [shiftAddress(k, dx, dy, dz), v])) : undefined;
+  const hide = b.hide?.map((k) => shiftAddress(k, dx, dy, dz));
+  return { ...b, storeys, ...(paint ? { paint } : {}), ...(hide ? { hide } : {}) };
 }
 
 /** The south-west bay of a building's ground storey (its z 0; else of every storey): the structure's origin is there. */
@@ -219,10 +227,16 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
   const b = designedBuilding(doc, library);
   if (!b) return null;
   const P = b.placement;
-  const { things: _t, rev: _r, thumb: _th, ...data } = b.def.building;
+  const { things: _t, rev: _r, thumb: _th, ...own } = b.def.building;
   void _t;
   void _r;
   void _th;
+  // (v69; the Dress plan's bug 5: "a structure loses its look on Save") The look goes with the structure: its style,
+  // Materials and paint are the building's own, and what the scratch copy still holds of its own (a look or Materials
+  // put on it before v69) is folded in, so the structure is saved as it shows.
+  const data: typeof own = { ...own };
+  if (P.pack) data.style = P.pack;
+  if (P.overrides?.roles) data.roles = { ...(own.roles ?? {}), ...P.overrides.roles };
   // Storeys from the scratch map's level 0 (the datum), and the origin at the ground storey's south-west bay.
   const levelled = shiftBuilding(data, 0, 0, P.z);
   const [mx, my] = buildingOrigin(levelled);
@@ -268,7 +282,8 @@ export function saveStructureCommand(
 ): StructureSave {
   const rev = (opts.prev?.building.rev ?? 0) + 1;
   const thumb = opts.thumb === null ? undefined : (opts.thumb ?? opts.prev?.building.thumb);
-  const building: BuildingData = { ...designed.building, rev, ...(thumb ? { thumb } : {}), ...(opts.prev?.building.style ? { style: opts.prev.building.style } : {}) };
+  // (v69: the style is the designed one's. The scratch map opens with the structure's own, so it is there unless changed.)
+  const building: BuildingData = { ...designed.building, rev, ...(thumb ? { thumb } : {}) };
   if (opts.prev?.building.roof) building.roof = opts.prev.building.roof;
   const base = buildingDefinition(opts.id, opts.displayName, building);
   const def: Built = { ...base, category: 'My structures', ...(opts.prev ? { packs: opts.prev.packs, ...(opts.prev.roles ? { roles: opts.prev.roles } : {}) } : {}), building };

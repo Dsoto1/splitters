@@ -136,6 +136,26 @@
     { "id": "core.weapon_apc9", "effect": { "kind": "weapon", "weapon": "core.apc9" }, "respawnSeconds": 20 },
     { "id": "core.weapon_jungle_carbine", "effect": { "kind": "weapon", "weapon": "core.jungle_carbine" }, "respawnSeconds": 25 },
     { "id": "core.weapon_m1_garand", "effect": { "kind": "weapon", "weapon": "core.m1_garand" }, "respawnSeconds": 30 },
-    { "id": "core.weapon_squad_rifle", "effect": { "kind": "weapon", "weapon": "core.squad_rifle" }, "respawnSeconds": 30 }
+    { "id": "core.weapon_squad_rifle", "effect": { "kind": "weapon", "weapon": "core.squad_rifle" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_laser_cutter", "effect": { "kind": "weapon", "weapon": "core.laser_cutter" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_flechette_launcher", "effect": { "kind": "weapon", "weapon": "core.flechette_launcher" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_hunting_rifle", "effect": { "kind": "weapon", "weapon": "core.hunting_rifle" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_vector_ssg", "effect": { "kind": "weapon", "weapon": "core.vector_ssg" }, "respawnSeconds": 35 },
+    { "id": "core.weapon_anti_materiel", "effect": { "kind": "weapon", "weapon": "core.anti_materiel" }, "respawnSeconds": 45 },
+    { "id": "core.weapon_revolving_rifle", "effect": { "kind": "weapon", "weapon": "core.revolving_rifle" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_blunderbuss", "effect": { "kind": "weapon", "weapon": "core.blunderbuss" }, "respawnSeconds": 20 },
+    { "id": "core.weapon_net_scattergun", "effect": { "kind": "weapon", "weapon": "core.net_scattergun" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_dragon_pistol", "effect": { "kind": "weapon", "weapon": "core.dragon_pistol" }, "respawnSeconds": 15 },
+    { "id": "core.weapon_siege_culverin", "effect": { "kind": "weapon", "weapon": "core.siege_culverin" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_scorpio_carbine", "effect": { "kind": "weapon", "weapon": "core.scorpio_carbine" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_harpoon_bolter", "effect": { "kind": "weapon", "weapon": "core.harpoon_bolter" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_volley_carbine", "effect": { "kind": "weapon", "weapon": "core.volley_carbine" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_obsidian_rifle", "effect": { "kind": "weapon", "weapon": "core.obsidian_rifle" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_bamboo_rockets", "effect": { "kind": "weapon", "weapon": "core.bamboo_rockets" }, "respawnSeconds": 35 },
+    { "id": "core.weapon_frost_bore", "effect": { "kind": "weapon", "weapon": "core.frost_bore" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_stormvolt", "effect": { "kind": "weapon", "weapon": "core.stormvolt" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_lumen", "effect": { "kind": "weapon", "weapon": "core.lumen" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_repulsion", "effect": { "kind": "weapon", "weapon": "core.repulsion" }, "respawnSeconds": 30 },
+    { "id": "core.inverter_mines", "displayName": "Gravity Inverters", "effect": { "kind": "throwable", "throwable": "inverter", "count": 2 }, "respawnSeconds": 30, "botValue": 0.45 }
   ]
 }

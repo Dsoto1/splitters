@@ -13,7 +13,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -23,7 +23,8 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMaterial';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
-import { terrainHeightAt, type Liquid, type MapDocument, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { reduceFlashing } from './reduceFlashing.ts';
+import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 
@@ -53,6 +54,12 @@ Effect.ShadersStore.ttLiquidVertexShader = `
 precision highp float;
 attribute vec3 position;
 attribute float depth;
+#ifdef FALLS
+attribute vec2 uv;
+attribute vec2 fall;
+varying vec2 vUv;
+varying vec2 vFall;
+#endif
 uniform mat4 world;
 uniform mat4 view;
 uniform mat4 viewProjection;
@@ -64,6 +71,10 @@ void main(void) {
   vec4 w = world * vec4(position, 1.0);
   vWorld = w.xyz;
   vDepth = depth;
+#ifdef FALLS
+  vUv = uv;
+  vFall = fall;
+#endif
   vViewZ = (view * w).z;
   gl_Position = viewProjection * w;
   vClip = gl_Position;
@@ -86,6 +97,7 @@ uniform vec3 horizon;
 uniform float clarity;
 uniform float reflectivity;
 uniform float flow;
+uniform vec2 flowDir;
 uniform float waveScale;
 uniform float foamWidth;
 uniform float alphaMax;
@@ -95,6 +107,11 @@ uniform vec3 fogColor;
 uniform float toneMap;
 uniform float skyLevel;
 uniform sampler2D waveSampler;
+#ifdef FALLS
+varying vec2 vUv;
+varying vec2 vFall;
+uniform vec3 falls;
+#endif
 #ifdef SKY
 uniform sampler2D skySampler;
 #endif
@@ -103,6 +120,11 @@ uniform sampler2D mirrorSampler;
 #endif
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
+#endif
+#if defined(MIRROR) || defined(SCENE_DEPTH)
+// 1 with one view; 0 with more (split screen): the mirror and the scene depth are drawn for the first seat's eye only,
+// so the views read neither (the baked depth and the sky, as on Medium; WaterVisuals.setCameras).
+uniform float oneEye;
 #endif
 
 vec3 aces(vec3 x) {
@@ -123,12 +145,12 @@ void main(void) {
   float depthHere = vDepth;
 #if defined(SCENE_DEPTH) && !defined(EMISSIVE)
   float sceneZ = texture2D(depthSampler, screen).r;
-  if (sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
+  if (oneEye > 0.5 && sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
 #ifdef EMISSIVE
   // Lava and acid: two layers of noise drifting against each other, a dark crust over glowing seams.
   vec2 p = vWorld.xz * waveScale;
-  float n1 = texture2D(waveSampler, p * 0.35 + vec2(time * flow, time * flow * 0.6)).a;
+  float n1 = texture2D(waveSampler, p * 0.35 + time * flow * vec2(flowDir.x, flowDir.y * 0.857142857)).a;
   float n2 = texture2D(waveSampler, p * 0.9 - vec2(time * flow * 0.7, -time * flow * 0.45)).a;
   float heat = smoothstep(0.3, 0.9, n1 * 0.65 + n2 * 0.55);
   float pulse = 0.85 + 0.15 * sin(time * 1.7 + n1 * 6.0);
@@ -144,7 +166,7 @@ void main(void) {
   if (toneMap < 0.5) col = pow(col, vec3(2.2)) * 0.7;
   gl_FragColor = vec4(col, alphaMax);
 #else
-  vec2 uvA = vWorld.xz * waveScale + vec2(time * flow, time * flow * 0.7);
+  vec2 uvA = vWorld.xz * waveScale + time * flow * flowDir;
   vec2 uvB = vWorld.xz * waveScale * 2.3 + vec2(-time * flow * 1.3, time * flow * 0.4);
   vec3 nA = texture2D(waveSampler, uvA).xyz * 2.0 - 1.0;
   vec3 nB = texture2D(waveSampler, uvB).xyz * 2.0 - 1.0;
@@ -167,8 +189,10 @@ void main(void) {
 #endif
 #ifdef MIRROR
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
-  vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
-  refl = mix(refl, m.rgb, m.a);
+  if (oneEye > 0.5) {
+    vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
+    refl = mix(refl, m.rgb, m.a);
+  }
 #endif
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
   float deep = 1.0 - exp(-depthHere / clarity);
@@ -195,6 +219,19 @@ void main(void) {
   float foam = shore * smoothstep(0.55, 0.8, lace + shore * 0.45 + 0.1 * sin(time * 1.3 + vWorld.x * 0.7));
   col = mix(col, vec3(0.92, 0.95, 0.96) * ambient, foam);
   alpha = max(alpha, foam * 0.92);
+#ifdef FALLS
+  // A waterfall (vFall.x: on its face) is white water, streaks of it running down; at its foot (vFall.y) the river
+  // churns white and settles downstream. falls: streaks across the ribbon, how fast they run, how strong they show.
+  float s1 = texture2D(waveSampler, vec2(vUv.x * falls.x, vWorld.y * 0.03 + time * falls.y)).a;
+  float s2 = texture2D(waveSampler, vec2(vUv.x * falls.x * 2.3 + 0.37, vWorld.y * 0.05 + time * falls.y * 1.4)).a;
+  // (Ragged at its two sides, so the fall is not a white plank.)
+  float side = smoothstep(0.02, 0.16, min(vUv.x, 1.0 - vUv.x) + (s2 - 0.5) * 0.1);
+  float face = vFall.x * side * clamp(0.62 + falls.z * (s1 * 1.2 + s2 * 1.0 - 1.1), 0.2, 1.0);
+  float churn = vFall.y * smoothstep(0.3, 0.7, lace + vFall.y * 0.45);
+  float white = clamp(max(face, churn * 0.9), 0.0, 1.0);
+  col = mix(col, vec3(0.9, 0.94, 0.96) * ambient, white);
+  alpha = mix(max(alpha, white * 0.96), max(white, 0.55) * side, vFall.x);
+#endif
   col = fogged(col);
   if (toneMap > 0.5) col = aces(col);
   gl_FragColor = vec4(col, alpha);
@@ -208,6 +245,9 @@ const SURFACE: Record<Liquid, { deep: number; clarity: number; reflect: number; 
   acid: { deep: 0.25, clarity: 1, reflect: 0, wave: 0.18, flow: 0.03, foam: 0.6, alpha: 0.9, glow: 0.7 },
   lava: { deep: 0.08, clarity: 1, reflect: 0, wave: 0.14, flow: 0.012, foam: 0.9, alpha: 1, glow: 1.2 },
 };
+
+/** How fast a river's waves run downstream (the shader's `flow`): seen to move, calm enough for the flicker check. */
+const RIVER_FLOW: Record<Liquid, number> = { water: 0.11, swamp: 0.04, acid: 0.08, lava: 0.03 };
 
 /** Liquids drawn with the emissive (flowing) version of the shader. */
 const EMISSIVE = new Set<Liquid>(['lava', 'acid']);
@@ -224,6 +264,10 @@ export class WaterVisuals {
   private mirrorY = 0;
   /** The liquid materials that show the mirror (their bodies in view keep it drawn: mirrorFor). */
   private readonly mirrorMaterials = new WeakSet<ShaderMaterial>();
+  /** The materials that read the mirror or the scene depth (their `oneEye`: setCameras). */
+  private readonly eyeMaterials = new Set<ShaderMaterial>();
+  /** One view drawn (false: split screen, setCameras). */
+  private oneView = true;
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
   private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
@@ -248,17 +292,142 @@ export class WaterVisuals {
     return this.quality !== 'low';
   }
 
-  /** The surface of one body of liquid (its root sits at the entity's position). */
-  surface(name: string, e: WaterEntity, color: string): LiquidSurface {
-    const [w, h, d] = e.size;
-    const top = e.position[1] + h;
-    // Grid fine enough to carry the baked depth: about 2 m, at most 128 × 128 cells.
-    const nx = Math.max(2, Math.min(128, Math.ceil(w / 2)));
-    const nz = Math.max(2, Math.min(128, Math.ceil(d / 2)));
+  /** The ground lakes fill (MapMaker: the ground as shown). Absent: the map's terrain. */
+  lakeGround: TerrainData | null = null;
+
+  /**
+   * A lake as the box it fills and its flood on the ground (map/lakes.ts), or null for a dry lake (or no terrain).
+   * The box is the flooded cells' bounds; `cells` is what of it is water.
+   */
+  lake(e: WaterEntity): { box: WaterEntity; flood: LakeFlood; terrain: TerrainData } | null {
+    const terrain = this.lakeGround ?? this.map?.terrain ?? null;
+    const flood = lakeOf(e, terrain);
+    return flood && terrain ? { box: lakeAsBox(e, terrain, flood), flood, terrain } : null;
+  }
+
+  /**
+   * A river's water (map/rivers.ts): a ribbon along its path at its surface, a little wider than the water so it meets
+   * the banks, shallow at its edges (the foam) and its depth in the middle; its waves run downstream. World
+   * coordinates. Low graphics: the same ribbon in `flat`, a plain material.
+   */
+  river(name: string, r: RiverLine, color: string, flat?: StandardMaterial): Mesh {
+    const g = pathGeometry(r.path);
+    const depth = riverDepth(r.path);
+    const out = r.half + 0.8;
     const positions: number[] = [];
     const depths: number[] = [];
     const indices: number[] = [];
-    const ground = this.groundSampler(e);
+    const uvs: number[] = [];
+    // On a waterfall's face, and the churn at its foot dying away over some 8 m downstream.
+    const falls: number[] = [];
+    const fallAt = (i: number): [number, number] => {
+      let face = 0, churn = 0;
+      for (const f of r.falls) {
+        if (i >= f.from && i <= f.to) face = 1;
+        if (i >= f.to) churn = Math.max(churn, Math.exp(-(g.samples[i]!.s - g.samples[f.to]!.s) / 4) * Math.min(1, f.drop / 3 + 0.4));
+      }
+      return [face, churn];
+    };
+    g.samples.forEach((q, i) => {
+      const y = r.surface[i]! - 0.03;
+      const fall = fallAt(i);
+      // Across: left bank, left edge of the deep water, the middle, right edge, right bank.
+      for (const [k, d] of [[-1, 0], [-0.55, depth], [0, depth], [0.55, depth], [1, 0]] as const) {
+        positions.push(q.x + q.dz * out * k, y, q.z - q.dx * out * k);
+        depths.push(d);
+        uvs.push((k + 1) / 2, q.s / 6);
+        falls.push(fall[0], fall[1]);
+      }
+      if (i === 0) return;
+      for (let k = 0; k < 4; k++) {
+        const a = (i - 1) * 5 + k;
+        indices.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
+      }
+    });
+    if (g.loop && g.samples.length > 2) {
+      for (let k = 0; k < 4; k++) {
+        const a = (g.samples.length - 1) * 5 + k;
+        indices.push(a, a + 1, k, a + 1, k + 1, k);
+      }
+    }
+    const mesh = new Mesh(`${name}_surface`, this.scene);
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    vd.uvs = uvs;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    vd.normals = normals;
+    vd.applyToMesh(mesh);
+    mesh.isPickable = false;
+    mesh.receiveShadows = false;
+    if (flat || !this.shaded(r.liquid)) {
+      if (flat) mesh.material = flat;
+      return mesh;
+    }
+    mesh.setVerticesData('depth', depths, false, 1);
+    if (r.falls.length) mesh.setVerticesData('fall', falls, false, 2);
+    // Downstream: from its first point to its last.
+    const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const dir: [number, number] = g.loop ? [a.dx, a.dz] : [(b.x - a.x) / len, (b.z - a.z) / len];
+    const material = this.material(r.liquid, color, r.surface[0]!, g.length * r.half * 2, { dir, ...(r.falls.length ? { falls: out * 2 } : {}) });
+    mesh.material = material;
+    mesh.onDisposeObservable.addOnce(() => {
+      material.dispose();
+      const k = this.materials.indexOf(material);
+      if (k >= 0) this.materials.splice(k, 1);
+    });
+    const body = { mesh, below: depth + 1, above: 2.5, side: 2 };
+    this.bodies.push(body);
+    mesh.onDisposeObservable.addOnce(() => {
+      const k = this.bodies.indexOf(body);
+      if (k >= 0) this.bodies.splice(k, 1);
+    });
+    return mesh;
+  }
+
+  /** A lake's surface as plain geometry (for the low-quality material): one quad a flooded cell, flat at its level. */
+  lakeGeometry(l: { box: WaterEntity; flood: LakeFlood; terrain: TerrainData }): VertexData {
+    const { box, flood: f, terrain: t } = l;
+    const [w, h, d] = box.size;
+    const nx = f.c1 - f.c0 + 1, nz = f.r1 - f.r0 + 1;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const uvs: number[] = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      positions.push(-w / 2 + i * t.spacing, h - 0.03, -d / 2 + j * t.spacing);
+      uvs.push(i / nx, j / nz);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!f.cells[(f.r0 + j) * (t.cols - 1) + f.c0 + i]) continue;
+      const a = j * (nx + 1) + i;
+      indices.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2);
+    }
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    vd.uvs = uvs;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    vd.normals = normals;
+    return vd;
+  }
+
+  /**
+   * The surface of one body of liquid (its root sits at the entity's position). With `lake` (the flood of a lake whose
+   * box `e` is): one quad a terrain cell, only the flooded cells, the depth from the lake's ground.
+   */
+  surface(name: string, e: WaterEntity, color: string, lake?: { flood: LakeFlood; terrain: TerrainData }): LiquidSurface {
+    const [w, h, d] = e.size;
+    const top = e.position[1] + h;
+    // Grid fine enough to carry the baked depth: about 2 m, at most 128 × 128 cells (a lake: the terrain's own cells).
+    const nx = lake ? lake.flood.c1 - lake.flood.c0 + 1 : Math.max(2, Math.min(128, Math.ceil(w / 2)));
+    const nz = lake ? lake.flood.r1 - lake.flood.r0 + 1 : Math.max(2, Math.min(128, Math.ceil(d / 2)));
+    const positions: number[] = [];
+    const depths: number[] = [];
+    const indices: number[] = [];
+    const ground = this.groundSampler(e, lake?.terrain);
     for (let j = 0; j <= nz; j++) {
       for (let i = 0; i <= nx; i++) {
         const lx = -w / 2 + (w * i) / nx;
@@ -269,6 +438,8 @@ export class WaterVisuals {
     }
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
+        // (A lake: dry cells inside its bounds, another basin behind a ridge among them, get no water.)
+        if (lake && !inLake(lake.terrain, lake.flood, e.position[0] - w / 2 + (w * (i + 0.5)) / nx, e.position[2] - d / 2 + (d * (j + 0.5)) / nz)) continue;
         const a = j * (nx + 1) + i;
         indices.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2);
       }
@@ -303,7 +474,7 @@ export class WaterVisuals {
   }
 
   /** Height of whatever is under the water at (x, z): terrain, level boxes under the surface, else the pool's floor. */
-  private groundSampler(e: WaterEntity): (x: number, z: number) => number {
+  private groundSampler(e: WaterEntity, lakeGround?: TerrainData): (x: number, z: number) => number {
     const [px, py, pz] = e.position;
     const [w, h, d] = e.size;
     const top = py + h;
@@ -313,7 +484,7 @@ export class WaterVisuals {
     const z1 = pz + d / 2;
     // Boxes over the pool's footprint that reach up into the water (or through it: the shore).
     const boxes = (this.levelBoxes ?? []).filter((b) => b.max[1] > py - 0.01 && b.min[1] < top + 0.5 && b.max[0] > x0 && b.min[0] < x1 && b.max[2] > z0 && b.min[2] < z1 && b.kind !== 'trim');
-    const terrain = this.map?.terrain ?? null;
+    const terrain = lakeGround ?? this.map?.terrain ?? null;
     return (x, z) => {
       let g = py;
       if (terrain) {
@@ -326,20 +497,21 @@ export class WaterVisuals {
     };
   }
 
-  private material(liquid: Liquid, color: string, top: number, area: number): ShaderMaterial {
+  private material(liquid: Liquid, color: string, top: number, area: number, river?: { dir: [number, number]; falls?: number }): ShaderMaterial {
     const look = SURFACE[liquid];
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
-    const mirror = !emissive && !this.editor && this.quality === 'high' ? this.mirrorFor(top, area) : null;
+    // (A river falls along its way: no one height to mirror the scene in; it reflects the sky.)
+    const mirror = !emissive && !this.editor && !river && this.quality === 'high' ? this.mirrorFor(top, area) : null;
     // Lava and acid take their bank glow from the baked depth, as on Medium. (Lava is opaque, so the scene depth held its
     // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
     // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
     const sceneDepth = !emissive && !this.editor && this.quality === 'high' ? this.sceneDepth() : null;
-    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : [])];
+    const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
-      attributes: ['position', 'depth'],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel'],
+      attributes: ['position', 'depth', ...(river?.falls ? ['uv', 'fall'] : [])],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : [])],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -354,27 +526,45 @@ export class WaterVisuals {
     m.setColor3('deepColor', deep);
     m.setFloat('clarity', look.clarity);
     m.setFloat('reflectivity', look.reflect);
-    m.setFloat('flow', look.flow * 1.5);
+    // The waves drift (1, 0.7) as they always did; a river's run downstream, faster (the pattern moves against its offset).
+    m.setFloat('flow', river ? RIVER_FLOW[liquid] : look.flow * 1.5);
+    m.setVector2('flowDir', river ? new Vector2(-river.dir[0], -river.dir[1]) : new Vector2(1, 0.7));
     m.setFloat('waveScale', look.wave);
     m.setFloat('foamWidth', look.foam);
     m.setFloat('alphaMax', look.alpha);
     m.setFloat('glow', look.glow);
+    // A waterfall's streaks: some 0.25 m wide and 4 m long, falling 6 m/s; with Reduce flashing on, half as fast and fainter.
+    if (river?.falls) {
+      this.fallWidths.set(m, river.falls * 0.5);
+      m.onDisposeObservable.addOnce(() => this.fallWidths.delete(m));
+    }
     m.setTexture('waveSampler', this.waveTexture());
     if (sky) m.setTexture('skySampler', sky);
     // As bright as the sky looks (night skies are dimmed).
     m.setFloat('skyLevel', sky?.level ?? 1);
+    if (sky) this.followSky(m, sky);
     if (mirror) m.setTexture('mirrorSampler', mirror);
     if (sceneDepth) m.setTexture('depthSampler', sceneDepth.getDepthMap());
+    if (mirror || sceneDepth) {
+      m.setFloat('oneEye', this.oneView ? 1 : 0);
+      this.eyeMaterials.add(m);
+      m.onDisposeObservable.addOnce(() => this.eyeMaterials.delete(m));
+    }
     m.onBindObservable.add(() => this.bind(m));
     this.materials.push(m);
     return m;
   }
+
+  /** Materials of rivers with a waterfall: how many streaks run across each one's ribbon. */
+  private readonly fallWidths = new Map<ShaderMaterial, number>();
 
   /** Per-frame values: time, eye, sun, ambient light, fog (the underwater haze is scene fog too). */
   private bind(m: ShaderMaterial): void {
     const scene = this.scene;
     const effect = m.getEffect();
     if (!effect) return;
+    const streaks = this.fallWidths.get(m);
+    if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.09 : 0.18, reduceFlashing() ? 0.25 : 0.6);
     const cam = scene.activeCamera;
     if (cam) effect.setVector3('eye', cam.globalPosition);
     effect.setFloat('time', (performance.now() - this.start) / 1000);
@@ -392,6 +582,35 @@ export class WaterVisuals {
     effect.setColor3('fogColor', scene.fogColor);
     // Materials do their own tone mapping unless a post-process pipeline does it for the whole frame.
     effect.setFloat('toneMap', scene.imageProcessingConfiguration.applyByPostProcess ? 0 : 1);
+  }
+
+  /** The sky picture each material reflects, and the watch that keeps it the backdrop's current one. */
+  private readonly skies = new Map<ShaderMaterial, BaseTexture>();
+  private skyWatch = false;
+
+  /**
+   * The backdrop is rebuilt when the ground at the map's edge changes (MapMaker) or the sky does, with a new sky
+   * picture; the old one is disposed, and a material still holding it is never ready again: its water isn't drawn. So
+   * each frame the materials take the backdrop's picture of the moment (a river outlives a terrain edit elsewhere).
+   */
+  private followSky(m: ShaderMaterial, sky: BaseTexture): void {
+    this.skies.set(m, sky);
+    m.onDisposeObservable.addOnce(() => this.skies.delete(m));
+    if (this.skyWatch) return;
+    this.skyWatch = true;
+    this.observers.push(
+      this.scene.onBeforeRenderObservable.add(() => {
+        if (!this.skies.size) return;
+        const now = this.skyTexture();
+        if (!now) return;
+        for (const [mat, had] of this.skies) {
+          if (had === now) continue;
+          mat.setTexture('skySampler', now);
+          mat.setFloat('skyLevel', now.level);
+          this.skies.set(mat, now);
+        }
+      }) as Observer<unknown>,
+    );
   }
 
   /** The backdrop's sky picture (equirectangular), sampled along the reflected ray. */
@@ -434,7 +653,7 @@ export class WaterVisuals {
       this.scene.onBeforeRenderObservable.add(() => {
         const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
         const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
-        const want = waterInView(users, cams) ? 1 : 0;
+        const want = this.oneView && waterInView(users, cams) ? 1 : 0;
         if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
@@ -452,6 +671,7 @@ export class WaterVisuals {
       this.depth = null;
     }
     if (this.depth) this.depthNearWater(this.depth);
+    if (this.depth && !this.oneView && !wholeSceneDepth(this.depth)) this.depth.enabled = false;
     return this.depth;
   }
 
@@ -564,6 +784,23 @@ export class WaterVisuals {
   }
 
   /** Every liquid's mesh (automation and measurements). */
+  /**
+   * The cameras the world is drawn for (split screen: one a seat; the game view's laySeats). The mirror and the scene
+   * depth are each drawn once a frame, for the first seat's eye: in the other views they showed the first seat's
+   * surroundings and took its depth for theirs (white shallows across deep water; WS01,
+   * docs/perf/2026-12-20-split-mirror.md). With more than one view the water reads its baked depth and reflects the
+   * sky, as on Medium, and neither is drawn. One view again: as before. A depth map the height fog reads whole is the
+   * fog's (SkyEffects folds the mist with more than one view) and is left as it is.
+   */
+  setCameras(cameras: readonly Camera[]): void {
+    const one = new Set(cameras).size <= 1;
+    if (one === this.oneView) return;
+    this.oneView = one;
+    for (const m of this.eyeMaterials) m.setFloat('oneEye', one ? 1 : 0);
+    if (this.depth && !wholeSceneDepth(this.depth)) this.depth.enabled = one;
+    // (The mirror's own watch, mirrorFor, stops and starts it from the next frame.)
+  }
+
   surfaces(): Mesh[] {
     return this.scene.meshes.filter((m): m is Mesh => m instanceof Mesh && m.material instanceof ShaderMaterial && m.material.name.startsWith('liquid_'));
   }
@@ -661,6 +898,8 @@ export class WaterFx {
     ring.isPickable = false;
     ring.thinInstanceSetBuffer('matrix', this.ringBuf, 16, false);
     ring.thinInstanceCount = 0;
+    // Hidden while it has nothing to draw: at a count of 0 Babylon draws the mesh's own disc, at the origin (WM01).
+    ring.isVisible = false;
     ring.alwaysSelectAsActiveMesh = true;
     const drop = CreateBox('waterfx_drops', { size: 0.07 }, this.scene);
     const dm = new StdMat('waterfx_dropMat', this.scene);
@@ -672,6 +911,7 @@ export class WaterFx {
     drop.isPickable = false;
     drop.thinInstanceSetBuffer('matrix', this.dropBuf, 16, false);
     drop.thinInstanceCount = 0;
+    drop.isVisible = false;
     drop.alwaysSelectAsActiveMesh = true;
     this.ringMesh = ring;
     this.dropMesh = drop;
@@ -806,6 +1046,8 @@ export class WaterFx {
     if (parked && !n) Matrix.ComposeToRef(Vector3.ZeroReadOnly, Quaternion.Identity(), new Vector3(0, -10000, 0), m).copyToArray(this.ringBuf, n++ * 16);
     if (this.ringMesh) {
       this.ringMesh.thinInstanceCount = n;
+      // (None to draw: hidden, or Babylon draws the base disc itself at the origin; WM01.)
+      this.ringMesh.isVisible = n > 0;
       if (n) this.ringMesh.thinInstanceBufferUpdated('matrix');
       (this.ringMesh.material as StdMat).alpha = 0.7;
     }
@@ -823,6 +1065,7 @@ export class WaterFx {
     if (parked && !n) Matrix.ComposeToRef(Vector3.ZeroReadOnly, Quaternion.Identity(), new Vector3(0, -10000, 0), m).copyToArray(this.dropBuf, n++ * 16);
     if (this.dropMesh) {
       this.dropMesh.thinInstanceCount = n;
+      this.dropMesh.isVisible = n > 0;
       if (n) this.dropMesh.thinInstanceBufferUpdated('matrix');
     }
   }

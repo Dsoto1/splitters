@@ -1,5 +1,5 @@
 import type { ScenarioLogic } from '../map/logic.ts';
-import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
+import type { BloodSettings, BotHint, EditorNote, Faction, GlassSettings, MapBotSet, MapPath, MapPhysics, MapBounds, MatchDefaults, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement, TeamSetup, TilePlacement } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import type { Backdrop } from '../map/backdrop.ts';
 import type { MapWeather } from '../map/weather.ts';
@@ -32,6 +32,8 @@ export type EditCommand =
   | { kind: 'setBotCast'; before: string[] | null; after: string[] | null }
   /** The map's default weapon set (MapDocument.weaponSet); null: Standard (the document then has no `weaponSet` key). */
   | { kind: 'setWeaponSet'; before: string | null; after: string | null }
+  /** The map's match defaults (MapDocument.matchDefaults, v78); null: none (the document then has no `matchDefaults` key). */
+  | { kind: 'setMatchDefaults'; before: MatchDefaults | null; after: MatchDefaults | null }
   /** The map's combat rules (MapDocument.combatRules, v56); null: the standard (the document then has no `combatRules` key). */
   | { kind: 'setCombatRules'; before: CombatRules | null; after: CombatRules | null }
   /** The map's ambience bed (MapDocument.ambience, v57); null: by its theme (the document then has no `ambience` key). */
@@ -151,6 +153,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       const { weaponSet: _old, ...rest } = doc;
       return cmd.after ? { ...rest, weaponSet: cmd.after } : rest;
     }
+    case 'setMatchDefaults': {
+      const { matchDefaults: _old, ...rest } = doc;
+      return cmd.after ? { ...rest, matchDefaults: structuredClone(cmd.after) } : rest;
+    }
     case 'setAmbience': {
       const { ambience: _old, ...rest } = doc;
       return cmd.after ? { ...rest, ambience: cmd.after } : rest;
@@ -262,6 +268,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setBotCast', before: cmd.after, after: cmd.before };
     case 'setWeaponSet':
       return { kind: 'setWeaponSet', before: cmd.after, after: cmd.before };
+    case 'setMatchDefaults':
+      return { kind: 'setMatchDefaults', before: cmd.after, after: cmd.before };
     case 'setCombatRules':
       return { kind: 'setCombatRules', before: cmd.after, after: cmd.before };
     case 'setAmbience':
@@ -328,6 +336,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setMapBots':
     case 'setBotCast':
     case 'setWeaponSet':
+    case 'setMatchDefaults':
     case 'setCombatRules':
     case 'setAmbience':
     case 'setIndoorAmbience':
@@ -348,16 +357,180 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
   }
 }
 
-interface HistoryEntry {
+/**
+ * Undo by patch (docs/MAPMAKER_TERRAIN.md, T1b). A step used to keep the whole terrain on both of its sides, so 500
+ * strokes kept 500 copies of the height grid. The history now keeps, for a terrain change that leaves the grid's size
+ * alone, only the rectangle of heights, painted cells and plant cover that changed (before and after), and its documents
+ * without their terrain: undo and redo put the rectangle back into the terrain as it is. Callers and `onChange` still see
+ * whole `setTerrain` commands, built again when a step is undone or redone.
+ */
+type ArrayPatch =
+  | { whole: true; before: number[]; after: number[] }
+  | { whole: false; width: number; c0: number; r0: number; w: number; h: number; before: number[]; after: number[] };
+
+interface TerrainPatch {
+  kind: 'terrainPatch';
+  /** The terrain on either side without its three arrays (the rest is small, and shared). */
+  metaBefore: TerrainData;
+  metaAfter: TerrainData;
+  heights: ArrayPatch | null;
+  materials: ArrayPatch | null;
+  foliage: ArrayPatch | null;
+}
+
+type StoredCommand = Exclude<EditCommand, { kind: 'batch' }> | TerrainPatch | { kind: 'batch'; commands: StoredCommand[] };
+
+const NO_NUMBERS: number[] = [];
+
+/** What changed between two arrays laid out `width` to a row: null when nothing did. */
+function diffArray(a: number[], b: number[], width: number): ArrayPatch | null {
+  if (a === b) return null;
+  if (a.length !== b.length || width < 1 || a.length % width !== 0) return { whole: true, before: a, after: b };
+  let first = -1;
+  let last = -1;
+  let c0 = width;
+  let c1 = -1;
+  for (let i = 0; i < a.length; i++) {
+    // (Object.is: a 0 that became -0 is a change too, so undo gives the very numbers back.)
+    if (Object.is(a[i], b[i])) continue;
+    if (first < 0) first = i;
+    last = i;
+    const c = i % width;
+    if (c < c0) c0 = c;
+    if (c > c1) c1 = c;
+  }
+  if (first < 0) return null;
+  const r0 = Math.floor(first / width);
+  const h = Math.floor(last / width) - r0 + 1;
+  const w = c1 - c0 + 1;
+  const before = new Array<number>(w * h);
+  const after = new Array<number>(w * h);
+  for (let r = 0; r < h; r++) {
+    const from = (r0 + r) * width + c0;
+    for (let c = 0; c < w; c++) {
+      before[r * w + c] = a[from + c]!;
+      after[r * w + c] = b[from + c]!;
+    }
+  }
+  return { whole: false, width, c0, r0, w, h, before, after };
+}
+
+function patchArray(arr: number[], p: ArrayPatch | null, forward: boolean): number[] {
+  if (!p) return arr;
+  const block = forward ? p.after : p.before;
+  if (p.whole) return block;
+  const out = arr.slice();
+  for (let r = 0; r < p.h; r++) {
+    const to = (p.r0 + r) * p.width + p.c0;
+    for (let c = 0; c < p.w; c++) out[to + c] = block[r * p.w + c]!;
+  }
+  return out;
+}
+
+/**
+ * A command as the history keeps it, made from the terrain as it is before the command (not from the command's own
+ * `before`, which `applyCommand` never reads): terrain changes on one grid as patches. Also the terrain it leaves.
+ */
+function storeCommand(cmd: EditCommand, terrain: TerrainData | null): { stored: StoredCommand; terrain: TerrainData | null } {
+  if (cmd.kind === 'batch') {
+    const commands: StoredCommand[] = [];
+    let t = terrain;
+    for (const c of cmd.commands) {
+      const r = storeCommand(c, t);
+      commands.push(r.stored);
+      t = r.terrain;
+    }
+    return { stored: { kind: 'batch', commands }, terrain: t };
+  }
+  if (cmd.kind === 'setDocument') return { stored: cmd, terrain: cmd.after.terrain ?? null };
+  if (cmd.kind !== 'setTerrain') return { stored: cmd, terrain };
+  const a = terrain;
+  const b = cmd.after;
+  if (!a || !b || a === b || a.cols !== b.cols || a.rows !== b.rows) return { stored: { kind: 'setTerrain', before: a, after: b }, terrain: b };
+  return {
+    stored: {
+      kind: 'terrainPatch',
+      metaBefore: { ...a, heights: NO_NUMBERS, materials: NO_NUMBERS, foliage: NO_NUMBERS },
+      metaAfter: { ...b, heights: NO_NUMBERS, materials: NO_NUMBERS, foliage: NO_NUMBERS },
+      heights: diffArray(a.heights, b.heights, a.cols),
+      materials: diffArray(a.materials, b.materials, a.cols - 1),
+      foliage: diffArray(a.foliage, b.foliage, a.cols - 1),
+    },
+    terrain: b,
+  };
+}
+
+/**
+ * A stored command run forward (redo) or backward (undo) from the terrain as it is: the terrain it leaves, and the
+ * whole command it was (or its inverse), for `onChange`.
+ */
+function replayStored(cmd: StoredCommand, terrain: TerrainData | null, forward: boolean): { terrain: TerrainData | null; command: EditCommand } {
+  switch (cmd.kind) {
+    case 'batch': {
+      const commands: EditCommand[] = [];
+      let t = terrain;
+      for (const c of forward ? cmd.commands : [...cmd.commands].reverse()) {
+        const r = replayStored(c, t, forward);
+        t = r.terrain;
+        commands.push(r.command);
+      }
+      return { terrain: t, command: { kind: 'batch', commands } };
+    }
+    case 'terrainPatch': {
+      if (!terrain) throw new CommandError('the history has a terrain change, but the map has no terrain');
+      const next: TerrainData = {
+        ...(forward ? cmd.metaAfter : cmd.metaBefore),
+        heights: patchArray(terrain.heights, cmd.heights, forward),
+        materials: patchArray(terrain.materials, cmd.materials, forward),
+        foliage: patchArray(terrain.foliage, cmd.foliage, forward),
+      };
+      return { terrain: next, command: { kind: 'setTerrain', before: terrain, after: next } };
+    }
+    case 'setTerrain':
+      return forward ? { terrain: cmd.after, command: cmd } : { terrain: cmd.before, command: invertCommand(cmd) };
+    case 'setDocument':
+      return forward ? { terrain: cmd.after.terrain ?? null, command: cmd } : { terrain: cmd.before.terrain ?? null, command: invertCommand(cmd) };
+    default:
+      return { terrain, command: forward ? cmd : invertCommand(cmd) };
+  }
+}
+
+/** A document as a step keeps it: without its terrain (the step's command says what the terrain was). */
+function withoutTerrain(doc: MapDocument): MapDocument {
+  return doc.terrain ? { ...doc, terrain: null } : doc;
+}
+
+function withTerrain(doc: MapDocument, terrain: TerrainData | null): MapDocument {
+  return terrain ? { ...doc, terrain } : doc;
+}
+
+function storedNumbers(cmd: StoredCommand): number {
+  if (cmd.kind === 'batch') return cmd.commands.reduce((n, c) => n + storedNumbers(c), 0);
+  if (cmd.kind === 'terrainPatch') return [cmd.heights, cmd.materials, cmd.foliage].reduce((n, p) => n + (p ? p.before.length + p.after.length : 0), 0);
+  if (cmd.kind === 'setTerrain') return [cmd.before, cmd.after].reduce((n, t) => n + (t ? t.heights.length + t.materials.length + t.foliage.length : 0), 0);
+  return 0;
+}
+
+export interface HistoryEntry {
   label: string;
-  command: EditCommand;
-  /** Exact documents on either side. Documents are immutable and share structure, so this is cheap and makes undo restore item order exactly. */
+  command: StoredCommand;
+  /**
+   * The documents on either side, without their terrain (undo by patch, above). Documents are immutable and share
+   * structure, so this is cheap and makes undo restore item order exactly.
+   */
   before: MapDocument;
   after: MapDocument;
 }
 
 /** What EditHistory tells its `onChange`: a command and the document it gave, or a document put in wholesale. */
 export type HistoryChange = { command: EditCommand; doc: MapDocument; reset?: undefined; /** An undo (its command is the step's inverse). */ undo?: boolean } | { reset: MapDocument; command?: undefined; undo?: undefined };
+
+/** A document with its undo and redo steps (EditHistory.snapshot); opaque outside EditHistory. */
+export interface HistorySnapshot {
+  readonly doc: MapDocument;
+  readonly undo: readonly HistoryEntry[];
+  readonly redo: readonly HistoryEntry[];
+}
 
 /** Undo/redo history over an immutable MapDocument. */
 export class EditHistory {
@@ -421,14 +594,16 @@ export class EditHistory {
     this.current = after;
     const top = this.undoStack[this.undoStack.length - 1];
     if (this.stroke.open && this.stroke.entry && top === this.stroke.entry) {
-      top.command = { kind: 'batch', commands: [top.command, command] };
-      top.after = after;
+      top.command = { kind: 'batch', commands: [top.command, storeCommand(command, before.terrain ?? null).stored] };
+      top.after = withoutTerrain(after);
       this.redoStack = [];
       this.revision++;
       this.onChange?.({ command, doc: after });
       return;
     }
-    const entry = { label, command, before, after };
+    // (A whole document put in is kept with the document it really replaced, whatever the command's `before` says.)
+    const stored: StoredCommand = command.kind === 'setDocument' ? { kind: 'setDocument', before, after: command.after } : storeCommand(command, before.terrain ?? null).stored;
+    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after) };
     if (this.stroke.open) this.stroke.entry = entry;
     this.undoStack.push(entry);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
@@ -441,10 +616,12 @@ export class EditHistory {
     this.endStroke();
     const entry = this.undoStack.pop();
     if (!entry) return undefined;
-    this.current = entry.before;
+    const back = replayStored(entry.command, this.current.terrain ?? null, false);
+    // (A whole document put in, Restore version, comes back as the very document it was: the command holds it.)
+    this.current = entry.command.kind === 'setDocument' ? entry.command.before : withTerrain(entry.before, back.terrain);
     this.redoStack.push(entry);
     this.revision++;
-    this.onChange?.({ command: invertCommand(entry.command), doc: entry.before, undo: true });
+    this.onChange?.({ command: back.command, doc: this.current, undo: true });
     return entry.label;
   }
 
@@ -452,11 +629,35 @@ export class EditHistory {
     this.endStroke();
     const entry = this.redoStack.pop();
     if (!entry) return undefined;
-    this.current = entry.after;
+    const again = replayStored(entry.command, this.current.terrain ?? null, true);
+    this.current = entry.command.kind === 'setDocument' ? entry.command.after : withTerrain(entry.after, again.terrain);
     this.undoStack.push(entry);
     this.revision++;
-    this.onChange?.({ command: entry.command, doc: entry.after });
+    this.onChange?.({ command: again.command, doc: this.current });
     return entry.label;
+  }
+
+  /**
+   * How many terrain numbers (heights, painted cells, plant cover) the undo and redo steps keep: what undo by patch
+   * keeps small. For tests and measurements.
+   */
+  get keptTerrainNumbers(): number {
+    return [...this.undoStack, ...this.redoStack].reduce((n, e) => n + storedNumbers(e.command), 0);
+  }
+
+  /** The document with its undo and redo steps, to put back later with `restore` (MapMaker's New: mapSaving.ts switchTo). */
+  snapshot(): HistorySnapshot {
+    return { doc: this.current, undo: [...this.undoStack], redo: [...this.redoStack] };
+  }
+
+  /** Put a `snapshot` back: its document and its undo and redo steps. A change like any other (the revision moves on). */
+  restore(s: HistorySnapshot): void {
+    this.endStroke();
+    this.current = s.doc;
+    this.undoStack = [...s.undo];
+    this.redoStack = [...s.redo];
+    this.revision++;
+    this.onChange?.({ reset: s.doc });
   }
 
   /** Replace the document wholesale (open/new). Clears history. */

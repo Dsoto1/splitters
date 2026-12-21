@@ -132,10 +132,13 @@ function throwableItem(kind: ThrowableKind): ItemDefinition | undefined {
   return CORE_ITEMS.find((i) => i.effect.kind === 'throwable' && i.effect.throwable === kind);
 }
 
-/** A set's grenades (every one for "all"), in throwable order for "all", else the set's own; null: as placed. */
+/**
+ * A set's grenades (for "all", every one whose pickup random pickups may roll: not one marked `rolls: false`), in
+ * throwable order for "all", else the set's own; null: as placed.
+ */
 export function setThrowables(set: WeaponSetDef): readonly ThrowableKind[] | null {
   if (set.throwables === undefined) return null;
-  return set.throwables === 'all' ? THROWABLES.filter((k) => !!throwableItem(k)) : set.throwables;
+  return set.throwables === 'all' ? THROWABLES.filter((k) => { const i = throwableItem(k); return !!i && rollable(i); }) : set.throwables;
 }
 
 const grenadePools = new Map<string, readonly ItemDefinition[]>();

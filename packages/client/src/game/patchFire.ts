@@ -126,7 +126,7 @@ interface Puff {
  */
 interface Drift {
   key: string;
-  kind: 'plume' | 'ring';
+  kind: 'plume' | 'ring' | 'fan';
   middle: { x: number; y: number; z: number };
   radius: number;
   k: number;
@@ -422,9 +422,10 @@ export class PatchFires {
   /**
    * A blast's smoke (blastMarks.ts): a plume `radius` across rising off `at` for `seconds`, drifting with the wind,
    * lit warm from below for its first `heat` s (with a light while it lasts); or (`kind` 'ring') a low ring of dust
-   * rolling out from `at` at `speed` m/s for `seconds`.
+   * rolling out from `at` at `speed` m/s for `seconds`; or (`kind` 'fan') the same dust only across a cone `angle` degrees
+   * wide along `dir`, rolling on along it (the Repulsion Cannon's wave).
    */
-  drift(key: string, o: { kind: 'plume' | 'ring'; at: { x: number; y: number; z: number }; radius: number; seconds: number; heat?: number; count: number; size: [number, number]; life: [number, number]; alpha: number; color: string; speed?: number; ceiling?: number | null }): void {
+  drift(key: string, o: { kind: 'plume' | 'ring' | 'fan'; at: { x: number; y: number; z: number }; radius: number; seconds: number; heat?: number; count: number; size: [number, number]; life: [number, number]; alpha: number; color: string; speed?: number; ceiling?: number | null; dir?: { x: number; z: number }; angle?: number }): void {
     const seed = Math.floor(Math.abs(o.at.x * 31.7 + o.at.z * 57.1 + o.at.y * 3.1) * 1000) % 100000;
     const rnd = seeded(seed + 5);
     const d: Drift = {
@@ -455,6 +456,17 @@ export class PatchFires {
       for (let i = 0; i < o.count; i++) {
         const a = (i / o.count) * Math.PI * 2 + rnd() * 0.3;
         const r = o.radius * (0.3 + rnd() * 0.2);
+        const v = d.speed * (0.8 + rnd() * 0.4);
+        d.puffs.push({ x: o.at.x + Math.sin(a) * r, y: o.at.y + 0.15, z: o.at.z + Math.cos(a) * r, ground: o.at.y, age: 0, life: o.seconds * (0.7 + rnd() * 0.3), size: 0.8 + rnd() * 0.4, rot: rnd() * 6.28, seed: rnd() * 100, vx: Math.sin(a) * v, vz: Math.cos(a) * v });
+      }
+    }
+    if (o.kind === 'fan' && o.dir) {
+      // A fan (the Repulsion Cannon's wave): the puffs across the cone's width at `radius` out, rolling on along it.
+      const half = ((o.angle ?? 40) / 2) * (Math.PI / 180);
+      const base = Math.atan2(o.dir.x, o.dir.z);
+      for (let i = 0; i < o.count; i++) {
+        const a = base + (((i + 0.5) / o.count) * 2 - 1) * half + (rnd() - 0.5) * 0.12;
+        const r = o.radius * (0.7 + rnd() * 0.5);
         const v = d.speed * (0.8 + rnd() * 0.4);
         d.puffs.push({ x: o.at.x + Math.sin(a) * r, y: o.at.y + 0.15, z: o.at.z + Math.cos(a) * r, ground: o.at.y, age: 0, life: o.seconds * (0.7 + rnd() * 0.3), size: 0.8 + rnd() * 0.4, rot: rnd() * 6.28, seed: rnd() * 100, vx: Math.sin(a) * v, vz: Math.cos(a) * v });
       }
@@ -663,7 +675,7 @@ export class PatchFires {
     const [wx, wz] = FIRE.smoke.wind;
     ageOut(d.puffs, dt);
     for (const p of d.puffs) {
-      if (d.kind === 'ring') {
+      if (d.kind !== 'plume') {
         // Rolling out low, slowing, lifting a little.
         const slow = Math.exp(-p.age * 2.2);
         p.x += p.vx * slow * dt;
@@ -685,7 +697,7 @@ export class PatchFires {
       p.rot += dt * 0.12 * (p.seed > 50 ? 1 : -1);
       if (on <= 0) continue;
       const size = (d.size[0] + (d.size[1] - d.size[0]) * Math.sqrt(p.age)) * p.size;
-      const a = d.alpha * Math.min(1, p.age / (d.kind === 'ring' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
+      const a = d.alpha * Math.min(1, p.age / (d.kind !== 'plume' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
       // A big puff thins out as the camera comes into it (the shader's own near fade is for small cards): from inside
       // a blast's smoke the view stays clear (the view's haze darkens it a little instead: blastHaze.ts).
       const dc = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
@@ -693,7 +705,7 @@ export class PatchFires {
       const a2 = a * k * k * (3 - 2 * k) * on;
       if (a2 < 0.004) continue;
       const warm = d.kind === 'plume' ? Math.max(0, 1 - (p.y - p.ground) / (1.6 * d.k)) * d.level : 0;
-      out.push12(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b, p.seed);
+      out.push12(p.x, p.y, p.z, size, size * (d.kind !== 'plume' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b, p.seed);
     }
     return on > 0 ? d.puffs.length : 0;
   }

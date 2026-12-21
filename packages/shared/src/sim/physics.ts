@@ -90,6 +90,8 @@ const MOVE_NO_TERRAIN_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_G
 const SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY | GROUP_LATTICE | GROUP_LOOSE);
 /** A bot's "would my round get there" check (botShotHit): a shot, through a lattice's gaps. */
 const BOT_SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY | GROUP_LOOSE);
+/** Glass on a sight line (PhysicsWorld.glassBetween: bots notice someone behind a window more slowly): panes of either kind. */
+const GLASS_QUERY = groups(0xffff, GROUP_GLASS | GROUP_ARMOR_GLASS);
 /** Sight lines and world rays: static geometry and shots-only environment shapes (a thick limb hides you too); not lattices. */
 const SIGHT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_SHOTS_ONLY);
 /** What wheels stand on (PhysicsWorld.groundBelow): everything solid but players and force fields. */
@@ -391,7 +393,33 @@ export class PhysicsWorld {
       .setCollisionGroups(reinforced ? ARMOR_GLASS_COLLIDER_GROUPS : GLASS_COLLIDER_GROUPS);
     this.dirty = true;
     if (reinforced) this.armorGlass++;
+    this.glassPanes++;
     return this.world.createCollider(desc);
+  }
+
+  /** How many glass panes (of either kind) were ever made (bots only look for glass on a sight line when there are some). */
+  glassPanes = 0;
+
+  /**
+   * Whether a glass pane (breakable or bulletproof) lies on the segment a -> b (bots/notice.ts GLASS: someone seen
+   * through a window is noticed more slowly, a shot heard through one less far). One ray; false with no panes.
+   */
+  glassBetween(a: Vec3, b: Vec3): boolean {
+    if (!this.glassPanes) return false;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dz = b.z - a.z;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 1e-6) return false;
+    const r = this.ray;
+    r.origin.x = a.x;
+    r.origin.y = a.y;
+    r.origin.z = a.z;
+    r.dir.x = dx / len;
+    r.dir.y = dy / len;
+    r.dir.z = dz / len;
+    if (simProfile.on) simProfile.count('glassRay');
+    return !!this.world.castRay(r, len, true, undefined, GLASS_QUERY);
   }
 
   /** How many bulletproof panes the world has (bots only check shot lines when there are some). */
@@ -651,6 +679,12 @@ export class PhysicsWorld {
   /** The level box a static collider was built from (undefined for terrain and scenario bodies). */
   boxAt(handle: number): WorldBox | undefined {
     return this.staticBoxes.get(handle);
+  }
+
+  /** Whether a collider is the terrain (its ground decides what it is made of: Match.materialAt). */
+  isTerrain(handle: number): boolean {
+    const c = this.world.getCollider(handle);
+    return !!c && c.collisionGroups() >>> 16 === GROUP_TERRAIN;
   }
 
   /** The environment placement and surface behind a collider (undefined for everything else). */

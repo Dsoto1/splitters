@@ -703,7 +703,7 @@ export async function runNetLab(o: NetLabOptions): Promise<NetLabResult> {
       return c ? { box: c.hitbox, scale: c.hitScale * c.size } : null;
     });
     server.accept(peerConn(channel));
-    client.send({ t: 'hello', protocol: PROTOCOL_VERSION, name: client.name, pk: `p_netlab${String(i).padStart(4, '0')}` });
+    client.send({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: client.name, pk: `p_netlab${String(i).padStart(4, '0')}` });
     clients.push(client);
     links.push(up as LossyLink<unknown>, down as LossyLink<unknown>);
   }

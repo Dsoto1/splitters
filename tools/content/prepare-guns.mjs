@@ -40,6 +40,7 @@
 // keeping their light and dark, and the built model gets an emissive map of them (glowColour; a `held` entry's tiers each
 // get their own, from the tier's colour map, at most 1024 px): a weapon whose
 // in-house model glowed in its own colour keeps that glow on its new model (the Singularity Cannon's purple).
+// `cool: [b, b-r, b-g]` instead of `warm` picks blue parts the same way (the Gravity Inverter's blue lights, made amber).
 // `metalDarken: k` folds the download's bare metal (its metal/roughness map) into the matte colour map, darkened toward
 // `k` (a GLB's metal parts read as dark steel, not flat grey); `roughness` (default 0.85) leaves painted bodywork some
 // sheen (the snowmobile's 0.55: its download's paint is glossy).
@@ -77,6 +78,8 @@
 // cost 4 MB of video memory a gun and showed nothing more), neither with a lower level of detail (your own gun
 // always draws full detail). The weapon names them in `view.held` (content/weapons). `heldTriangles` (and
 // `heldMaxError`, `heldBudget`): the held copies get their own, finer cut of the download (see the build loop).
+// `plainWorld: true` (with `heldTriangles`): the world copy stays exactly what the entry built before `held` (the
+// Medkit's is the small health pickup too).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -331,7 +334,7 @@ async function glaze(doc, rules) {
 /** `glow` (see the header): turn the glowing pixels the `warm` test picks to the glow colour, light and dark kept. */
 function recolourGlow(glow) {
   const [R0, G0, B0] = [1, 3, 5].map((i) => parseInt(glow.color.slice(i, i + 2), 16));
-  const warm = markings([{ warm: glow.warm }]);
+  const warm = markings([glow.cool ? { cool: glow.cool } : { warm: glow.warm }]);
   return async ({ data }) => {
     let n = 0;
     for (let i = 0; i < data.length; i += 3) {
@@ -682,14 +685,18 @@ for (const entry of manifest.models) {
   // `frameOf: <out>` (with `align`): built in that earlier entry's exact frame (its turn, scale and centre), so the two
   // models swap in place (the grapple gun loaded and fired: guns.json); both are rebuilt together.
   if (from && entry.frameOf && !placeOf.has(entry.frameOf)) throw new Error(`${entry.out}: build it with ${entry.frameOf} (ONLY=${entry.frameOf},${entry.out})`);
-  let made = from ? await build(from, entry, pack, entry.frameOf ? placeOf.get(entry.frameOf) : null) : null;
+  // `plainWorld` (with `held`): the world copy is built exactly as without `held` (its own maps, sizes and bytes),
+  // so a model that is also a pickup or a world prop keeps its file; only the held tiers come from the held build.
+  const plain = entry.held && entry.plainWorld;
+  let made = from ? await build(from, plain ? { ...entry, held: false } : entry, pack, entry.frameOf ? placeOf.get(entry.frameOf) : null) : null;
+  if (made && plain) made = { ...made, tiers: [{ ...made, tier: 'world' }] };
   if (made) placeOf.set(entry.out, made.place);
   // `heldTriangles` (a Meshy `held` entry): the copies in your own hands are cut far less than everyone else's (their
   // own build of the same download, `heldMaxError`, no lower level of detail), in exactly the world copy's frame (the
   // same turn, scale and centre), so the hold, muzzle and sight numbers carry over. The world copy keeps `triangles`.
   if (made && entry.heldTriangles) {
     const fine = await build(from, { ...entry, triangles: entry.heldTriangles, maxError: entry.heldMaxError ?? entry.maxError, lod: null }, pack, made.place);
-    made = { ...made, tiers: made.tiers.map((t) => (t.tier === 'world' ? t : fine.tiers.find((x) => x.tier === t.tier))) };
+    made = { ...made, tiers: HELD_TIERS.map(({ tier }) => (tier === 'world' ? made.tiers.find((x) => x.tier === 'world') : fine.tiers.find((x) => x.tier === tier))) };
   }
   if (entry.held) {
     // The world copy under the entry's own budget; the held copies under the `held` tier's (sharper maps, more bytes).

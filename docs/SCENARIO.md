@@ -56,6 +56,7 @@ Damage can be overridden per trap. Trap deaths show in the kill feed ("was crush
 
 - A rule can be marked **Once** (fires once per round).
 - "Wait" pauses the action list, so a rule can be a timed sequence.
+- One rule fires at most 30 times a second (a rule that sets itself off again is held there; the host logs a warning once, the extra firings are skipped). Only firings count: an event the rule hears while its IF is false takes nothing from that, so a counter rule ("Variable changes", IF it has reached 40) still fires when the count gets there, however fast it was counted.
 - The **instigator** is whoever caused the event: the player who pressed the button, entered the zone, broke the object or took the pickup. "End the round: instigator wins" uses them.
 - **Quick add** templates create ready-made rules wired to the first matching objects:
   - Button opens a locked door
@@ -64,7 +65,7 @@ Damage can be overridden per trap. Trap deaths show in the kill feed ("was crush
   - Breach alarm
   - Countdown
   - Collect 3 items to open a door
-- In the inspector, a selected object lists the rules that use it and has **+ Add rule for this**.
+- In the inspector, a selected object lists the rules that use it and has **+ Add rule for this**: a piece that fires an event starts a rule on that event (a mover "Mover arrives at a point", a block or breakable prop "Object destroyed"); a light or portal starts a rule that toggles or opens it, with the WHEN left for you to pick; pieces no rule can use (spawns, ladders, props that can't break…) show no button.
 - Every edit is one undo step.
 
 ### Validation

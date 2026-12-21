@@ -215,6 +215,23 @@ describe('the match settles your drawn rounds', () => {
     expect(h.live.size).toBe(2);
   });
 
+  it('an answer that comes late (a stalled page, a slow machine running every seat) still settles its own shot: one hole, kept', () => {
+    const h = fakeHoles();
+    const own = new OwnRounds(h.editor);
+    const [a] = own.fired(100, 0, [at(3, 1.5, 0)], 0);
+    landed(a!, h.make());
+    // Past ANSWER_S (2 s): the answer comes with the time it is handled; aging the shots first dropped this one.
+    expect(own.shot(100, 0, [{ kind: 'surface', at: at(3, 1.5, 0) }], [], 3200)).toEqual([]);
+    expect(a!.settled && !a!.dropped).toBe(true);
+    expect(own.tally).toEqual({ kept: 1, slid: 0, dropped: 0, drawn: 0 });
+    expect(h.live.size).toBe(1);
+    // A round still flying when the late answer came, and its impact later still (past KEEP_S): its own round.
+    const [b] = own.fired(200, 0, [at(40, 1.5, 0)], 4000);
+    expect(own.shot(200, 0, [{ kind: 'flying' }], [], 6500)).toEqual([]);
+    expect(own.impact(200, { kind: 'surface', at: at(40, 1.5, 0) }, [], 11000)).toEqual([]);
+    expect(b!.settled && !b!.dropped).toBe(true);
+  });
+
   it("with no `q` the old drawing stands; a shot of yours this page never drew is drawn whole", () => {
     const own = new OwnRounds(fakeHoles().editor);
     expect(own.shot(undefined, 0, [], [at(3)], 0)).toBeNull();

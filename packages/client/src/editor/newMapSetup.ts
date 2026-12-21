@@ -8,6 +8,7 @@ import {
   MODE_LABELS,
   newMapDocument,
   newTerrain,
+  starterTerrainRules,
   applyCommand,
   openingCommand,
   roomCommand,
@@ -70,7 +71,7 @@ export function starterMap(size: number | null, groundTheme: string = DEFAULT_GR
   const base = newMapDocument('Untitled Map');
   // No tile room any more: new maps start with parts (MapMaker 2a; the review's 3.1 "two systems").
   const blank: MapDocument = { ...base, classicStructure: { ...base.classicStructure, tiles: [] } };
-  const doc = size ? { ...blank, terrain: { ...newTerrain(size, 2, [0, 0], groundTheme), baseY: -0.15 } } : blank;
+  const doc = size ? { ...blank, terrain: { ...newTerrain(size, 2, [0, 0], groundTheme), baseY: -0.15, paintRules: starterTerrainRules(groundTheme) } } : blank;
   return start === 'room' ? withStarterRoom(doc) : doc;
 }
 

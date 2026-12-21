@@ -1,0 +1,84 @@
+name: Train timer
+
+# Trains start on a timer (owner, 2026-12-12; docs/PROCESS.md, "Trains start themselves"). Every 30 minutes, and from
+# Run workflow, this takes one look (tools/ci/trainTimer.mjs): when nobody holds the landing lock and QUEUE's Ready to
+# land list (main's, and the wip/notes-* branches') has 2 or more entries GitHub confirms, or one green for 2 hours,
+# it starts an ordinary train held by "train timer" (a conflicting branch left out). Autoland lands it when green.
+# Its own red train is re-run once; red twice, the lock is freed and this run fails (the signal). A session's lock
+# always goes first, and a line "Trains: hold" in docs/QUEUE.md stops it.
+#
+# Recovery on Autoland's word (CI07, owner 2026-12-18): GitHub ran the schedule hours late (17 Dec: 5 looks of 48), so
+# a red timer train waited 3 h for its re-run. When an Autoland run on main finishes, this also takes a recovery-only
+# look (--recover): it acts on the timer's own train once Autoland has written why it didn't land it (re-run once,
+# drop the implicated branch, or free the lock), and otherwise changes nothing. Not on CI's own completion: CI can
+# finish before Autoland writes its note. Queue pickup stays on the schedule (and Run workflow).
+#
+# It never touches main. It pushes only the landing lock and a new check/train-* branch.
+#
+# Tokens: those pushes use the AUTOLAND_TOKEN secret (docs/PROCESS.md, "Tokens and settings"), because a push with
+# GITHUB_TOKEN would start no CI run on the train. The run's own token reads runs and re-runs the failed jobs of the
+# timer's red train (actions: write). Without the secret a real look stops before doing anything.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_run:
+    workflows: [Autoland]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only say what it would do (no lock, no train)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+# One look at a time, whatever started it (schedule, Run workflow, Autoland's event): each reads the lock, the run's
+# latest attempt and the holds afresh, so a second look right after the first finds nothing left to do.
+concurrency:
+  group: train-timer
+  cancel-in-progress: false
+
+jobs:
+  look:
+    # An Autoland run that was skipped or cancelled said nothing.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: One look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && 'yes' || 'no' }}
+          RECOVER: ${{ github.event_name == 'workflow_run' && 'yes' || 'no' }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GH_REPO="$GITHUB_REPOSITORY"
+          if [ "$DRY_RUN" = yes ]; then
+            node tools/ci/trainTimer.mjs --dry-run
+            exit 0
+          fi
+          if [ -z "${AUTOLAND_TOKEN}" ]; then
+            echo "Train timer isn't set up: the AUTOLAND_TOKEN secret is missing (docs/PROCESS.md, \"Tokens and settings\")." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          git remote set-url origin "https://x-access-token:${AUTOLAND_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$RECOVER" = yes ]; then
+            node tools/ci/trainTimer.mjs --recover
+          else
+            node tools/ci/trainTimer.mjs
+          fi

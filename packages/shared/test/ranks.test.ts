@@ -124,10 +124,14 @@ describe('a career keeps its rank points', () => {
   const match = (points?: number): MatchSummary => ({ mode: 'core.deathmatch', result: 'win', kills: 6, deaths: 2, shots: 40, hits: 10, headshots: 1, bestStreak: 3, seconds: 300, weaponKills: { 'core.rifle': 6 }, ...(points === undefined ? {} : { points }) });
 
   it('sums points; a career from before them counts its kills', () => {
+    // A summary from an older browser (no points) adds its kills' worth, as the post-match preview counts it (SV08).
     const c = addMatch(addMatch(emptyCareer(), match(90)), match());
-    expect(c.points).toBe(90);
-    expect(careerRankPoints(c)).toBe(120);
-    expect(careerRankPoints(addMatch(c, match(400)))).toBe(490);
+    expect(c.points).toBe(150);
+    expect(careerRankPoints(c)).toBe(150);
+    expect(careerRankPoints(addMatch(c, match(400)))).toBe(550);
+    // A career from before points counts its kills, and then adds new points on top.
+    expect(careerRankPoints({ kills: 12, points: 0 })).toBe(120);
+    expect(addMatch(readCareer({ matches: 2, kills: 12, seconds: 600 })!, match(30)).points).toBe(150);
     expect(readCareer({ matches: 1, kills: 3 })!.points).toBe(0);
     expect(careerProblem({ ...c, points: 1e9 })).toMatch(/range/);
   });

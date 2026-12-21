@@ -81,7 +81,26 @@
     "core.apc9": 78,
     "core.jungle_carbine": 79,
     "core.m1_garand": 80,
-    "core.squad_rifle": 81
+    "core.squad_rifle": 81,
+    "core.laser_cutter": 82,
+    "core.flechette_launcher": 83,
+    "core.hunting_rifle": 84,
+    "core.vector_ssg": 85,
+    "core.anti_materiel": 86,
+    "core.revolving_rifle": 87,
+    "core.blunderbuss": 88,
+    "core.net_scattergun": 89,
+    "core.dragon_pistol": 90,
+    "core.siege_culverin": 91,
+    "core.scorpio_carbine": 92,
+    "core.harpoon_bolter": 93,
+    "core.volley_carbine": 94,
+    "core.obsidian_rifle": 95,
+    "core.bamboo_rockets": 96,
+    "core.frost_bore": 97,
+    "core.stormvolt": 98,
+    "core.lumen": 99,
+    "core.repulsion": 100
   },
   "throwables": {
     "frag": 0,
@@ -97,7 +116,8 @@
     "sandbag": 10,
     "dynamite": 11,
     "smoke": 12,
-    "ammo_box": 13
+    "ammo_box": 13,
+    "inverter": 14
   },
   "classes": {
     "runner": 0,

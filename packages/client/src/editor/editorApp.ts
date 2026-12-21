@@ -1,7 +1,10 @@
+import { toastMs } from './toastTime';
 import { playTestBots } from './playTestBots.ts';
+import { PaneMemory } from './editorModes.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import {
   bayNameAt,
+  styleName,
   applyCommand,
   blockBoxes,
   GROUND_FIT_BLEND,
@@ -15,11 +18,13 @@ import {
   builtInSetPieces,
   coreCatalog,
   EDGE_STYLE_LABELS,
+  BUILD_DECK_DEFAULT,
   BUILD_PART_LABELS,
   POST_LOOK_LABELS,
   EditHistory,
   emptySelection,
   expandSetPieces,
+  deckPartLevels,
   FLY_KEYS,
   FLY_PAUSE_KEYS,
   FREE_PLACE_KEYS,
@@ -51,6 +56,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  commandWithTerrainRules,
   withDesignJoined,
   withStructureGround,
   withPathsLaid,
@@ -119,6 +125,7 @@ import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { SetPieceTools } from './setPieceTools.ts';
+import { StyleTools } from './styleTools.ts';
 import { listDrafts } from './storage.ts';
 import { readDraftText as openDraftText } from '../localMaps.ts';
 import { SurfaceBoxes } from './surfaceBoxes.ts';
@@ -189,6 +196,8 @@ export class EditorApp {
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
+  /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
+  readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
   readonly palettes: PaletteBuilder;
   /** The inspector (inspector.ts); one entity's (entityInspector.ts); Map properties (mapProperties.ts). */
@@ -247,6 +256,14 @@ export class EditorApp {
   showPane: (pane: string) => void = () => {};
   /** Palette workspace: build, entities or environment. */
   paletteWs = 'build';
+  /** The palette pane shown (`data-pane`). */
+  palettePane = 'parts';
+  /** Each workspace's last pane and each pane's scroll (editorModes.ts). */
+  readonly paneMemory = new PaneMemory();
+  /** What the inspector's part with nothing selected follows: the mode, and Ground's Roads tab (its paths list). */
+  get modeKey(): string {
+    return this.paletteWs === 'environment' && this.palettePane === 'paths' ? 'environment:paths' : this.paletteWs;
+  }
   spawnYaw = 0;
   scenarioYaw = 0;
   readonly logic: LogicPanel;
@@ -303,11 +320,26 @@ export class EditorApp {
   wallPick: WallPick | null = null;
   /** One part of a building picked with Alt-click (Select): Delete takes out just that (partPick.ts). */
   partPick: PartPick | null = null;
+  /**
+   * The floors of buildings a selection box took in part (Ctrl/Cmd+drag with Select over a building not wholly in it;
+   * owner, 2026-12-14): Delete takes out just these, with the rest of the selection, one undo step (partPick.ts).
+   */
+  boxParts: readonly PartPick[] = [];
 
-  /** Pick one part of a building (or none): its red mark on the view and its section in the inspector. */
+  /** The floors a selection box picked (after its setSelection, which lets any go): their red marks and their inspector section. */
+  setBoxParts(parts: readonly PartPick[]): void {
+    this.partPick = null;
+    this.boxParts = parts;
+    this.build.update();
+    this.updateSelectionVisuals();
+    this.inspector.renderInspector();
+  }
+
+  /** Pick one part of a building (or none): its red mark on the view and its section in the inspector. Parts a box picked go. */
   setPartPick(p: PartPick | null): void {
-    if (!p && !this.partPick) return;
+    if (!p && !this.partPick && !this.boxParts.length) return;
     this.partPick = p;
+    this.boxParts = [];
     this.build.update();
     // (The move handle and the turning ring act on the whole building: hidden while one part is picked.)
     this.updateSelectionVisuals();
@@ -370,6 +402,7 @@ export class EditorApp {
     this.build = new BuildTool(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
+    this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
     this.entityPane = new EntityInspector(this);
@@ -490,7 +523,7 @@ export class EditorApp {
     this.ring = new RotateRing(
       {
         // (No ring while one part of a building is picked: it is hidden then, and a press there is an Alt-click again.)
-        center: () => (this.selCount() && !this.partPick ? this.selectionCenter() : null),
+        center: () => (this.selCount() && !this.partPick && !this.boxParts.length ? this.selectionCenter() : null),
         radius: () => this.ringRadius(),
         step: (fine) => ringStep(this.doc, this.selection, fine),
         project: (p) => this.view.projectInView(p),
@@ -551,6 +584,7 @@ export class EditorApp {
       focusEntity: (id) => this.focusEntity(id),
       openChanged: () => this.topBar.syncWorkspaceTabs(),
       blocked: () => this.designer.on,
+      refuse: (message) => this.toast(message, true),
     });
     this.palettes.buildPalette();
     this.topBar.bindUi();
@@ -674,6 +708,8 @@ export class EditorApp {
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
+    // Working without the maps library (no IndexedDB here, or it would not open): said once.
+    this.saving.sayIfNoLibrary();
     // A navigation check stopped (or held) while a Test ran.
     this.checks.resume();
     // The owner (signed in, and listed on the hub) edits our maps as they are and publishes them.
@@ -718,6 +754,7 @@ export class EditorApp {
       else if (f || r || u) this.view.fly(f * speed, r * speed, u * speed);
     }
     if (this.terrain.stroke) this.terrain.strokeStep(dt);
+    if (this.terrain.shapeDrag) this.terrain.shapeStep();
     this.refresh(false);
     this.measure.frame();
     this.mapTest.frame();
@@ -732,7 +769,7 @@ export class EditorApp {
     this.pins.frame();
     this.fights.frame();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
-    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
+    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.terrain.shapeDrag || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
 
   /** Bring meshes and panels up to date with the document and view settings. */
@@ -744,6 +781,7 @@ export class EditorApp {
     const viewChanged = this.level !== this.renderedLevel || this.showAll !== this.renderedShowAll || this.outliner.flagsRev !== this.renderedFlags;
     if (docChanged || viewChanged) {
       // Set pieces drawn as their parts (the document keeps the placements); what the outliner hides left out.
+      this.view.deckLevels = deckPartLevels(this.doc);
       this.visibleBoxes = this.view.setMap(this.outliner.shown(this.viewDoc), this.level, this.showAll, this.mapBoxes());
       // Designing a floor (1d): the stairs arriving and leaving this level, the level below's walls traced on it.
       this.view.guides.update(this.doc, this.level, this.visibleBoxes, this.placeLib);
@@ -804,7 +842,8 @@ export class EditorApp {
       // Groups stay tidy: members an edit removes leave their group in the same undo step (groups.ts).
       // Snap copies follow the terrain (and their own moves and turns): re-seated in the same undo step (shared editor/structures.ts).
       // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
-      const c = withStructuresReseated(this.doc, cmd, this.placeLib);
+      // Auto-paint follows sculpting: ground an edit moved is repainted by the terrain's rules in the same undo step.
+      const c = withStructuresReseated(this.doc, this.terrain.autoPaint ? commandWithTerrainRules(cmd) : cmd, this.placeLib);
       this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       // (A part picked with Alt-click names the building as it was: let go after any edit.)
       this.setPartPick(null);
@@ -842,7 +881,8 @@ export class EditorApp {
     this.pieces.renderPieceInfo();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
-    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
+    // (Ground: the sculpt brushes and shapes are on Shape, the pane `terrain`; Ground paint and the grass brush on Cover.)
+    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: !this.terrain.shape && (this.terrain.terrainBrush === 'paint' || this.terrain.terrainBrush === 'foliage') ? 'cover' : 'terrain', envbrush: 'cover', build: 'parts' };
     if (tool.kind === 'build') this.lastBuild = tool;
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
@@ -872,10 +912,11 @@ export class EditorApp {
           (tool.kind === 'edge' && t === `edge:${tool.style}`) ||
           (tool.kind === 'prop' && t === `prop:${tool.model}`) ||
           (tool.kind === 'mount' && t === `mount:${tool.model}`) ||
-          (tool.kind === 'terrain' && t === `terrain:${this.terrain.terrainBrush}`) ||
+          (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
-          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : t === `build:${tool.part}`)) ||
+          (tool.kind === 'style' && t === toolKey(tool)) ||
+          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : tool.part === 'deck' ? t === `builddeck:${tool.deck ?? BUILD_DECK_DEFAULT}` : tool.part === 'seats' ? t === `buildseats:${tool.seats ?? 'full'}` : t === `build:${tool.part}`)) ||
           (t === 'place' && PLACING.has(tool.kind)) ||
           t === tool.kind,
       );
@@ -884,7 +925,7 @@ export class EditorApp {
     $('ed-tb-place-what').textContent = this.lastPlace ? this.toolName(this.lastPlace) : '';
     const hints: Record<Tool['kind'], [string, string]> = {
       // One line per tool, in the same order: left-click · right-click (takes back what the tool does) · R · modifiers.
-      select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
+      select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · Ctrl+drag (⌘ on a Mac) draws a selection box anywhere, over tiles and floors too · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
       erase: ['Erase', 'Click or drag deletes what is outlined in red (a whole moving build; Alt: one piece) · Ctrl+Z brings it back'],
       tile: ['Place', 'Click places the green piece · right-click removes a tile · R turns it 90° · PgUp/PgDn level'],
       setpiece: ['Place', 'Click places the set piece where it shows green (red says why not) · right-click removes a set piece · R turns it 90° · M mirrors it · PgUp/PgDn level'],
@@ -892,12 +933,13 @@ export class EditorApp {
       pickup: ['Place', 'Click places the pickup · right-click removes a pickup'],
       scenario: ['Place', 'Click places it (doors, walls and lasers snap to doorways) · right-click removes an object · R turns it 90° (Shift+R 15°) · L opens Logic'],
       npc: ['Place', 'Click drops the NPCs here · right-click removes them · R turns them 90° (Shift+R 15°) · soldiers, faction and orders in the inspector'],
-      paint: ['Structure paint', "Click or drag paints tiles, blocks, bars and set pieces (never the ground: Shift+B is Ground paint) · on a set piece: across the piece, or this part only · right-click (Shift+drag) resets to the look or theme · Alt+click or I picks a look up"],
+      paint: ['Paint', "Click or drag paints tiles, blocks, bars and set pieces by hand, over their style (never the ground: Shift+B is Ground paint) · on a set piece: across the piece, or this part only · right-click (Shift+drag) resets to the style or theme · Alt+click or I picks a material up"],
+      style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
-      prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in the Props tab'],
+      prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
       mount: ['Place', 'Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with E'],
-      terrain: ['Terrain', 'Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes'],
-      envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in the Nature tab'],
+      terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
+      envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
@@ -908,9 +950,10 @@ export class EditorApp {
     // A zipline's ends go where you click (the Route tool's hands, two points only).
     if (tool.kind === 'route' && this.routes.label === 'zipline end') hints.route = ['Zipline ends', 'Click the ground or a platform to put the far end there (click the start first to move that) · drag either end · Esc when done'];
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
-    if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab'];
+    if (tool.kind === 'terrain' && this.terrain.shape) hints.terrain = this.terrain.shape === 'ramp' ? ['Ramp', 'Press at the foot, drag to the top: a straight grade as wide as the ring, banked into the ground · [ ] width · the status line says how long and steep, and whether it can be walked'] : ['Plateau', 'Drag corner to corner: a level pad on bay lines at a storey level, banked into the ground · a height typed in "Flatten to" is used instead'];
+    else if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Paint, B, in Dress, paints them) · [ ] brush size · the ground list in the Terrain tab · Alt-click takes the ground under the pointer'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'style' ? `: ${styleName(tool.style, this.doc, this.pieces.pickLib)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${STAIR_KIND_LABELS[tool.stair].replace(/^An? /, '')})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
@@ -918,6 +961,7 @@ export class EditorApp {
     hintEl.innerHTML = `<b>${escapeHtml(name + what)}</b> ${escapeHtml(parts.slice(0, TOOL_HINT_ITEMS).join(' · '))}${parts.length > TOOL_HINT_ITEMS ? ' <span class="more" aria-hidden="true">…</span>' : ''}`;
     hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
     this.toolBar.syncTool();
+    this.styles.render();
     this.hover.updateHover();
   }
 
@@ -1026,9 +1070,10 @@ export class EditorApp {
   /** Select: anything in a group brings its whole group (groups.ts), unless `single` (Alt-click: just that one). */
   setSelection(sel: Selection, single = false, keepHint = false): void {
     if (!keepHint) this.hints.deselect();
-    // A part picked with Alt-click goes with any new selection (Alt-click picks it again after).
-    if (this.partPick) {
+    // A part picked with Alt-click goes with any new selection (Alt-click picks it again after); so do parts a box picked.
+    if (this.partPick || this.boxParts.length) {
       this.partPick = null;
+      this.boxParts = [];
       this.build.update();
     }
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
@@ -1057,8 +1102,9 @@ export class EditorApp {
   updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
     this.view.setOutlines(this.doc, this.selection.tiles, offset, bad, this.selectedPieceOutlines());
     this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
-    this.view.setGizmo(offset || this.partPick ? null : this.selectionCenter());
-    if (offset || this.partPick) this.view.setRing(null, null);
+    const parts = !!this.partPick || this.boxParts.length > 0;
+    this.view.setGizmo(offset || parts ? null : this.selectionCenter());
+    if (offset || parts) this.view.setRing(null, null);
     else this.ring.redraw();
   }
 
@@ -1332,7 +1378,7 @@ export class EditorApp {
     el.classList.toggle('err', error);
     el.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), error ? 3500 : 2000);
+    this.toastTimer = window.setTimeout(() => el.classList.remove('on'), toastMs(message, error));
   }
 
   // ---------------------------------------------------------------- the test surface

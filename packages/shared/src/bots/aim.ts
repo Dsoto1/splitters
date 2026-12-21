@@ -5,6 +5,9 @@ import { inHand, type WeaponDefinition } from '../sim/weapons.ts';
 import { BULLET_GRAVITY, NEAR_INSTANT_M, gunplayOf } from '../sim/gunplay.ts';
 import type { BotDifficulty, BotProfile } from './profile.ts';
 
+/** How long (ticks) a bot holds a charged shot past what it wanted for its aim to come back on (the Hyper Lumen). */
+const CHARGE_HOLD_TICKS = TICK_RATE;
+
 /**
  * Human-like aiming for Player Bots and NPCs. Nobody gets a perfect shot:
  *
@@ -25,6 +28,9 @@ import type { BotDifficulty, BotProfile } from './profile.ts';
  */
 
 /** What a bot can see of its own situation when shooting. */
+/** A shove that kills (AimContext.shove): the Repulsion Cannon is fired out to this share of its reach (else 0.75). */
+export const SHOVE_REACH = 0.95;
+
 export interface AimContext {
   tick: number;
   /** Shooter's eye. */
@@ -36,6 +42,17 @@ export interface AimContext {
   /** Looking down a scope (or a mounted gun). */
   steady: boolean;
   weapon: WeaponDefinition | undefined;
+  /**
+   * Long shots (weaponBands.ts fireReach): how far (m) it fires this gun freely, and how far at all. Absent or null:
+   * no limit (mounted guns, launchers, melee). `pressed`: it is being shot at or was just hit (it answers past `far`).
+   */
+  reach?: readonly [number, number] | null;
+  pressed?: boolean;
+  /**
+   * A blast of force (the Repulsion Cannon) now would put the target over an edge or into a hazard (shoveOutcome): it
+   * fires from further out (docs/BOTS.md, "The Repulsion Cannon").
+   */
+  shove?: boolean;
 }
 
 /** A target as the bot perceives it. */
@@ -67,12 +84,20 @@ export interface AimSolution {
   dist: number;
   /** Angular half-width of the target body at this distance (radians). */
   halfAngle: number;
+  /** Covering fire at a spot (BotBrain.suppress): sprayed whatever the range (no long-shot discipline). */
+  spray?: boolean;
 }
 
 /** History length (ticks) for the tracking-lag model. */
 const HISTORY = 32;
 /** Forget the target's track (and lose the settled aim) after this long without sight. */
 const REACQUIRE_TICKS = Math.round(TICK_RATE * 0.8);
+/**
+ * Long shots (docs/BOTS.md, "Long shots"): past its gun's reach a bot fires single shots, each when its aim has
+ * settled to within `settled` times the target's half-width (or it has tracked them `tracked` times its settling
+ * time), `gap` seconds (plus its tier's tap time) apart.
+ */
+export const LONG_SHOTS = { settled: 2.5, tracked: 1.5, gap: [0.1, 0.35] } as const;
 
 export class AimModel {
   /** Current aim wander (radians). */
@@ -102,6 +127,8 @@ export class AimModel {
   private pauseUntil = 0;
   private nextTap = 0;
   private held = false;
+  /** A charge weapon: ticks the trigger has been held for the shot being charged. */
+  private charged = 0;
   private head = false;
   private nextPointPick = 0;
   /** Aim at the upper body until this tick (the chest is behind something low). */
@@ -389,7 +416,52 @@ export class AimModel {
     const tol = sol.halfAngle + 0.012;
     const lined = Math.abs(angleDelta(yaw, sol.yaw)) < tol && Math.abs(pitch - sol.pitch) < tol * 1.6;
     let pull = false;
-    if (def && reacted && lined && (def.kind !== 'melee' || sol.dist < def.range + 0.6)) {
+    if (def?.charge) {
+      // Charge on release (the Hyper Lumen): hold while lined up (or while bringing the aim back to them, once
+      // started), and let go once charged enough: a quick shot up close, more further out, a full charge far off.
+      // Charged enough, it lets go only lined up with a clear line to them (letting go fires: before, the line was
+      // asked only as it started, and most charged shots went into cover they had stepped behind: bots hit 4 of 113),
+      // holding on at most a second past that for the aim or the line to come back.
+      const max = def.charge.maxTicks;
+      const want = botChargeTicks(max, sol.dist);
+      if (this.charged > 0 && this.charged >= want && ((lined && (!clear || clear())) || this.charged >= want + CHARGE_HOLD_TICKS)) {
+        this.charged = 0;
+        this.nextTap = ctx.tick + def.fireIntervalTicks + 1;
+      } else if (reacted && (this.charged > 0 || (lined && ctx.tick >= this.nextTap && (!clear || clear())))) {
+        pull = true;
+        this.charged++;
+      } else if (this.charged > 0 && this.charged < max + CHARGE_HOLD_TICKS) {
+        // Lost them a moment (behind cover, its fire held): the charge is kept for when they come back, not let go
+        // into the wall (a third of its charged shots, before).
+        pull = true;
+        this.charged++;
+      } else this.charged = 0;
+      this.held = pull;
+      return pull;
+    }
+    if (def?.cone) {
+      // A blast of force (the Repulsion Cannon): wind it up only with them close (three quarters of its reach) and
+      // in front, and keep the trigger down through the wind-up (letting go starts it again).
+      const near = sol.dist < def.cone.range * (ctx.shove ? SHOVE_REACH : 0.75);
+      pull = reacted && near && (this.held || (Math.abs(angleDelta(yaw, sol.yaw)) < 0.3 && (!clear || clear())));
+      this.held = pull;
+      return pull;
+    }
+    // Long shots: past the gun's reach single aimed shots, past its far end none unless it is being shot at.
+    const reach = sol.spray ? null : ctx.reach;
+    const long = !!reach && sol.dist > reach[0];
+    if (long && def && reacted && lined) {
+      if ((sol.dist <= reach![1] || ctx.pressed) && !this.held && ctx.tick >= this.nextTap && ctx.tick >= this.pauseUntil) {
+        // Settled on them (its wander within about their width), or tracked a good while: a shot worth taking.
+        const settled = hypot(this.totalYaw, this.totalPitch) < sol.halfAngle * LONG_SHOTS.settled || this.trackedTicks(ctx.tick) > skill.settleSeconds * TICK_RATE * LONG_SHOTS.tracked;
+        if (settled && (!clear || clear())) {
+          pull = true;
+          const [lo, hi] = LONG_SHOTS.gap;
+          this.nextTap = ctx.tick + Math.max(def.fireIntervalTicks + 1, Math.round(TICK_RATE * (skill.tapSeconds + lo + this.rng() * (hi - lo))));
+          this.burstLeft = 0;
+        }
+      }
+    } else if (def && reacted && lined && (def.kind !== 'melee' || sol.dist < def.range + 0.6)) {
       const mode = def.fireMode ?? 'auto';
       if (def.windupTicks) pull = true; // spin-up and charge weapons: keep the trigger down
       else if (def.kind === 'melee') pull = true;
@@ -437,4 +509,13 @@ export class AimModel {
     }
     return true;
   }
+}
+
+/**
+ * How long (ticks) a bot charges a charge-on-release gun (the Hyper Lumen) before it lets go, at a target `dist` m
+ * off: a quick shot up close, more further out, a full charge far off. AimModel.trigger fires by it, and gun-report's
+ * bot sweep measures the gun the same way (weaponBands.generated.ts).
+ */
+export function botChargeTicks(maxTicks: number, dist: number): number {
+  return Math.round(dist < 20 ? maxTicks * 0.2 : dist < 45 ? maxTicks * 0.6 : maxTicks);
 }

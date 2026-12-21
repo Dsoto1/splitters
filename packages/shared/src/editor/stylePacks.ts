@@ -71,10 +71,10 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // The owner's Drive landing craft (Meshy community, CC0 per owner, 2026-11-06): beached, ramp down; static.
       'lcvp_beached',
       // The owner's Meshy barriers and parked vehicles (Drive, 2026-10-31).
-      'jersey_barrier_hazard', 'hazard_block_barrier', 'plastic_road_barrier', 'vehicle_raider_buggy', 'vehicle_armored_truck',
+      'kit.barrier.jersey_hazard', 'kit.barrier.hazard_block', 'kit.barrier.water', 'vehicle_raider_buggy', 'vehicle_armored_truck',
       'kit.barrier.concrete', 'jersey_barrier_broken', 'road_barrier', 'concrete_block', 'brick_rubble',
-      'ammo_crate', 'ammo_stack', 'ww2_ammo_crate', 'fuel_drum', 'fuel_tank', 'storage_tank', 'steel_water_tower',
-      'kit.container.shipping', 'container', 'container_tall', 'kit.crate.framed',
+      'ammo_crate', 'ammo_stack', 'kit.crate.ammo_ww2', 'fuel_drum', 'fuel_tank', 'storage_tank', 'steel_water_tower',
+      'kit.container.shipping', 'kit.container.shipping_40', 'container', 'container_tall', 'kit.crate.framed',
       'floodlight', 'yard_lamp', 'pallet', 'supply_truck', 'flatbed_truck', 'dumpster',
       'sv_tent', 'sv_radio', 'sv_gas_can', 'kit.sign.warning', 'kit.sign.cone', 'kit.bed.bunk',
     ),
@@ -511,8 +511,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // The owner's Meshy pieces: a market stall and fountains for the harbour square.
       'rustic_market_stall', 'eagle_fountain', 'lion_head_fountain', 'town_fountain',
       // Already in the game: boats and masts, cargo and crates, barrels, the gantry crane, lamps and rocks.
-      'rowboat', 'dory', 'eg_felucca', 'mast', 'flag', 'cargo_gantry_crane', 'cargo_container_rusty_blue', 'cargo_container_rusty_red', 'cargo_container_old_rusty', 'cargo_ibc_tank',
-      'cargo_wooden_crate', 'cargo_crate_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'pallet', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
+      'rowboat', 'dory', 'eg_felucca', 'mast', 'flag', 'cargo_gantry_crane', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.open_doors', 'cargo_ibc_tank',
+      'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'pallet', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
       'mv_sacks', 'mv_tarp_crates', 'planks_stack', 'woodpile', 'lantern', 'lantern_post', 'lightpost', 'yard_lamp', 'kit.seat.bench',
       'rock_large', 'rock_medium', 'rock_pile', 'boulder_jagged', 'boulder_flat', 'cliff', 'cliff_steps',
     ),
@@ -550,8 +550,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'so_chainlink_fence', 'so_snow_fence', 'so_pipe_run', 'so_drums', 'so_radio_console', 'so_ski_rack', 'so_supply_sled', 'so_snow_pile',
       // Already in the game: sandbags and barriers, containers, crates, barrels and tanks, lights.
       'sandbag_wall', 'sandbag_wall_low', 'sandbag_corner', 'sandbag_nest', 'hesco_wall', 'hedgehog', 'razor_wire', 'camo_net', 'kit.barrier.concrete',
-      'ammo_crate', 'ammo_stack', 'fuel_drum', 'fuel_tank', 'storage_tank', 'cargo_container', 'cargo_container_red', 'cargo_army_crate', 'cargo_crate_stack',
-      'kit.container.shipping', 'kit.crate.framed', 'floodlight', 'yard_lamp', 'pallet', 'supply_truck', 'street_barrel', 'street_rusty_barrel', 'sv_radio', 'sv_propane',
+      'ammo_crate', 'ammo_stack', 'fuel_drum', 'fuel_tank', 'storage_tank', 'kit.container.dry_58', 'kit.container.site_office', 'kit.crate.army', 'kit.crate.cargo_stack',
+      'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.framed', 'floodlight', 'yard_lamp', 'pallet', 'supply_truck', 'street_barrel', 'street_rusty_barrel', 'sv_radio', 'sv_propane',
       'kit.bed.bunk', 'os_satellite_dish', 'lf_wooden_fence_closed',
     ),
     materials: ['core.packed_snow', 'core.drift_snow', 'core.lake_ice', 'core.glacier_ice', 'core.prefab_red', 'core.prefab_white', 'core.snowy_concrete', 'core.frozen_rock', 'core.steel_grating', 'core.beacon_red'],
@@ -589,7 +589,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.container.shipping', 'kit.barrier.concrete', 'kit.sign.warning', 'kit.console.panel', 'kit.pipe.valve', 'kit.fence.iron', 'kit.shelf.gondola', 'kit.shelf.end', 'kit.box.carton', 'kit.bin.waste', 'kit.table.desk', 'kit.seat.office',
       // Already in the game: machines, pipes, tanks, the gantry crane, yard pieces.
       'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'sf_pipe_rack', 'so_pipe_run',
-      'fuel_tank', 'storage_tank', 'steel_water_tower', 'cargo_ibc_tank', 'cargo_gantry_crane', 'cargo_crate_stack', 'so_generator', 'so_chainlink_fence',
+      'fuel_tank', 'storage_tank', 'steel_water_tower', 'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
       'kit.sign.cone', 'fuel_drum', 'pallet', 'floodlight', 'yard_lamp', 'dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sv_propane',
     ),
     materials: ['core.steel_grating', 'core.pbr_tread_plate', 'core.pbr_rusted_plate', 'core.hazard', 'core.pbr_grey_corrugated', 'core.rusty_corrugated', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_steel'],
@@ -640,7 +640,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.seat.bench', 'mt_bench', 'kit.bin.waste', 'street_trash_can', 'street_trash_can_classic', 'street_city_trash', 'sb_wheelie_bin', 'gs_trash_bags', 'street_trash_pile',
       'dumpster', 'nc_dumpster', 'gs_dumpster', 'street_dumpster',
       // Barriers, cones and fences.
-      'kit.barrier.concrete', 'jersey_barrier_hazard', 'plastic_road_barrier', 'road_barrier', 'nc_road_barrier', 'kit.sign.cone', 'kit.sign.cone_slim',
+      'kit.barrier.concrete', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'road_barrier', 'nc_road_barrier', 'kit.sign.cone', 'kit.sign.cone_slim',
       'kit.fence.board', 'kit.fence.iron', 'kit.fence.rail', 'sb_picket_fence', 'so_chainlink_fence', 'lf_metal_fence_gate',
       // Street furniture and rooftops.
       'sb_fire_hydrant', 'sb_mailbox', 'nc_vending', 'mt_vending_machine', 'mp_control_cabinet', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna', 'potted_plant', 'parasol', 'awning', 'sb_patio_set', 'sb_basketball_hoop',

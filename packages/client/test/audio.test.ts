@@ -67,9 +67,10 @@ describe('sound manifest', () => {
     walk(src);
     const code = files.map((f) => readFileSync(f, 'utf8')).join('\n');
     // Loops (sound pass 2) are lazy and loaded by the match that plays them (game/loopAudio.ts: the active sounds with every
-    // weapon's, the engines with a map that has vehicles, the map's own ambience bed): those may be named.
+    // weapon's, the engines with a map that has vehicles, the map's own ambience bed): those may be named. So may what a
+    // match asks for with every weapon's sounds (weaponSoundIds: a Stormvolt bolt's leap, the Gravity Inverter's lift).
     const { activeSoundIds, ENGINE_SOUNDS } = await import('../src/game/loopAudio.ts');
-    const loaded = new Set<string>([...activeSoundIds(), ...ENGINE_SOUNDS]);
+    const loaded = new Set<string>([...activeSoundIds(), ...ENGINE_SOUNDS, ...wanted]);
     for (const id of lazy) if (!loaded.has(id) && !id.startsWith('ambience.')) expect(code.includes(`'${id}'`), `${id} is played by name in the code but lazy`).toBe(false);
   });
 });

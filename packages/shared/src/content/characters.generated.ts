@@ -97,7 +97,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.penguinking', 'King Guinz', 'male', 'meshy_penguinking', { size: 'small', group: 'animals', nameTheme: 'critter' }),
   w('core.axolotl', 'Axel Gainz', 'male', 'meshy_axolotl', { size: 'small', group: 'animals', nameTheme: 'frog' }),
   w('core.badgeragent', 'Badge Burrows', 'male', 'meshy_badgeragent', { size: 'small', group: 'animals', sortAs: '06 Barnaby Burrows', nameTheme: 'critter' }),
-  w('core.coachtortoise', 'Coach Hank Shelton', 'male', 'meshy_coachtortoise', { group: 'animals', nameTheme: 'critter' }),
+  w('core.coachtortoise', 'Coach Hank Shelton', 'male', 'meshy_coachtortoise', { group: 'animals', variant: 'Classic', nameTheme: 'critter' }),
   w('core.crewalchemist', 'Vesper Quill', 'male', 'meshy_crewalchemist', { group: 'space', collection: 'chrono', nameTheme: 'soldier' }),
   w('core.crewcyborg', 'Nova Kade', 'female', 'meshy_crewcyborg', { group: 'space', collection: 'chrono', nameTheme: 'soldier' }),
   w('core.crewdemolitions', 'Fuse Hollister', 'male', 'meshy_crewdemolitions', { group: 'machines', nameTheme: 'robot' }),
@@ -237,6 +237,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.crushinator', 'Crushinator 4000', 'male', 'meshy_crushinator', { size: 'large', group: 'machines', nameTheme: 'robot' }),
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { size: 'large', group: 'space', nameTheme: 'alien' }),
   w('core.hoopsafro', 'Swisha Sweets', 'male', 'meshy_hoopsafro', { size: 'large', group: 'folk', nameTheme: 'townsfolk' }),
+  w('core.coachtortoise_future', 'Coach Hank 3000', 'male', 'meshy_coachtortoise_future', { group: 'animals', variant: 'Future', variantOf: 'core.coachtortoise', nameTheme: 'critter' }),
 ];
 
 /** Whole-body characters made for NPCs only (`use: npc`): not on the roster; NPC_ROLE_SPECS can name them. */
@@ -478,4 +479,5 @@ export const WHOLE_BODY_BIOS: Readonly<Record<string, string>> = {
   'core.crushinator': 'The 4000 is how many things it crushed before breakfast.',
   'core.crystalalien': 'Grows a new spike for every grudge. It has a lot of spikes.',
   'core.hoopsafro': 'Nothing but net, on the court and through your cover.',
+  'core.coachtortoise_future': 'Same playbook, jet-assisted shell. Slow and steady, just sooner.',
 };

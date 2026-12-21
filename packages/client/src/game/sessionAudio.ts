@@ -2,9 +2,10 @@ import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTR
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
-import type { AudioSystem, SoundId } from '../audio/audio.ts';
-import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
+import type { AudioSystem, PlayOptions, SoundId } from '../audio/audio.ts';
+import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
+import { WindAudio, type Winder } from './windAudio.ts';
 import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
 import { shieldWearSound } from './shieldWear.ts';
@@ -22,6 +23,22 @@ const STRIDE = 2.3;
 const MULTI_KILL_WINDOW = 4;
 /** A kill this soon (ms) after its killer's blast with the same weapon was that blast's. */
 const BLAST_KILL_MS = 300;
+/** A Stormvolt bolt leaping on to the next one (an `arc` event's `b`): the electric fuse's snap, the gun's hit sound too. */
+export const BOLT_LEAP_SOUND = 'fire.arc.b';
+
+/**
+ * The Gravity Inverter's own sounds (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"): a low knock as it goes
+ * off under someone and a glassy shimmer swelling through the lift; shot before it goes off, the knock alone, higher.
+ */
+export const FLOAT_SOUNDS = { trip: 'fx.30', lift: 'inverter.lift' } as const;
+
+/** A charge weapon's shot (the Hyper Lumen) by how full the charge was (0-1): a tap smaller and higher, a full charge the whole report. */
+export function chargeVoice(c: number | undefined): { gain: number; rate: number } | null {
+  if (c === undefined) return null;
+  const f = Math.max(0, Math.min(1, c));
+  return { gain: 0.55 + 0.45 * f, rate: 1.2 - 0.2 * f };
+}
+
 /** Small splashes heard as their own sound (`?perfoff=streamfx`: every splash a boom, as before). */
 const STREAM_FX = perfOn('streamfx');
 const weaponDef = (id: string) => CORE_WEAPONS[id];
@@ -38,8 +55,12 @@ export function weaponSoundIds(): Set<string> {
     if (def.view.cycle?.sound) out.add(def.view.cycle.sound);
     if (def.view.explosionSound) out.add(def.view.explosionSound);
     if (def.view.impactSound) out.add(def.view.impactSound);
+    if (def.view.wind) out.add(def.view.wind.sound);
   }
   for (const t of Object.values(THROWABLE_DEFS)) if (t.explosionSound) out.add(t.explosionSound);
+  // The Gravity Inverter's lift and its pop (the `float` event).
+  for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
+  out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
   return out;
@@ -108,20 +129,82 @@ export function flybyPoint(from: Vec3, to: Vec3, ear: Vec3): Vec3 | null {
   return p;
 }
 
+/**
+ * One local player's own sounds' memory (steps and landings, reload and weapon cues, dry fire, kills in a row): the
+ * first player's, and on a shared screen each further player's (SessionAudio.seat). There is one pair of speakers
+ * (docs/SPLIT_SCREEN.md, "Sound"): everyone's own sounds play centred, as the first player's always have.
+ */
+class OwnSounds {
+  stride = 0;
+  wasGrounded = true;
+  fallSpeed = 0;
+  prevReload = 0;
+  /** The second gun's reload (a pair), as `prevReload`. */
+  prevReload2 = 0;
+  prevHeld = 0;
+  dryFireAt = 0;
+  recentKills: number[] = [];
+  /** A further player's: which of their rounds broke someone's armour (the first player's is SessionAudio's own). */
+  readonly armorBreaks = new ArmorBreakWatch();
+  /** A further player's announcer for their own kills (the first player's is SessionAudio's `announcer`). */
+  announcer: Announcer | null = null;
+
+  /**
+   * `slot`: whose they are. `head`: where that player's head is, for a further player (null: the first player, at the
+   * listener): their sounds ring in the room they stand in and caption from there (PlayOptions.heardAt). `whirr`:
+   * their zipline trolley's key (SessionAudio.whirrAt).
+   */
+  constructor(
+    readonly slot: () => number,
+    private readonly head: (() => Vec3 | undefined) | null = null,
+    readonly whirr = -1,
+  ) {}
+
+  /** Where they are (their head), for a kill's distance. */
+  where(): Vec3 | undefined {
+    return this.head?.();
+  }
+
+  /** A further player's sound, said from where they stand (nothing for the first player's: the listener's own). */
+  from(): Pick<PlayOptions, 'heardAt' | 'by'> | undefined {
+    const at = this.head?.();
+    return at ? { heardAt: at, by: this.slot() } : undefined;
+  }
+}
+
+/**
+ * A further local player's own sounds on a shared screen (SessionAudio.seat): what the session plays for the first
+ * player from their prediction (their shots, steps, reloads), for this one.
+ */
+export interface SeatSounds {
+  shot(def: WeaponDefinition, alt?: boolean, delay?: number, pan?: number, charge?: number): void;
+  dryFire(now: number): void;
+  fireModeClick(): void;
+  step(local: LocalPlayer, before: Vec3, speedScale: number, mounted?: boolean): void;
+  weapon(local: LocalPlayer): void;
+  heartbeat(level: number): void;
+  /**
+   * Their own announcer: their kills, multi-kills, streaks and special kills (docs/AUDIO_MUSIC_ANNOUNCER_PLAN.md),
+   * through the one voice the screen's announcers share (one line at a time). Match lines are everyone's, said once.
+   */
+  readonly announcer: Announcer;
+  /** They leave the screen: their sounds are everyone else's again. */
+  leave(): void;
+}
+
 export class SessionAudio {
   private readonly pickupAt = new Map<string, Vec3>();
   private entities: MapDocument['entities'] = [];
   private doc: MapDocument | null = null;
   private readonly strides = new Map<number, { x: number; z: number; acc: number }>();
-  private localStride = 0;
-  private wasGrounded = true;
-  private fallSpeed = 0;
-  private prevReload = 0;
-  /** The second gun's reload (a pair), as `prevReload`. */
-  private prevReload2 = 0;
-  private prevHeld = 0;
-  private dryFireAt = 0;
-  private recentKills: number[] = [];
+  /** The first player's own sounds' memory, and each further local player's (split screen: seat()). */
+  private readonly mine: OwnSounds;
+  /** Wind-up and charge sounds (windAudio.ts), and this frame's winding guns, gathered until `tick` plays them. */
+  private readonly wind: WindAudio;
+  private winders: Winder[] = [];
+  private readonly seats: OwnSounds[] = [];
+  /** The last further player's zipline trolley key (theirs count down from the first player's -1). */
+  private seatKey = -1;
   private fences: ShockLine[] = [];
   private humAt = 0;
   /** Force fields (block index and the run of its long side) and when one last hummed. */
@@ -139,22 +222,32 @@ export class SessionAudio {
 
   /** The owner's announcer (audio/announcer.ts): lines on match flow, objectives and your kills. */
   readonly announcer: Announcer;
+  /** What every announcer on this screen says through: the owner's line, or a Kenney sound. */
+  private readonly voiceOut: AnnouncerOut = {
+    speak: (line) => this.audio.speak(line),
+    sound: (id) => {
+      const secs = this.audio.duration(id);
+      if (secs !== null) this.audio.play(id, { announcer: true });
+      return secs;
+    },
+  };
 
   /** A player's look (the roster's, or this life's): "blew up a dog" asks if it is an animal. */
   lookOf: (slot: number) => string | undefined = () => undefined;
 
-  /** Your own position (the predicted one), for a kill's distance. */
+  /** Your own position (the predicted one), for a kill's distance, and your head (alive), for a shared screen's captions. */
   myPos: () => Vec3 | undefined = () => undefined;
+  myHead: () => Vec3 | undefined = () => undefined;
 
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
 
-  /** Bomb mode: the attacking team (the mode's first), else null. */
+  /** Bomb mode: the attacking team this round (the first team, the second after the sides swap at half), else null. */
   bombAttackers: () => string | null = () => null;
 
   /** The low-health warning's heartbeat (lowHealth.ts): louder as it gets worse, never loud. */
-  heartbeat(level: number): void {
-    this.audio.play('ui.heartbeat', { gain: 0.45 + 0.55 * Math.max(0, Math.min(1, level)) });
+  heartbeat(level: number, who = this.mine): void {
+    this.audio.play('ui.heartbeat', { gain: 0.45 + 0.55 * Math.max(0, Math.min(1, level)), ...who.from() });
   }
 
   /** Whether a block (entity index) is up: force fields only hum while they stand. */
@@ -195,17 +288,11 @@ export class SessionAudio {
     private readonly audio: AudioSystem,
     private readonly localSlot: () => number,
   ) {
-    this.announcer = new Announcer(
-      {
-        speak: (line) => audio.speak(line),
-        sound: (id) => {
-          const secs = audio.duration(id);
-          if (secs !== null) audio.play(id, { announcer: true });
-          return secs;
-        },
-      },
-      localSlot,
-    );
+    // (On a shared screen the first player's own sounds say where they were made too, so the other players' captions
+    // tell them; with one player they are the listener's, as ever.)
+    this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
+    this.wind = new WindAudio({ play: (id, o) => audio.play(id as SoundId, o), loop: (id, o) => (typeof audio.loop === 'function' ? audio.loop(id, o) : null) });
+    this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
     if (typeof audio.onUnlock === 'function') loadVoiceLines(audio);
     // The weapons' own sounds that are picker-only alternates (content/sounds.json `lazy`, the Weapon Manager's picks)
@@ -220,7 +307,8 @@ export class SessionAudio {
    */
   private blast(at: Vec3, radius: number, vehicle: boolean, weapon: string | undefined): void {
     const own = explosionSoundOf(weapon);
-    const ear = this.audio.earAt ?? at;
+    // (From the ear that hears it: on a shared screen, the nearest player's.)
+    const ear = this.audio.earNear?.(at) ?? this.audio.earAt ?? at;
     const dist = Math.hypot(at.x - ear.x, at.y - ear.y, at.z - ear.z);
     const o = this.boomOpts;
     o.at = at;
@@ -241,7 +329,17 @@ export class SessionAudio {
 
   /** Every frame: the announcer says what's waiting once the last line is done. */
   tick(now: number): void {
+    // Wind-ups and charges (windAudio.ts): every local player's and everyone else's this frame.
+    this.wind.update(this.winders);
+    this.winders = [];
     this.announcer.update(now / 1000);
+    for (const s of this.seats) s.announcer?.update(now / 1000);
+  }
+
+  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
+  resetAnnouncers(): void {
+    this.announcer.reset();
+    for (const s of this.seats) s.announcer?.reset();
   }
 
   /** An arc sentry starting its wind-up on someone: the warning (break its line of sight). */
@@ -296,14 +394,17 @@ export class SessionAudio {
   }
 
   /** A shot the local player just fired (predicted); `delay`: seconds to wait, its tick's place in a slow frame (shotDelay). */
-  localShot(def: WeaponDefinition, alt = false, delay = 0, pan = 0): void {
+  localShot(def: WeaponDefinition, alt = false, delay = 0, pan = 0, who = this.mine, charge?: number): void {
+    // (A further player's on a shared screen, `who`: with their own attachments, captioned as their gunfire.)
+    const from = who.from();
+    const told = from && { ...from, caption: 'fire.shot' };
     const own = alt ? def.view.altShot : undefined;
-    if (own) this.audio.play(own.sound as SoundId, { rate: own.rate ?? 1, gain: 1.15, delay });
+    if (own) this.audio.play(own.sound as SoundId, { rate: own.rate ?? 1, gain: 1.15, delay, ...told });
     // (`pan`: a pair's guns sound a little to their own side, pairView.ts gunPan; one gun's stays in the middle.)
-    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), { ...(pan ? { delay, pan } : { delay }), ...(alt ? {} : shotVoice(attachmentModsFor(def))) });
+    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), { ...(pan ? { delay, pan } : { delay }), ...(alt ? {} : shotVoice(attachmentModsFor(def, from?.by))), ...(alt ? {} : chargeVoice(charge)), ...told });
     // A pump gun's pump, worked after the shot (its `view.cycle`).
     const cycle = def.view.cycle;
-    if (cycle) this.audio.play(cycle.sound as SoundId, pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at });
+    if (cycle) this.audio.play(cycle.sound as SoundId, { ...(pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at }), ...(from && { ...from, caption: 'fire.cycle' }) });
   }
 
   /** A moment of play read off movement (gameplayFxWatch.ts): a jump pad throwing someone sounds its launch. */
@@ -312,50 +413,50 @@ export class SessionAudio {
   }
 
   /** Your own punch or kick: a swish as you throw it. */
-  localStrike(): void {
-    this.audio.play('fire.knife', { gain: 0.6 });
+  localStrike(who = this.mine): void {
+    this.audio.play('fire.knife', { gain: 0.6, ...who.from() });
   }
 
   /** The selector clicked over to another fire mode: the magazine's metal click, quieter and higher (a small part). */
-  fireModeClick(): void {
-    this.audio.play('reload.start', { gain: 0.45, rate: 1.4 });
+  fireModeClick(who = this.mine): void {
+    this.audio.play('reload.start', { gain: 0.45, rate: 1.4, ...who.from() });
   }
 
   /** The fire button is down with an empty magazine. */
-  dryFire(now: number): void {
-    if (now - this.dryFireAt < 300) return;
-    this.dryFireAt = now;
-    this.audio.play('dryfire');
+  dryFire(now: number, who = this.mine): void {
+    if (now - who.dryFireAt < 300) return;
+    who.dryFireAt = now;
+    this.audio.play('dryfire', who.from());
   }
 
   /** Per-tick local movement: footsteps and landings (none while `mounted`: riding in a seat). */
-  localStep(local: LocalPlayer, before: Vec3, speedScale: number, mounted = false): void {
+  localStep(local: LocalPlayer, before: Vec3, speedScale: number, mounted = false, who = this.mine): void {
     const s = local.state;
     if (!local.alive || mounted) {
       // A seat moves you without a step (and getting out isn't a landing).
-      this.wasGrounded = true;
-      this.fallSpeed = 0;
-      this.localStride = 0;
+      who.wasGrounded = true;
+      who.fallSpeed = 0;
+      who.stride = 0;
       return;
     }
     // On a zipline: the trolley's whirr, higher the faster it runs (no footsteps, no landing from it).
     if (s.zip !== undefined) {
-      this.whirr(-1, undefined, Math.abs(s.zv ?? 0));
-      this.fallSpeed = 0;
-      this.prevReload = local.reloadTicks;
+      this.whirr(who.whirr, undefined, Math.abs(s.zv ?? 0), who.from());
+      who.fallSpeed = 0;
+      who.prevReload = local.reloadTicks;
       return;
     }
     if (s.grounded) {
-      if (!this.wasGrounded && this.fallSpeed > 5) this.audio.play('land', { gain: Math.min(1.4, this.fallSpeed / 9) });
-      this.localStride += Math.hypot(s.pos.x - before.x, s.pos.z - before.z);
-      if (this.localStride > STRIDE * speedScale) {
-        this.localStride = 0;
-        this.audio.play(this.stepSound(s.pos), { gain: 0.7 });
+      if (!who.wasGrounded && who.fallSpeed > 5) this.audio.play('land', { gain: Math.min(1.4, who.fallSpeed / 9), ...who.from() });
+      who.stride += Math.hypot(s.pos.x - before.x, s.pos.z - before.z);
+      if (who.stride > STRIDE * speedScale) {
+        who.stride = 0;
+        this.audio.play(this.stepSound(s.pos), { gain: 0.7, ...who.from() });
       }
     } else {
-      this.fallSpeed = -s.velY;
+      who.fallSpeed = -s.velY;
     }
-    this.wasGrounded = s.grounded;
+    who.wasGrounded = s.grounded;
     this.fenceHum(s.pos);
     this.fieldHum(s.pos);
   }
@@ -392,34 +493,71 @@ export class SessionAudio {
   }
 
   /** Per-frame local weapon state: reload and weapon-raise cues. */
-  localWeapon(local: LocalPlayer): void {
+  localWeapon(local: LocalPlayer, who = this.mine): void {
+    const wound = local.windNow;
+    if (wound) this.winders.push({ key: `me${who.whirr}`, def: local.weapon, f: wound, extra: who.from() });
     if (local.alive) {
-      if (local.held !== this.prevHeld && this.prevHeld !== 0) this.audio.play('weapon.raise');
+      const from = who.from();
+      if (local.held !== who.prevHeld && who.prevHeld !== 0) this.audio.play('weapon.raise', from);
       // A pair's reloads sound from their own hands (the second gun's a little left, the first's a little right).
-      const pan = local.paired ? { pan: gunPan(true, 'right') } : {};
+      const pan = local.paired ? { pan: gunPan(true, 'right'), ...from } : { ...from };
       // A weapon's own reload sound (its `view.reloadSound`, the Weapon Manager), else every weapon's.
       const reload = (weaponByCode(local.held)?.view.reloadSound ?? 'reload.start') as SoundId;
-      if (local.reloadTicks > 0 && this.prevReload === 0) this.audio.play(reload, pan);
-      if (local.reloadTicks === 0 && this.prevReload > 0 && local.held === this.prevHeld) this.audio.play('reload.end', pan);
+      if (local.reloadTicks > 0 && who.prevReload === 0) this.audio.play(reload, pan);
+      if (local.reloadTicks === 0 && who.prevReload > 0 && local.held === who.prevHeld) this.audio.play('reload.end', pan);
       const second = local.paired ? local.reloadTicks2 : 0;
-      if (second > 0 && this.prevReload2 === 0) this.audio.play(reload, { pan: gunPan(true, 'left') });
-      if (second === 0 && this.prevReload2 > 0 && local.paired && local.held === this.prevHeld) this.audio.play('reload.end', { pan: gunPan(true, 'left') });
+      if (second > 0 && who.prevReload2 === 0) this.audio.play(reload, { pan: gunPan(true, 'left'), ...from });
+      if (second === 0 && who.prevReload2 > 0 && local.paired && local.held === who.prevHeld) this.audio.play('reload.end', { pan: gunPan(true, 'left'), ...from });
     }
-    this.prevHeld = local.alive ? local.held : 0;
-    this.prevReload = local.alive ? local.reloadTicks : 0;
-    this.prevReload2 = local.alive && local.paired ? local.reloadTicks2 : 0;
+    who.prevHeld = local.alive ? local.held : 0;
+    who.prevReload = local.alive ? local.reloadTicks : 0;
+    who.prevReload2 = local.alive && local.paired ? local.reloadTicks2 : 0;
+  }
+
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md, "Sound"): a further local player. What is theirs sounds as the first player's
+   * does: their gun, steps, reloads and hits centred (one pair of speakers), from their own prediction where the first
+   * player's are, instead of out in the world as another player's. `slot`: their place in the match (-1: none yet);
+   * `head`: where their head is.
+   */
+  seat(slot: () => number, head: () => Vec3 | undefined): SeatSounds {
+    const who = new OwnSounds(slot, head, --this.seatKey);
+    const announcer = new Announcer(this.voiceOut, slot, Math.random, this.announcer.voice);
+    who.announcer = announcer;
+    this.seats.push(who);
+    return {
+      announcer,
+      shot: (def, alt, delay, pan, charge) => this.localShot(def, alt, delay, pan, who, charge),
+      dryFire: (now) => this.dryFire(now, who),
+      fireModeClick: () => this.fireModeClick(who),
+      step: (local, before, speedScale, mounted) => this.localStep(local, before, speedScale, mounted, who),
+      weapon: (local) => this.localWeapon(local, who),
+      heartbeat: (level) => this.heartbeat(level, who),
+      leave: () => {
+        const i = this.seats.indexOf(who);
+        if (i >= 0) this.seats.splice(i, 1);
+      },
+    };
+  }
+
+  /** The local player in `slot`: the first player (`me`), a further one on a shared screen, or null (someone else). */
+  private localOf(slot: number | null | undefined, me: number): OwnSounds | null {
+    if (slot === me) return this.mine;
+    if (slot === null || slot === undefined || slot < 0) return null;
+    for (const s of this.seats) if (s.slot() === slot) return s;
+    return null;
   }
 
   /** When each rider's (slot; -1 you) zipline whirr last started. */
   private readonly whirrAt = new Map<number, number>();
 
   /** A zipline trolley running: the whirr again every ~0.6 s (each one overlaps the last), pitched by speed. */
-  private whirr(slot: number, at: Vec3 | undefined, speed: number): void {
+  private whirr(slot: number, at: Vec3 | undefined, speed: number, from?: Pick<PlayOptions, 'heardAt' | 'by'>): void {
     const now = performance.now();
     if (now - (this.whirrAt.get(slot) ?? 0) < 600) return;
     this.whirrAt.set(slot, now);
     if (this.whirrAt.size > 64) this.whirrAt.clear();
-    this.audio.play('zip.whirr', { ...(at ? { at } : {}), rate: 0.75 + Math.min(1, speed / 20) * 0.6, gain: 0.5 + Math.min(1, speed / 15) * 0.6 });
+    this.audio.play('zip.whirr', { ...(at ? { at } : {}), rate: 0.75 + Math.min(1, speed / 20) * 0.6, gain: 0.5 + Math.min(1, speed / 15) * 0.6, ...from });
   }
 
 
@@ -427,7 +565,10 @@ export class SessionAudio {
   remoteSteps(poses: readonly RemotePose[], riding: ReadonlySet<number> = new Set()): void {
     const me = this.localSlot();
     for (const p of poses) {
-      if (p.slot === me) continue;
+      // (Your own, and on a shared screen each local player's, come from their prediction: localStep.)
+      if (this.localOf(p.slot, me)) continue;
+      // A gun winding up or charging in their hands (windAudio.ts), from about their gun.
+      if (p.alive && p.wind) this.winders.push({ key: `s${p.slot}`, def: weaponByCode(p.weapon), f: p.wind / 100, at: { x: p.x, y: p.y + 1.3, z: p.z }, by: p.slot });
       if (p.alive && p.zip !== undefined) this.whirr(p.slot, { x: p.x, y: p.y + 2, z: p.z }, p.zipSpeed ?? 0);
       const prev = this.strides.get(p.slot);
       if (!p.alive || !prev || riding.has(p.slot)) {
@@ -452,15 +593,15 @@ export class SessionAudio {
   shielded?: (slot: number) => boolean;
 
   /** Your hit, by sound (GUNPLAY_SPEC §21): a bright ding for the head, a dull clank for armor, a ping off a shield, the tick for flesh. */
-  private hitSound(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void {
+  private hitSound(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, who = this.mine): void {
     if (!hits.some((h) => h !== null && h !== undefined)) return;
     // A spawn-protected target's shield took it: a high, thin ping (the armour clank pitched up and softer).
     if (this.shielded && hits.every((h) => h === null || h === undefined || this.shielded!(h))) {
-      this.audio.play('ui.hit.armor', { rate: 1.7, gain: 0.7 });
+      this.audio.play('ui.hit.armor', { rate: 1.7, gain: 0.7, ...who.from() });
       return;
     }
     const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
-    this.audio.play(head ? 'ui.hit.head' : armor ? 'ui.hit.armor' : 'ui.hit');
+    this.audio.play(head ? 'ui.hit.head' : armor ? 'ui.hit.armor' : 'ui.hit', who.from());
   }
 
   /** Which of your rounds broke someone's armour (armorBreak.ts: the match's events don't say whose round did). */
@@ -476,43 +617,41 @@ export class SessionAudio {
    * dry crack over it, on top of the hit's own clank (both in-house synthesised sounds already in content/sounds.json:
    * no new audio). Not placed in the world: it is your hit's confirmation, like the hit sounds.
    */
-  private armorBroke(): void {
-    this.audio.play('ui.hit.armor', { rate: 0.55, gain: 1.2 });
-    this.audio.play('glass.crack', { rate: 1.25, gain: 0.6 });
-    this.onArmorBreak();
+  private armorBroke(who = this.mine): void {
+    this.audio.play('ui.hit.armor', { rate: 0.55, gain: 1.2, ...who.from() });
+    this.audio.play('glass.crack', { rate: 1.25, gain: 0.6, ...who.from() });
+    // (The crosshair's marker is the first player's; a further player's round tells by sound.)
+    if (who === this.mine) this.onArmorBreak();
   }
 
   /** `simMs`: the match's time of the message (ms), a stream's small splashes are merged by it (splashMerge.ts); else `now`. */
   event(ev: GameEvent, poses: () => readonly RemotePose[], now: number, simMs = now): void {
     const me = this.localSlot();
     if (this.armorBreaks.event(ev, me, simMs)) this.armorBroke();
+    for (const s of this.seats) if (s.armorBreaks.event(ev, s.slot(), simMs)) this.armorBroke(s);
+    // Whose it is on this screen: yours, on a shared screen another local player's (theirs sounds as yours does:
+    // centred, not out in the world), or null for anyone else's.
+    const local = (slot: number | null | undefined): OwnSounds | null => this.localOf(slot, me);
     const poseOf = (slot: number): Vec3 | undefined => {
       const p = poses().find((q) => q.slot === slot);
       return p && { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z };
     };
     switch (ev.e) {
       case 'shot': {
-        const mine = ev.s === me;
+        const shooter = local(ev.s);
+        const mine = !!shooter;
         // Own shots already played from prediction. A second trigger that launches something sounds like a launcher.
         const altLaunch = ev.alt && getWeapon(ev.w).alt?.kind === 'projectile' && getWeapon(ev.w).alt?.ammo === 'own';
         // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report.
         const own = ev.alt ? getWeapon(ev.w).view.altShot : undefined;
         if (!mine && own) this.audio.play(own.sound as SoundId, { at: tuple(ev.from), rate: own.rate ?? 1, gain: 1.15, by: ev.s, caption: 'fire.shot' });
-        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))) });
+        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))), ...(ev.alt ? {} : chargeVoice(ev.c)) });
         const cycle = getWeapon(ev.w).view.cycle;
         if (!mine && cycle) this.audio.play(cycle.sound as SoundId, { at: tuple(ev.from), delay: cycle.at, by: ev.s, caption: 'fire.cycle' });
         // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
-        const ear = mine ? undefined : poseOf(me);
-        if (ear) {
-          for (let i = 0; i < ev.to.length; i++) {
-            if (ev.hit[i] === me) continue;
-            const by = flybyPoint(tuple(ev.from), tuple(ev.to[i]!), ear);
-            if (by) {
-              this.audio.play('bullet.flyby', { at: by });
-              break;
-            }
-          }
-        }
+        // (A shared screen: by any local player's head but the shooter's own.)
+        const by = this.whizz(ev, me, poseOf);
+        if (by) this.audio.play('bullet.flyby', { at: by });
         let impacts = 0;
         // The weapon's own hit sound (none unless picked), on top of the surface's.
         const ownHit = impactSoundOf(ev.w);
@@ -536,11 +675,12 @@ export class SessionAudio {
         });
         for (const [victim, v] of perVictim) {
           const heavy = v.head || ((ev.alt ? def.alt?.damage : undefined) ?? def.damage) * v.pellets >= 45;
-          const at = victim === me ? undefined : tuple(v.at);
-          this.audio.play(heavy ? 'impact.heavy' : 'impact.body', { at, gain: victim === me ? 0.6 : 1 });
-          this.audio.play('impact.thud', { at, gain: 0.8 });
+          const struck = local(victim);
+          const at = struck ? undefined : tuple(v.at);
+          this.audio.play(heavy ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
+          this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
         }
-        if (mine) this.hitSound(ev.hit, ev.z, !!ev.ar);
+        if (shooter) this.hitSound(ev.hit, ev.z, !!ev.ar, shooter);
         break;
       }
       case 'impact': {
@@ -549,16 +689,29 @@ export class SessionAudio {
         const def = getWeapon(ev.w);
         if (ev.hit !== null) {
           const head = ev.z === 1;
-          const at = ev.hit === me ? undefined : tuple(ev.to);
-          this.audio.play(head || def.damage >= 45 ? 'impact.heavy' : 'impact.body', { at, gain: ev.hit === me ? 0.6 : 1 });
-          this.audio.play('impact.thud', { at, gain: 0.8 });
+          const struck = local(ev.hit);
+          const at = struck ? undefined : tuple(ev.to);
+          this.audio.play(head || def.damage >= 45 ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
+          this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
         } else {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
           if (sound) this.audio.play(sound, { at: tuple(ev.to) });
           const ownHit = impactSoundOf(ev.w);
           if (ownHit) this.audio.play(ownHit, { at: tuple(ev.to) });
         }
-        if (ev.s === me) this.hitSound([ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar);
+        const shooter = local(ev.s);
+        if (shooter) this.hitSound([ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar, shooter);
+        break;
+      }
+      case 'float': {
+        // A Gravity Inverter (FLOAT_SOUNDS): the knock as it goes off and the shimmer swelling through the lift; shot,
+        // the knock alone, higher and lighter.
+        const at = tuple(ev.p);
+        if (ev.pop) this.audio.play(FLOAT_SOUNDS.trip, { at, rate: 1.35, gain: 0.7, by: ev.s });
+        else {
+          this.audio.play(FLOAT_SOUNDS.trip, { at, rate: 0.8, by: ev.s });
+          this.audio.play(FLOAT_SOUNDS.lift, { at: { x: at.x, y: at.y + 1.5, z: at.z }, by: ev.s });
+        }
         break;
       }
       case 'bounce': {
@@ -571,43 +724,50 @@ export class SessionAudio {
       case 'land': {
         // A projectile with no blast landed: on a body its thud, on a surface the surface's own sound (not for a
         // glancing bounce); either way the weapon's own Impact sound (the Weapon Manager's Impact slot) over it.
-        const at = ev.hit === me ? undefined : tuple(ev.to);
-        if (ev.hit !== null) this.audio.play('impact.body', { at, gain: ev.hit === me ? 0.5 : 0.8 });
+        const struck = local(ev.hit);
+        const at = struck ? undefined : tuple(ev.to);
+        if (ev.hit !== null) this.audio.play('impact.body', { at, gain: struck ? 0.5 : 0.8, ...struck?.from() });
         else if (!ev.b) {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
           if (sound) this.audio.play(sound, { at: tuple(ev.to), gain: 0.8 });
         }
         const ownHit = impactSoundOf(ev.w);
-        if (ownHit) this.audio.play(ownHit, { at, gain: ev.b ? 0.5 : 1 });
+        if (ownHit) this.audio.play(ownHit, { at, gain: ev.b ? 0.5 : 1, ...struck?.from() });
         break;
       }
       case 'melee': {
+        const striker = local(ev.s);
         if (ev.u) {
-          // Punch or kick: a swish, and a meaty thump when it lands (yours swished when you pressed the key).
+          // Punch or kick: a swish, and a meaty thump when it lands (yours swished when you pressed the key; a
+          // further local player's swishes here, on the match's word).
           const at = poseOf(ev.s);
-          const hitAt = ev.hit !== null && ev.hit !== me ? poseOf(ev.hit) : undefined;
-          if (ev.s !== me && at) this.audio.play('fire.knife', { at, gain: 0.6 });
+          const struck = local(ev.hit);
+          const hitAt = ev.hit !== null && !struck ? poseOf(ev.hit) : undefined;
+          if (striker && striker !== this.mine) this.localStrike(striker);
+          else if (!striker && at) this.audio.play('fire.knife', { at, gain: 0.6 });
           if (ev.hit !== null) {
-            this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6 });
-            this.audio.play('impact.thud', hitAt ? { at: hitAt } : {});
-            if (ev.s === me) this.audio.play('ui.hit');
+            this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6, ...struck?.from() });
+            this.audio.play('impact.thud', hitAt ? { at: hitAt } : { ...struck?.from() });
+            if (striker) this.audio.play('ui.hit', striker.from());
           }
           break;
         }
-        if (ev.s !== me) {
+        if (!striker) {
           const at = poseOf(ev.s);
           if (at) this.audio.play('fire.knife', { at });
           if (at && ev.hit !== null) this.audio.play('knife.hit', { at });
         } else if (ev.hit !== null) {
-          this.audio.play('knife.hit');
-          this.audio.play('ui.hit');
+          this.audio.play('knife.hit', striker.from());
+          this.audio.play('ui.hit', striker.from());
         }
         break;
       }
       case 'knock': {
-        const at = ev.t === me ? undefined : poseOf(ev.t);
-        this.audio.play('impact.thud', at ? { at } : {});
-        if (ev.s === me) this.audio.play('ui.hit');
+        const struck = local(ev.t);
+        const at = struck ? undefined : poseOf(ev.t);
+        this.audio.play('impact.thud', at ? { at } : { ...struck?.from() });
+        const by = local(ev.s);
+        if (by) this.audio.play('ui.hit', by.from());
         break;
       }
       case 'explode': {
@@ -634,9 +794,10 @@ export class SessionAudio {
       }
       case 'ice': {
         // A freeze blast: the ice cracking shut round them; when they die in it, the block breaking. A melt is quiet.
-        const at = ev.s === me ? undefined : tuple(ev.p);
-        if (ev.on) this.audio.play('glass.crack', { at, gain: 0.8 });
-        else if (ev.x) this.audio.play('break.glass', { at, gain: 0.6 });
+        const frozen = local(ev.s);
+        const at = frozen ? undefined : tuple(ev.p);
+        if (ev.on) this.audio.play('glass.crack', { at, gain: 0.8, ...frozen?.from() });
+        else if (ev.x) this.audio.play('break.glass', { at, gain: 0.6, ...frozen?.from() });
         break;
       }
       case 'crash': {
@@ -646,7 +807,8 @@ export class SessionAudio {
       case 'resupply': {
         // The Supply Buggy's back: the ammo pickup's sound when it gave something.
         if (!ev.ok) break;
-        if (ev.s === me) this.audio.play('pickup.ammo');
+        const taker = local(ev.s);
+        if (taker) this.audio.play('pickup.ammo', taker.from());
         else {
           const at = poseOf(ev.s);
           if (at) this.audio.play('pickup.ammo', { at, gain: 0.7 });
@@ -658,7 +820,8 @@ export class SessionAudio {
         const kind = fx?.kind ?? 'ammo';
         // The newer power-ups each have their own (content/sounds.json powerup.<kind>); Speed and Damage the shared one.
         const id = (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage' ? `powerup.${fx.powerup}` : `pickup.${kind}`) as SoundId;
-        if (ev.s === me) this.audio.play(id);
+        const taker = local(ev.s);
+        if (taker) this.audio.play(id, taker.from());
         else {
           const at = this.pickupAt.get(ev.id) ?? poseOf(ev.s);
           if (at) this.audio.play(id, { at, gain: 0.7 });
@@ -666,18 +829,20 @@ export class SessionAudio {
         break;
       }
       case 'kill': {
-        const at = ev.victim === me ? undefined : poseOf(ev.victim);
-        if (ev.victim === me) this.audio.play('death');
+        const fallen = local(ev.victim);
+        const at = fallen ? undefined : poseOf(ev.victim);
+        if (fallen) this.audio.play('death', fallen.from());
         else if (at) this.audio.play('death', { at });
         if (at && this.bloodOn(ev.victim)) this.audio.play('blood.splat', { at });
         // A team kill: the death sounds only, no kill confirmation.
-        if (ev.killer === me && ev.victim !== me && !ev.tk) {
+        const killer = local(ev.killer);
+        if (killer && killer !== fallen && !ev.tk) {
           const t = now / 1000;
-          this.recentKills = [...this.recentKills.filter((k) => t - k < MULTI_KILL_WINDOW), t];
+          killer.recentKills = [...killer.recentKills.filter((k) => t - k < MULTI_KILL_WINDOW), t];
           // Crunchy kill confirmation (GUNPLAY_SPEC §22): short, and each kill in a row climbs a step, so a multi-kill is a rhythm.
-          const step = Math.min(4, this.recentKills.length) - 1;
-          this.audio.play('ui.kill.confirm', { rate: 1 + step * 0.12 });
-          this.audio.play('ui.kill', { rate: 1 + step * 0.122, gain: 0.8 });
+          const step = Math.min(4, killer.recentKills.length) - 1;
+          this.audio.play('ui.kill.confirm', { rate: 1 + step * 0.12, ...killer.from() });
+          this.audio.play('ui.kill', { rate: 1 + step * 0.122, gain: 0.8, ...killer.from() });
         }
         this.announceKill(ev, poses, now);
         break;
@@ -692,7 +857,7 @@ export class SessionAudio {
       // Objective modes: existing cues, chosen by whether it is good or bad news for your team.
       case 'flag': {
         const ours = ev.team === this.myTeam();
-        if (ev.a === 'take') this.audio.play(ours ? 'cue.alarm' : ev.s === me ? 'pickup.powerup' : 'objective.new');
+        if (ev.a === 'take') this.audio.play(ours ? 'cue.alarm' : local(ev.s) ? 'pickup.powerup' : 'objective.new');
         else if (ev.a === 'drop') this.audio.play('message');
         else if (ev.a === 'return') this.audio.play('cue.chime');
         else this.audio.play(ours ? 'cue.buzzer' : 'objective.complete');
@@ -705,13 +870,13 @@ export class SessionAudio {
         break;
       case 'hostage':
         if (ev.a === 'rescue') this.audio.play('objective.complete');
-        else if (ev.a === 'follow' && ev.s === me) this.audio.play('cue.chime');
+        else if (ev.a === 'follow' && local(ev.s)) this.audio.play('cue.chime');
         break;
       case 'bomb':
         if (ev.a === 'plant' || ev.a === 'defuse') this.announcer.bomb(ev.a, now / 1000);
         if (ev.a === 'plant') this.audio.play('cue.alarm');
         else if (ev.a === 'defuse') this.audio.play('objective.complete');
-        else if (ev.a === 'pickup' && ev.s === me) this.audio.play('pickup.powerup');
+        else if (ev.a === 'pickup' && local(ev.s)) this.audio.play('pickup.powerup');
         else if (ev.a === 'drop') this.audio.play('message');
         break;
       // Breakthrough (`team`: the attackers, but on a round's end the winners): good or bad news for your side.
@@ -740,7 +905,8 @@ export class SessionAudio {
         break;
       }
       case 'round_start':
-        this.recentKills = [];
+        this.mine.recentKills = [];
+        for (const s of this.seats) s.recentKills = [];
         this.announcer.started(now / 1000);
         break;
       case 'rl':
@@ -750,7 +916,7 @@ export class SessionAudio {
         this.audio.play(ev.open ? 'door.open' : 'door.close', { at: this.entityAt(ev.i, 1.5) });
         break;
       case 'use':
-        if (ev.s === me) this.audio.play(ev.ok ? 'button.press' : 'use.denied');
+        if (local(ev.s)) this.audio.play(ev.ok ? 'button.press' : 'use.denied', local(ev.s)!.from());
         else if (ev.ok) this.audio.play('button.press', { at: this.entityAt(ev.i, 1.2) });
         break;
       case 'arc':
@@ -764,6 +930,8 @@ export class SessionAudio {
         }
         // An electric fence zapping someone (chain-lightning arcs are heard as the gun's own sound).
         else if (ev.s === -1 && ev.pts[0]) this.audio.play('trap.shock', { at: tuple(ev.pts[0]) });
+        // A lightning bolt leaping on (the Stormvolt's: the gun was heard as it fired): its own zap where it struck.
+        else if (ev.b && ev.pts[0]) this.audio.play(BOLT_LEAP_SOUND, { at: tuple(ev.pts[0]), gain: 0.7 });
         break;
       case 'trap': {
         const e = this.entities[ev.i];
@@ -777,7 +945,7 @@ export class SessionAudio {
         // A Practice Target rings where it stands; your own hit also sounds the hit marker (a head hit its own), so a
         // hit at 200 m, far past the ring's reach, still tells.
         this.audio.play('impact.metal', { at: this.entityAt(ev.i, 1.2), gain: 0.9 });
-        if (ev.s === me) this.audio.play(ev.z === 1 ? 'ui.hit.head' : 'ui.hit');
+        if (local(ev.s)) this.audio.play(ev.z === 1 ? 'ui.hit.head' : 'ui.hit', local(ev.s)!.from());
         break;
       }
       case 'crack': {
@@ -817,24 +985,27 @@ export class SessionAudio {
       }
       case 'plant': {
         // A shield set down rings as plate on the ground; taken back, a weapon pickup.
-        const at = ev.s === me ? undefined : poseOf(ev.s);
+        const planter = local(ev.s);
+        const at = planter ? undefined : poseOf(ev.s);
         const sound = ev.on ? 'impact.metal' : 'pickup.weapon';
-        if (ev.s === me) this.audio.play(sound);
+        if (planter) this.audio.play(sound, planter.from());
         else if (at) this.audio.play(sound, { at, by: ev.s });
         break;
       }
       case 'shield': {
         // A worn shield cracking as it weakens, or breaking (shieldWear.ts: approved sounds already in the game).
-        const at = ev.s === me ? undefined : poseOf(ev.s);
+        const bearer = local(ev.s);
+        const at = bearer ? undefined : poseOf(ev.s);
         for (const snd of shieldWearSound(weaponByCode(ev.w), ev.k)) {
-          if (ev.s === me) this.audio.play(snd.id, { gain: snd.gain, ...(snd.rate ? { rate: snd.rate } : {}) });
+          if (bearer) this.audio.play(snd.id, { gain: snd.gain, ...(snd.rate ? { rate: snd.rate } : {}), ...bearer.from() });
           else if (at) this.audio.play(snd.id, { at, by: ev.s, gain: snd.gain, ...(snd.rate ? { rate: snd.rate } : {}) });
         }
         break;
       }
       case 'throw': {
-        const at = ev.s === me ? undefined : poseOf(ev.s);
-        if (ev.s === me) this.audio.play('throw');
+        const thrower = local(ev.s);
+        const at = thrower ? undefined : poseOf(ev.s);
+        if (thrower) this.audio.play('throw', thrower.from());
         else if (at) this.audio.play('throw', { at, by: ev.s });
         break;
       }
@@ -852,20 +1023,46 @@ export class SessionAudio {
     }
   }
 
-  /** A kill for the announcer: yours (multi-kills, streaks, special kills), your death, and everyone's streaks. */
+  /**
+   * Where a shot's round whizzes by a head on this screen (flybyPoint): yours, or on a shared screen any local
+   * player's, but never the shooter's own, nor a round that hit them. The first found: one whizz a shot.
+   */
+  private whizz(ev: Extract<GameEvent, { e: 'shot' }>, me: number, poseOf: (slot: number) => Vec3 | undefined): Vec3 | null {
+    const heads = this.seats.length ? [me, ...this.seats.map((s) => s.slot())] : [me];
+    for (const slot of heads) {
+      if (slot === ev.s || (slot < 0 && slot !== me)) continue;
+      const ear = poseOf(slot);
+      if (!ear) continue;
+      for (let i = 0; i < ev.to.length; i++) {
+        if (ev.hit[i] === slot) continue;
+        const by = flybyPoint(tuple(ev.from), tuple(ev.to[i]!), ear);
+        if (by) return by;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * A kill for the announcer: yours (multi-kills, streaks, special kills), your death, and everyone's streaks. On a
+   * shared screen each player's own announcer hears it too, for their own kills and deaths.
+   */
   private announceKill(ev: Extract<GameEvent, { e: 'kill' }>, poses: () => readonly RemotePose[], now: number): void {
-    const me = this.localSlot();
+    this.announceKillTo(this.announcer, this.localSlot(), this.myPos, ev, poses, now);
+    for (const s of this.seats) if (s.announcer) this.announceKillTo(s.announcer, s.slot(), () => s.where(), ev, poses, now);
+  }
+
+  private announceKillTo(announcer: Announcer, me: number, myPos: () => Vec3 | undefined, ev: Extract<GameEvent, { e: 'kill' }>, poses: () => readonly RemotePose[], now: number): void {
     const mine = ev.killer === me && ev.victim !== me;
     let distance: number | null = null;
     let blast: string | null = null;
     if (mine) {
-      const from = this.myPos();
+      const from = myPos();
       const p = poses().find((q) => q.slot === ev.victim);
       if (from && p) distance = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z);
       blast = this.blasts.find((b) => b.s === ev.killer && b.w === ev.weapon && now - b.at < BLAST_KILL_MS)?.key ?? null;
     }
     const melee = ev.weapon === UNARMED.punch.id || ev.weapon === UNARMED.kick.id || CORE_WEAPONS[ev.weapon]?.kind === 'melee';
-    this.announcer.kill(
+    announcer.kill(
       { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
       now / 1000,
     );

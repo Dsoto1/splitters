@@ -16,6 +16,8 @@ import { piecesFor, type SetPieceExpansion, type SetPieceLibrary } from '../map/
 import { faceSlot } from '../map/surfaces.ts';
 import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
+import { buildingPartDress } from './building.ts';
+import { dressBuildingCommand, type BuildingDress } from './buildTool.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -215,6 +217,21 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
     const before = blocksInScope(doc, target.block, scope).filter((b) => (style ? b.material !== style.material || (b.tint ?? null) !== (style.tint ?? null) : b.material !== null || b.tint !== null));
     const after = before.map((b) => ({ ...b, material: style?.material ?? null, tint: style?.tint ?? null }));
     return { kind: 'updateEntities', before, after };
+  }
+  // (v69) A building's paint is the building's, by the part's address: every copy wears it and it stays on its part.
+  const dress = buildingPartDress(target.def, target.index);
+  if (dress) {
+    let change: BuildingDress;
+    if (pieceScope === 'part') change = { paint: [{ at: dress.addresses, style }] };
+    else {
+      // Across the structure: its role (Materials), the paint of the parts that wear the role cleared so all show it;
+      // a part with no role, every part painted like it.
+      const all = target.def.parts.map((_, i) => buildingPartDress(target.def, i));
+      const reach = all.filter((d): d is NonNullable<typeof d> => !!d && (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
+      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+    }
+    const r = dressBuildingCommand(doc, target.placement.id, change);
+    return 'error' in r ? { kind: 'updateSetPieces', before: [], after: [] } : r.command;
   }
   const after = piecePaintPlacement(target.placement, target.def, target.index, target.slot, style, pieceScope);
   if (JSON.stringify(after) === JSON.stringify(target.placement)) return { kind: 'updateSetPieces', before: [], after: [] };

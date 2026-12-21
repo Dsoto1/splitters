@@ -1,0 +1,52 @@
+// AS-B3 cost side in the browser (software rendering): Qasr Medina offline, you + 11 bots, NPC encounters of 16 added at
+// runtime through the worker's eval hook (no map file changed), up to the 64-alive budget. Per rung: settle, then measure
+// rAF frame intervals, draw calls, active meshes and the worker's tick time.
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const [DIST, PORT, OUT] = process.argv.slice(2);
+const Q = process.env.QUALITY ?? 'low', ORDER = process.env.ORDER ?? 'hold', SETTLE = Number(process.env.SETTLE ?? 10), MEAS = Number(process.env.MEAS ?? 15);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { cwd: '/home/user/splitters', stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), Q);
+await page.goto(`http://127.0.0.1:${PORT}/?offline=qasr_medina&test=1&god=1&bots=11&govern=0`);
+await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.view?.prewarmed && window.__sim, null, { timeout: 300000, polling: 500 });
+const sim = (fn, arg) => page.evaluate(([s, a]) => window.__sim.eval(s, a), [fn.toString(), arg]);
+await sim((m) => { if (m.__asb3) return; const s = m.step.bind(m); m.__t = []; m.step = function () { const a = performance.now(); const r = s(); m.__t.push(performance.now() - a); return r; }; m.__asb3 = true; });
+const roster = await sim((m) => ({ players: m.combatants().filter((c) => c.kind !== 'npc').length, spawns: m.map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position) }));
+const rows = [];
+let added = 0;
+for (const target of (process.env.RUNGS ?? '0,16,32,48,64').split(',').map(Number)) {
+  while (added * 16 < target) {
+    await sim((m, me, [i, order, at]) => {
+      const e = { id: `asb3_${i}`, kind: 'encounter', position: at, yaw: 0, faction: 'syndicate', roster: { trooper: 10, gunner: 4, heavy: 2 }, activeCap: 16, reinforcements: 400, perPlayer: 0, respawnSeconds: 1, radius: 6, order, orderTarget: null, startActive: true, difficulty: 'normal' };
+      const enc = m.encounters; enc.list.set(e.id, enc.fresh(e)); enc.start(e.id);
+    }, [added, ORDER, roster.spawns[(added * 3 + 1) % roster.spawns.length]]);
+    added++;
+  }
+  for (let i = 0; i < 60; i++) { const n = await sim((m) => [...m.npcs.values()].filter((c) => c.alive).length); if (n >= target) break; await sleep(1000); }
+  // INVIEW=1: every NPC on an arc 10-25 m in front of your eyes, facing you (their bodies drawn).
+  if (process.env.INVIEW) await sim((m, me) => {
+    const y = me.yaw ?? 0; const npcs = [...m.npcs.values()].filter((c) => c.alive); const n = npcs.length;
+    npcs.forEach((c, i) => { const a = y + (i / Math.max(1, n - 1) - 0.5) * 1.0; const r = 10 + (i % 4) * 5; c.move.pos = { x: me.move.pos.x + Math.sin(a) * r, y: me.move.pos.y + 0.5, z: me.move.pos.z + Math.cos(a) * r }; c.move.velY = 0; });
+  });
+  await sleep(SETTLE * 1000);
+  await sim((m) => void (m.__t = []));
+  const fr = await page.evaluate((s) => new Promise((res) => {
+    const v = window.__cs.view; const eng = v.scene.getEngine(); const iv = []; const draws = []; const act = []; let last = performance.now(); const end = last + s * 1000;
+    const f = (t) => { iv.push(t - last); last = t; const dc = eng._drawCalls?.current ?? 0; draws.push(dc - (f.last ?? dc)); f.last = dc; act.push(v.scene.getActiveMeshes().length); if (t < end) requestAnimationFrame(f); else res({ iv, draws, act }); };
+    requestAnimationFrame(f);
+  }), MEAS);
+  const t = await sim((m) => ({ t: m.__t, npcs: [...m.npcs.values()].filter((c) => c.alive).length }));
+  const q = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2); };
+  const vis = await page.evaluate(() => { const v = window.__cs.view; return [...v.avatars.values()].filter((a) => a.root.isEnabled() && a.root.getChildMeshes(false).some((m) => m.isEnabled() && m.isVisible && v.scene.getActiveMeshes().data.includes(m))).length; });
+  const row = { target, npcsAlive: t.npcs, bodiesDrawn: vis, frames: fr.iv.length, frameMs: { p50: q(fr.iv, 0.5), p95: q(fr.iv, 0.95), max: q(fr.iv, 1) }, drawsP50: q(fr.draws, 0.5), activeMeshesP50: q(fr.act, 0.5), workerTickMs: { n: t.t.length, p50: q(t.t, 0.5), p95: q(t.t, 0.95), max: q(t.t, 1) } };
+  rows.push(row); console.log(JSON.stringify(row));
+}
+writeFileSync(OUT, JSON.stringify({ quality: Q, order: ORDER, players: roster.players, rows, errors }, null, 1));
+await browser.close(); process.exit(0);

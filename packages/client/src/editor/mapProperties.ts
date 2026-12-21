@@ -97,6 +97,7 @@ import { thumbnailSection, type ThumbHost } from './makerThumb.ts';
 import { teamLayoutChoices } from './teamLayouts.ts';
 import { ALSO_MODES, BOUNDARY_CHOICES, BOUNDARY_HEIGHT, BOUNDARY_MARGIN, MAIN_MODES } from './newMapSetup.ts';
 import { removedModesRow } from './removedModes.ts';
+import { matchDefaultsPanel } from './matchDefaultsPanel.ts';
 import { skyWeatherSection, type SkyWeatherHost } from './skyWeatherSection.ts';
 import { changeGroundTheme, changeStructureTheme } from './themeChangeDialog.ts';
 import { groundThemeLabel } from './editorParts.ts';
@@ -598,7 +599,7 @@ export class MapProperties {
     el.append(cardShotSection(this.cardHost));
     // Note pins (MapMaker overhaul Phase 3 item 7): every note, to go to or delete.
     el.append(this.app.notes.section());
-    group('modes', 'Modes and players', 'which modes, how many players');
+    group('modes', 'Modes and players', 'which modes, how many players, match defaults');
     const current = doc.metadata.supportedModes[0] ?? 'core.deathmatch';
     // The main mode (the map's pick, what TEST plays) changes; the modes it also offers stay.
     const mode = chips('Mode', 'ed-prop-mode', MAIN_MODES, current, (v) => this.app.run('Change mode', { kind: 'setMetadata', before: { supportedModes: doc.metadata.supportedModes }, after: { supportedModes: withMainMode([v, ...doc.metadata.supportedModes.slice(1)], v) } }));
@@ -653,6 +654,8 @@ export class MapProperties {
       this.app.run('Set player count', { kind: 'setMetadata', before: { recommendedPlayers: rp }, after: { recommendedPlayers: { min: Math.max(1, Math.min(96, min)), max: Math.max(1, Math.min(96, max)) } } });
     el.append(row('Min players', numberInput(rp.min, 1, (v) => setPlayers(v, rp.max))), row('Max players', numberInput(rp.max, 1, (v) => setPlayers(rp.min, v))));
     this.renderPlayerCaps(el);
+    // Match defaults (v78): what Custom match starts from on this map (matchDefaultsPanel.ts).
+    el.append(matchDefaultsPanel({ doc: () => this.app.doc, run: (label, cmd) => this.app.run(label, cmd) }));
     group('rules', 'Rules', 'weapons, combat rules, bots, gravity, falls, boundary');
     this.renderWeaponSet(el);
     this.renderCombatRules(el);
@@ -668,7 +671,7 @@ export class MapProperties {
     const theme = document.createElement('select');
     theme.id = 'ed-prop-theme';
     for (const t of coreThemes.all()) theme.append(new Option(t.displayName, t.id, false, t.id === doc.classicStructure.theme));
-    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of set pieces without a look of their own). A change asks first, with what it would change.';
+    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of buildings and set pieces without a style of their own). A change asks first, with what it would change.';
     // Through the warning (painting Phase 2): counts, then Change, Keep current look or Cancel (the select goes back).
     theme.addEventListener('change', () => changeStructureTheme(this.app, theme.value, () => (theme.value = this.app.doc.classicStructure.theme)));
     el.append(row('Structure theme', theme));
@@ -698,7 +701,7 @@ export class MapProperties {
       const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
       note.id = 'ed-prop-ground-note';
       el.append(note);
-    } else el.append(small('No terrain: Environment → Terrain makes one.'));
+    } else el.append(small('No terrain: Ground → Shape makes one.'));
     // Time of day and weather (MapMaker overhaul Phase 5).
     el.append(skyWeatherSection(this.skyWeatherHost));
     this.renderBloodPanel(el);
@@ -706,7 +709,7 @@ export class MapProperties {
       this.app.topBar.setWorkspace('environment');
       this.app.showPane('sky');
     });
-    sky.title = 'The sky, distant scenery, haze and the border live in Environment → Sky';
+    sky.title = 'The sky, distant scenery, haze and the border live in Ground → Sky';
     el.append(sky);
     group('saves', 'Saves and publishing', 'versions, export, publish, the map ID');
     // Versions, Export and Publish (the owner's): the File menu's, here too, for the map you have open.

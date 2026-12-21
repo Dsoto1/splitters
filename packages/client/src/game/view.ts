@@ -1,5 +1,6 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
+import { BuildTurns } from './buildTurns.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -44,6 +45,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { RenderingGroup } from '@babylonjs/core/Rendering/renderingGroup';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -157,7 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
-import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
+import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -208,41 +210,46 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
-import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
+import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
-import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
-import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
+import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
+import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
+import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
+import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
-import { installViewsProbe, measuredViews, viewFov, viewRects } from './viewsProbe.ts';
-import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor } from './viewSeats.ts';
+import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
+import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
+import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
+import { GLASS_CHUNK } from './glassVisuals.ts';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
-import { freezeStaticMaterials, neverChangesMaterial, selectLiveCandidates } from './meshSelection.ts';
+import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
-import { gunLens } from './gunLens.ts';
+import { GUN_LENS, gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
 import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } from './shieldWear.ts';
 import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
-import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
+import { CLIP_NAME, attachOptic, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -254,6 +261,7 @@ import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
 import { keepSplatsOff } from './splatPlace.ts';
+import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
@@ -291,6 +299,51 @@ const OWN_FLASH_AHEAD = 0.05;
 const ROUND_40MM_MODEL = 'guns/round_40mm.glb';
 const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
+/** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
+const FLOAT_AMBER = '#ffa62b';
+/** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
+const INVERTER_CHUNKS = 22;
+const INVERTER_CHUNK = '#5b4733';
+const INVERTER_LIFT_LEVEL = 0.4;
+const CHUNK_M = new Matrix();
+const CHUNK_Q = new Quaternion();
+const CHUNK_S = new Vector3();
+const CHUNK_P = new Vector3();
+/**
+ * An armed Gravity Inverter's clods (`armed`: seconds since it armed, `t` the clock): each rises off the ground inside
+ * its reach over its first second, eased, then hangs bobbing and turning slowly as it drifts round the mine. Seeded by
+ * the round's id, so every view draws the same clods. Smooth motion only: nothing blinks.
+ */
+function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void {
+  mesh.setEnabled(armed > 0);
+  if (armed <= 0) return;
+  const reach = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius;
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  let seed = (id * 2654435761) >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < INVERTER_CHUNKS; i++) {
+    const a0 = (i / INVERTER_CHUNKS) * Math.PI * 2 + rnd() * 0.5;
+    const r = reach * (0.3 + rnd() * 0.6);
+    const top = 0.25 + rnd() * 0.75;
+    // Mostly grit, a few small stones: sizes skewed small (1-8 cm).
+    const size = 0.012 + rnd() ** 2.5 * 0.07;
+    const delay = rnd() * 0.5;
+    const phase = rnd() * Math.PI * 2;
+    const spin = (rnd() - 0.5) * 1.6;
+    const up = Math.max(0, Math.min(1, (armed - delay) / 1.1));
+    const ease = 1 - (1 - up) ** 3;
+    const a = a0 + t * 0.25 * (i % 2 ? 1 : -1) * (0.6 + rnd() * 0.4);
+    const y = -0.05 + top * ease + Math.sin(t * 1.6 + phase) * 0.05 * ease;
+    CHUNK_P.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    CHUNK_S.set(size * (0.8 + rnd() * 0.6), size * (0.5 + rnd() * 0.4), size * (0.8 + rnd() * 0.6));
+    Quaternion.RotationYawPitchRollToRef(phase + t * spin, phase * 0.7 + t * spin * 0.6, phase * 0.3, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
+/** How strong a floater's column is drawn (a faint wrap, never bright). */
+const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
 /** How a throwable lies in your hands while you line up a throw: held like a pistol's grip, the support hand round it. */
 const THROW_HOLD: WeaponHold = { style: 'pistol', grip: [0, -0.012, -0.012], support: [-0.03, -0.022, 0], rake: 0 };
@@ -340,6 +393,10 @@ const SHIELD_GLOW_PEAK = 0.08;
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
+  flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -386,6 +443,13 @@ interface Avatar {
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
   anim?: CharacterAnimator | CreatureAnimator;
+  /**
+   * Going (retireAvatar, disposeAvatar): set the moment it starts, before its root is disposed frames later. A character
+   * still being built for it is disposed when it comes in, never attached: one that came in after the cleanup's
+   * animator step was attached to the going avatar and kept its skeleton, clips and scene observer for good (GPT
+   * audit AS5). Only this says retired: a body merely hidden, disabled or pooled is still in play.
+   */
+  retired?: boolean;
   specKey: string;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
@@ -421,6 +485,10 @@ interface Avatar {
   muzzle?: { node: TransformNode; local: Vector3 };
   /** Muzzle flash shown until this time. */
   flashUntil?: number;
+  /** Whether the star has been drawn since its last shot (starFlashOn). */
+  flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -453,6 +521,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
+  cullExt?: BodyExtents;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
   shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
@@ -463,6 +533,8 @@ interface Avatar {
   alive?: boolean;
   /** The pose check: when its body was put in it (built bodies: when the model came in). */
   bodyAt?: number;
+  /** When it first stood (the perf recorder's body readiness: how long its capsule has stood; bodyReadiness.ts). */
+  standAt?: number;
   /** After a lost WebGL context came back: its body's maps are still being rebuilt, so its capsule stands in (contextRestored). */
   rebuilding?: boolean;
   /** More than one seat: the layer bit its meshes are on while it is a seat's own character (GameView.maskAvatar). */
@@ -536,8 +608,6 @@ const facingOf = (a: Avatar): Vec3 => ({ x: Math.sin(a.root.rotation.y), y: 0, z
  * after the first step: a crowded match past MAX_CORPSES lost a body with every death, a new round all of them at once.
  */
 const RETIRE_MS = 1.5;
-/** Frames longer than this (ms: a CPU-rendered page) let more than one character be built after them (one per 16 ms). */
-const BUILD_CATCH_UP_MS = 250;
 /** After a lost context came back: how long the report waits for every character's maps before noting how many are still out. */
 const CONTEXT_REBUILD_REPORT_MS = 60000;
 
@@ -765,6 +835,12 @@ class SeatView {
   skyFade: { grey: number; color: Color3 } | null = null;
   /** The vehicle whose cockpit this seat looks out of this frame (GameView.updateMounts). */
   cockpitNow: { m: ClientMount; node: TransformNode } | null = null;
+  /**
+   * The turret this seat's player guns, as their own view alone draws it, with more than one seat (GameView.updateMounts,
+   * beforeSeatDrawn): its gun's turn (`rel`) and place (`x`, `z`) about where they stand, and whether it is left out
+   * (`hide`: they are ducked behind it). Every other view has it on its tripod, aimed as the match has it (`world`).
+   */
+  ownTurret: { node: TransformNode; gun: TransformNode | null; rel: number; x: number; z: number; hide: boolean; world: number; shown: boolean } | null = null;
   /** Gone (GameView.setSeats took it away): work that loads for it is thrown away when it comes in. */
   gone = false;
 
@@ -1292,12 +1368,20 @@ export class GameView {
   private readonly avatars = new Map<number, Avatar>();
   /** More remote players than ANIM_LOD_CROWD (the last updateAvatars): big-match savings apply. */
   private crowd = false;
+  /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
+  private bodyCull: BodyCull | undefined;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
   private avatarFrame = 0;
   /** The living characters in view this frame, as squared distances, nearest first (updateAvatars). */
   private readonly nearInView: number[] = [];
+  /** Split screen: the characters in view this frame, for each seat's own shadow casters (seatShadowCuts). */
+  private readonly nearPoints: { x: number; z: number }[] = [];
+  private readonly seatCuts: number[] = [];
+  private readonly cutScratch: number[] = [];
+  /** What each view draws with this many views (viewBudget.ts; docs/SPLIT_SCREEN.md section 8); set by laySeats. */
+  budget: ViewBudget = viewBudget(1);
   private readonly pickups = new Map<string, PickupVisual>();
   /** The pickups' shapes and models as thin instances (pickupBatch.ts; `?perfoff=pickupbatch`: GPU instances, as before). */
   private pickupBatch: PickupBatch | null = null;
@@ -1407,7 +1491,9 @@ export class GameView {
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene, perfOn('parkedsel'));
+      // (And each camera leaves out the bodies outside its own view: BodyCull.)
+      if (perfOn('bodycull')) this.bodyCull = new BodyCull();
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -1439,31 +1525,41 @@ export class GameView {
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
       // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
-      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
+        this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
+        spreadOtherKtx2(lateImages);
+      }
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
-    // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
-    // in one long frame, a stall on every computer. A build (10-25 ms) runs just after the frame, outside its measured
-    // spans (the "outside" time of a recording's hitches), so a slow frame no longer lets two or three through at once
-    // (one per 16 ms it took, before); only a CPU-rendered page's very long frames (tests) still catch up that way.
-    const turns: (() => void)[] = [];
-    let lastTurn = performance.now();
-    this.characters.turn = () => new Promise((go) => turns.push(go));
-    this.scene.onBeforeRenderObservable.add(() => {
-      const now = performance.now();
-      const dt = now - lastTurn;
-      for (let n = dt < BUILD_CATCH_UP_MS ? 1 : Math.floor(dt / 16); n > 0 && turns.length; n--) {
-        turns.shift()!();
-        if (perfProbe.on) perfProbe.n[COUNT.built]!++;
-      }
-      lastTurn = now;
+    // Characters are built one a frame (game/buildTurns.ts).
+    const turns = new BuildTurns(performance.now(), () => {
+      if (perfProbe.on) perfProbe.n[COUNT.built]!++;
     });
+    this.characters.turn = (alive) => turns.turn(alive);
+    this.scene.onBeforeRenderObservable.add(() => turns.frame());
     this.creatures = new CreatureLibrary(this.scene);
     // The characters' files download first, the other models behind them while a match loads (session.prepareMatch).
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
+    // Each camera's own draws and active meshes while the performance probe is on (perfCounts; the match recording):
+    // the first camera's draws include the shadow maps drawn inside it. Two counter reads a camera, only when on.
+    this.scene.onBeforeCameraRenderObservable.add(() => {
+      if (perfProbe.on) this.camDrawsAt = this.drawCounter?.current ?? 0;
+    });
+    this.scene.onAfterCameraRenderObservable.add(() => {
+      if (!perfProbe.on || this.camCounts.length >= 4) return;
+      this.camCounts.push({ draws: (this.drawCounter?.current ?? 0) - this.camDrawsAt, meshes: this.scene.getActiveMeshes().length });
+    });
+    // The scene's animation clock starts with the first frame, whatever is still loading (GPT audit A01): Babylon's
+    // animate() leaves every clip unplayed until its clock has started, and starts it only once no load is pending, so
+    // the characters of a match that began while guns and props still streamed in stood in their bind pose (the T-pose)
+    // for seconds, counted as posed and shown (the owner's 20 pose-check reports: fresh, first-life bodies).
+    this.scene.onBeforeAnimationsObservable.add(() => {
+      if (!(this.scene as unknown as { _animationTimeLast?: number })._animationTimeLast) this.scene.resetLastAnimationTimeFrame();
+    });
     this.splats = new Splats(this.scene, () => this.physics);
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
@@ -1502,8 +1598,15 @@ export class GameView {
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
-    const lost = engine.onContextLostObservable.add(() => noteContextLost());
-    const back = engine.onContextRestoredObservable.add(() => this.contextRestored());
+    // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
+    const lost = engine.onContextLostObservable.add(() => {
+      ktx2ContextLost(engine);
+      noteContextLost();
+    });
+    const back = engine.onContextRestoredObservable.add(() => {
+      ktx2ContextRestored(engine);
+      this.contextRestored();
+    });
     this.scene.onDisposeObservable.addOnce(() => {
       engine.onContextLostObservable.remove(lost);
       engine.onContextRestoredObservable.remove(back);
@@ -1531,6 +1634,7 @@ export class GameView {
       return ma === mb ? RenderingGroup.PainterSortCompare(a, b) : ma ? -1 : 1;
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
+    this.atmosphere.shadowDraw = (cam, before) => this.shadowPose(cam, before);
     this.skyEffects = new SkyEffects(this.scene, this.camera, this.atmosphere.quality);
     // Metal and glossy surfaces reflect the sky (skyEnvironment.ts; Medium and High): set before any material compiles.
     const envSize = perfOn('skyenv') ? environmentSize(this.atmosphere.quality, currentCap()) : 0;
@@ -1625,6 +1729,8 @@ export class GameView {
   setSeats(n: number): void {
     const want = seatCountFor(n);
     if (want === this.seats.length) return;
+    // (A seat that goes stops setting its own; the frame sets them again.)
+    this.bodyBack.clear();
     // Each seat's haze is kept per view from here (or on the scene again): start from the scene's own fog.
     for (const seat of this.seats) this.withSeat(seat, () => this.dryFogNow());
     if (want < this.seats.length) {
@@ -1673,6 +1779,15 @@ export class GameView {
   }
 
   /** The seat whose own character `slot` is (-1: nobody's here). */
+  /**
+   * Whose optic and attachment picks the seat drawing now holds in first person: none for the page's own player (theirs,
+   * opticPrefs.ts), a split-screen seat's slot (theirs from the roster: optics.ts picksFor).
+   */
+  private get pickSlot(): number | undefined {
+    const i = this.seat.index;
+    return i && (this.seatSlots[i] ?? -1) >= 0 ? this.seatSlots[i] : undefined;
+  }
+
   private seatOfSlot(slot: number): number {
     return slot < 0 ? -1 : this.seatSlots.indexOf(slot);
   }
@@ -1719,6 +1834,53 @@ export class GameView {
     return eyes[nearestEye(eyes, at.x, at.y, at.z)]!;
   }
 
+  /**
+   * The perf recorder's body readiness (bodyReadiness.ts), read once a second while it records and not otherwise: the
+   * characters standing as a capsule, those in any seat's view, the oldest one's age and the uploads waiting.
+   */
+  bodyReadiness(): BodyReadiness {
+    const planes = this.worldPlanes();
+    return readBodies(
+      this.avatars.values(),
+      performance.now(),
+      (a) => {
+        // (The capsule's centre as last drawn: the node's own cached position, nothing made.)
+        const at = a.placeholder.getAbsolutePosition();
+        return inAnyView(planes, at.x, at.y, at.z, PLAYER.height / 2);
+      },
+      uploadSpread.pending,
+    );
+  }
+
+  /**
+   * The perf recorder's shader programs built since it last looked (shaderNames.ts), named and marked in `seen`; read
+   * once a second while it records. Who draws with one is looked for only for a new program.
+   */
+  newShaders(seen: Set<string>, t: number): ShaderBuilt[] {
+    const fx = (this.scene.getEngine() as unknown as { _compiledEffects?: Record<string, unknown> })._compiledEffects;
+    if (!fx) return [];
+    const scene = this.scene;
+    return nameNewShaders(Object.keys(fx), seen, t, (key) => {
+      const e = fx[key];
+      const users: string[] = [];
+      for (const m of scene.meshes) {
+        for (const sm of m.subMeshes ?? []) {
+          const wrappers = (sm as unknown as { _drawWrappers?: ({ effect?: unknown } | undefined)[] })._drawWrappers ?? [];
+          if (wrappers.some((w) => w?.effect === e)) {
+            users.push(`${m.name}|${sm.getMaterial()?.name ?? '-'}`);
+            break;
+          }
+        }
+        if (users.length >= 2) return users;
+      }
+      for (const mt of scene.materials) {
+        if ((mt as unknown as { _drawWrapper?: { effect?: unknown } })._drawWrapper?.effect === e) users.push(`material ${mt.name}`);
+        if (users.length >= 2) break;
+      }
+      return users;
+    });
+  }
+
   /** The frustums of the cameras the world is drawn for (worldCameras), one each. */
   private worldPlanes(): Plane[][] {
     return this.worldCameras().map((cam) => Frustum.GetPlanes(cam.getTransformationMatrix()));
@@ -1744,8 +1906,21 @@ export class GameView {
     else this.scene.activeCameras = measuredViews() > 1 ? viewRects(measuredViews()).map(() => cameras[0]!) : [];
     this.scene.activeCamera = cameras[0]!;
     this.splats.exclude = this.seats.map((seat) => seat.viewRoot);
+    // The view budget (viewBudget.ts): what each view gives up with this many (`?perfoff=viewbudget`: nothing).
+    this.budget = viewBudget(n, perfOn('viewbudget'));
+    this.atmosphere.setBudget(this.budget);
     this.atmosphere.setCameras(cameras);
     this.skyEffects.setCameras(cameras);
+    this.scenario.liquids.setCameras(cameras);
+    this.vfx.share = this.budget.effects;
+    this.vfx.eyes = n > 1 ? () => this.eyesNow() : null;
+    // A split match starts the frame governor a little up (frameGovernor.ts startAt; one seat: unchanged).
+    governor.startAt(n);
+    // Props' levels and plants' range while split (propLod.ts): the view budget's share, 75 % with two views and half
+    // with three or four (`?perfoff=viewbudget`: SPLIT_REACH, 75 %, whatever the views; `?perfoff=splitreach`: as one view).
+    const reach = n <= 1 || !splitReachOn() ? 1 : perfOn('viewbudget') ? this.budget.propReach : SPLIT_REACH;
+    setPropLodReach(reach);
+    this.foliage.setReach(reach);
     // Heat haze is a pass over one view: off while the screen is split (docs/SPLIT_SCREEN.md, section 8).
     if (this.heatHaze) this.heatHaze.hold = n > 1;
     if (n > 1 && !this.seatHook) {
@@ -1763,20 +1938,130 @@ export class GameView {
       for (const m of this.seat.camera.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const root of this.ownRoots(this.seat)) for (const m of root.getChildMeshes(false)) if (m.layerMask !== 0) m.layerMask = DEFAULT_MASK;
       for (const a of this.avatars.values()) this.maskAvatar(a, -1);
+      // (And all the glass.)
+      for (const c of this.glassChunks) c.mesh.isVisible = true;
     }
   }
 
   /** The per-view hooks while there is more than one seat (laySeats): their removal. */
   private seatHook: (() => void) | null = null;
+  /**
+   * Split screen, this frame: a local player drawn for themselves in third person (at their prediction), by slot, with
+   * the seat whose own view that is and the way back from their prediction to the match's delayed copy of them (where
+   * the screen's other players' rounds are judged: lag compensation by view tick). The other seats' views draw them
+   * there (`beforeSeatDrawn`), their own at their prediction (SP01, docs/SPLIT_SCREEN.md).
+   */
+  private bodyBack = new Map<number, { seat: number; dx: number; dy: number; dz: number }>();
+  /** The shifts `beforeSeatDrawn` made for the view being drawn, undone by `afterSeatDrawn`. */
+  private bodyShifted: { root: TransformNode; dx: number; dy: number; dz: number }[] = [];
+
+  /**
+   * Split screen: where the other views draw the local player `slot`, whose own view (seat `seat`) has them at their
+   * prediction this frame: `judged` is the match's delayed copy, `drawn` where their character is posed. Null clears it
+   * (first person, seated, dead, one view). Drawing only: nothing about where rounds are judged changes.
+   */
+  setBodyBack(slot: number, seat: number, judged: { x: number; y: number; z: number } | null, drawn?: { x: number; y: number; z: number }): void {
+    if (!judged || !drawn || this.seats.length < 2) return void this.bodyBack.delete(slot);
+    this.bodyBack.set(slot, { seat, dx: judged.x - drawn.x, dy: judged.y - drawn.y, dz: judged.z - drawn.z });
+  }
+  /**
+   * Moves back, for seat `index`'s view, every other seat's player it should see at the match's delayed copy
+   * (setBodyBack). `matrices`: their world matrices worked out again at once, for a shadow map (its draw uses them as
+   * they are; a view's draw works them out itself).
+   */
+  private shiftBodies(index: number, matrices: boolean): void {
+    for (const [slot, b] of this.bodyBack) {
+      if (b.seat === index) continue;
+      const a = this.avatars.get(slot);
+      if (!a) continue;
+      a.root.position.addInPlaceFromFloats(b.dx, b.dy, b.dz);
+      this.bodyShifted.push({ root: a.root, dx: b.dx, dy: b.dy, dz: b.dz });
+      if (matrices) placeNow(a.root);
+    }
+  }
+
+  /** Undoes shiftBodies. */
+  private unshiftBodies(matrices: boolean): void {
+    for (const s of this.bodyShifted) {
+      s.root.position.addInPlaceFromFloats(-s.dx, -s.dy, -s.dz);
+      if (matrices) placeNow(s.root);
+    }
+    this.bodyShifted.length = 0;
+  }
+
+  /**
+   * A shadow map about to be drawn (`before`) or drawn (Atmosphere.shadowDraw). High's seats each have cascades of
+   * their own, following their camera (null: the first seat's); their maps pose a third-person player as that view
+   * does, so their shadow stays under the body drawn there. A map shared by the views (Medium) keeps each player where
+   * their own view has them.
+   */
+  private shadowPose(cam: Camera | null, before: boolean): void {
+    if (!before) return this.unshiftBodies(true);
+    if (this.seats.length < 2 || !this.bodyBack.size) return;
+    const i = cam ? this.seats.findIndex((s) => s.camera === cam) : this.atmosphere.seatCascadeCount > 0 ? 0 : -1;
+    if (i >= 0) this.shiftBodies(i, true);
+  }
+
   /** The scene's own fog and sky while a seat's haze is over them for its draw (beforeSeatDrawn). */
   private fogHeld: { mode: number; color: Color3; density: number } | null = null;
   private skyHeld: { mat: StandardMaterial; level: number; glow: Color3 } | null = null;
 
+  /**
+   * The glass's chunks (glassVisuals.ts: a mesh a tint and 32 m square, `metadata.glassChunk` "tint|cx|cz"), with their
+   * squares' corners; found again when the scene's meshes change in number (a map built, glass made).
+   */
+  private glassChunks: { mesh: AbstractMesh; x0: number; z0: number }[] = [];
+  private glassSeen = -1;
+
+  /**
+   * Each view draws the glass within the budget's `glassReach` of its camera (viewBudget.ts; owner, 2026-12-15, "go with
+   * glass only for the far-chunk distance"): a chunk whose square is wholly past it is left out of that view. Far
+   * windows are see-through glass already: what goes is their tint and a glint. Infinity (one view): all drawn.
+   */
+  private glassForView(cam: Camera): void {
+    if (this.glassSeen !== this.scene.meshes.length) {
+      this.glassSeen = this.scene.meshes.length;
+      this.glassChunks = [];
+      for (const mesh of this.scene.meshes) {
+        const key = (mesh.metadata as { glassChunk?: string } | null)?.glassChunk;
+        if (!key) continue;
+        const [, cx, cz] = key.split('|');
+        this.glassChunks.push({ mesh, x0: Number(cx) * GLASS_CHUNK, z0: Number(cz) * GLASS_CHUNK });
+      }
+    }
+    const reach = this.budget.glassReach;
+    const p = cam.globalPosition;
+    for (const c of this.glassChunks) c.mesh.isVisible = squareWithin(c.x0, c.z0, GLASS_CHUNK, p.x, p.z, reach);
+  }
+
+  /**
+   * How far under a roof the first player is (0 the open, 1 covered): the weather's rain and wind and the ambience are
+   * heard by them alone (docs/SPLIT_SCREEN.md, "Still the first player's alone"), each view's fall fades by its own.
+   */
+  listenerShelter(): number {
+    return this.weather.shelterOf(this.seats[0]?.camera);
+  }
+
   private beforeSeatDrawn(cam: Camera): void {
     const seat = this.seats.find((s) => s.camera === cam);
     if (!seat) return;
+    // Another seat's player in third person: drawn here where the match judges this view's rounds against them (the
+    // delayed copy), not a step ahead at their prediction, where their own view has them.
+    this.shiftBodies(seat.index, false);
+    this.glassForView(cam);
+    // Its own eye's exposure (the first seat's: this.eye).
+    (seat.index === 0 ? this.eye : this.seatEyes[seat.index - 1])?.wear();
     // What rides with the camera (rain, snow, fog banks, the clouds) round this one.
     this.weather.placeForView();
+    // Their own turret as their own view has it: in front of them like a held gun, or left out (ducked behind it).
+    const t = seat.ownTurret;
+    if (t) {
+      if (t.gun) {
+        t.gun.rotation.y = t.rel;
+        t.gun.position.set(t.x, 0, t.z);
+      }
+      if (t.hide) t.node.setEnabled(false);
+    }
     const fog = seat.fog;
     if (fog) {
       this.fogHeld = { mode: this.scene.fogMode, color: this.scene.fogColor, density: this.scene.fogDensity };
@@ -1794,7 +2079,19 @@ export class GameView {
   }
 
   private afterSeatDrawn(cam: Camera): void {
-    if (!this.seats.some((s) => s.camera === cam)) return;
+    // (Third-person players moved back for this view: at their prediction again for the next.)
+    this.unshiftBodies(false);
+    const seat = this.seats.find((s) => s.camera === cam);
+    if (!seat) return;
+    // (Their own turret: back on its tripod for the views after this one.)
+    const t = seat.ownTurret;
+    if (t) {
+      if (t.gun) {
+        t.gun.rotation.y = t.world;
+        t.gun.position.set(0, 0, 0);
+      }
+      if (t.hide) t.node.setEnabled(t.shown);
+    }
     const fog = this.fogHeld;
     if (fog) {
       this.fogHeld = null;
@@ -1884,11 +2181,13 @@ export class GameView {
     return cam;
   }
 
-  buildMap(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
+  buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
     const styler = new MapStyler(this.scene);
-    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones); it collides at full.
-    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : 1;
+    // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
+    // (the view budget); it collides at full.
+    styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : viewBudget(views, perfOn('viewbudget')).terrainStep;
     // Soft paint borders are a second, see-through layer over the border cells: not on Low.
     styler.terrainBlend = loadGraphicsQuality() !== 'low';
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
@@ -1914,6 +2213,7 @@ export class GameView {
     buildRoadMeshes(this.scene, doc, styler);
     // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
     mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).
     const cycle = this.dayCycleSetup;
@@ -1922,6 +2222,7 @@ export class GameView {
     this.dayCycle = null;
     this.eye?.dispose();
     this.eye = null;
+    this.seatEyes = [];
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -1936,7 +2237,7 @@ export class GameView {
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes);
     this.city.setMap(doc);
-    this.liquids = mapLiquids(doc.entities);
+    this.liquids = mapLiquids(doc.entities, doc.terrain, doc.paths);
     this.surfaces = surfaceMap(doc);
     this.physics?.free();
     // A new map: the last one's splats go with it.
@@ -1956,7 +2257,7 @@ export class GameView {
     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
     // Water bakes its depth (clear shallows, foam on the shore) from the level under it.
     this.scenario.liquids.levelBoxes = boxes;
-    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'));
+    void this.foliage.grow(doc.terrain, boxes, doc.metadata.id, this.liquids.filter((l) => l.liquid === 'water' || l.liquid === 'swamp'), doc.paths ?? []);
     // (A placed Ammo Box is a crate now, drawn from the snapshot: game/ammoBoxState.ts.)
     {
       // Weapon pickups are drawn bigger, short of the nearest wall (pickupVisuals.ts pickupRoom): the map's own boxes,
@@ -2243,25 +2544,34 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass): their
+    // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
+    // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
+    // under the loading screen) until `ready` below has built them.
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
-    const making = chosen.then((list) => Promise.all(
-      list.map((spec, i) =>
-        this.characters.create(spec, `prewarm_${i}`).then(
-          (ch) => {
-            if (stage.isDisposed()) return void ch.dispose();
-            ch.root.parent = stage;
-            // (With the warm-up's choice, every other body stands past the distance where bodies draw their low-detail
-            // meshes, so those meshes' programs are built too: the first body to walk that far built them mid-fight.)
-            if (warmOn && i % 2 === 1) spot(ch.root, i, -WARM_FAR_ROW);
-            else spot(ch.root, i, 0);
-            for (const g of ch.clips.values()) g.stop();
-            return ch;
-          },
-          () => undefined,
+    const making = chosen.then((chosenList) => {
+      // (With the warm-up's choice, each kind of surface has a body near and one past the distance where bodies draw
+      // their low-detail meshes, so those meshes' programs are built too: the first body to walk that far built them
+      // mid-fight. game/charWarmup.ts warmupPlaces.)
+      const places = warmOn ? warmupPlaces(chosenList, (s) => this.characters.surfaceKind(s)) : chosenList.map((spec) => ({ spec, far: false }));
+      const list = places.map((p) => p.spec);
+      return Promise.all(
+        places.map(({ spec, far }, i) =>
+          this.characters.create(spec, `prewarm_${i}`).then(
+            (ch) => {
+              if (stage.isDisposed()) return void ch.dispose();
+              ch.root.parent = stage;
+              spot(ch.root, i, far ? -WARM_FAR_ROW : 0);
+              for (const g of ch.clips.values()) g.stop();
+              return ch;
+            },
+            () => undefined,
+          ),
         ),
-      ),
-    ).then((made) => ({ list, made })));
+      ).then((made) => ({ list, made, places }));
+    });
     // The effects meanwhile (they don't wait for the characters' files), ended as soon as their shaders are built.
     let effects = 0;
     try {
@@ -2284,7 +2594,7 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [{ list: warmed, made }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made, places }, held] = await Promise.all([making, Promise.all(gunCopies)]);
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
@@ -2311,6 +2621,7 @@ export class GameView {
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).
     await this.afterFrames(3, 2000);
     await Promise.all([ready(), Promise.race([sharpOwn, new Promise((r) => setTimeout(r, 8000))])]);
+    for (const end of warmDraws) end();
     place.remove();
     for (const c of canopies) {
       c.node.parent = null;
@@ -2320,12 +2631,20 @@ export class GameView {
     for (const ch of made) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
-    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length };
+    // Each kind of surface's rows (tests: e2e warmvariants checks every body in the match has its kind near and far).
+    const rows: Record<string, string[]> = {};
+    places.forEach(({ spec, far }, i) => {
+      if (!made[i]) return;
+      const k = this.characters.surfaceKind(spec);
+      const r = (rows[k] ??= []);
+      if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
+    });
+    this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
     return this.prewarmed.shaders;
   }
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
-  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number } | null = null;
+  prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
 
   /** After `n` rendered frames (or `ms` at most: a hidden tab renders none). */
   private afterFrames(n: number, ms: number): Promise<void> {
@@ -2437,6 +2756,110 @@ export class GameView {
       const out = speed * 0.85;
       const up = speed * Math.max(0.5, 0.9 + 0.35 * (d.y / Math.max(0.3, dist)));
       this.pushPlayer(slot, { x: (d.x / flat) * out, y: up, z: (d.z / flat) * out }, force);
+    }
+  }
+
+  /** Repulsion waves seen (tests, pictures, the flicker check). */
+  forceWaves = 0;
+
+  /**
+   * The Repulsion Cannon's wave (the `wave` event): a shimmer of bent air rolling out along its cone (heatHaze.ts, wave
+   * mode; Medium and High), dull dust kicked up where the cone runs over the floor, the grass bowed away, and anyone in
+   * it (alive, so a kill flies the right way, or a body already down) shoved along it. Nothing bright: the wave is only
+   * distortion and dust, so Reduce flashing needs nothing more of it.
+   */
+  forceWave(from: Vec3, dir: Vec3, range: number, angle = 40): void {
+    this.forceWaves++;
+    const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
+    this.heatHaze?.wave(from, d, range, angle);
+    const cos = Math.cos((angle / 2) * (Math.PI / 180));
+    const inCone = (p: Vec3): number => {
+      const v = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      const dist = Math.hypot(v.x, v.y, v.z);
+      if (dist > range || dist < 0.01) return 0;
+      if ((v.x * d.x + v.y * d.y + v.z * d.z) / dist < cos) return 0;
+      // Full strength up to 2 m, a third at its end (as the sim's coneBlast).
+      return dist <= 2 ? 1 : 1 - (2 / 3) * ((dist - 2) / Math.max(0.1, range - 2));
+    };
+    const push = (k: number) => ({ x: d.x * 9 * k, y: 4 * k + d.y * 9 * k, z: d.z * 9 * k });
+    for (const [slot, a] of this.avatars) {
+      const k = inCone({ x: a.root.position.x, y: a.root.position.y + 1, z: a.root.position.z });
+      if (k > 0) this.pushPlayer(slot, push(k), 9);
+    }
+    for (const m of this.movingRagdolls()) {
+      const k = inCone({ x: m.a.root.position.x, y: m.a.root.position.y + 0.3, z: m.a.root.position.z });
+      if (k > 0) m.body.shove(push(k));
+    }
+    // Dust off the floor where the cone meets it, rolling on along it (a fan of the blasts' own low dust: patchFire.ts
+    // drift 'fan'), and the grass bowed as it passes.
+    const flat = Math.hypot(d.x, d.z);
+    if (flat < 0.2) return;
+    const fwd = { x: d.x / flat, z: d.z / flat };
+    const start = { x: from.x + fwd.x * 1.2, y: from.y, z: from.z + fwd.z * 1.2 };
+    const down = this.physics?.raycast({ x: start.x, y: start.y + 0.3, z: start.z }, { x: 0, y: -1, z: 0 }, 3);
+    if (!down) return;
+    const ground = { x: start.x, y: start.y + 0.3 - down.dist, z: start.z };
+    const s = this.surfaceUnder({ x: ground.x, y: ground.y + 0.2, z: ground.z });
+    const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
+    this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
+    for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
+  }
+
+  /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
+  floatLifts = 0;
+
+  /**
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it, and each
+   * lifted player in `slots` is wrapped in a faint amber column that follows them up and down for `ms` (eased in, faded
+   * out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
+   * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
+   */
+  floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
+    if (!pop) this.floatLifts++;
+    const now = performance.now();
+    const ring = CreateTorus('floatRing', { diameter: 1, thickness: 0.05, tessellation: 40 }, this.scene);
+    ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
+    ring.isPickable = false;
+    ring.position.set(at.x, at.y + 0.04, at.z);
+    const reach = pop ? 1.2 : 3;
+    this.effects.push({
+      mesh: ring,
+      born: now,
+      ttl: pop ? 350 : 650,
+      // (Its material is the one kept for the scene: projMat; a fresh one without stream effects, freed with it.)
+      shared: STREAM_FX,
+      update: (f) => {
+        const r = 0.3 + reach * Math.sqrt(f);
+        ring.scaling.set(r, 1, r);
+        ring.visibility = 0.55 * (1 - f);
+      },
+    });
+    if (pop) {
+      this.impacts.sparkBurst(at, reduceFlashing() ? 4 : 10, 3);
+      return;
+    }
+    for (const slot of slots) {
+      const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);
+      column.material = this.projMat('floatColumnMat', FLOAT_AMBER, 0.7);
+      column.isPickable = false;
+      column.setEnabled(false);
+      const ttl = Math.max(200, ms);
+      this.effects.push({
+        mesh: column,
+        born: now,
+        ttl,
+        shared: STREAM_FX,
+        update: (f) => {
+          const a = this.avatars.get(slot);
+          // (Not drawn round your own first-person body: you see it on everyone else.)
+          if (!a || a.hiddenSelf) return column.setEnabled(false);
+          column.setEnabled(true);
+          column.position.set(a.root.position.x, a.root.position.y + 1.05, a.root.position.z);
+          const t = f * ttl;
+          column.visibility = FLOAT_COLUMN_ALPHA * Math.min(1, t / 300) * Math.min(1, (ttl - t) / 400);
+        },
+      });
     }
   }
 
@@ -2650,6 +3073,8 @@ export class GameView {
     a.flash?.setEnabled(false);
     a.flashRig?.hide();
     this.dropAvatarPair(a);
+    // A corpse lies still: once settled its parts may join the static shadow cache again (shadowCache.ts clearNeverStill).
+    clearNeverStill(a.root);
     this.corpses.push({ a, slot, born: performance.now() });
     while (this.corpses.length > (this.keepBodies ? MAX_CORPSES_KEPT : MAX_CORPSES)) this.retireAvatar(this.corpses.shift()!.a);
   }
@@ -2708,12 +3133,26 @@ export class GameView {
    * The muzzle an effect leaves, asked each frame it draws (muzzleAnchor.ts): yours (`local`) is the first-person
    * gun's, else your character's held gun in third person (`slot`, yours); anyone else's is their character's held
    * gun. Null when there's no gun to follow (a turret, a fence).
+   * Split screen: "yours" is the gun of the seat that is current as this is called (or of `seat`), and stays that
+   * seat's whichever seat is current when the effect is drawn.
    */
-  muzzleAnchor(o: { local?: boolean; slot?: number; off?: boolean }): MuzzleAnchor | null {
+  muzzleAnchor(o: { local?: boolean; slot?: number; off?: boolean; seat?: number }): MuzzleAnchor | null {
     const slot = o.slot !== undefined && o.slot >= 0 ? o.slot : null;
     // Yours in third person: your drawn character's gun (not while it's hidden for first person, or scoped in).
-    if (o.local) return () => this.localMuzzle(o.off) ?? (slot === null || (this.avatars.get(slot)?.hiddenSelf ?? true) ? null : this.muzzleOf(slot, o.off));
+    if (o.local) {
+      const seat = (o.seat !== undefined ? this.seats[o.seat] : undefined) ?? this.seat;
+      return () => (seat.gone ? null : this.withSeat(seat, () => this.localMuzzle(o.off))) ?? (slot === null || (this.avatars.get(slot)?.hiddenSelf ?? true) ? null : this.muzzleOf(slot, o.off));
+    }
     return slot === null ? null : () => this.muzzleOf(slot, o.off);
+  }
+
+  /**
+   * Split screen: the muzzle of the gun in seat `i`'s own hands as drawn (its first-person gun; null while none is
+   * shown: third person, a seat's gun, dead), whichever seat is current.
+   */
+  seatMuzzle(i: number, off = false): Vec3 | null {
+    const seat = this.seats[i];
+    return seat && !seat.gone ? this.withSeat(seat, () => this.localMuzzle(off)) : null;
   }
 
   /**
@@ -2722,15 +3161,17 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound; charge?: number }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
       const anchor = this.muzzleAnchor(o);
       const from = anchor?.() ?? o.muzzle ?? { x: o.eye.x, y: o.eye.y - 0.08, z: o.eye.z };
-      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
-      if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? (o.off ? 'me2' : 'me') : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
-      else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
+      // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot (not a
+      // charge weapon's: its trace is calmed in addShot).
+      // (Split screen: each local player's own beam is its own.)
+      if (reduceFlashing() && o.def.fireIntervalTicks <= 15 && !o.def.charge) this.steadyArcs.hit(`beam:${o.local ? `${o.off ? 'me2' : 'me'}${this.seat.index || ''}` : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
+      else this.addShot(o.def, from, o.to, o.color, undefined, anchor, o.charge);
       this.landOwn(o);
       return;
     }
@@ -2747,14 +3188,23 @@ export class GameView {
    * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
    * went elsewhere, else its hole is kept with it for the match's word.
    */
-  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound; def?: WeaponDefinition }): void {
     if (o.round?.dropped) return;
     const hole = this.landRound(o);
     if (o.round) landed(o.round, hole);
   }
 
-  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
+  /**
+   * What happens where a round lands (see shotVisual): the hole it left, if any. A gun with an impact look of its own
+   * (`view.impact`, the Weapon Manager's Ballistics choice) lands as that projectile look does (projectileLand), calm
+   * under Reduce flashing as it is there; it leaves no hole for its round to keep.
+   */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
+    const look = o.def?.view.impact;
+    if (look) {
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      return null;
+    }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
@@ -2869,6 +3319,8 @@ export class GameView {
 
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
+  /** Charge weapons' traces drawn (addShot; tests). */
+  chargedTraces = 0;
 
   /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
   roofOver(at: Vec3): boolean {
@@ -3042,6 +3494,8 @@ export class GameView {
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
+    set.flashShown = false;
+    set.flashWait = 0;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -3301,6 +3755,11 @@ export class GameView {
   private liquids: LiquidBox[] = [];
 
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
+  /** How much nearer the seat in use draws things than its player's own field of view would (split screen's wide views: viewsProbe.ts viewZoom). */
+  get viewZoom(): number {
+    return this.seats.length > 1 ? viewZoom(this.scene.getEngine().getAspectRatio(this.camera)) : 1;
+  }
+
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
@@ -3335,9 +3794,11 @@ export class GameView {
     if (split) {
       const eyes = this.seats.map((seat) => seat.camera.position);
       this.foliage.update(eyes[0]!, eyes);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(eyes[0]!, eyes);
     } else {
       this.foliage.update(this.camera.position);
+      this.environment?.setReach(this.budget.propReach);
       this.environment?.update(this.camera.position);
     }
     this.updateEffects();
@@ -3367,9 +3828,9 @@ export class GameView {
     this.viewmodel?.setEnabled(false);
     this.viewmodel = undefined;
     if (!def) return;
-    const carried = opticFor(def);
+    const carried = opticFor(def, this.pickSlot);
     // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
-    const att = attachmentSig(def);
+    const att = attachmentSig(def, this.pickSlot);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -3395,8 +3856,8 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -3519,7 +3980,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def, this.pickSlot)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def, this.pickSlot))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -3609,7 +4070,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -3750,7 +4211,8 @@ export class GameView {
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
     // Your own swing in third person plays its clip on your character, as others see it (the melee event's
     // avatarAction; your own event is left out there): it never did, with or without a shield worn.
-    if (thirdPerson && def.kind === 'melee' && !barrel) this.avatars.get(slot)?.anim?.trigger('melee');
+    // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
+    if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
@@ -3948,7 +4410,7 @@ export class GameView {
             if (this.seat.gone || this.viewmodels2.get(def.id) !== made || this.scene.isDisposed) return node.dispose();
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def), this.opticModels, this.atmosphere.quality);
+            attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
             node.setEnabled(false);
             made.node = node;
           }),
@@ -4298,6 +4760,7 @@ export class GameView {
     this.seatSlots[0] = localSlot;
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
+    this.bodyCull?.clear();
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
     if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
@@ -4311,6 +4774,9 @@ export class GameView {
     const planes = views?.length ? views : null;
     // (Split screen: as the seat that magnifies most sees them.)
     const fov = split ? Math.min(...this.seats.map((seat) => seat.camera.fov)) : ((this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV);
+    // (With `?splitanim=1`, each body at the largest size it has on the screen in any seat's view: that seat's distance,
+    // field of view and view height; animLod.ts seatsShare.)
+    const seatViews: SeatEye[] | null = split && splitAnimOn() ? this.seats.map((seat) => ({ x: seat.camera.globalPosition.x, z: seat.camera.globalPosition.z, fov: seat.camera.fov, viewHeight: seat.camera.viewport.height })) : null;
     // Shadows: the nearest SHADOW_CHARACTERS live characters in view cast (squared distance of the last that does).
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
@@ -4321,17 +4787,23 @@ export class GameView {
     // ranks (animLod.ts crowdStep). One array kept from frame to frame.
     const near = this.nearInView;
     near.length = 0;
+    // Split screen (the view budget, viewBudget.ts castersPerView): each seat's own nearest cast, not the screen's.
+    const bySeat = eyes && perfOn('viewbudget') ? this.nearPoints : null;
+    if (bySeat) bySeat.length = 0;
     if (eye) {
       for (const p of poses) {
         if ((split ? this.seatOfSlot(p.slot) >= 0 : p.slot === localSlot) || !p.alive) continue;
         if (planes && !inAnyView(planes, p.x, p.y + 0.9, p.z, CULL_RADIUS)) continue;
         near.push(flat2(p.x, p.z));
+        bySeat?.push(p);
       }
       near.sort(byNumber);
       // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
       const casting = governedShadowCharacters(SHADOW_CHARACTERS);
       if (near.length > casting) shadowCut = near[casting - 1]!;
+      if (bySeat && eyes) seatShadowCuts(eyes, bySeat, governedShadowCharacters(this.budget.castersPerView), this.seatCuts, this.cutScratch);
     }
+    const casts = (d2: number, x: number, z: number): boolean => (bySeat && eyes ? withinSeatCut(eyes, this.seatCuts, x, z) : d2 <= shadowCut);
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
     // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
     const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
@@ -4344,7 +4816,7 @@ export class GameView {
     this.retiring.run();
     const starting = this.deathsToStart(poses, flat2);
     // After a lost context came back: every few frames, whose body can be drawn again (contextRestored).
-    if (this.restoringSince !== null && this.avatarFrame % 10 === 0) this.checkRebuilt();
+    if ((this.restoringSince !== null || this.bodiesWaiting) && this.avatarFrame % 10 === 0) this.checkRebuilt();
     for (const p of poses) {
       // Split screen: a seat's own living character is drawn as anyone's is, for the other seats' views, on a layer bit
       // its own seat's camera leaves out (maskSeats, before the frame is drawn); its own view has the arms and the gun.
@@ -4440,7 +4912,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = flat2(p.x, p.z);
-      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && !casts(d2, p.x, p.z) && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
@@ -4519,6 +4991,13 @@ export class GameView {
         // Its bones aren't drawn: pause its clips and skip the aim and grip until it is back in view.
         if (a.anim instanceof CharacterAnimator) a.anim.setDormant(out);
       }
+      // Each camera leaves this body out while its box is outside that camera's view (meshSelection.ts BodyCull). Not
+      // ragdolls or bodies falling dead, a seat's own body, riders, nor under a canopy or on a zipline: always drawn.
+      if (this.bodyCull && p.alive && a.anim && !a.ragdoll && !a.fall && !a.culled && mine < 0 && !seated.has(p.slot) && !sitting.has(p.slot) && !a.canopy?.node.isEnabled() && !a.trolley?.isEnabled()) {
+        const at = a.root.position;
+        a.cullExt ??= measureBody(a.root.getChildMeshes(false), a.root) ?? undefined;
+        if (a.cullExt) this.bodyCull.place(a.root, at.x, at.y, at.z, a.cullExt);
+      }
       // (After a lost context came back, also while its body's maps are being rebuilt: contextRestored.)
       a.placeholder.setEnabled(p.alive && (!a.anim || !!a.rebuilding));
       // A power-up's glow (powerupGlow.ts): Overdrive's gold swells and settles slower than once a second (held still
@@ -4576,7 +5055,7 @@ export class GameView {
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
           // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
-          const share = governedShare(screenShare(far, fov));
+          const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
@@ -4776,6 +5255,8 @@ export class GameView {
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
   private readonly poseWatch = new PoseWatch();
+  /** Each body's drawn-frame count at the pose check's last look (CharacterAnimator.submissions). */
+  private readonly poseSubmitted = new WeakMap<CharacterAnimator, number>();
   private poseCheckAt = 0;
   /** The pose check's report: a player's name, the slot the spectator camera follows (-1: none) and the match (the session sets them). */
   poseCheckName: (slot: number) => string = (slot) => `slot ${slot}`;
@@ -4798,14 +5279,21 @@ export class GameView {
       const at = anim.ch.root.getAbsolutePosition();
       const visible = a.root.isEnabled() && anim.ch.root.isEnabled() && !a.culled && (a.shown ?? 1) > 0.2 && inView(planes, at.x, at.y + 0.9, at.z, 1);
       const alive = !corpse && !!a.alive;
-      const bind = visible ? anim.drawnBindPose() : null;
+      // Frames this body was really drawn in a view since the last look (GPT audit A02: a hold counts only those), and
+      // its last draw: which camera (the seat), which scene frame and which mesh.
+      const sub = anim.submissions();
+      const submitted = sub.frames - (this.poseSubmitted.get(anim) ?? sub.frames);
+      this.poseSubmitted.set(anim, sub.frames);
+      const bind = visible && submitted > 0 ? anim.drawnBindPose() : null;
       samples.push({
         key: a,
         visible,
         alive,
-        bind: bind ? bind.arms : null,
+        bind: bind && !bind.invalid ? bind.arms : null,
         poses: anim.poses,
-        details: () => this.poseDetails(a, anim, corpse, now, bind),
+        submitted,
+        invalid: !!bind?.invalid,
+        details: () => ({ ...this.poseDetails(a, anim, corpse, now, bind), submission: { seat: sub.camera, frame: sub.frame, mesh: sub.mesh, life: anim.lives } }),
       });
     };
     for (const a of this.avatars.values()) add(a, false);
@@ -4814,7 +5302,7 @@ export class GameView {
   }
 
   /** What a pose check report says of a body (only built when one is written). */
-  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean } | null): Record<string, unknown> {
+  private poseDetails(a: Avatar, anim: CharacterAnimator, corpse: boolean, now: number, bind: { arms: boolean; legs: boolean; invalid?: boolean } | null): Record<string, unknown> {
     let spec: AvatarSpec = {};
     try {
       spec = JSON.parse(a.specKey) as AvatarSpec;
@@ -5339,17 +5827,18 @@ export class GameView {
 
   private createAvatar(slot: number, spec: AvatarSpec, specKey: string): Avatar {
     // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
-    const root = keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene));
+    // A body's parts move with it: none joins the static shadow cache (shadowCache.ts markNeverStill).
+    const root = markNeverStill(keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene)));
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     if (spec.creature) {
       void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (root.isDisposed()) return ch.dispose();
+        if (a.retired || root.isDisposed()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5359,6 +5848,7 @@ export class GameView {
         }
         a.anim = new CreatureAnimator(this.scene, ch, !!spec.armed);
         placeholder.setEnabled(false);
+        this.bodyArrived(a);
         // Hand over the gun it was holding as a capsule.
         const slotNow = a.weaponSlot;
         a.weaponSlot = -1;
@@ -5380,11 +5870,13 @@ export class GameView {
       a.bodyAt = performance.now();
       a.anim = kept;
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`).then((ch) => {
-      if (root.isDisposed()) return ch.dispose();
+    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+      // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
+      if (a.retired || root.isDisposed()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
@@ -5395,6 +5887,7 @@ export class GameView {
       a.anim = anim;
       if (a.culled) a.anim.setDormant(true);
       placeholder.setEnabled(false);
+      this.bodyArrived(a);
       // Move the held weapon from the capsule to the hand.
       const slotNow = a.weaponSlot;
       a.weaponSlot = -1;
@@ -5422,11 +5915,15 @@ export class GameView {
    * maps are transcoded again from their files on the way (seconds on a slow machine, more with many looks), and
    * a mesh whose maps aren't in isn't drawn at all: every character vanished until then (2026-11-27). Meanwhile each
    * one's capsule stands in, as while its files first load; the bullet holes' buffers are set again whole
-   * (ImpactVisuals.restored) and the static shadow cache's depth copy made again (its framebuffers were the old
-   * context's: ShadowCache.restored). The performance report records the loss (contextLosses.ts).
+   * (ImpactVisuals.restored), every other thin instance's buffers filled again from Babylon's own arrays
+   * (refillThinInstances), the static shadow proxies made again from their sources and the static shadow cache's depth
+   * copy made again (its framebuffers were the old context's: Atmosphere.restored, ShadowCache.restored); merged prop
+   * squares are made again by their PropBatches. The performance report records the loss (contextLosses.ts).
    */
   private contextRestored(): void {
     noteContextRestored();
+    // Thin instances updated in part came back as zeros (the trees, batches with levels of detail): filled again.
+    refillThinInstances(this.scene);
     this.impacts.restored();
     this.atmosphere.restored();
     this.restoringSince = performance.now();
@@ -5438,14 +5935,33 @@ export class GameView {
    * notes the time then, or after CONTEXT_REBUILD_REPORT_MS how many still wait (they keep their capsule till then).
    */
   private checkRebuilt(): void {
-    if (this.restoringSince === null) return;
     let waiting = 0;
     for (const a of this.avatars.values()) {
       a.rebuilding = !!a.anim && !bodyDrawable(a.anim);
       if (a.rebuilding) waiting++;
     }
-    if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
-    if (!waiting) this.restoringSince = null;
+    // The report's note once (all back, or how many wait at its deadline); the bodies still waiting are checked on
+    // regardless, each keeping its capsule until its maps are in (GPT graphics-recovery audit GR02).
+    if (this.restoringSince !== null) {
+      if (!waiting || performance.now() - this.restoringSince > CONTEXT_REBUILD_REPORT_MS) noteBodiesBack(waiting);
+      if (!waiting) this.restoringSince = null;
+    }
+    this.bodiesWaiting = waiting > 0;
+  }
+
+  /** Some character's body is still waiting for its maps after a lost context (checkRebuilt polls while so). */
+  private bodiesWaiting = false;
+
+  /**
+   * A body just put on a character (out of the body pool, or made) after a lost context this session: its maps may
+   * still be being rebuilt (a pooled body's, or ones shared with a body that is), and then its capsule stays until
+   * they are in, as for every character on the restore (GPT graphics-recovery audit GR02: it was switched off at once,
+   * and the character drawn as nothing). Before any loss, as before: the body replaces the capsule at once.
+   */
+  private bodyArrived(a: Avatar): void {
+    if (!a.anim || contextLossCount() === 0) return;
+    a.rebuilding = !bodyDrawable(a.anim);
+    if (a.rebuilding) this.bodiesWaiting = true;
   }
 
   /** Show a teammate marker in the team colour over the avatar (null hides it). */
@@ -5572,6 +6088,8 @@ export class GameView {
    * disposed, and its node tree. A frame that lost several bodies paid for every one (`?perfoff=bodyspread`: so again).
    */
   private retireAvatar(a: Avatar): void {
+    // At once: a character still being built for it is disposed when it comes in (Avatar.retired).
+    a.retired = true;
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
@@ -5610,6 +6128,7 @@ export class GameView {
   }
 
   private disposeAvatar(a: Avatar): void {
+    a.retired = true;
     this.endShadowSelf(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
@@ -5857,7 +6376,10 @@ export class GameView {
     if (node) this.setPropShown(node, false);
   }
 
-  /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
+  /**
+   * `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). (Split screen: a further
+   * player's leaves the gun in their own hands too; in third person their character's, as anyone's.)
+   */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
     const calm = reduceFlashing();
@@ -5868,7 +6390,8 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+        const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: own >= 0, slot: shooter, ...(own > 0 ? { seat: own } : {}) }), now);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -5902,6 +6425,18 @@ export class GameView {
           md.aimed = true;
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
+      } else if (look === 'inverter') {
+        // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
+        const still = now - (p.movedAt ?? p.born);
+        const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
+        const shown = Math.max(0, Math.min(1, (still - arm) / 400));
+        for (const m of p.node.getChildMeshes()) {
+          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
+          else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
+        }
+        // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
+        // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
+        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6033,6 +6568,32 @@ export class GameView {
     const coded = ARSENAL_LOOKS.has(look);
     const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
+    if (look === 'inverter') {
+      // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
+      // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
+      const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
+      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
+      shade.material = this.projMat('floatRingShadeMat', '#1a1206');
+      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
+      ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
+      for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
+        m.isPickable = false;
+        m.position.y = y;
+        m.visibility = 0;
+        m.parent = node;
+      }
+      // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
+      // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
+      const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);
+      chunks.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+      chunks.isPickable = false;
+      chunks.alwaysSelectAsActiveMesh = true;
+      const matrices = new Float32Array(16 * INVERTER_CHUNKS);
+      chunks.metadata = { castsNoShadow: true, matrices };
+      chunks.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      chunks.setEnabled(false);
+      chunks.parent = node;
+    }
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {
         if (node.isDisposed()) return m.dispose();
@@ -6047,6 +6608,8 @@ export class GameView {
         if (model === AMMO_BOX_MODEL) m.scaling.setAll(AMMO_BOX_KIT_SCALE);
         // A sheep's position is on the ground (arsenalVisuals SHEEP_LIFT): its model, centred on its bounds, is raised.
         if (look === 'sheep') m.position.y = (THROWABLE_DEFS.sheep.view?.fit ?? 0) / 2;
+        // A Gravity Inverter sits on its base (the host has it 6 cm off the surface it stuck to).
+        if (look === 'inverter') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
         for (const s of shapes) s.setEnabled(false);
         // The sticky grenade's light sits on the model's top (models are built centred on their bounds).
         const light = node.getChildMeshes().find((c) => c.name.endsWith('_light'));
@@ -6452,6 +7015,40 @@ export class GameView {
     return chunk;
   }
 
+  /**
+   * The loading gate's warm-up (prewarm): the spent cases' and debris' batches as play draws them (thin instances, the
+   * debris coloured per piece), one piece of zero size each (nothing on screen) until the returned end. Their first
+   * pieces in a fight built these programs (e2e warmvariants2). And a far player's star flash (createStarFlash: the
+   * flash a bot's gun shows past the pack's flash range or in a crowd), a speck on the stage, so the first far bot
+   * firing doesn't build it (warmStarFlash: kicked, as a fired one is); and your own star as the hip draws it, under the
+   * view root's non-uniform scaling (WARM-NUS: a railgun's first shot from the hip built that program in play).
+   */
+  private warmBatches(stage: TransformNode): () => void {
+    const casings = this.casingBatch();
+    const shell = casings.add(new Vector3(0, 0, 0));
+    const chunk = this.debrisChunk('#ffffff', 0);
+    const batches = [casings, this.debrisBatch].filter((b): b is ThinBatch => !!b);
+    for (const b of batches) {
+      b.flush();
+      b.mesh.alwaysSelectAsActiveMesh = true;
+    }
+    const endStar = warmStarFlash(this.scene, stage, 'prewarm_star_flash', 0.55);
+    // Your own star (createMuzzleFlash's, under the view root): at the hip the view root is GUN_LENS larger across the
+    // view axis only, so it draws non-uniformly scaled, a program of its own; the uniform one is the far star's above.
+    const endOwnStar = warmStarFlash(this.scene, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    return () => {
+      endStar();
+      endOwnStar();
+      casings.remove(shell);
+      this.debrisBatch?.remove(chunk);
+      for (const b of batches) {
+        if (b.mesh.isDisposed()) continue;
+        b.mesh.alwaysSelectAsActiveMesh = false;
+        b.flush();
+      }
+    };
+  }
+
   /** Spent cases: thin instances of one brass case (throwCasing). */
   private casings: ThinBatch | null = null;
 
@@ -6564,11 +7161,15 @@ export class GameView {
    * Turrets, sentries and vehicles at their smoothed poses; turret guns follow the aim. `manned` (the turret you are
    * gunning) is drawn too: you stand behind it and look along its gun, which turns with your own view (not the
    * smoothed aim the match sends back, which would trail your crosshair); ducked below its top it is left out.
+   * `mannedBy` (split screen): the turrets the other seats' players gun, by mount index, each with its seat; theirs
+   * turn with their own views the same way. With more than one seat a gunner's own placement of their turret (its gun
+   * about where they stand, or all of it left out) is their own view's alone: the other views on the screen have it
+   * on its tripod, aimed as the match has it (SeatView.ownTurret, beforeSeatDrawn).
    */
-  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null): void {
+  updateMounts(mounts: Iterable<ClientMount>, manned: number | null = null, mannedBy?: ReadonlyMap<number, number>): void {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
     const split = this.seats.length > 1;
-    if (split) for (const s of this.seats) s.cockpitNow = null;
+    if (split) for (const s of this.seats) s.cockpitNow = s.ownTurret = null;
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
@@ -6580,8 +7181,13 @@ export class GameView {
       const shown = m.alive || m.wreck || fade < 1;
       // Your own turret is left out while your eye is below its top (ducked behind it, crouch in a standing place):
       // you would be looking into the back of the gun. Standing, you look over it.
-      const ducked = m.index === manned && this.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
-      node.setEnabled(shown && !ducked);
+      // (Whose own turret it is, if a player's on this screen: the seat in use, or another seat.)
+      const gunner = m.index === manned ? this.seat : mannedBy ? this.seats[mannedBy.get(m.index) ?? -1] : undefined;
+      const ducked = !!gunner && gunner.steadyEye.pos.y - m.shown.pos.y < m.def.half[1] * 2 + 0.03;
+      // (Split screen: "everyone else" is on this screen too. Their own placement of it, left out or its gun in front
+      // of them, is put on as their own view is drawn and taken off after it: beforeSeatDrawn.)
+      const own = split && gunner ? (gunner.ownTurret = { node, gun: null, rel: 0, x: 0, z: 0, hide: ducked, world: 0, shown }) : null;
+      node.setEnabled(shown && !(ducked && !own));
       node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
       this.mountDamageFx(m, now);
@@ -6602,19 +7208,28 @@ export class GameView {
       if (m.def.kind !== 'vehicle') {
         const gun = mountGun(node);
         if (gun) {
-          let rel = m.shown.aimYaw - m.shown.yaw;
-          const seat = m.index === manned && m.alive ? m.def.seats[0] : undefined;
-          if (seat) {
+          const world = m.shown.aimYaw - m.shown.yaw;
+          let rel = world;
+          const seat = gunner && m.alive ? m.def.seats[0] : undefined;
+          if (seat && gunner) {
             // Your own: with your view, held within the seat's arc as the match holds the aim.
             const arc = seat.arc ?? Math.PI;
-            const own = this.steadyEye.yaw - m.shown.yaw;
-            rel = Math.max(-arc, Math.min(arc, Math.atan2(Math.sin(own), Math.cos(own))));
+            const look = gunner.steadyEye.yaw - m.shown.yaw;
+            rel = Math.max(-arc, Math.min(arc, Math.atan2(Math.sin(look), Math.cos(look))));
           }
-          gun.rotation.y = rel;
           // In your own view the gun turns about where you stand (the seat stays put while the aim swings up to its
           // arc), so it stays in front of you like a held gun; everyone else sees it turn on its tripod.
           const [ox, , oz] = seat?.offset ?? [0, 0, 0];
-          gun.position.set(ox - (ox * Math.cos(rel) + oz * Math.sin(rel)), 0, oz - (-ox * Math.sin(rel) + oz * Math.cos(rel)));
+          const x = ox - (ox * Math.cos(rel) + oz * Math.sin(rel));
+          const z = oz - (-ox * Math.sin(rel) + oz * Math.cos(rel));
+          if (own) {
+            Object.assign(own, { gun, rel, x, z, world });
+            gun.rotation.y = world;
+            gun.position.set(0, 0, 0);
+          } else {
+            gun.rotation.y = rel;
+            gun.position.set(x, 0, z);
+          }
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
       if (m.def.glow) this.arcSentryGlow(m, node, now);
@@ -7204,9 +7819,11 @@ export class GameView {
 
   /**
    * A grapple's rope from a gun's muzzle to the hook, kept on the muzzle as it moves (you're pulled in along it).
-   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left).
+   * `from` gives the muzzle each frame (null while no gun is drawn: then `fallback`, where the shot left). `to` is the
+   * hook, or (a harpoon's line, the Harpoon Bolter's reel) where the one reeled in is each frame, kept where it last
+   * was while that gives null. Returns a function that takes the rope away early (the reel ended).
    */
-  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3, color: string, width: number, ttlMs: number, hook?: string): void {
+  addRope(from: () => Vec3 | null, fallback: Vec3, to: Vec3 | (() => Vec3 | null), color: string, width: number, ttlMs: number, hook?: string): () => void {
     const mesh = CreateCylinder('rope', { diameter: width, height: 1, tessellation: 6 }, this.scene);
     const mat = new StandardMaterial('ropeMat', this.scene);
     mat.emissiveColor = Color3.FromHexString(color);
@@ -7215,10 +7832,14 @@ export class GameView {
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.rotationQuaternion = Quaternion.Identity();
-    const b = new Vector3(to.x, to.y, to.z);
+    const end = typeof to === 'function' ? to : null;
+    const first = end ? (end() ?? fallback) : (to as Vec3);
+    const b = new Vector3(first.x, first.y, first.z);
     let last = fallback;
     const place = () => {
       last = from() ?? last;
+      const e = end?.();
+      if (e) b.set(e.x, e.y, e.z);
       const a = new Vector3(last.x, last.y, last.z);
       const d = b.subtract(a);
       const len = Math.max(0.01, d.length());
@@ -7246,14 +7867,19 @@ export class GameView {
     // On the muzzle as drawn this frame (followMuzzles).
     const follow = () => (mesh.isDisposed() ? this.onMuzzle.delete(follow) : place());
     this.onMuzzle.add(follow);
-    this.effects.push({
+    const fx: Fx = {
       mesh,
       born: performance.now(),
       ttl: ttlMs,
       update: (f) => {
         mesh.scaling.x = mesh.scaling.z = 1 - f * 0.6;
       },
-    });
+    };
+    this.effects.push(fx);
+    // (Ended early: gone with the next frame's effects, as if its time were up.)
+    return () => {
+      fx.born = -Infinity;
+    };
   }
 
   /**
@@ -7306,8 +7932,16 @@ export class GameView {
   }
 
   /** A shot's trail: beam weapons draw beams (kept on `anchor`'s muzzle), everything else tracers. */
-  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null): void {
-    if (def?.id === 'core.railgun') {
+  addShot(def: WeaponDefinition | undefined, from: Vec3, to: Vec3, color: string, ttlMs = 90, anchor?: MuzzleAnchor | null, charge?: number): void {
+    if (def?.charge) {
+      // A charge weapon (the Hyper Lumen): a trace that lingers, wider and longer the fuller the charge (a tap: thin and
+      // brief), with a pale core at a full charge. Reduce flashing: no core, the trace at 60 % brightness.
+      const c = Math.min(1, Math.max(0, charge ?? 1));
+      const calm = reduceFlashing();
+      this.chargedTraces++;
+      this.addBeam(from, to, calm ? dimHex(def.view.tracer, 0.6) : def.view.tracer, 0.025 + 0.085 * c, 220 + 780 * c, anchor);
+      if (!calm && c > 0.5) this.addBeam(from, to, '#efe6ff', 0.02 + 0.02 * c, 200, anchor);
+    } else if (def?.id === 'core.railgun') {
       // A thick glowing rail that lingers, with a hot white core that snaps off first.
       this.addBeam(from, to, def.view.tracer, 0.14, 750, anchor);
       this.addBeam(from, to, '#ffffff', 0.04, 220, anchor);
@@ -7341,15 +7975,21 @@ export class GameView {
   /** Start counting this frame's draw calls (before `render`), for the performance overlay. */
   countDraws(): void {
     this.drawCounter?.fetchNewFrame();
+    this.camCounts.length = 0;
   }
 
+  /** This frame's cameras in order: draws and active meshes each (filled while the probe is on; countDraws empties it). */
+  private readonly camCounts: { draws: number; meshes: number }[] = [];
+  private camDrawsAt = 0;
+
   /** What the frame just rendered drew, for the performance overlay (after `countDraws` and `render`). */
-  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number } {
+  perfCounts(): { draws: number; meshes: number; casters: number; characters: number; effects: number; cameras: { draws: number; meshes: number }[] } {
     const counter = this.drawCounter;
     counter?.addCount(0, true);
     let characters = 0;
     for (const a of this.avatars.values()) if (a.anim && !a.culled) characters++;
-    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length };
+    // (`meshes`: the last camera's active meshes, as ever; `cameras` has each one's.)
+    return { draws: counter?.current ?? 0, meshes: this.scene.getActiveMeshes().length, casters: this.atmosphere.casterCount, characters, effects: this.vfx.count + this.effects.length + this.zoneVisuals.effectCount(), cameras: this.camCounts.slice() };
   }
 
   /** Beams laid from a gun's muzzle again each frame (addBeam with an anchor); each goes with its mesh. */
@@ -7385,7 +8025,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    const on = now < (a.flashUntil ?? 0) && !!a.muzzle;
+    // Without a muzzle this frame, the shot's star waits a few frames for it rather than being used up (starFlashOn).
+    const on = starFlashOn(a, now, !!a.muzzle);
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);
@@ -7434,7 +8075,17 @@ export class GameView {
     this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     this.heatHaze?.update(now);
-    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
+    if (cam && this.physics) (this.eye ??= this.makeEye()).update(now, cam);
+    // Split screen: the other seats' eyes, each from its own camera; a lift goes on only while its view is drawn.
+    if (split && this.eye && this.physics) {
+      this.seatEyes.length = Math.min(this.seatEyes.length, this.seats.length - 1);
+      for (let i = 1; i < this.seats.length; i++) {
+        const e = (this.seatEyes[i - 1] ??= this.makeEye());
+        e.apply = false;
+        e.enabled = this.eye.enabled;
+        e.update(now, this.seats[i]!.camera);
+      }
+    }
     try {
       this.scene.render();
     } catch (e) {
@@ -7446,6 +8097,13 @@ export class GameView {
     // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
     // so the world's work that asks for "the camera" always gets the same one.
     if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
+    // (And the world's exposure the first seat's: its eye's lift, left on the last view's by beforeSeatDrawn.)
+    if (split) this.eye?.wear();
+  }
+
+  /** A view's eye adaptation (eyeAdaptation.ts) on the physics world and the match's time of day. */
+  private makeEye(): EyeAdaptation {
+    return eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality);
   }
 
   /**
@@ -7458,6 +8116,8 @@ export class GameView {
   dayCycle: DayCycleView | null = null;
   /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
   eye: EyeAdaptation | null = null;
+  /** Split screen: the other seats' eyes (seat 2's first), each worn while its own view is drawn (beforeSeatDrawn). */
+  seatEyes: EyeAdaptation[] = [];
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 
@@ -7656,4 +8316,16 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
 function avatarOpticKey(def: WeaponDefinition, slot: number): string {
   return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
+}
+
+/** A hex colour at `k` of its brightness (Reduce flashing's calmer traces). */
+function dimHex(hex: string, k: number): string {
+  const c = Color3.FromHexString(hex);
+  return new Color3(c.r * k, c.g * k, c.b * k).toHexString();
+}
+
+/** A character's world matrices worked out again now, its root and everything under it (GameView.shiftBodies). */
+function placeNow(root: TransformNode): void {
+  root.computeWorldMatrix(true);
+  for (const n of root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
 }

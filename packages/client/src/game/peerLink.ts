@@ -1,6 +1,6 @@
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { hostSilent } from './hostSilence.ts';
-import { BROWSER_HOST_MAX_GUESTS, MessageGuard, PROTOCOL_VERSION, SnapshotDecoder, isJoinCode, parseCheckpoint, sanitizeName, type ClientMessage, type MatchCheckpoint, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
+import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, MessageGuard, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotDecoder, isJoinCode, parseCheckpoint, sanitizeName, type ClientMessage, type MatchCheckpoint, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
 import type { HostLink, RemoteLink, Signaling, Transport } from './transport.ts';
 import { CHUNK, GUEST_TO_HOST_LIMITS, HOST_TO_GUEST_LIMITS, Reassembler, Unzipper, plainPiece, type ReassemblyLimits } from '@tiletrigger/shared/peerZip';
 import { hubAddress, hubSetting } from './hub.ts';
@@ -355,7 +355,7 @@ export class PeerTransport implements Transport {
         this.linked = true;
         clearTimeout(timeout);
         const admin = adminToken(`code:${this.code}`);
-        this.send({ t: 'hello', protocol: PROTOCOL_VERSION, name: this.name, look: this.look, pk: playerKey(), party: myParty(), rx: myRankPoints(), ...opticsHello(), ...emblemAndTitle(), ...(this.ticket ? { ticket: this.ticket } : {}), ...(admin ? { admin } : {}) });
+        this.send({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, hv: CHECKPOINT_READS, name: this.name, look: this.look, pk: playerKey(), party: myParty(), rx: myRankPoints(), ...opticsHello(), ...emblemAndTitle(), ...(this.ticket ? { ticket: this.ticket } : {}), ...(admin ? { admin } : {}) });
         heardAt = performance.now();
         let tickAt = heardAt;
         this.pingTimer = window.setInterval(() => {

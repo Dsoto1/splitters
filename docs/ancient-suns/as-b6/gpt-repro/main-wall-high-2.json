@@ -1,0 +1,62 @@
+{
+ "tag": "main-wall-high-2",
+ "test": "wall",
+ "gfx": "high",
+ "seats": 2,
+ "spawn": [
+  36,
+  0.02,
+  -60
+ ],
+ "cases": [
+  {
+   "order": "same-eye-A",
+   "yaw": 0,
+   "top": 73,
+   "bottom": 63.2
+  },
+  {
+   "order": "same-eye-A",
+   "yaw": 1.57,
+   "top": 55.4,
+   "bottom": 56.2
+  },
+  {
+   "order": "same-eye-B",
+   "yaw": 0,
+   "top": 72.8,
+   "bottom": 64.1
+  },
+  {
+   "order": "same-eye-B",
+   "yaw": 1.57,
+   "top": 59,
+   "bottom": 59.7
+  },
+  {
+   "order": "p1-A_p2-B",
+   "yaw": 0,
+   "top": 89.8,
+   "bottom": 71
+  },
+  {
+   "order": "p1-A_p2-B",
+   "yaw": 1.57,
+   "top": 71.5,
+   "bottom": 66.3
+  },
+  {
+   "order": "p1-B_p2-A",
+   "yaw": 0,
+   "top": 97.4,
+   "bottom": 77.8
+  },
+  {
+   "order": "p1-B_p2-A",
+   "yaw": 1.57,
+   "top": 67.8,
+   "bottom": 75.3
+  }
+ ],
+ "errs": []
+}

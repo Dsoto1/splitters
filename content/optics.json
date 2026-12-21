@@ -183,7 +183,59 @@
       "default": "reddot",
       "allowed": ["reddot", "holo"],
       "window": { "at": [0, 0.149, -0.192], "half": [0.026, 0.026], "round": true, "lens": [-0.19, 0.03], "reason": "the model's own scope tube (no sights under it): its eyepiece measured across the barrel (x -0.03 to 0.03, y 0.118 to 0.18 at z -0.185), looked through at 1x with a red dot; the tube (z -0.19 to 0.03) is the lens, hidden by the window's clip while aimed" }
-    }
+    },
+    "core.lumen": { "hasSight": "optic", "default": "reddot", "allowed": ["reddot"], "window": { "at": [0.008, 0.19, -0.13], "half": [0.019, 0.019], "round": true, "lens": [-0.13, 0.03], "reason": "the Hyper Lumen model's own tube sight on its top: its round opening measured from behind (x -0.012 to 0.029, y 0.170 to 0.210), its glass at both ends of the tube (z -0.12 and 0.01-0.02); aimed through it with a red dot (no other optic offered: the new kinds stay as made until the owner has played them, 2026-12-14)" } },
+    "core.laser_cutter": {
+      "hasSight": "optic",
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "window": { "at": [0, 0.1245, 0.0], "half": [0.019, 0.015], "lens": [0.0, 0.05], "reason": "the model's own reflex sight on its top rail: its frame's opening measured across the barrel from behind (x -0.019 to 0.019, y 0.110 over the rear block to 0.140 under the hood), its glass and hood from z 0 to 0.05" }
+    },
+    "core.flechette_launcher": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo", "x2"],
+      "mount": { "at": [0, 0.15, -0.1], "reason": "the launcher's top rail (y 0.150 from z -0.31 to 0.36, a flip-up at each end): the optic over the receiver behind the drum, ahead of the rear flip-up over the stock, close enough to the eye" }
+    },
+    "core.hunting_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons"] },
+    "core.vector_ssg": {
+      "hasSight": "irons",
+      "default": "long_scope",
+      "allowed": ["long_scope"],
+      "mount": { "at": [0, 0.095, -0.02], "scale": 1.1, "reason": "the rifle's top rail (y 0.095 from z -0.20 to 0.48, a flip-up at each end): the scope's base on it over the bolt" }
+    },
+    "core.anti_materiel": {
+      "hasSight": "irons",
+      "default": "long_scope",
+      "allowed": ["long_scope"],
+      "mount": { "at": [0, 0.105, -0.12], "scale": 1.2, "reason": "the .50's receiver rail (y 0.105 from z -0.35 to 0.19, a nub at each end): the scope's base on it over the bolt" }
+    },
+    "core.revolving_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
+    "core.blunderbuss": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
+    "core.net_scattergun": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "mount": { "at": [0, 0.092, 0.0], "reason": "the scattergun's top rail (y 0.092 from z -0.20 to 0.45): the optic over the receiver" }
+    },
+    "core.dragon_pistol": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot"],
+      "mount": { "at": [0, 0.075, -0.02], "reason": "the pistol's top rail (y 0.075 from z -0.11 to 0.13): the red dot over the frame, behind the dragon's head" }
+    },
+    "core.siege_culverin": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.scorpio_carbine": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.harpoon_bolter": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
+    "core.volley_carbine": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo"],
+      "mount": { "at": [0, 0.1, 0.0], "reason": "the carbine's top rail (y 0.100 from z -0.12 to 0.47, a nub at each end): the optic over the barrels' breech" }
+    },
+    "core.obsidian_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
+    "core.bamboo_rockets": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.frost_bore": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] }
   },
   "none": {
     "core.rockets": "a tube launcher: aimed over the tube, as launchers are",
@@ -196,6 +248,8 @@
     "core.oil_slicker": "sprays a lobbed stream: a sight on the bore would point over where it lands",
     "core.lmg": "a rotary gun fired from the hip: its top rail rides over the barrels' housing, well above the bore",
     "core.flare_gun": "a flare pistol: fired from the hand, its flare lobbed",
+    "core.repulsion": "the Repulsion Cannon: no sights, valves and a tank along its top (content/sight-fit.json): a short-range cone aimed over its top; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)",
+    "core.stormvolt": "the Stormvolt Blaster: a front post over the muzzle shroud and the coil housing behind it, no rear sight (content/sight-fit.json): aimed over its top, the post under the dot; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)",
     "core.hornet": "a spiked crest over its whole top (the Hornet Needler): fired from the hand, its stingers home"
   }
 }

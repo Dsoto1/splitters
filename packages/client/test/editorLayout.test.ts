@@ -52,13 +52,17 @@ describe('the right dock (dockPrefs)', () => {
 describe('the contextual tool bar (toolBarTools)', () => {
   const ids = (ws: string) => barToolsFor(ws).map((t) => t.id);
 
-  it("puts Ground paint, Terrain and the Environment brush on the Environment tab's bar only (the owner's answer 2), Structure paint on Build's too (painting plan Phase 1)", () => {
+  it("puts Ground paint, Terrain and the Environment brush on Ground's bar only (the owner's answer 2), Paint and Change style on Dress's (MapMaker 3.2)", () => {
     for (const id of ['ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush']) {
       expect(BAR_TOOLS.find((t) => t.id === id)?.tabs).toEqual(['environment']);
     }
-    expect(BAR_TOOLS.find((t) => t.id === 'ed-tb-paint')?.tabs).toEqual(['build', 'environment']);
-    expect(ids('environment')).toEqual(expect.arrayContaining(['ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush']));
-    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
+    expect(BAR_TOOLS.find((t) => t.id === 'ed-tb-paint')?.tabs).toEqual(['props']);
+    expect(BAR_TOOLS.find((t) => t.id === 'ed-tb-style')?.tabs).toEqual(['props']);
+    expect(ids('environment')).toEqual(expect.arrayContaining(['ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush']));
+    expect(ids('environment')).not.toContain('ed-tb-paint');
+    // Dress (docs/MAPMAKER_DRESS.md section 2): Select, Place, Erase, Paint (B) and Change style.
+    expect(ids('props')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-style', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
+    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
     // MapMaker 2a: no Test tab; its tools moved to Build's and Gameplay's bars, Bot test and Plan to View and the ⋯ menu.
     expect(ids('entities')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
     expect(ids('test')).toEqual([]);
@@ -67,7 +71,8 @@ describe('the contextual tool bar (toolBarTools)', () => {
   it('gives every tab Select, Keys and Help, and a bar short enough for a laptop', () => {
     for (const m of EDITOR_MODES) {
       expect(ids(m.ws)).toEqual(expect.arrayContaining(['ed-tb-select', 'ed-tb-keys', 'ed-tb-help']));
-      expect(ids(m.ws).length).toBeLessThanOrEqual(10);
+      // (Ground, terrain T6, has the Paths tool beside Environment's: 11, and still fits; the e2e flow `editoradapt` measures it.)
+      expect(ids(m.ws).length).toBeLessThanOrEqual(m.ws === 'environment' ? 11 : 10);
     }
   });
 
@@ -127,14 +132,14 @@ describe('the status bar (statusBar)', () => {
 });
 
 describe('the page (index.html)', () => {
-  it("keeps the top bar to the title, File, undo, the 6 tabs, View, Snap, the Structure theme chip, play with its bots and skill, and Here", () => {
-    for (const id of ['ed-title', 'ed-file-btn', 'ed-view-btn', 'ed-snap', 'ed-theme-chip', 'ed-play-more', 'ed-play-menu', 'ed-bots', 'ed-skill', 'ed-test', 'ed-test-here', 'ed-modes', 'ed-undo', 'ed-redo']) expect(top, id).toContain(`id="${id}"`);
+  it("keeps the top bar to the title, File, undo, the tabs, View, Snap, play with its bots and skill, and Here (MapMaker 3.2: the theme chips went to the Map card)", () => {
+    for (const id of ['ed-title', 'ed-file-btn', 'ed-view-btn', 'ed-snap', 'ed-play-more', 'ed-play-menu', 'ed-bots', 'ed-skill', 'ed-test', 'ed-test-here', 'ed-modes', 'ed-undo', 'ed-redo']) expect(top, id).toContain(`id="${id}"`);
     // MapMaker 2a: the six file buttons are the File menu's items (fileMenu.ts builds it), not buttons on the bar.
     for (const id of ['ed-new', 'ed-open', 'ed-save', 'ed-export', 'ed-import', 'ed-publish']) expect(top, id).not.toContain(`id="${id}"`);
     // Moved: grid, full grid and overlaps to the View menu (built by viewMenu.ts); Plan to View and the Test tab's
     // bar; Bot test to the Test tab's bar; the problems pill to the status bar; the name field to Map settings; the theme select to Map settings
     // (painting Phase 3: the chip opens it there).
-    for (const id of ['ed-theme', 'ed-grid', 'ed-grid-full', 'ed-overlaps', 'ed-plan', 'ed-maptest', 'ed-status', 'ed-name']) expect(top, id).not.toContain(`id="${id}"`);
+    for (const id of ['ed-theme', 'ed-theme-chip', 'ed-ground-chip', 'ed-grid', 'ed-grid-full', 'ed-overlaps', 'ed-plan', 'ed-maptest', 'ed-status', 'ed-name']) expect(top, id).not.toContain(`id="${id}"`);
     expect(html.slice(html.indexOf('<footer id="ed-bottom">'), html.indexOf('</footer>', html.indexOf('<footer id="ed-bottom">')))).toContain('id="ed-status"');
   });
 

@@ -42,6 +42,7 @@ import {
   LADDER_STYLE_LABELS,
   LADDER_STYLES,
   LIQUID_SPECS,
+  lakeOf,
   LIQUIDS,
   mapFactions,
   mapTeams,
@@ -102,6 +103,7 @@ import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
 import { pathLabel } from './pathTool.ts';
+import { ruleStarter } from './ruleStarter.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class EntityInspector {
@@ -322,9 +324,12 @@ export class EntityInspector {
           if (!blockTakesDoorways(e)) el.append(small('Its doorways show only on a plain solid block standing level.'));
         }
         const mats = document.createElement('select');
-        mats.append(new Option("Theme's solid material", '', false, e.material === null));
+        // No material: one of the theme's paints, the floor's or (v74) the cover's, as a tile's crates and low walls.
+        mats.id = 'ed-block-material';
+        mats.append(new Option("Theme's floor paint", '', false, e.material === null && !e.paint));
+        mats.append(new Option("Theme's cover paint", '@solids', false, e.material === null && e.paint === 'solids'));
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
-        mats.addEventListener('change', () => update('Block material', { material: mats.value || null }));
+        mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
         if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {
@@ -367,9 +372,28 @@ export class EntityInspector {
         break;
       }
       case 'water':
-        number('Width (X)', e.size[0], 1, (v) => ({ size: [clamp(v, 0.5, 512), e.size[1], e.size[2]] }));
-        number('Depth (deep)', e.size[1], 0.25, (v) => ({ size: [e.size[0], clamp(v, 0.2, 64), e.size[2]] }));
-        number('Length (Z)', e.size[2], 1, (v) => ({ size: [e.size[0], e.size[1], clamp(v, 0.5, 512)] }));
+        {
+          // A lake (docs/MAPMAKER_TERRAIN.md, T4): it fills the ground below its level from this point, its shore the terrain's.
+          const lake = document.createElement('input');
+          lake.type = 'checkbox';
+          lake.id = 'ed-water-lake';
+          lake.checked = !!e.lake;
+          lake.disabled = !this.app.doc.terrain;
+          lake.addEventListener('change', () => update(lake.checked ? 'Make it a lake' : 'Make it a box', { lake: lake.checked ? true : undefined }));
+          const r = row('Lake: fill the basin', lake);
+          r.title = 'Instead of a box, the liquid fills the ground lower than its level, outward from where it stands until it meets higher ground. Needs a terrain. Raise the level and it spreads';
+          el.append(r);
+        }
+        if (e.lake) {
+          const level = e.position[1] + e.size[1];
+          number('Level (m)', Math.round(level * 100) / 100, 0.25, (v) => ({ size: [e.size[0], clamp(v - e.position[1], 0.2, 64), e.size[2]] }));
+          const f = lakeOf(e, this.app.shownGround);
+          el.append(small(f ? `Fills ${f.count} cells, ${Math.round(f.count * this.app.shownGround!.spacing ** 2)} m², up to ${(f.level - f.lowest).toFixed(1)} m deep${f.spills ? '. It reaches the edge of the terrain: the water would run off the map' : ''}.` : 'Dry: the ground where it stands is at or above its level. Move it into the basin, or raise the level.'));
+        } else {
+          number('Width (X)', e.size[0], 1, (v) => ({ size: [clamp(v, 0.5, 512), e.size[1], e.size[2]] }));
+          number('Depth (deep)', e.size[1], 0.25, (v) => ({ size: [e.size[0], clamp(v, 0.2, 64), e.size[2]] }));
+          number('Length (Z)', e.size[2], 1, (v) => ({ size: [e.size[0], e.size[1], clamp(v, 0.5, 512)] }));
+        }
         choose('Liquid', LIQUIDS.map((l) => [l, LIQUID_SPECS[l].label] as const), e.liquid, (v) => ({ liquid: v as typeof e.liquid }));
         el.append(small(e.liquid === 'water' ? 'Deeper than 1 m you swim (hold jump to rise). Stay under 15 s and you start drowning.' : e.liquid === 'swamp' ? 'Slows everyone right down.' : `Hurts ${LIQUID_SPECS[e.liquid].dps} a second while you stand in it.`));
         {
@@ -891,7 +915,8 @@ export class EntityInspector {
         el.append(b);
       }
       if (!rules.length) el.append(small('No rules use this yet.'));
-      el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
+      // Only where a rule can start from this piece (it fires an event, or rules act on it): never a button that does nothing.
+      if (ruleStarter(e, entityLabel(doc, e), isBreakableProp(e, !!doc.metadata.destruction))) el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
     }
     el.append(small(`ID ${e.id}`));
   }

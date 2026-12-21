@@ -12,7 +12,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 const pct = (a, b) => (b ? r1((100 * a) / b) : 0);
 const JOBS = ['recon', 'support', 'assault', 'close'];
 const ACT = {
-  fight: new Set(['fight', 'cover', 'retreat', 'chase', 'chaseHold', 'throw', 'press', 'escape', 'dodge']),
+  fight: new Set(['fight', 'closeIn', 'cover', 'retreat', 'chase', 'chaseHold', 'ambush', 'flank', 'throw', 'press', 'escape', 'dodge']),
   push: new Set(['roam', 'squad', 'regroup', 'singleFile', 'goal', 'investigate', 'stage', 'corner', 'scan', 'parkour', 'zip', 'lift']),
   hold: new Set(['post', 'perch', 'station']),
   travel: new Set(['postTravel']),

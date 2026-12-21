@@ -1,0 +1,11 @@
+PASS the loading gate's warm-up finished
+PASS every kind of body in the match was warmed near and far (whole, npc, npc:f; missing: none)
+PASS a wall to shoot at near the spawn ({"yaw":4.014257279586958,"dist":15.56,"eye":{"x":-8,"y":1.62,"z":14}})
+PASS the 6 m bot's muzzle flash (the pack's rig) is drawn (1 frames)
+PASS the bot stands past the pack flash's 45 m (78 m)
+PASS a far bot not firing draws no star (control: 20 frames, 0 star draws)
+PASS a bot 78 m off firing draws its muzzle's star after the warm-up ({"draws":1,"frames":25,"made":true,"nearestM":78,"shots":1,"noMuzzle":0,"culled":0,"offView":0,"pinnedAlive":true})
+PASS the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam ({"holes":11,"down":true,"smoke":true,"arcs":1})
+PASS the fight builds no shader program the warm-up didn't (0: none)
+PASS no page errors ()
+FLOW warmvariants PASS in 106 s

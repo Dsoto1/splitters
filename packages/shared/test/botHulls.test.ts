@@ -81,6 +81,29 @@ describe('hull geometry', () => {
     expect(hullDetour([view()], me, { x: 6, y: 0, z: 0 }, { ok: anywhere, boarding: 0 })).toBeNull();
   });
 
+  it('goes round a hull to a goal beside it when the way there cuts through it', () => {
+    // The goal just off the hull's far side, within a corner's reach of it (cover behind a parked vehicle): the
+    // straight way runs through the hull. Before, a goal that near left the hull out, and the bot walked into it.
+    const p = det([view()], { x: -4, y: 0, z: 1.5 }, { x: 1.8, y: 0, z: 2 }, null, anywhere);
+    expect(p).not.toBeNull();
+    expect(Math.abs(p!.pos.z)).toBeGreaterThan(2.5);
+    // Beside it on the near side, the way clear of it: nothing to go round.
+    expect(det([view()], { x: -4, y: 0, z: 1.5 }, { x: -1.8, y: 0, z: 2 }, null, anywhere)).toBeNull();
+  });
+
+  it('from beside its side (a body radius off it): a way round, and nothing to go round going away', () => {
+    // Standing 0.4 m off the -x side, the goal straight through it: before, every way from there started inside the
+    // touch margin and counted as blocked ('none'), and the bot pushed on into the side.
+    const me = { x: -1.4, y: 0, z: 0.5 };
+    const p = hullDetour([view()], me, { x: 6, y: 0, z: 0.5 }, { ok: anywhere });
+    expect(p).not.toBe('none');
+    expect(p).not.toBeNull();
+    expect(Math.abs((p as HullPass).pos.z)).toBeGreaterThan(2.5);
+    // Going away from it, or along it: not in the way.
+    expect(hullDetour([view()], me, { x: -6, y: 0, z: 0.5 }, { ok: anywhere })).toBeNull();
+    expect(hullDetour([view()], me, { x: -1.4, y: 0, z: 6 }, { ok: anywhere })).toBeNull();
+  });
+
   it('goes round a turned hull', () => {
     const hull = view({ yaw: Math.PI / 4 });
     const p = det([hull], { x: -6, y: 0, z: -6 }, { x: 6, y: 0, z: 6 }, null, anywhere);

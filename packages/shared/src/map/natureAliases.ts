@@ -14,6 +14,20 @@ import { getProp } from '../content/props.ts';
 import { autoRockLook, natureSwapEntity, natureSwapHas } from '../editor/natureSwap.ts';
 import type { MapDocument, PropEntity } from './schema.ts';
 
+/**
+ * Natural props retired from the palette but kept in the build (owner, 2026-12-13: "retire the trees, make in house
+ * banana plant"): the Meshy community oak, birch, fir and banana. Like the kit aliases (propAliases.ts), they play as
+ * the species the swap table names (`mapAsPlayed`: as played, set pieces' props included) while MapMaker keeps the map
+ * as made and offers Replace all; their files stay until no map names them.
+ */
+export const NATURE_PLAYED_AS: ReadonlySet<string> = new Set(['prop.mn_oak', 'prop.mn_birch', 'prop.mn_fir', 'prop.mn_banana']);
+
+/** The map as played with every placement of a NATURE_PLAYED_AS prop as its species (the map itself when it places none). */
+export function withPlayedAsNature<T extends MapDocument>(doc: T): T {
+  if (!doc.entities.some((e) => e.kind === 'prop' && NATURE_PLAYED_AS.has(e.model))) return doc;
+  return { ...doc, entities: doc.entities.map((e) => (e.kind === 'prop' && NATURE_PLAYED_AS.has(e.model) ? (natureSwapEntity(e) ?? e) : e)) };
+}
+
 /** True when `model` is a natural prop that left the build (its placements load as the species that replaced it). */
 export const isRetiredNatureProp = (model: string): boolean => natureSwapHas(model) && !getProp(model);
 

@@ -198,6 +198,8 @@ export class SkyEffects {
   private fog: PostProcess | null = null;
   private depth: DepthRenderer | null = null;
   private rays: VolumetricLightScatteringPostProcess | null = null;
+  /** The shafts' warm-up switch (warmDraw): while on, their pass draws every occluder. */
+  private warmShafts: ((on: boolean) => void) | null = null;
   private observer: Observer<Scene> | null = null;
 
   constructor(
@@ -265,6 +267,7 @@ export class SkyEffects {
     if (this.observer) this.scene.onBeforeRenderObservable.remove(this.observer);
     if (this.depth) this.scene.disableDepthRenderer(this.camera);
     this.fog = this.rays = this.depth = null;
+    this.warmShafts = null;
     this.discMat = null;
     this.observer = null;
     this.folded = 0;
@@ -394,6 +397,7 @@ export class SkyEffects {
     let inView = true;
     let nearFrame = -1;
     pass.getCustomRenderList = () => {
+      if (warmAll) return occluders;
       if (!inView) return sunOnly;
       const frame = scene.getFrameId();
       if (frame === nearFrame) return near;
@@ -403,6 +407,10 @@ export class SkyEffects {
       for (const m of occluders) if (m !== disc && !m.isDisposed() && coversSun(m, p, toSun)) near.push(m);
       return near;
     };
+    // The warm-up (warmDraw): every occluder at once, so each kind's program for this pass (instanced, thin-instanced,
+    // alpha-tested, skinned) is built at the loading gate, not the first time one covers the sun mid-play (AS-B5: 2-3 a
+    // High match; e2e warmvariants2).
+    let warmAll = false;
     const collect = () => {
       const list: AbstractMesh[] = [disc];
       for (const m of scene.meshes) {
@@ -410,7 +418,9 @@ export class SkyEffects {
         // Shadow-only stand-ins (layer mask 0: trees' and props' shadow copies, your own body's): no camera draws them,
         // and what they stand in for is in this list itself, so they were a second draw of the same shape.
         if (m.layerMask === 0) continue;
-        if (m.getBoundingInfo().boundingSphere.radiusWorld >= OCCLUDER_RADIUS) list.push(m);
+        // While warming, skinned meshes of any size too: skinning is a program of its own, and the warm-up's bodies
+        // (view.ts prewarm) may fall under the size cut that a match's bodies pass (e2e warmvariants2).
+        if (m.getBoundingInfo().boundingSphere.radiusWorld >= OCCLUDER_RADIUS || (warmAll && m.skeleton)) list.push(m);
       }
       occluders = list;
       pass.renderList = list;
@@ -430,5 +440,21 @@ export class SkyEffects {
       inView = sunInView(camera, toSun);
     });
     this.rays = rays;
+    this.warmShafts = (on) => {
+      warmAll = on;
+      collect();
+    };
+  }
+
+  /**
+   * The loading gate's warm-up (view.ts prewarm): from now until the returned end, the sun shafts' pass draws every
+   * occluder (not only those covering the sun), building its programs for every kind of occluder. No shafts (not High,
+   * more than one view, no sun): nothing to do.
+   */
+  warmDraw(): () => void {
+    const warm = this.warmShafts;
+    if (!warm) return () => {};
+    warm(true);
+    return () => warm(false);
   }
 }

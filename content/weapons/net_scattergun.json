@@ -1,0 +1,40 @@
+{
+  "id": "core.net_scattergun",
+  "code": 89,
+  "displayName": "Net-Slug Scattergun",
+  "category": "shotgun",
+  "kind": "hitscan",
+  "slot": 4,
+  "family": "shotgun",
+  "damage": 16,
+  "pellets": 6,
+  "spread": 0.028,
+  "fireIntervalTicks": 32,
+  "range": 50,
+  "magazine": 5,
+  "reserveMax": 30,
+  "pickupAmmo": 10,
+  "reloadTicks": 120,
+  "reload": { "type": "shell", "start": 14, "each": 20, "end": 12 },
+  "raiseTicks": 16,
+  "ammo": "shells",
+  "falloff": { "start": 14, "end": 40, "min": 0.35, "curve": "smooth" },
+  "botDesirability": 0.62,
+  "botRange": [0, 16],
+  "view": {
+    "model": "guns/net_scattergun.glb",
+    "held": { "medium": "guns/net_scattergun.medium.glb", "high": "guns/net_scattergun.high.glb" },
+    "fallback": "weapons/shotgun.glb",
+    "viewOffset": [0.2, -0.2, 0.6],
+    "tracer": "#ffb38a",
+    "hold": { "style": "long", "grip": [0, -0.02, -0.25], "support": [0, -0.02, 0.08], "shoulder": [0, -0.03, -0.47] },
+    "muzzleAt": [0, 0.03, 0.47],
+    "sound": "fire.shotgun.b",
+    "reloadSound": "fire.shotgun.pump"
+  },
+  "notes": {
+    "description": "A lever-cycled scattergun firing a tight net of six heavy slugs: all of them land well past where a pump's pattern has spread, two blasts kill out to 20 m.",
+    "model": "The owner's own Gladiator Net-Slug Scattergun (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit shotgun's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the shotgun family's rules (docs/WEAPONS_INTAKE_1127.md #44); the reach shotgun: 6 slugs of 16 in a 28 mrad pattern (the Shotgun's 10 of 12 in 55), full damage to 14 m and a third by 40 m, 0.53 s between blasts, five in the tube."
+  }
+}

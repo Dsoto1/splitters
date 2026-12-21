@@ -1,0 +1,7 @@
+NUSPROBE warm-time {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}}
+NUSPROBE baseline-hip 30 frames {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE pistol-hip {"held":"core.pistol","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE pistol-full-aim {"held":"core.pistol","opticRoot":[1,1,1],"gunNUS":[false],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE railgun-hip before firing {"held":"core.railgun","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":false,"nus":false,"parent":null}} []
+NUSPROBE railgun-hip shot {"held":"core.railgun","opticRoot":[1.351,1.351,1],"gunNUS":[true],"star":{"on":true,"nus":true,"parent":"viewRoot"}} [{"shaders":"default","key":"+NONUNIFORMSCALING","users":["muzzleFlash|muzzleFlashMat"]}]
+FLOW warmvariants PASS in 71 s

@@ -237,4 +237,5 @@ export const WHOLE_BODY_BLOOD: Readonly<Record<string, BloodKind>> = {
   'core.crushinator': 'oil',
   'core.crystalalien': 'blue',
   'core.hoopsafro': 'red',
+  'core.coachtortoise_future': 'red',
 };

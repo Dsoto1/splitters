@@ -63,6 +63,14 @@ export function setLoadingDetail(text: string): void {
   if (el && el.textContent !== text) el.textContent = text;
 }
 
+/** Why a session ended when the player left a slow start (game/startProgress.ts): their choice, not a failure. */
+export const START_CANCELLED = 'Start cancelled';
+
+/** How the menu's status line shows a session's end: the player's own choice as a note, anything else as an error. */
+export function menuStatusKind(text: string): 'note' | 'error' {
+  return text === START_CANCELLED ? 'note' : 'error';
+}
+
 /** Start match failed before the match began: take the screen down (the menu comes back). */
 export function hideLoadingScreen(): void {
   const hud = $('hud');

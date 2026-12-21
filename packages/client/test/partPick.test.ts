@@ -1,8 +1,8 @@
 // MapMaker: Alt-click with Select on a building picks one part (editor/partPick.ts): the face the pointer's ray hits
 // names it (a slab, a wall, a stair), and Delete takes out just that through eraseCommand, or says why it can't.
 import { describe, expect, it } from 'vitest';
-import { applyCommand, builtInSetPieces, buildingsOn, mapBayCentre, mapBayEdgeAt, newMapDocument, roomCommand, stairCommand, type EditCommand, type MapDocument } from '@tiletrigger/shared';
-import { cyclePick, deletePickedPart, partAgainLine, partFromHit, partKey, partsFromHits, partTitle, stepPartCycle, PART_AGAIN_PX, type PartPick } from '../src/editor/partPick.ts';
+import { applyCommand, builtInSetPieces, buildingsOn, floorsInBox, mapBayCentre, mapBayEdgeAt, newMapDocument, roomCommand, stairCommand, type EditCommand, type MapDocument } from '@tiletrigger/shared';
+import { boxDeleteCommand, cyclePick, deleteBoxParts, deletePickedPart, partAgainLine, partFromHit, partKey, partsFromHits, partTitle, stepPartCycle, PART_AGAIN_PX, type PartPick } from '../src/editor/partPick.ts';
 import type { EditorApp } from '../src/editor/editorApp.ts';
 
 const lib = builtInSetPieces();
@@ -172,5 +172,59 @@ describe('Alt-click again: the parts under the pointer', () => {
   it('one part there: no "Alt-click again" line', () => {
     const c = stepPartCycle(null, null, { x: 0, y: 0, placement: id }, () => partsFromHits(doc, id, [], { x: cx, z: cz }, 0, lib))!;
     expect(cyclePick(c).again).toBeNull();
+  });
+});
+
+describe('Delete with the floors a selection box picked (Ctrl/Cmd+drag)', () => {
+  /** A 4 × 4 bay building two levels high (the owner's second floor, 2026-12-14), and one classic tile beside it. */
+  function withTile(): { doc: MapDocument; id: string; tile: string; parts: PartPick[] } {
+    const d0 = newMapDocument('Box');
+    const tile = d0.classicStructure.tiles[0]!;
+    let doc: MapDocument = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [tile] } };
+    const rect = { x0: 10, y0: 10, x1: 13, y1: 13 };
+    doc = run(doc, roomCommand(doc, rect, 0, 'room', lib));
+    doc = run(doc, roomCommand(doc, rect, 1, 'room', lib));
+    const id = buildingsOn(doc, lib)[0]!.placement.id;
+    // (The middle two by two bays: 11 and 12, centres 42 and 46 m.)
+    const parts = floorsInBox(doc, id, 1, (x, z) => x > 40 && x < 48 && z > 40 && z < 48, lib)!.parts.map((p) => ({ ...p, style: null }));
+    return { doc, id, tile: tile.id, parts };
+  }
+
+  it('the floors and the rest of the selection go in one step; the building they are of stays', () => {
+    const { doc, id, tile, parts } = withTile();
+    expect(parts).toHaveLength(4);
+    const r = boxDeleteCommand(doc, parts, { tiles: [tile], entities: [], setPieces: [id] }, lib);
+    if ('error' in r) throw new Error(r.error);
+    expect(r).toMatchObject({ done: 4, refused: 0, why: null });
+    const after = applyCommand(doc, r.command);
+    expect(after.classicStructure.tiles.some((t) => t.id === tile)).toBe(false);
+    expect(buildingsOn(after, lib)).toHaveLength(1);
+    const upper = buildingsOn(after, lib)[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(upper.bays).toHaveLength(16);
+    expect(upper.noFloor).toHaveLength(4);
+    // (The ceiling under the hole goes too: the level below opens up.)
+    expect(buildingsOn(after, lib)[0]!.def.building.storeys.find((s) => s.z === 0)!.noCeiling).toHaveLength(4);
+  });
+
+  it('through the app: one undo step, labelled with the count, nothing left selected', () => {
+    const { doc, id, parts } = withTile();
+    const log: string[] = [];
+    const app = {
+      doc,
+      placeLib: lib,
+      boxParts: parts,
+      selection: { tiles: [], entities: [], setPieces: [id] },
+      toast: (t: string, bad?: boolean) => log.push(`${bad ? 'bad' : 'ok'}: ${t}`),
+      run: (label: string, cmd: EditCommand) => {
+        app.doc = applyCommand(app.doc, cmd);
+        log.push(`run: ${label}`);
+        return true;
+      },
+      setSelection: () => log.push('select none'),
+    };
+    deleteBoxParts(app as unknown as EditorApp);
+    expect(log.filter((l) => l.startsWith('run:'))).toEqual(['run: Delete 4 floors']);
+    expect(log).toContain('select none');
+    expect(buildingsOn(app.doc, lib)).toHaveLength(1);
   });
 });

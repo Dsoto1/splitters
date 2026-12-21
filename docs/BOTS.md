@@ -225,7 +225,11 @@ stuck. A bot driver that is getting nowhere while moving (circling a spot it
 can't drive out of, a boat at a shore it can't climb) gives up too: the
 route left must shrink by 10 m every 12 s (`DRIVE_MIN_PROGRESS`,
 `DRIVE_PROGRESS_SECONDS`), or it gets out and leaves that vehicle alone a
-while, as when stuck. `test/botRiders.test.ts`: a player drives two bots
+while, as when stuck. (The route left is measured from the vehicle along its
+route, from the next point on: measuring the whole stored route from its first
+point made a tank on a route it kept, each refresh not fitting, read as getting
+nowhere while it closed on its goal at 11 m/s; Iron Maw CTF seed 6 on 7a6df0c22,
+`test/tankGiveUps.test.ts`, docs/perf/2026-12-19-s04-vehicle-compare.md.) `test/botRiders.test.ts`: a player drives two bots
 over Iron Maw for 60 s (stops included): they stay; on fire, or wrecked to a
 quarter, both are out within 1.5 s; parked, they leave after 8 s.
 
@@ -862,6 +866,140 @@ blocked by 1.6 m or more of a cloud (`smokeBlocks`, the clouds in `BotWorldView.
   smoke between itself and the enemy; a Tactical bot bounding toward the enemy's flag across open ground sends smoke
   ahead, an Arena bot, which never bounds, doesn't).
 
+## The Hyper Lumen in a match (December 2026)
+With the group 1 weapons in random spawns (2026-12-18), bots were measured with the Lumen in mixed-up matches
+(`tools/bots/group1.ts`: Cinder Foundry, Standard set, the host's mix-up on, 4 seeds, 8 min). They took it and fired
+it, but hit with 4 of 113 shots (the Gilded Pistol: about 30 %): letting go fires, and they let go into cover. The line of
+fire was asked only as a charge started, so a target that stepped behind something took the shot into the wall, and a
+target out of sight a tick (its fire held) let the charge go at once. Now a charged bot lets go only lined up with a
+clear line, holding at most a second past the charge it wanted for that, and keeps its charge through a moment out of
+sight (`AimModel.trigger`, `CHARGE_HOLD_TICKS`): 16 hits in 106 shots, Lumen kills 2 → 5 over the 4 seeds. The Lumen is
+the only charge weapon, so nothing else moved. The Stormvolt needed nothing (23 kills over the same matches); the
+Repulsion Cannon kills by shoving (above).
+
+**Bots still let go into cover, on purpose (QA48 P2, 2026-12-19; not changed).** GPT's whole-match check found that a
+bot whose target stepped behind a wall or into smoke let the Lumen go at 20-27 % charge into it: on every tick the bot
+isn't firing on purpose (target out of sight, waiting, sprinting) the brain sets the fire button up, and letting go
+fires. A fix that holds the charge through the loss was built and measured (`wip/fix-lumen-hold`, unlanded: a match test,
+`BotBrain.keepCharge`, a settle after reacquiring) and it costs the bots a third of their Lumen hits. Pharaoh's Reach,
+15 seeds with a Lumen taken, shots let go by kind (shots, hit rate, mean charge):
+
+| Version | Lined up | Let go (target lost) | Held, then timed out | All hits |
+|---|---|---|---|---|
+| main | 659, 29 %, 0.35 | 200, 12 %, 0.22 | 6, 0 % | 213 of 865 |
+| hold through the loss | 517, 24 %, 0.45 | 40, 0 % | 62, 6 %, 0.94 | 128 |
+| hold + settle, 2 s | 539, 24 %, 0.40 | 63, 3 % | 45, 0 %, 0.90 | 132 |
+| hold + settle, 0.5 s | 465, 28 %, 0.41 | 32, 3 % | 89, 6 %, 0.75 | 136 of 586 |
+
+The Lumen's rate of fire is its charge time. On main a bot that loses its line spends a cheap low charge (one in eight
+still lands: cover is often partial or brief) and is charging again at once; holding spends that time waiting for a
+target that often doesn't come back. The settle brought the lined-up hit rate back to main's, but no hold length kept the
+total. So the early let-go stays. A narrower version (hold only above half charge, at most about a quarter second, and only
+when what blocks the line is near the target) is possible if the look is wanted at a measured cost. `tools/bots/group1.ts`
+on that branch counts hits and charge per shot. Cinder Foundry (8 seeds) showed no difference
+(main 407 shots, 67 hits, 21 kills; hold 397, 69, 22), but its Lumen counts are small.
+
+## Jump pads (December 2026)
+
+Bots take a jump pad by its navmesh link (`navLinks`: the pad's start, then where its flight comes down), and before
+this they walked that link as two ordinary corners. The pad (PAD_RADIUS 1.1 m) throws you before you reach the start
+corner, so a bot in the air kept steering back toward it for the whole flight; air control moves a pad's landing
+about 6 m, and it came down short. On Void Yard, whose islands sit over nothing, that was 220 of 342 fall-outs in
+four 16-bot matches. Most of the rest came 1.5–3.6 s after a flight steered back onto the platform: its corners on
+the island had been passed over in the air, so it walked on toward them, off the edge.
+
+Now the match tells bots where the pads are (`BotWorldView.pads`, only on maps that have them, so the others play
+as before), and `watchPadFlight`:
+
+- **Thrown:** off the ground within PAD_TAKEOFF_S (0.5 s) of standing within PAD_TAKEOFF_REACH of a pad's middle
+  (its radius + 0.6 m, the step that put it on), a bot lets its input go until it lands, and its route's corners
+  wait (passing over them isn't walking them). The pad carries it to where padFlight says it comes down. This goes
+  on under a canopy: a bot's opens by itself on a long drop, and steered for its goal it glided past the landing
+  (Sky Islands' tower pad). A flight ends after PAD_FLIGHT_MAX_S (6 s), landed or not.
+- **Down:** on from the corner of its route still ahead that it came down within PAD_ROUTE_REACH (3 m) of, on its
+  level; none (short, long, knocked off its way), and it plans again (`padReplans`).
+
+Measured with `tools/bots/walkoffs.ts` (every fall out of the world: the bot's last takeoff, what it was doing, a pad
+under it, a throw, its route's corners and its steering in the air), four seeds, 8 minutes, 16 normal bots:
+
+| Map | Fall-outs before | After | Pad flights | Walk-offs ≤ 4 s after a pad |
+|---|---|---|---|---|
+| Void Yard | 342 (65–104 a match) | 16 (3–5) | 220 → 4 | 102 → 0 |
+| Sky Islands | 973 | 973 | 2 → 0 | 1 → 4 |
+
+Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
+them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
+
+## The Repulsion Cannon (December 2026)
+The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
+- **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
+  stands, as `Match.coneBlast` throws (out along the line from the shooter and up, full at 2 m, a third at the cone's
+  far end; a wall stops the sideways part; gravity by the map's): `'void'` below the map's kill height, `'hazard'`
+  landing in one of the bot's `hazards`, `'fall'` a drop that kills with the blast's damage (fall damage on), else
+  null. It doesn't steer in the air as a person can, so a near thing is a guess. The bots' view carries the map's
+  `fall` (kill height, gravity, fall damage) for it.
+- **Shoving:** holding the cannon, a bot fires it out to 95 % of its reach (`SHOVE_REACH`) when the shove would kill,
+  else at 75 % as before; worked out at most every 4 ticks per target (`shoveKills`). Carrying it, it draws it for
+  such a shove (`weaponScore` `shove`, +1.5).
+- **Teammates:** the push throws teammates too, friendly fire on or off, so with one in the cone (8° wider, 1 m
+  longer, in sight) it holds its fire (`allyInCone`, in `clearShot`).
+- **The wail:** an enemy starting to wind one up (`Match.wails`, kept half a second; the view's `wails`, enemies within
+  15 m) with the bot in front of it (within its reach + 1.5 m and its half-angle + 0.25 rad): after its reaction time
+  (at most 6 ticks of the 15-tick wind-up), if it reacts at all (hard 90 %, normal 60 %, easy 30 %), it runs out
+  sideways and a little away (65° off the blast's line) for 0.7 s (`dodge`, as from a vehicle). A quarter second only
+  takes it about half a metre: it clears the cone from its edge, not from the middle at 5 m (3.6 m wide there).
+- **Measuring:** `tools/bots/repulsion.ts` plays a bot team deathmatch on a map (default Void Yard, a platform over
+  nothing) with its shotgun, SMG, plasma, rocket and railgun pickups swapped, in memory, for the Repulsion Cannon's (kept
+  fixed, and no weapon set: Void Yard's sci-fi set would swap it out), and counts blasts, enemies and teammates thrown,
+  throws followed by a death within 4 s (out of the world or shot), plain hits, wails run from. Void Yard, 16 bots,
+  8 minutes, seeds 1-4 (2026-12-18), before → after: 140 → 146 blasts; enemies thrown out of the world 2 → 20;
+  teammates thrown 7 → 0; deaths within 4 s of a throw 48 → 54; plain hits 48 → 56; wails run from 216. (Bots fall
+  off Void Yard 70-89 times a match either way, mostly not from the cannon.) `BotBrain.shovesSeen` and
+  `wailsDodged` count the bot side.
+- **Nothing else moved:** without the cannon in a match nothing reads the new view fields: `tools/bots/modes.ts
+  --mode=core.tdm` on Iron Compound and on Void Yard (seeds 1-2, 4 minutes) writes byte-identical results before and
+  after.
+- **Tests:** `botRepulsion.test.ts` (where a shove ends on Void Yard's edge and in the middle, into a hazard; a bot
+  shoves an enemy at the edge from 7 m and they fall out; in the open it still waits; a teammate in the cone holds its
+  fire; the wail and it runs sideways).
+
+## Mines (December 2026)
+Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
+as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
+sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
+- **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
+  still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
+  (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight
+  is noticed only after `MINE_NOTICE`, 1.2 / 0.8 / 0.5 s by difficulty, its eyes being on its target; forgotten once the
+  mine is gone). Every step is checked, not only its route: a strafe, backing off or a teammate's nudge onto one stops
+  it that tick, and a strafe turns the other way (until 2026-12-18 only the route was, and with Inverter pickups on a
+  map teammates were lifted about as often as enemies). An enemy's Inverter it hasn't noticed it walks onto. (Until 2026-12-17 every armed mine lay in every bot's `hazards`, so an Inverter
+  laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
+  Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
+  how bots fare against it on every map, a balance change for its own item.
+- **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
+  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
+- **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
+  closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
+  arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)
+  with nobody in sight but an enemy seen in the last 20 s or heard in the last 10 s off that way, it lays one 4-6.5 m out
+  toward them, in the first doorway the line crosses. Never within 2.9 m of a teammate, by one of its side's mines, or
+  within its own reach. Tactical bots do both more often. It picks the pickup (`core.inverter_mines`) up when it has no
+  grenades (`botValue` 0.45); only maps that place it have one (it never rolls).
+- **Measuring:** `BotBrain.invertersLaid` (throws planned; about a quarter are overtaken before the throw) and
+  `minesPopped` (times it opened fire on one). `tools/bots/inverters.ts --place` plays a bot team deathmatch on a map
+  with its grenade, mine, sandbag and small-armour pickups and one weapon pickup swapped, in memory, for the Inverter
+  pickup, and counts pickups, Inverters laid, whom they lifted and how many were shot. On Iron Compound (16 bots,
+  8 minutes, seeds 1-4, 2026-12-18): 25-34 pickups and 12-17 Inverters laid a match; 3 enemies and 2 teammates lifted
+  in all (before every step was checked: 17 and 14), 44 shot out of the way. Bots that see one land mostly go round or
+  shoot it: against bots it is an obstacle that costs time more than a trap.
+- **Nothing else moved:** bots never plant Proximity Mines and no map places the Inverter pickup, so a bot-only match
+  plays exactly as before: `tools/bots/modes.ts --mode=core.tdm iron_compound --seeds=1,2 --cap=4` writes byte-identical
+  results on main (eb463fce9) and on this change.
+- **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
+  list; the view's sides; an enemy rushing it is lifted; laying one
+  while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
+
 ## Scored choices (Bot AI Phase B)
 
 With nobody in sight, a bot chooses what to do next by score (`bots/choices.ts`, a pure function the brain feeds about
@@ -889,7 +1027,44 @@ applies the choice).
   doesn't. A keeper's goal is pushed and stood on (`OrderGoal.stand`): in a fight it makes for the hill whatever the
   range and fights from on it (no closing in, backing off or cover off it), and leaves it only for what happens on it
   or within 1.5 m of its edge (`STAND_NOTICE`). The rest hold round it as before. The hill went from empty 69 % of the
-  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md.
+  time to the numbers in docs/bots/2026-12-12-mode-fixes1.md. A berserker keeper too (2026-12-12: its charge-in fight
+  had been left out, so it strafed and charged off the hill; on it now it stands and shoots, never sprints), and a
+  keeper on its goal neither steps off to check a half-noticed enemy nor flanks to where shots came from (noticing,
+  below). Lane B's test (modes.test, the keeper on the hill over 0.9 of a 6 s fight) read 0.73-1.00 over seeds 1-12
+  before; 1.00 on every seed and profile since.
+
+### One table (December 2026)
+
+In a fight too, a bot now picks from the same table (`BotBrain.pick`; docs/bots/2026-12-12-choices.md). The rules that
+used to be a fixed list in `decideNow` are weights far above the weighed options and 1 apart, in their old order: a lift
+worth taking 17, hurt in a fight (away) 16, outnumbered (back to a teammate) 15, an enemy in Overdrive close by (away)
+14, a launcher for an enemy vehicle 13, the fight 10, a target out of view a moment on station 9, the while after a
+kill 8. Neither the 0.25 margin nor an easy bot's noise can reorder them (a unit test holds that). An option is only
+worked out while nothing outranks the most it could score, so a settled rule ends the pass.
+
+Three options were added on top (Player Bots with no objective or order of any kind, so Deathmatch and Team Deathmatch
+mostly; `BOT_OFF=moreChoices` plays without them). Objective modes play as before: allowed for a bot holding a place,
+the ambush left King of the Hill's hill empty 12-23 % more (docs/bots/2026-12-12-choices.md, section 3).
+
+- **Press** (in a fight, `pressScore`): close in at full pace, out of cover, on a target that is nearly down (40 health
+  and armour or less), busy (healing, resupplying, frozen) or outnumbered 2 to 1. Scores 9.7 + aggression × 0.5 −
+  selfPreservation × 0.2, + 0.3 nearly down, + 0.3 busy, + 0.2 for each point of odds over 1 (0.4 at most), against the
+  fight's 10.25 (the one it is doing counts the margin). Needs a third of a magazine and half its health. Not for
+  berserkers, bots on a vantage spot, recon guns, launchers, or against vehicles. It ends the moment any other rule
+  takes over (hurt: away, to cover, as any bot) and with the bot's life (`packages/shared/test/botPress.test.ts`).
+- **Ambush** (an enemy slipped away): wait low, watching the place, from cover within 5 m when there is some, for
+  2.5 s + 4 s × caution. Scores 1.85 + caution × 1.2 − pursuitPersistence × 0.4 (+ 0.3 short of ammo), against the
+  chase's 1.6-2.4. Only with the place in view (looked up only when the ambush would win), 6-45 m off, not on a
+  vantage spot, and not for an enemy who has fallen since.
+- **Flank** (an enemy lost 20 m or more off, within 3 s): by a side lane's waypoint, then on to the spot. The chase's
+  score + 0.3, for flankers by their traits who are in no squad, on half of the sightings.
+
+A bot holds the option it is doing as its mark (the margin goes to it; an ambush looks for cover once, as it begins).
+The marks of these three end with what they were for (`BotBrain.endMark`): a press whenever it isn't chosen again, an
+ambush or a flank when a rule cuts it short, all of them with the bot's life.
+
+The gun to hold is weighed every 4 ticks instead of every tick, and at once when the gun in hand, its magazine, the
+guns owned, the target or a vehicle to fight changes (`BOT_OFF=gunCache`: every tick, as before).
 
 ### Hurt bots retreat (measured, Phase C item 0)
 A bot under its self-preservation share of its health (`BotBrain.hurt`: selfPreservation × 0.6 of full health, 0.8 for
@@ -1011,6 +1186,94 @@ each was last seen, where shots at it came from, what it heard, and teammates' c
   way it goes (not a flag carrier); a camper or sniper on its spot watches one within its view; and someone showing
   where it expected them is reacted to faster (see "Skill tiers").
 
+## Noticing (December 2026)
+The owner (2026-12-11): "if I go up stairs to a roof, the bots on the ground know I'm up there before I take any
+shots." Before this, one clear ray to an enemy made the sighting (after the tier's reaction delay). Now each bot keeps
+a **notice meter** per enemy (`bots/notice.ts` `NoticeMeter`, `BotBrain.notice`). The meter fills while that enemy is in
+sight, and only a full meter makes the sighting count: becoming the bot's target, the reaction delay after that,
+callouts and the squad's word. Out of sight it drains slowly. Every number is in `NOTICE` and `STEPS` (notice.ts) and
+in each tier's `noticeRate` (profile.ts); tune there, not in the brain.
+
+**How fast it fills** (a second): `NOTICE.base` times one factor for each of:
+
+| Factor | Rule (NOTICE) |
+|---|---|
+| Distance | `closeBoost` 4 up to `close` 12 m, then (12 / d) ^ 1.5 |
+| Sideways in view | 1 straight ahead, down to `edge` 0.35 at `halfView` 55°; out of view only heard (close by): `heard` 0.5 |
+| Up or down | 1 within `levelBand` 10°, falling to `steep` 0.1 at `steepAt` 30° and beyond |
+| How much shows | rays to head, chest and hips (one cast every `shownEvery` 12 ticks per filling enemy): share ^ 1.5, at least `shownMin` 0.15 |
+| Movement | still (under 0.3 m/s) `still` 0.2; moving 1 + 0.25 a m/s up to `fastest` 1.8; in the air `air` 1.8 |
+| Stance | standing 1, crouched 0.6, prone 0.35 |
+| Skill tier | `noticeRate`: easy 0.7, normal 1, hard 1.4 |
+| Alertness | calm 1; expected there (memory says so) `expected` 2.5; fighting, under fire or hurt within 3 s `fighting` 2; heard a shot within 5 s `heardShot` 1.5 (the highest counts) |
+
+`base` is 3. The rooftop sim (`packages/shared/test/botNotice.test.ts`, "a rooftop over a street", seeds 1 to 3) puts
+a player crouched at the street edge of a roof 7 m up, with a normal bot walking the street below it, looking the way
+it walks. A still camper is noticed after 4.23, 4.23 and 5.97 s. One who starts firing at 1 s is noticed at 1.3 s on
+every seed, and so is one who starts running along the edge at 1 s. That second number was about 0.3 s after the
+action began. Before this work, any of the three was seen as soon as one ray reached them (then the tier's reaction time).
+
+**At once:** within `instant` 4 m; an enemy who fired within earshot (their shot's noise within its range, the last
+0.5 s) or whose shot hit or passed within 2.5 m of the bot (`gaveAway`); a vehicle, turret or machine; anyone it noticed
+and has seen within its memory (`memorySeconds`). The meter drains at `decay` 0.3 a second out of sight. NPCs
+(campaign, encounters, horde) keep seeing at once.
+
+**"Huh?":** a meter past `glance` 0.4 draws a look toward where the enemy showed from a bot that isn't busy (within
+100° of its way, `lookAlongPath` and the watch).
+
+**Investigate, don't know:** a meter past `check` 0.5, not yet full, with nothing in its sights and nothing louder to go
+to: the bot goes a few metres (`checkStep` 4) toward where they showed, as a noise to the scored choices. So an
+objective, an order or a carrier's run still wins (`leaveCost`). It does this at most once every `checkEvery` 4 s, and
+it fights only once the meter is full. A hill keeper on its goal (`OrderGoal.stand`) doesn't: it watches from there,
+the glance turning its look.
+
+**Footsteps** (`STEPS`, made by the match: `sim/match.ts` `noteSteps`, one pass over the movers, only with a living bot
+in the match): sprinting and a landing after 20 ticks in the air are heard at 15 m, walking (over 1.2 m/s) at 7 m.
+Crouch-walking, prone and standing are silent. A heard step turns the bot to look and fills that enemy's meter by up to
+`fill` 0.45 (closer is more). It never counts as knowing.
+
+**Where shots came from:** a noticed enemy's shot noise goes into memory as `fired` (memory weight 1.5, the spot kept
+for its memory's time; a fired note upgrades a same-enemy entry within 4 m). A bot going for that spot from 15 m or more
+goes the long way round, through a waypoint halfway along and 12 m off to one side (`flankVia`), off the line of
+fire (not a hill keeper: it keeps to its goal). A bot with a grenade lobs one at a fresh fired spot 7 to 24 m away that is out of its sight
+(`considerGrenade`).
+
+**The noticed cue** (client, `game/noticedCue.ts`; Options → HUD → Noticed cue, on by default): a small calm eye at the
+screen's edge toward the one or two hostile bots whose meter on you is filling. The eye opens as the meter fills. The
+host sends them only in the player's own private state (`me.nb`, in tenths, at most two; docs/MULTIPLAYER_PROTOCOL.md).
+The eye eases in and out (alpha 0.3 to 0.7, 0.5 with Reduce flashing on), never blinks and has no flash. It has a
+moment in the flicker check (`noticed`, flow `flashing6`).
+
+**Darkness, quieter guns and glass** (2026-12-12; QUEUE "Later, bot perception"; switches `BOT_SWITCHES.darkness`,
+`quietGuns`, `glass` in brain.ts; tests `packages/shared/test/botSenses.test.ts`):
+
+| Sense | Rule |
+|---|---|
+| Darkness (`bots/light.ts` `DARK`) | how dark the spot the enemy stands on is, 0 lit to 1 black: outdoors the hour's darkness (the match's day cycle on the match tick, as the client's clock: `darkAt`, 0 by day, 1 at night); under cover (a ceiling, roof or floor above: `underCover`) at least `indoor` 0.45; less what the map's lights light (full within `lampFull` half their range, fading to their edge, times their intensity up to 1; a light that starts off stays off). The meter fills at 1 - 0.7 x darkness (`rate` 0.3 at full dark), and past `reach` 30 m / darkness (30 m at full dark, 67 m in an unlit room by day) not at all by sight. |
+| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
+| Glass (`notice.ts` `THROUGH_GLASS`, `PhysicsWorld.glassBetween`) | someone seen through a pane (a window, a glass block; one ray, cast with the share shown and only on maps with panes) fills the meter at `sight` 0.5. A sound (a shot, a step) heard past `wall` 0.6 of its range is checked with a ray from the bot's ear: through a wall not heard, through glass heard within `hear` 0.8 of its range. |
+
+Measured (the test's open yard, a normal bot looking straight at a crouched, still player 20 m off): by day 1.3 s, at
+night 4.9 s, at night under a lamp 1.3 s, at night 40 m off never (firing still at once). Standing, through a pane
+1.7 s against 0.77 s in the open. A rifle fired behind a bot 30 m off is heard, the suppressed carbine not; a rifle
+40 m off behind a pane not. In sight 25 m off, firing the rifle gives the player away at 1.3 s, the carbine (heard
+over 20 m) not (as if not firing); 15 m off at night, the carbine fills the meter in 0.6 s of the first shot against
+3.2 s not firing. Not modelled: weapon lights and muzzle flash (the sim doesn't know whether a beam is on; firing gives
+the shooter away anyway), lights switched by logic, night-sight characters (the client's look only).
+
+**Debug view:** over each bot, up to two partial meters ("? Name ######.... 60%").
+Pictures: `docs/pictures/bots-notice-roof.jpg` (a player crouched on a roof 7 m up, `?botdebug=1`: the bot below is at
+54% and on its way to check), `docs/pictures/bots-notice-eye.jpg` (two bots filling, the eyes toward each).
+
+**Cost:** the extra rays for how much shows count in the sight budget (`SIGHT_SEARCH`/`SIGHT_TRACK`) and are cast every
+12 ticks per filling enemy. Footsteps are one pass a tick over the movers. Decay is worked out when a meter is read.
+
+**What else gives bots positions without sight** (unchanged, mode logic): Elimination's hunt after
+`HUNT_AFTER_SECONDS` (sim/modes/elim.ts); co-op and Zombies/Horde goals (`coopGoal`, `holdOutGoal`, `nearestGoal`)
+that head for the nearest hostile's true position. A ping's noise is credited to the pinged enemy, so the pinger's
+bot teammates notice them at once, as a callout. Fireteam alerts and the director's `enemyAt` come from targets, so
+noticing gates them already.
+
 ## After a kill (November 2026)
 The owner (Shingle Point, Team Deathmatch, the only player among 63 bots): "I saw them all pause, crouch and look in the
 same direction after I was shot down." The cause: a bot dropped a dead target on the tick it fell (`think`: not among
@@ -1122,6 +1385,195 @@ Measured (`BOT_TTK=1 BOT_TTK_SEEDS=32 npx vitest run packages/shared/test/botMov
 To hold it, Hard's settled wander went from 0.028 to 0.027 rad and its correction is quicker (0.1 s). Normal and easy
 were left as they came out (a little slower at the longest range).
 
+## How bots feel (core-feel review, December 2026)
+
+The core-feel review (docs/core-feel/2026-12-11-review.md, section 4) measured bot-against-bot matches and found three
+things a player notices. Each is measured with `tools/bots/feel.ts` (below, "Measuring"), same seeds before and after:
+St. Jasper's (`st_johns`) Team Deathmatch with 32 bots (seed 7; four seeds 7-10 where a number is noisy), its Capture
+the Flag with 32 (seed 42), Atomic Court 4 v 4 (seed 3), 3 minutes each, Normal.
+
+### Running between fights (B1)
+
+Bots strolled: out of a fight they sprinted 1-4 % of the time in Team Deathmatch (a player sprints at 7.8 m/s; they
+averaged 3.9). Only a far chase, a retreat, the dash to cover and an objective push asked for sprint. Now a bot on its
+way with nobody about (roaming, to its squad's goal, to a pickup, catching up with its leader, on a long way to its
+vantage spot) runs the long open legs (`BotBrain.travelRun`, the constants in `RUN`):
+
+- **A long open leg**: 8 m or more of its way nearly straight (corners that turn under 0.45 rad count as the same leg;
+  stairs and drops end it) starts a run; with under 3 m of the leg left it walks on, so it arrives at a corner, a
+  doorway or its goal at a walk, looking. The corner and doorway checks go first: a corner it is pieing, or a room it
+  is clearing, is walked.
+- **No recent contact**: not for 2.5 to 7 s (by the bot) after it last had a target, was shot at or was hurt; not with
+  a noise under 6 s old to go to or come from (investigating is walked, noticing's short checks included); not with an
+  enemy half noticed (notice.ts); not within 30 m of a spot it remembers an enemy at or last saw one.
+- **Stamina**: read from the sim (`SPRINT`, `SLIDE`), nothing hard-coded. It starts a run with 0.75 to 0.95 of the bar
+  and stops with a reserve above the most a fresh sprint or a slide needs (0.03 to 0.25 over
+  `max(SPRINT.restart, SLIDE.cost)`), so the dash to cover is still there and it never runs itself out of breath.
+  Stamina comes back only at a walk, so a bot runs in spells.
+- **Each its own**: how keen it is (`runKeen`: aggression; berserkers, arena and reckless characters more; methodical
+  ones, snipers and cowards less; and a draw of its own, a stream of its own so nothing else changes) sets the quiet
+  time, the stamina it starts with and the reserve: a side doesn't break into a run together.
+- **Not up a teammate's back**: with a teammate within 8 m ahead on its way it walks (they would queue at the next
+  doorway); slowed for its squad (a leader waiting for stragglers, a member ahead of its leader) it walks; running
+  into something (under half a walk's pace for a third of a second) it walks for 3 s.
+- A running bot faces its way, as any sprint does (no glances to the side while it runs), and its steps carry further
+  (notice.ts `STEPS`): the same trade a player makes. No slides between fights (the slide into cover stays).
+
+Before and after (out of a fight: no target; stops and stuck recoveries a bot-minute):
+
+| | sprint share | mean speed | stops | stuck |
+|---|---|---|---|---|
+| St. Jasper's TDM 32, seeds 7-10 | 1 % → 15 % | 3.9 → 4.4 m/s | 13.3 → 11.3 | 0.48 → 0.43 |
+| St. Jasper's TDM 32, seed 7 | 1 % → 17 % | 4.0 → 4.5 m/s | 9.3 → 9.6 | 0.36 → 0.58 |
+| St. Jasper's CTF 32, seed 42 | 36 % → 40 % | 5.4 → 5.7 m/s | 4.3 → 3.8 | 0.55 → 0.46 |
+| Atomic Court 4 v 4, seeds 4-8 | 4 % → 7 % | 3.7 → 3.8 m/s | 12.2 → 12.7 | 0.68 → 0.63 |
+
+One seed's stuck count swings by half either way (a match plays out differently after any change); over the seeds it
+did not rise. Kills a minute rose in Team Deathmatch (15.2 → 19.9 over the four seeds): sides meet sooner.
+
+The share is under the review's hoped-for 30-50 %: about 43 % of a bot's time out of a fight is on legs it may run at
+all (the rest is at a post, investigating, at corners, in cover, in single file or slowed for its squad), and the
+sim's stamina (0.22 a second out, 0.3 back after 0.8 s) lets even an open road be run a little over half the time. A
+longer sprint (lane B's stamina change) lifts it by itself: the brain reads the sim's numbers.
+
+### Holding a target (B2)
+
+Bots lost and found the same target about twice a second: on Atomic Court a target was held 0.4 s at the median. Sight
+is one line from eye to eye, looked along every few ticks (8 on Normal); one blocked look dropped the target, its
+reaction and, at the next decision, the bot's state. Now:
+
+- **A contact is held through a moment out of sight** (`HOLD_SECONDS`, 0.5 to 0.8 s by the bot's own draw): an enemy
+  it was tracking stays tracked (its sighting and its reaction kept) for that long after the last look that saw them.
+  If it was the target and nobody else is in sight, it stays the target (`BotBrain.holdTarget`), so the state (engage,
+  cover, retreat), the cover and the spacing carry on. Someone else in sight is fought instead, as before. Not from a
+  seat, and not for a target in a vehicle or a machine.
+- **Nothing follows them through a wall.** Held out of sight, the target the brain works with is a copy of them as
+  last seen with its place frozen at the last sighting (`unseen`); nothing after perception reads where they are. The
+  aim model takes in no positions (`aim.track(null)`), the gun stays on where they were, and it **holds its fire**. No
+  cover is searched against a target out of sight (where they show again is what it has to cover).
+- **Back in sight, a beat before it fires again** (`RESIGHT`, 0.75 of its reaction: about 0.3 s on Normal, counted from
+  the look that sees them). Its state and its look are on them at once; only the trigger waits. A break in sight
+  therefore costs about what it did (a new sighting of someone known took the whole reaction), and the first sighting's
+  reaction is not shortened at all.
+- **A second sight line, to the chest** (`CHEST_SHARE`, 0.7 of the eye's height), cast only when the eye's line is
+  blocked and only at an enemy already tracked: a head behind a beam or a branch isn't a person gone. It never makes a
+  contact (that still needs the eye's line and the noticing meter), and it costs a ray only then.
+- Smoke and bushes hide as before: a target a cloud closes over, or who steps into a bush out of tracking range, is
+  held that moment (looked at where they were, not fired at) and let go. Noticing (notice.ts) is untouched: a contact
+  still starts with a full meter.
+
+Before and after (after B1, same seeds). "Refinds": the same target again within 3 s of losing it. "Flips": a state
+left and come back to within a second, all kinds; "out of sight" counts the ones between fighting and
+chasing/holding the objective, which is the flicker. First shot by the real eye-to-eye line, measured from outside
+(`byRealLine`): after a first sight, and after a sight line that broke and came back.
+
+| | hold median | refinds | flips (out of sight) | first shot, first sight | first shot, seen again | hit rate | kills/min |
+|---|---|---|---|---|---|---|---|
+| Atomic Court 4 v 4, seed 3 | 0.40 → 0.82 s | 198 → 74 | 269 → 193 (156 → 68) | 0.30 → 0.30 s | 0.35 → 0.35 s | 29.3 → 31.9 % | 17.0 → 18.0 |
+| Atomic Court 4 v 4, seeds 4-8 | 0.40 → 0.84 s | 173 → 70 | 247 → 159 (130 → 53) | | | 34.6 → 32.9 % | 15.3 → 15.2 |
+| St. Jasper's CTF 32, seed 42 | 0.53 → 0.93 s | 257 → 97 | 858 → 744 (444 → 312) | 0.38 → 0.35 s | 0.52 → 0.40 s | 17.2 → 16.3 % | 49.3 → 50.3 |
+| St. Jasper's TDM 32, seed 7 | 0.40 → 0.93 s | 165 → 34 | 326 → 169 (156 → 55) | 0.35 → 0.38 s | 0.42 → 0.37 s | 22.3 → 22.5 % | 23.7 → 14.7 |
+
+Refinds fell by 60-80 %. Flips fell by less than the half hoped for (13-48 % in all, 30-65 % of the out-of-sight
+ones): what is left is mostly a target really gone for longer than the hold and found again inside a second (454
+fights in the CTF match ended with the target lost; 80 changes of state were a new target not yet reacted to), and
+cover taken and left. With `RESIGHT` at 0.5 the seen-again shot came 25-30 % sooner (0.25 s on Atomic Court); at 0 (the
+reaction simply kept) twice as fast (0.17 s): 0.75 keeps a re-peek about as it was. One seed's Team Deathmatch
+kills swing by a third either way (four seeds before any of this: 10 to 20 a minute).
+
+In big matches a holding bot steers between its thoughts like one with its target in sight (BotBrain.steer: the look
+on where they were, the move carried on, no fire): without it the clumped 48 v 48 cost 6-8 % more CPU a tick than
+before (clumpPerf.test.ts x1.27-1.38 against x1.22-1.29; with it x1.24-1.29, and the bots' clumped thinking over seeds
+41-47 costs what it did before: 10.5 ms summed against 10.2).
+
+### Long shots (B4)
+
+On St. Jasper's a quarter to a third of all rounds were fired at 35-60 m, where they hit 6-9 %: only a sniper on its
+spot checked its gun's reach (sniper.ts `goodShot`); everyone else burst-fired at whatever they could see. Now every
+bullet gun has a reach (`weaponBands.ts` `fireReach`, `[reach, far]`), and the trigger (`AimModel.trigger`) keeps to it:
+
+- **Up to its reach**: as before (bursts, taps, sprays up close). The reach is the hand-set `botRange`'s far end, where
+  the gun's fights are meant to happen (rifle 35 m, SMG 18, pistol 25, shotgun 9); a scoped gun's is its measured band's
+  far end when that is further (marksman rifle 137 m, sniper rifle 150).
+- **Past its reach, up to its far end**: single aimed shots. One round when its aim has settled to within 2.5 times
+  the target's half-width (or it has tracked them 1.5 times its settling time: 0.9 s on Normal), then its tier's tap
+  time plus 0.1-0.35 s before the next (`LONG_SHOTS`).
+- **Past its far end** (`FAR_SHOTS.k` 1.75 times the reach, or the measured band's far end if that is further: rifle
+  67 m, SMG 31, pistol 44, shotgun 16): it holds its fire, unless it was shot at or hit in the last 2 s; then it answers with the
+  same single shots.
+- Not for launchers and anything that throws a projectile, melee, spin-up and charge weapons, planted shields, mounted
+  guns, or covering fire at a spot (suppression is sprayed on purpose: `AimSolution.spray`).
+- Closing in and cover were there already and are unchanged: a bot further out than its preferred range (which is
+  inside its reach) closes in, and at range it looks for cover by its tactical sense. (Closing in at full pace past
+  the reach was tried and dropped: no gain measured.)
+
+Before and after (after B1 and B2; St. Jasper's, Team Deathmatch seeds 7-10 and Capture the Flag seeds 42-44):
+
+| | rounds past 35 m | hit rate 35-60 m | hit rate 20-35 m | hit rate, all | rounds a match | kills/min | stuck |
+|---|---|---|---|---|---|---|---|
+| TDM 32, four seeds | 27 % → 13 % | 8.6 → 13.5 % | 18.7 → 16.4 % | 22.4 → 23.2 % | 1824 → 1786 | 21.4 → 21.6 | 0.50 → 0.59 |
+| CTF 32, three seeds | 33 % → 15 % | 8.7 → 13.3 % | 15.1 → 15.6 % | 17.7 → 20.6 % | 5325 → 4273 | 50.0 → 46.9 | 0.55 → 0.65 |
+
+Kills a minute held in Team Deathmatch and fell 6 % in Capture the Flag (the limit asked for was 10 %). A first try
+(shots only once settled to 1.5 half-widths or tracked 2.5 settling times, 0.25-0.6 s apart) cut the long rounds to 7 %
+but cost 12 % of Team Deathmatch's kills. Atomic Court has almost no fire past 35 m (3 % of rounds before) and plays
+as it did. Stuck recoveries read a little higher over these seven matches (one seed's count swings by 0.2).
+
+### Going for an objective (after B1, B2 and B4)
+
+A bot going for an objective (`BotOrderGoal.push`: a flag attacker, a carrier, a squad on an order) neither runs
+between fights nor holds a target out of sight: its sprint is the push's own rule, and it carries on as soon as nobody
+is in sight (`BotBrain.onPush`, set at each full thought). With both, objective play fell. Bunker Cross, Capture the
+Flag 4 v 4, five minutes, seeds 1-42, flags taken / captures / matches with a capture:
+
+| Build | taken | captures | with a capture |
+|---|---|---|---|
+| before the fixes (bot-notice) | 195 | 62 | 33 |
+| B1 + B2 + B4, everyone alike | 151 | 54 | 31 |
+| ... running off for everyone / for objective runners only / for the others only | 170 / 163 / 150 | 52 / 58 / 59 | |
+| ... holding off for everyone / for objective runners only / for the others only | 175 / 160 / 152 | 54 / 56 / 51 | |
+| ... long shots off | 155 | 52 | |
+| objective runners neither run nor hold (now) | 195 | 59 | 30 |
+
+(One build's total over 42 matches moves by about 15 by chance.) So it was the runners' running and holding, each for
+about half, not the long shots. Why holding costs them was not pinned down further: letting a holding runner keep
+its sprint toward the goal instead (and hold) gave 159. (modes.test.ts's bot-only flag match has since become twelve
+matches counted together: a take in at least 10, a capture in at least 7.)
+
+The price, St. Jasper's Capture the Flag 32, seeds 42-44 (most of its bots are objective runners): targets lost and
+found again 79 a match with everyone holding, 219 now (about 257 before B2 on seed 42), state changes back within a
+second 673 to 778, median hold 0.95 to 0.66 s; stuck 0.65 to 0.50 a bot-minute, kills 46.9 to 47.0 a minute, rounds
+past 35 m 15 % both. Team Deathmatch has no such goals: its matches are tick for tick the same.
+
+### With fix 9 and noticing underneath (2026-12-12)
+
+Since these were built, main gained the bot review's fixes (docs/bots/2026-12-11-fixes3.md: fix 4 pickup claims, 5
+snipers, 9 `engageKeep`, 10 reading the fight) and this branch sits on lane A's noticing (notice.ts). Fix 9 is this
+section's B2 for a bot with an order goal: it keeps the bot's state through a short loss of its target. So each change
+here has a switch (`BOT_SWITCHES.travelRun`, `holdTarget`, `longShots`, all on; `BOT_OFF=` in `tools/bots/feel.ts` and
+bot-report), and they were measured against each other on the same seeds. With all three off a match plays as lane
+A's branch alone does (the same figures in an Atomic Court match and in twelve Bunker Cross flag matches). Means over
+seeds, three off → all on:
+
+| | sprint share | hold median | lost and found again | rounds past 35 m | kills/min |
+|---|---|---|---|---|---|
+| Atomic Court TDM 16, seeds 1-5 | | 0.37 → 0.80 s | 222 → 68 | 5 % → 2 % | 29.8 → 32.2 |
+| St. Jasper's TDM 32, seeds 1-3 | 4 % → 15 % | 0.53 → 0.93 s | 186 → 81 | 27 % → 12 % | 25.2 → 23.2 |
+| St. Jasper's CTF 32, seeds 1-3 | | | 193 → 204 | 37 % → 15 % | 43.3 → 41.7 |
+
+- **In Team Deathmatch the held target does the work**: fix 9 does not apply there (no order goals), and with
+  `holdTarget` off the figures fall back (Atomic Court: hold 0.40 s, 237 lost and found).
+- **In Capture the Flag fix 9 does it**: fights left for a moment and rejoined (engage to hold and back) are about 40
+  a match with fix 9 and over 300 without, whatever `holdTarget` is; most bots there are objective runners, which
+  neither run nor hold by this section's own rule ("Going for an objective"). The two complement each other and
+  neither undoes the other. Long shots still halve the rounds past 35 m there.
+- **A bot hit while it has no target** finds one as fast as before. St. Jasper's CTF 32, seeds 1-11: slow answers (over
+  2 s) 12.1 a match with the three off and 12.5 with them on (21 % and 24 % of 58 and 52 such hits a match); the
+  median over the matches reads 0.62 against 0.73 s because the quick cases (a target lost for a blink and found
+  again) are fewer, and one match's median swings from 0.3 to 1.5 s. (Three seeds alone read 0.50 against 0.97 s.)
+- Bunker Cross flag matches, 4 v 4, five minutes, seeds 1-24: a capture in 20 matches with the three off, 19 with them
+  on, 18 with fix 9 off; flags taken 114, 115 and 108.
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows
@@ -1141,10 +1593,49 @@ The navmesh is fixed for the match and has breakable props and free blocks that 
 movers' blocks, as they start (a mover's at its first point). Doors and walls that block paths were openings already
 (flag bits routes keep out of when shut). Now the ground bots stand on that can go is too: the tops of breakable props,
 of free blocks and of movers' blocks that aren't lifts (`Scenario.surfaces`: bridges, trapdoors, crumbling floors,
-drawbridges) get flag bits after the openings' (14 in all, shared), and a few times a second the match tells the navmesh
-which are gone now (`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point;
-`NavWorld.setGone`). Every route search keeps off gone ground (except the polygon it starts or ends on: a bot riding a
-button-called lift), and a bot whose route was planned before plans again. When the ground comes back, so do the routes.
+drawbridges) are tracked too, and a few times a second the match tells the navmesh which are gone now
+(`Scenario.surfacesGone`: broken, crumbled, hidden, a mover away from its first point; `NavWorld.setGone`). Every route
+search keeps off gone ground, and a bot whose route was planned before plans again. When the ground comes back, so do
+the routes.
+
+**One bit for all of it (December 2026).** The navmesh's polygon flags are 16 bits (Detour): bit 0 walkable, bits
+1–14 openings (one each, since each is shut or open per team: `Scenario.openingsShut`), bit 15 `LIFT_FLAG`. Before,
+surfaces took one bit each after the openings, 14 in all with them, and the rest went untracked: Sky Islands has 28
+surfaces (its west bridge got none) and its bots' routes went on over the fallen slabs. Now gone ground is one bit
+shared by every surface, whatever their number: the first bit the map's openings leave free (`NavWorld.goneFlag`).
+`setGone` counts, per polygon, the gone surfaces under it and sets the bit while any is. A polygon is a surface's if
+its middle is over the surface's top, or if all its corners are over surfaces (Recast merges a bridge's slabs into
+polygons longer than one slab, whose middles may be over none: such a polygon goes when any slab under it does). A map
+with 14 or more openings has no bit free: its doors keep all 14 and its gone ground stays untracked, exactly as before
+(ten maps; QUEUE GR-B2; `navGone.test.ts` pins Iron Coast). A route that starts or ends on a gone polygon starts from
+the nearest one that hasn't gone within 0.6 m (Recast merged each end slab with the strip of island at its foot, so a
+bot at the island's edge stood on gone ground), and only with none (a bot riding a button-called lift) does that search
+let gone ground in.
+**Not standing on it (December 2026).** Routes keeping off ground that has gone left the ground about to go: on Sky
+Islands, after the change above, 210 of 483 falls in four 8-minute TDMs were a bridge's slab going under a bot that stood
+on it (207 standing still: fighting 89, no route 98). A floor that gives way when stepped on (a crumbling floor or a
+trapdoor with a step trigger) goes a set time after the first foot (0.9 s on Sky Islands' bridges), so a bot no longer
+stands on one: the match hands bots the ones standing and when each goes once stepped on (`Scenario.giveWayFloors`,
+`BotWorldView.giveWay`), and `BotBrain.offGiveWay` crosses one on its route at full pace for at most 0.45 s (and only
+while it has longer than that left), else steps off by the nearest way (`stepOffTo`): sound ground first (a few
+metres round, on the ground and walked to straight), or with a way it means to go the way on, slab by slab across a
+bridge of them, never onto one that is already going. Off one, it doesn't step onto one that is going: it waits, and
+the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
+483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
+
+**Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
+bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
+a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
+there. The match now also hands bots the floors that give way that are gone (`Scenario.holeFloors`,
+`BotWorldView.holes`): a step toward one (0.6 and 1.1 m ahead, within 0.3 m of its edge for a body's width, with
+nothing a metre under it) is held that tick, a strafe turning round (`BotBrain.holeAhead`, after the move is smoothed,
+beside the Gravity Inverter check); backing off counts a hole as no ground; and a step off a slab that's going picks
+a spot whose straight way crosses no hole. Same four matches: falls onto ground already gone 121 -> 13, all falls
+278 -> 119, kills a bot up on each seed; the scorecard holds. Going along the hole's edge instead of holding was
+tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in a window) rose 266 -> 359, mostly at
+one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
+there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
+11 -> 1.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
@@ -1165,6 +1656,22 @@ into, nor for a goal under a hull. The match hands every bot on foot the hulls (
 carrier, whose `mounts` are left out. When no way round is clear (a hull plugging a passage), the stuck recovery is as
 before. `bot-report` prints hulls walked round and stuck recoveries within a metre of a still hull; `BOT_OFF=hulls`
 plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
+
+**Cover beside a parked hull (December 2026).** Sky Islands' worst stuck spot was beside the skyfighter parked on its west
+island (-34.5, 6.8): bots in a fight took cover behind it, and cover behind a hull was mostly under it (findCover takes
+any navmesh point, and the navmesh doesn't know of mounts), and on the way to a spot beside it they walked into its
+side and pushed there. Three faults, all fixed: findCover leaves out a spot on a still hull's footprint
+(`CoverQuery.blocked`, `BotBrain.inHull`; the footprint itself, not a body's radius round it, so the spot behind a
+turret where its gunner stands is still cover and a bot taking it gets in); hullDetour no longer leaves a hull out when
+the goal is within a corner's reach of it (the straight way there can still cut through it); and from a body standing
+within TOUCH of its side, the legs from where it stands are tested against half that margin (before, each started
+inside the margin, counted as blocked, and the answer was "no way round"). Measured with `tools/bots/stuckSpots.ts
+sky_islands` (stuck events by 4 m square, with what the bot was after and the hulls near it), 8-minute TDMs: seeds 1-4
+298 → 144 stuck events (stuck loops 29 → 12), seeds 5-8 431 → 208 (43 → 16); the squares beside the skyfighter 266 →
+about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 before), mostly bots in a fight closing on cover at its side
+within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
+under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
+events beside the skyfighter before, 3 now), botHulls.test.ts.
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
@@ -1513,6 +2020,15 @@ or still playing when `--seconds` ran out) and when, and the attackers' reinforc
 size: sectors taken on average, matches broken through, and each sector's share of matches taken with its average
 fall time. It is not in the nightly scorecard's suites.
 
+**How bots feel** (`tools/bots/feel.ts`, the core-feel review's measuring script kept as a tool):
+`packages/server/node_modules/.bin/tsx tools/bots/feel.ts st_johns --bots=32 --seconds=180 --seed=7 --mode=core.tdm
+--out=dir` plays a headless match and reads the bots from outside (nothing in the sim is wrapped). Out of fights (no
+target): sprint share, mean speed, stops and stuck recoveries a bot-minute. In fights: how long a target is held,
+lose-and-refinds (the same target again within 3 s), states flipped back within a second, the first shot after a
+target, hit rate and rounds by range, kills a minute; and bot thinking a tick. It prints the summary and writes
+everything to `<out>/feel-<map>-<mode>-<bots>-<skill>-s<seed>.json`. `BOT_OFF=holdTarget,engageKeep` (any of brain.ts
+`BOT_SWITCHES`) plays with those bot changes switched off, as in bot-report.
+
 ### Scorecard (Phase A)
 
 `pnpm bot-report` is also the bots' scorecard. Per match it records, besides the above: route searches and the share
@@ -1683,6 +2199,8 @@ kill as bots fire it, measured in the shared sim by `pnpm gun-report` (`shared/s
 
 **Not measured yet: how far a bot stands.** `preferredRange` keeps `botRange`. The measured version (`botEdge`) kept
 CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (docs/GUNPLAY_AUDIT.md, "G4").
+
+**All 77 guns measured (2026-12-19, docs/bots/2026-12-19-measured-bands.md).** A gun that kills at no distance is named in `BOT_TTK_UNMEASURED`, not given an all-null curve, which would have scored it -1 everywhere. The sweep fires the Hyper Lumen as bots charge it (`botChargeTicks`). One curve is held at an older measurement until the owner decides: the Heavy Revolver, in `BOT_TTK_HELD`.
 
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each

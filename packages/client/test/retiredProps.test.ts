@@ -20,7 +20,7 @@ describe('retired props', () => {
 
     // What each names, by where: every list is read, and each names kit families (so the check sees real ids).
     const named: Record<string, string[]> = {};
-    const families = readdirSync(new URL('content/setpieces/', ROOT)).filter((f) => f.endsWith('.json') && f !== 'roles.json' && f !== 'aliases.json');
+    const families = readdirSync(new URL('content/setpieces/', ROOT)).filter((f) => f.endsWith('.json') && f !== 'aliases.json');
     for (const f of families) {
       const json = JSON.parse(readFileSync(new URL(`content/setpieces/${f}`, ROOT), 'utf8')) as { pieces: { id: string; parts: { kind: string; model?: string }[] }[] };
       for (const p of json.pieces) named[`content/setpieces/${f} ${p.id}`] = p.parts.flatMap((q) => (q.kind === 'prop' && q.model ? [q.model] : []));

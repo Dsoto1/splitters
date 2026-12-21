@@ -33,8 +33,13 @@ export interface FaceCache {
 
 /** Touching, with room for visibleFaces' own tolerances (seams, slivers). */
 const REACH = 0.05;
-/** Past this share of the drawn boxes to clip again (the changed ones and what they touch), clip them all (as cheap, and simpler). */
-const FULL_SHARE = 0.25;
+/**
+ * Past this share of the drawn boxes to clip again (the changed ones and what they touch), clip them all (as cheap, and
+ * simpler). Measured on St. Jasper's (4,563 drawn boxes, Node): the partial pass costs about a third of the full one
+ * at a quarter of the boxes (the Save with 10 linked copies, which the buildings' trim, MapMaker 3b, took to 1,144
+ * boxes: 65 ms against 200), and about as much at a half (changes scattered over the map: 150-195 ms against 195-275).
+ */
+const FULL_SHARE = 0.4;
 /**
  * Past this share of the drawn boxes new or gone, clip them all without looking further. Higher than FULL_SHARE: what
  * a partial pass costs is what it clips again, and a change spread over a map is mostly far from the rest. A Save of a

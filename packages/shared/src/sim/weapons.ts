@@ -28,15 +28,25 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * Flare's shot (a flare-gun round that marks the strike, not the Flare Gun's own burning `flare`); `ammoBox` the Ammo
  * Box Kit in flight (its crate, small); `arrow` the Crossbow's bolt (a shaft, steel head and fletching, stuck where it
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
- * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model).
+ * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
+ * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan); `inverter` the Gravity
+ * Inverter (its own model, the amber stasis cube, glowing steady once armed).
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
+
+/**
+ * The landing looks a gun's rounds may take instead of the struck surface's own (`view.impact`; the Weapon Manager's
+ * Ballistics choice, owner 2026-11-27): the looks projectiles with no blast of their own already land with (client
+ * game/projectileLand.ts), each calm under Reduce flashing as it already is there.
+ */
+export const ROUND_IMPACT_LOOKS = ['blasterBolt', 'voltBolt', 'nail', 'shard', 'disc', 'arrow', 'stinger', 'spear', 'slime', 'frost'] as const;
+export type RoundImpactLook = (typeof ROUND_IMPACT_LOOKS)[number];
 
 /**
  * Projectile looks a gun fires, drawn leaving its muzzle: the snapshot names the shooter of a projectile a gun has
@@ -50,7 +60,7 @@ export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
  * discs, the flares, the Swarm's rockets, the Plasma's orb, the Freeze Ray's freeze blast and the thrown spear.
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
-  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt',
+  'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
   'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear',
 ]);
 
@@ -70,6 +80,11 @@ export interface StatusHit {
   seconds: number;
   /** Chill added per hit (1 = frozen). */
   amount?: number;
+  /**
+   * A chill whose shots freeze solid on a solid close hit (the Frost-Bore): FROST_SOLID_HITS of one blast's shards
+   * into one target within FROST_SOLID_WINDOW_SECONDS freeze it for FROST_SOLID_SECONDS (sim/frost.ts).
+   */
+  solid?: boolean;
 }
 
 /**
@@ -195,6 +210,13 @@ export interface ProjectileSpec {
    * enemy comes within `triggerRadius` (or its fuse runs out).
    */
   mine?: { armSeconds: number; triggerRadius: number };
+  /**
+   * A Gravity Inverter (with `mine`): instead of going off, it lifts whoever steps on it, the one who laid it too, for
+   * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
+   */
+  float?: { seconds: number; height: number };
+  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float mine just breaks). */
+  shootable?: boolean;
   /** Direct-hit damage to the player it strikes, on top of the splash. */
   impactDamage?: number;
   /** With `bounce`: bursts after this many bounces (bubbles, ricochets). */
@@ -215,6 +237,8 @@ export interface ProjectileSpec {
   zone?: ZoneSpec;
   /** Pushes players away from the burst (m/s at the centre); rocket jumps. */
   knockback?: number;
+  /** A harpoon: a player or bot it hits (and who lives) is reeled a few metres toward the shooter (sim/reel.ts). */
+  pull?: boolean;
   /** Status put on players caught in the burst or struck. */
   status?: StatusHit;
   /** Sets oil alight where it bursts (flames, flares, explosions do by default when they have splash damage). */
@@ -332,6 +356,17 @@ export interface WeaponPresentation {
   explosionSound?: string;
   /** Its own hit sound, layered on the struck surface's own; absent: the surface's only (the Weapon Manager picks it). */
   impactSound?: string;
+  /**
+   * How its rounds land (hitscan and beams): one of the projectile landing looks (ROUND_IMPACT_LOOKS) in place of the
+   * struck surface's hole, sparks and dust; absent: the surface's own (the Weapon Manager's Ballistics choice picks it).
+   */
+  impact?: RoundImpactLook;
+  /**
+   * Its wind-up or charge sound (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"): heard from the holder while
+   * the trigger winds up (`windupTicks`) or charges (`charge`), by them and by everyone near (PlayerSnapshot `wu`).
+   * `loop`: a seamless loop held while it winds, its pitch from `rate[0]` empty to `rate[1]` full; else a one-shot as it starts.
+   */
+  wind?: { sound: string; loop?: boolean; rate?: [number, number]; gain?: number };
   /**
    * Its active sound (sound pass 2): a loop played while what it leaves lasts (activeSoundUse: its zone, or a flare
    * lying burning); absent: the zone kind's (ZONE_ACTIVE_SOUNDS), "none": silent (the Weapon Manager picks it).
@@ -575,6 +610,18 @@ export interface WeaponDefinition {
   /** Hold the trigger this long before it fires (spin-up, charge). `windupResets`: charge again after every shot. */
   windupTicks?: number;
   windupResets?: boolean;
+  /**
+   * Charge on release (the Hyper Lumen Rifle X): holding the trigger charges for up to `maxTicks`; letting go fires,
+   * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
+   */
+  charge?: { maxTicks: number; minScale: number };
+  /**
+   * A cone of force instead of a round (the Repulsion Cannon): everyone within `range` m and `angle` degrees (the cone's
+   * full width) in sight is thrown `push` m/s away and `lift` m/s up, full at 2 m, a third at `range` (Match.coneBlast).
+   */
+  cone?: { range: number; angle: number; push: number; lift: number };
+  /** The magazine refills by itself, a round every `every` seconds (no reload, no reserve: the Repulsion Cannon). */
+  recharge?: { every: number };
   /** No ammunition: each shot adds heat; at 1 the weapon overheats and must cool right down. */
   heat?: { perShot: number; coolPerTick: number };
   /** Hitscan passes through this many players after the first. */
@@ -628,6 +675,11 @@ export interface WeaponDefinition {
   falloff?: FalloffSpec;
   /** Running speed holding it and the time from a sprint to the first round (spec §27, §35; gunplayOf(def).handling). */
   handling?: Partial<HandlingSpec>;
+  /**
+   * How loud its shots are, as how far bots hear them: a multiple of SHOT_HEARD (bots/notice.ts LOUD; a suppressed gun's
+   * report about 0.45). Absent: its gunplay family's, else its category's. Attachments' `heard` multiply on top.
+   */
+  heard?: number;
   /** AI: 0..1 general preference and the distance band (m) it is best at. */
   botDesirability: number;
   botRange: [number, number];
@@ -866,6 +918,12 @@ export function hitZone(feet: Vec3, y: number, height: number = PLAYER.height): 
   if (up >= height - 0.32) return 1;
   if (up < height * 0.47) return 2;
   return 0;
+}
+
+/** A charge weapon's share of its damage after `held` ticks of charge (at least one: the press itself). */
+export function chargeScale(charge: { maxTicks: number; minScale: number }, held: number): number {
+  const f = Math.min(1, Math.max(0, held) / charge.maxTicks);
+  return charge.minScale + (1 - charge.minScale) * f;
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {

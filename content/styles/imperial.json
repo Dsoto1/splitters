@@ -1,0 +1,62 @@
+{
+  "order": 4,
+  "id": "imperial",
+  "displayName": "Imperial Arena",
+  "stylePack": "imperial",
+  "themes": [
+    "core.imperial",
+    "core.temple"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_limestone"
+    },
+    "trim": {
+      "material": "core.pbr_white_marble"
+    },
+    "floor": {
+      "material": "core.pbr_travertine"
+    },
+    "paving": {
+      "material": "core.pbr_travertine",
+      "tint": "#d8c8b0"
+    },
+    "roof": {
+      "material": "core.pbr_roof"
+    },
+    "wood": {
+      "material": "core.pbr_walnut"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "roman",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "course": {
+        "role": "trim"
+      },
+      "plinth": {
+        "role": "trim"
+      },
+      "skirting": {
+        "role": "wood"
+      },
+      "sills": {
+        "role": "trim"
+      },
+      "lintels": {
+        "role": "trim"
+      },
+      "cornice": {
+        "role": "trim"
+      },
+      "pilasters": {
+        "role": "trim"
+      }
+    }
+  }
+}

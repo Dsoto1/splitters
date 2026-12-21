@@ -5,8 +5,8 @@ import { BotFiller, Match, initNavigation } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-const load = () => {
-  const r = loadMap(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8'));
+const load = (opts: { forEditing?: boolean } = {}) => {
+  const r = loadMap(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8'), undefined, opts);
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   return r.map;
 };
@@ -14,7 +14,8 @@ const load = () => {
 describe('Sandgate', () => {
   it('is a valid Team Deathmatch map with eight spawns per team', () => {
     const map = load();
-    expect(validateMap(map)).toEqual([]);
+    // The map as made (its release stamp is of that; as played, retired props are their kit families).
+    expect(validateMap(load({ forEditing: true }))).toEqual([]);
     expect(rulesForMap(map).mode).toBe('core.tdm');
     for (const t of DEFAULT_TEAMS.slice(0, 2)) expect(map.entities.filter((e) => e.kind === 'spawn' && e.faction === t.id).length).toBe(8);
   });

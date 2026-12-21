@@ -6,6 +6,8 @@ The owner made these on their own Meshy subscription (provenance: **Meshy, owned
 
 **Built (new guns, first nine, `wip/new-guns-1`, 2026-11-30; ARSENAL.md "New guns, first nine"):** #28-#36.
 
+**Built (new guns, the other sixteen, `wip/new-guns-2`, 2026-12-13; ARSENAL.md "New guns, the other sixteen"):** #26, #27, #37-#40, #42, #44-#52. Every "New gun" row is built; the New kind rows (#53-#59) stay parked.
+
 Legend: **Replace** = the new model takes the existing gun's place (its rules, stats, sounds and sets kept unless the owner says otherwise). **New gun** = a new gun on an existing family's rules. **New kind** = needs new rules or effects: parked for the full weapon release (owner: new weapon types paused).
 
 | # | Upload | Draft | Existing gun / family |
@@ -35,8 +37,8 @@ Legend: **Replace** = the new model takes the existing gun's place (its rules, s
 | 23 | Civil War Lever Repeater | Replace | `lever_action` |
 | 24 | Tactical Flare Gun | Replace | `flare_gun` |
 | 25 | Vietnam Tactical Breaching Shotgun | Replace | `shotgun` |
-| 26 | Laser Cutter Carbine | New gun | `laser_rifle` family |
-| 27 | Pneumatic Flechette Launcher | New gun | `nailgun`-like |
+| 26 | Laser Cutter Carbine | New gun | `laser_rifle` family: built, `laser_cutter` |
+| 27 | Pneumatic Flechette Launcher | New gun | `nailgun`-like: built, `flechette_launcher` |
 | 28 | Walther PPK Covert Pistol | New gun | pistol |
 | 29 | SIG P229 Duty Pistol | New gun | pistol |
 | 30 | CZ Scorpion EVO 3 SMG | New gun | smg |
@@ -46,22 +48,22 @@ Legend: **Replace** = the new model takes the existing gun's place (its rules, s
 | 34 | Vietnam Jungle Carbine | New gun | rifle |
 | 35 | WW2 M1 Garand | New gun | battle_rifle (semi) |
 | 36 | WW2 Squad Automatic Support Rifle | New gun | lmg |
-| 37 | Classic Hunting Rifle (no rail) | New gun | marksman |
-| 38 | Futuristic Steyr SSG 69 | New gun | precision |
-| 39 | Heavy Anti-Materiel .50 Cal | New gun | precision (heavy) |
-| 40 | Civil War Revolving Percussion Rifle | New gun | marksman |
+| 37 | Classic Hunting Rifle (no rail) | New gun | marksman: built, `hunting_rifle` |
+| 38 | Futuristic Steyr SSG 69 | New gun | precision: built, `vector_ssg` |
+| 39 | Heavy Anti-Materiel .50 Cal | New gun | precision (heavy): built, `anti_materiel` |
+| 40 | Civil War Revolving Percussion Rifle | New gun | marksman: built, `revolving_rifle` |
 | 41 | Western Buffalo Break-Action Cannon | Replace | `sawed_off` (owner: sawed-off style) |
-| 42 | Pirate Blunderbuss Hand Cannon | New gun | a sawed-off-style variant (owner), Pirate period |
+| 42 | Pirate Blunderbuss Hand Cannon | New gun | a sawed-off-style variant (owner), Pirate period: built, `blunderbuss` |
 | 43 | Mesoamerican Obsidian Pump Shotgun | Replace | `auto_shotgun` (owner) |
-| 44 | Gladiator Net-Slug Scattergun | New gun | shotgun (lever) |
-| 45 | Asian Dynasty Bronze Dragon Pistol | New gun | pistol |
-| 46 | Medieval Siege Culverin Hand Cannon | New gun | revolver (single heavy shot) |
-| 47 | Roman Scorpio Dart Carbine | New gun | crossbow-like |
-| 48 | Viking Runic Harpoon Bolter | New gun | crossbow-like |
-| 49 | Pirate Deck-Sweeper Volley Carbine | New gun | shotgun (volley) |
-| 50 | Aztec Macuahuitl Obsidian-Shard Rifle | New gun | rifle |
-| 51 | Dynasty Bamboo Rocket Shotgun | New gun | launcher-like (short rockets) |
-| 52 | Viking Frost-Bore Shard Cannon | New gun | flak-like (freeze on hit?) |
+| 44 | Gladiator Net-Slug Scattergun | New gun | shotgun (lever): built, `net_scattergun` |
+| 45 | Asian Dynasty Bronze Dragon Pistol | New gun | pistol: built, `dragon_pistol` |
+| 46 | Medieval Siege Culverin Hand Cannon | New gun | revolver (single heavy shot): built, `siege_culverin` |
+| 47 | Roman Scorpio Dart Carbine | New gun | crossbow-like: built, `scorpio_carbine` |
+| 48 | Viking Runic Harpoon Bolter | New gun | crossbow-like: built, `harpoon_bolter` |
+| 49 | Pirate Deck-Sweeper Volley Carbine | New gun | shotgun (volley): built, `volley_carbine` |
+| 50 | Aztec Macuahuitl Obsidian-Shard Rifle | New gun | rifle: built, `obsidian_rifle` |
+| 51 | Dynasty Bamboo Rocket Shotgun | New gun | launcher-like (short rockets): built, `bamboo_rockets` |
+| 52 | Viking Frost-Bore Shard Cannon | New gun | flak-like (freeze on hit?): built, `frost_bore`, a chill on hit (the Freeze Ray's; freezing solid is an owner question) |
 | 53 | Repulsion Cannon | New kind | knock-back cannon |
 | 54 | Kinetic Pinball Mortar Launcher | New kind | bouncing mortar |
 | 55 | EMP Pulse Disruptor | New kind | disables vehicles/turrets |

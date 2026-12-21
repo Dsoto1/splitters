@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, SnapshotDecoder, type ClientMessage, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotDecoder, type ClientMessage, type PlayerInput, type ServerMessage } from '@tiletrigger/shared';
 import type { Transport } from './transport.ts';
 import { SnapshotCoalescer } from './snapshotMerge.ts';
 import { playerKey } from './playerKey.ts';
@@ -55,7 +55,7 @@ export class NetTransport implements Transport {
     const players = new SnapshotDecoder();
     ws.addEventListener('open', () => {
       const admin = adminToken(this.url);
-      this.send({ t: 'hello', protocol: PROTOCOL_VERSION, name: this.name, look: this.look, pk: playerKey(), party: myParty(), rx: myRankPoints(), ...opticsHello(), ...(admin ? { admin } : {}) });
+      this.send({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: this.name, look: this.look, pk: playerKey(), party: myParty(), rx: myRankPoints(), ...opticsHello(), ...(admin ? { admin } : {}) });
       this.pingTimer = window.setInterval(() => this.send({ t: 'ping', id: ++this.pingId, ct: performance.now(), ...(this.rttMs ? { rtt: Math.round(this.rttMs) } : {}) }), 1000);
     });
     ws.addEventListener('message', (e) => {

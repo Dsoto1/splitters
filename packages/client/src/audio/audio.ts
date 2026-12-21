@@ -4,6 +4,7 @@ import { SYNTH_RATE, synthesize, type SynthRecipe } from './synth.ts';
 import { versioned } from '../assetUrl.ts';
 
 import { echoShareOf, ROOM, type RoomSize } from './roomEcho.ts';
+import { heardAs, nearestEar, type Ear } from './ears.ts';
 
 export const SOUND_BASE = `${import.meta.env.BASE_URL}sounds/`;
 /** The lines themselves are listed by the announcer (audio/announcer.ts), which loads with a match: not in the menu's first JS. */
@@ -65,6 +66,13 @@ interface Voice {
   own: boolean;
   /** Metres from the listener when it started (0: your own). */
   dist: number;
+  /**
+   * Split screen: heard by another player (their ear's number, audio/ears.ts), with its panner and where it is in the
+   * world: it is put again each frame, as the players move and turn (AudioSystem.setEars).
+   */
+  ear?: number;
+  panner?: PannerNode;
+  at?: Vec3;
 }
 
 /** A voice as the steal rule reads it (voiceToSteal). */
@@ -145,6 +153,12 @@ export interface PlayOptions {
   room?: RoomSize;
   /** Seconds into the recording to start from (a take whose hit comes a little in). */
   offset?: number;
+  /**
+   * Where a sound without `at` was made: split screen's further players' own sounds (their gun, steps and hits play
+   * centred as the first player's do, docs/SPLIT_SCREEN.md "Sound"). It rings in the room they stand in, not the
+   * first player's, and Sound captions (the first player's) tell it from there, as they did when it was a world sound.
+   */
+  heardAt?: Vec3;
 }
 
 /** The two room echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29) and a hall's. */
@@ -224,6 +238,9 @@ export const MAX_LOOPS = 14;
  */
 export type SoundHook = (id: string, at: Vec3 | undefined, dist: number, cull: number, by: number | undefined) => void;
 
+/** Where a sound another player hears is put for the listener (heardAs), reused: read before the next is asked for. */
+const PLACE: Vec3 = { x: 0, y: 0, z: 0 };
+
 /**
  * Game audio on the Web Audio API. Sound buffers are loaded once and shared by
  * every match. World sounds are positioned with HRTF panners relative to the
@@ -237,7 +254,7 @@ export class AudioSystem {
   private master: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
   private voices: Voice[] = [];
-  private readonly loops = new Set<LoopHandle & { kill(): void }>();
+  private readonly loops = new Set<LoopHandle & { kill(): void; place(): void }>();
   private loading: Promise<void> | null = null;
   /** Lazy sounds asked for (`want`), loaded with the rest; and each lazy sound's own load once started. */
   private readonly wanted = new Set<string>();
@@ -245,8 +262,22 @@ export class AudioSystem {
   /** Where the listener is and which way it faces (setListener's yaw): Sound captions' directions. */
   earAt: Readonly<Vec3> = { x: 0, y: 0, z: 0 };
   earYaw = 0;
+  private earPitch = 0;
+  /** Split screen: the screen's other players' ears (setEars); none with one player. */
+  private others: readonly Ear[] = [];
   /** Sound captions listen here (null: off; costs nothing). */
   onSound: SoundHook | null = null;
+  /**
+   * Split screen: each further player's Sound captions (soundCaptions.ts, one a player). They are told every sound
+   * with its place and the first player's distance, whatever that distance, and measure from their own player.
+   */
+  readonly seatHooks = new Set<SoundHook>();
+
+  /** Tell the captions a sound started (`first`: metres from the first player; the first player's within `cull`). */
+  private tell(id: string, at: Vec3 | undefined, first: number, cull: number, by: number | undefined): void {
+    if (this.onSound && first <= cull) this.onSound(id, at, first, cull, by);
+    for (const h of this.seatHooks) h(id, at, first, cull, by);
+  }
   private volume = 0.8;
   /** The music's and the announcer's own volumes (Options), under the master volume. */
   private musicVolume = 0.5;
@@ -481,6 +512,7 @@ export class AudioSystem {
   setListener(eye: Vec3, yaw: number, pitch: number): void {
     this.earAt = eye;
     this.earYaw = yaw;
+    this.earPitch = pitch;
     const ctx = this.ctx;
     if (!ctx) return;
     const l = ctx.listener;
@@ -505,15 +537,58 @@ export class AudioSystem {
     }
   }
 
+  /**
+   * Split screen (docs/SPLIT_SCREEN.md, "Sound"): the screen's other players' ears, told each frame after the
+   * listener's (the first player's). There is one pair of speakers: a sound in the world is heard by the player
+   * nearest to it and placed as that player hears it (audio/ears.ts), near sounds are kept and far ones culled by that
+   * distance, and what a further player hears stays put for them as everyone moves and turns. None (one player):
+   * everything is the listener's, as ever.
+   */
+  setEars(others: readonly Ear[]): void {
+    const had = this.others.length > 0;
+    this.others = others;
+    const ctx = this.ctx;
+    if (!ctx || (!had && !others.length)) return;
+    const listener = this.listenerEar();
+    const t = ctx.currentTime;
+    for (const v of this.voices) {
+      if (!v.ear || !v.panner || !v.at) continue;
+      const hearer = others[v.ear - 1];
+      // (Their player left: it is the listener's from here.)
+      if (!hearer) v.ear = 0;
+      const p = hearer ? heardAs(v.at, hearer, listener, PLACE) : v.at;
+      v.panner.positionX.setValueAtTime(p.x, t);
+      v.panner.positionY.setValueAtTime(p.y, t);
+      v.panner.positionZ.setValueAtTime(-p.z, t);
+    }
+    for (const l of this.loops) l.place();
+  }
+
+  private listenerEar(): Ear {
+    return { pos: this.earAt, yaw: this.earYaw, pitch: this.earPitch };
+  }
+
+  /** The ear a sound at `at` is heard by: the listener's place, or on a shared screen the nearest player's (setEars). */
+  earNear(at: Readonly<Vec3>): Readonly<Vec3> {
+    if (!this.others.length) return this.earAt;
+    const { ear } = nearestEar(at, this.earAt, this.others);
+    return ear ? this.others[ear - 1]!.pos : this.earAt;
+  }
+
   play(id: SoundId, opts: PlayOptions = {}): void {
     const def = SOUNDS[id];
     if (!def) return;
     const base = RANGES[def.range ?? 'mid'];
     const range = opts.reach !== undefined && opts.reach !== 1 ? { ...base, cull: base.cull * opts.reach } : base;
     const at = opts.at;
-    const dist = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
+    // Sound captions are the first player's, by their own distance (a further player's own sound: from where they stand).
+    const told = at ?? opts.heardAt;
+    const first = told ? Math.hypot(told.x - this.earAt.x, told.y - this.earAt.y, told.z - this.earAt.z) : 0;
     // Captions hear what you would: within range, before the mixer's checks (a muted or locked context still captions).
-    if (this.onSound && dist <= range.cull) this.onSound(opts.caption ?? id, at, dist, range.cull, opts.by);
+    this.tell(opts.caption ?? id, told, first, range.cull, opts.by);
+    // Split screen: the player nearest to it hears it (setEars).
+    const near = at && this.others.length ? nearestEar(at, this.earAt, this.others) : null;
+    const dist = near ? near.dist : at ? first : 0;
     const ctx = this.ctx;
     const master = this.master;
     const list = this.buffers.get(id);
@@ -539,24 +614,29 @@ export class AudioSystem {
       tail.connect(mf);
       tail = mf;
     }
+    // Another player's ear hears it (split screen): it goes where the listener hears it the same, and is kept there.
+    const hearer = near && near.ear > 0 ? this.others[near.ear - 1] : undefined;
+    let placed: PannerNode | null = null;
     if (at) {
       // Air absorption: far sounds lose their top end.
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = Math.min(opts.lowpass ?? 20000, Math.max(1200, 20000 / (1 + dist / 12)));
+      const p = hearer ? heardAs(at, hearer, this.listenerEar(), PLACE) : at;
       const panner = new PannerNode(ctx, {
         panningModel: 'HRTF',
         distanceModel: 'inverse',
         refDistance: range.ref,
         rolloffFactor: range.rolloff,
         maxDistance: range.cull,
-        positionX: at.x,
-        positionY: at.y,
-        positionZ: -at.z,
+        positionX: p.x,
+        positionY: p.y,
+        positionZ: -p.z,
       });
       tail.connect(lp);
       lp.connect(panner);
       tail = panner;
+      placed = panner;
     }
     else if (opts.pan && typeof ctx.createStereoPanner === 'function') {
       const pan = ctx.createStereoPanner();
@@ -570,7 +650,7 @@ export class AudioSystem {
     let room: RoomSize = opts.room ?? 'small';
     if (opts.echo === undefined && this.roomEcho && !opts.announcer) {
       const share = echoShareOf(id);
-      const r = share > 0 ? this.roomEcho(id, at) : null;
+      const r = share > 0 ? this.roomEcho(id, told) : null;
       if (r) {
         room = r;
         echo = ROOM.send[r] * share;
@@ -597,6 +677,11 @@ export class AudioSystem {
     if (steal.index >= 0) this.stop(this.voices[steal.index]!);
     const when = ctx.currentTime + Math.max(0, opts.delay ?? 0);
     const voice: Voice = { id, src, started: when, gain, own, dist };
+    if (hearer && placed && at) {
+      voice.ear = near!.ear;
+      voice.panner = placed;
+      voice.at = { x: at.x, y: at.y, z: at.z };
+    }
     this.voices.push(voice);
     src.onended = () => {
       const i = this.voices.indexOf(voice);
@@ -640,10 +725,10 @@ export class AudioSystem {
 
   /** Sound captions for a steady sound still going (a loop's caption, refreshed by game/loopAudio.ts): as `play` tells them, within range. */
   note(id: string, at?: Vec3): void {
-    if (!this.onSound) return;
+    if (!this.onSound && !this.seatHooks.size) return;
     const range = RANGES[SOUNDS[id]?.range ?? 'mid'];
     const d = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
-    if (d <= range.cull) this.onSound(id, at, d, range.cull, undefined);
+    this.tell(id, at, d, range.cull, undefined);
   }
 
   /** Loops playing now (tests, the stats overlay). */
@@ -679,10 +764,19 @@ export class AudioSystem {
     let lp: BiquadFilterNode | null = null;
     let panner: PannerNode | null = null;
     let tail: AudioNode = gain;
-    if (opts.at) {
+    // Where it is in the world (a positioned loop), and where that is put for the listener: there, or on a shared
+    // screen where the nearest player hears it from (setEars; audio/ears.ts), by whose distance it is muffled.
+    const where: Vec3 | null = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : null;
+    const hear = (): { p: Readonly<Vec3>; dist: number } => {
+      const near = nearestEar(where!, this.earAt, this.others);
+      const hearer = near.ear > 0 ? this.others[near.ear - 1] : undefined;
+      return { p: hearer ? heardAs(where!, hearer, this.listenerEar(), PLACE) : where!, dist: near.dist };
+    };
+    if (where) {
       lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      panner = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: range.ref, rolloffFactor: range.rolloff, maxDistance: range.cull, positionX: opts.at.x, positionY: opts.at.y, positionZ: -opts.at.z });
+      const { p } = hear();
+      panner = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: range.ref, rolloffFactor: range.rolloff, maxDistance: range.cull, positionX: p.x, positionY: p.y, positionZ: -p.z });
       gain.connect(lp);
       lp.connect(panner);
       tail = panner;
@@ -690,14 +784,10 @@ export class AudioSystem {
     tail.connect(master);
     // Start somewhere into it, so two fires lit together don't crackle in step.
     src.start(t0, Math.random() * src.buffer.duration);
-    const ear = () => this.earAt;
-    const muffle = (at: Vec3) => {
-      if (!lp) return;
-      const e = ear();
-      const d = Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z);
-      lp.frequency.setTargetAtTime(Math.max(1200, 20000 / (1 + d / 12)), ctx.currentTime, 0.1);
+    const muffle = (d: number) => {
+      if (lp) lp.frequency.setTargetAtTime(Math.max(1200, 20000 / (1 + d / 12)), ctx.currentTime, 0.1);
     };
-    if (opts.at) muffle(opts.at);
+    if (where) muffle(hear().dist);
     let stopped = false;
     let dead = false;
     const loops = this.loops;
@@ -725,12 +815,22 @@ export class AudioSystem {
         const t = ctx.currentTime;
         if (o.gain !== undefined) gain.gain.setTargetAtTime(level(o.gain), t, 0.08);
         if (o.rate !== undefined) src.playbackRate.setTargetAtTime(baseRate * o.rate, t, 0.08);
-        if (o.at && panner) {
-          panner.positionX.setTargetAtTime(o.at.x, t, 0.05);
-          panner.positionY.setTargetAtTime(o.at.y, t, 0.05);
-          panner.positionZ.setTargetAtTime(-o.at.z, t, 0.05);
-          muffle(o.at);
+        if (o.at && where) {
+          where.x = o.at.x;
+          where.y = o.at.y;
+          where.z = o.at.z;
+          handle.place();
         }
+      },
+      /** Put it where it is heard from now (it moved, or on a shared screen the players did). */
+      place() {
+        if (stopped || !panner || !where) return;
+        const t = ctx.currentTime;
+        const { p, dist } = hear();
+        panner.positionX.setTargetAtTime(p.x, t, 0.05);
+        panner.positionY.setTargetAtTime(p.y, t, 0.05);
+        panner.positionZ.setTargetAtTime(-p.z, t, 0.05);
+        muffle(dist);
       },
       stop(fade = 0.25) {
         if (stopped) return;
@@ -751,9 +851,9 @@ export class AudioSystem {
       kill,
     };
     loops.add(handle);
-    if (this.onSound) {
+    if (this.onSound || this.seatHooks.size) {
       const d = opts.at ? Math.hypot(opts.at.x - this.earAt.x, opts.at.y - this.earAt.y, opts.at.z - this.earAt.z) : 0;
-      if (d <= range.cull) this.onSound(id, opts.at, d, range.cull, undefined);
+      this.tell(id, opts.at, d, range.cull, undefined);
     }
     this.stats.played++;
     return handle;

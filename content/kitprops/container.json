@@ -1,25 +1,147 @@
 {
-  "$comment": "Shipping containers (tools/content/kit/container.mjs), the size of the Kenney shipping container.",
+  "$comment": "Shipping containers (tools/content/kit/container.mjs): the 20 ft box the size of the Kenney shipping container, a 40 ft one, and the in-house set that plays the Meshy containers (content/kitprops.json aliases): three closed boxes of their sizes, one with its doors open and a site office.",
   "type": "container",
   "props": [
     {
       "id": "kit.container.shipping",
       "displayName": "Shipping Container",
       "category": "Industrial",
-      "assetVersion": 1,
-      "notes": { "1": "First version: a corrugated steel shipping container with doors at one end, the size of the Kenney shipping container (2.783 × 2.6 × 6.144 m). Solid: it collides as its bounds (that piece's collision was the same box in finer pieces)." },
+      "assetVersion": 2,
+      "notes": {"1": "First version: a corrugated steel shipping container with doors at one end, the size of the Kenney shipping container (2.783 × 2.6 × 6.144 m). Solid: it collides as its bounds (that piece's collision was the same box in finer pieces).", "2": "Look only (2026-12-13, the in-house set that replaced the Meshy containers): weathering from the kit's shared weathering material (tools/content/kit/weathering.mjs: rust spots, halos and runs from one tiling picture where masks a vertex say, each paint at its share of rust; no rust geometry), corrugated door leaves with header, sill, seal, cams and handles, stencilled marks and a data plate; three more paints (rusty blue, rusty red, old blue). Size, collision and surface unchanged."},
       "size": [2.783, 2.6, 6.144],
       "surface": "sheet_metal",
+      "wear": "steel",
       "detail": "painted_metal",
-      "generator": { "kind": "container", "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2 },
-      "lods": [{ "distance": 0 }, { "distance": 30 }, { "distance": 90 }],
+      "generator": {"kind": "container", "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
       "variants": [
-        { "index": 0, "name": "red", "seed": 7101, "look": { "paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3 } },
-        { "index": 1, "name": "blue", "seed": 7102, "look": { "paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3 } },
-        { "index": 2, "name": "green", "seed": 7103, "look": { "paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3 } },
-        { "index": 3, "name": "rusty", "seed": 7104, "look": { "paint": "#96704a", "rust": "#5e3520", "rusty": 0.8, "grime": 0.45 } },
-        { "index": 4, "name": "white", "seed": 7105, "look": { "paint": "#d6d3c9", "frame": "#a9a69c", "rust": "#7a4a2c", "rusty": 0.3, "grime": 0.35, "band": "#3a6ea8" } },
-        { "index": 5, "name": "yellow", "seed": 7106, "look": { "paint": "#dcae2e", "rust": "#6e3f24", "rusty": 0.3, "grime": 0.3 } }
+        {"index": 0, "name": "red", "seed": 7101, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 1, "name": "blue", "seed": 7102, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 2, "name": "green", "seed": 7103, "look": {"paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "rusty", "seed": 7104, "look": {"paint": "#96704a", "rust": "#5e3520", "rusty": 0.8, "grime": 0.45}},
+        {"index": 4, "name": "white", "seed": 7105, "look": {"paint": "#d6d3c9", "frame": "#a9a69c", "rust": "#7a4a2c", "rusty": 0.3, "grime": 0.35, "band": "#3a6ea8"}},
+        {"index": 5, "name": "yellow", "seed": 7106, "look": {"paint": "#dcae2e", "rust": "#6e3f24", "rusty": 0.3, "grime": 0.3}},
+        {"index": 6, "name": "rusty_blue", "seed": 7107, "look": {"paint": "#3f8fcf", "rust": "#6a3a22", "rusty": 0.6, "grime": 0.35}},
+        {"index": 7, "name": "rusty_red", "seed": 7108, "look": {"paint": "#8a3236", "rust": "#4e2a22", "rusty": 0.65, "grime": 0.45}},
+        {"index": 8, "name": "old_blue", "seed": 7109, "look": {"paint": "#6f8ea3", "frame": "#5d7586", "rust": "#5a3626", "rusty": 0.95, "grime": 0.55}}
+      ]
+    },
+    {
+      "id": "kit.container.shipping_40",
+      "displayName": "Shipping Container (40 ft)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the 40 ft box, as long as two of the 20 ft Shipping Container end to end with the gap between them (2.783 × 2.6 × 12.36 m), its cross-section, so the two stack and line up. Solid: collides as its bounds."},
+      "size": [2.783, 2.6, 12.36],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "boxes": false, "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "red", "seed": 7201, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 1, "name": "blue", "seed": 7202, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 2, "name": "green", "seed": 7203, "look": {"paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "rusty", "seed": 7204, "look": {"paint": "#96704a", "rust": "#5e3520", "rusty": 0.8, "grime": 0.45}},
+        {"index": 4, "name": "white", "seed": 7205, "look": {"paint": "#d9d9d6", "frame": "#bdbdba", "rust": "#7a4a2c", "rusty": 0.15, "grime": 0.3}},
+        {"index": 5, "name": "yellow", "seed": 7206, "look": {"paint": "#dcae2e", "rust": "#6e3f24", "rusty": 0.3, "grime": 0.3}},
+        {"index": 6, "name": "rusty_blue", "seed": 7207, "look": {"paint": "#3f8fcf", "rust": "#6a3a22", "rusty": 0.6, "grime": 0.35}},
+        {"index": 7, "name": "rusty_red", "seed": 7208, "look": {"paint": "#8a3236", "rust": "#4e2a22", "rusty": 0.65, "grime": 0.45}}
+      ]
+    },
+    {
+      "id": "kit.container.dry_58",
+      "displayName": "Shipping Container (5.8 m)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the size of the Meshy White Container it plays (5.793 × 2.6 × 2.348 m; content/kitprops.json aliases). Solid: collides as its bounds, as that one did."},
+      "size": [5.793, 2.6, 2.348],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "boxes": false, "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "white", "seed": 7301, "look": {"paint": "#d9d9d6", "frame": "#bdbdba", "rust": "#7a4a2c", "rusty": 0.12, "grime": 0.25}},
+        {"index": 1, "name": "red", "seed": 7302, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 2, "name": "blue", "seed": 7303, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "rusty", "seed": 7304, "look": {"paint": "#96704a", "rust": "#5e3520", "rusty": 0.8, "grime": 0.45}}
+      ]
+    },
+    {
+      "id": "kit.container.dry_57",
+      "displayName": "Shipping Container (5.7 m)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the size of the Meshy Rusty Red Container it plays (5.663 × 2.6 × 2.333 m). Solid: collides as its bounds, as that one did."},
+      "size": [5.663, 2.6, 2.333],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "boxes": false, "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "rusty_red", "seed": 7401, "look": {"paint": "#8a3236", "rust": "#4e2a22", "rusty": 0.65, "grime": 0.45}},
+        {"index": 1, "name": "red", "seed": 7402, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 2, "name": "blue", "seed": 7403, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "green", "seed": 7404, "look": {"paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}}
+      ]
+    },
+    {
+      "id": "kit.container.dry_50",
+      "displayName": "Shipping Container (5.0 m)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the size of the Meshy Rusty Blue Container it plays (4.987 × 2.6 × 2.23 m). Solid: collides as its bounds, as that one did."},
+      "size": [4.987, 2.6, 2.23],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "boxes": false, "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "rusty_blue", "seed": 7501, "look": {"paint": "#3f8fcf", "rust": "#6a3a22", "rusty": 0.6, "grime": 0.35}},
+        {"index": 1, "name": "blue", "seed": 7502, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 2, "name": "red", "seed": 7503, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "yellow", "seed": 7504, "look": {"paint": "#dcae2e", "rust": "#6e3f24", "rusty": 0.3, "grime": 0.3}}
+      ]
+    },
+    {
+      "id": "kit.container.open_doors",
+      "displayName": "Shipping Container (doors open)",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the footprint of the Meshy Old Rusty Container it plays (5.916 × 2.6 × 3.429 m): hollow, a plank floor, its doors standing open at 120°, their tips on the footprint's edges (so the box is 2.23 m wide and 4.95 m long). Collides as its floor, long walls, back end, roof and each leaf (three boxes along it), as that one collided as its own parts."},
+      "size": [5.916, 2.6, 3.429],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2, "open": 120},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "old_blue", "seed": 7601, "look": {"paint": "#6f8ea3", "frame": "#5d7586", "rust": "#5a3626", "rusty": 0.95, "grime": 0.55}},
+        {"index": 1, "name": "rusty", "seed": 7602, "look": {"paint": "#96704a", "rust": "#5e3520", "rusty": 0.8, "grime": 0.45}},
+        {"index": 2, "name": "red", "seed": 7603, "look": {"paint": "#b04033", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "green", "seed": 7604, "look": {"paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}}
+      ]
+    },
+    {
+      "id": "kit.container.site_office",
+      "displayName": "Container Site Office",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (2026-12-13): the footprint of the Meshy Red Container (Long) it plays (8.082 × 2.6 × 3.855 m): a box 3.077 m wide with three barred windows and a doorway in one long side, a steel step out to the footprint's edge, doors at the far end. Collides as its walls round the openings, floor, ends, roof and the step, as that one collided as its own parts."},
+      "size": [8.082, 2.6, 3.855],
+      "surface": "sheet_metal",
+      "wear": "steel",
+      "detail": "painted_metal",
+      "generator": {"kind": "container", "post": 0.14, "rail": 0.16, "pitch": 0.28, "deep": 0.035, "casting": 0.12, "bars": 2, "office": true, "body": 3.077, "windows": 3, "step": 0.2},
+      "lods": [{"distance": 0}, {"distance": 30}, {"distance": 90}],
+      "variants": [
+        {"index": 0, "name": "red", "seed": 7701, "look": {"paint": "#97372b", "rust": "#5a2016", "rusty": 0.35, "grime": 0.35}},
+        {"index": 1, "name": "white", "seed": 7702, "look": {"paint": "#d9d9d6", "frame": "#bdbdba", "rust": "#7a4a2c", "rusty": 0.12, "grime": 0.25}},
+        {"index": 2, "name": "blue", "seed": 7703, "look": {"paint": "#3a6ea8", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}},
+        {"index": 3, "name": "green", "seed": 7704, "look": {"paint": "#468554", "rust": "#6e3f24", "rusty": 0.25, "grime": 0.3}}
       ]
     }
   ]

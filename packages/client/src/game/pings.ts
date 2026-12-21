@@ -34,6 +34,15 @@ export interface Ping {
   from: number;
   kind?: PingKind;
   item?: string;
+  /** The team it was kept for (a team ping); none: the player's own mark in a free-for-all. */
+  team?: string;
+}
+
+/** Who a board is for, and when: what `PingBoard.prune` checks the pings against. */
+export interface PingViewer {
+  me: number;
+  hud: Hud;
+  now: number;
 }
 
 /**
@@ -56,7 +65,7 @@ export class PingBoard {
     // One ping per player at a time.
     this.pings = this.pings.filter((p) => p.from !== ev.s);
     const kind = ev.k ?? (ev.t !== undefined ? 'enemy' : undefined);
-    this.pings.push({ id: this.nextId++, at: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, ...(ev.t !== undefined ? { target: ev.t } : {}), until: performance.now() + pingStyle(kind).ms, from: ev.s, ...(kind ? { kind } : {}), ...(ev.i ? { item: ev.i } : {}) });
+    this.pings.push({ id: this.nextId++, at: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, ...(ev.t !== undefined ? { target: ev.t } : {}), until: performance.now() + pingStyle(kind).ms, from: ev.s, ...(kind ? { kind } : {}), ...(ev.i ? { item: ev.i } : {}), ...(ev.team ? { team: ev.team } : {}) });
     if (ev.s !== me) hud.say(ev.s, pingCallout(kind, ev.i));
   }
 
@@ -64,8 +73,25 @@ export class PingBoard {
     this.pings = [];
   }
 
-  /** The pings as minimap dots. */
-  blips(): MinimapBlip[] {
+  /**
+   * Drops what this player should no longer see (HU04, docs/audits/gpt/HUD.md), once for the view and the minimap
+   * alike: pings past their time; a team's pings once the player is no longer on that team (a switch, or out to
+   * spectate); and a call on an enemy who is now on the player's side. A roster update that leaves their team as it was
+   * keeps its pings, and a free-for-all player's own marks have no team to leave.
+   */
+  prune(o: PingViewer): void {
+    const mine = o.hud.team(o.me)?.id;
+    this.pings = this.pings.filter((p) => {
+      if (p.until <= o.now) return false;
+      if (p.team === undefined) return true;
+      if (p.team !== mine) return false;
+      return p.target === undefined || o.hud.team(p.target)?.id !== mine;
+    });
+  }
+
+  /** The pings as minimap dots (`viewer`: pruned for them first, as the view's markers are). */
+  blips(viewer?: PingViewer): MinimapBlip[] {
+    if (viewer) this.prune(viewer);
     return this.pings.map((p) => ({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color }));
   }
 
@@ -74,7 +100,7 @@ export class PingBoard {
    * while they're seen; out of view, an arrow at the view's edge. Past ones are dropped.
    */
   markers(o: { me: number; hud: Hud; eye: Vec3; yaw: number; poses: readonly { slot: number; x: number; y: number; z: number; alive: boolean }[]; project: (p: Vec3) => { x: number; y: number } | null; now: number }): ScreenMarker[] {
-    this.pings = this.pings.filter((p) => p.until > o.now);
+    this.prune(o);
     const { eye } = o;
     const { w, h } = o.hud.size();
     // (A split view is short: the arrows keep nearer its edge.)

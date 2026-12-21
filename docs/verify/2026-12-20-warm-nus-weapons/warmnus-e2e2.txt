@@ -1,0 +1,14 @@
+PASS the loading gate's warm-up finished
+PASS every kind of body in the match was warmed near and far (whole, npc, npc:f; missing: none)
+PASS your own star from the hip (the railgun's shot, under a non-uniformly scaled view root [1.35,1.35,1]) builds no program the warm-up didn't (0: none)
+PASS iron sights at full aim (the view root uniform) build no program the warm-up didn't (0: none)
+PASS a wall to shoot at near the spawn ({"yaw":4.014257279586958,"dist":15.56,"eye":{"x":-8,"y":1.62,"z":14}})
+PASS the 6 m bot's muzzle flash (the pack's rig) is drawn (1 frames)
+PASS the bot stands past the pack flash's 45 m (78 m; ends {"botOffPin":0,"drawnOffBot":0,"youOffEye":0,"cameraOffYou":0,"alive":true,"gun":"core.blast_rockets"})
+PASS a far bot not firing draws no star (control: 20 frames, 0 star draws)
+FAIL a bot 78 m off firing draws its muzzle's star after the warm-up ({"draws":0,"frames":538,"made":false,"nearestM":null,"shots":0,"noMuzzle":5,"culled":0,"offView":0,"ends":{"botOffPin":0,"drawnOffBot":0,"youOffEye":0,"cameraOffYou":0,"alive":true,"gun":"core.pistol"},"pinnedAlive":true})
+PASS the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam ({"holes":7,"down":true,"smoke":true,"arcs":1})
+  warm-up: 149 programs before the fight; 0 built in it (0 allowed for now: none)
+PASS the fight builds no shader program the warm-up didn't (0: none)
+PASS no page errors ()
+FLOW warmvariants FAIL in 225 s

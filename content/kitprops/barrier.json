@@ -1,5 +1,5 @@
 {
-  "$comment": "Road barriers (tools/content/kit/fence.mjs): concrete barriers the size of the Kenney ones they replace. Tileset 11 (Urban & Civilian) adds the Street Bollard (tools/content/kit/street.mjs), which replaces nothing.",
+  "$comment": "Road barriers (tools/content/kit/fence.mjs): concrete barriers the size of the Kenney ones they replace. The Jersey barrier, the hazard block and the water-filled barrier play the Meshy barriers (tools/content/kit/cargo.mjs). Tileset 11 (Urban & Civilian) adds the Street Bollard (tools/content/kit/street.mjs), which replaces nothing.",
   "type": "barrier",
   "props": [
     {
@@ -37,6 +37,70 @@
         { "index": 1, "name": "steel", "seed": 12232, "look": { "body": "#a4a9ae", "grime": 0.25, "wear": 0.05, "rust": 0.03, "base": "#8a8f94", "band": "#6e7378" }, "set": { "bands": 1 } },
         { "index": 2, "name": "concrete", "seed": 12233, "look": { "body": "#a9a69e", "grime": 0.4, "wear": 0, "rust": 0, "base": "#a9a69e" }, "set": { "top": "flat", "post": 0.86 } },
         { "index": 3, "name": "striped", "seed": 12234, "look": { "body": "#e6e3d8", "grime": 0.25, "wear": 0.2, "rust": 0.12, "band": "#b8281e", "base": "#3a3a3a" }, "set": { "bands": 2 } }
+      ]
+    },
+    {
+      "id": "kit.barrier.jersey_hazard",
+      "displayName": "Jersey Barrier",
+      "category": "Military",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Concrete Barrier (hazard stripes) (prop.jersey_barrier_hazard) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a cast Jersey profile, chamfered along the top and round the ends, diagonal hazard stripes cut into the foot and the lower slope, two lifting loops with rust run below them, drain slots. Its size, ballistic class and collision bounds are the Meshy prop's; it collides as five boxes stepping up its profile."},
+      "size": [1.939, 0.9, 0.808],
+      "surface": "concrete",
+      "detail": "concrete",
+      "generator": {"kind": "castbarrier", "profile": [[0.404, 0], [0.404, 0.07], [0.392, 0.082], [0.255, 0.3], [0.17, 0.875], [0.145, 0.9], [0, 0.9]], "chamfer": [0.01, 0.012], "stripes": [0, 2], "width": 0.12, "slant": 0.9, "loops": 2, "loopHeight": 0.035, "slots": [-0.55, 0.55], "boxes": [
+        [-0.9695, 0, -0.404, 0.9695, 0.08, 0.404],
+        [-0.9695, 0.08, -0.33, 0.9695, 0.2, 0.33],
+        [-0.9695, 0.2, -0.27, 0.9695, 0.33, 0.27],
+        [-0.9695, 0.33, -0.21, 0.9695, 0.6, 0.21],
+        [-0.9695, 0.6, -0.18, 0.9695, 0.9, 0.18]
+      ]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "hazard", "seed": 15101, "look": {"concrete": "#9e9b93", "stripeA": "#d9a520", "stripeB": "#1f1f1f", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 1, "name": "red_white", "seed": 15102, "look": {"concrete": "#a3a097", "stripeA": "#b3332b", "stripeB": "#e0ddd3", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 2, "name": "plain", "seed": 15103, "look": {"concrete": "#a19e96", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 3, "name": "worn", "seed": 15104, "look": {"concrete": "#8f8c84", "stripeA": "#c99a22", "stripeB": "#262624", "grime": 0.6, "wear": 0.6, "edge": 0.7}}
+      ]
+    },
+    {
+      "id": "kit.barrier.hazard_block",
+      "displayName": "Hazard Block",
+      "category": "Military",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Hazard Block Barrier (prop.hazard_block_barrier) (docs/PROP_QUALITY.md, \"in-house rebuild\"): a cast block stepping in from a wide foot, chamfered at every step and round the ends, diagonal hazard stripes cut into its upper faces, two lifting loops. Its size, ballistic class and collision bounds are the Meshy prop's; it collides as three boxes, foot, waist and wall."},
+      "size": [1.324, 1, 0.699],
+      "surface": "concrete",
+      "detail": "concrete",
+      "generator": {"kind": "castbarrier", "profile": [[0.3495, 0], [0.3495, 0.26], [0.335, 0.28], [0.212, 0.33], [0.212, 0.47], [0.15, 0.52], [0.15, 0.985], [0.135, 1.0], [0, 1.0]], "chamfer": [0.01, 0.012], "stripes": [2, 5], "width": 0.1, "slant": 1.0, "loops": 2, "loopHeight": 0.03, "slots": [], "boxes": [
+        [-0.662, 0, -0.3495, 0.662, 0.3, 0.3495],
+        [-0.662, 0.3, -0.212, 0.662, 0.5, 0.212],
+        [-0.662, 0.5, -0.15, 0.662, 1, 0.15]
+      ]},
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
+      "variants": [
+        {"index": 0, "name": "yellow_black", "seed": 15201, "look": {"concrete": "#8f8c85", "stripeA": "#d9a520", "stripeB": "#1f1f1f", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 1, "name": "red_white", "seed": 15202, "look": {"concrete": "#9a978f", "stripeA": "#b3332b", "stripeB": "#e0ddd3", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 2, "name": "plain", "seed": 15203, "look": {"concrete": "#a19e96", "grime": 0.35, "wear": 0.55, "edge": 0.45}},
+        {"index": 3, "name": "worn", "seed": 15204, "look": {"concrete": "#86837c", "stripeA": "#c99a22", "stripeB": "#262624", "grime": 0.6, "wear": 0.45, "edge": 0.6}}
+      ]
+    },
+    {
+      "id": "kit.barrier.water",
+      "displayName": "Water-filled Barrier",
+      "category": "Industrial",
+      "assetVersion": 1,
+      "notes": {"1": "First version (owner, 2026-12-13, \"start crates and barriers next\"): the in-house piece that plays the Meshy Plastic Road Barrier (prop.plastic_road_barrier; docs/PROP_QUALITY.md, \"in-house rebuild\"): one moulded profile with two ribs in a reflective band colour, interlocking lugs at the ends, two fill caps on top, forklift slots, slightly glossy plastic. Its size, ballistic class (concrete: it is filled) and collision box are the Meshy prop's."},
+      "size": [2.551, 1, 0.454],
+      "surface": "concrete",
+      "detail": "plastic",
+      "generator": {"kind": "waterbarrier", "profile": [[0.227, 0], [0.227, 0.05], [0.205, 0.09], [0.19, 0.28], [0.198, 0.3], [0.198, 0.34], [0.183, 0.36], [0.14, 0.74], [0.146, 0.76], [0.146, 0.8], [0.132, 0.82], [0.105, 0.95], [0.075, 0.985], [0.04, 1.0], [0, 1.0]], "bands": [[4, 4], [8, 8]], "lug": 0.07, "lugDepth": 0.16, "lugsPlus": [[0.12, 0.3], [0.62, 0.8]], "lugsMinus": [[0.36, 0.56]], "caps": [-0.7, 0.7], "capR": 0.045, "capHeight": 0.03, "slots": [-0.65, 0.65], "chamfer": [0.012, 0.015]},
+      "lods": [{"distance": 0}, {"distance": 16}, {"distance": 45}],
+      "variants": [
+        {"index": 0, "name": "orange", "seed": 15301, "look": {"plastic": "#d4531c", "band": "#e9e6df", "cap": "#e9e6df", "grime": 0.3, "wear": 0.5, "edge": 0.35, "fade": 0.12}},
+        {"index": 1, "name": "white", "seed": 15302, "look": {"plastic": "#e2dfd8", "band": "#c8301f", "cap": "#c8301f", "grime": 0.35, "wear": 0.5, "edge": 0.3, "fade": 0.05}},
+        {"index": 2, "name": "red", "seed": 15303, "look": {"plastic": "#b52a20", "band": "#e9e6df", "cap": "#e9e6df", "grime": 0.3, "wear": 0.5, "edge": 0.35, "fade": 0.15}},
+        {"index": 3, "name": "yellow", "seed": 15304, "look": {"plastic": "#e0b220", "band": "#2a2a2a", "cap": "#2a2a2a", "grime": 0.3, "wear": 0.5, "edge": 0.35, "fade": 0.1}}
       ]
     }
   ]

@@ -31,6 +31,7 @@ export type KeyAction =
   | 'resetView'
   | 'logic'
   | 'paint'
+  | 'changeStyle'
   | 'groundPaint'
   | 'terrain'
   | 'erase'
@@ -122,12 +123,13 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   tool('notes', 'J', 'KeyJ', 'Note pins: click to pin a note for the map\'s makers, click a pin to edit it, drag to move it'),
   tool('botHints', 'Y', 'KeyY', 'Bot hints: mark chokepoints, sniper, camp and staging spots and jump links for bots'),
   { action: 'groundPaint', group: 'Tools', keys: 'Shift+B', what: 'Ground paint: the ground only (the Terrain tool\'s Paint brush); buildings stay as they are', codes: ['KeyB'], shift: true },
-  { action: 'paint', group: 'Tools', keys: 'B', what: 'Structure paint: tiles, blocks, bars and set pieces (never the ground: Shift+B)', codes: ['KeyB'], shift: false },
+  { action: 'paint', group: 'Tools', keys: 'B', what: 'Paint (Dress): tiles, blocks, bars and set pieces by hand (never the ground: Shift+B)', codes: ['KeyB'], shift: false },
+  { action: 'changeStyle', group: 'Tools', keys: 'C', what: 'Change style: click a building or set piece to put it in the style card picked in Dress → Styles (Alt-click picks one up)', codes: ['KeyC'], shift: false },
   { action: 'build', group: 'Tools', keys: 'Shift+O', what: 'Build: rooms, floors, walls, openings and stairs on the 4 m bay grid (the last part used)', codes: ['KeyO'], shift: true },
   tool('terrain', 'T', 'KeyT', 'Terrain (again: the next brush)'),
   { action: 'raceTrack', group: 'Tools', keys: 'Shift+G', what: 'Paths, on the track (NPC traffic)', codes: ['KeyG'], shift: true },
   tool('paths', 'G', 'KeyG', 'Paths: roads, walks and tracks'),
-  tool('envBrush', 'N', 'KeyN', "Environment brush: paint our trees, plants and rocks (the Nature tab's mix)"),
+  tool('envBrush', 'N', 'KeyN', "Environment brush: paint our trees, plants and rocks (Ground → Cover's mix)"),
   tool('logic', 'L', 'KeyL', 'Open or close the logic panel'),
   { action: 'rotateFine', group: 'Selection', keys: 'Shift+R', what: 'Turn the selection or the piece being placed a finer step', codes: ['KeyR'], shift: true },
   { action: 'rotate', group: 'Selection', keys: 'R', what: 'Turn the selection or the piece being placed', codes: ['KeyR'], shift: false },
@@ -149,7 +151,7 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   { action: 'resetView', group: 'View and camera', keys: 'Home', what: "Back to the level's overview", codes: ['Home'] },
   { action: 'brushBigger', group: 'Brushes', keys: ']', what: 'Bigger brush (Terrain, Environment brush), or the see-through ground circle', codes: ['BracketRight'] },
   { action: 'brushSmaller', group: 'Brushes', keys: '[', what: 'Smaller brush (Terrain, Environment brush), or the see-through ground circle', codes: ['BracketLeft'] },
-  { action: 'pickStyle', group: 'Brushes', keys: 'I', what: 'Structure paint: pick up the look under the pointer', codes: ['KeyI'] },
+  { action: 'pickStyle', group: 'Brushes', keys: 'I', what: 'Paint: pick up the material under the pointer; Change style: pick up its style', codes: ['KeyI'] },
   { action: 'keys', group: 'Map and panels', keys: '?', what: 'This list of keys', codes: ['Slash'], chars: ['?'], shift: true },
   { action: 'search', group: 'Map and panels', keys: '/', what: 'Search the palette', codes: ['Slash'] },
   { action: 'commandSearch', group: 'Map and panels', keys: 'Ctrl+K', what: 'Command search: every tool and action, Map settings fields and pieces', codes: ['KeyK'], mod: true },
@@ -164,8 +166,9 @@ export const EDITOR_KEY_NOTES: readonly KeyNote[] = [
   { group: 'Placing', keys: 'Ctrl or Alt', what: 'Measure without snapping (hold while measuring)', held: FREE_MEASURE_KEYS },
   { group: 'Mouse', keys: 'Click', what: 'Place, select or act with the tool in hand' },
   { group: 'Mouse', keys: 'Shift+click', what: 'Add to the selection (Paths, Routes: put a point in)' },
-  { group: 'Mouse', keys: 'Drag', what: 'Select: move it, or box-select on empty ground; brushes: paint a stroke' },
-  { group: 'Mouse', keys: 'Alt+click', what: 'Select or Erase: just that piece of a moving build; Paint: pick up a look' },
+  { group: 'Mouse', keys: 'Drag', what: 'Select: move it, or box-select on empty ground (Ctrl+drag: anywhere); brushes: paint a stroke' },
+  { group: 'Mouse', keys: 'Ctrl+drag', what: 'Select: a selection box from anywhere, over tiles and floors too (⌘+drag on a Mac; Shift adds); a building partly in it gives its floors there, for Delete' },
+  { group: 'Mouse', keys: 'Alt+click', what: 'Select or Erase: just that piece of a moving build; Paint: pick up a material; Change style: pick up a style' },
   { group: 'Mouse', keys: 'Shift+drag', what: 'Terrain: the brush the other way (lower, for Raise)' },
   { group: 'Mouse', keys: 'Right-click', what: 'Select: the selection menu; Walls: back to automatic; paths: remove a point' },
   { group: 'Mouse', keys: 'Ring drag', what: "Select: drag the gizmo's ring to turn the selection (Shift: a finer step; Esc cancels)" },

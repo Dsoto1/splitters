@@ -15,6 +15,9 @@ import { setWorldExposure } from "./dayCycleView.ts";
  * and the exposure is lifted by (1 / level)^EYE.compensation, at most EYE.lift. Only a uniform changes (the world's
  * exposure written quietly, dayCycleView.ts setWorldExposure), on every tier, WebGPU and WebGL2 alike.
  *
+ * Split screen: each view has its own eye (view.ts seatEyes), its lift put on while that view is drawn, so a player in
+ * a dark room is not dimmed or brightened by where the other one looks (docs/SPLIT_SCREEN.md, "Eye adaptation per view").
+ *
  * Pure parts (adaptLevel, eyeLift, viewLevel) are unit-tested in test/eyeAdaptation.test.ts.
  */
 export const EYE = {
@@ -111,6 +114,11 @@ export class EyeAdaptation {
   lift = 1;
   /** Tests and the pictures: off holds the lift at 1. */
   enabled = true;
+  /**
+   * Off: the lift is worked out but not written to the world's exposure (a split-screen seat's eye: its lift goes on
+   * only while its own view is drawn, wear()).
+   */
+  apply = true;
   private readonly samples: number[] = [];
   private ray = 0;
   private lastAt = 0;
@@ -218,7 +226,12 @@ export class EyeAdaptation {
     if (Math.abs(lift - this.lift) < 1e-4 && !(lift === 1 && this.lift !== 1))
       return;
     this.lift = lift;
-    setWorldExposure(this.ip, "eye", lift);
+    if (this.apply) setWorldExposure(this.ip, "eye", lift);
+  }
+
+  /** This eye's lift on the world's exposure now (split screen: as its own view is drawn). */
+  wear(): void {
+    setWorldExposure(this.ip, "eye", this.lift);
   }
 
   dispose(): void {

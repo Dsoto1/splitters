@@ -2,6 +2,7 @@ import { GAME_MODES, type GameMode } from '../sim/rules.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
 import { plainName } from './clientMessages.ts';
 import { isRegion, type Region } from './profile.ts';
+import { MAP_FORMAT_VERSION } from '../map/mapKeys.ts';
 
 /**
  * The game browser's listings: matches players host from their own browsers
@@ -26,6 +27,11 @@ export interface LobbyListing {
   max: number;
   /** PROTOCOL_VERSION: only matching games are listed. */
   version: number;
+  /**
+   * The map format the game sends (its host's MAP_FORMAT_VERSION; GPT audit MV01): the game browser marks a game this
+   * build can't read "Needs a newer game version" (needsNewerGame). Absent: an older host, shown as before.
+   */
+  mf?: number;
   /** The host set up a relay (so players on strict networks can likely connect). */
   relay: boolean;
   /**
@@ -88,6 +94,9 @@ export function claimsOfficial(text: string): boolean {
   return /officia|toshiro|tietrigger|tiietrigger/.test(plain);
 }
 
+/** A listed game (or LAN server) plays a map format newer than this build reads: joining would be refused (MV01). */
+export const needsNewerGame = (mf: number | undefined): boolean => mf !== undefined && mf > MAP_FORMAT_VERSION;
+
 /** An advert from untrusted JSON, or null if anything is off. */
 export function parseAdvert(v: unknown): LobbyAdvert | null {
   if (typeof v !== 'object' || v === null) return null;
@@ -100,6 +109,7 @@ export function parseAdvert(v: unknown): LobbyAdvert | null {
   const max = int(o.max, 1, MAX_PLAYER_SLOTS);
   const players = int(o.players, 0, MAX_PLAYER_SLOTS);
   const version = int(o.version, 0, 1_000_000);
+  const mf = int(o.mf, 1, 9999);
   if (!code || !name || !host || !map || !mode || max === null || players === null || version === null) return null;
   const mapId = typeof o.mapId === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(o.mapId) ? o.mapId : undefined;
   const community = o.community === true;
@@ -115,6 +125,7 @@ export function parseAdvert(v: unknown): LobbyAdvert | null {
     players: Math.min(players, max),
     max,
     version,
+    ...(mf !== null ? { mf } : {}),
     relay: o.relay === true,
     ...(o.hostType === 'dedicated' ? { hostType: 'dedicated' as const } : {}),
     ...(isRegion(o.region) ? { region: o.region } : {}),

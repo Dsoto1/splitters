@@ -8,6 +8,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { offscreenCamera, offscreenProjection } from './offscreen.ts';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 as V3 } from '@babylonjs/core/Maths/math.vector';
 import type { MapDocument, MountDef, TileDefinition } from '@tiletrigger/shared';
 import { ModelLibrary } from '../content/models.ts';
@@ -77,9 +78,8 @@ export class ModelThumbnails {
     const key = `${view}:${size}:${fit === 'box' ? '' : `${fit}:`}${path}`;
     let p = this.cache.get(key);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.render(path, view, size, fit))) as Promise<string>;
-      p.catch(() => this.cache.delete(key));
-      this.cache.set(key, p);
+      p = this.next(() => this.render(path, view, size, fit));
+      this.forgetIfFailed(key, p);
     }
     return p;
   }
@@ -89,9 +89,8 @@ export class ModelThumbnails {
     const key = `tile:${size}:${def.id}`;
     let p = this.cache.get(key);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.renderTile(def, size))) as Promise<string>;
-      p.catch(() => this.cache.delete(key));
-      this.cache.set(key, p);
+      p = this.next(() => this.renderTile(def, size));
+      this.forgetIfFailed(key, p);
     }
     return p;
   }
@@ -104,9 +103,8 @@ export class ModelThumbnails {
     const k = `map:${size}:${dir ? `${dir.join(',')}:` : ''}${key}`;
     let p = this.cache.get(k);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.renderMap(doc, models, size, dir))) as Promise<string>;
-      p.catch(() => this.cache.delete(k));
-      this.cache.set(k, p);
+      p = this.next(() => this.renderMap(doc, models, size, dir));
+      this.forgetIfFailed(k, p);
     }
     return p;
   }
@@ -120,11 +118,26 @@ export class ModelThumbnails {
     const key = `mount:${size}:${def.id}`;
     let p = this.cache.get(key);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.renderMount(def, size))) as Promise<string>;
-      p.catch(() => this.cache.delete(key));
-      this.cache.set(key, p);
+      p = this.next(() => this.renderMount(def, size));
+      this.forgetIfFailed(key, p);
     }
     return p;
+  }
+
+  /**
+   * Draw a picture after the ones already asked for (one at a time). The caller gets its own result, a failure included;
+   * the queue goes on after it either way (a failed picture never fails the ones behind it).
+   */
+  private next(draw: () => Promise<string>): Promise<string> {
+    const p = this.queue.then(draw);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  /** Cache a picture; one that fails is forgotten, so the next ask draws it again. */
+  private forgetIfFailed(key: string, p: Promise<string>): void {
+    p.catch(() => this.cache.get(key) === p && this.cache.delete(key));
+    this.cache.set(key, p);
   }
 
   /** How many pictures have been rendered here (MapMaker's palette uses its prebuilt atlas instead where it can). */
@@ -179,9 +192,16 @@ export class ModelThumbnails {
   private async renderMount(def: Pick<MountDef, 'model' | 'scale' | 'rideHeight' | 'wheels'>, size: number): Promise<string> {
     const { tireScale } = await import('../game/mountVisuals.ts');
     const wheels = def.wheels!;
-    const body = await this.models.instantiate(def.model, 'thumbbody');
-    const tires = await Promise.all(wheels.at.map((_, i) => this.models.instantiate(wheels.model, `thumbtire${i}`)));
+    // Every model is this picture's to take away from the moment it is in: a tire that fails leaves no body (nor a tire
+    // that comes in after it) in the picture scene.
+    const made: TransformNode[] = [];
+    const take = (n: TransformNode) => (made.push(n), n);
     try {
+      const body = take(await this.models.instantiate(def.model, 'thumbbody'));
+      const settled = await Promise.allSettled(wheels.at.map((_, i) => this.models.instantiate(wheels.model, `thumbtire${i}`).then(take)));
+      const failed = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      const tires = settled.map((r) => (r as PromiseFulfilledResult<TransformNode>).value);
       // The body at its drawn size, its lowest point at its ride height over the ground (y 0), as createMountNode does.
       const scale = def.scale ?? 1;
       if (scale !== 1) body.scaling.scaleInPlace(scale);
@@ -200,8 +220,7 @@ export class ModelThumbnails {
       for (const n of nodes) n.getHierarchyBoundingVectors(true);
       return await this.renderMeshes(nodes.flatMap((n) => n.getChildMeshes()), 'three-quarter', size);
     } finally {
-      body.dispose();
-      for (const t of tires) t.dispose();
+      for (const n of made) n.dispose();
     }
   }
 
@@ -242,7 +261,11 @@ export class ModelThumbnails {
         this.camera.position.copyFrom(tight.target.add(dir.scale(tight.distance * 1.08)));
         this.camera.setTarget(tight.target);
       } else {
-        this.camera.position.copyFrom(centre.add(dir.scale((radius / Math.tan(half)) * 1.05)));
+        // A side strip is wide and short: a model about as tall as it is long (a cube) would fill the width and lose its
+        // top and bottom, so the camera also backs off far enough for the box's height (plus its depth toward the camera).
+        const ext = max.subtract(min);
+        const tallFit = view === 'side' ? ((ext.y / 2) * 1.1) / Math.tan(0.3) + Math.max(ext.x, ext.z) / 2 : 0;
+        this.camera.position.copyFrom(centre.add(dir.scale(Math.max((radius / Math.tan(half)) * 1.05, tallFit))));
         this.camera.setTarget(centre);
       }
       const deadline = performance.now() + readyMs;

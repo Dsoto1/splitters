@@ -1,0 +1,49 @@
+{
+  "id": "core.frost_bore",
+  "code": 97,
+  "displayName": "Frost-Bore",
+  "category": "shotgun",
+  "kind": "projectile",
+  "slot": 4,
+  "pellets": 6,
+  "spread": 0.07,
+  "fireIntervalTicks": 45,
+  "magazine": 5,
+  "reserveMax": 25,
+  "pickupAmmo": 10,
+  "reloadTicks": 100,
+  "raiseTicks": 24,
+  "botDesirability": 0.62,
+  "botRange": [0, 14],
+  "ammo": "shells",
+  "projectile": {
+    "speed": 55,
+    "gravity": 5,
+    "fuseSeconds": 1,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 0,
+    "visual": "shard",
+    "impactDamage": 14,
+    "bounce": 0.5,
+    "maxBounces": 1,
+    "status": { "kind": "chill", "seconds": 2, "amount": 0.08, "solid": true }
+  },
+  "view": {
+    "model": "guns/frost_bore.glb",
+    "held": { "medium": "guns/frost_bore.medium.glb", "high": "guns/frost_bore.high.glb" },
+    "fallback": "weapons/flak.glb",
+    "viewOffset": [0.23, -0.24, 0.6],
+    "tracer": "#9fe6ff",
+    "hold": { "style": "long", "grip": [0, -0.01, -0.28], "support": [0, -0.01, 0.2], "shoulder": [0, -0.03, -0.5] },
+    "reloadSound": "reload.end.c",
+    "muzzleAt": [0, 0.055, 0.5],
+    "sound": "fire.flak"
+  },
+  "notes": {
+    "description": "Ice shards that bounce once and chill what they hit: a full blast slows a target hard, two blasts kill up close.",
+    "model": "The owner's own Viking Frost-Bore Shard Cannon (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit flak cannon's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the Flak Cannon's rules (docs/WEAPONS_INTAKE_1127.md #52); the Flak Cannon's shards with the Freeze Ray's chill: 6 shards of 14 (the Flak's 7 of 13) that bounce once, each adding 0.08 chill for 2 s (a full blast about half-way to frozen); a freeze on hit is a new mechanic, an owner question."
+  }
+}

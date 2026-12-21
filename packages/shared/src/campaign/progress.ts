@@ -14,6 +14,12 @@ export interface CampaignProgress {
   convergences: string[];
   /** Characters unlocked by the campaign (look ids). */
   characters: string[];
+  /**
+   * When Story was last reset (ms, the hub's clock; absent: never). A copy from before the newest reset loses to it in
+   * a merge (mergeProgress), so a device still holding the old wins can't bring them back (owner, 2026-12-13: Reset
+   * Story, apart from Start fresh).
+   */
+  resetAt?: number;
 }
 
 export const emptyProgress = (): CampaignProgress => ({ maps: [], sectors: [], convergences: [], characters: [] });
@@ -34,17 +40,31 @@ export function progressShape(raw: unknown): CampaignProgress | null {
     if (!Array.isArray(v)) return null;
     out[f] = tidy(v.filter((x): x is string => typeof x === 'string' && ITEM.test(x)).slice(0, LIST_MAX));
   }
+  const at = o.resetAt;
+  if (typeof at === 'number' && Number.isFinite(at) && at > 0) out.resetAt = Math.floor(at);
   return out;
 }
 
-/** Two copies of progress as one: everything either has (union). */
+/** A copy of `p`'s lists with its reset time (when it has one). */
+const withReset = (p: CampaignProgress, out: CampaignProgress): CampaignProgress => (p.resetAt ? { ...out, resetAt: p.resetAt } : out);
+
+/**
+ * Two copies of progress as one: everything either has (union). A copy from before the other's Story reset (an older
+ * `resetAt`) is left out: the reset copy, as it is.
+ */
 export function mergeProgress(a: CampaignProgress, b: CampaignProgress): CampaignProgress {
+  const ra = a.resetAt ?? 0;
+  const rb = b.resetAt ?? 0;
+  const [x, y] = ra === rb ? [a, b] : ra > rb ? [a, emptyProgress()] : [b, emptyProgress()];
   const out = emptyProgress();
-  for (const f of FIELDS) out[f] = tidy([...a[f], ...b[f]]).slice(0, LIST_MAX);
-  return out;
+  for (const f of FIELDS) out[f] = tidy([...x[f], ...y[f]]).slice(0, LIST_MAX);
+  return withReset(x, out);
 }
 
-export const sameProgress = (a: CampaignProgress, b: CampaignProgress): boolean => FIELDS.every((f) => a[f].join() === b[f].join());
+export const sameProgress = (a: CampaignProgress, b: CampaignProgress): boolean => (a.resetAt ?? 0) === (b.resetAt ?? 0) && FIELDS.every((f) => a[f].join() === b[f].join());
+
+/** Story reset (owner, 2026-12-13): no stages won, no sectors, convergences or Story characters, stamped `at` (ms). */
+export const resetProgress = (at: number): CampaignProgress => ({ ...emptyProgress(), resetAt: Math.max(1, Math.floor(at)) });
 
 /** What a completion event changed (all empty when it was already done). */
 export interface CampaignEvents {
@@ -81,7 +101,7 @@ export function settleProgress(p: CampaignProgress, data: CampaignData): { progr
     }
     if (conv.has(c.id) && c.maps.every((m) => maps.has(stageKey(c.id, m)))) c.rewards.forEach(grant);
   }
-  return { progress: { maps: tidy(maps), sectors: tidy(sectors), convergences: tidy(conv), characters: tidy(chars) }, events };
+  return { progress: withReset(p, { maps: tidy(maps), sectors: tidy(sectors), convergences: tidy(conv), characters: tidy(chars) }), events };
 }
 
 /** Where a stage stands: won, the one to play next, or locked behind the one before it. */

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NavWorld, initNavigation } from '../src/nav/index.ts';
-import { EditHistory, PhysicsWorld, applyBrush, buildMapGeometry, initPhysics, loadMap, mapTerrainMesh, newTerrain, paintSlopes, serializeMap, smoothGrid, smoothTerrain, stepMovement, terrainHoldMask, terrainHeightAt, terrainRaycast, terrainSpacingFor, validateMap, TERRAIN_SURFACES, type MapDocument } from '../src/index.ts';
+import { EditHistory, PhysicsWorld, applyBrush, brushCarry, brushRingMarks, brushStepStrength, brushWeight, buildMapGeometry, initPhysics, loadMap, mapTerrainMesh, newTerrain, paintSlopes, serializeMap, smoothGrid, smoothTerrain, stepMovement, terrainCellAt, terrainHoldMask, terrainHeightAt, terrainPickAt, terrainRaycast, terrainSpacingFor, validateMap, TERRAIN_SURFACES, type MapDocument } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -69,6 +69,134 @@ describe('terrain', () => {
     expect(applyBrush(painted, { brush: 'paint', x: 0, z: 0, radius: 3, strength: 1, ground: null }).materials.every((m) => m === 0)).toBe(true);
     // The input terrain is never changed.
     expect(terrainHeightAt(t, 0, 0)).toBeCloseTo(2, 2);
+  });
+
+  it('a sculpt brush fades with its falloff: soft is the brush as it was, hard is full strength out to the edge', () => {
+    // Soft (absent, or 1): to the last bit the bump the brush always was, so strokes made before the setting come out the same.
+    for (let d = 0; d <= 1.2; d += 0.0125) {
+      const was = d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d);
+      expect(brushWeight(d)).toBe(was);
+      expect(brushWeight(d, 1)).toBe(was);
+    }
+    // Hard: full strength inside the radius. Between: a full-strength core, the fade round it.
+    expect([brushWeight(0, 0), brushWeight(0.999, 0), brushWeight(1, 0)]).toEqual([1, 1, 0]);
+    expect([brushWeight(0.5, 0.5), brushWeight(0.75, 0.5), brushWeight(1, 0.5)]).toEqual([1, 0.5, 0]);
+    expect(brushWeight(0.25, 0.75)).toBe(1);
+    // Out of range reads as the nearest end.
+    expect([brushWeight(0.9, -3), brushWeight(0.5, 7)]).toEqual([1, brushWeight(0.5)]);
+
+    const flat = newTerrain(64, 2);
+    const raise = (falloff?: number) => applyBrush(flat, { brush: 'raise', x: 0, z: 0, radius: 10, strength: 4, ...(falloff === undefined ? {} : { falloff }) });
+    const soft = raise();
+    expect(raise(1).heights).toEqual(soft.heights);
+    expect(terrainHeightAt(soft, 0, 0)).toBeCloseTo(4, 2);
+    expect(terrainHeightAt(soft, 6, 0)).toBeCloseTo(4 * (0.5 + 0.5 * Math.cos(Math.PI * 0.6)), 2);
+    expect(terrainHeightAt(soft, 10, 0)).toBe(0);
+    // Hard: a mesa, level right across, with nothing raised outside the radius.
+    const hard = raise(0);
+    for (const [x, z] of [[0, 0], [8, 0], [-8, 0], [6, 6], [0, -8]] as const) expect(terrainHeightAt(hard, x, z)).toBe(4);
+    for (const [x, z] of [[10, 0], [8, 8], [0, 12]] as const) expect(terrainHeightAt(hard, x, z)).toBe(0);
+    // Half: level across half the radius, then the fade.
+    const half = raise(0.5);
+    for (const [x, z] of [[0, 0], [4, 0], [2, -4]] as const) expect(terrainHeightAt(half, x, z)).toBe(4);
+    expect(terrainHeightAt(half, 8, 0)).toBeCloseTo(4 * (0.5 + 0.5 * Math.cos((Math.PI * 0.3) / 0.5)), 2);
+    expect(terrainHeightAt(half, 10, 0)).toBe(0);
+    // Every sculpt brush takes it: a hard Flatten at full strength is level across its whole radius in one pass.
+    const hill = applyBrush(flat, { brush: 'raise', x: 0, z: 0, radius: 20, strength: 9 });
+    const levelled = applyBrush(hill, { brush: 'flatten', x: 0, z: 0, radius: 10, strength: 1, target: 3, falloff: 0 });
+    for (const [x, z] of [[0, 0], [8, 0], [6, 6], [-4, 8]] as const) expect(terrainHeightAt(levelled, x, z)).toBe(3);
+    expect(terrainHeightAt(levelled, 12, 0)).toBe(terrainHeightAt(hill, 12, 0));
+    // Ground paint and plants cover their radius whatever the falloff.
+    const paint = (falloff: number) => applyBrush(flat, { brush: 'paint', x: 0, z: 0, radius: 6, strength: 1, ground: 'core.pbr_forest', falloff }).materials;
+    expect(paint(0)).toEqual(paint(1));
+    const plants = (falloff: number) => applyBrush(flat, { brush: 'foliage', x: 0, z: 0, radius: 6, strength: 1, level: 4, falloff }).foliage;
+    expect(plants(0)).toEqual(plants(1));
+    expect(plants(0).filter((l) => l === 4).length).toBeGreaterThan(20);
+  });
+
+  it('the ring marks where a sculpt brush is at half and at full strength', () => {
+    // Soft: half strength at half the radius (where the ring always had its inner circle); the core is the centre itself.
+    expect(brushRingMarks()).toEqual({ half: 0.5, core: null });
+    expect(brushRingMarks(1)).toEqual({ half: 0.5, core: null });
+    // Harder: the core's edge too, and at each mark the brush has the strength the ring says.
+    expect(brushRingMarks(0.5)).toEqual({ half: 0.75, core: 0.5 });
+    for (const f of [1, 0.8, 0.5, 0.25]) {
+      const { half, core } = brushRingMarks(f);
+      expect(brushWeight(half!, f)).toBeCloseTo(0.5, 10);
+      if (core !== null) expect([brushWeight(core, f), brushWeight(core + 0.01, f) < 1]).toEqual([1, true]);
+    }
+    // Hard: one circle, the edge.
+    expect(brushRingMarks(0)).toEqual({ half: null, core: null });
+  });
+
+  it('Alt-click takes the ground, the plants and the height under the pointer', () => {
+    let t = newTerrain(64, 2);
+    expect(terrainCellAt(t, -31, -31)).toBe(0);
+    expect(terrainCellAt(t, 31, 31)).toBe(32 * 32 - 1);
+    expect([terrainCellAt(t, 33, 0), terrainCellAt(t, 0, -33), terrainCellAt(t, 32, 32)]).toEqual([null, null, null]);
+    // Unpainted ground is the base (it follows the Ground theme): the pick is the base, with the cover its ground grows.
+    expect(terrainPickAt(t, 1, 1)).toEqual({ ground: null, level: 2, height: 0 });
+    expect(terrainPickAt(t, 40, 0)).toBeNull();
+    t = applyBrush(t, { brush: 'paint', x: 10, z: 10, radius: 4, strength: 1, ground: 'core.pbr_gravel' });
+    t = applyBrush(t, { brush: 'raise', x: 10, z: 10, radius: 8, strength: 3, falloff: 0 });
+    expect(terrainPickAt(t, 10.5, 10.5)).toEqual({ ground: 'core.pbr_gravel', level: 0, height: 3 });
+    expect(terrainPickAt(t, -10, -10)).toEqual({ ground: null, level: 2, height: 0 });
+    // Painted plants are picked as painted; a slope's height to the centimetre.
+    t = applyBrush(t, { brush: 'foliage', x: 10, z: 10, radius: 3, strength: 1, level: 4 });
+    expect(terrainPickAt(t, 10.5, 10.5)!.level).toBe(4);
+    const slope = applyBrush(newTerrain(64, 2), { brush: 'raise', x: 0, z: 0, radius: 20, strength: 5 });
+    const picked = terrainPickAt(slope, 7.3, 2.1)!.height;
+    expect(picked).toBeCloseTo(terrainHeightAt(slope, 7.3, 2.1)!, 2);
+    expect(Math.round(picked * 100)).toBeCloseTo(picked * 100, 6);
+  });
+
+  it('a held brush keeps the fractions rounding takes, so it reaches its height on any screen', () => {
+    // Heights are whole centimetres. Flatten moves the ground a share of the way each frame, so near its height a
+    // frame's step rounds to nothing: held for 10 s at 60 frames a second and the default Strength (50%) it stopped
+    // 7 cm short in the middle and further short toward the edge.
+    const held = (brush: 'flatten' | 'lower' | 'raise', rate: number, fps: number, seconds: number, keep: boolean) => {
+      let t = newTerrain(64, 2);
+      const carry = keep ? brushCarry(t) : undefined;
+      for (let i = 0; i < fps * seconds; i++) t = applyBrush(t, { brush, x: 0, z: 0, radius: 10, strength: brushStepStrength(brush, rate, 1 / fps), target: 3, carry });
+      return t;
+    };
+    const lost = held('flatten', 0.5, 60, 10, false);
+    expect(terrainHeightAt(lost, 0, 0)).toBeCloseTo(2.93, 5);
+    expect(terrainHeightAt(lost, 4, 0)!).toBeLessThan(2.9);
+    // With the stroke's fractions carried from frame to frame it reaches the height, exactly, well out from the middle.
+    const kept = held('flatten', 0.5, 60, 10, true);
+    for (const [x, z] of [[0, 0], [2, 0], [4, 0], [0, -4], [4, 4]] as const) expect(terrainHeightAt(kept, x, z)).toBe(3);
+    // The same at any frame rate and Strength: only how long it takes differs.
+    for (const [rate, fps] of [[1, 30], [1, 120], [0.25, 60], [0.05, 30]] as const) expect(terrainHeightAt(held('flatten', rate, fps, 60, true), 0, 0)).toBe(3);
+    // A low Strength on a fast screen: at 5% and 120 frames a second Raise and Lower did nothing at all (each frame's
+    // quarter centimetre rounded away); they now move the ground at their rate, 0.3 m a second.
+    expect(held('lower', 0.05, 120, 2, false).heights.every((h) => h === 0)).toBe(true);
+    expect(held('raise', 0.05, 120, 2, false).heights.every((h) => h === 0)).toBe(true);
+    expect(terrainHeightAt(held('lower', 0.05, 120, 2, true), 0, 0)).toBeCloseTo(-0.6, 2);
+    expect(terrainHeightAt(held('lower', 0.05, 60, 2, true), 0, 0)).toBeCloseTo(-0.6, 2);
+    expect(terrainHeightAt(held('raise', 0.05, 120, 2, true), 0, 0)).toBeCloseTo(0.6, 2);
+    // The brush's shape holds right out to its edge (the outer ground no longer stays behind).
+    const hill = held('raise', 0.05, 120, 2, true);
+    expect(terrainHeightAt(hill, 8, 0)!).toBeCloseTo(0.6 * (0.5 + 0.5 * Math.cos(Math.PI * 0.8)), 2);
+    // Without the fractions (one application, as the whole-map tools and old callers make) nothing changes.
+    const once = { brush: 'raise', x: 0, z: 0, radius: 10, strength: 0.137 } as const;
+    expect(applyBrush(newTerrain(64, 2), { ...once, carry: brushCarry(newTerrain(64, 2)) }).heights).toEqual(applyBrush(newTerrain(64, 2), once).heights);
+    // The limits still hold, and nothing is owed past them.
+    const carry = brushCarry(newTerrain(64, 2));
+    const top = applyBrush(newTerrain(64, 2), { brush: 'raise', x: 0, z: 0, radius: 10, strength: 500, falloff: 0, carry });
+    expect(Math.max(...top.heights)).toBe(20000);
+    expect(Math.max(...carry.map(Math.abs))).toBe(0);
+  });
+
+  it('a held brush moves the ground at a steady rate, whatever the frames', () => {
+    // Raise and lower: 6 m a second at the centre at full strength; roughen 1.5; the rest blend 8 times a second, never past 1.
+    expect(brushStepStrength('raise', 1, 1 / 30)).toBeCloseTo(0.2, 10);
+    expect(brushStepStrength('lower', 0.5, 1 / 60)).toBeCloseTo(0.05, 10);
+    expect(brushStepStrength('roughen', 1, 1 / 30)).toBeCloseTo(0.05, 10);
+    for (const b of ['smooth', 'flatten', 'paint', 'foliage'] as const) {
+      expect(brushStepStrength(b, 1, 1 / 30)).toBeCloseTo(8 / 30, 10);
+      expect(brushStepStrength(b, 1, 1)).toBe(1);
+    }
   });
 
   it('paints steep slopes as stone', () => {
@@ -150,7 +278,8 @@ describe('terrain', () => {
     h.execute('Terrain raise', { kind: 'setTerrain', before: t, after: hill });
     expect(terrainHeightAt(h.doc.terrain!, 1, 0)).toBeGreaterThan(1.5);
     h.undo();
-    expect(h.doc.terrain).toBe(t);
+    // (Equal, not the same object: the history keeps the stroke's patch, not the terrain on both sides. Undo by patch.)
+    expect(h.doc.terrain).toEqual(t);
     h.undo();
     expect(h.doc.terrain).toBeNull();
   });

@@ -1,6 +1,7 @@
 import {
   applyCommand,
   emptySelection,
+  floorsInBox,
   groupName,
   groupOf,
   levelName,
@@ -19,7 +20,7 @@ import {
 import { readClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
 import { openCommandSearch } from './commandSearch.ts';
-import { PART_AGAIN_PX, cyclePick, partsUnderPointer, stepPartCycle, type PartCycle } from './partPick.ts';
+import { PART_AGAIN_PX, cyclePick, partKey, partsUnderPointer, stepPartCycle, type PartCycle, type PartPick } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
 
@@ -53,7 +54,8 @@ export class EditorInput {
   constructor(readonly app: EditorApp) {}
 
   /** Box select (Select tool, drag on empty ground): the rectangle on screen. */
-  marquee: { x0: number; y0: number; x1: number; y1: number; add: boolean; moved: boolean } | null = null;
+  /** `parts`: drawn with Ctrl/Cmd (anywhere, over tiles too): a building only partly in it gives its floors in it. */
+  marquee: { x0: number; y0: number; x1: number; y1: number; add: boolean; moved: boolean; parts?: boolean } | null = null;
   drag: DragState | null = null;
 
   /**
@@ -160,7 +162,8 @@ export class EditorInput {
     item('Focus', 'F', () => this.app.focusSelection());
     // (A part picked with Alt-click: Delete takes out just that part.)
     const part = this.app.partPick;
-    item(part ? `Delete ${partTargetName(part.target, part.style).toLowerCase()}` : 'Delete', 'Del', () => this.app.edits.deleteSelection());
+    const boxed = this.app.boxParts.length;
+    item(part ? `Delete ${partTargetName(part.target, part.style).toLowerCase()}` : boxed ? `Delete ${boxed} floor${boxed === 1 ? '' : 's'}` : 'Delete', 'Del', () => this.app.edits.deleteSelection());
     if (pieces.length === 1 && this.app.selCount() === 1) item('Explode to tiles', '', () => this.app.pieces.explode(pieces[0]!));
     item('Save as set piece…', '', () => this.app.pieces.saveSelectionDialog());
     item('Add supports…', '', () => this.app.edits.addSupports());
@@ -325,16 +328,20 @@ export class EditorInput {
   }
 
   /**
-   * Box select (Select tool, drag on empty ground): everything whose middle is inside the box on screen, on the level
-   * being edited: tiles, set pieces (whole) and things (a moving build whole). Shift adds to the selection. A click
-   * that didn't drag selects nothing.
+   * Box select (Select tool, drag on empty ground, or Ctrl/Cmd+drag anywhere): everything whose middle is inside the box
+   * on screen, on the level being edited: tiles, set pieces (whole) and things (a moving build whole). Shift adds to the
+   * selection. A click that didn't drag selects nothing. Drawn with Ctrl/Cmd (owner, 2026-12-14: a second floor's middle
+   * out, its edge kept), a building only partly in the box gives the floors of its bays in it (`boxParts`, for Delete),
+   * one wholly in it is picked whole as before.
    */
   endMarquee(): void {
     const m = this.marquee!;
     this.marquee = null;
     this.drawMarquee();
     if (!m.moved) {
+      // (A Ctrl/Cmd click without a drag: nothing selected, as on empty ground; it opens no path.)
       if (!m.add) this.app.setSelection(emptySelection());
+      if (m.parts) return;
       // A plain click on a road, trail, track or route with nothing else under the pointer: that path, opened in
       // the Paths tool (its points to drag, add and remove; its length and look in the pane).
       const path = m.add ? null : this.app.paths.pathUnder(this.app.hoverPoint);
@@ -355,12 +362,42 @@ export class EditorInput {
       return { x: (here.reduce((s, c) => s + c[0]!, 0) / here.length) * cellSize, y: this.app.level * levelHeight + 1, z: (here.reduce((s, c) => s + c[1]!, 0) / here.length) * cellSize };
     };
     const tiles = this.app.doc.classicStructure.tiles.filter((t) => !this.app.outliner.blocked.has(t.id) && ((c) => !!c && inside(c))(middle(placementCells(t) ?? []))).map((t) => t.id);
-    const pieces = [...this.app.expansion.footprints].filter(([id, cells]) => !this.app.outliner.blocked.has(id) && ((c) => !!c && inside(c))(middle(cells))).map(([id]) => id);
+    const boxed: PartPick[] = [];
+    const pieces = [...this.app.expansion.footprints]
+      .filter(([id, cells]) => {
+        if (this.app.outliner.blocked.has(id)) return false;
+        if (m.parts && this.app.pieceDef(this.app.placementOf(id)?.piece ?? '')?.building) {
+          const y = this.app.level * levelHeight + 1;
+          const r = floorsInBox(this.app.doc, id, this.app.level, (x, z) => inside({ x, y, z }), this.app.placeLib);
+          if (r && !r.all) {
+            boxed.push(...r.parts.map((p) => ({ ...p, style: null })));
+            // (The building is selected, as with Alt-click on one part; Delete takes out only the parts.)
+            return r.parts.length > 0;
+          }
+          if (r) return true;
+        }
+        return ((c) => !!c && inside(c))(middle(cells));
+      })
+      .map(([id]) => id);
     const things = this.app.doc.entities.filter((e) => !this.app.outliner.blocked.has(e.id) && this.app.hover.reachable(e) && this.app.view.entityShown(e.id) && inside({ x: e.position[0], y: e.position[1] + 0.5, z: e.position[2] }));
     const entities = withMoverGroups(this.app.doc, things.map((e) => e.id));
     const union = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])];
     const setPieces = m.add ? union(this.app.selPieces(), pieces) : pieces;
+    // (Shift: the floors a box picked before stay picked, with these.)
+    const before = m.add ? this.app.boxParts : [];
     this.app.setSelection({ tiles: m.add ? union(this.app.selection.tiles, tiles) : tiles, entities: m.add ? union(this.app.selection.entities, entities) : entities, ...(setPieces.length ? { setPieces } : {}) });
+    const seen = new Set<string>();
+    const parts = [...before, ...boxed].filter((p) => {
+      const k = `${p.placement}|${partKey(p)}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    if (parts.length) {
+      this.app.setBoxParts(parts);
+      const whole = this.app.selCount() - new Set(parts.map((p) => p.placement)).size;
+      return this.app.toast(`${parts.length} floor${parts.length === 1 ? '' : 's'} picked${whole > 0 ? ` and ${whole} more selected` : ''} · Delete takes them out, the rest of the building stays`);
+    }
     const n = this.app.selCount();
     this.app.toast(n ? `${n} selected · Save as set piece… (inspector) makes a piece of them` : `Nothing in the box on ${levelName(this.app.level)}`);
   }
@@ -448,7 +485,17 @@ export class EditorInput {
       }
       if (e.button !== 0) return;
       if (this.app.tool.kind === 'paint' && e.altKey) return this.app.paint.pickStyleAtHover();
-      if (this.app.tool.kind === 'terrain') return this.app.terrain.startStroke(e.shiftKey);
+      // Change style (MapMaker 3.2): a click dresses the building or set piece under the pointer; Alt-click picks its style up.
+      if (this.app.tool.kind === 'style') {
+        const hit = this.app.hover.pick();
+        const id = hit?.kind === 'setpiece' ? hit.id : null;
+        if (e.altKey) return this.app.styles.pickUp(id);
+        if (!id) return this.app.toast('Change style: click a building or set piece', true);
+        this.app.styles.applyAt(id);
+        return this.app.hover.updateHover();
+      }
+      // A Terrain brush: Alt-click takes what is under the pointer (the height, the ground, the plants); else a stroke.
+      if (this.app.tool.kind === 'terrain') return this.app.terrain.shape ? this.app.terrain.startShape() : e.altKey ? this.app.terrain.pickAtHover() : this.app.terrain.startStroke(e.shiftKey);
       // Paint, Walls, Scatter and Erase paint as you drag (one undo step); Shift does the opposite.
       if (this.app.tool.kind === 'paint' || this.app.tool.kind === 'edge' || this.app.tool.kind === 'envbrush' || this.app.tool.kind === 'erase') {
         this.app.history.beginStroke();
@@ -470,6 +517,15 @@ export class EditorInput {
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();
+      // Ctrl/Cmd+drag (owner, 2026-12-14): a selection box from anywhere, over tiles and buildings too, on the level
+      // being edited; no move, no part pick, no stepping through what is under the pointer. Shift adds.
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        hideCycleList();
+        this.cycle = null;
+        this.marquee = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, add: e.shiftKey, moved: false, parts: true };
+        return;
+      }
       // A click (not Alt-click) lets a part picked with Alt-click go.
       if (!e.altKey) this.app.setPartPick(null);
       // The rotate ring round the selection: a drag turns it.
@@ -661,6 +717,8 @@ export class EditorInput {
     resetView: () => this.app.resetView(),
     logic: () => this.app.logic.toggle(),
     paint: () => this.app.setTool({ kind: 'paint' }),
+    // C: Change style (MapMaker 3.2), with the style last picked.
+    changeStyle: () => this.app.styles.styleTool(),
     // Shift+B: Ground paint, the Terrain tool's Paint brush (painting plan Phase 1).
     groundPaint: () => this.app.terrain.setTerrainBrush('paint'),
     // T cycles the sculpt brushes (Ground paint has its own key).
@@ -680,6 +738,10 @@ export class EditorInput {
     place: () => this.app.placeTool(),
     pickStyle: () => {
       if (this.app.tool.kind === 'paint') this.app.paint.pickStyleAtHover();
+      if (this.app.tool.kind === 'style') {
+        const hit = this.app.hover.pick();
+        this.app.styles.pickUp(hit?.kind === 'setpiece' ? hit.id : null);
+      }
     },
     select: () => this.selectTool(),
     escape: () => {

@@ -5,6 +5,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
 import { versioned } from '../assetUrl.ts';
+import { applyKitWear, type WearExtras } from './kitWear.ts';
 
 /**
  * Real surfaces on man-made kit props (tools/content/surfaces.mjs). The build gives each part of a Kenney prop a
@@ -12,7 +13,8 @@ import { versioned } from '../assetUrl.ts';
  * set) and material extras naming the surface, its tile size and how strongly its detail shows. Here those extras
  * become a Babylon detail map from the shared picture of that surface (public/surfaces/<id>.webp, one texture per
  * scene for every prop that uses it): grain and grime on top of the part's own colour, relief in its normals,
- * variation in its roughness. Same draws as before; on low graphics the detail is left off.
+ * variation in its roughness. Same draws as before; on low graphics the detail is left off. A weathered kit family's
+ * material (extras `wear`) also takes the kit's shared weathering (kitWear.ts), on medium and high.
  */
 interface SurfaceExtras {
   surface?: string;
@@ -22,6 +24,8 @@ interface SurfaceExtras {
   uv?: number;
   /** How strongly the detail changes the colour, the roughness and the normals (0-1). */
   detail?: [number, number, number];
+  /** The kit's shared weathering (tools/content/kit/weathering.mjs). */
+  wear?: WearExtras;
 }
 
 const textures = new WeakMap<Scene, Map<string, Texture>>();
@@ -73,5 +77,6 @@ export function applyPropSurfaces(container: AssetContainer, scene: Scene): void
     // with no texture of its own (the flat-colour kits) would draw its detail from nowhere. A shared 1x1 white colour
     // map on the same coordinates makes the material ask for them first (and changes no colour).
     if (!mat.albedoTexture) mat.albedoTexture = white(scene);
+    if (extras.wear) applyKitWear(mat, scene, extras.wear);
   }
 }

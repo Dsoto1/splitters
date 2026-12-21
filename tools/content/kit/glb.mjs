@@ -6,6 +6,10 @@
 //
 // The detail picture reads the second set of texture coordinates (TEXCOORD_1), box-projected in metres along the
 // axis each face looks most (surfaces.mjs does the same for the Kenney props), stored as whole millimetres.
+//
+// A weathered family (`wear`: the kit's shared weathering material, kit/weathering.mjs) adds its picture to the
+// material's extras ({ wear: { map, tile, macro } }) and, on each level that has them (`mesh.wear`), its rust and
+// streak masks a vertex as the first set of texture coordinates (TEXCOORD_0, floats).
 
 import { Document, NodeIO } from '@gltf-transform/core';
 import { KHRMeshQuantization } from '@gltf-transform/extensions';
@@ -22,7 +26,7 @@ export const UV_UNIT = 0.001;
  * Write a kit prop. `levels`: [{ distance, mesh }] (level 0 first; `distance` where the level takes over). `surface`:
  * the content/surfaces.json entry ({ id, tile, roughness, metallic, detail }). Returns the GLB bytes.
  */
-export async function writeKitModel(name, levels, surface) {
+export async function writeKitModel(name, levels, surface, wear = null) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene('scene');
@@ -32,7 +36,7 @@ export async function writeKitModel(name, levels, surface) {
     .setBaseColorFactor([1, 1, 1, 1])
     .setMetallicFactor(surface.metallic)
     .setRoughnessFactor(surface.roughness)
-    .setExtras({ surface: surface.id, ...(surface.tile ? { tile: surface.tile, uv: UV_UNIT, detail: [surface.detail.albedo, surface.detail.roughness, surface.detail.bump] } : {}) });
+    .setExtras({ surface: surface.id, ...(surface.tile ? { tile: surface.tile, uv: UV_UNIT, detail: [surface.detail.albedo, surface.detail.roughness, surface.detail.bump] } : {}), ...(wear ? { wear } : {}) });
   levels.forEach((level, i) => {
     const m = level.mesh;
     const mesh = doc.createMesh(i ? `${name}_lod${i}` : name);
@@ -74,6 +78,7 @@ export async function writeKitModel(name, levels, surface) {
       // colours wrong (client game/propBatches.ts); floats come through as they are.
       .setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(new Float32Array(m.C.map((x) => R(Math.min(1, Math.max(0, x)), 1e3)))).setBuffer(buffer))
       .setMaterial(material);
+    if (wear && m.wear) prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(m.UV.map((x) => R(Math.min(1, Math.max(0, x)), 1e3)))).setBuffer(buffer));
     mesh.addPrimitive(prim);
     const node = doc.createNode(i ? `${name}_lod${i}` : name).setMesh(mesh);
     if (i) node.setExtras({ lod: i, distance: level.distance });

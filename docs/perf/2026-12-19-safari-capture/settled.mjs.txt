@@ -1,0 +1,115 @@
+// St. Jasper's, 63 bots, High, one view, live, AFTER the loading gate's warm-up has finished (no time limit; refuses to
+// report otherwise): draws by kind and how they're drawn; per frame, effect meshes against their distinct materials;
+// render time with one kind hidden (alternating blocks).
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir] = process.argv.slice(2);
+const PORT = String(4900 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} });
+const page = await ctx.newPage();
+page.setDefaultTimeout(0);
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+page.on('crash', () => console.error('PAGE CRASHED'));
+page.on('framenavigated', (f) => f === page.mainFrame() && console.error('navigated', f.url()));
+page.on('console', (m) => /behind|reload|recover|fell|crash|lost/i.test(m.text()) && console.error('console', m.type(), m.text().slice(0, 300)));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&test=1&sim=main&govern=1&vote=0&god=1&bots=63&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: 0, polling: 1000 });
+// The match must outlast the warm-up (minutes at about 1 FPS): no time or score limit for this one.
+await page.evaluate(() => window.__sim.eval('(m) => { m.phaseEndTick = Infinity; m.rules.scoreLimit = 0; m.rules.timeLimitSeconds = 0; return true; }'));
+let out = null;
+for (let attempt = 0; attempt < 4 && !out; attempt++) {
+const t0 = Date.now();
+await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && !!window.__cs.view?.prewarmed, null, { timeout: 0, polling: 2000 });
+console.error(`attempt ${attempt}: warm-up finished ${Math.round((Date.now() - t0) / 1000)} s into the wait (map ${await page.evaluate(() => window.__cs.map)})`);
+await page.evaluate(() => { window.__settledView = window.__cs.view; });
+await sleep(30000);
+out = await page.evaluate(async () => {
+  if (window.__cs.view !== window.__settledView || window.__cs.phase?.() !== 'playing' || window.__cs.map !== 'st_johns') return null;
+
+  const v = window.__cs.view, scene = v.scene, engine = scene.getEngine();
+  if (!v.prewarmed) throw new Error('warm-up not finished: refusing to report');
+  const nextFrame = () => new Promise((r) => scene.onAfterRenderObservable.addOnce(() => r()));
+  // Draws by kind (as draws.mjs).
+  const st = { pass: 'main', mesh: null, rows: new Map(), on: false };
+  const own = (o, key) => { for (let p = Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, key)) return p; return null; };
+  let roots = new Set();
+  const under = (m) => { for (let p = m.parent; p; p = p.parent) if (roots.has(p)) return p; return null; };
+  const kindOf = (m) => {
+    const n = (m.name || '').toLowerCase(), mt = (m.material?.name || '').toLowerCase();
+    if (/^gv_/.test(n)) return 'effects (godotVfx)';
+    if (under(m)) return m.skeleton ? 'bodies (skinned)' : 'bodies: guns, gear, capsules';
+    if (m.skeleton) return 'skinned, not a body';
+    if (/glass/.test(n + mt)) return 'glass';
+    if (/grass|flower|meadow|clover|fern/.test(n + mt)) return 'grass and flowers';
+    if (/broadleaf|conifer|shrub|bark|leaf|impostor|tree|bush|hedge/.test(n + mt)) return 'trees and shrubs';
+    if (/spark|splat|flash|smoke|tracer|streak|casing|brass|debris|hole|blood|puff|zone/.test(n + mt)) return 'other effects (splats, holes, casings, smoke)';
+    if (/pickup|ammo/.test(n)) return 'pickups';
+    if (/^mount_/.test(n)) return 'vehicles';
+    if (/static_batch|prop|parked/.test(n)) return 'props';
+    if (/map_merged|city_|kit_|level/.test(n + mt)) return 'level';
+    if (/sky|water|cloud|terrain|ground|backdrop/.test(n + mt)) return 'sky, water, terrain';
+    return 'other';
+  };
+  const counter = engine._drawCalls; const add = counter.addCount.bind(counter);
+  counter.addCount = (n, f) => {
+    if (st.on) {
+      const m = st.mesh ? (st.mesh.isAnInstance ? st.mesh.sourceMesh : st.mesh) : null;
+      const k = `${st.pass}|${m ? kindOf(m) : '(no mesh: post, sprites)'}`;
+      let r = st.rows.get(k);
+      if (!r) st.rows.set(k, (r = { draws: 0, plain: 0, inst: 0, thin: 0 }));
+      r.draws += n;
+      if (m?.hasThinInstances) r.thin += n; else if ((m?.instances?.length ?? 0) > 0) r.inst += n; else r.plain += n;
+    }
+    return add(n, f);
+  };
+  const meshProto = own(scene.meshes.find((m) => typeof m._processRendering === 'function' && !m.isAnInstance), '_processRendering');
+  const draw = meshProto._processRendering;
+  meshProto._processRendering = function (...a) { const was = st.mesh; st.mesh = a[0]?.getClassName ? a[0] : this; try { return draw.apply(this, a); } finally { st.mesh = was; } };
+  const rttProto = own(scene.lights.map((l) => l.getShadowGenerator?.()?.getShadowMap()).find(Boolean), 'render');
+  const rrender = rttProto.render;
+  rttProto.render = function (...a) { const was = st.pass; st.pass = (this.name || 'target').replace(/[0-9]+/g, '#').slice(0, 30); try { return rrender.apply(this, a); } finally { st.pass = was; } };
+  const N = 15;
+  const fxFrames = [];
+  await nextFrame();
+  st.on = true;
+  for (let f = 0; f < N; f++) {
+    roots = new Set([...v.avatars.values()].map((a) => a.root));
+    await nextFrame();
+    const a = scene.getActiveMeshes();
+    const fx = [];
+    for (let i = 0; i < a.length; i++) { const m = a.data[i]; if (/^gv_/.test(m.name) && (m.thinInstanceCount ?? 1) > 0) fx.push(m); }
+    fxFrames.push({ meshes: fx.length, materials: new Set(fx.map((m) => m.material)).size, effectsPlaying: v.vfx?.count ?? null });
+  }
+  st.on = false;
+  const rows = [...st.rows.entries()].map(([k, r]) => { const [pass, kind] = k.split('|'); return { pass, kind, draws: +(r.draws / N).toFixed(1), plain: +(r.plain / N).toFixed(1), inst: +(r.inst / N).toFixed(1), thin: +(r.thin / N).toFixed(1) }; }).sort((x, y) => y.draws - x.draws);
+  // Hide one kind at a time, alternating blocks.
+  let tb = 0, ms = 0;
+  scene.onBeforeRenderObservable.add(() => { tb = performance.now(); });
+  scene.onAfterRenderObservable.add(() => { ms += performance.now() - tb; });
+  const kinds = { effects: (m) => /^gv_/.test(m.name), foliage: (m) => /^foliage_|flower|grass/i.test(m.name), trees: (m) => /broadleaf|conifer|shrub/i.test(m.name) && !/^foliage_/.test(m.name), vehicles: (m) => /^mount_/.test(m.name) };
+  const hide = (test) => { const hid = []; for (const m of scene.meshes) if (m.isEnabled() && m.isVisible && test(m)) { m.isVisible = false; hid.push(m); } return () => hid.forEach((m) => (m.isVisible = true)); };
+  const res = {};
+  const order = ['base', ...Object.keys(kinds)];
+  for (let r = 0; r < 4; r++) for (const k of r % 2 ? [...order].reverse() : order) {
+    const undo = k === 'base' ? () => {} : hide(kinds[k]);
+    ms = 0;
+    for (let f = 0; f < 4; f++) await nextFrame();
+    undo();
+    (res[k] ??= []).push(ms / 4);
+  }
+  const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  if (window.__cs.view !== window.__settledView) return null;
+  return { map: window.__cs.map, prewarmedMs: v.prewarmed.ms, byPass: Object.entries(rows.reduce((m, r) => ((m[r.pass] = (m[r.pass] ?? 0) + r.draws), m), {})), rows, fxFrames, hideMs: Object.fromEntries(Object.entries(res).map(([k, a]) => [k, +med(a).toFixed(2)])) };
+});
+if (!out) console.error('a new match started during the read: waiting for its warm-up');
+}
+if (!out) throw new Error('no settled read in 4 attempts');
+console.log(JSON.stringify(out, null, 1));
+await browser.close();
+process.exit(0);

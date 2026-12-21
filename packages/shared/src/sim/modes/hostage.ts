@@ -3,6 +3,7 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_DT, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { attackIndexIn } from './sides.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 export const HOSTAGE_ROUND_SECONDS = 150;
@@ -31,7 +32,7 @@ interface Hostage {
 
 /**
  * Hostage Rescue (Counter-Strike's hostage maps, in rounds like Elimination).
- * The first team rescues: press Use (E) beside a hostage and it follows you
+ * The first team rescues (the second once the sides swap at half: sides.ts): press Use (E) beside a hostage and it follows you
  * (along the navmesh, round corners) until you bring it into a rescue zone,
  * or until you die or get too far ahead, when it stops where it is. Rescuing
  * half the hostages (at least one) or eliminating the guards wins the round;
@@ -49,12 +50,24 @@ export class HostageMode implements ModeLogic {
     this.reset();
   }
 
-  private get rescuers(): string {
-    return this.host.teams[0]!.id;
+  /** The rescuers' team index this round: the first team's in the first half, the second's after the sides swap (sides.ts). */
+  get attackIndex(): 0 | 1 {
+    return attackIndexIn(this.round, this.host.rules.scoreLimit);
   }
 
-  private get guards(): string {
-    return this.host.teams[1]!.id;
+  get rescuers(): string {
+    return this.host.teams[this.attackIndex]!.id;
+  }
+
+  get guards(): string {
+    return this.host.teams[1 - this.attackIndex]!.id;
+  }
+
+  /** Whose spawn points a team uses now: after the swap, each team takes the other's (the rescuers' spawns stay theirs). */
+  spawnTeam(team: string): string {
+    if (this.attackIndex === 0) return team;
+    const [a, b] = this.host.teams;
+    return team === a?.id ? (b?.id ?? team) : team === b?.id ? (a?.id ?? team) : team;
   }
 
   private zones(): RescueEntity[] {
@@ -103,7 +116,10 @@ export class HostageMode implements ModeLogic {
     for (const [i, h] of this.hostages.entries()) if (h.state === HOSTAGE_FOLLOWING) this.follow(h, i);
     const rescued = this.hostages.filter((h) => h.state === HOSTAGE_RESCUED).length;
     if (rescued >= this.needed) return this.winRound(this.rescuers);
-    const [res, grd] = this.alive();
+    // (Living players by side: the team order flips once the sides have swapped.)
+    const alive = this.alive();
+    const res = alive[this.attackIndex]!;
+    const grd = alive[1 - this.attackIndex]!;
     if (grd === 0) return this.winRound(this.rescuers);
     if (res === 0) return this.winRound(this.guards);
     if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) this.winRound(this.guards);
@@ -178,9 +194,14 @@ export class HostageMode implements ModeLogic {
   }
 
   private nextRound(): void {
+    const side = this.attackIndex;
     this.round++;
+    // Sides swap at half: the rescuers' role (and their spawns, trips and the bots' goals) goes to the other team.
+    const swapped = this.attackIndex !== side;
+    if (swapped) this.host.retrip?.();
     for (const c of this.host.combatants()) this.host.respawn(c);
     this.startRound();
+    if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.rescuers });
     this.host.emit({ e: 'elim', a: 'start', round: this.round, team: null });
   }
 
@@ -193,6 +214,12 @@ export class HostageMode implements ModeLogic {
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
+    // Every round has a winner, so the rounds played are the wins: the round (and with it the side each team plays,
+    // after the swap) carries over too. The round in play starts afresh, as before.
+    const side = this.attackIndex;
+    this.round = 1 + [...this.wins.values()].reduce((a, b) => a + b, 0);
+    if (this.attackIndex !== side) this.host.retrip?.();
+    this.startRound();
   }
 
   teamScores(): Map<string, number> {
@@ -205,6 +232,7 @@ export class HostageMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       hg: this.hostages.map((h) => [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), h.state, h.leader ?? -1]),
     };
   }
@@ -225,7 +253,7 @@ export class HostageMode implements ModeLogic {
     const out: BotTripSpec[] = [];
     const zones = this.zones().map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
     for (const team of [this.rescuers, this.guards]) {
-      const home = teamHome(this.host.spawnPoints, team);
+      const home = teamHome(this.host.spawnPoints, this.spawnTeam(team));
       if (!home) continue;
       for (const h of this.hostages) out.push({ team, from: home, to: { ...h.home }, kind: team === this.rescuers ? 'attack' : 'defend' });
     }

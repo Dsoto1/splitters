@@ -1,0 +1,48 @@
+{
+  "id": "core.bamboo_rockets",
+  "code": 96,
+  "displayName": "Bamboo Rockets",
+  "category": "explosive",
+  "kind": "projectile",
+  "slot": 6,
+  "pellets": 4,
+  "spread": 0.07,
+  "fireIntervalTicks": 36,
+  "range": 0,
+  "magazine": 2,
+  "reserveMax": 16,
+  "pickupAmmo": 6,
+  "reloadTicks": 110,
+  "raiseTicks": 26,
+  "projectile": {
+    "speed": 32,
+    "gravity": 1,
+    "fuseSeconds": 0.75,
+    "splashRadius": 1.8,
+    "splashDamage": 30,
+    "splashEdgeDamage": 6,
+    "selfDamageScale": 0.5,
+    "visual": "swarm",
+    "impactDamage": 12
+  },
+  "ammo": "explosive",
+  "handling": { "move": 0.97, "sprintExit": 8 },
+  "botDesirability": 0.65,
+  "botRange": [3, 18],
+  "view": {
+    "model": "guns/bamboo_rockets.glb",
+    "held": { "medium": "guns/bamboo_rockets.medium.glb", "high": "guns/bamboo_rockets.high.glb" },
+    "fallback": "weapons/launcher.glb",
+    "viewOffset": [0.21, -0.21, 0.58],
+    "tracer": "#ffcf6a",
+    "hold": { "style": "long", "grip": [0, -0.02, -0.25], "support": [0, -0.01, 0.15], "shoulder": [0, -0.02, -0.47] },
+    "muzzleAt": [0, 0.045, 0.47],
+    "sound": "fire.swarm.c",
+    "reloadSound": "reload.end.c"
+  },
+  "notes": {
+    "description": "A fan of four firecracker rockets a pull: small blasts that add up and reach round cover, all burst by 24 m; two pulls, then a reload.",
+    "model": "The owner's own Dynasty Bamboo Rocket Shotgun (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the kit grenade launcher's model is the fallback.",
+    "design": "Owner, 2026-12-13: a new gun on the launchers' (short rockets) rules (docs/WEAPONS_INTAKE_1127.md #51); a rocket shotgun: 4 small rockets (12 on impact, 30 splash over 1.8 m) in a 70 mrad fan at 32 m/s, each bursting after 0.75 s; a direct volley with splash kills, at range it only softens."
+  }
+}

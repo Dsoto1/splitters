@@ -1,0 +1,8 @@
+PASS the match runs Fort Wars (Fort Wars)
+PASS build phase: Builder in hand, barrier up ({"label":"Fort Wars","held":"core.builder","barrier":true,"panel":"Build phase 2:30","picker":8,"flags":2})
+PASS the panel shows the phase clock and the piece picker, flags are drawn ({"label":"Fort Wars","held":"core.builder","barrier":true,"panel":"Build phase 2:30","picker":8,"flags":2})
+PASS the ghost shows where the wall will go, and it can ({"why":"","ghost":true})
+PASS clicking builds the piece, and every client piece is drawn ({"server":["metal_wall"],"client":1,"drawn":1})
+PASS combat: barrier down, Builder put away ({"barrier":false,"held":"core.pistol","panel":"Combat 5:00","picker":0})
+PASS no page errors ()
+FLOW forts PASS in 58 s

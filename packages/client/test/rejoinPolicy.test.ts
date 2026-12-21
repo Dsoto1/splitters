@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds } from '../src/game/rejoinPolicy.ts';
+import { MAP_FORMAT_VERSION, REPLACED_REASON, loadMap } from '@tiletrigger/shared';
+import { makeMap } from '../../shared/test/helpers.ts';
+import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, leaveMessage } from '../src/game/rejoinPolicy.ts';
 
 describe('what an online page does when its link ends', () => {
   const gone = 'no game open with code ABC234 — check the code, and that the host still has the match open (Esc → Host game)';
@@ -28,5 +30,77 @@ describe('what an online page does when its link ends', () => {
   it('a first join that fails goes back to the menu and says why', () => {
     expect(afterLinkEnds({ reason: gone, how: undefined, rejoining: false, following: false })).toBe('menu');
     expect(afterLinkEnds({ reason: "found the game but couldn't connect to it", how: undefined, rejoining: false, following: false })).toBe('menu');
+  });
+});
+
+describe('a tab another connection replaced (GPT audit N07)', () => {
+  // The server closes the old link with 4010 "replaced by a new connection" when the same browser joins again
+  // (packages/server/src/server.ts). The session reports a close after the welcome as lost, so the displaced tab tries
+  // again and takes the place back: two tabs of one browser trade it to and fro (docs/audits/gpt/ARCH-RECOVERY.md on
+  // wip/gpt-engine-audit; lane B's review docs/perf/2026-12-15-gpt-arch-review.md). Fixed with the server side
+  // (packages/server/test/replaceConnection.test.ts): the host also sends the displaced tab a reject with this reason.
+  it('a genuine loss still retries (the behaviour a fix keeps)', () => {
+    expect(afterLinkEnds({ reason: 'could not reach server', how: 'lost', rejoining: false, following: false })).toBe('retry');
+  });
+  it('a deliberate replacement goes back to the menu instead of retrying', () => {
+    expect(afterLinkEnds({ reason: 'replaced by a new connection', how: 'lost', rejoining: false, following: false })).toBe('menu');
+  });
+  it('a replacement that arrives as the reject (before the close) is final too, and says another tab took over', () => {
+    expect(afterLinkEnds({ reason: REPLACED_REASON, how: 'rejected', rejoining: false, following: false })).toBe('menu');
+    expect(afterLinkEnds({ reason: REPLACED_REASON, how: 'lost', rejoining: true, following: false })).toBe('menu');
+    expect(leaveMessage(REPLACED_REASON, false)).toMatch(/another tab or window/);
+  });
+});
+
+describe("the menu's line after a refusal (owner, 2026-12-15)", () => {
+  it('the race: getting back in after a lost link, the host filled up meanwhile: final, "try again"', () => {
+    for (const reason of ['server full (16 players)', 'match full (Sandgate takes 12 players in Team Deathmatch)', 'match full (a player-hosted game takes up to 10 friends)']) {
+      expect(afterLinkEnds({ reason, how: 'rejected', rejoining: true, following: false })).toBe('menu');
+      expect(leaveMessage(reason, true)).toBe('The server filled up before you got back in. Try again.');
+    }
+  });
+  it('a first join to a full host keeps its usual line', () => {
+    expect(leaveMessage('server full (16 players)', false)).toBeNull();
+  });
+  it('a ban says so in the host\'s own words', () => {
+    expect(leaveMessage('You are banned from this server for 30 min: spam', true)).toBe('You are banned from this server for 30 min: spam');
+    expect(leaveMessage('You were banned from this game', false)).toBe('You were banned from this game');
+  });
+  it('anything else is left to the usual "Disconnected: …"', () => {
+    expect(leaveMessage('could not reach server', true)).toBeNull();
+    expect(leaveMessage(undefined, true)).toBeNull();
+  });
+});
+
+describe('MV03: a welcome whose map format this build cannot read (GPT audit MIXED-VERSIONS.md, 394cf4bd)', () => {
+  // The exact failure a guest sees (session.ts welcome → loadMap → "invalid map: …"): a host one format ahead.
+  const newer = () => {
+    const tiles = [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 as const }];
+    const doc = { ...makeMap(tiles), formatVersion: MAP_FORMAT_VERSION + 1 };
+    const r = loadMap(doc, undefined, { played: true });
+    if (r.ok) throw new Error('a newer format loaded');
+    return `invalid map: ${r.issues[0]?.message}`;
+  };
+
+  it('control: the exit reason is the reader limit, and a first join with it goes to the menu', () => {
+    expect(newer()).toMatch(/^invalid map: map format v\d+ is newer than this game supports/);
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: false, following: false })).toBe('menu');
+  });
+
+  it('control: transport failures while getting back in still retry', () => {
+    expect(afterLinkEnds({ reason: "found the game but couldn't connect to it", how: undefined, rejoining: true, following: false })).toBe('retry');
+    expect(afterLinkEnds({ reason: 'lost the connection to the host', how: 'lost', rejoining: true, following: true })).toBe('retry');
+  });
+
+  it('reload and rejoin: final at once (was retried for the whole reconnect window, then "your place there has gone")', () => {
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: false })).toBe('menu');
+  });
+
+  it('following the host to its next map: final at once (was retried for FOLLOW_TRAVEL_MS)', () => {
+    expect(afterLinkEnds({ reason: newer(), how: undefined, rejoining: true, following: true })).toBe('menu');
+  });
+
+  it('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
+    expect(leaveMessage(newer(), true) ?? '(no line of its own)').toMatch(/newer map format.*update/i);
   });
 });

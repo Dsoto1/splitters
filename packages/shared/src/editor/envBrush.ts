@@ -4,6 +4,7 @@ import type { MapDocument, MapEntity, PropEntity } from '../map/schema.ts';
 import { settledPropY } from '../map/settle.ts';
 import { cellKind, terrainHeightAt, type TerrainData, type TerrainMaterial } from '../map/terrain.ts';
 import { pathGeometry } from '../map/track.ts';
+import { onDrawnPath } from '../map/paths.ts';
 import { placementCells } from './operations.ts';
 import { allowedScale } from './propRandom.ts';
 import type { NewProp } from './scatter.ts';
@@ -322,6 +323,8 @@ export function envBrushDab(doc: MapDocument, brush: EnvBrush, x: number, z: num
   const built = ctx.built ?? builtCells(doc);
   const zones = brush.filters.keepClear ? (ctx.zones ?? keepClearZones(doc)) : [];
   const room = ctx.room ? { ...ctx.room } : { placements: Infinity, colliding: Infinity };
+  // Nothing grows on a drawn road, trail or walk (its width and a margin; owner, 2026-12-14), ground cover included.
+  const onPath = onDrawnPath(doc.paths);
   // What is already there: env plants by layer, other props and gameplay pieces as small circles.
   type Taken = { x: number; z: number; layer: 'canopy' | 'under' | 'thing'; spacing: number; reach: number };
   const taken: Taken[] = [];
@@ -358,7 +361,7 @@ export function envBrushDab(doc: MapDocument, brush: EnvBrush, x: number, z: num
     const steepest = Math.min(brush.filters.slope[1], s.placement.maxSlopeDegrees);
     const offShape = g.slope < brush.filters.slope[0] || g.slope > steepest || (amin !== null && g.y < amin) || (amax !== null && g.y > amax);
     const offMaterial = !groundAllowed(brush, g.material);
-    const inside = built.has(`${Math.round(px / cs)},${Math.round(pz / cs)}`);
+    const inside = built.has(`${Math.round(px / cs)},${Math.round(pz / cs)}`) || !!onPath?.(px, pz);
     if (offShape || offMaterial || inside) {
       result.filtered++;
       if (offMaterial && !offShape && !inside) result.wrongGround++;

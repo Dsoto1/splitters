@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -145,6 +146,28 @@ export class SteadyArcs {
   start(key: string): Vec3 | null {
     const s = this.beams.get(key)?.segments[0];
     return s && s.level > 0.001 ? { x: s.a.x, y: s.a.y, z: s.a.z } : null;
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): a beam's segment as `update` lays it (stretched along its length:
+   * its program differs from a uniformly scaled mesh's), so the first arc of a fight doesn't build it
+   * (docs/perf/2026-12-18-r03-shaders-after-gate.md). Additive at a thousandth of its strength on `parent` (the
+   * warm-up's stage, under the loading screen): nothing to see. Gone at the returned end.
+   */
+  warmDraw(parent: TransformNode): () => void {
+    const mat = this.material('steadyArcCore_warm', Color3.White());
+    mat.alpha = 0.001;
+    const core = CreateCylinder('steadyArc_warm', { diameter: 1, height: 1, tessellation: 6 }, this.scene);
+    core.material = mat;
+    this.prepare(core);
+    core.parent = parent;
+    core.setEnabled(true);
+    core.alwaysSelectAsActiveMesh = true;
+    place(core, new Vector3(0, 0, 0), new Vector3(0, 0.5, 1), 0.035);
+    return () => {
+      core.dispose();
+      mat.dispose();
+    };
   }
 
   /** Beams drawn now (tests). */

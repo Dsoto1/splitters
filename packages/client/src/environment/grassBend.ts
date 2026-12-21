@@ -284,7 +284,9 @@ export class GrassBend {
     const tick = scene.onBeforeRenderObservable.add(() => this.frame(Math.min(0.1, scene.getEngine().getDeltaTime() / 1000)));
     // Browser tests (?test=1) read it: window.__grassBend.stats() (let go with the scene, so it never keeps one alive).
     const g = globalThis as unknown as { __grassBend?: GrassBend };
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) g.__grassBend = this;
+    // (Not for a scene already disposed: a Test ended while its ground was still loading makes its materials after the
+    // scene went, its dispose never comes again, and the handle would keep the ended match in memory.)
+    if (!scene.isDisposed && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) g.__grassBend = this;
     scene.onDisposeObservable.addOnce(() => {
       scene.onBeforeRenderObservable.remove(tick);
       this.texture.dispose();

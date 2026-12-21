@@ -82,7 +82,7 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
   on.type = 'checkbox';
   on.id = 'ed-tod-on';
   on.checked = hours !== undefined;
-  on.title = "Off: the sky's own look (Environment → Sky). On: the sun at this time, its light and the sky between the presets.";
+  on.title = "Off: the sky's own look (Ground → Sky). On: the sun at this time, its light and the sky between the presets.";
   const time = slider('ed-tod', hours ?? 12, 24, TIME_OF_DAY_STEP);
   time.disabled = !on.checked;
   const shown = document.createElement('span');

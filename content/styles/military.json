@@ -1,0 +1,38 @@
+{
+  "order": 5,
+  "id": "military",
+  "displayName": "Military Compound",
+  "stylePack": "military",
+  "themes": [
+    "core.military",
+    "core.bunker"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_bunker_panels"
+    },
+    "trim": {
+      "material": "core.pbr_steel",
+      "tint": "#a8aca8"
+    },
+    "floor": {
+      "material": "core.pbr_concrete_dark",
+      "tint": "#b4b0a6"
+    },
+    "paving": {
+      "material": "core.pbr_concrete"
+    },
+    "roof": {
+      "material": "core.pbr_concrete"
+    },
+    "wood": {
+      "material": "core.crate_wood"
+    },
+    "metal": {
+      "material": "core.pbr_steel"
+    },
+    "facade": "concrete",
+    "door": "blast",
+    "glass": "reinforced"
+  }
+}

@@ -70,7 +70,7 @@ import {
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
-import { PART_PICK_HELP, PART_PICK_HINT, partSection } from './partPick.ts';
+import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
 import { $, button, fillWhenOpened, h2, numberInput, row, small, text, type ChoiceGroups } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
@@ -127,7 +127,7 @@ export class Inspector {
   private builtFor: ReturnType<Inspector['shownKey']> | null = null;
 
   private shownKey(): { doc: MapDocument; rev: number; sel: number; ws: string; hint: boolean } {
-    return { doc: this.app.doc, rev: this.app.history.revision, sel: this.app.selectionRev, ws: this.app.paletteWs, hint: !!this.app.hints.selected() };
+    return { doc: this.app.doc, rev: this.app.history.revision, sel: this.app.selectionRev, ws: this.app.modeKey, hint: !!this.app.hints.selected() };
   }
 
   /** What the empty inspector (the line and the tab's section) was last built from, while it is what the inspector shows. */
@@ -143,7 +143,7 @@ export class Inspector {
     if (this.app.designer.on) return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
-    if (this.app.paletteWs !== b.ws) return false;
+    if (this.app.modeKey !== b.ws) return false;
     if (doc === b.doc) return true;
     for (const k of new Set([...Object.keys(doc), ...Object.keys(b.doc)]) as Set<keyof MapDocument>) if (k !== 'entities' && doc[k] !== b.doc[k]) return false;
     return this.placedKey(doc) === b.placed;
@@ -176,21 +176,24 @@ export class Inspector {
       if (!this.app.designer.on) el.append(emptyLine(() => this.app.mapSettings.open()));
       const mode = modeSection(this.app);
       if (mode) el.append(mode);
-      this.built = { doc, ws: this.app.paletteWs, placed: this.placedKey(doc) };
+      this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
     const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
     if (part) el.append(partSection(this.app, part));
+    // Floors a selection box took from buildings partly in it (Ctrl/Cmd+drag): how many, and their Delete first.
+    const boxParts = this.app.boxParts.length ? boxPartsSection(this.app, this.app.boxParts) : null;
+    if (boxParts) el.append(boxParts);
     // (MapMaker 2c) The wall picked with Select, on its building or tile: the wall's card first.
-    const wall = !part && pickMatches(this.app, this.app.wallPick) ? wallCardSection(this.app, this.app.wallPick) : null;
+    const wall = !part && !boxParts && pickMatches(this.app, this.app.wallPick) ? wallCardSection(this.app, this.app.wallPick) : null;
     markWallPick(this.app, wall ? this.app.wallPick : null);
     if (wall) el.append(wall);
     if (pieces.length === 1 && tiles.length + entities.length === 0) {
       this.app.pieces.pieceInspector(el, pieces[0]!);
       // A building selects as one: how to pick one of its parts (a floor, a ceiling, a wall, a stair).
       const placed = this.app.placementOf(pieces[0]!);
-      if (!part && placed && this.app.pieceDef(placed.piece)?.building) {
+      if (!part && !boxParts && placed && this.app.pieceDef(placed.piece)?.building) {
         const hint = small(`${PART_PICK_HINT} to delete just that. ${PART_PICK_HELP}`);
         hint.id = 'ed-part-hint';
         el.append(hint);
@@ -625,7 +628,7 @@ export class Inspector {
     brush.textContent = 'Brush';
     const brushDef = coreMaterials.get(this.app.paint.paintStyle.material);
     brush.disabled = brushDef?.category === 'Ground' && !takesGround(slot);
-    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Structure paint's brush (${brushDef?.displayName ?? this.app.paint.paintStyle.material})`;
+    brush.title = brush.disabled ? `${brushDef!.displayName} is a ground: on buildings it goes on floors and roofs only` : `Paint it with Paint's brush (${brushDef?.displayName ?? this.app.paint.paintStyle.material})`;
     brush.addEventListener('click', () => apply(this.app.paint.paintStyle));
     wrap.append(text(SURFACE_SLOT_LABELS[slot]), mat, tint, brush);
     return wrap;

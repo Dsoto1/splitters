@@ -44,3 +44,37 @@ export function standardPads(): number[] {
 export function splitScreenOffered(touch: boolean, pads: number): boolean {
   return !touch || pads > 0;
 }
+
+/** Makers by USB vendor id, for a controller the browser names only by its numbers. */
+const PAD_MAKERS: Record<string, string> = { '045e': 'Xbox controller', '054c': 'PlayStation controller', '057e': 'Nintendo controller', '046d': 'Logitech controller', '2dc8': '8BitDo controller', '0f0d': 'Hori controller', '0e6f': 'PDP controller', '24c6': 'PowerA controller', '28de': 'Steam controller' };
+
+/**
+ * A controller's name for a person (the couch screen's cards), from the browser's `Gamepad.id`: Chromium's
+ * "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)", Firefox's "045e-0b13-Xbox Wireless
+ * Controller", Safari's plain name. The name without the numbers and "STANDARD GAMEPAD"; where none is left, the maker
+ * by its vendor id; else null (the card then says "Controller 2" alone).
+ */
+export function padName(id: string | null | undefined): string | null {
+  if (!id) return null;
+  const vendor = /Vendor:\s*([0-9a-f]{4})/i.exec(id)?.[1] ?? /^([0-9a-f]{4})-[0-9a-f]{4}-/i.exec(id)?.[1] ?? null;
+  let name = id
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '')
+    .replace(/STANDARD GAMEPAD/gi, ' ')
+    .replace(/\b(vendor|product)\s*:?\s*[0-9a-f]{4}\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Names that say nothing about the controller.
+  if (/^(unknown|usb|generic|wireless|xinput|hid)?\s*(gamepad|controller|device)?$/i.test(name)) name = '';
+  if (name.length > 32) name = `${name.slice(0, 31).trimEnd()}…`;
+  return name || (vendor ? (PAD_MAKERS[vendor.toLowerCase()] ?? null) : null);
+}
+
+/** The name of the browser's controller at `index` now (padName), or null. */
+export function padNameAt(index: number): string | null {
+  try {
+    return padName(navigator.getGamepads?.()[index]?.id);
+  } catch {
+    return null;
+  }
+}

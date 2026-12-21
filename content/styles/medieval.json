@@ -1,0 +1,61 @@
+{
+  "order": 3,
+  "id": "medieval",
+  "displayName": "Medieval Village",
+  "stylePack": "medieval",
+  "themes": [
+    "core.medieval"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_castle_stone",
+      "tint": "#c8c2b0"
+    },
+    "trim": {
+      "material": "core.oak_beam"
+    },
+    "floor": {
+      "material": "core.pbr_floorboards"
+    },
+    "paving": {
+      "material": "core.cobblestones"
+    },
+    "roof": {
+      "material": "core.roof_tiles_red"
+    },
+    "wood": {
+      "material": "core.oak_beam"
+    },
+    "metal": {
+      "material": "core.pbr_steel",
+      "tint": "#5a5c60"
+    },
+    "facade": "timber_frame",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "posts": "timber",
+    "upper": {
+      "stone": {
+        "material": "core.timber_frame"
+      }
+    },
+    "trim": {
+      "course": {
+        "role": "wood"
+      },
+      "plinth": {
+        "material": "core.pbr_castle_stone",
+        "tint": "#9a958a"
+      },
+      "skirting": {
+        "role": "wood"
+      },
+      "sills": {
+        "material": "core.oak_planks",
+        "tint": "#9d95c2"
+      }
+    }
+  }
+}

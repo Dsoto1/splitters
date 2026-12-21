@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, THROWABLE_DEFS, getWeapon, gunplayOf } from '@tiletrigger/shared';
 import { STAT_FIELDS, statProblems } from '../../../tools/content/weapon-edits-format.mjs';
 import { hideBlockers as repoBlockers } from '../../../tools/content/weapons.mjs';
-import { applicableStats, changeSet, currentSound, currentStat, editedDef, hideBlockers, infoOf, loadEdits, saveEdits, setsOf, slotSoundLabel, soundGroups, soundLabel, soundSlots, STORAGE_KEY, throwableList, tidy, tidyThrowable } from '../src/tools/weaponManagerData.ts';
+import { ROUND_PROFILES, applicableStats, changeSet, impactLabel, roundNow, currentSound, currentStat, editedDef, hideBlockers, infoOf, loadEdits, saveEdits, setsOf, slotSoundLabel, soundGroups, soundLabel, soundSlots, STORAGE_KEY, throwableList, tidy, tidyThrowable } from '../src/tools/weaponManagerData.ts';
 import { damageAt, recoilPath } from '../src/tools/weaponTuningData.ts';
 
 /** The Weapon Manager's state (tools/weaponManagerData.ts; docs/FEATURES.md, "Weapon Manager"). */
@@ -110,6 +110,28 @@ describe('weapon manager data', () => {
     // Every weapon sound (fire, reload, handling) has a name in the picker, not a raw id.
     for (const id of [...by['Guns']!, ...by['Sci-fi and energy']!, ...by['Launchers and rockets']!, ...by['Synthesised weapon sounds']!, ...by['Reload and handling']!.filter((x) => x.startsWith('reload.'))])
       expect(soundLabel(id), id).not.toBe(id);
+  });
+
+  it('ballistics (owner, 2026-11-27): the edited copy flies the chosen round and lands with the look; sent and checked', () => {
+    expect(ROUND_PROFILES).not.toContain('shotgun');
+    expect(roundNow(smg)).toBe('family');
+    const d = editedDef(smg, { ballistics: { round: 'precision', impact: 'frost' } });
+    expect(gunplayOf(d).ballistic?.velocity).toBe(950);
+    expect(gunplayOf(d).ballistic?.gravityScale).toBe(2.5);
+    expect(d.view.impact).toBe('frost');
+    expect(smg.view.impact).toBeUndefined();
+    expect(roundNow(d)).toBe('precision');
+    // Hitscan takes the bullet speed off the stats it shows.
+    const h = editedDef(smg, { ballistics: { round: 'hitscan' } });
+    expect(gunplayOf(h).ballistic).toBeNull();
+    expect(applicableStats(infoOf(h)).map((f) => f.path)).not.toContain('ballistic.velocity');
+    // Choosing what it already has is no edit.
+    expect(tidy(smg, { ballistics: { round: 'family', impact: 'round' } })).toBeUndefined();
+    const { set, problems } = changeSet({ 'core.smg': { ballistics: { round: 'precision', impact: 'frost' } } });
+    expect(problems).toEqual([]);
+    expect(set.weapons['core.smg']!.ballistics).toEqual({ round: 'precision', impact: 'frost' });
+    expect(changeSet({ 'core.smg': { ballistics: { impact: 'rocket' } } }).problems.join()).toMatch(/not an impact look/);
+    expect(impactLabel('round')).toMatch(/surface's own/);
   });
 
   it('edits are kept in storage, and broken or blocked storage is survived', () => {

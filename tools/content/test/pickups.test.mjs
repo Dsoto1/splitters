@@ -70,7 +70,7 @@ describe('pickups generator (tools/content/pickups.mjs)', () => {
     expect(out.items.find((i) => i.id === 'core.disc_fast')).toMatchObject({ displayName: undefined, disc: 'fast' });
   });
 
-  it('takes `rolls: false` on a weapon pickup only (the Pistol), and writes it into the table', () => {
+  it('takes `rolls: false` on a weapon or throwable pickup only (the Pistol; the group 1 kinds roll since 2026-12-18), and writes it into the table', () => {
     const { out } = pickups.build(content);
     expect(out.items.filter((i) => i.rolls === false).map((i) => i.id)).toEqual(['core.weapon_pistol']);
     // (Weapon pickups are written short: `weapon(id, respawn, botValue, false)`, the id and name the weapon's.)
@@ -81,8 +81,8 @@ describe('pickups generator (tools/content/pickups.mjs)', () => {
     find(c, 'core.weapon_rifle').rolls = true;
     find(c, 'core.weapon_smg').rolls = 'no';
     const p = pickups.build(c).problems.join('\n');
-    expect(p).toMatch(/health_small\): "rolls" is only false, on a weapon pickup/);
-    expect(p).toMatch(/weapon_rifle\): "rolls" is only false, on a weapon pickup/);
+    expect(p).toMatch(/health_small\): "rolls" is only false, on a weapon or throwable pickup/);
+    expect(p).toMatch(/weapon_rifle\): "rolls" is only false, on a weapon or throwable pickup/);
     expect(p).toMatch(/weapon_smg\).*rolls/);
   });
 });

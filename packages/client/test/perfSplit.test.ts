@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT, SYS, perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
-import { frameCounts, frameSplit } from '../src/game/perfOverlay.ts';
+import { COUNT, SYS, frameStats, perfProbe, type FrameSample } from '../src/game/perfProbe.ts';
+import { drawnLine, frameCounts, frameSplit } from '../src/game/perfOverlay.ts';
 import { isSmallProp } from '../src/game/propVisuals.ts';
 // @ts-expect-error a plain .mjs tool
 import { histQuantile } from '../../../tools/perf/compare.mjs';
@@ -33,6 +33,23 @@ describe('the performance split', () => {
     perfProbe.add(SYS.fx, performance.now() - 5);
     expect(perfProbe.sys[SYS.fx]).toBeGreaterThanOrEqual(5);
     perfProbe.reset();
+  });
+
+  it('sums a run up: percentiles, the 1 % low and hitches', () => {
+    // 98 frames of 10 ms, one of 40 and one of 60.
+    const run = [...Array.from({ length: 98 }, () => frame({}, { dt: 10 })), frame({}, { dt: 40 }), frame({}, { dt: 60 })];
+    const s = frameStats(run);
+    expect(s.frames).toBe(100);
+    expect(s.median).toBe(10);
+    expect(s.p95).toBe(10);
+    expect(s.p99).toBe(60);
+    expect(s.max).toBe(60);
+    // The slowest 1 % (one frame) is the 60 ms one.
+    expect(s.low1).toBeCloseTo(1000 / 60);
+    expect(s.over50).toBe(1);
+    expect(s.overTwice).toBe(2);
+    expect(s.js).toBe(8);
+    expect(frameStats([]).frames).toBe(0);
   });
 });
 
@@ -96,11 +113,19 @@ describe("a hitch's main-thread record (2026-12-03: every hitch said longTasks 0
       rec.settle(end + 500);
       expect(hitches[0]!.main).toBeNull();
       rec.settle(end + 1500);
-      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ dur: 300, blocking: 250, render: 290, scripts: ['270 ms drawFrame matchCode.js'] }] });
+      // (From late 2026-12-15 also the long frame's own `at`, its scripts by invoker type, forced layout and pauses: T01b.)
+      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ at: Math.round((end - 300) * 10) / 10, dur: 300, blocking: 250, renderStart: 290, scriptMs: 270, scriptCount: 1, scripts: ['270 ms drawFrame matchCode.js'], invokers: { '?': 1 }, forcedMs: 0, pauseMs: 0 }] });
     } finally {
       globalThis.PerformanceObserver = real;
       perfProbe.use('record', false);
       perfProbe.reset();
     }
+  });
+});
+
+describe('the overlay\'s drawn size (docs/PERF_TOOLS.md, "Owner hardware checks")', () => {
+  it('shows the drawn pixels and their ratio (1 / hardware scaling) beside the screen and the window', () => {
+    expect(drawnLine({ width: 1600, height: 1000, scaling: 0.8 }, 2, { width: 1280, height: 800 })).toBe('drawn 1600×1000 at 1.25× (screen 2×, window 1280×800)');
+    expect(drawnLine({ width: 960, height: 600, scaling: 1 / 0.75 }, 1, { width: 1280, height: 800 })).toBe('drawn 960×600 at 0.75× (screen 1×, window 1280×800)');
   });
 });

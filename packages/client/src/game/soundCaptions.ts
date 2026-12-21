@@ -24,6 +24,12 @@ export interface CaptionRule {
   friend?: string | null;
   /** Captioned even unpositioned (objective cues, your heartbeat): no direction. Others need a place in the world. */
   global?: true;
+  /**
+   * The hearer's own cue (the heartbeat of their low health): captioned only for the player it is about, without a
+   * direction. (Split screen: a further player's heartbeat is said from where they stand; it captioned for the first
+   * player, and never for them.)
+   */
+  own?: true;
   /** A continuing sound (engines, steps, the heartbeat): kept up, not counted. */
   steady?: true;
   /** Which lines a full stack keeps: the lowest rank goes first. */
@@ -63,7 +69,7 @@ export const CAPTION_RULES: readonly CaptionRule[] = [
   { prefix: 'cue.alarm', text: 'Alarm', global: true, rank: 2 },
   { prefix: 'cue.buzzer', text: 'Objective lost', global: true, rank: 2 },
   { prefix: 'cue.chime', text: 'Objective chime', global: true, rank: 1 },
-  { prefix: 'ui.heartbeat', text: 'Heartbeat (low health)', global: true, steady: true, rank: 1 },
+  { prefix: 'ui.heartbeat', text: 'Heartbeat (low health)', global: true, own: true, steady: true, rank: 1 },
 ];
 
 /** The rule (index into CAPTION_RULES) for a sound id, or -1. */
@@ -110,6 +116,11 @@ export const HOLD_MS = 2000;
 /** The fade (ms; slower with Reduce flashing). */
 export const FADE_MS = 500;
 export const CALM_FADE_MS = 800;
+/**
+ * The most of one frame's time (ms) that counts against a caption: on a slow machine (frames seconds apart: two
+ * views drawn in software) a caption isn't gone before a frame could draw it (Options → Accessibility).
+ */
+export const MAX_FRAME_MS = 250;
 /** The screen is redrawn at most this often (ms). */
 export const RENDER_MS = 250;
 /** A count stops at this (shown as "×99"). */
@@ -148,6 +159,8 @@ export class CaptionStack {
   private readonly spare: CaptionLine[] = [];
   /** Bumped when the lines change (the screen redraws only then). */
   version = 0;
+  /** The clock when the lines were last aged (a frame, or a sound heard): null, never. */
+  private agedAt: number | null = null;
 
   constructor(private readonly rules: readonly CaptionRule[] = CAPTION_RULES) {}
 
@@ -158,6 +171,8 @@ export class CaptionStack {
     const text = friend && r.friend !== undefined ? r.friend : r.text;
     if (text === null) return false;
     const key = ((rule * 2 + (friend ? 1 : 0)) * 8 + dir) * 2 + (far ? 1 : 0);
+    // A sound heard deep in a long frame: that frame holds the lines as the frame itself would.
+    this.age(now);
     const lines = this.lines;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!;
@@ -209,6 +224,21 @@ export class CaptionStack {
     while (this.lines.length) this.release(this.lines.length - 1);
   }
 
+  /** A long frame: `ms` of it doesn't count against the lines (none goes past `now`). */
+  hold(ms: number, now: number): void {
+    for (const l of this.lines) l.last = Math.min(now, l.last + ms);
+  }
+
+  /**
+   * The clock moves on (each frame, and each sound heard): of a gap longer than MAX_FRAME_MS since the last time, only
+   * MAX_FRAME_MS counts against the lines, so a slow machine's long frame doesn't fade a line before it is drawn.
+   */
+  age(now: number): void {
+    const lost = this.agedAt === null ? 0 : now - this.agedAt - MAX_FRAME_MS;
+    if (lost > 0) this.hold(lost, now);
+    if (this.agedAt === null || now > this.agedAt) this.agedAt = now;
+  }
+
   private release(i: number): void {
     this.spare.push(this.lines.splice(i, 1)[0]!);
     this.version++;
@@ -219,8 +249,22 @@ export class CaptionStack {
 export type Relation = (slot: number) => 'friend' | 'enemy';
 
 /**
+ * Split screen (docs/SPLIT_SCREEN.md, "Sound"): a further player's captions are measured from them, not from the
+ * listener: where their ear is and which way they face, and their place in the match (whose sounds are theirs).
+ */
+export interface CaptionEar {
+  /** Their place in the match: their own sounds never caption for them (but their own cues do: CaptionRule.own). */
+  self(): number;
+  /** A further player's ear, where they face (absent: the first player's, the listener). */
+  ear?(): { pos: Readonly<Vec3>; yaw: number } | null;
+}
+
+/**
  * Sound captions in a match: listens to the audio system while the setting is on, and draws the stack into the HUD
- * (`#captions`), redrawn at most every RENDER_MS.
+ * (`#captions`), redrawn at most every RENDER_MS. The first player's hear through the audio system's `onSound`; on a
+ * shared screen each further player has their own (`seat`), in their own view, told every sound and measuring it from
+ * themselves: a sound by one player is captioned for that one, a sound between both for both, each from where they
+ * face.
  */
 export class SoundCaptions {
   readonly stack = new CaptionStack();
@@ -241,6 +285,7 @@ export class SoundCaptions {
     private readonly relation: Relation,
     private readonly host: () => HTMLElement | null = () => document.getElementById('hud'),
     private readonly clock: () => number = () => performance.now(),
+    private readonly who: CaptionEar | null = null,
   ) {
     if (typeof window !== 'undefined') window.addEventListener(CAPTIONS_EVENT, this.onMode);
     this.setMode(this.mode);
@@ -249,12 +294,17 @@ export class SoundCaptions {
   setMode(mode: CaptionMode): void {
     this.mode = mode;
     if (mode === 'off') {
-      if (this.audio.onSound === this.hear) this.audio.onSound = null;
+      if (this.seat) this.audio.seatHooks?.delete(this.hear);
+      else if (this.audio.onSound === this.hear) this.audio.onSound = null;
       this.stack.clear();
       if (this.el) this.el.hidden = true;
-    } else {
-      this.audio.onSound = this.hear;
-    }
+    } else if (this.seat) this.audio.seatHooks?.add(this.hear);
+    else this.audio.onSound = this.hear;
+  }
+
+  /** A further player's captions (their own ear), not the first player's. */
+  private get seat(): boolean {
+    return !!this.who?.ear;
   }
 
   /** The audio system's hook (AudioSystem.onSound). */
@@ -263,17 +313,32 @@ export class SoundCaptions {
     if (rule === undefined) this.ruleOf.set(id, (rule = captionRule(id)));
     if (rule < 0) return;
     const r = CAPTION_RULES[rule]!;
+    // Where this player hears from: the listener (the first player), or a further player's own ear.
+    const ear = this.who?.ear ? this.who.ear() : { pos: this.audio.earAt, yaw: this.audio.earYaw };
+    if (!ear) return;
+    const self = this.who?.self();
+    // Their own: the first player's comes from nobody (or, on a shared screen, says it is theirs); a further player's
+    // always says it is theirs.
+    const mine = by === undefined ? !this.seat : by === self;
+    if (r.own) {
+      // A cue about them (their heartbeat): theirs alone, with no direction.
+      if (!mine) return;
+      at = undefined;
+    } else if (mine && by !== undefined) return;
+    if (this.seat && at) {
+      dist = Math.hypot(at.x - ear.pos.x, at.y - ear.pos.y, at.z - ear.pos.z);
+      if (dist > cull) return;
+    }
     if (!at && !r.global) return;
     if (by !== undefined && at && dist < SELF_RADIUS) return;
     this.stats.heard++;
     const friend = by !== undefined && this.relation(by) === 'friend';
-    const dir = at && this.mode === 'dir' ? directionOf(this.audio.earAt, this.audio.earYaw, at) : NO_DIR;
+    const dir = at && this.mode === 'dir' ? directionOf(ear.pos, ear.yaw, at) : NO_DIR;
     if (!this.stack.push(rule, friend, dir, this.mode === 'dir' && !!at && dist > cull * FAR_SHARE, this.clock())) return;
     this.stats.kept++;
     if (this.log && at) {
-      const ear = this.audio.earAt;
       const line = this.stack.lines[this.stack.lines.length - 1];
-      this.log.push({ id, by: by ?? null, at: { ...at }, ear: { x: ear.x, y: ear.y, z: ear.z }, yaw: this.audio.earYaw, dir: dir === NO_DIR ? '' : DIRS[dir]!, text: line ? captionText(line) : '' });
+      this.log.push({ id, by: by ?? null, at: { ...at }, ear: { x: ear.pos.x, y: ear.pos.y, z: ear.pos.z }, yaw: ear.yaw, dir: dir === NO_DIR ? '' : DIRS[dir]!, text: line ? captionText(line) : '' });
       if (this.log.length > 50) this.log.shift();
     }
   };
@@ -287,6 +352,8 @@ export class SoundCaptions {
   /** Once a frame: redraws when something changed, at most every RENDER_MS. */
   update(now: number): void {
     if (this.mode === 'off') return;
+    // A long frame holds the lines: only MAX_FRAME_MS of it counts against them.
+    this.stack.age(now);
     if (now - this.drawnAt < RENDER_MS) return;
     const calm = reduceFlashing();
     const fade = calm ? CALM_FADE_MS : FADE_MS;
@@ -353,6 +420,7 @@ export class SoundCaptions {
   dispose(): void {
     if (typeof window !== 'undefined') window.removeEventListener(CAPTIONS_EVENT, this.onMode);
     if (this.audio.onSound === this.hear) this.audio.onSound = null;
+    this.audio.seatHooks?.delete(this.hear);
     this.el?.remove();
     this.el = null;
     this.rows = [];

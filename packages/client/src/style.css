@@ -207,6 +207,7 @@ button.cta:hover { background: #ffc46e; }
 .screen-head h2 em { color: var(--cyan); font-style: italic; }
 #menu-status { position: absolute; left: 44px; bottom: 56px; color: var(--error); font-weight: 600; min-height: 1.2em; }
 #menu-status:empty { display: none; }
+#menu-status.note { color: var(--muted); font-weight: 500; }
 /* Reconnecting after a lost connection (main.ts): a strip over the menu, with Cancel. */
 #reconnect { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 101; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; background: var(--glass); border: 1px solid var(--orange); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 600 15px var(--font-display); letter-spacing: 0.03em; color: var(--orange); }
 #reconnect button { padding: 5px 10px; font-size: 12px; }
@@ -307,6 +308,8 @@ button.cta:hover { background: #ffc46e; }
 .quick-play .qp-again > :first-child, .quick-play .qp-pick > :first-child { grid-row: span 2; }
 .quick-play .qp-again { border-color: rgba(0, 209, 255, 0.4); }
 .quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
+/* The match's size ("12v12 · 24 players"; T02). */
+.quick-play .qp-size { color: var(--cyan) !important; font-weight: 600 !important; }
 .quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
 /* Solid over the menu (the featured map's words and the hero showed through). */
 .quick-play, .quick-play.panel { background: rgb(14, 20, 33); }
@@ -315,6 +318,7 @@ button.cta:hover { background: #ffc46e; }
   .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
   .quick-play .qp-mode { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; }
   .quick-play .qp-mode > :first-child { grid-row: span 3; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) > :first-child { grid-row: span 4; }
   .quick-play .qp-mode b { font-size: 16px; }
   .quick-play .qp-mode small { font-size: 12px; }
 }
@@ -601,6 +605,25 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .roster .pip { width: 9px; height: 9px; border-radius: 50%; background: var(--team); opacity: 0.75; cursor: grab; }
 .roster .more { color: var(--muted); font: 600 11px var(--font-display); letter-spacing: 0.04em; }
 .team-join { margin-left: auto; padding: 3px 8px; font-size: 11px; }
+/* Five teams or more: narrow cards keep the name's room (a smaller name, who plays in short on one line, Join an icon). */
+.team-editor .team-cards.many .team-name { font-size: 15px; padding-inline: 3px; }
+.team-editor .team-cards.many .team-top { gap: 4px; }
+.team-cards.many .team-who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-cards.many .team-join { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; }
+.team-cards.many .team-join .glyph { width: 16px; height: 16px; }
+html.touch .team-cards.many .team-join { width: 36px; height: 36px; }
+/* An open colour picker covers the line under the cards: the picker says it meanwhile. */
+.team-editor.picking > .team-clash { visibility: hidden; }
+.team-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.team-sub .team-who { flex: 1; min-width: 0; }
+.team-emb { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #0d1119; box-shadow: inset 0 0 0 1.5px var(--team); }
+.team-emb svg { width: 18px; height: 18px; }
+.team-random { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; }
+.team-random:hover, .team-random:focus-visible { color: var(--team); border-color: var(--line); }
+.team-random .glyph { width: 18px; height: 18px; }
+.team-random-all { display: inline-flex; align-items: center; gap: 4px; }
+.team-random-all .glyph { width: 16px; height: 16px; }
+html.touch .team-random { width: 36px; height: 36px; }
 /* Advanced rules: what's changed, a chip each (orange, as before), and Reset. */
 .rule-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rule-chips span { padding: 3px 8px; font: 600 11px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange); border: 1px solid rgba(255, 179, 71, 0.45); background: rgba(255, 179, 71, 0.08); }
@@ -821,6 +844,10 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
   .setup .go.peek-start .glyph { width: 16px; height: 16px; }
   .screen.play.sheet-open .go.peek-start { display: none; }
   .screen.play:not(.sheet-open) .setup > :not(.sheet-peek) { visibility: hidden; }
+  /* Scrolled, the settings' top edge is marked: a line under the tabs and a short static fade, so a row cut off there
+     reads as scrolled under them (the bot type cards' edges looked like the tabs' underlines). Nothing at the top. */
+  .screen.play .setup:has(.setup-body.scrolled) .setup-tabs { border-bottom: 1px solid var(--line); }
+  .screen.play .setup-body.scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px); mask-image: linear-gradient(to bottom, transparent, #000 10px); }
   /* Small cards: the name gets the width (no plan tile; the sheet's header shows it once picked), on one line (a long
      name ends in an ellipsis; the card's title has it whole): two lines made that row taller, so a phone held
      sideways no longer showed the second row (St. Jasper's Military Academy, 2026-11-24). */
@@ -852,6 +879,11 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
   .screen.play .setup { height: calc(100vh - 8px); height: calc(100dvh - 8px); --peek: 54px; }
   .map-coll > summary small { display: none; }
   .map-coll .coll-pop { max-height: calc(100vh - 70px); overflow-y: auto; }
+  /* Start off the window's edge (16 px, more over a home indicator's safe area), paid for by a slimmer strip on top
+     while the sheet is up (its Start hides then); the settings keep their height (900 × 415, 844 × 390). */
+  .screen.play .setup-foot { padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); }
+  .screen.play.sheet-open .sheet-peek { height: 44px; padding-top: 4px; padding-bottom: 2px; }
+  .screen.play.sheet-open .sheet-grip { top: 2px; }
 }
 /* Little room (down to 640 × 360, a phone sideways): tighter screen, header, tabs and sections, small mode tiles; the setup body scrolls and the foot stays. */
 @media (max-height: 600px), (max-width: 700px) {
@@ -1009,6 +1041,9 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prof-tabs button { padding: 5px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .prof-tabs button:hover { color: var(--text); }
+.prof-fresh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.prof-fresh-row .prof-fresh { padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--muted); font: 600 12px var(--font-body, inherit); cursor: pointer; }
+.prof-fresh-row .prof-fresh:hover { color: var(--text); border-color: var(--muted); }
 .prof-tabs button.on { color: var(--text); border-bottom-color: var(--orange); }
 .prof-tab-body[hidden] { display: none; }
 .prof-tab-body { max-height: 320px; overflow-y: auto; }
@@ -1334,6 +1369,12 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #hold-ring .track { stroke: rgba(255, 255, 255, 0.22); }
 #hold-ring .fill { stroke: #d8f5e0; stroke-linecap: round; }
 #hold-ring span { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: 13px; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9); }
+#ammo-count .charges { display: inline-flex; gap: 5px; align-items: center; }
+#ammo-count .charges > i { display: block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #9fb6d8; box-sizing: border-box; }
+#ammo-count .charges > i.on { background: #9fb6d8; }
+#charge-bar { position: absolute; left: 50%; top: 50%; width: 52px; height: 3px; margin: 20px 0 0 -26px; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
+#charge-bar > i { display: block; height: 100%; width: 0; background: #b99cf0; }
+#charge-bar.full > i { background: #e4d6ff; }
 #health-bar.pulse { filter: brightness(calc(1 + var(--low-pulse, 0) * 0.25)); }
 #heavy-hit { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; z-index: 1; }
 #night-cue { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; }
@@ -1359,6 +1400,7 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #feed svg.ins { width: 1.15em; height: 1.15em; margin-right: 4px; vertical-align: -0.22em; }
 /* Team symbols beside team colours (Colour vision; game/teamSymbols.ts): small, in the name's colour. */
 svg.tsym { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0.32em; vertical-align: -0.04em; flex: none; overflow: visible; }
+svg.tsym.temb { width: 0.95em; height: 0.95em; margin-right: 0.26em; vertical-align: -0.14em; }
 .sb-mark svg.tsym { width: 0.95em; height: 0.95em; margin: 0; vertical-align: -0.1em; }
 .sb-gname svg.tsym { width: 0.8em; height: 0.8em; }
 /* A rank-up (Ranks & badges; game/rankGlow.ts has the same curve): the badge swells and glows in the name's colour, then settles over a second. Calm (Reduce flashing): smaller, dimmer, eased in and out; never a flash. */
@@ -1369,6 +1411,11 @@ svg.tsym { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0
 /* A team kill: the warning colour on its edge and a TK tag (no reward to show). */
 #feed .tk { border-right-color: var(--warning); }
 #feed .tk-tag { color: var(--deep-space); background: var(--warning); padding: 0 4px; margin-right: 2px; border-radius: 2px; font-weight: 700; letter-spacing: 0.04em; }
+/* A team identity's three-letter tag (Custom match teams; teamSymbols.ts teamTag): beside the symbol where the name won't fit. */
+#feed b.ttag { font-size: 0.78em; font-weight: 700; letter-spacing: 0.06em; padding: 0 3px; margin-right: 4px; border: 1px solid currentColor; border-radius: 3px; opacity: 0.9; }
+.sb-box .sb-tag { display: none; }
+html.touch .sb-box .sb-tag { display: inline; }
+html.touch .sb-box .sb-long { display: none; }
 #weapon-bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; }
 #weapon-bar span { min-width: 30px; padding: 3px 10px; background: rgba(18, 24, 39, 0.8); color: #56647c; font: 600 12px var(--font-display); text-align: center; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 #weapon-bar span.owned { color: var(--fg); }
@@ -1519,6 +1566,9 @@ img:not([src]) { visibility: hidden; }
 #loading-screen small { color: #8ea2c0; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 /* The structures round your spawn still coming (game/spawnView.ts): a steady line, its space kept so nothing moves. */
 #loading-screen .ls-detail { min-height: 1.4em; color: #b9c7dc; letter-spacing: 0.02em; text-transform: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+#loading-screen .ls-slow { display: flex; align-items: center; gap: 14px; color: #d6deea; font: 500 13px var(--font-display); font-variant-numeric: tabular-nums; }
+#loading-screen .ls-slow button { pointer-events: auto; }
+#loading-screen .ls-slow button:focus-visible, html[data-input='pad'] #loading-screen .ls-slow button:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #banner { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 700 40px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgba(0, 209, 255, 0.45), 0 2px 4px #000; }
 
 #vitals { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--cyan); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
@@ -1610,7 +1660,7 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 #vehicle-bars i { position: absolute; width: 64px; height: 5px; margin-left: -32px; background: rgba(0, 0, 0, 0.55); outline: 1px solid rgba(0, 0, 0, 0.6); }
 
 /* Objective modes: flag / hill / round status under the scorebar, and markers to the objectives. */
-#mode-status { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; font: 600 12px var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+#mode-status { position: absolute; top: 70px; left: 0; right: 0; width: fit-content; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; font: 600 12px var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
 #mode-status:empty { display: none; }
 #mode-status .ms { display: flex; align-items: center; gap: 6px; padding: 3px 10px; background: rgba(11, 15, 26, 0.85); border-bottom: 2px solid currentColor; }
 #mode-status .ms b { font-size: 15px; line-height: 1; }
@@ -1726,6 +1776,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .gb-tag.community { color: #7fc4ff; border-color: rgba(127, 196, 255, 0.45); }
 .gb-tag.dedicated { color: #d7b8ff; border-color: rgba(215, 184, 255, 0.45); }
 /* Community maps (frontend/communityUi.ts): the creator under the map, Community Pick, Report, the map filter, Profile. */
+.gb-tag.update { color: #c8c8c8; border-color: rgba(200, 200, 200, 0.5); }
 .gb-tag.pick { color: #ffd76a; border-color: rgba(255, 215, 106, 0.5); }
 .gb-creator { color: var(--muted); font: 500 11px var(--font-body); }
 .gb-join { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
@@ -2006,6 +2057,13 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-row.me { position: sticky; top: calc(var(--sb-row) - 4px); bottom: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
 .sb-ffa .sb-row.me, .sb-coop .sb-row.me { top: 0; }
 .sb-row.me .sb-nm { font-weight: 700; }
+/* You (each split-screen seat) and the other people (owner, 2026-12-13: the awards' highlight, game/awardWho.ts): bright green, darker green, a tag; bots plain. */
+.sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 #3ee86a; color: #3ee86a; }
+.sb-row.who-human { background: linear-gradient(90deg, rgba(31, 132, 67, 0.3), rgba(31, 132, 67, 0.08)); box-shadow: inset 3px 0 0 #1f8443; }
+.sb-tag { flex: none; margin-left: 5px; padding: 0 4px; border-radius: 3px; font: 700 0.62em/1.45 var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 0.15em; }
+.sb-tag[hidden] { display: none; }
+.sb-tag.you { background: #3ee86a; color: #06240f; }
+.sb-tag.human { background: #1f8443; color: #ffffff; }
 /* Fireteams (Part 3): a team's rows grouped by squad under a line with its name, its MVP at the end, its points. */
 .sb-squad { display: flex; align-items: baseline; gap: 8px; height: var(--sb-row); padding: 0 8px; line-height: var(--sb-row); background: rgba(255, 179, 71, 0.07); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 rgba(255, 179, 71, 0.45); font: 700 calc(var(--sb-font) - 0.5px) var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .sb-squad.mine { box-shadow: inset 3px 0 0 var(--orange); background: rgba(255, 179, 71, 0.13); }
@@ -2216,10 +2274,10 @@ html.touch #weapon-wheel .ww-slice-tag kbd { display: none; }
 #chat.open .chat-line { background: none; padding: 1px 3px; transition: none; }
 #chat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: rgba(12, 16, 26, 0.92); border-left: 3px solid var(--success); border-radius: 4px; }
 #chat-bar[hidden] { display: none; }
-#chat-channel { min-height: 0; padding: 4px 10px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
-#chat-channel.team { border-color: var(--success); color: #8fe3a7; }
-#chat-input { flex: 1; min-width: 0; padding: 6px 8px; font: 500 15px var(--font-display); color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 3px; }
-#chat-send { min-height: 0; padding: 4px 12px; font: 700 12px var(--font-display); text-transform: uppercase; }
+#chat-bar .chat-channel { min-height: 0; padding: 4px 10px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+#chat-bar .chat-channel.team { border-color: var(--success); color: #8fe3a7; }
+#chat-bar .chat-input { flex: 1; min-width: 0; padding: 6px 8px; font: 500 15px var(--font-display); color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 3px; }
+#chat-bar .chat-send { min-height: 0; padding: 4px 12px; font: 700 12px var(--font-display); text-transform: uppercase; }
 #chat-hint { flex-basis: 100%; color: var(--muted); font-size: 11px; }
 @media (max-height: 480px) { #chat { bottom: 100px; font-size: 13px; } #chat-log { max-height: 30vh; } }
 /* Touch: the move pad has the bottom left, and the on-screen keyboard comes up from below: the chat sits under the scorebar. */
@@ -2421,7 +2479,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play .qp-head { margin-bottom: 8px; }
   .quick-play .qp-mode { gap: 2px; padding: 8px 10px; }
   .quick-play .qp-mode svg { width: 22px; height: 22px; }
-  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map) { display: none; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map):not(.qp-size) { display: none; }
   .quick-play .qp-pick-icon { font-size: 20px; line-height: 22px; }
   .quick-play .qp-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .quick-play .qp-mode b { font-size: 15px; }
@@ -2542,7 +2600,8 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #hud.awards-on:not(.vote-on) #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(93vh - var(--awards-h, 0px) - 18px); }
 #hud.vote-on #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - var(--awards-h, 0px) - 24px); }
 #hud.vote-on #match-awards { bottom: calc(var(--vote-h, 250px) + 4px); top: auto; width: min(860px, calc(100vw - 32px)); padding: 6px 10px 8px; gap: 6px 8px; }
-#hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px; }
+#hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px 4px 4px; }
+#hud.vote-on #match-awards .award .aw-face { width: 32px; height: 32px; }
 #hud.vote-on #match-awards h3 { display: none; }
 .pause-invite { margin: 6px 0; display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .pause-invite .host-code, .pause-invite .hint { grid-column: 1 / -1; margin: 0; }
@@ -2587,15 +2646,42 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
 #match-progress .mp-stats b { font-size: 18px; }
 #match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-#match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+#match-progress .mp-unlocks { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
+#match-progress .mp-unlocks.some h4 { font-size: 17px; }
+#match-progress .mp-cards { display: flex; flex-wrap: wrap; gap: 8px; }
 #match-progress .mp-none { color: var(--muted); font-size: 13px; }
-/* An unlock's card eases in once (opacity and a short rise), its gold edge steady; Reduce flashing: slower. */
-#match-progress .mp-unlock { display: flex; flex-direction: column; min-width: 120px; padding: 5px 10px; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 3px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
-#match-progress .mp-unlock.shown { opacity: 1; transform: none; }
-#match-progress.calm-cards .mp-unlock { transition-duration: 1.2s; }
-#match-progress .mp-unlock small { color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-#match-progress .mp-unlock b { font-size: 15px; }
+/* An unlock's card (owner, 2026-12-13: a picture with every unlock, up front): the picture large, the kind, the name. */
+#match-progress .mp-unlock { display: flex; flex-direction: column; align-items: center; width: 128px; padding: 6px 6px 7px; box-sizing: border-box; text-align: center; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 4px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+#match-progress .mp-unlock.shown, #match-progress .mp-next.shown { opacity: 1; transform: none; }
+#match-progress.calm-cards .mp-unlock, #match-progress.calm-cards .mp-next { transition-duration: 1.2s; }
+#match-progress .mp-unlock small { margin-top: 5px; color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-unlock b { font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+#match-progress .mp-unlock.mp-more { justify-content: center; border-style: dashed; }
+#match-progress .mp-unlock.mp-more b { font-size: 22px; color: #ffc93c; }
+/* The picture's box (game/unlockPicture.ts): one size for every kind, the picture fitted inside. */
+.up-pic { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; width: 116px; height: 72px; border-radius: 3px; background: radial-gradient(circle at 50% 40%, #2a3448, #141a26); color: #ffc93c; font: 700 26px var(--font-display); }
+.up-pic .up-img { width: 100%; height: 100%; object-fit: contain; margin: 0; filter: none; }
+.up-pic.map .up-img { object-fit: cover; }
+.up-pic.weapon .up-img { width: 92%; height: 80%; filter: drop-shadow(0 1px 1px #000); }
+.up-pic.character .up-img { object-fit: cover; object-position: 50% 20%; }
+.up-pic .mode-icon { width: 46px; height: 46px; fill: none; stroke: #ffc93c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.up-pic.atlas .spr { position: absolute; inset: 0 22px; background-repeat: no-repeat; }
+.up-pic.none { color: rgba(255, 201, 60, 0.6); }
+/* "Next": the next level with rewards, small pictures and the XP to go. */
+#match-progress .mp-next { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 6px 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.04); opacity: 0; transition: opacity 0.6s ease-out; }
+#match-progress .mp-next-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+#match-progress .mp-next[hidden] { display: none; }
+#match-progress .mp-next-head small { color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-next-head b { font-size: 14px; }
+#match-progress .mp-next-pics { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1 1 auto; }
+#match-progress .mp-next-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+#match-progress .mp-next-item .up-pic { width: 40px; height: 26px; font-size: 13px; }
+#match-progress .mp-next-item .up-pic .mode-icon { width: 20px; height: 20px; }
+#match-progress .mp-next-item .up-pic.atlas .spr { inset: 0 7px; }
+#match-progress .mp-next-more { color: var(--muted); font-size: 12px; align-self: center; }
+#match-progress .mp-next-row.challenge .mp-next-xp { color: #9fd8ff; }
+#match-progress .mp-next-xp { color: #ffc93c; font-size: 12px; white-space: nowrap; margin-left: auto; }
 #match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
@@ -2617,17 +2703,49 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-stats div { padding: 3px 6px; }
   #match-progress .mp-stats b { font-size: 14px; }
   #match-progress .mp-stats span { font-size: 9px; }
-  #match-progress .mp-unlocks { padding-top: 5px; }
+  /* Wider on its side, so the cards and the Next rows each take one line. */
+  #match-progress { width: min(800px, calc(100vw - 24px)); max-height: calc(100vh - 16px); }
+  #match-progress .mp-unlocks { padding-top: 5px; margin-bottom: 4px; gap: 4px; }
+  #match-progress .mp-unlocks.some h4 { font-size: 14px; }
+  #match-progress .mp-next { margin-bottom: 4px; padding: 3px 6px; gap: 2px; }
+  #match-progress .mp-next-item .up-pic { width: 32px; height: 20px; }
 }
 /* A phone upright: the level line wraps, the number under the bar. */
 @media (max-width: 520px) {
   #match-progress .mp-level { grid-template-columns: auto 1fr; }
   #match-progress .mp-num { grid-column: 1 / -1; justify-self: end; }
+  #match-progress .mp-unlocks { gap: 5px; }
+  #match-progress .mp-next-row { gap: 3px 10px; }
 }
-.award { min-width: 180px; padding: 6px 10px; background: #1c2333; text-align: center; }
+/* A phone either way (owner, 2026-12-13: the pictures always shown, up front): a compact card, its picture smaller on
+   the left and the kind and name beside it, two to five to a row, so the whole screen fits without scrolling. */
+@media (max-height: 520px), (max-width: 520px) {
+  #match-progress .mp-cards { gap: 6px; }
+  #match-progress .mp-unlock { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 7px; align-items: center; align-content: center; flex: 1 1 140px; width: auto; min-width: 0; padding: 3px 6px 3px 3px; text-align: left; }
+  #match-progress .mp-unlock .up-pic { grid-row: 1 / span 2; width: 60px; height: 38px; font-size: 18px; }
+  #match-progress .mp-unlock .up-pic .mode-icon { width: 28px; height: 28px; }
+  #match-progress .mp-unlock .up-pic.atlas .spr { inset: 0 11px; }
+  #match-progress .mp-unlock small { margin-top: 0; align-self: end; font-size: 9px; letter-spacing: 0.04em; white-space: nowrap; }
+  #match-progress .mp-unlock b { align-self: start; font-size: 12px; }
+  #match-progress .mp-unlock.mp-more { flex: 0 1 auto; padding: 3px 10px; }
+  #match-progress .mp-unlock.mp-more b { grid-row: 1 / span 2; font-size: 18px; }
+}
+.award { display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 6px 10px 6px 6px; background: #1c2333; text-align: left; border-left: 4px solid transparent; }
 .award b { display: block; font: 700 15px var(--font-display); }
-.award span { display: block; font-size: 13px; opacity: 0.85; }
+.award .aw-text { display: flex; flex-direction: column; min-width: 0; }
+.award .aw-line { display: block; font-size: 13px; color: rgba(232, 238, 247, 0.88); }
 .award.bestsquad, .award.squadmvp { box-shadow: inset 0 3px 0 var(--orange); }
+/* The winner's portrait (owner, 2026-12-13: "character thumbnails should always go along with the one who won it"). */
+.award .aw-face { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #2a3448, #111622); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12); }
+.award .aw-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+/* Who won it (game/awardWho.ts; the colours' contrast is held by a test): you bright green, other people a darker green, bots plain; never colour alone (the tag). */
+.award.who-you { border-left-color: #3ee86a; background: linear-gradient(90deg, rgba(62, 232, 106, 0.16), #1c2333 70%); }
+.award.who-you .aw-face { box-shadow: 0 0 0 2px #3ee86a; }
+.award.who-human { border-left-color: #1f8443; background: linear-gradient(90deg, rgba(31, 132, 67, 0.2), #1c2333 70%); }
+.award.who-human .aw-face { box-shadow: 0 0 0 2px #1f8443; }
+.award .aw-tag { display: inline-block; padding: 0 5px; border-radius: 3px; font: 700 10px/16px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; }
+.award .aw-tag.you { background: #3ee86a; color: #06240f; }
+.award .aw-tag.human { background: #1f8443; color: #ffffff; }
 @media (max-width: 600px) {
   #rl-card b { font-size: 22px; }
   .rl-pick-card img { width: 56px; height: 56px; }
@@ -2906,6 +3024,27 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
 #hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
+/* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The HUD"): each view framed in its seat's colour with
+   its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
+   can't tell the colours apart), the score bar and timer where the views meet, one kill feed (the first view's): in
+   the shared panel with three, under the timer with four. Steady: nothing here blinks. */
+/* A further seat's portrait (its own character, seatPlayer.ts showLook) once it has come. */
+#hud.hud-seat #hud-portrait:not([src]) { display: none; }
+#hud.hud-quads { box-shadow: inset 0 0 0 2px var(--seat-color, var(--cyan)); border-top: 0; }
+#hud.hud-quads > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
+#hud.hud-quads[data-side='left'] > .seat-tag { left: 132px; }
+#hud.hud-quads[data-side='right'] > .seat-tag { right: 8px; }
+/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them.) */
+#hud.hud-quads:not(.hud-seat) { z-index: 3; }
+#hud.hud-quads:not(.hud-seat) #scorebar { position: fixed; z-index: 6; top: 50%; transform: translate(-50%, -50%) scale(0.86); }
+#hud.hud-quads.hud-seat #feed { display: none; }
+#hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
+#hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
+#hud.hud-three:not(.hud-seat) #feed { top: calc(50% + 40px); left: auto; right: 12px; transform: none; align-items: flex-end; }
+#couch-panel { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 10px 12px; background: #0b0f1a; box-shadow: inset 0 0 0 2px #1d2536; pointer-events: none; }
+#couch-panel-map { height: 100%; max-width: 62%; aspect-ratio: 4 / 3; border-radius: 4px; }
+#couch-panel .couch-panel-key { display: flex; flex-direction: column; gap: 10px; font: 600 15px var(--font-display); color: var(--text); }
+#couch-panel .couch-panel-key b { margin-right: 8px; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
 /* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
@@ -2926,14 +3065,97 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
 /* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
 #hud.hud-split #message { top: 104px; }
+/* Sound captions in a split view: just under the Use prompt (bottom: 96px put them on it in a half-height box), a size smaller. */
+#hud.hud-split #captions { bottom: auto; top: calc(50% + 64px); }
+#hud.hud-split #captions .cap { font-size: 14px; padding: 2px 9px; }
+/* A ride's health sits over the weapon panel, at the side: in the middle of a half-height view it would lie on the
+   vehicle itself as the chase camera shows it. */
+#hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
+#hud.hud-split #vehicle-hp i { width: 150px; }
 
 /* Match setup → Players: who plays on this screen and with what. */
-.couch-seats { display: grid; gap: 6px; margin: 4px 0; }
-.couch-seat { margin: 0; display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: 6px; }
-.couch-seat b { min-width: 9em; }
-.couch-seat span { color: var(--muted); }
-.couch-seat.wants span { color: var(--warn, #f0b34a); }
-#hud.hud-seat #hud-portrait { display: none; }
+/* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
+.couch-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 1100px; margin: 0 auto; padding: 16px; overflow: auto; max-height: 100%; }
+.couch-sub { margin: 0 0 6px; color: var(--muted); }
+.couch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.couch-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 230px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-1); text-align: center; }
+.couch-card h3 { margin: 0; align-self: flex-start; font: 600 14px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.couch-card.seated { border-color: rgba(0, 209, 255, 0.55); }
+.couch-card.seated h3 { color: var(--cyan); }
+/* Each seat's colour (couch.ts SEAT_COLORS), as its view's frame in the match. */
+#couch-card-2.seated h3 { color: #ff9f1c; }
+#couch-card-3.seated h3 { color: #ff5fa2; }
+#couch-card-4.seated h3 { color: #5be37d; }
+.couch-card.open.ready { border-style: dashed; border-color: rgba(0, 209, 255, 0.4); }
+.couch-card.later > * { opacity: 0.45; }
+.couch-pic { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
+.couch-name { font: 600 18px/1.2 var(--font-display); }
+.couch-look { display: flex; align-items: center; gap: 8px; }
+.couch-step { padding: 2px 10px; font-size: 18px; }
+.couch-device { color: var(--muted); }
+.couch-plus { font-size: 54px; line-height: 1; color: var(--muted); margin-top: 24px; }
+.couch-wait { margin: 0; color: var(--muted); }
+.couch-card.open.ready .couch-wait { color: var(--text); }
+.couch-leave { position: absolute; top: 8px; right: 8px; padding: 4px 8px; font-size: 12px; }
+.couch-foot { display: flex; justify-content: flex-end; }
+.couch-row { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; }
+.couch-row.on { border-color: rgba(0, 209, 255, 0.55); background: var(--surface-2); }
+.couch-kind { margin-top: -4px; color: var(--muted); font-size: 12px; }
+.couch-acts { display: flex; gap: 12px; }
+.couch-rename { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+/* A guest's name keyboard (their controller's d-pad and A, or a real keyboard). */
+.couch-keyboard { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; }
+.couch-type-line { position: relative; display: block; }
+.couch-type { width: 100%; box-sizing: border-box; padding: 6px 10px; font: 600 18px/1.2 var(--font-display); color: transparent; caret-color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; }
+.couch-typed { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; font: 600 18px/1.2 var(--font-display); white-space: pre; }
+.couch-keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.couch-keys.actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.couch-key { min-width: 0; padding: 6px 0; font: 600 14px/1 var(--font-display); text-transform: none; letter-spacing: 0; }
+.couch-key.wide { font-size: 12px; }
+.couch-key.on { outline: 2px solid var(--cyan); outline-offset: 1px; background: var(--surface-2); }
+.couch-problem { margin: 0; color: var(--warning); }
+/* Three or four seated (.many): the portrait beside the card's lines, so four cards fit a 1280 x 720 screen. */
+.couch-grid.many .couch-card { min-height: 0; padding: 10px 12px; gap: 3px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) { display: grid; grid-template-columns: 84px minmax(0, 1fr); justify-items: center; align-items: center; column-gap: 12px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > * { grid-column: 2; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > h3 { grid-column: 1 / -1; justify-self: start; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > .couch-pic { grid-column: 1; grid-row: 2 / span 7; align-self: start; width: 80px; height: 80px; }
+.couch-grid.many .couch-card.seated:not(.typing, .picking, .panel) > .couch-leave { grid-column: auto; }
+.couch-grid.many .couch-device { font-size: 11px; }
+.couch-grid.many .couch-plus { font-size: 36px; margin-top: 8px; }
+.couch-grid.many .couch-pick-grid { max-height: 140px; }
+.couch-card.seated.ready-on { border-color: var(--success); box-shadow: inset 0 0 0 1px var(--success); }
+.couch-ready { padding: 4px 12px; font-size: 13px; }
+.couch-ready.on { background: var(--success); color: #062012; }
+.couch-waiting { flex: 1; align-self: center; color: var(--muted); }
+.couch-foot { gap: 12px; }
+.couch-panel { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; }
+.couch-controls-list { display: flex; flex-direction: column; gap: 4px; }
+.couch-control { display: grid; grid-template-columns: 1fr auto 72px auto; align-items: center; gap: 6px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; text-align: left; }
+.couch-control.on { border-color: rgba(0, 209, 255, 0.55); background: var(--surface-2); }
+.couch-control-value { text-align: center; font-variant-numeric: tabular-nums; }
+/* A card's per-gun sights list (couchScreen.ts gunsPanel): a gun set by hand shows its sight in cyan, a gun's own sight muted. */
+.couch-guns-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; padding-right: 2px; }
+.couch-gun .couch-control-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.couch-gun .couch-control-value { min-width: 0; font-size: 13px; }
+.couch-gun.mine .couch-control-value { color: var(--cyan); }
+.couch-gun.own .couch-control-value { color: var(--muted); font-weight: 500; }
+/* A card's character picker: section chips (LB / RB), then the section's portraits, PICK_COLS a row (couchScreen.ts). */
+.couch-look-name { padding: 0 2px; border: 0; background: none; color: var(--text); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline dotted; cursor: pointer; }
+.couch-picker { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-width: 0; }
+.couch-pick-chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.couch-pick-chip { flex: none; padding: 3px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+.couch-pick-chip.on { background: var(--surface-2); outline: 2px solid var(--cyan); outline-offset: -2px; }
+.couch-pick-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-height: 236px; overflow-y: auto; padding: 3px; }
+.couch-pick-tile { position: relative; display: block; min-width: 0; height: auto; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.couch-pick-tile .couch-pic { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.couch-pick-tile.on { outline: 3px solid var(--cyan); outline-offset: 0; }
+.couch-pick-tile.mine { border-color: var(--success); }
+.couch-pick-tile.taken { cursor: not-allowed; }
+.couch-pick-tile.taken .couch-pic { opacity: 0.3; filter: grayscale(1); }
+.couch-pick-name { min-height: 1.2em; font: 600 15px/1.2 var(--font-display); }
+.couch-line .couch-change { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 640px) { .couch-grid { grid-template-columns: 1fr; } .couch-card { min-height: 0; } }
 /* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
    solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
    Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */
@@ -2958,3 +3180,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .screen.characters:not(.armory) .char-tile span { font-size: 10px; letter-spacing: 0.02em; }
 }
 html.touch .char-jump .bumper-btn { display: none; }
+/* The couch screen's controller test (Controls → Vibration: Test). */
+.couch-pad-name { display: block; margin-bottom: 4px; }
+.couch-test { margin-left: 8px; }
+.couch-test-note { min-height: 1.2em; margin: 4px 0 0; color: var(--cyan); }

@@ -34,7 +34,7 @@ const tdm = (fill: number, people: string[], seed = 3) => {
 };
 
 describe('switch team during a match', () => {
-  it('moves the player at their next spawn, a bot the other way to keep the teams even, and counts no death', () => {
+  it('moves the player at their next spawn, a bot the other way at the same moment to keep the teams even, and counts no death', () => {
     const { match, joined: [, ana], teams } = tdm(4, ['Host', 'Ana']);
     const from = ana!.faction!;
     const to = teams.find((t) => t !== from)!;
@@ -54,14 +54,11 @@ describe('switch team during a match', () => {
     expect(ana!.faction).toBe(to);
     expect(ana!.alive).toBe(true);
     expect(ana!.deaths).toBe(1);
-    expect(match.teamMoved).toBe(moved + 1);
+    // The player and the bot moving the other way: one moment, both of them (never the bot alone).
+    expect(match.teamMoved).toBe(moved + 2);
     expect(msgs(evs, ana!.slot)).toContain(`You're on ${match.teams!.find((t) => t.id === to)!.name} now`);
     expect(match.privateState(ana!.slot)!.tm).toBeUndefined();
     expect(match.roster().find((p) => p.slot === ana!.slot)!.team).toBe(to);
-    // The bot moving the other way goes at its own next spawn.
-    const bot = match.combatants().find((c) => c.kind === 'bot' && c.faction === to)!;
-    down(match, bot);
-    run(match, 2);
     expect([size(teams[0]!), size(teams[1]!)]).toEqual([2, 2]);
     expect(match.combatants().filter((c) => c.kind === 'human').map((c) => c.faction).sort()).toEqual([to, to]);
   });
@@ -108,16 +105,24 @@ describe('switch team during a match', () => {
     const { match, joined: [, ana], teams } = tdm(4, ['Host', 'Ana']);
     const from = ana!.faction!;
     const to = teams.find((t) => t !== from)!;
-    ana!.kills = 5;
+    // A victim already down stands up first (a death counts once: a body can't be killed again).
+    const kill = (v: Combatant) => {
+      if (!v.alive) Object.assign(v, { alive: true, health: v.maxHealth });
+      (match as unknown as { kill(v: Combatant, k: Combatant, w: string): void }).kill(v, ana!, 'core.rifle');
+    };
+    const enemy = (t: string) => match.combatants().find((c) => c.faction !== t)!;
+    for (let i = 0; i < 5; i++) kill(enemy(from));
     const before = match.teamScores();
+    expect(before.get(from)).toBe(5);
     match.switchTeam(ana!.slot);
     down(match, ana!);
     run(match, 2);
     expect(ana!.faction).toBe(to);
     expect(match.teamScores().get(from)).toBe(before.get(from));
     expect(match.teamScores().get(to)).toBe(before.get(to));
-    ana!.kills = 7;
+    for (let i = 0; i < 2; i++) kill(enemy(to));
     expect(match.teamScores().get(to)).toBe(before.get(to)! + 2);
+    expect(match.teamScores().get(from)).toBe(5);
   });
 
   it('does nothing outside team modes, for bots, or for a team switch message that is out of range', () => {

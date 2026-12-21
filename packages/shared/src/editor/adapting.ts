@@ -11,7 +11,7 @@ import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
 import { bayKey, buildingPostLook, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
-import { ROOF_PITCH, stairApproach, wellBays } from './buildingShapes.ts';
+import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
 import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
@@ -232,6 +232,13 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
       const a = stairArrival(b, z, s);
       if (a) visit(z + (s.storeys ?? 1), a);
     }
+    // (Decks and steps) A flight that tops out at the level above's floor reaches the bay it arrives on (coarsely: from
+    // anywhere on this storey; the decks and flights below it aren't walked one by one).
+    for (const d of st.decks ?? []) {
+      if (!d.steps || d.height !== STOREY) continue;
+      const [dx2, dy2] = parseBay(d.bay);
+      visit(z + 1, bayKey(dx2 + SIDE_DIRS[d.steps.dir][0], dy2 + SIDE_DIRS[d.steps.dir][1]));
+    }
     for (const lower of byZ.values()) {
       for (const s of lower.stairs ?? []) {
         if (lower.z + (s.storeys ?? 1) !== z || stairArrival(b, lower.z, s) !== k || !stepOn(lower, s)) continue;
@@ -248,13 +255,14 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     out.push({ check: 'walkable', message: `${L(z)}: ${lost.length} bay${lost.length === 1 ? '' : 's'} can’t be walked to (${why})`, bays: lost.map((k) => ({ z, bay: k })) });
   }
   // A storey in the air with Supports off.
-  if (!ruleOn(b, 'supports')) {
-    for (const z of zs) {
-      if (z < 1) continue;
-      const below = new Set(byZ.get(z - 1)?.bays ?? []);
-      const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k));
-      if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? '' : 's'} stand in the air with Supports off`, bays: air.map((k) => ({ z, bay: k })) });
-    }
+  // (v70) With Supports on, only the hanging bays whose own supports are off.
+  const all = !ruleOn(b, 'supports');
+  for (const z of zs) {
+    if (z < 1) continue;
+    const below = new Set(byZ.get(z - 1)?.bays ?? []);
+    const bare = new Set(byZ.get(z)!.noSupports ?? []);
+    const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (all || bare.has(k)));
+    if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? ' stands' : 's stand'} in the air${all ? ' with Supports off' : air.length === 1 ? ' (its supports are off)' : ' (their supports are off)'}`, bays: air.map((k) => ({ z, bay: k })) });
   }
   return out;
 }

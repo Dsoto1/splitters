@@ -75,6 +75,11 @@ export class Palette {
   private modePanes: readonly string[] | null = null;
   private modeOnly: boolean = store.get('modeOnly', false);
   private query = '';
+  /** The pack the Style Pack picker narrowed to ('' for none) and whether a search shows the other packs' matches. */
+  private packLabel = '';
+  private showOutside = false;
+  /** The packs a piece outside the picked one comes from (its mark in the results). */
+  private packFrom: (el: HTMLElement) => string = () => '';
   private readonly observer?: IntersectionObserver;
   private readonly thumbKeys = new WeakMap<Element, string>();
   private readonly tip: HTMLElement;
@@ -237,8 +242,13 @@ export class Palette {
 
   // ------------------------------------------------------------ filters
 
-  /** Narrow every pane to the pieces `keep` accepts (the Style Pack picker); null shows all. */
-  filter(keep: ((el: HTMLElement) => boolean) | null): void {
+  /**
+   * Narrow every pane to the pieces `keep` accepts (the Style Pack picker); null shows all. `label` names the pack:
+   * a search then offers "Show matches outside <label>" (cross-pack search).
+   */
+  filter(keep: ((el: HTMLElement) => boolean) | null, label = '', from: (el: HTMLElement) => string = () => ''): void {
+    this.packLabel = keep ? label || 'this pack' : '';
+    this.packFrom = from;
     for (const e of this.entries.values()) {
       e.inPack = !keep || keep(e.el);
       e.el.hidden = !e.inPack;
@@ -397,7 +407,9 @@ export class Palette {
   // ------------------------------------------------------------ search
 
   private onSearch(): void {
-    this.query = this.search.value.trim();
+    const query = this.search.value.trim();
+    if (query !== this.query) this.showOutside = false;
+    this.query = query;
     this.root.classList.toggle('searching', !!this.query);
     this.results.hidden = !this.query;
     for (const p of this.root.querySelectorAll<HTMLElement>('.ed-pane')) p.classList.toggle('search-hide', !!this.query);
@@ -429,11 +441,16 @@ export class Palette {
     this.entries.get(key)?.el.click();
   }
 
-  /** Ranked matches over every pane. */
-  find(query: string): string[] {
+  /** The pack the palette is narrowed to ('' when it shows all). */
+  get packName(): string {
+    return this.packLabel;
+  }
+
+  /** Ranked matches over every pane (`outside`: only the pieces the pack picker hides). */
+  find(query: string, outside = false): string[] {
     const scored: [number, Entry][] = [];
     for (const e of this.entries.values()) {
-      if (!e.inPack) continue;
+      if (e.inPack === outside) continue;
       const s = matchScore(query, e.fields);
       if (s > 0) scored.push([s + (this.favs.includes(e.key) ? 8 : 0), e]);
     }
@@ -445,7 +462,55 @@ export class Palette {
     const grid = this.results.querySelector<HTMLElement>('.tiles')!;
     grid.replaceChildren(...keys.slice(0, RESULTS_MAX).map((k) => this.copy(this.entries.get(k)!)));
     const head = this.results.querySelector<HTMLElement>('.ed-results-head')!;
-    head.textContent = keys.length ? `${keys.length} match${keys.length === 1 ? '' : 'es'}${keys.length > RESULTS_MAX ? ` (best ${RESULTS_MAX} shown)` : ''}` : `Nothing matches “${this.query}”. Try a shorter word, a theme (sci-fi, western) or a pack (Kenney).`;
+    const pack = this.packLabel;
+    head.textContent = keys.length
+      ? `${keys.length} match${keys.length === 1 ? '' : 'es'}${pack ? ` in ${pack}` : ''}${keys.length > RESULTS_MAX ? ` (best ${RESULTS_MAX} shown)` : ''}`
+      : pack
+        ? `Nothing in ${pack} matches “${this.query}”.`
+        : `Nothing matches “${this.query}”. Try a shorter word, a theme (sci-fi, western) or a pack (Kenney).`;
+    this.renderOutside();
+  }
+
+  /**
+   * Cross-pack search: with a pack picked, matches from other packs stay out of the results until "Show matches outside
+   * <pack>"; then they follow, each marked with the pack it comes from. Picking one picks it as its own card would.
+   */
+  private renderOutside(): void {
+    let row = this.results.querySelector<HTMLElement>('.ed-results-outside');
+    const outside = this.packLabel ? this.find(this.query, true) : [];
+    if (!outside.length) {
+      row?.remove();
+      return;
+    }
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'ed-results-outside';
+      row.innerHTML = '<button type="button" class="ed-outside-toggle"></button><div class="tiles"></div>';
+      row.querySelector('button')!.addEventListener('click', () => {
+        this.showOutside = !this.showOutside;
+        this.renderOutside();
+      });
+      this.results.append(row);
+    }
+    const n = outside.length;
+    const toggle = row.querySelector<HTMLButtonElement>('button')!;
+    toggle.textContent = `${this.showOutside ? 'Hide' : 'Show'} ${n} match${n === 1 ? '' : 'es'} outside ${this.packLabel}`;
+    toggle.setAttribute('aria-expanded', String(this.showOutside));
+    const grid = row.querySelector<HTMLElement>('.tiles')!;
+    grid.hidden = !this.showOutside;
+    grid.replaceChildren(
+      ...(this.showOutside
+        ? outside.slice(0, RESULTS_MAX).map((k) => {
+            const e = this.entries.get(k)!;
+            const c = this.copy(e);
+            c.classList.add('ed-outside');
+            const from = this.packFrom(e.el) || e.pack || 'Core';
+            c.dataset.from = from;
+            c.title = `${e.name}: from ${from} (outside ${this.packLabel})`;
+            return c;
+          })
+        : []),
+    );
   }
 
   // ------------------------------------------------------------ view, hover card, keys

@@ -2,6 +2,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -160,6 +162,73 @@ interface BoxGroup {
   faces: RenderFace[];
   h1: number;
   h2: number;
+}
+
+/** What buildTerrain keeps for patchTerrainHeights (MapStyler.terrainKeep): the terrain drawn, its heights and normals by vertex, and each mesh's arrays. */
+interface TerrainKept {
+  t: NonNullable<MapDocument['terrain']>;
+  name: string;
+  hy: Float32Array;
+  nrm: Float32Array;
+  /** The buried tunnels' cuts the ground was drawn with. */
+  cuts: string;
+  ground: { mesh: Mesh; positions: Float32Array; normals: Float32Array; vert: Int32Array }[];
+  /** The soft paint borders: `list` is each cell's column and row. */
+  blend: { mesh: Mesh; positions: Float32Array; normals: Float32Array; list: number[] }[];
+}
+
+/** Two of a terrain's fields hold the same (arrays by their items, the rest by their JSON). */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  const list = (v: unknown): v is ArrayLike<unknown> => Array.isArray(v) || ArrayBuffer.isView(v);
+  if (list(a) && list(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(typeof a[i] === 'object' && sameValue(a[i], b[i]))) return false;
+    return true;
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Send a terrain mesh's vertices `first` to `last` (changed in its kept arrays, which are the mesh's own) to the
+ * graphics card: that run alone, not the whole mesh. Its bounds grow when the ground left them (`yMin`, `yMax`: the
+ * changed heights), with room to spare so a stroke rarely grows them twice; the next full build makes them exact.
+ */
+function sendVertices(g: { mesh: Mesh; positions: Float32Array; normals: Float32Array }, first: number, last: number, yMin: number, yMax: number): void {
+  const from = first * 3;
+  const to = (last + 1) * 3;
+  // (Straight to the engine: the buffers keep the arrays they were made from, which already hold the change.)
+  const engine = g.mesh.getEngine();
+  for (const [kind, data] of [[VertexBuffer.PositionKind, g.positions], [VertexBuffer.NormalKind, g.normals]] as const) {
+    const buffer = g.mesh.getVertexBuffer(kind)?.getBuffer();
+    if (buffer) engine.updateDynamicVertexBuffer(buffer, data.subarray(from, to), from * Float32Array.BYTES_PER_ELEMENT);
+  }
+  const box = g.mesh.getBoundingInfo().boundingBox;
+  if (yMin >= box.minimum.y && yMax <= box.maximum.y) return;
+  const min = box.minimum.clone();
+  const max = box.maximum.clone();
+  if (yMin < min.y) min.y = yMin - TERRAIN_BOUNDS_ROOM;
+  if (yMax > max.y) max.y = yMax + TERRAIN_BOUNDS_ROOM;
+  g.mesh.setBoundingInfo(new BoundingInfo(min, max));
+}
+/** How far past a sculpted height a terrain mesh's bounds are grown (m). */
+const TERRAIN_BOUNDS_ROOM = 8;
+
+/**
+ * The heights and normals of one soft-border cell's vertices (BLEND_CUTS × BLEND_CUTS squares, from `first`): on the
+ * ground's own two triangles (its diagonal runs 00-11), not the curved sheet between the corners.
+ */
+function blendCellSurface(positions: Float32Array, normals: Float32Array, first: number, hy: Float32Array, nrm: Float32Array, v00: number, v10: number, v01: number, v11: number): void {
+  const N = BLEND_CUTS;
+  for (let b = 0; b <= N; b++) {
+    for (let a = 0; a <= N; a++) {
+      const u = a / N;
+      const v = b / N;
+      const at = first + b * (N + 1) + a;
+      positions[at * 3 + 1] = u >= v ? hy[v00]! + u * (hy[v10]! - hy[v00]!) + v * (hy[v11]! - hy[v10]!) : hy[v00]! + u * (hy[v11]! - hy[v01]!) + v * (hy[v01]! - hy[v00]!);
+      for (let d = 0; d < 3; d++) normals[at * 3 + d] = nrm[v00 * 3 + d]! * (1 - u) * (1 - v) + nrm[v10 * 3 + d]! * u * (1 - v) + nrm[v01 * 3 + d]! * (1 - u) * v + nrm[v11 * 3 + d]! * u * v;
+    }
+  }
 }
 
 export class MapStyler {
@@ -363,9 +432,17 @@ export class MapStyler {
   /** The drawn cells a buried tunnel cut into (buildTerrain), for the soft paint borders to leave alone. */
   private readonly cutCells = new Set<number>();
 
+  /**
+   * MapMaker sets this: buildTerrain then keeps what a sculpt stroke needs to move the ground's vertices where they
+   * are (patchTerrainHeights) instead of making every terrain mesh again each frame. Off in the game.
+   */
+  terrainKeep = false;
+  private terrainKept: TerrainKept | null = null;
+
   buildTerrain(doc: MapDocument, name = 'map'): void {
     for (const m of this.terrainMeshes) m.dispose();
     this.terrainMeshes = [];
+    this.terrainKept = null;
     const t = doc.terrain;
     if (!t) return;
     const s = t.spacing;
@@ -426,6 +503,7 @@ export class MapStyler {
       }
     }
     this.cutCells.clear();
+    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, cuts: JSON.stringify(mapGroundBores(doc).cuts), ground: [], blend: [] } : null;
     for (let r = 0; r < ri.length - 1; r++) {
       for (let c = 0; c < dc; c++) {
         const m = keys[ri[r]! * (cols - 1) + ci[c]!]!;
@@ -540,14 +618,148 @@ export class MapStyler {
         vd.indices = idx;
       }
       const mesh = new Mesh(`${name}_terrain_${material}`, this.scene);
-      vd.applyToMesh(mesh);
+      vd.applyToMesh(mesh, !!kept);
+      if (kept) {
+        // Which grid vertex each of the mesh's vertices is (the whole cells' corners; a cut cell's pieces are none).
+        const vert = new Int32Array((vd.positions as Float32Array).length / 3).fill(-1);
+        let q4 = 0;
+        for (const i of cells) {
+          if (this.cutCells.has(i)) continue;
+          const cc = i % dc;
+          const rr = (i - cc) / dc;
+          vert[q4++] = rr * cols + cc;
+          vert[q4++] = rr * cols + cc + 1;
+          vert[q4++] = (rr + 1) * cols + cc + 1;
+          vert[q4++] = (rr + 1) * cols + cc;
+        }
+        kept.ground.push({ mesh, positions: vd.positions as Float32Array, normals: vd.normals as Float32Array, vert });
+      }
       mesh.material = this.material(style);
       mesh.isPickable = false;
       mesh.freezeWorldMatrix();
       this.styleOf.set(mesh, style);
       this.terrainMeshes.push(mesh);
     }
-    if (this.terrainBlend && byMaterial.size > 1) this.buildTerrainBlend(t, keys, name, ci, ri, hy, nrm);
+    if (this.terrainBlend && byMaterial.size > 1) this.buildTerrainBlend(t, keys, name, ci, ri, hy, nrm, kept);
+    this.terrainKept = kept;
+  }
+
+  /**
+   * A sculpt stroke's frame: the ground as `doc` has it, drawn by moving the vertices whose heights changed since the
+   * terrain was last built or patched (and the normals round them), on the meshes as they are. True when that was
+   * enough; false when the terrain must be built again (buildTerrain): anything but heights changed (the grid, a
+   * ground painted, a buried tunnel's cut), a changed height is on a cell a tunnel cuts, or nothing was kept
+   * (`terrainKeep`). The result is the mesh buildTerrain would make, to the bit.
+   */
+  patchTerrainHeights(doc: MapDocument): boolean {
+    const k = this.terrainKept;
+    const t = doc.terrain;
+    if (!k || !t) return false;
+    const old = k.t;
+    if (t !== old) {
+      for (const key of new Set([...Object.keys(old), ...Object.keys(t)]) as Set<keyof typeof t>) {
+        if (key !== 'heights' && !sameValue(old[key], t[key])) return false;
+      }
+    }
+    if (t.heights.length !== old.heights.length) return false;
+    if ([...k.ground, ...k.blend].some((g) => g.mesh.isDisposed())) return false;
+    const cols = t.cols;
+    const rows = t.rows;
+    // The vertices whose height changed: their box.
+    let c0 = cols;
+    let c1 = -1;
+    let r0 = rows;
+    let r1 = -1;
+    if (t.heights !== old.heights) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (t.heights[r * cols + c] === old.heights[r * cols + c]) continue;
+          if (c < c0) c0 = c;
+          if (c > c1) c1 = c;
+          if (r < r0) r0 = r;
+          if (r > r1) r1 = r;
+        }
+      }
+    }
+    if (JSON.stringify(mapGroundBores(doc).cuts) !== k.cuts) return false;
+    k.t = t;
+    if (c1 < 0) return true;
+    // Normals change one vertex further out; the cells touching those vertices are the ones redrawn.
+    const nc0 = Math.max(0, c0 - 1);
+    const nc1 = Math.min(cols - 1, c1 + 1);
+    const nr0 = Math.max(0, r0 - 1);
+    const nr1 = Math.min(rows - 1, r1 + 1);
+    const dc = cols - 1;
+    for (const i of this.cutCells) {
+      const cc = i % dc;
+      const rr = (i - cc) / dc;
+      if (cc + 1 >= nc0 && cc <= nc1 && rr + 1 >= nr0 && rr <= nr1) {
+        k.t = old;
+        return false;
+      }
+    }
+    const { hy, nrm } = k;
+    const s = t.spacing;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) hy[r * cols + c] = vertexY(t, c, r);
+    const at = (c: number, r: number) => hy[Math.max(0, Math.min(rows - 1, r)) * cols + Math.max(0, Math.min(cols - 1, c))]!;
+    for (let r = nr0; r <= nr1; r++) {
+      for (let c = nc0; c <= nc1; c++) {
+        const nx = -(at(c + 1, r) - at(c - 1, r)) / (2 * s);
+        const nz = -(at(c, r + 1) - at(c, r - 1)) / (2 * s);
+        const l = Math.hypot(nx, 1, nz);
+        const i = (r * cols + c) * 3;
+        nrm[i] = nx / l;
+        nrm[i + 1] = 1 / l;
+        nrm[i + 2] = nz / l;
+      }
+    }
+    // The heights now in the box, for the meshes' bounds.
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const y = hy[r * cols + c]!;
+        if (y < yMin) yMin = y;
+        if (y > yMax) yMax = y;
+      }
+    }
+    for (const g of k.ground) {
+      let first = -1;
+      let last = -1;
+      const { vert, positions, normals } = g;
+      for (let v = 0; v < vert.length; v++) {
+        const vi = vert[v]!;
+        if (vi < 0) continue;
+        const c = vi % cols;
+        if (c < nc0 || c > nc1) continue;
+        const r = (vi - c) / cols;
+        if (r < nr0 || r > nr1) continue;
+        positions[v * 3 + 1] = hy[vi]!;
+        normals[v * 3] = nrm[vi * 3]!;
+        normals[v * 3 + 1] = nrm[vi * 3 + 1]!;
+        normals[v * 3 + 2] = nrm[vi * 3 + 2]!;
+        if (first < 0) first = v;
+        last = v;
+      }
+      if (first >= 0) sendVertices(g, first, last, yMin, yMax);
+    }
+    const N = BLEND_CUTS;
+    const side = N + 1;
+    for (const g of k.blend) {
+      let first = -1;
+      let last = -1;
+      const { list, positions, normals } = g;
+      for (let q = 0; q < list.length / 2; q++) {
+        const cc = list[q * 2]!;
+        const rr = list[q * 2 + 1]!;
+        if (cc + 1 < nc0 || cc > nc1 || rr + 1 < nr0 || rr > nr1) continue;
+        blendCellSurface(positions, normals, q * side * side, hy, nrm, rr * cols + cc, rr * cols + cc + 1, (rr + 1) * cols + cc, (rr + 1) * cols + cc + 1);
+        if (first < 0) first = q * side * side;
+        last = (q + 1) * side * side - 1;
+      }
+      if (first >= 0) sendVertices(g, first, last, yMin, yMax);
+    }
+    return true;
   }
 
   /**
@@ -563,7 +775,7 @@ export class MapStyler {
    * the same on either side of the cell edge: a path is a band that fades over a cell each way, not a row of squares.
    * One see-through mesh a material, on the very triangles of the ground under it (the same vertices and diagonal).
    */
-  private buildTerrainBlend(t: NonNullable<MapDocument['terrain']>, keys: Int32Array, name: string, ci: number[], ri: number[], hy: Float32Array, nrm: Float32Array): void {
+  private buildTerrainBlend(t: NonNullable<MapDocument['terrain']>, keys: Int32Array, name: string, ci: number[], ri: number[], hy: Float32Array, nrm: Float32Array, kept: TerrainKept | null = null): void {
     const cols = t.cols;
     const dc = ci.length - 1;
     const dr = ri.length - 1;
@@ -636,12 +848,8 @@ export class MapStyler {
             const v = b / N;
             const at = first + b * side + a;
             const bil = (p00: number, p10: number, p01: number, p11: number) => p00 * (1 - u) * (1 - v) + p10 * u * (1 - v) + p01 * (1 - u) * v + p11 * u * v;
-            // On the ground's own two triangles (its diagonal runs 00-11), not the curved sheet between the corners.
-            const y = u >= v ? hy[v00]! + u * (hy[v10]! - hy[v00]!) + v * (hy[v11]! - hy[v10]!) : hy[v00]! + u * (hy[v11]! - hy[v01]!) + v * (hy[v01]! - hy[v00]!);
             positions[at * 3] = x0 + u * dx;
-            positions[at * 3 + 1] = y;
             positions[at * 3 + 2] = z0 + v * dz;
-            for (let d = 0; d < 3; d++) normals[at * 3 + d] = bil(nrm[v00 * 3 + d]!, nrm[v10 * 3 + d]!, nrm[v01 * 3 + d]!, nrm[v11 * 3 + d]!);
             uvs[at * 2] = (x0 + u * dx) * inv;
             uvs[at * 2 + 1] = (z0 + v * dz) * inv;
             colors[at * 4] = colors[at * 4 + 1] = colors[at * 4 + 2] = 1;
@@ -650,6 +858,7 @@ export class MapStyler {
             colors[at * 4 + 3] = Math.max(0, Math.min(1, (bil(w00, w10, w01, w11) - 0.5) * BLEND_SHARPNESS + 0.5));
           }
         }
+        blendCellSurface(positions, normals, first, hy, nrm, v00, v10, v01, v11);
         let o = k * N * N * 6;
         for (let b = 0; b < N; b++) {
           for (let a = 0; a < N; a++) {
@@ -671,7 +880,8 @@ export class MapStyler {
       vd.colors = colors;
       vd.indices = indices;
       const mesh = new Mesh(`${name}_terrainblend_${material}`, this.scene);
-      vd.applyToMesh(mesh);
+      vd.applyToMesh(mesh, !!kept);
+      kept?.blend.push({ mesh, positions, normals, list });
       mesh.hasVertexAlpha = true;
       mesh.material = this.blendMaterial(style);
       // Where three paints meet they are laid in the same order from every side.

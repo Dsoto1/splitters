@@ -1,4 +1,8 @@
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
+import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
+import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
+import '@babylonjs/core/Shaders/lightProxy.vertex';
 import type { Scene } from '@babylonjs/core/scene';
 import { isTouchDevice } from '../touchDevice.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -95,6 +99,8 @@ export function makeLightContainer(scene: Scene, lamps: number): { container: Cl
   const caps = engine.getCaps();
   const maxTexture = Math.min(caps.maxTextureSize || 4096, caps.maxRenderTextureSize || caps.maxTextureSize || 4096);
   const plan = lightMaskPlan(lamps, maxTexture, batch, phoneLayer(scene));
+  lampsPerView(ShaderStore.IncludesShadersStore);
+  exactLampBounds(ShaderStore.ShadersStore);
   sizer._GetEngineBatchSize = (e) => {
     const size = babylon(e);
     return size > 0 && plan.perLayer > 0 ? Math.min(size, plan.perLayer) : size;
@@ -132,4 +138,193 @@ export function readyOncePerRender(c: ClusteredLightContainer, scene: Scene): vo
     readyAt = ok ? id : -1;
     return ok;
   };
+}
+
+/**
+ * Split screen (docs/SPLIT_SCREEN.md, "Lamps in a split view"): Babylon finds a pixel's tile of the lamp mask from where
+ * it sits on the whole canvas (gl_FragCoord × tiles / the canvas size), but the mask is drawn for one camera's view. In
+ * a view that doesn't start at the canvas's corner (the top half on WebGL, whose rows count up from the bottom), pixels
+ * read the wrong rows: lamps light the wrong rectangles of the walls, and the rectangles slide as the player looks up
+ * and down (the owner's St. Jasper's dorm pictures, 2026-12-13).
+ *
+ * So, on WebGL 2, the lamps' tile scale comes from the viewport being drawn (the engine's own record of it: a view
+ * drawn straight to the canvas has its offset there, one drawn into its own effect texture none), and the view's
+ * corner, in tiles, rides in the uniform's fourth slot (the mask's layer count, which the GLSL lamp functions don't
+ * read), packed as x × 4096 + y; both GLSL lamp functions take it off the tile. A single full-screen view sends 0 there (always: lampViewRect)
+ * and lights exactly as before. WebGPU (opt-in, `?renderer=webgpu`) reads that slot and is left as Babylon has it.
+ *
+ * And the mask itself is drawn over its whole texture for every camera (`ignoreCameraViewport`, as Babylon's own depth
+ * renderer does): it kept the camera's viewport, so the top view's mask went into the top half of the texture, whose
+ * lamp layers are stacked one above the other, and the lamps read the wrong layers there (hard-edged lit and dark
+ * blocks). A full-screen camera's viewport is the whole texture anyway.
+ */
+const TILE_FROM = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy);';
+const TILE_TO = 'ivec2 tilePosition=ivec2(gl_FragCoord.xy*lightData.xy-vec2(floor(lightData.w/4096.),lightData.w-floor(lightData.w/4096.)*4096.));';
+/** The GLSL includes holding Babylon's clustered lamp functions (Standard and PBR materials). */
+export const LAMP_INCLUDES = ['lightsFragmentFunctions', 'pbrClusteredLightingFunctions'] as const;
+
+/** The view's corner in tiles, packed for the shader (x × 4096 + y; whole tiles, as the seats' halves are). */
+export function packTileCorner(x: number, y: number, hscale: number, vscale: number): number {
+  return Math.round(x * hscale) * 4096 + Math.round(y * vscale);
+}
+
+/** `source` with the tile lookup taking the view's corner off (unchanged if it holds no lookup, or already has). */
+export function viewTileShader(source: string): string {
+  return source.split(TILE_FROM).join(TILE_TO);
+}
+
+type LampMask = { ignoreCameraViewport: boolean };
+/** Babylon's mask maker, wrapped so the mask it hands back is drawn over its whole texture for any camera (above). */
+export function wholeTextureMask<M extends LampMask>(update: (this: unknown, camera?: unknown) => M | null): (this: unknown, camera?: unknown) => M | null {
+  return function (this: unknown, camera?: unknown) {
+    const mask = update.call(this, camera);
+    if (mask) mask.ignoreCameraViewport = true;
+    return mask;
+  };
+}
+
+type TileContainer = {
+  _horizontalTiles: number;
+  _verticalTiles: number;
+  _tileMaskBatches: number;
+  _sliceScale: number;
+  _sliceBias: number;
+  _sliceRanges: Float32Array | number[];
+  _uniformBuffer: { updateFloat4(n: string, x: number, y: number, z: number, w: number, s: string): void; updateFloat2(n: string, x: number, y: number, s: string): void; updateFloatArray(n: string, a: Float32Array | number[], s: string): void };
+  _lastBoundLightIndex: string;
+  _scene?: { activeCamera?: { viewport?: CameraViewport } | null };
+  getEngine(): { isWebGPU?: boolean; _viewportCached?: ViewRect; _currentRenderTarget?: { width: number; height: number } | null; getRenderWidth(): number; getRenderHeight(): number };
+};
+
+type ViewRect = { x: number; y: number; z: number; w: number };
+type CameraViewport = { x: number; y: number; width: number; height: number };
+
+/**
+ * The rectangle (pixels: corner x, y, width z, height w) the lamps are being bound for. The engine's record of the
+ * viewport when it holds one. It doesn't always: Babylon wipes it (0, 0, 0, 0) and the first draws of a frame can bind
+ * the lamps before a viewport is set again (every bind of a full-screen frame in the hallway pictures, 2026-12-14).
+ * Then the render target being drawn (a view drawn into its own effect texture fills it), else the camera's viewport on
+ * the canvas. Never Babylon's own fallback: it put the mask's layer count where the corner goes, and the patched
+ * lookup took it for one, moving every tile 8 rows down; the bottom 8 rows of the view (a ninth of the screen) read
+ * past the mask and lost every lamp, the dark band along the bottom of the view (the owner's pictures, 2026-12-14).
+ */
+export function lampViewRect(vp: ViewRect | undefined, target: { width: number; height: number } | null | undefined, camera: CameraViewport | undefined, width: number, height: number): ViewRect {
+  if (vp && vp.z > 0 && vp.w > 0) return vp;
+  if (target && target.width > 0 && target.height > 0) return { x: 0, y: 0, z: target.width, w: target.height };
+  const c = camera ?? { x: 0, y: 0, width: 1, height: 1 };
+  return { x: c.x * width, y: c.y * height, z: Math.max(1, c.width * width), w: Math.max(1, c.height * height) };
+}
+
+let viewTilesOn = false;
+/**
+ * Make clustered lamps light each split-screen view in its own place (above). Once; every container after it. `store`:
+ * the shader includes (Babylon's ShaderStore.IncludesShadersStore), already holding the lamp functions.
+ */
+export function lampsPerView(store: Record<string, string>): void {
+  if (viewTilesOn) return;
+  viewTilesOn = true;
+  for (const name of LAMP_INCLUDES) if (store[name]) store[name] = viewTileShader(store[name]);
+  const proto = ClusteredLightContainer.prototype as unknown as { transferToEffect(effect: unknown, index: string): unknown; _updateBatches(this: unknown, camera?: unknown): LampMask | null };
+  proto._updateBatches = wholeTextureMask(proto._updateBatches);
+  const babylon = proto.transferToEffect;
+  proto.transferToEffect = function (this: TileContainer, effect: unknown, index: string) {
+    const engine = this.getEngine();
+    if (engine.isWebGPU) return babylon.call(this, effect, index);
+    const cam = this._scene?.activeCamera?.viewport;
+    const vp = lampViewRect(engine._viewportCached, engine._currentRenderTarget, cam, engine.getRenderWidth(), engine.getRenderHeight());
+    const hscale = this._horizontalTiles / vp.z;
+    const vscale = this._verticalTiles / vp.w;
+    const ub = this._uniformBuffer;
+    ub.updateFloat4('vLightData', hscale, vscale, this._verticalTiles, packTileCorner(vp.x, vp.y, hscale, vscale), index);
+    ub.updateFloat2('vSliceData', this._sliceScale, this._sliceBias, index);
+    ub.updateFloatArray('vSliceRanges', this._sliceRanges, index);
+    this._lastBoundLightIndex = index;
+    return this;
+  };
+}
+
+/**
+ * The dark band (the owner's hallway and split-screen pictures, 2026-12-14): the floor nearest the player, along the
+ * bottom of the view, went dark, and the ceiling along the top when looking up; the band moved and changed as the view
+ * pitched. Babylon's mask finds each lamp's rectangle of screen tiles from the two lines through the camera that touch
+ * its sphere of reach, one pair across and one pair up and down (the light proxy's vertex shader). That holds while the
+ * sphere is all in front of the camera. A lamp behind and above the player, the camera just outside its reach, still
+ * lights the floor at the player's feet, but its touching lines point behind the camera, and the rectangle Babylon
+ * makes from them is the wrong strip of the screen (often in the middle): the edge of the view, where the lamp's light
+ * really falls, never reads that lamp. Corridors, with lamps every few metres overhead, meet that all the time.
+ *
+ * So each lamp's span on each axis is the exact one: the touching points that lie in front of the camera, and, when the
+ * sphere reaches behind the camera, where it crosses the plane just in front of the camera (that side of the span
+ * runs off the screen's edge). A camera inside the sphere's circle still takes the whole screen, as Babylon does.
+ * `lampSpan` is the same sum in TypeScript, for the unit test (test/lampBounds.test.ts).
+ */
+const LAMP_NEAR = 1e-3;
+
+/**
+ * A lamp's span on one screen axis, as the shader finds it: `a` its view position on that axis, `depth` its distance
+ * ahead of the camera (negative: behind), `r` its reach, `ndc(a, depth)` the screen position (-1 to 1) of a point at
+ * depth > 0. [lo, hi] within -1 to 1; [2, 2] when none of it is in front of the camera.
+ */
+export function lampSpan(a: number, depth: number, r: number, ndc: (a: number, depth: number) => number): [number, number] {
+  const d2 = a * a + depth * depth;
+  if (d2 <= (r * r) / 0.99) return [-1, 1];
+  let lo = 2;
+  let hi = -2;
+  const take = (pa: number, pz: number) => {
+    const v = Math.max(-1, Math.min(1, ndc(pa, pz)));
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  };
+  const t = Math.sqrt(d2 - r * r);
+  for (const s of [-1, 1]) {
+    const ta = (t * (a * t - s * depth * r)) / d2;
+    const tz = (t * (s * a * r + depth * t)) / d2;
+    if (tz > LAMP_NEAR) take(ta, tz);
+  }
+  const h = r * r - (LAMP_NEAR - depth) * (LAMP_NEAR - depth);
+  if (h > 0) {
+    const q = Math.sqrt(h);
+    take(a - q, LAMP_NEAR);
+    take(a + q, LAMP_NEAR);
+  }
+  return hi >= lo ? [lo, hi] : [2, 2];
+}
+
+/** The light proxy's span functions (lampSpan above, in GLSL). */
+const LAMP_SPAN_GLSL =
+  'float lampNdc(float a,float depth,int axis){\n' +
+  '#ifdef RIGHT_HANDED\nfloat zv=-depth;\n#else\nfloat zv=depth;\n#endif\n' +
+  'vec4 p=projection*(axis==0?vec4(a,0.,zv,1.):vec4(0.,a,zv,1.));' +
+  'return clamp((axis==0?p.x:p.y)/max(p.w,1e-6),-1.,1.);}' +
+  'vec2 lampSpan(float a,float depth,float r,int axis){' +
+  'float d2=a*a+depth*depth;if(d2<=r*r/0.99){return vec2(-1.,1.);}' +
+  'float lo=2.,hi=-2.;float t=sqrt(d2-r*r);' +
+  'for(int k=0;k<2;k++){float s=k==0?-1.:1.;float ta=t*(a*t-s*depth*r)/d2;float tz=t*(s*a*r+depth*t)/d2;' +
+  `if(tz>${LAMP_NEAR.toExponential()}){float v=lampNdc(ta,tz,axis);lo=min(lo,v);hi=max(hi,v);}}` +
+  `float h=r*r-(${LAMP_NEAR.toExponential()}-depth)*(${LAMP_NEAR.toExponential()}-depth);` +
+  `if(h>0.){float q=sqrt(h);float v0=lampNdc(a-q,${LAMP_NEAR.toExponential()},axis);float v1=lampNdc(a+q,${LAMP_NEAR.toExponential()},axis);` +
+  'lo=min(lo,min(v0,v1));hi=max(hi,max(v0,v1));}' +
+  'return hi>=lo?vec2(lo,hi):vec2(2.);}\n';
+
+const PROXY_SHADER = 'lightProxyVertexShader';
+const PROXY_FROM = 'vec4 viewPositionSq=';
+const PROXY_UNTIL = 'projPosition=mix(position.xy,projPosition,greaterThan(cosSq,vec2(0.01)));';
+const PROXY_TO =
+  'float lampDepth=viewPosition.z;\n#ifdef RIGHT_HANDED\nlampDepth=-lampDepth;\n#endif\n' +
+  'vec2 spanX=lampSpan(viewPosition.x,lampDepth,range,0);vec2 spanY=lampSpan(viewPosition.y,lampDepth,range,1);' +
+  'vec2 projPosition=mix(vec2(spanX.x,spanY.x),vec2(spanX.y,spanY.y),greaterThan(position.xy,vec2(0)));';
+
+/** Babylon's light proxy vertex shader with the exact spans (unchanged if it isn't the source this was written for). */
+export function lampProxyShader(source: string): string {
+  const from = source.indexOf(PROXY_FROM);
+  const until = source.indexOf(PROXY_UNTIL);
+  const main = source.indexOf('void main(void)');
+  if (from < 0 || until < from || main < 0 || main > from || source.includes('lampSpan(')) return source;
+  const body = source.slice(0, from) + PROXY_TO + source.slice(until + PROXY_UNTIL.length);
+  return body.slice(0, main) + LAMP_SPAN_GLSL + body.slice(main);
+}
+
+/** Give every lamp mask the exact spans (above). Once; `store`: Babylon's ShaderStore.ShadersStore. */
+export function exactLampBounds(store: Record<string, string>): void {
+  if (store[PROXY_SHADER]) store[PROXY_SHADER] = lampProxyShader(store[PROXY_SHADER]);
 }

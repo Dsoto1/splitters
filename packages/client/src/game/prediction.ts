@@ -19,6 +19,7 @@ import {
   BUTTON_MELEE,
   BUTTON_RELOAD,
   BUTTON_SPRINT,
+  BUTTON_JUMP,
   BUTTON_USE,
   BUTTON_ZOOM,
   RELOAD_KINDS,
@@ -111,6 +112,7 @@ import {
   feedMagazine,
   type CombatPlay,
   locomotionOf,
+  FROZEN_HELD_BUTTONS,
 } from '@tiletrigger/shared';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
@@ -134,6 +136,8 @@ export interface PredictedShot {
   speed?: number;
   times?: number[];
   tracer?: boolean;
+  /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (the host's shot event `c`). */
+  charge?: number;
 }
 
 /** Crouched and prone steady the aim (the server's STANCE_SPREAD). */
@@ -192,8 +196,12 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 }
 
 export class LocalPlayer {
+  /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
+  picks: () => Readonly<Record<string, string>> = myOpticsNow;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
+  /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
+  lifeSeen = -1;
   health = 100;
   armor = 0;
   /** Held weapon code (predicted). */
@@ -401,6 +409,8 @@ export class LocalPlayer {
 
   /** Gravity multiple in force (match rules over the map's), so prediction falls like the server. */
   gravity = 1;
+  /** Lifted by a Gravity Inverter (the snapshot's `fl`, counted on per move): MoveEnv `float`. */
+  float: { t: number; total: number; height: number } | undefined = undefined;
   /** The map's low-gravity zones (see mapGravityZones), applied exactly as the server applies them. */
   gravityZones: GravityZone[] = [];
 
@@ -495,10 +505,23 @@ export class LocalPlayer {
     return eyePoint(this.state.pos, this.lastYaw, this.state.stance ?? 0, this.state.lean, this.scale);
   }
 
+  /** A charge weapon in hand (the Hyper Lumen): how full its charge is (0..1); null for any other gun. */
+  get chargeNow(): number | null {
+    const c = this.weapon?.charge;
+    return c && this.alive ? this.windup / c.maxTicks : null;
+  }
+
+  /** A gun with a wind-up or charge sound (WeaponView `wind`) winding in hand: how far (0..1); null for any other gun. */
+  get windNow(): number | null {
+    const w = this.weapon;
+    const top = w?.view.wind ? (w.charge?.maxTicks ?? w.windupTicks ?? 0) : 0;
+    return top > 0 && this.alive ? Math.min(1, this.windup / top) : null;
+  }
+
   get weapon(): WeaponDefinition | undefined {
     // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
     const def = weaponByCode(this.held);
-    return def && fittedWeapon(def, attachmentMods(def.id, myOpticsNow()));
+    return def && fittedWeapon(def, attachmentMods(def.id, this.picks()));
   }
 
   /** Owned weapon codes in slot order (for wheel cycling and number keys). */
@@ -542,7 +565,7 @@ export class LocalPlayer {
     }
     this.lastYaw = yaw;
     this.lastPitch = pitch;
-    const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, ...(absorbed ? { rc: absorbed } : {}) };
+    const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, lf: this.lifeSeen, ...(absorbed ? { rc: absorbed } : {}) };
     // The fire mode wanted for the gun that will be in hand (the host sets it after any switch, as here).
     const modeCode = weapon && this.inventory.has(weapon) ? weapon : this.held;
     const modeDef = weaponByCode(modeCode);
@@ -806,15 +829,20 @@ export class LocalPlayer {
       if (this.speedTicks > 0) this.speedTicks--;
       return { ...state, velY: 0, vx: 0, vz: 0 };
     }
+    // Frozen solid by chill (the host's status speed 0, not in ice or a seat): no walking, jumping or using (Match.applyInputs).
+    if (this.statusSpeed === 0 && !this.mounted) input = { ...input, forward: 0, right: 0, buttons: input.buttons & ~FROZEN_HELD_BUTTONS };
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
     // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.
     const raised = this.shieldRaised(input, held);
     if (live) this.shieldUp = raised;
     if (raised) input = { ...input, buttons: input.buttons & ~BUTTON_SPRINT };
+    // Lifted by a Gravity Inverter (the snapshot's `fl`): no jump or sprint, and the float's rise and hover (Match.applyInputs).
+    const float = this.float;
+    if (float) input = { ...input, buttons: input.buttons & ~(BUTTON_JUMP | BUTTON_SPRINT) };
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}), ...(float ? { float } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {
@@ -824,6 +852,8 @@ export class LocalPlayer {
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
     if (this.speedTicks > 0) this.speedTicks--;
     tickPowers(this.power);
+    // The float counts on, as the host's (Match.step); a fresh object, so a replay from the snapshot starts clean.
+    if (float) this.float = float.t + 1 >= float.total ? undefined : { ...float, t: float.t + 1 };
     return next;
   }
 
@@ -855,7 +885,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -876,7 +906,7 @@ export class LocalPlayer {
       if (swing || shoot) this.cancelReload(paired ? 1 : 0);
     }
     // As the server: a press of a semi or burst trigger while the gun cycles is kept and fires once it is ready.
-    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
+    this.fireBuffer = triggerBuffer(this.fireBuffer, (pressed & BUTTON_FIRE) !== 0, !this.seatGun && !paired && firing.mode !== 'auto' && !def.windupTicks && !def.charge && this.raiseTicks === 0, this.fireCooldown > 0 || this.burstLeft > 0);
     const first = this.trigger(def, ammo, input, fireDown, ready, firing, paired);
     const shot = first.shot;
     let fired = first.fired;
@@ -966,6 +996,26 @@ export class LocalPlayer {
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
     }
+    if (def.charge && !this.seatGun) {
+      // Charge on release, as the host (Match, `def.charge`): held, it charges; let go, it fires, scaled by the charge.
+      const up = this.fireCooldown === 0 && this.raiseTicks === 0 && this.reloadTicks === 0 && this.statusSpeed !== 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      if (fireDown && up && !this.semiLatch) {
+        this.windup = Math.min(def.charge.maxTicks, this.windup + 1);
+        return none;
+      }
+      const held = this.windup;
+      this.windup = 0;
+      if (fireDown || held === 0 || !up) return none;
+      if (def.heat) ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
+      if (def.magazine > 0) {
+        ammo[0]--;
+        this.logGun(['spend', 0, 1]);
+      }
+      this.fireCooldown = firing.interval;
+      const shot = this.primaryShot(def, input, ammo, firing);
+      shot.charge = Math.min(1, held / def.charge.maxTicks);
+      return { shot, fired: true };
+    }
     if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
@@ -1033,7 +1083,7 @@ export class LocalPlayer {
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null, off = false): PredictedShot {
     // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
-    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, this.picks()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };
@@ -1089,6 +1139,9 @@ export class LocalPlayer {
     // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
     this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
     if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
+    // The life whose facing the view has taken (the session copies it as the life shows alive, before this runs):
+    // echoed in every input from now on (PlayerInput `lf`), so the host takes their facing again.
+    if (this.alive && me?.lf !== undefined) this.lifeSeen = me.lf;
     if (me) {
       this.inventory = new Map(me.inv.map(([code, mag, reserve, alt, heat]) => [code, [mag, reserve, alt ?? 0, heat ?? 0]]));
       this.statusSpeed = (me.ms ?? 1000) / 1000;
@@ -1100,6 +1153,7 @@ export class LocalPlayer {
       this.speedTicks = me.sp;
       this.damageTicks = me.dm;
       this.power = powersFromWire(me.px);
+      this.float = me.fl ? { t: me.fl[0], total: me.fl[1], height: me.fl[2] / 10 } : undefined;
       this.jetFuel = me.jp ?? null;
       this.airJumps = me.cl ? (CLASS_DEFS[CLASS_IDS[me.cl[0]] ?? 'rocketeer'].airJumps ?? 0) : 0;
       this.glider = me.gl === 1;

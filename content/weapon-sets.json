@@ -22,7 +22,7 @@
       "spawn": ["core.knife", "core.pulse_pistol", "core.plasma"],
       "sniper": "core.railgun",
       "weapons": ["core.plasma", "core.laser_rifle", "core.blaster_x42", "core.nova6", "core.railgun", "core.pulse_pistol", "core.laser_blaster", "core.arc_caster", "core.disc_launcher", "core.guided", "core.space_shield", "core.singularity"],
-      "throwables": ["sticky", "vortex", "smoke"]
+      "throwables": ["sticky", "vortex", "smoke", "inverter"]
     },
     {
       "id": "medieval",
@@ -39,7 +39,7 @@
       "spawn": ["core.knife", "core.pistol"],
       "randomGun": true,
       "weapons": ["core.swarm", "core.singularity", "core.freeze_ray", "core.goo_gun", "core.bubble_blaster", "core.oil_slicker", "core.flare_gun", "core.nailgun", "core.flak", "core.blast_rockets", "core.gilded_pistol", "core.hornet", "core.runebreaker", "core.baseball_bat", "core.heart_taser"],
-      "throwables": ["sheep", "holy", "cluster"]
+      "throwables": ["sheep", "holy", "cluster", "inverter"]
     },
     {
       "id": "mixed",

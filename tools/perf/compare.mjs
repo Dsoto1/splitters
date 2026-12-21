@@ -48,11 +48,20 @@ const SYSTEMS = [
   ['renderPost', 'render: post-processing'],
 ];
 
+/**
+ * A first frame measured from a stale timestamp (recordings before 2026-12-15: the probe kept its last frame from the
+ * previous time it was on, so a recording opened with a "frame" as long as the gap since the last one: 99 s, 139 s).
+ * Over this, a first second's frame or a hitch in it is left out of the averages and hitches here.
+ */
+export const STALE_FIRST_MS = 10_000;
+
 export function summarise(rec, worstN = 8) {
   if (rec.format !== 'tiletrigger-perf-recording') throw new Error('not a Tile Trigger performance recording');
   const f = rec.secondFields;
-  const col = (name) => f.indexOf(name);
-  const rows = rec.perSecond;
+  // (Before 2026-12-15 two fields were named `meshes`: the meshes drawn first, the memory readout's alive later.)
+  const col = (name) => (name === 'meshesAlive' && f.indexOf(name) < 0 ? f.lastIndexOf('meshes') : f.indexOf(name));
+  const staleFirst = rec.perSecond.length && rec.perSecond[0][col('frameMax')] > STALE_FIRST_MS;
+  const rows = staleFirst ? rec.perSecond.slice(1) : rec.perSecond;
   const frames = rows.reduce((s, r) => s + r[col('frames')], 0) || 1;
   const wavg = (name) => {
     const i = col(name);
@@ -66,6 +75,14 @@ export function summarise(rec, worstN = 8) {
     }
     return n ? s / n : null;
   };
+  const sum = (name) => {
+    const i = col(name);
+    return rows.reduce((s, r) => s + Math.max(0, r[i] ?? 0), 0);
+  };
+  const most = (name) => {
+    const i = col(name);
+    return rows.reduce((m, r) => Math.max(m, r[i] ?? -1), -1);
+  };
   const systems = {};
   for (const [k] of SYSTEMS) {
     const h = rec.histograms[k];
@@ -76,7 +93,8 @@ export function summarise(rec, worstN = 8) {
   const shadersNew = rows.reduce((s, r) => s + Math.max(0, r[col('shadersNew')] ?? 0), 0);
   const serverTick = wavg('serverTickAvg');
   // Hitches: the worst, and where they cluster (10 m cells).
-  const hitches = rec.hitches ?? [];
+  const hitches = (rec.hitches ?? []).filter((h) => !(staleFirst && h.t < 2 && h.dt > STALE_FIRST_MS));
+  const dropped = (rec.hitches?.length ?? 0) - hitches.length;
   const cells = new Map();
   for (const h of hitches) {
     if (!h.pos) continue;
@@ -102,20 +120,42 @@ export function summarise(rec, worstN = 8) {
     file: rec.match?.map,
     app: rec.app,
     machine: `${rec.machine?.gpu ?? '?'}; ${rec.machine?.cores ?? '?'} cores`,
-    settings: `${rec.settings?.graphics}, render scale ${rec.settings?.renderScale}, cap ${rec.settings?.frameCap ?? 'none'}`,
+    settings: `${rec.settings?.graphics}, render scale ${rec.settings?.renderScale}, cap ${rec.settings?.frameCap ?? 'none'}${rec.settings?.perfOff?.length ? `, perfoff=${rec.settings.perfOff.join(',')}` : ''}`,
     match: `${rec.match?.map}, ${rec.match?.mode}, ${rec.match?.players} players (${rec.match?.match})`,
     seconds: rec.seconds,
     frames: rec.frames,
-    fps: rec.frames / Math.max(1, rec.seconds),
+    fps: staleFirst ? rows.reduce((t, r) => t + r[col('frames')], 0) / Math.max(1, rows.length) : rec.frames / Math.max(1, rec.seconds),
     systems,
     counts,
     shadersNew,
     serverTick,
     // The memory readout (fix 3a, recordings from 2026-11-15 on): first and last second, and the most; the tab's toll.
-    memory: col('heapMB') < 0 ? null : Object.fromEntries(['heapMB', 'gpuTextures', 'gpuTextureMB', 'meshes', 'materials', 'geometries', 'domNodes', 'workers'].map((k) => { const i = col(k); const xs = rows.map((r) => r[i]).filter((x) => x >= 0); return [k, xs.length ? { first: xs[0], last: xs[xs.length - 1], most: Math.max(...xs) } : null]; })),
+    memory: col('heapMB') < 0 ? null : Object.fromEntries(['heapMB', 'gpuTextures', 'gpuTextureMB', 'meshesAlive', 'materials', 'geometries', 'domNodes', 'workers'].map((k) => { const i = col(k); const xs = rows.map((r) => r[i]).filter((x) => x >= 0); return [k, xs.length ? { first: xs[0], last: xs[xs.length - 1], most: Math.max(...xs) } : null]; })),
     outside: wavg('outsideMs'),
     tabSlowing: rec.memory?.tabSlowing?.told ?? null,
-    hitches: { count: rec.hitchCount, perMinute: (rec.hitchCount / Math.max(1, rec.seconds)) * 60, over100: hitches.filter((h) => h.dt > 100).length, over250: hitches.filter((h) => h.dt > 250).length, worst, places: [...cells.values()].sort((a, b) => b.sum - a.sum).slice(0, worstN) },
+    staleFirst: !!staleFirst,
+    // Recordings from 2026-12-15: seats, what was drawn to, each camera's draws and meshes, the snapshot backlog, the
+    // unacknowledged inputs, the main thread's long tasks, the tab, and the pose check (null where not recorded).
+    seats: rec.match?.seats ?? null,
+    view: rec.view ?? null,
+    cameras: col('drawsCam1') < 0 ? null : [1, 2, 3, 4].map((i) => ({ draws: wavg(`drawsCam${i}`), meshes: wavg(`meshesCam${i}`) })).filter((c) => c.draws !== null),
+    snapshots: col('snapMerged') < 0 ? null : { merged: sum('snapMerged'), most: most('snapMost'), late: sum('snapLate'), mergeMs: sum('snapMergeMs') },
+    pendingMax: col('pendingMax') < 0 ? null : most('pendingMax'),
+    main: col('longTaskMs') < 0 ? null : { longTaskMs: sum('longTaskMs'), blockingMs: sum('blockingMs') },
+    tab: col('hiddenMs') < 0 ? null : { hiddenMs: sum('hiddenMs'), visChanges: sum('visChanges'), focusChanges: sum('focusChanges') },
+    // T01b/N11 (recordings from late 2026-12-15): the match's own people and bots (not avatars + 1), the team sizes, and
+    // the match worker's messages: how many, their mean age and the oldest (ms from posting to handling).
+    roster: rec.match?.roster ?? null,
+    teamSizes: rec.match?.teamSizes ?? null,
+    messages: col('msgs') < 0 ? null : ((n) => ({ n, ageAvg: n ? rows.reduce((t, r) => t + (r[col('msgs')] > 0 ? r[col('msgAgeAvg')] * r[col('msgs')] : 0), 0) / n : null, ageMax: most('msgAgeMax') }))(sum('msgs')),
+    // Body readiness (recordings from 2026-12-19, GPT MASTER.md "Safari on Mac"): the most characters standing as a
+    // capsule and on screen in any second, the oldest capsule, the seconds with one on screen, the most uploads waiting,
+    // and the loading gate's warm-up against the start of play (null before).
+    bodies: col('capsules') < 0 ? null : { capsulesMost: most('capsules'), inViewMost: most('capsulesInView'), oldestMs: most('capsuleOldestMs'), secondsInView: rows.filter((r) => r[col('capsulesInView')] > 0).length, uploadsWaitingMost: most('uploadsWaiting'), warmUp: rec.warmUp ?? null },
+    // The shader programs built while recording, named (shaderNames.ts); null in an older recording.
+    shadersBuilt: Array.isArray(rec.shadersBuilt) ? { count: rec.shadersBuilt.length, byShader: Object.entries(rec.shadersBuilt.reduce((m, x) => ((m[`${x.shader} ${x.users[0] ?? '?'}`] = (m[`${x.shader} ${x.users[0] ?? '?'}`] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 8) } : null,
+    poseReports: rec.poseReports ? rec.poseReports.map((r) => `${r.reason} ${r.forMs} ms (${r.state ?? '?'}${r.fromPool ? ', from the pool' : ''}${r.lod ? `, ${r.lod}` : ''}${r.awaitingPose ? ', awaiting its pose' : ''})`) : null,
+    hitches: { count: rec.hitchCount - dropped, perMinute: ((rec.hitchCount - dropped) / Math.max(1, rec.seconds)) * 60, over100: hitches.filter((h) => h.dt > 100).length, over250: hitches.filter((h) => h.dt > 250).length, worst, places: [...cells.values()].sort((a, b) => b.sum - a.sum).slice(0, worstN) },
   };
 }
 
@@ -147,6 +187,26 @@ const args = process.argv.slice(2);
   const head = (s, label) => console.log(`${label}${s.match}\n  ${s.app}; ${s.machine}; ${s.settings}\n  ${s.seconds.toFixed(0)} s, ${s.frames} frames, ${s.fps.toFixed(1)} fps`);
   head(a, b ? 'before: ' : '');
   if (b) head(b, 'after:  ');
+  for (const [s, label] of b ? [[a, 'before'], [b, 'after']] : [[a, '']]) {
+    const v = s.view;
+    const bits = [
+      s.staleFirst ? 'its first second left out (a stale first frame, recorded before 2026-12-15)' : '',
+      s.seats !== null ? `${s.seats} seat${s.seats === 1 ? '' : 's'}` : '',
+      v?.renderSize ? `drawn at ${v.renderSize.join('×')} (scaling ${v.scaling}${v.renderSizeAtEnd && v.renderSizeAtEnd.join() !== v.renderSize.join() ? `; ${v.renderSizeAtEnd.join('×')} at the end` : ''})` : '',
+      v ? `GPU timer ${v.gpuTimer ? 'available' : 'not available'}` : '',
+      s.cameras?.length ? `draws per camera ${s.cameras.map((c) => `${c.draws.toFixed(0)} (${c.meshes.toFixed(0)} meshes)`).join(' + ')} (the first with the shadow maps)` : '',
+      s.snapshots ? `snapshots merged ${s.snapshots.merged} (most at once ${s.snapshots.most}, over a second behind ${s.snapshots.late}, ${s.snapshots.mergeMs.toFixed(1)} ms merging)` : '',
+      s.pendingMax !== null ? `unacknowledged inputs at most ${s.pendingMax}` : '',
+      s.main ? `long tasks ${s.main.longTaskMs.toFixed(0)} ms, long frames blocking ${s.main.blockingMs.toFixed(0)} ms` : '',
+      s.roster ? `roster ${s.roster.humans} people + ${s.roster.bots} bots${s.teamSizes ? ` (teams ${s.teamSizes.join(' v ')})` : ''}` : '',
+      s.messages?.n ? `worker messages ${s.messages.n}, mean age ${s.messages.ageAvg.toFixed(1)} ms, oldest ${s.messages.ageMax.toFixed(0)} ms` : '',
+      s.tab ? `tab hidden ${s.tab.hiddenMs.toFixed(0)} ms, ${s.tab.visChanges} visibility and ${s.tab.focusChanges} focus changes` : '',
+      s.poseReports ? `pose check: ${s.poseReports.length ? s.poseReports.join('; ') : 'nothing'}` : '',
+      s.shadersBuilt ? `shaders built while recording: ${s.shadersBuilt.count}${s.shadersBuilt.count ? ` (${s.shadersBuilt.byShader.map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`).join(', ')})` : ''}` : '',
+      s.bodies ? `capsules: at most ${s.bodies.capsulesMost} standing, ${s.bodies.inViewMost} on screen, ${s.bodies.secondsInView} s with one on screen, the oldest ${(s.bodies.oldestMs / 1000).toFixed(1)} s; uploads waiting at most ${s.bodies.uploadsWaitingMost}${s.bodies.warmUp ? `; warm-up ${s.bodies.warmUp.beforePlay === null ? 'not finished' : s.bodies.warmUp.beforePlay ? 'finished before play' : `finished ${((s.bodies.warmUp.afterPlayMs ?? 0) / 1000).toFixed(1)} s into play`}` : ''}` : '',
+    ].filter(Boolean);
+    if (bits.length) console.log(`  ${label ? `${label}: ` : ''}${bits.join('; ')}`);
+  }
   console.log('');
   console.log(`${'ms a frame'.padEnd(40)}${b ? 'avg before → after'.padEnd(34) + 'p95 before → after' : 'avg      p95'}`);
   for (const [k, label] of SYSTEMS) {

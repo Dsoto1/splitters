@@ -1,0 +1,73 @@
+{
+ "maxU": 32,
+ "top": [
+  {
+   "n": 8,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 8,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 8,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 8,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 7,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 7,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 7,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 7,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,bumpSampler,environmentBrdfSampler,reflectionSampler,lightDataTexture2,tileMaskTexture2"
+  }
+ ],
+ "levelProgs": [
+  "4 levelColors,levelNormals,lightDataTexture2,tileMaskTexture2",
+  "3 levelColors,lightDataTexture2,tileMaskTexture2"
+ ],
+ "arrays": [
+  {
+   "name": "levelColors_256",
+   "size": 256,
+   "layers": 4
+  },
+  {
+   "name": "levelColors_512",
+   "size": 512,
+   "layers": 8
+  },
+  {
+   "name": "levelNormals_512",
+   "size": 512,
+   "layers": 8
+  },
+  {
+   "name": "levelColors_128",
+   "size": 128,
+   "layers": 3
+  }
+ ],
+ "merged": 85,
+ "blends": []
+}

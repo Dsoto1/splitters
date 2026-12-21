@@ -82,11 +82,26 @@
  * Far explosions (docs/perf/2026-12-07-big-battles.md, "Step 6") add `farblast`: an explosion steps every second or third
  * frame far off while the governor cuts, like any other effect, and puts out all its particles at any distance, instead
  * of every frame in view through its burst (every second frame after) with fewer, larger particles far off (game/frameGovernor.ts farBlastShare, godotVfx.ts).
+ * Split screen's speed (docs/perf/2026-12-13-split-baseline.md) adds `splitgovern`: a split match starts the frame governor at 0,
+ * as one view does, instead of a quarter (two views) or a half (three or four) (frameGovernor.ts splitStartLevel);
+ * `splitreach`: with two or more views, props keep their detail and plants their range as far as with one, instead of
+ * to 75 % of it (propLod.ts SPLIT_REACH, foliage.ts setReach); and
+ * `bodycull`: every camera draws every body, instead of leaving out the bodies outside its own view (meshSelection.ts BodyCull).
+ * Split screen's view budget (docs/SPLIT_SCREEN.md, "What each view gives up") adds `viewbudget`: every view drawn at one
+ * view's budget instead of the table's (viewBudget.ts), to measure what the table saves; and `splitscale`: three or four
+ * views never step the render scale down when frames miss the floor (floorScale.ts).
+ * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast';
+export type PerfSwitch = 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull';
 
 let off: Set<string> | null = null;
+
+/** The savings the page's `?perfoff=` turns off (a recording keeps them: perfRecorder.ts `settings.perfOff`). */
+export function perfOffList(): string[] {
+  perfOn('meshsel');
+  return [...off!].sort();
+}
 
 /** Whether a saving is on (it is unless the page's `?perfoff=` names it). */
 export function perfOn(name: PerfSwitch): boolean {

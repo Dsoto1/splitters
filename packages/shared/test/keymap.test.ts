@@ -101,7 +101,10 @@ describe('MapMaker key table and the ? overlay (Phase 1, item 5)', () => {
                                   : // MapMaker phase 1: Shift+O is the Build tool (O stays Walls).
                                     code === 'KeyO' && shift && !mod
                                     ? 'build'
-                                    : null;
+                                    : // MapMaker 3.2: C is Change style (Ctrl+C stays Copy).
+                                      code === 'KeyC' && !shift && !mod
+                                      ? 'changeStyle'
+                                      : null;
           const want = added ?? (code === 'Slash' && shift && !mod ? 'keys' : before(code, shift, mod));
           expect(now, `${mod ? 'Ctrl+' : ''}${shift ? 'Shift+' : ''}${code}`).toBe(want);
           // ⌘ on a Mac is Ctrl.

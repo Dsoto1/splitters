@@ -1,0 +1,181 @@
+{
+ "ex": {
+  "file": [
+   "/assets/envBrdfRgbd-SgUEGSKO.png",
+   "/textures/Tiles090_color.jpg?v=ee2c2e276",
+   "/textures/Tiles090_normal.jpg?v=ee2c2e276"
+  ],
+  "made": [
+   "",
+   "",
+   ""
+  ],
+  "character": [
+   "data:/characters/ddcac525-dd79-4bbd-82c0-d9b710665227#image1",
+   "data:/characters/ddcac525-dd79-4bbd-82c0-d9b710665227#image0",
+   "data:/characters/meshy_gorgle.glb?v=ee2c2e276#image1"
+  ],
+  "model:guns": [
+   "data:/models/guns/ak47_modular.glb?v=ee2c2e276#image2",
+   "data:/models/guns/ak47_modular.glb?v=ee2c2e276#image0",
+   "data:/models/guns/ak47_modular.glb?v=ee2c2e276#image1"
+  ],
+  "model:props": [
+   "data:/props/flag.glb?v=ee2c2e276#image0",
+   "data:/props/cannon.glb?v=ee2c2e276#image0",
+   "data:/props/lantern_post.glb?v=ee2c2e276#image0"
+  ],
+  "model:city": [
+   "data:/city/facades.glb?v=ee2c2e276#image0",
+   "data:/city/facades.glb?v=ee2c2e276#image1",
+   "data:/city/facades.glb?v=ee2c2e276#image2"
+  ],
+  "model:env": [
+   "data:/env/broadleaf.oak.summer.glb?v=ee2c2e276#image0",
+   "data:/env/broadleaf.maple.summer.glb?v=ee2c2e276#image0",
+   "data:/env/conifer.spruce.summer.glb?v=ee2c2e276#image0"
+  ],
+  "model:pickups": [
+   "data:/models/pickups/ammo_sniper_box.glb?v=ee2c2e276#image1",
+   "data:/models/pickups/ammo_sniper_box.glb?v=ee2c2e276#image0",
+   "data:/models/pickups/ammo_cells_box.glb?v=ee2c2e276#image1"
+  ],
+  "model:vehicles": [
+   "data:/models/vehicles/offroad_tire.glb?v=ee2c2e276#image1",
+   "data:/models/vehicles/offroad_tire.glb?v=ee2c2e276#image0",
+   "data:/models/vehicles/cyber_fang.glb?v=ee2c2e276#image1"
+  ]
+ },
+ "cores": 4,
+ "groups": {
+  "file": {
+   "n": 30,
+   "inPlay": 1,
+   "bySide": {
+    "256": 9,
+    "512": 16,
+    "1024": 3,
+    "1280": 1,
+    "2048": 1
+   },
+   "files": 30,
+   "rgbaMiB": 50,
+   "etc1sMacMiB": 6,
+   "uastcMiB": 12
+  },
+  "made": {
+   "n": 237,
+   "inPlay": 84,
+   "bySide": {
+    "1": 5,
+    "4": 2,
+    "64": 38,
+    "128": 133,
+    "160": 1,
+    "184": 1,
+    "256": 6,
+    "264": 22,
+    "512": 7,
+    "640": 8,
+    "1280": 11,
+    "2048": 3
+   },
+   "files": 1,
+   "rgbaMiB": 112,
+   "etc1sMacMiB": 14,
+   "uastcMiB": 28
+  },
+  "character": {
+   "n": 126,
+   "inPlay": 118,
+   "bySide": {
+    "0": 112,
+    "1024": 13,
+    "2048": 1
+   },
+   "files": 63,
+   "rgbaMiB": 91,
+   "etc1sMacMiB": 11,
+   "uastcMiB": 23
+  },
+  "model:guns": {
+   "n": 175,
+   "inPlay": 51,
+   "bySide": {
+    "0": 37,
+    "256": 49,
+    "512": 88,
+    "1024": 1
+   },
+   "files": 58,
+   "rgbaMiB": 139,
+   "etc1sMacMiB": 17,
+   "uastcMiB": 35
+  },
+  "model:props": {
+   "n": 16,
+   "inPlay": 2,
+   "bySide": {
+    "0": 2,
+    "128": 3,
+    "512": 11
+   },
+   "files": 15,
+   "rgbaMiB": 15,
+   "etc1sMacMiB": 2,
+   "uastcMiB": 4
+  },
+  "model:city": {
+   "n": 3,
+   "inPlay": 0,
+   "bySide": {
+    "1024": 3
+   },
+   "files": 1,
+   "rgbaMiB": 16,
+   "etc1sMacMiB": 2,
+   "uastcMiB": 4
+  },
+  "model:env": {
+   "n": 9,
+   "inPlay": 0,
+   "bySide": {
+    "256": 4,
+    "304": 1,
+    "336": 1,
+    "496": 1,
+    "512": 2
+   },
+   "files": 9,
+   "rgbaMiB": 4,
+   "etc1sMacMiB": 0,
+   "uastcMiB": 1
+  },
+  "model:pickups": {
+   "n": 12,
+   "inPlay": 0,
+   "bySide": {
+    "256": 6,
+    "512": 6
+   },
+   "files": 6,
+   "rgbaMiB": 10,
+   "etc1sMacMiB": 1,
+   "uastcMiB": 3
+  },
+  "model:vehicles": {
+   "n": 8,
+   "inPlay": 4,
+   "bySide": {
+    "512": 1,
+    "1024": 4,
+    "2048": 3
+   },
+   "files": 4,
+   "rgbaMiB": 87,
+   "etc1sMacMiB": 11,
+   "uastcMiB": 22
+  }
+ },
+ "lateImages": null
+}

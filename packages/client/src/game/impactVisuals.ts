@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { cloudReady } from './cloudShadows.ts';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
@@ -650,6 +651,7 @@ export class ImpactVisuals {
       m.backFaceCulling = false;
       m.diffuseColor = new Color3(tint[0], tint[1], tint[2]);
       this.holeLookMats.set(key, m);
+      cloudReady(m);
     }
     return m;
   }
@@ -673,17 +675,24 @@ export class ImpactVisuals {
     if (this.puffs.length >= MAX_PUFFS) return;
     let mat = this.puffMats.get(hex);
     if (!mat) {
-      mat = new StandardMaterial(`puff_${hex}`, this.scene);
-      mat.diffuseColor = Color3.FromHexString(hex);
-      mat.specularColor = Color3.Black();
-      if (glow) mat.emissiveColor = Color3.FromHexString(hex);
-      mat.alpha = glow ? 0.85 : 0.55;
+      mat = this.puffMaterial(`puff_${hex}`, hex, glow);
       this.puffMats.set(hex, mat);
     }
     const mesh = this.takePuff(mat);
     mesh.position.set(at.x, at.y, at.z);
     mesh.scaling.setAll(size * 0.3);
     this.puffs.push({ mesh, age: 0, life, grow: size, rise, base: size * 0.3, ...(drift ? { drift: new Vector3(drift.x, drift.y, drift.z) } : {}) });
+  }
+
+  /** A puff's material: its colour, lit, see-through (glowing ones in their own colour too). */
+  private puffMaterial(name: string, hex: string, glow: boolean): StandardMaterial {
+    const mat = new StandardMaterial(name, this.scene);
+    mat.diffuseColor = Color3.FromHexString(hex);
+    mat.specularColor = Color3.Black();
+    if (glow) mat.emissiveColor = Color3.FromHexString(hex);
+    mat.alpha = glow ? 0.85 : 0.55;
+    cloudReady(mat);
+    return mat;
   }
 
   private takePuff(mat: StandardMaterial): Mesh {
@@ -706,6 +715,40 @@ export class ImpactVisuals {
       m.scaling.setAll(0.3);
       m.visibility = 0.5;
     });
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): the holes' programs as a fight draws them, thin-instanced, the
+   * level's material and a prop look's (docs/perf/2026-12-18-r03-shaders-after-gate.md: with no hole yet the level's
+   * mesh had only been drawn without its instances, and a prop's holes not at all, so the first shots built both). Each
+   * draws one hole of zero size (an all-zero matrix: nothing on screen) until the returned end. And a puff in a puff's
+   * own material (its pool's warm-up drew it in the dust's, instance-coloured: St. Jasper's first smoking blast built
+   * the plain one), a speck at the stage.
+   */
+  warmDraw(): () => void {
+    if (this.holes.isDisposed()) return () => undefined;
+    // (Slot 0 of the level's matrices is all zeros while there is no hole.)
+    if (this.holeCount === 0) this.holes.thinInstanceCount = 1;
+    const prop = CreateDisc('bulletHolesWarm', { radius: 0.05, tessellation: 10 }, this.scene);
+    const wood = holeLook('wood');
+    prop.material = this.holeMaterial(wood.key, wood.tint);
+    prop.isPickable = false;
+    prop.alwaysSelectAsActiveMesh = true;
+    prop.metadata = { castsNoShadow: true };
+    prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
+    const puffMat = this.puffMaterial('puff_warm', '#808080', false);
+    const puff = this.takePuff(puffMat);
+    puff.position.set(0, 0, 0);
+    puff.scaling.setAll(0.001);
+    puff.alwaysSelectAsActiveMesh = true;
+    return () => {
+      if (!this.holes.isDisposed() && this.holeCount === 0) this.holes.thinInstanceCount = 0;
+      prop.dispose();
+      puff.alwaysSelectAsActiveMesh = false;
+      puff.material = null;
+      if (!puff.isDisposed()) this.puffPool.give(puff);
+      puffMat.dispose();
+    };
   }
 
   /**

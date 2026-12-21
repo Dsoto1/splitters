@@ -218,7 +218,7 @@ export class CharacterLibrary {
    * Waits for a character's turn to be built, once its files are in (the game: one a frame). Building
    * one takes a good part of a frame, and a dozen bots joining at once built a dozen in one frame.
    */
-  turn: (() => Promise<void>) | null = null;
+  turn: ((alive?: () => boolean) => Promise<boolean | void>) | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -300,7 +300,9 @@ export class CharacterLibrary {
       files.push(`${firstPersonArms(l)}.glb`);
       const set = clipSetOf(l);
       if (set) files.push(clipSetFile(set));
-      return Promise.allSettled([...files.map((f) => this.load(f)), ...gearModels(l).map((g) => this.loadGear(g))]);
+      // A whole look's grip fits too (a shared table): awaited only after the turn, it let every body admitted
+      // before it arrived finish at once (GPT audit A04b).
+      return Promise.allSettled([...files.map((f) => this.load(f)), ...gearModels(l).map((g) => this.loadGear(g)), ...(l.whole ? [gripFits()] : [])]);
     }
     return Promise.allSettled(files.map((f) => this.load(f)));
   }
@@ -311,14 +313,17 @@ export class CharacterLibrary {
    * files alike, docs/perf/2026-12-10-char-warmup.md) is one kind; a mannequin body by its gear; an NPC its own.
    */
   surfaceKind(spec: CharacterSpec): string {
-    if (spec.npc || !spec.look) return 'npc';
+    // (The female mannequin is a mesh of its own, with its own low-detail copy: its own kind. create() makes a sniper's
+    // look a female one.)
+    if (spec.npc || !spec.look) return spec.npc?.female ? 'npc:f' : 'npc';
     const role = npcLookRole(spec.look);
-    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : 'npc';
+    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : role === 'sniper' ? 'npc:f' : 'npc';
     const l = getLook(spec.look);
     return l.whole ? 'whole' : `parts:${gearModels(l).join(',')}`;
   }
 
-  async create(spec: CharacterSpec, name: string): Promise<CharacterInstance> {
+  /** `alive`: whether the body is still wanted (a body that went before its turn is never built; GPT audit A04c). */
+  async create(spec: CharacterSpec, name: string, alive?: () => boolean): Promise<CharacterInstance> {
     // A soldier NPC chosen as a player skin is drawn like that NPC (creatures go through the CreatureLibrary).
     const role = spec.armsOnly ? null : npcLookRole(spec.look);
     if (role && !NPC_ROLE_SPECS[role].creature) spec = { npc: { color: NPC_LOOK_COLORS[role] ?? '#d04a3a', scale: 1, female: role === 'sniper' } };
@@ -326,7 +331,8 @@ export class CharacterLibrary {
     if (this.turn && !spec.armsOnly) {
       // Everything in first, so the build below runs in one go on its turn.
       await this.preload(spec);
-      await this.turn();
+      // Gone before its turn: nothing built (and no promise settles, as when the scene goes below).
+      if ((await this.turn(alive)) === false) return gone();
     }
     const rig = await this.load('rig.glb');
     // The scene went while the files loaded (left a match, closed a preview): build nothing into it.

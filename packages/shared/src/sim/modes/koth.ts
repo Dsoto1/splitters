@@ -81,7 +81,7 @@ export class KothMode implements ModeLogic {
     if (holder && holder !== 'contested') {
       const ticks = (this.held.get(holder) ?? 0) + 1;
       this.held.set(holder, ticks);
-      if (host.rules.scoreLimit > 0 && Math.floor(ticks / TICK_RATE) >= host.rules.scoreLimit) host.endRound();
+      if (host.rules.scoreLimit > 0 && Math.floor(ticks / TICK_RATE) >= host.rules.scoreLimit) host.scoreLimitReached();
     }
   }
 

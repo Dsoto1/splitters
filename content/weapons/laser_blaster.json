@@ -10,11 +10,12 @@
   "spread": 0.002,
   "fireIntervalTicks": 8,
   "range": 80,
+  "falloff": { "start": 15, "end": 45, "min": 0.3, "curve": "linear" },
   "magazine": 0,
   "reserveMax": 0,
   "pickupAmmo": 0,
   "reloadTicks": 0,
-  "heat": { "perShot": 0.11, "coolPerTick": 0.012 },
+  "heat": { "perShot": 0.19, "coolPerTick": 0.012 },
   "recoil": { "bloom": 0.003, "maxBloom": 0.015, "recover": 0.002 },
   "kick": {
     "pitch": [0.01],
@@ -42,7 +43,8 @@
   },
   "notes": {
     "description": "A sidearm that never reloads: instant laser shots until it overheats.",
-    "design": "A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry.",
+    "design": "A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry. It loses damage with distance like the Pulse Pistol (owner, 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md); it used to hit for 20 at every range.",
+    "range": "Best within 15 m: full damage, 5 body shots. Down to 30 % (17 shots) by 45 m; reaches 80 m. Hitscan: by distance.",
     "model": "The owner's Laser Blaster Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.27 m, held copies a 40,000-triangle cut, its copper coils lit (glow). The kit pulse pistol is the fallback."
   }
 }

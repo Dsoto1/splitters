@@ -83,12 +83,18 @@ export function frameCounts(f: FrameSample): { animated: number; skinned: number
 }
 
 /** What one frame drew (GameView.perfCounts). */
+/** The counts that are numbers (not `cameras`). */
+export type DrawCount = 'draws' | 'meshes' | 'casters' | 'characters' | 'effects';
+
 export interface DrawCounts {
   draws: number;
+  /** Active meshes of the frame's last camera (split screen: the last view's only; `cameras` has each). */
   meshes: number;
   casters: number;
   characters: number;
   effects: number;
+  /** Each camera of the frame in order (the first's draws include the shadow maps): absent where not counted. */
+  cameras?: { draws: number; meshes: number }[];
 }
 
 /** About the match and the machine, for the report. */
@@ -99,6 +105,24 @@ export interface ReportContext {
   mode: string;
   players: number;
   ping: string;
+}
+
+/** The engine's drawn size and hardware scaling level (GameView's engine), noted each frame. */
+export interface DrawnSize {
+  width: number;
+  height: number;
+  /** Babylon's hardware scaling level: the drawn ratio is its inverse. */
+  scaling: number;
+}
+
+/**
+ * "drawn W×H at R×": the pixels the engine draws and their ratio to CSS pixels (1/hardware scaling), beside the
+ * screen's ratio and the window, so the owner's display-scale check (docs/PERF_TOOLS.md, "Owner hardware checks")
+ * reads it off the overlay.
+ */
+export function drawnLine(d: DrawnSize, screenRatio: number, window: { width: number; height: number }): string {
+  const ratio = (x: number) => `${+x.toFixed(3)}×`;
+  return `drawn ${d.width}×${d.height} at ${ratio(1 / d.scaling)} (screen ${ratio(screenRatio)}, window ${window.width}×${window.height})`;
 }
 
 let gpu: string | null = null;
@@ -150,6 +174,7 @@ export class PerfOverlay {
   /** The memory readout (fix 3a), read once a second while shown. */
   private memoryAt = 0;
   private memoryText = '';
+  private drawn: DrawnSize | null = null;
 
   private memory(): string {
     const now = performance.now();
@@ -182,6 +207,15 @@ export class PerfOverlay {
     if (this.counts.length > KEEP) this.counts.splice(0, this.counts.length - KEEP);
   }
 
+  /** The engine's drawn size this frame. */
+  noteDrawn(d: DrawnSize): void {
+    this.drawn = d;
+  }
+
+  private drawnText(): string {
+    return this.drawn ? drawnLine(this.drawn, devicePixelRatio, { width: innerWidth, height: innerHeight }) : 'not yet drawn';
+  }
+
   /** The newest frames covering the last `seconds`. */
   private recent(seconds: number): { frames: FrameSample[]; counts: DrawCounts[] } {
     const frames = perfProbe.frames;
@@ -203,7 +237,7 @@ export class PerfOverlay {
     const net = avg(frames.map((f) => f.msg));
     const game = avg(frames.map((f) => f.js));
     const render = avg(frames.map((f) => f.render));
-    const c = (k: keyof DrawCounts) => Math.round(avg(counts.map((x) => x[k])));
+    const c = (k: DrawCount) => Math.round(avg(counts.map((x) => x[k])));
     const splits = frames.map(frameSplit);
     const sp = (k: keyof FrameSplit) => avg(splits.map((x) => x[k])).toFixed(1);
     const n = frames.map(frameCounts);
@@ -216,6 +250,7 @@ export class PerfOverlay {
       systems: `characters ${sp('characters')} (clips ${sp('charAnim')}, of which hands ${sp('charHands')}, skinning ${sp('charSkin')}) · effects ${sp('effects')} · ragdolls ${sp('ragdolls')} · flames ${sp('flames')} · hud ${sp('hud')} · other game ${sp('game')} ms`,
       drawn: `${c('draws')} draws · ${c('meshes')} meshes · ${c('casters')} shadow casters`,
       '': `${c('characters')} characters (${cn('animated')} animated, ${cn('skinned')} skinned a frame) · ${c('effects')} effects · ${cn('lasting')} lasting · ${cn('ragdolls')} ragdolls awake`,
+      pixels: this.drawnText(),
       memory: this.memory(),
       gpu: gpuName(),
       report: 'Pause → Settings → Copy performance report',
@@ -229,7 +264,7 @@ export class PerfOverlay {
     const seconds = dt.reduce((s, x) => s + x, 0) / 1000;
     const field = (k: 'sim' | 'msg' | 'js' | 'render') => frames.map((f) => f[k]);
     const line = (name: string, xs: number[]) => `${name.padEnd(8)} avg ${ms(avg(xs))}, slowest 5% ${ms(pct(xs, 0.95))}, worst ${ms(xs.length ? Math.max(...xs) : 0)}`;
-    const count = (k: keyof DrawCounts) => {
+    const count = (k: DrawCount) => {
       const xs = this.counts.map((c) => c[k]);
       return `${Math.round(avg(xs))} avg, ${xs.length ? Math.max(...xs) : 0} most`;
     };
@@ -247,6 +282,7 @@ export class PerfOverlay {
       `Machine   ${navigator.hardwareConcurrency ?? '?'} cores${nav.deviceMemory ? `, ${nav.deviceMemory} GB` : ''}; screen ${screen.width}×${screen.height} at ${devicePixelRatio}×; window ${innerWidth}×${innerHeight}`,
       `GPU       ${gpuName()}`,
       `Renderer  ${ctx.renderer}; graphics ${loadGraphicsQuality()}, render scale ${loadRenderScale()}, frame cap ${currentFrameCap() || 'none'}; governor ${governor.level.toFixed(2)} (${governor.ups} up, ${governor.downs} down)`,
+      `Pixels    ${this.drawnText()}`,
       `Match     ${ctx.map}, ${ctx.mode}, ${ctx.players} players; ${ctx.match}; ping ${ctx.ping}`,
       '',
       `Frames    ${frames.length} over ${seconds.toFixed(0)} s: ${seconds ? (frames.length / seconds).toFixed(1) : 0} fps`,

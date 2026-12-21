@@ -1,0 +1,98 @@
+{
+ "quality": "low",
+ "order": "hold",
+ "players": 11,
+ "rows": [
+  {
+   "target": 0,
+   "npcsAlive": 0,
+   "frames": 61,
+   "frameMs": {
+    "p50": 250,
+    "p95": 350,
+    "max": 400
+   },
+   "drawsP50": 13711,
+   "activeMeshesP50": 72,
+   "workerTickMs": {
+    "n": 947,
+    "p50": 1.2,
+    "p95": 2,
+    "max": 8.8
+   }
+  },
+  {
+   "target": 16,
+   "npcsAlive": 16,
+   "frames": 82,
+   "frameMs": {
+    "p50": 183.3,
+    "p95": 216.7,
+    "max": 283.4
+   },
+   "drawsP50": 22242,
+   "activeMeshesP50": 64,
+   "workerTickMs": {
+    "n": 943,
+    "p50": 1.7,
+    "p95": 2.9,
+    "max": 5.3
+   }
+  },
+  {
+   "target": 32,
+   "npcsAlive": 32,
+   "frames": 81,
+   "frameMs": {
+    "p50": 183.3,
+    "p95": 233.3,
+    "max": 250
+   },
+   "drawsP50": 31461,
+   "activeMeshesP50": 59,
+   "workerTickMs": {
+    "n": 939,
+    "p50": 1.8,
+    "p95": 3.1,
+    "max": 6.8
+   }
+  },
+  {
+   "target": 48,
+   "npcsAlive": 48,
+   "frames": 76,
+   "frameMs": {
+    "p50": 183.4,
+    "p95": 250.1,
+    "max": 283.4
+   },
+   "drawsP50": 40482,
+   "activeMeshesP50": 65,
+   "workerTickMs": {
+    "n": 935,
+    "p50": 1.9,
+    "p95": 2.9,
+    "max": 7.1
+   }
+  },
+  {
+   "target": 64,
+   "npcsAlive": 64,
+   "frames": 87,
+   "frameMs": {
+    "p50": 166.7,
+    "p95": 216.7,
+    "max": 233.3
+   },
+   "drawsP50": 49594,
+   "activeMeshesP50": 48,
+   "workerTickMs": {
+    "n": 943,
+    "p50": 2.1,
+    "p95": 3.2,
+    "max": 7.8
+   }
+  }
+ ],
+ "errors": []
+}

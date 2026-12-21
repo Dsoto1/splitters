@@ -1,0 +1,15 @@
+{"probe":"f3probe","extraWaitMs":0,"pressAtMs":47157,"firstWorst":48221,"rafWorstThroughF3":4200,"secondWorst":18242}
+{"probe":"f3probe","extraWaitMs":20000,"pressAtMs":62932,"firstWorst":63759,"rafWorstThroughF3":3100,"secondWorst":17112}
+{"probe":"gives","step":"idle 5 s","n":6,"median":883,"p95":1217,"max":1217}
+{"probe":"gives","step":"core.oil_slicker","n":6,"median":983,"p95":1150,"max":1150}
+{"probe":"gives","step":"core.laser_rifle","n":6,"median":917,"p95":1083,"max":1083}
+{"probe":"gives","step":"core.railgun","n":6,"median":917,"p95":1450,"max":1450}
+{"probe":"gives","step":"core.bubble_blaster","n":7,"median":717,"p95":850,"max":850}
+{"probe":"gives","step":"core.swarm","n":6,"median":850,"p95":1000,"max":1000}
+{"probe":"gives","step":"core.disc_launcher","n":5,"median":1133,"p95":1317,"max":1317}
+{"probe":"gives","step":"core.arc_caster","n":5,"median":1083,"p95":1083,"max":1083}
+{"probe":"gives","step":"core.goo_gun","n":6,"median":1000,"p95":1017,"max":1017}
+{"probe":"gives","step":"core.burst_rifle","n":7,"median":750,"p95":1017,"max":1017}
+{"probe":"gives","step":"core.stormvolt","n":6,"median":900,"p95":950,"max":950}
+{"probe":"gives","step":"core.lumen","n":6,"median":783,"p95":883,"max":883}
+{"probe":"gives","step":"core.repulsion","n":6,"median":850,"p95":933,"max":933}

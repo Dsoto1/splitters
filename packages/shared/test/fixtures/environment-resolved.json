@@ -17298,5 +17298,94 @@
     ]
    }
   ]
+ },
+ "env.palm.banana@1": {
+  "surface": "bark",
+  "nav": "obstacle",
+  "role": "cover",
+  "conceals": null,
+  "variants": [
+   {
+    "index": 0,
+    "name": "green",
+    "size": [
+     3.174,
+     3.055,
+     2.846
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.065,
+       1.89,
+       -0.053
+      ],
+      "r": 0.12,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "name": "young",
+    "size": [
+     3.174,
+     3.055,
+     2.846
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.065,
+       1.89,
+       -0.053
+      ],
+      "r": 0.12,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 2,
+    "name": "ragged",
+    "size": [
+     3.174,
+     3.055,
+     2.846
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.065,
+       1.89,
+       -0.053
+      ],
+      "r": 0.12,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   }
+  ]
  }
 }

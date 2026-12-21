@@ -1,0 +1,171 @@
+{
+ "acct-early": {
+  "username": "Early_1",
+  "region": "na-east",
+  "at": 1762000000000
+ },
+ "acct-legacy": {
+  "username": "Legacy_2",
+  "region": "eu-west",
+  "at": 1763000000000,
+  "favClass": "medic",
+  "career": {
+   "matches": 3,
+   "wins": 2,
+   "kills": 20,
+   "deaths": 9,
+   "shots": 400,
+   "hits": 110,
+   "headshots": 3,
+   "bestStreak": 6,
+   "seconds": 900,
+   "weaponKills": {
+    "core.rifle": 20
+   }
+  },
+  "emblem": "star.red",
+  "title": null
+ },
+ "acct-couch": {
+  "username": "Couch_3",
+  "region": "na-west",
+  "at": 1765700000000,
+  "favClass": "engineer",
+  "career": {
+   "matches": 2,
+   "wins": 1,
+   "kills": 30,
+   "deaths": 10,
+   "assists": 4,
+   "shots": 500,
+   "hits": 150,
+   "headshots": 5,
+   "bestStreak": 7,
+   "seconds": 600,
+   "weaponKills": {
+    "core.rifle": 20,
+    "core.smg": 10
+   },
+   "points": 340,
+   "modes": {
+    "core.tdm": {
+     "matches": 2,
+     "wins": 1,
+     "kills": 30,
+     "deaths": 10,
+     "shots": 500,
+     "hits": 150,
+     "seconds": 600
+    }
+   },
+   "weaponRounds": {
+    "core.rifle": [
+     300,
+     100
+    ],
+    "core.smg": [
+     200,
+     50
+    ]
+   },
+   "history": [
+    {
+     "at": 1765700000,
+     "map": "Iron Coast",
+     "mode": "core.tdm",
+     "result": "win",
+     "kills": 18,
+     "deaths": 4
+    },
+    {
+     "at": 1765690000,
+     "map": "Pantry Raid",
+     "mode": "core.tdm",
+     "result": "loss",
+     "kills": 12,
+     "deaths": 6
+    }
+   ]
+  },
+  "emblem": "skull.blue",
+  "title": null,
+  "vouched": {
+   "matches": 2,
+   "wins": 1,
+   "kills": 12,
+   "deaths": 5,
+   "seconds": 600
+  },
+  "optics": {
+   "core.m4": "holo"
+  },
+  "keys": {
+   "fire": "Mouse0,"
+  },
+  "prefs": {
+   "captions": "dir"
+  },
+  "guests": [
+   {
+    "id": "gkim1",
+    "name": "Kim",
+    "look": "meshy_abe",
+    "cls": "medic",
+    "controls": {
+     "look": 1.5,
+     "aim": 1,
+     "deadzone": 0.15,
+     "invert": true,
+     "assist": "high",
+     "rumble": false
+    },
+    "sight": "holo",
+    "picks": {
+     "core.m4": "reddot"
+    }
+   },
+   {
+    "id": "gjo",
+    "name": "Jo"
+   }
+  ],
+  "campaign": {
+   "maps": [
+    "jade_empire/jungle_steps"
+   ],
+   "sectors": [],
+   "convergences": [],
+   "characters": [
+    "core.chimp_aztec"
+   ]
+  }
+ },
+ "acct-reset": {
+  "username": "Reset_4",
+  "region": null,
+  "at": 1765790000000,
+  "career": {
+   "matches": 0,
+   "wins": 0,
+   "kills": 0,
+   "deaths": 0,
+   "shots": 0,
+   "hits": 0,
+   "headshots": 0,
+   "bestStreak": 0,
+   "seconds": 0,
+   "weaponKills": {},
+   "points": 0,
+   "modes": {},
+   "weaponRounds": {},
+   "history": []
+  },
+  "campaign": {
+   "maps": [],
+   "sectors": [],
+   "convergences": [],
+   "characters": [],
+   "resetAt": 1765790000000
+  }
+ }
+}

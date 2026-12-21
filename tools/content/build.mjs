@@ -653,7 +653,7 @@ console.log(`checked ${envCount} environment files`);
 
 // The kit props (tools/content/kitprops.mjs): simple man-made props generated in code from seeds, owned; files locked.
 const kitManifest = JSON.parse(readFileSync(join(ROOT, 'content/kitprops.json'), 'utf8'));
-const kitCount = checkLocked('content/kitprops.lock.json', 'kit', () => kitManifest.pack, { maxBytes: kitManifest.budgets.maxBytes }, () => ['generated in code from its seed (tools/content/kitprops.mjs): plain geometry and vertex colours, levels of detail for the distance'], 'node tools/content/kitprops.mjs');
+const kitCount = checkLocked('content/kitprops.lock.json', 'kit', () => kitManifest.pack, { maxBytes: kitManifest.budgets.maxBytes, tiers: Object.fromEntries(Object.entries(kitManifest.budgets.maxBytesByKind ?? {}).map(([kind, maxBytes]) => [kind, { maxBytes }])) }, (f) => (f.src === 'weathering' ? ['generated in code (tools/content/kit/weathering.mjs): tiling rust and streak fields, lossless WebP'] : ['generated in code from its seed (tools/content/kitprops.mjs): plain geometry and vertex colours, levels of detail for the distance']), 'node tools/content/kitprops.mjs');
 console.log(`checked ${kitCount} kit-prop files`);
 console.log(`checked ${textureCount} texture files, ${surfaceCount} prop surfaces, ${propCount} props, ${skyCount} skies, ${cityCount} city files, ${packFileCount} style pack files and ${gunCount} gun models`);
 

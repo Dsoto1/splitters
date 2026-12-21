@@ -1,0 +1,38 @@
+{
+  "order": 7,
+  "id": "orbital",
+  "displayName": "Orbital Station",
+  "stylePack": "orbital",
+  "themes": [
+    "core.orbital",
+    "core.station"
+  ],
+  "roles": {
+    "stone": {
+      "material": "core.orbital_panel"
+    },
+    "trim": {
+      "material": "core.glow_trim"
+    },
+    "floor": {
+      "material": "core.grate",
+      "tint": "#b8c2cc"
+    },
+    "paving": {
+      "material": "core.pbr_tread_plate"
+    },
+    "roof": {
+      "material": "core.orbital_panel",
+      "tint": "#c8d0d8"
+    },
+    "wood": {
+      "material": "core.pbr_white_panel"
+    },
+    "metal": {
+      "material": "core.pbr_white_panel"
+    },
+    "facade": "hull",
+    "door": "sliding",
+    "glass": "reinforced"
+  }
+}

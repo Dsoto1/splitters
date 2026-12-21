@@ -8,7 +8,8 @@
  */
 import { MAX_MAP_LOOK_DEFS, SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement, type SetPieceRoleValues } from '../map/schema.ts';
 import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
-import type { EditCommand } from './commands.ts';
+import { applyCommand, type EditCommand } from './commands.ts';
+import { dressBuildingCommand } from './buildTool.ts';
 
 /** Your own looks' ids start with this (shipped role packs never do). */
 export const MY_LOOK_PREFIX = 'my_';
@@ -37,24 +38,32 @@ export function lookName(name: string): string | null {
  * look shows exactly what it showed.
  */
 export function placementLookRoles(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefinition, library: SetPieceLibrary): SetPieceRoleValues {
-  const pack = placementPack(p, doc.classicStructure.theme, withMapLooks(doc, library));
+  const pack = placementPack(p, doc.classicStructure.theme, withMapLooks(doc, library), def);
   const out: Record<string, unknown> = {};
   for (const role of SET_PIECE_ROLES) {
-    const v = p.overrides?.roles?.[role] ?? pack?.roles[role] ?? def.roles?.[role];
+    const v = p.overrides?.roles?.[role] ?? def.building?.roles?.[role] ?? pack?.roles[role] ?? def.roles?.[role];
     if (v !== undefined) out[role] = v;
   }
   return out as SetPieceRoleValues;
 }
 
 /** How many of the map's placements wear a look. */
-export const lookUses = (doc: Pick<MapDocument, 'setPieces'>, id: string): number => (doc.setPieces ?? []).filter((p) => p.pack === id).length;
+export const lookUses = (doc: Pick<MapDocument, 'setPieces' | 'setPieceDefs'>, id: string): number => {
+  const styled = new Set((doc.setPieceDefs ?? []).filter((d) => buildingStyles(d).includes(id)).map((d) => d.id));
+  return (doc.setPieces ?? []).filter((p) => p.pack === id || (!p.pack && styled.has(p.piece))).length;
+};
+/** (v69) The styles a building's definition names: its own and its storeys'. */
+const buildingStyles = (d: Pick<SetPieceDefinition, 'building'>): string[] => (d.building ? [d.building.style, ...d.building.storeys.map((s) => s.style)].filter((x): x is string => !!x) : []);
 
 /**
  * The map's looks after `placements` are what they will be, with `look` put in (replacing a copy of the same id): only
  * the looks some placement names stay (a look travels with a map only so its pieces play anywhere). Null: none.
  */
 function lookDefsFor(doc: MapDocument, placements: readonly SetPiecePlacement[], look?: SetPieceLookDef): SetPieceLookDef[] | null {
-  const used = new Set(placements.map((p) => p.pack));
+  const used = new Set<string | undefined>(placements.map((p) => p.pack));
+  // (v69) A building's own style and its storeys' are worn by every copy of it on the map.
+  const placed = new Set(placements.map((p) => p.piece));
+  for (const d of doc.setPieceDefs ?? []) if (placed.has(d.id)) for (const id of buildingStyles(d)) used.add(id);
   const list = (doc.lookDefs ?? []).filter((l) => l.id !== look?.id);
   if (look) list.push(look);
   const out = list.filter((l) => used.has(l.id));
@@ -85,12 +94,44 @@ export function applyLookCommand(doc: MapDocument, ids: readonly string[], pack:
   if (!before.length) return { error: 'select one or more set pieces first' };
   if (isMyLook(pack) && !opts.look && !doc.lookDefs?.some((l) => l.id === pack)) return { error: `the look ${pack} is not in your library or this map` };
   if (pack && !isMyLook(pack) && !opts.library.packs.has(pack)) return { error: `unknown look ${pack}` };
-  const after = before.map((p) => {
+  // (v69) A building takes the look as its style: stored with the building, so every copy wears it and a saved
+  // structure keeps it. Kit set pieces keep it on the copy, as before.
+  const pieces = piecesFor(doc, opts.library);
+  const commands: EditCommand[] = [];
+  let cur = doc;
+  for (const p of before) {
+    if (!pieces.get(p.piece)?.building) continue;
+    const r = dressBuildingCommand(cur, p.id, { style: pack || null }, opts.library);
+    if ('error' in r) continue;
+    commands.push(r.command);
+    cur = applyCommand(cur, r.command);
+  }
+  const kits = (cur.setPieces ?? []).filter((p) => set.has(p.id) && !piecesFor(cur, opts.library).get(p.piece)?.building);
+  const after = kits.map((p) => {
     const { pack: _old, ...rest } = p;
     void _old;
     return pack ? { ...rest, pack } : rest;
   });
-  return placementsAndLooks(doc, before, after, opts.look?.id === pack ? opts.look : undefined);
+  const rest = placementsAndLooks(cur, kits, after, opts.look?.id === pack ? opts.look : undefined);
+  if ('error' in rest) return rest;
+  return commands.length ? { kind: 'batch', commands: [...commands, rest] } : rest;
+}
+
+/**
+ * (MapMaker 3.3) Put one storey of a building in a style (`style`: a shipped one, one of your own, or '' for the
+ * building's own style again). Stored with the building on that storey, so every linked copy wears it; a style of your
+ * own goes into the map with it (`look`), and looks nothing wears any more leave. Paint stays on top. One undo step.
+ */
+export function applyStoreyStyleCommand(doc: MapDocument, id: string, storey: number, style: string, opts: { look?: SetPieceLookDef; library: SetPieceLibrary }): EditCommand | { error: string } {
+  if (isMyLook(style) && !opts.look && !doc.lookDefs?.some((l) => l.id === style)) return { error: `the style ${style} is not in your library or this map` };
+  if (style && !isMyLook(style) && !opts.library.packs.has(style)) return { error: `unknown style ${style}` };
+  const r = dressBuildingCommand(doc, id, { storeys: { [storey]: style || null } }, opts.library);
+  if ('error' in r) return r;
+  const cur = applyCommand(doc, r.command);
+  const looks = placementsAndLooks(cur, [], [], opts.look?.id === style ? opts.look : undefined);
+  if ('error' in looks) return looks;
+  const rest = looks.kind === 'batch' ? looks.commands : [looks];
+  return rest.length ? { kind: 'batch', commands: [r.command, ...rest] } : r.command;
 }
 
 /**
@@ -114,6 +155,13 @@ export function saveLookCommand(
   if (!displayName) return { error: 'give the look a name' };
   if (!isMyLook(lookId) || lookId.length > 32 || !/^my_[a-z0-9_]+$/.test(lookId)) return { error: `a look of your own is named my_<name> (not ${lookId})` };
   const look: SetPieceLookDef = { id: lookId, displayName, roles: placementLookRoles(doc, p, def, library) };
+  if (def.building) {
+    // (v69) A building: the look becomes its style, its Materials folded into it (so it shows the same).
+    const r = dressBuildingCommand(doc, p.id, { style: lookId, roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])) }, library);
+    if ('error' in r) return r;
+    const looks = placementsAndLooks(applyCommand(doc, r.command), [], [], look);
+    return 'error' in looks ? looks : { look, command: { kind: 'batch', commands: [r.command, looks] } };
+  }
   const { roles: _r, ...overrides } = p.overrides ?? {};
   void _r;
   const { overrides: _o, pack: _p, ...rest } = p;

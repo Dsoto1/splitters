@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, PROTOCOL_VERSION, type RosterEntry, type ServerMessage } from '@tiletrigger/shared';
+import { DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, type RosterEntry, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MUTE_MAX, MuteList, type MuteStore } from '../src/game/chatMute.ts';
@@ -52,7 +52,7 @@ describe('chat in a browser-hosted match (Host game): the host relays', () => {
     const friends = [friend(), friend(), friend()];
     friends.forEach((f, i) => {
       t.accept(f.link);
-      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, name: `Friend${i}` });
+      f.say({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: `Friend${i}` });
     });
     const slots = friends.map((f) => f.got.find((m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome')!.slot);
     expect(friends[0]!.got.find((m) => m.t === 'welcome')).toMatchObject({ ch: 1 });

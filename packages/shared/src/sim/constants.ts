@@ -25,7 +25,11 @@ export const BROWSER_HOST_MAX_GUESTS = 10;
 export const BROWSER_MAX_PLAYERS = 64;
 
 export const TICK_RATE = 60;
-/** Openings (doors, walls that block paths until broken) a map's navmesh can mark, one flag bit each (bits 1..14; bit 0 is walkable ground). */
+/**
+ * Openings (doors, walls that block paths until broken) a map's navmesh can mark, one flag bit each (bits 1..14; bit 0
+ * is walkable ground). The first bit the openings leave free is ground that has gone (NavWorld.goneFlag); a map with
+ * 14 or more openings has none to spare, and its gone ground isn't tracked (QUEUE GR-B2).
+ */
 export const OPENING_BITS = 14;
 /** The navmesh flag of lift rides (bit 15): a route asked for without it keeps off lifts (a bot tired of waiting for one). */
 export const LIFT_FLAG = 1 << 15;
@@ -112,3 +116,11 @@ export const SPRINT = {
 /** Positions/velocities are quantised to this step on the server so clients can replay predicted input exactly. */
 export const STATE_QUANTUM = 1000;
 export const quantize = (v: number): number => Math.round(v * STATE_QUANTUM) / STATE_QUANTUM;
+
+/**
+ * Capture the Flag, spawns off the flag (owner, 2026-12-13; sim/modes/ctf.ts ctfSpawnSpots): a team never spawns within
+ * this many metres (flat) of its own flag's base, at its own spawn points or beside a teammate, so its respawns don't
+ * make up half the flag's defence; a team whose spawn points are all that close uses the farther half of them. Every
+ * CTF map, no map edits: MapMaker warns about such spawns (map/validateScenario.ts, ctf.spawn_near_flag).
+ */
+export const CTF_SPAWN_CLEAR = 20;

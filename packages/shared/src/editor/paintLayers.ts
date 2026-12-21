@@ -14,6 +14,7 @@
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
+import { buildingPartDress } from './building.ts';
 import { expandSetPieces, piecesFor, placementPack, setPieceParts, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
 import { faceSlot, resolveSurface, styleKey, type ResolvedStyle } from '../map/surfaces.ts';
 import { cellGround, cellPainted, groundBase, groundIndex, groundThemeDef, terrainGroundTheme, type TerrainData } from '../map/terrain.ts';
@@ -206,7 +207,7 @@ export const impactChanges = (i: ThemeChangeImpact): number => i.surfacesChange 
 // ---------------------------------------------------------------- Keep current look
 
 /** What a role is for a placement under a look (undefined: the theme's, or the part's default). */
-const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
+const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? def.building?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
 
 /** A role's value where no layer gives one, as a value that can be pinned (no facade, a sliding door, no glass). */
 const ROLE_DEFAULTS: Partial<Record<keyof SetPieceRoleValues, string>> = { facade: 'none', door: 'sliding', glass: 'none' };
@@ -276,8 +277,8 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   for (const p of doc.setPieces ?? []) {
     const def = pieces.get(p.piece);
     if (!def) continue;
-    const oldPack = placementPack(p, doc.classicStructure.theme, library);
-    const newPack = placementPack(p, to, library);
+    const oldPack = placementPack(p, doc.classicStructure.theme, library, def);
+    const newPack = placementPack(p, to, library, def);
     let next = p;
     if (oldPack !== newPack) {
       const roles: SetPieceRoleValues = { ...(p.overrides?.roles ?? {}) };
@@ -335,7 +336,7 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
 /** One layer of the chain on the cursor. */
 export interface LayerStep {
   layer: 'base' | 'look' | 'paint';
-  /** "Structure theme", "Set piece look", "Your paint". */
+  /** "Structure theme", "Style" (MapMaker 3.2; "Set piece look" before), "Your paint". */
   title: string;
   /** Where it comes from: the theme's name, the look's name ("Industrial (the theme's)"), "this surface", "across the piece". */
   source: string;
@@ -354,7 +355,7 @@ export interface SurfaceLayers {
   winner: 'base' | 'look' | 'paint';
 }
 
-const step = (layer: LayerStep['layer'], source: string, style: ResolvedStyle | null): LayerStep => ({ layer, title: layer === 'base' ? 'Structure theme' : layer === 'look' ? 'Set piece look' : 'Your paint', source, style });
+const step = (layer: LayerStep['layer'], source: string, style: ResolvedStyle | null): LayerStep => ({ layer, title: layer === 'base' ? 'Structure theme' : layer === 'look' ? 'Style' : 'Your paint', source, style });
 const styled = (s: SurfaceStyle | undefined | null): ResolvedStyle | null => {
   const m = s ? coreMaterials.get(s.material) : undefined;
   return m ? { material: m, tint: s!.tint ?? null } : null;
@@ -382,21 +383,23 @@ export function surfaceLayer(doc: MapDocument, library: SetPieceLibrary, target:
   const { placement: p, def, index } = target;
   const part = def.parts[index]!;
   const slot: SurfaceSlot = target.slot ?? faceSlotHint ?? 'solids';
-  const pack = placementPack(p, doc.classicStructure.theme, library);
-  const role = partRole(def, index, target.slot);
+  const pack = placementPack(p, doc.classicStructure.theme, library, def);
+  // (v69) A building's part: its paint is the building's, by address; its role the one under that paint.
+  const dress = buildingPartDress(def, index);
+  const role = dress ? dress.role : partRole(def, index, target.slot);
   // Layer 2: the look's value for the part's role, else the piece's own (a role it gives, or a fixed material).
   let look: LayerStep;
   if (role) {
     const fromPack = pack?.roles[role];
     const fromDef = def.roles?.[role];
-    look = fromPack ? step('look', `${pack!.displayName}${p.pack ? '' : " (the theme's)"}`, styled(fromPack)) : fromDef ? step('look', `${def.displayName}'s own`, styled(fromDef)) : step('look', pack ? `${pack.displayName}: no ${role}` : 'none for this theme', null);
+    look = fromPack ? step('look', `${pack!.displayName}${p.pack || def.building?.style ? '' : " (the theme's)"}`, styled(fromPack)) : fromDef ? step('look', `${def.displayName}'s own`, styled(fromDef)) : step('look', pack ? `${pack.displayName}: no ${role}` : 'none for this theme', null);
   } else {
     const fixed = part.kind === 'tile' ? (target.slot ? part.surfaces?.[target.slot] : undefined) : part.kind === 'block' && typeof part.material === 'string' ? { material: part.material, tint: part.tint ?? null } : undefined;
     look = fixed && !('role' in fixed) ? step('look', `${def.displayName}'s own`, styled(fixed as SurfaceStyle)) : step('look', 'none here', null);
   }
   const partPaint = p.overrides?.paint?.[String(index)];
-  const own = partPaint ? ('material' in partPaint ? partPaint : target.slot ? partPaint[target.slot] : undefined) : undefined;
-  const across = role ? p.overrides?.roles?.[role] : undefined;
+  const own = dress?.paint ?? (partPaint ? ('material' in partPaint ? partPaint : target.slot ? partPaint[target.slot] : undefined) : undefined);
+  const across = role ? (p.overrides?.roles?.[role] ?? def.building?.roles?.[role]) : undefined;
   const paint = own ? step('paint', 'this surface only', styled(own)) : across ? step('paint', 'across the piece', styled(across)) : step('paint', 'none', null);
   const base = step('base', theme, resolveSurface(doc, undefined, slot));
   return { surface: target.slot ? SLOT_SHORT[target.slot] : 'Block', base, look, paint, winner: paint.style ? 'paint' : look.style ? 'look' : 'base' };

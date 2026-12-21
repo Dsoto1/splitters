@@ -33,6 +33,8 @@ import { skyReflection } from './reflections.ts';
 
 /** Edge length of the squares panes are grouped in (m). */
 const CHUNK = 32;
+/** The glass's chunks are squares this wide (m; view.ts glassForView reads their keys). */
+export const GLASS_CHUNK = CHUNK;
 /** Crack decals kept (oldest reused first). */
 const MAX_CRACKS = 192;
 

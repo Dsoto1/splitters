@@ -4,7 +4,7 @@
 //   node tools/content/setpieces.mjs --check   check the content, and that the generated file is up to date
 //
 // Reads content/setpieces/<family>.json (each a family of pieces: a footprint, ports and parts in the piece's own
-// frame) and content/setpieces/roles.json (the role packs: what each material role is in one look, and the themes
+// frame) and content/styles/<id>.json (the role packs: what each material role is in one look, and the themes
 // each is the default for). Checks the files' shape and references here (families, ids, packs, themes, materials,
 // facades, door styles), then the pieces themselves in TypeScript with the game's own code
 // (tools/content/setpieces-check.ts: the map schema, map/setPieceCheck.ts, and every piece expanded and validated in
@@ -22,7 +22,9 @@ import { check, comments, shape, tsInline } from './weapons.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = 'content/setpieces';
-const ROLES = `${DIR}/roles.json`;
+// (Map format v69, docs/MAPMAKER_DRESS.md section 5) The role packs are the styles: one file each, the same ids.
+const STYLES = 'content/styles';
+const ROLES = `${STYLES}/<id>.json`;
 const ALIASES = `${DIR}/aliases.json`;
 const GENERATED = 'packages/shared/src/content/setPieces.generated.ts';
 const CHECKER = 'tools/content/setpieces-check.ts';
@@ -30,10 +32,14 @@ const CHECKER = 'tools/content/setpieces-check.ts';
 const { str, arr, obj, notes } = shape;
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
 
-/** The family files (every .json in content/setpieces/ but roles.json, sorted) and the role packs. */
+/** The family files (every .json in content/setpieces/ but aliases.json, sorted) and the role packs. */
 export function load(root = ROOT) {
-  const files = readdirSync(join(root, DIR)).filter((f) => f.endsWith('.json') && f !== 'roles.json' && f !== 'aliases.json').sort();
-  return { families: files.map((f) => ({ file: `${DIR}/${f}`, json: readJson(root, `${DIR}/${f}`) })), roles: readJson(root, ROLES), aliases: existsSync(join(root, ALIASES)) ? readJson(root, ALIASES) : { tiles: [] } };
+  const files = readdirSync(join(root, DIR)).filter((f) => f.endsWith('.json') && f !== 'aliases.json').sort();
+  // The styles in their `order` (the first that lists a theme is the theme's), each as the pack it is (`order` left out).
+  const styles = readdirSync(join(root, STYLES)).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: `${STYLES}/${f}`, json: readJson(root, `${STYLES}/${f}`) }));
+  styles.sort((a, b) => (a.json.order ?? 1e9) - (b.json.order ?? 1e9) || a.file.localeCompare(b.file));
+  const roles = { packs: styles.map(({ file, json }) => { const { order: _o, ...pack } = json; return Object.defineProperty(pack, 'file', { value: file, enumerable: false }); }), orders: styles.map((s) => [s.file, s.json.order]) };
+  return { families: files.map((f) => ({ file: `${DIR}/${f}`, json: readJson(root, `${DIR}/${f}`) })), roles, aliases: existsSync(join(root, ALIASES)) ? readJson(root, ALIASES) : { tiles: [] } };
 }
 
 const MATERIAL_ROLES = ['stone', 'trim', 'floor', 'paving', 'roof', 'wood', 'metal'];
@@ -67,18 +73,30 @@ export function build(content, root = ROOT, opts = {}) {
 
   // Role packs.
   const roles = content.roles;
-  for (const k of Object.keys(roles ?? {})) if (!['$comment', 'packs'].includes(k)) problems.push(`${ROLES}: unknown field "${k}"`);
+  const posts = tsList(root, 'packages/shared/src/map/schema.ts', 'POST_LOOKS');
+  const orders = new Map();
+  for (const [file, order] of roles?.orders ?? []) {
+    if (!Number.isInteger(order) || order < 1) problems.push(`${file}: order is a whole number from 1 (its place in the list of styles)`);
+    else if (orders.has(order)) problems.push(`${file}: order ${order} is ${orders.get(order)}'s`);
+    else orders.set(order, file);
+  }
   const surface = obj({ material: str, 'tint?': str });
+  // (MapMaker 3b) A style's trim: each kind it gives, in a material role (`role`) or a material of its own (`material`, `tint`).
+  const trimKinds = tsList(root, 'packages/shared/src/editor/buildingTrim.ts', 'TRIM_KINDS');
+  const trimLook = obj({ 'role?': str, 'material?': str, 'tint?': str, 'shade?': str });
   const packShape = obj({
     id: str, displayName: str, 'stylePack?': str, themes: arr(str),
     roles: obj({ ...Object.fromEntries(MATERIAL_ROLES.map((r) => [`${r}?`, surface])), 'facade?': str, 'door?': str, 'glass?': str }),
+    'building?': obj({ 'posts?': str, 'upper?': obj(Object.fromEntries(MATERIAL_ROLES.map((r) => [`${r}?`, surface]))), 'trim?': obj(Object.fromEntries(trimKinds.map((k) => [`${k}?`, trimLook]))) }),
     'notes?': notes,
   });
   const packs = [];
   const packIds = new Set();
   const themeOf = new Map();
   for (const [i, p] of (Array.isArray(roles?.packs) ? roles.packs : []).entries()) {
-    const where = `${ROLES}: packs[${i}] (${p?.id})`;
+    const where = `${p?.file ?? ROLES} (${p?.id}, style ${i + 1})`;
+    if (p?.file && p.file !== `${STYLES}/${p.id}.json`) problems.push(`${where}: a style's file is named after its id (${STYLES}/${p.id}.json)`);
+    if (p?.building?.posts !== undefined && !posts.includes(p.building.posts)) problems.push(`${where}: building.posts: ${p.building.posts} is not a post look (map/schema.ts POST_LOOKS)`);
     const bad = check(p, packShape, where);
     problems.push(...bad);
     if (bad.length) continue;
@@ -99,6 +117,21 @@ export function build(content, root = ROOT, opts = {}) {
       } else if (role === 'facade' && !facades.includes(v)) problems.push(`${where}: roles.facade: ${v} is not a facade (map/tileOptions.ts FACADES)`);
       else if (role === 'door' && !doors.includes(v)) problems.push(`${where}: roles.door: ${v} is not a door style (map/schema.ts DOOR_STYLES)`);
       else if (role === 'glass' && !['breakable', 'reinforced', 'none'].includes(v)) problems.push(`${where}: roles.glass is breakable, reinforced or none`);
+    }
+    // (MapMaker 3.3) The upper rule: materials for the storeys above the ground storey.
+    for (const [role, v] of Object.entries(p.building?.upper ?? {})) {
+      if (!materials.has(v.material)) problems.push(`${where}: building.upper.${role}: ${v.material} is not a material (content/materials.json)`);
+      if (v.tint !== undefined && !COLOUR.test(v.tint)) problems.push(`${where}: building.upper.${role}.tint is a #rrggbb colour (lower case)`);
+    }
+    // (MapMaker 3b) The trim: a role, or a material and an optional tint, never both (and an optional shade).
+    for (const [kind, v] of Object.entries(p.building?.trim ?? {})) {
+      const at = `${where}: building.trim.${kind}`;
+      if ((v.role === undefined) === (v.material === undefined)) problems.push(`${at}: give a role or a material (one of them)`);
+      if (v.role !== undefined && !MATERIAL_ROLES.includes(v.role)) problems.push(`${at}: role ${v.role} is not a material role (${MATERIAL_ROLES.join(', ')})`);
+      if (v.material !== undefined && !materials.has(v.material)) problems.push(`${at}: ${v.material} is not a material (content/materials.json)`);
+      if (v.tint !== undefined && (v.role !== undefined || !COLOUR.test(v.tint))) problems.push(`${at}.tint is a #rrggbb colour (lower case), with a material`);
+      // (ART03-G1) A shade darkens the look (multiplied onto its tint), with a role or a material.
+      if (v.shade !== undefined && !COLOUR.test(v.shade)) problems.push(`${at}.shade is a #rrggbb colour (lower case)`);
     }
     const { notes: n, $comment: _c, ...pack } = p;
     packs.push({ pack: { ...pack, themes: [...pack.themes] }, notes: n });
@@ -201,7 +234,7 @@ export function render(out) {
   }
   L.push('];');
   L.push('');
-  L.push('/** The role packs (content/setpieces/roles.json): what each role is in one look, and the themes it is the default for. */');
+  L.push('/** The role packs (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */');
   L.push('export const SET_PIECE_PACKS: readonly SetPieceRolePackInput[] = [');
   for (const p of out.packs) L.push(`${comments(p.notes, '  ')}  ${tsInline(p.pack)},`);
   L.push('];');

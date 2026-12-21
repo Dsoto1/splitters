@@ -30,7 +30,7 @@ import {
   type Rotation
 } from '@tiletrigger/shared';
 import { readClipboard, writeClipboard } from './clipboardStore.ts';
-import { deletePickedPart } from './partPick.ts';
+import { deleteBoxParts, deletePickedPart } from './partPick.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { groundFitRebedNote } from './groundFitPanel.ts';
@@ -118,6 +118,8 @@ export class SelectionEdits {
   deleteSelection(): void {
     // One part of a building picked with Alt-click: just that part (partPick.ts).
     if (this.app.partPick) return deletePickedPart(this.app);
+    // Floors a selection box took from buildings partly in it (Ctrl/Cmd+drag): those and the rest of the selection.
+    if (this.app.boxParts.length) return deleteBoxParts(this.app);
     const n = this.app.selCount();
     if (!n) return this.app.toast('Nothing selected: click something with Select (V) first, or use Erase (X)', true);
     if (this.app.run(n > 1 ? `Delete ${n} items` : 'Delete', deleteCommand(this.app.doc, this.app.selection))) this.app.setSelection(emptySelection());

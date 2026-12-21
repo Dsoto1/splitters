@@ -1,0 +1,241 @@
+/**
+ * MapMaker step 3.2, Dress (docs/MAPMAKER_DRESS.md sections 2 to 4): Change style and the style cards. A style is what
+ * one structure wears (materials by role and the look of the parts that follow a style); the words are Theme (the
+ * map), Style (a structure; "Look" before 3.2) and Paint (by hand). This is the tool's logic, with no DOM: which
+ * copies a click changes, what the hover says, the command (one undo step, built on applyLookCommand, so a building
+ * keeps its style with the building and a kit set piece on the copy, as 3.1 left them), "Clear its paint too", the
+ * cards' three groups and the sample house each card's picture is drawn from. Change style never changes collision:
+ * it changes the style only (posts aside, as the Posts row does: docs/MAPMAKER_DRESS.md section 4).
+ */
+import { SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement } from '../map/schema.ts';
+import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { newMapDocument } from './operations.ts';
+import { applyCommand, type EditCommand } from './commands.ts';
+import { buildingsOn, dressBuildingCommand, openingCommand, roomCommand, setRoofCommand } from './buildTool.ts';
+import { applyLookCommand, applyStoreyStyleCommand, isMyLook } from './myLooks.ts';
+import { buildingPartDress } from './building.ts';
+
+/**
+ * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
+ * scope; a kit set piece's is the copy's own: `copy` (that one) or `every` (every copy of that piece on the map).
+ * (Step 3.3) `storey`: one storey of a building (the one the click lands on), stored with the building on that storey;
+ * on a kit set piece, which has no storeys of its own, it is the copy.
+ */
+export type StyleScope = 'copy' | 'every' | 'storey';
+export const STYLE_SCOPE_LABELS: Record<StyleScope, string> = { copy: 'This copy', every: 'Every copy of it on this map', storey: 'One storey of a building' };
+
+/** A building storey's name in the words of the cards: the ground storey, storey 2, 3…, the basement (basement 2…). */
+export function storeyName(z: number): string {
+  if (z === 0) return 'ground storey';
+  if (z > 0) return `storey ${z + 1}`;
+  return z === -1 ? 'basement' : `basement ${-z}`;
+}
+
+/** (Step 3.3) The storey of a building a part (`index` in its piece) is on; null: not a building's part (or its parts are older than the rules). */
+export function storeyOfPart(doc: MapDocument, placementId: string, index: number, library: SetPieceLibrary = builtInSetPieces()): number | null {
+  const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
+  const def = p && piecesFor(doc, library).get(p.piece);
+  if (!def?.building) return null;
+  const at = buildingPartDress(def, index)?.addresses[0];
+  const z = at ? Number(at.slice(0, at.indexOf(':'))) : NaN;
+  return Number.isInteger(z) ? z : null;
+}
+
+/** The words for a style id: '' is the map theme's. */
+export function styleName(style: string, doc: Pick<MapDocument, 'classicStructure' | 'lookDefs'>, library: Pick<SetPieceLibrary, 'packs'>): string {
+  if (!style) {
+    const themed = placementPack({}, doc.classicStructure.theme, library);
+    return themed ? `Map theme's (${themed.displayName})` : "Map theme's";
+  }
+  return library.packs.get(style)?.displayName ?? doc.lookDefs?.find((l) => l.id === style)?.displayName ?? style;
+}
+
+/** The style a copy wears as stored: its own (old data), else its building's ('' when it follows the map's theme). Alt-click picks this up. */
+export function styleOf(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces(), storey?: number): string | null {
+  const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
+  if (!p) return null;
+  const b = piecesFor(doc, library).get(p.piece)?.building;
+  // (Step 3.3) A storey in a style of its own: that one (a copy's own style, old data, is worn over it).
+  const own = storey === undefined || p.pack ? undefined : b?.storeys.find((s) => s.z === storey)?.style;
+  return own ?? p.pack ?? b?.style ?? '';
+}
+
+/** (Step 3.3) A storey's own style as stored ('' when it wears the building's); null: not a building, or no such storey. */
+function storeyStyleOf(doc: MapDocument, placementId: string, storey: number, library: SetPieceLibrary): string | null {
+  const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
+  const st = p && piecesFor(doc, library).get(p.piece)?.building?.storeys.find((s) => s.z === storey);
+  return st ? (st.style ?? '') : null;
+}
+
+/** The placements a click on `placementId` changes (itself first), and whether it is a building. Empty: not a set piece. */
+export function changeStyleTargets(doc: MapDocument, placementId: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces()): { ids: string[]; building: boolean; copies: number } {
+  const all = doc.setPieces ?? [];
+  const p = all.find((x) => x.id === placementId);
+  if (!p) return { ids: [], building: false, copies: 0 };
+  const building = !!piecesFor(doc, library).get(p.piece)?.building;
+  const same = all.filter((x) => x.piece === p.piece);
+  // A building: one change, stored with it, worn by every copy. A kit piece: the copy, or every copy of it here.
+  const ids = building || scope !== 'every' ? [p.id] : [p.id, ...same.filter((x) => x.id !== p.id).map((x) => x.id)];
+  return { ids, building, copies: same.length };
+}
+
+/**
+ * What a click does, for the hover line: "Change style: Barracks (3 copies) → Medieval Village", or with the scope on
+ * One storey, "Change style: Barracks, storey 2 (3 copies) → Frontier Dust" (`storey`: the one under the pointer; the
+ * map theme's card ('') puts a storey back in the building's style). Null: not a set piece.
+ */
+export function changeStyleHover(doc: MapDocument, placementId: string, style: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces(), storey?: number): { text: string; same: boolean } | null {
+  const t = changeStyleTargets(doc, placementId, scope, library);
+  if (!t.ids.length) return null;
+  const p = (doc.setPieces ?? []).find((x) => x.id === placementId)!;
+  const def = piecesFor(doc, library).get(p.piece);
+  const lib = withMapLooks(doc, library);
+  const name = def?.displayName ?? p.piece;
+  const changed = t.building ? t.copies : t.ids.length;
+  const copies = changed > 1 ? ` (${changed} copies)` : t.building || t.copies === 1 || scope === 'every' ? '' : ' (this copy)';
+  if (scope === 'storey' && t.building && storey !== undefined) {
+    const own = storeyStyleOf(doc, placementId, storey, library);
+    if (own === null) return null;
+    const building = styleName(def?.building?.style ?? '', doc, lib);
+    const words = (s: string) => (s ? styleName(s, doc, lib) : `the building's (${building})`);
+    const what = `${name}, ${storeyName(storey)}${copies}`;
+    const same = own === style;
+    return { text: same ? `${what} wears ${words(style)} already` : `Change style: ${what} → ${words(style)} (now ${own ? styleName(own, doc, lib) : building})`, same };
+  }
+  const now = styleOf(doc, placementId, library) ?? '';
+  const same = t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style);
+  const to = styleName(style, doc, lib);
+  return { text: same ? `${name}${copies} wears ${to} already` : `Change style: ${name}${copies} → ${to}${now !== style ? ` (now ${styleName(now, doc, lib)})` : ''}`, same };
+}
+
+/**
+ * Change style: the copies a click on `placementId` changes (changeStyleTargets) put in `style` ('' the map theme's;
+ * `look`: a style of your own, which goes into the map with them). With the scope on One storey (`storey`: which), that
+ * storey of the building ('' back to the building's style). Hand paint and Materials stay on top (Clear its paint too
+ * is its own step). One undo step; an error when nothing would change.
+ */
+export function changeStyleCommand(
+  doc: MapDocument,
+  placementId: string,
+  style: string,
+  opts: { scope?: StyleScope; storey?: number; look?: SetPieceLookDef; library?: SetPieceLibrary } = {},
+): { command: EditCommand; ids: string[] } | { error: string } {
+  const library = opts.library ?? builtInSetPieces();
+  const t = changeStyleTargets(doc, placementId, opts.scope ?? 'copy', library);
+  if (!t.ids.length) return { error: 'Change style works on buildings, saved structures and set pieces: click one' };
+  if (opts.scope === 'storey' && t.building) {
+    const z = opts.storey ?? 0;
+    const own = storeyStyleOf(doc, placementId, z, library);
+    if (own === null) return { error: `it has no ${storeyName(z)}` };
+    if (own === style) return { error: style ? `its ${storeyName(z)} wears ${styleName(style, doc, withMapLooks(doc, library))} already` : `its ${storeyName(z)} wears the building's style already` };
+    const r = applyStoreyStyleCommand(doc, placementId, z, style, { look: opts.look, library });
+    return 'error' in r ? r : { command: r, ids: t.ids };
+  }
+  if (t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style)) return { error: `it wears ${styleName(style, doc, withMapLooks(doc, library))} already` };
+  const r = applyLookCommand(doc, t.ids, style, { look: opts.look, library });
+  return 'error' in r ? r : { command: r, ids: t.ids };
+}
+
+/** Whether any of these copies carries hand paint or Materials (its own, or its building's): Clear its paint too is offered then. */
+export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces()): boolean {
+  const set = new Set(ids);
+  const pieces = piecesFor(doc, library);
+  return (doc.setPieces ?? []).some((p) => {
+    if (!set.has(p.id)) return false;
+    const b = pieces.get(p.piece)?.building;
+    return !!(p.overrides?.roles || p.overrides?.paint || b?.roles || b?.paint);
+  });
+}
+
+/**
+ * Clear its paint too: the paint and Materials on these copies go (a building's from the building, so every copy;
+ * a copy's own from it), so they show their style alone. Parts left out stay left out (that is a shape, not paint).
+ * One undo step; an error when there is none.
+ */
+export function clearPaintCommand(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  if (!hasPaint(doc, ids, library)) return { error: 'it has no paint of its own' };
+  const commands: EditCommand[] = [];
+  let cur = doc;
+  const set = new Set(ids);
+  const done = new Set<string>();
+  for (const b of buildingsOn(doc, library)) {
+    if (!set.has(b.placement.id) || done.has(b.def.id)) continue;
+    done.add(b.def.id);
+    const own = b.def.building;
+    if (!own.roles && !own.paint && !b.placement.overrides?.roles) continue;
+    const r = dressBuildingCommand(cur, b.placement.id, {
+      roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])),
+      ...(own.paint ? { paint: [{ at: Object.keys(own.paint), style: null }] } : {}),
+    }, library);
+    if ('error' in r) continue;
+    commands.push(r.command);
+    cur = applyCommand(cur, r.command);
+  }
+  // What the copies still hold of their own (kit pieces; a building's copies' paint by part number from before v69).
+  const before = (cur.setPieces ?? []).filter((p) => set.has(p.id) && (p.overrides?.roles || p.overrides?.paint));
+  if (before.length) {
+    const after = before.map((p): SetPiecePlacement => {
+      const { roles: _r, paint: _p, ...o } = p.overrides!;
+      void _r;
+      void _p;
+      const { overrides: _o, ...bare } = p;
+      void _o;
+      return Object.keys(o).length ? { ...bare, overrides: o } : bare;
+    });
+    commands.push({ kind: 'updateSetPieces', before, after });
+  }
+  return commands.length === 1 ? commands[0]! : { kind: 'batch', commands };
+}
+
+/**
+ * The style cards' three groups (section 2: This map's, My styles, All): the styles that go with the map's Structure
+ * theme (its own, or one of its Style Packs'), yours (`my_…`: your library's and the map's own), then the rest.
+ * `stylePacks`: the Style Packs that use the theme (the client's stylePacks.ts).
+ */
+export function styleGroups(theme: string, library: Pick<SetPieceLibrary, 'packs'>, stylePacks: ReadonlySet<string>): { themes: SetPieceRolePack[]; mine: SetPieceRolePack[]; all: SetPieceRolePack[] } {
+  const list = [...library.packs.values()];
+  const mine = list.filter((p) => isMyLook(p.id));
+  const themes = list.filter((p) => !isMyLook(p.id) && (p.themes.includes(theme) || (!!p.stylePack && stylePacks.has(p.stylePack)) || stylePacks.has(p.id)));
+  const all = list.filter((p) => !isMyLook(p.id) && !themes.includes(p));
+  return { themes, mine, all };
+}
+
+/** The Styles tab's first line (section 2): "Map theme: Castle Keep · its style: Collegiate Gothic". */
+export function mapStyleLine(themeName: string, theme: string, library: Pick<SetPieceLibrary, 'packs'>): string {
+  const themed = placementPack({}, theme, library);
+  return `Map theme: ${themeName} · its style: ${themed ? themed.displayName : 'none (the theme’s own materials)'}`;
+}
+
+let sample: { def: SetPieceDefinition; placement: SetPiecePlacement } | null = null;
+
+/**
+ * The house each style card's picture shows: 3 × 2 bays, two storeys, a door and windows, a gable roof, built with the
+ * Build tool's own commands (so it shows what a style does to a building: its materials, its door, its posts, its
+ * gable ends). The same every time; `pack` dresses the placement.
+ */
+export function styleSampleBuilding(pack?: string): { def: SetPieceDefinition; placement: SetPiecePlacement } {
+  if (!sample) {
+    const lib = builtInSetPieces();
+    const base = newMapDocument('Style sample');
+    let doc: MapDocument = { ...base, terrain: null, classicStructure: { ...base.classicStructure, tiles: [] } };
+    const step = (r: { command: EditCommand } | { error: string }) => {
+      if ('error' in r) throw new Error(`style sample: ${r.error}`);
+      doc = applyCommand(doc, r.command);
+    };
+    step(roomCommand(doc, { x0: 0, y0: 0, x1: 2, y1: 1 }, 0, 'room', lib));
+    step(roomCommand(doc, { x0: 0, y0: 0, x1: 2, y1: 1 }, 1, 'room', lib));
+    step(openingCommand(doc, { bay: [1, 0], side: 'S' }, 0, 'door', false, lib));
+    step(openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'window', false, lib));
+    step(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'window', false, lib));
+    for (const x of [0, 1, 2]) step(openingCommand(doc, { bay: [x, 0], side: 'S' }, 1, 'window', false, lib));
+    step(openingCommand(doc, { bay: [2, 0], side: 'E' }, 0, 'window', false, lib));
+    const b = buildingsOn(doc, lib)[0]!;
+    step(setRoofCommand(doc, b.placement.id, 'gable', lib));
+    const out = buildingsOn(doc, lib)[0]!;
+    sample = { def: out.def, placement: { ...out.placement, id: 'style_sample', x: 0, y: 0, z: 0 } };
+  }
+  const { pack: _p, ...placement } = sample.placement;
+  void _p;
+  return { def: sample.def, placement: pack ? { ...placement, pack } : placement };
+}

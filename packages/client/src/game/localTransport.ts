@@ -1,6 +1,7 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
 import { watchPropMeshes } from './propShotMeshes.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
+import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
 import { allowedHere } from '../testMode.ts';
 import { playerKey } from './playerKey.ts';
@@ -13,6 +14,7 @@ import { checkTicket, helloTicket } from './ticketCheck.ts';
 import type { BotDebugFrame } from '@tiletrigger/shared/match';
 import { PlayTracker } from './communityPlays.ts';
 import { opticsHello } from '../opticPrefs.ts';
+import type { StartStage } from './startProgress.ts';
 
 export type { RemoteLink } from './transport.ts';
 
@@ -33,6 +35,51 @@ export const SNAPSHOT_RING = INTERP_KEEPS_SNAPSHOTS + 11;
 const RETURN_BUFFERS = 4;
 /** How often the page tells the match which friends' links are up (MatchHost.linkUp). */
 const LINK_UP_EVERY_MS = 2000;
+
+/** A match in a worker whose ticks stand still this long, on screen, is over (TickWatch). */
+export const SIM_STALL_MS = 15_000;
+/** How often the page looks (ms). */
+const STALL_LOOK_MS = 1000;
+/** Looks further apart than this: the page itself was stalled (or throttled), so the match's silence says nothing. */
+const STALL_LOOK_GAP_MS = 3000;
+
+/**
+ * Whether a match in a worker still runs, after its welcome (GPT audit WK01): the worker can stop ticking without a
+ * word (it closed, or was ended) while the page waits for snapshots that never come. Progress is a snapshot of a later
+ * tick (only the match's loop makes them; a worker that answers messages is no sign of it). It counts only while the
+ * page is on screen and keeping time itself: hidden, or after a gap in the page's own looks (a long load, a stalled
+ * tab), the wait starts again. Startup is not watched (the welcome starts it), and a map change is a new transport.
+ */
+export class TickWatch {
+  private tick = -1;
+  private movedAt: number;
+  private lookedAt: number;
+
+  constructor(
+    now: number,
+    readonly stallMs = SIM_STALL_MS,
+  ) {
+    this.movedAt = this.lookedAt = now;
+  }
+
+  /** A snapshot of this tick came from the match. */
+  saw(tick: number, now: number): void {
+    if (tick <= this.tick) return;
+    this.tick = tick;
+    this.movedAt = now;
+  }
+
+  /** The page's regular look: true once the match has stood still `stallMs` while watched. */
+  stalled(now: number, hidden: boolean): boolean {
+    const gap = now - this.lookedAt;
+    this.lookedAt = now;
+    if (hidden || gap > STALL_LOOK_GAP_MS) {
+      this.movedAt = Math.max(this.movedAt, now);
+      return false;
+    }
+    return now - this.movedAt > this.stallMs;
+  }
+}
 
 /**
  * The page's thread instead of a worker: browsers without module workers, `?sim=main`,
@@ -261,6 +308,7 @@ export class LocalTransport implements Transport {
         this.welcomed = true;
         this.early = [];
         this.startupMs = performance.now() - t0;
+        this.watchTicks();
       }
       onMessage(m);
     };
@@ -328,6 +376,29 @@ export class LocalTransport implements Transport {
     return true;
   }
 
+  /** Where the match's start is, as it goes (startProgress.ts; the session's loading screen), until the welcome. */
+  onStage?: (stage: StartStage) => void;
+
+  /** How long a running match may stand still before it is ended (TickWatch; tests set less). */
+  stallMs = SIM_STALL_MS;
+  private tickWatch?: TickWatch;
+  private stallTimer?: number;
+
+  /**
+   * After the welcome, a match in a worker is watched for ticks (TickWatch): one that stopped without a word ends
+   * through the way out every failure takes (the session goes back to the menu with the reason), never by starting
+   * the match again. (On the page's thread the loop can't stop silently: one that throws says so, MatchHost.loop.)
+   */
+  private watchTicks(): void {
+    if (!this.worker) return;
+    const watch = (this.tickWatch = new TickWatch(performance.now(), this.stallMs));
+    this.stallTimer = window.setInterval(() => {
+      if (this.stopped || !watch.stalled(performance.now(), typeof document !== 'undefined' && !!document.hidden)) return;
+      console.error(`the match worker stopped: no new tick for ${Math.round(watch.stallMs / 1000)} s`);
+      this.fail('local match failed: the match stopped running');
+    }, STALL_LOOK_MS);
+  }
+
   /** The match on the page's own thread (no workers, or asked for). */
   private startHere(start: ToSimHost): void {
     if (start.k !== 'start') return;
@@ -384,10 +455,20 @@ export class LocalTransport implements Transport {
   private toHost(m: ToSimHost): void {
     if (this.stopped) return;
     if (this.worker) {
-      if (!this.welcomed) this.early.push(m);
+      if (!this.welcomed) this.keepEarly(m);
       this.worker.postMessage(m);
     } else if (this.inThread) dispatchToHost(this.inThread, m as Exclude<ToSimHost, { k: 'start' }>, (r) => this.receive(r));
-    else this.early.push(m);
+    else this.keepEarly(m);
+  }
+
+  /**
+   * Kept until the welcome (handed over at once, or replayed on a fallback). A friend's link-up report (every 2 s)
+   * already kept says it all: one each, however long the start takes (GPT audit WK03). (A worker still gets every
+   * one as it comes: its match keeps the link fresh while it loads.) Nothing else is merged or moves.
+   */
+  private keepEarly(m: ToSimHost): void {
+    if (m.k === 'up' && this.early.some((e) => e.k === 'up' && e.id === m.id)) return;
+    this.early.push(m);
   }
 
   /** From the match. */
@@ -395,7 +476,9 @@ export class LocalTransport implements Transport {
     if (this.stopped) return;
     switch (m.k) {
       case 'local':
-        if (this.snapshots) return this.snapshots.push(m.msg);
+        if (m.msg.t === 'snapshot') this.tickWatch?.saw(m.msg.tick, performance.now());
+        noteDelivery(m.at, m.msg as { t: string; tick?: number; s?: unknown });
+        if (this.snapshots) return this.snapshots.push(m.msg, m.at);
         return this.onMessage?.(m.msg);
       case 'snap': {
         const msg = this.decoder?.decode(m.b) ?? null;
@@ -409,6 +492,8 @@ export class LocalTransport implements Transport {
           return;
         }
         this.binarySnapshots++;
+        this.tickWatch?.saw(msg.tick, performance.now());
+        noteDelivery(m.at, msg);
         // Everything is read out of the buffer: it goes back to be written again.
         this.spent.push(m.b);
         if (this.spent.length >= RETURN_BUFFERS) {
@@ -416,7 +501,7 @@ export class LocalTransport implements Transport {
           this.spent = [];
           this.worker?.postMessage({ k: 'snapbufs', bufs } satisfies ToSimHost, bufs);
         }
-        if (this.snapshots) return this.snapshots.push(msg);
+        if (this.snapshots) return this.snapshots.push(msg, m.at);
         return this.onMessage?.(msg);
       }
       case 'facts':
@@ -439,6 +524,9 @@ export class LocalTransport implements Transport {
       }
       case 'failed':
         return this.fail(`local match failed: ${m.error}`);
+      case 'stage':
+        if (!this.welcomed) this.onStage?.(m.stage);
+        return;
       case 'botdebug':
         return this.onBotDebug?.(m.f);
       case 'eval': {
@@ -517,8 +605,8 @@ export class LocalTransport implements Transport {
     if (inputs.length) this.toHost(seat ? { k: 'input', inputs, seat } : { k: 'input', inputs });
   }
 
-  addSeat(i: number, name: string, look?: string): void {
-    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}) });
+  addSeat(i: number, name: string, look?: string, op?: Record<string, string>): void {
+    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}), ...(op ? { op } : {}) });
   }
 
   dropSeat(i: number): void {
@@ -546,8 +634,8 @@ export class LocalTransport implements Transport {
     this.toHost({ k: 'hand', id });
   }
 
-  sendOptics(op: Record<string, string>): void {
-    this.toHost({ k: 'optics', op });
+  sendOptics(op: Record<string, string>, seat?: number): void {
+    this.toHost({ k: 'optics', op, ...(seat ? { seat } : {}) });
   }
 
   sendChat(x: string, team: boolean): void {
@@ -580,6 +668,9 @@ export class LocalTransport implements Transport {
     if (typeof window.removeEventListener === 'function') window.removeEventListener('pagehide', this.onPageHide);
     window.clearInterval(this.upTimer);
     this.upTimer = undefined;
+    window.clearInterval(this.stallTimer);
+    this.stallTimer = undefined;
+    this.tickWatch = undefined;
     this.links.clear();
     // The test hooks (`__sim`, `__give`, and `__match` for a match on this thread) would keep the ended match, and
     // through `onClose` its session, view and scene, alive under MapMaker or the menu (the memory probe, fix 3c).

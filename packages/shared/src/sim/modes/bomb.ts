@@ -3,6 +3,7 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { attackIndexIn } from './sides.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Seconds to plant (attackers, inside a site) and to defuse (defenders, at the bomb). */
@@ -29,7 +30,7 @@ interface Action {
 
 /**
  * Bomb (Counter-Strike's bomb defusal, in rounds like Elimination). The first
- * team attacks: one of them carries the bomb, which drops where they die and
+ * team attacks (the second once the sides swap at half: sides.ts): one of them carries the bomb, which drops where they die and
  * any attacker can pick up. Inside a bomb site, press Use (E) and hold still
  * for three seconds to plant it; it then blows after a 40-second fuse unless a
  * defender presses Use beside it and holds still for five seconds to defuse.
@@ -55,12 +56,24 @@ export class BombMode implements ModeLogic {
     this.reset();
   }
 
-  private get attackers(): string {
-    return this.host.teams[0]!.id;
+  /** The attackers' team index this round: the first team's in the first half, the second's after the sides swap (sides.ts). */
+  get attackIndex(): 0 | 1 {
+    return attackIndexIn(this.round, this.host.rules.scoreLimit);
   }
 
-  private get defenders(): string {
-    return this.host.teams[1]!.id;
+  get attackers(): string {
+    return this.host.teams[this.attackIndex]!.id;
+  }
+
+  get defenders(): string {
+    return this.host.teams[1 - this.attackIndex]!.id;
+  }
+
+  /** Whose spawn points a team uses now: after the swap, each team takes the other's (the attackers' spawns stay theirs). */
+  spawnTeam(team: string): string {
+    if (this.attackIndex === 0) return team;
+    const [a, b] = this.host.teams;
+    return team === a?.id ? (b?.id ?? team) : team === b?.id ? (a?.id ?? team) : team;
   }
 
   /** Bomb sites as [entity index, entity]. */
@@ -131,7 +144,10 @@ export class BombMode implements ModeLogic {
       host.explode({ x: this.pos.x, y: this.pos.y + 0.5, z: this.pos.z }, BLAST.radius, BLAST.damage, null);
       return this.winRound(this.attackers);
     }
-    const [att, def] = this.alive();
+    // (Living players by side: the team order flips once the sides have swapped.)
+    const alive = this.alive();
+    const att = alive[this.attackIndex]!;
+    const def = alive[1 - this.attackIndex]!;
     if (def === 0) return this.winRound(this.attackers);
     // With the bomb down, the attackers dying doesn't save the defenders: they still have to defuse.
     if (att === 0 && this.state !== BOMB_PLANTED) return this.winRound(this.defenders);
@@ -221,9 +237,14 @@ export class BombMode implements ModeLogic {
   }
 
   private nextRound(): void {
+    const side = this.attackIndex;
     this.round++;
+    // Sides swap at half: the attackers' role (and their spawns, trips and the bots' goals) goes to the other team.
+    const swapped = this.attackIndex !== side;
+    if (swapped) this.host.retrip?.();
     for (const c of this.host.combatants()) this.host.respawn(c);
     this.startRound();
+    if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.attackers });
     this.host.emit({ e: 'elim', a: 'start', round: this.round, team: null });
   }
 
@@ -239,6 +260,12 @@ export class BombMode implements ModeLogic {
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
+    // Every round has a winner, so the rounds played are the wins: the round (and with it the side each team plays,
+    // after the swap) carries over too. The round in play starts afresh, as before.
+    const side = this.attackIndex;
+    this.round = 1 + [...this.wins.values()].reduce((a, b) => a + b, 0);
+    if (this.attackIndex !== side) this.host.retrip?.();
+    this.startRound();
   }
 
   teamScores(): Map<string, number> {
@@ -253,6 +280,7 @@ export class BombMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       bm: [
         this.state,
         r2(this.pos.x),
@@ -279,7 +307,7 @@ export class BombMode implements ModeLogic {
   botTrips(): readonly BotTripSpec[] {
     const out: BotTripSpec[] = [];
     for (const team of [this.attackers, this.defenders]) {
-      const home = teamHome(this.host.spawnPoints, team);
+      const home = teamHome(this.host.spawnPoints, this.spawnTeam(team));
       if (!home) continue;
       for (const [, e] of this.sites()) out.push({ team, from: home, to: { x: e.position[0], y: e.position[1], z: e.position[2] }, kind: team === this.attackers ? 'attack' : 'defend' });
     }

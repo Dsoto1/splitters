@@ -125,6 +125,20 @@ class LoopSet {
   }
 }
 
+/**
+ * Metres from `at` to the ear: the listener's place, or on a shared screen (split screen: one pair of speakers) the
+ * nearest of every local player's.
+ */
+export function earReach(at: Vec3, ear: Vec3 | readonly Vec3[]): number {
+  if (!Array.isArray(ear)) {
+    const e = ear as Vec3;
+    return Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z);
+  }
+  let d = Infinity;
+  for (const e of ear as readonly Vec3[]) d = Math.min(d, Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z));
+  return d;
+}
+
 /** A snapshot projectile as the interpolator gives it: x, y, z, visual, (owner). */
 export type ShellSample = readonly [number, number, number, number, number?];
 
@@ -142,7 +156,7 @@ export class ActiveSounds {
     return this.loops.playing.size;
   }
 
-  update(zones: readonly ZoneSnapshot[] | undefined, shells: ReadonlyMap<number, ShellSample> | undefined, ear: Vec3, now: number): void {
+  update(zones: readonly ZoneSnapshot[] | undefined, shells: ReadonlyMap<number, ShellSample> | undefined, ear: Vec3 | readonly Vec3[], now: number): void {
     const near: { key: string; id: string; at: Vec3; d: number; gain: number }[] = [];
     for (const z of zones ?? []) {
       const kind = ZONE_KINDS[z[0]] as ZoneKind | undefined;
@@ -150,7 +164,7 @@ export class ActiveSounds {
       const id = zoneActiveSound(kind, z[6]);
       if (!id) continue;
       const at = { x: z[1], y: z[2] + (kind === 'singularity' ? 0 : 0.3), z: z[3] };
-      const d = Math.hypot(at.x - ear.x, at.y - ear.y, at.z - ear.z);
+      const d = earReach(at, ear);
       if (d > ACTIVE_REACH) continue;
       const size = kind === 'fire' ? Math.min(1.25, Math.max(0.6, z[4] / 3)) : 1;
       near.push({ key: `z${z[0]}:${Math.round(z[1] * 10)}:${Math.round(z[3] * 10)}`, id, at, d, gain: size * Math.min(1, Math.max(0, z[5]) / 0.5) });
@@ -161,7 +175,7 @@ export class ActiveSounds {
         const id = sounds.get(s[3]);
         if (!id) continue;
         const at = { x: s[0], y: s[1], z: s[2] };
-        const d = Math.hypot(at.x - ear.x, at.y - ear.y, at.z - ear.z);
+        const d = earReach(at, ear);
         if (d <= ACTIVE_REACH) near.push({ key: `p${pid}`, id, at, d, gain: 1 });
       }
     }
@@ -211,7 +225,8 @@ export const ENGINE_REACH = 60;
 
 /**
  * Vehicle engines (recorded loops; sound pass 2): each living vehicle anyone rides runs its engine loop, pitched and
- * levelled by its speed. Yours is round you; the nearest ENGINE_OTHERS others come from where they are.
+ * levelled by its speed. Yours is round you; the nearest ENGINE_OTHERS others come from where they are. On a shared
+ * screen `mine` lists every local rider's vehicle (each is round its riders) and `ear` every local player's place.
  */
 export class EngineSounds {
   private readonly loops: LoopSet;
@@ -223,16 +238,20 @@ export class EngineSounds {
     return this.loops.playing.size;
   }
 
-  update(mounts: Iterable<EngineMount>, mine: number | null, ear: Vec3, now: number): void {
+  update(mounts: Iterable<EngineMount>, mine: number | readonly number[] | null, ear: Vec3 | readonly Vec3[], now: number): void {
+    const own = (i: number) => (typeof mine === 'number' ? i === mine : !!mine && mine.includes(i));
     const running: { m: EngineMount; d: number }[] = [];
+    let owned = 0;
     for (const m of mounts) {
       if (!m.alive || m.def.kind !== 'vehicle' || !m.seats.some((s) => s >= 0)) continue;
-      const d = m.index === mine ? -1 : Math.hypot(m.shown.pos.x - ear.x, m.shown.pos.y - ear.y, m.shown.pos.z - ear.z);
+      const d = own(m.index) ? -1 : earReach(m.shown.pos, ear);
+      if (d < 0) owned++;
       if (d <= ENGINE_REACH) running.push({ m, d });
     }
     running.sort((a, b) => a.d - b.d);
     const want = new Map<string, { id: string; at?: Vec3; gain: number; rate: number; fadeIn: number }>();
-    for (const { m, d } of running.slice(0, mine === null ? ENGINE_OTHERS : ENGINE_OTHERS + 1)) {
+    // (Yours on top of the others': one, or on a shared screen each local rider's vehicle that runs.)
+    for (const { m, d } of running.slice(0, ENGINE_OTHERS + (typeof mine === 'number' ? 1 : mine ? owned : 0))) {
       const id = engineSoundOf(m.def);
       const pace = Math.hypot(m.vel.x, m.vel.z) / (m.def.vehicle?.maxSpeed || 25);
       const { rate, gain } = engineVoice(id, pace);

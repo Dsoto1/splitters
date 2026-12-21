@@ -22,6 +22,8 @@ export interface ServerInfo {
   max: number;
   /** Where to join: ws://<LAN address>:<port>, one per network the server is on. */
   addresses: string[];
+  /** The map format the server sends (GPT audit MV01; absent: an older server). */
+  mf?: number;
 }
 
 /** UDP port dedicated servers answer LAN discovery broadcasts on. */
@@ -48,5 +50,6 @@ export function parseServerInfo(v: unknown): ServerInfo | null {
   const mode = typeof o.mode === 'string' && (GAME_MODES as readonly string[]).includes(o.mode) ? (o.mode as GameMode) : null;
   const addresses = Array.isArray(o.addresses) ? o.addresses.filter((a): a is string => typeof a === 'string' && ADDRESS_RE.test(a)).slice(0, 8) : [];
   if (version === null || players === null || bots === null || max === null || !name || !map || !mode) return null;
-  return { game: 'tiletrigger', version, name, map, mode, players, bots, max, addresses };
+  const mf = int(o.mf, 1, 9999);
+  return { game: 'tiletrigger', version, name, map, mode, players, bots, max, addresses, ...(mf !== null ? { mf } : {}) };
 }

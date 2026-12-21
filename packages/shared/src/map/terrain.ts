@@ -75,6 +75,8 @@ export interface TerrainData {
   boundary: boolean;
   /** Plant cover per cell, 0–4 (see FOLIAGE_LEVELS); empty = from each cell's material. */
   foliage: number[];
+  /** Auto-paint rules, in order (map/terrainRules.ts; map format v70). Absent: none. */
+  paintRules?: import('./terrainRules.ts').TerrainRule[];
 }
 
 /** Plant cover levels painted with MapMaker's foliage brush. Drawn only: plants never block movement or shots. */
@@ -138,6 +140,14 @@ export function matchingGroundTheme(structureTheme: string): string {
 export function cellGround(t: Pick<TerrainData, 'materials' | 'groundTheme' | 'grounds'>, i: number): string {
   const m = t.materials[i] ?? 0;
   return (m > 0 ? t.grounds?.[m - 1] : undefined) ?? groundBase(t);
+}
+
+/** The ground (a material id) under world (x, z): its cell's (cellGround); null off the terrain. Shots, footsteps and impacts read it. */
+export function groundAt(t: Pick<TerrainData, 'origin' | 'spacing' | 'cols' | 'rows' | 'materials' | 'groundTheme' | 'grounds'>, x: number, z: number): string | null {
+  const c = Math.floor((x - t.origin[0]) / t.spacing);
+  const r = Math.floor((z - t.origin[1]) / t.spacing);
+  if (c < 0 || r < 0 || c > t.cols - 2 || r > t.rows - 2) return null;
+  return cellGround(t, r * (t.cols - 1) + c);
 }
 
 /** Whether cell `i` is painted (not the base). A cell painted the base's own ground is painted: it stays when the theme changes. */
@@ -227,6 +237,9 @@ const BY_PATTERN: Partial<Record<PatternId, TerrainMaterial>> = {
   slabs: 'stone',
   ashlar: 'stone',
   sandstone_ashlar: 'sand',
+  ripples: 'sand',
+  clay: 'dirt',
+  silt: 'sand',
   blocks: 'stone',
   hex: 'mud',
 };
@@ -461,12 +474,77 @@ export interface BrushStroke {
   level?: number;
   /** Roughen: seed for the noise. */
   seed?: number;
+  /**
+   * The sculpt brushes' falloff, 0..1 (absent: 1): how much of the radius the strength fades over. 1 is the soft
+   * bump (full strength only at the very centre, none at the edge); 0 is hard (full strength right out to the edge);
+   * between, a full-strength core of (1 - falloff) x radius with the fade round it. Ground paint and plants cover
+   * their whole radius whatever it is.
+   */
+  falloff?: number;
+  /**
+   * A held stroke's fractions, one per height, all zero as the stroke starts (`brushCarry`): what rounding to whole
+   * centimetres took from each point on the frames before, given back on this one. With it a brush moves the ground
+   * by what it should however short the frames; without it a frame's step under half a centimetre is lost (Flatten
+   * stops short of its height, a low Strength does nothing on a fast screen). Changed in place: it is the stroke's.
+   */
+  carry?: Float64Array;
+}
+
+/** A stroke's fractions for `BrushStroke.carry`: one per height, zero. */
+export const brushCarry = (t: Pick<TerrainData, 'heights'>): Float64Array => new Float64Array(t.heights.length);
+
+/** A sculpt brush's strength (0..1) at `d` of its radius from the centre (0 the centre, 1 the edge), for a falloff (BrushStroke.falloff). */
+export function brushWeight(d: number, falloff = 1): number {
+  if (d >= 1) return 0;
+  const f = Math.max(0, Math.min(1, falloff));
+  const core = 1 - f;
+  if (d <= core) return 1;
+  return 0.5 + 0.5 * Math.cos((Math.PI * (d - core)) / f);
+}
+
+/**
+ * Where a sculpt brush's ring draws its inner circles, as fractions of its radius: `half`, where its strength is
+ * half, and `core`, where the full-strength core ends (null: nothing to draw there). A soft brush has only the half
+ * mark, at half its radius (its core is the centre); a hard one has neither (full strength right out to the edge).
+ */
+export function brushRingMarks(falloff = 1): { half: number | null; core: number | null } {
+  const f = Math.max(0, Math.min(1, falloff));
+  const mark = (d: number) => (d > 0.02 && d < 0.98 ? d : null);
+  return { half: mark(1 - f / 2), core: mark(1 - f) };
+}
+
+/** The terrain cell (x, z) lies in (its index in `materials` and `foliage`), or null off the terrain. */
+export function terrainCellAt(t: Pick<TerrainData, 'origin' | 'spacing' | 'cols' | 'rows'>, x: number, z: number): number | null {
+  const c = Math.floor((x - t.origin[0]) / t.spacing);
+  const r = Math.floor((z - t.origin[1]) / t.spacing);
+  if (c < 0 || r < 0 || c >= t.cols - 1 || r >= t.rows - 1) return null;
+  return r * (t.cols - 1) + c;
+}
+
+/**
+ * What a Terrain brush's Alt-click takes from the ground at (x, z): the ground painted there (null where it is the
+ * base, following the Ground theme), the plant cover (0 bare to 4 overgrown) and the height; null off the terrain.
+ */
+export function terrainPickAt(t: TerrainData, x: number, z: number): { ground: string | null; level: number; height: number } | null {
+  const i = terrainCellAt(t, x, z);
+  const height = terrainHeightAt(t, x, z);
+  if (i === null || height === null) return null;
+  return { ground: cellPainted(t, i) ? cellGround(t, i) : null, level: cellFoliage(t, i), height: Math.round(height * 100) / 100 };
+}
+
+/**
+ * A held brush's strength for one frame of `dt` seconds at `rate` (the Strength slider, 1 = 100%): metres at the
+ * centre for raise, lower and roughen, a 0..1 blend for the rest. Heights change at a steady rate however long the
+ * frames are (MapMaker's stroke, and MapActions' headless one).
+ */
+export function brushStepStrength(brush: TerrainBrush, rate: number, dt: number): number {
+  return brush === 'raise' || brush === 'lower' ? rate * 6 * dt : brush === 'roughen' ? rate * 1.5 * dt : Math.min(1, rate * 8 * dt);
 }
 
 /**
  * One application of a brush, returning a new terrain (the input is not
- * changed). Falloff is a smooth bump: full strength at the centre, none at the
- * radius.
+ * changed). The sculpt brushes fade with `falloff` (a smooth bump unless it
+ * is set: full strength at the centre, none at the radius).
  */
 export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
   const heights = t.heights.slice();
@@ -474,11 +552,9 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
   const c1 = Math.min(t.cols - 1, Math.ceil((s.x + s.radius - t.origin[0]) / t.spacing));
   const r0 = Math.max(0, Math.floor((s.z - s.radius - t.origin[1]) / t.spacing));
   const r1 = Math.min(t.rows - 1, Math.ceil((s.z + s.radius - t.origin[1]) / t.spacing));
-  const weight = (x: number, z: number) => {
-    const d = hypot(x - s.x, z - s.z) / s.radius;
-    return d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d);
-  };
-  const clampCm = (v: number) => Math.round(Math.max(-5000, Math.min(20000, v)));
+  const weight = (x: number, z: number) => brushWeight(hypot(x - s.x, z - s.z) / s.radius, s.falloff);
+  const clamp = (v: number) => Math.max(-5000, Math.min(20000, v));
+  const clampCm = (v: number) => Math.round(clamp(v));
   if (s.brush === 'paint') {
     if (s.ground && !isGroundMaterial(s.ground)) return t;
     const slot = groundIndex(t, s.ground ?? null);
@@ -513,6 +589,7 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
     }
     return { ...t, foliage };
   }
+  let moved = false;
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const x = t.origin[0] + c * t.spacing;
@@ -521,16 +598,19 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
       if (w <= 0) continue;
       const i = r * t.cols + c;
       const h = t.heights[i]!;
+      // The height the brush works from: the stored centimetres, with the fraction a held stroke still owes this point.
+      const from = s.carry ? h + s.carry[i]! : h;
+      let to = from;
       switch (s.brush) {
         case 'raise':
-          heights[i] = clampCm(h + s.strength * 100 * w);
+          to = from + s.strength * 100 * w;
           break;
         case 'lower':
-          heights[i] = clampCm(h - s.strength * 100 * w);
+          to = from - s.strength * 100 * w;
           break;
         case 'flatten': {
           const target = ((s.target ?? t.baseY) - t.baseY) * 100;
-          heights[i] = clampCm(h + (target - h) * Math.min(1, s.strength) * w);
+          to = from + (target - from) * Math.min(1, s.strength) * w;
           break;
         }
         case 'smooth': {
@@ -545,7 +625,7 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
               n++;
             }
           }
-          heights[i] = clampCm(h + (sum / n - h) * Math.min(1, s.strength) * w);
+          to = from + (sum / n - from) * Math.min(1, s.strength) * w;
           break;
         }
         case 'roughen': {
@@ -553,13 +633,17 @@ export function applyBrush(t: TerrainData, s: BrushStroke): TerrainData {
           let k = (Math.imul(c, 73856093) ^ Math.imul(r, 19349663) ^ Math.imul(s.seed ?? 1, 83492791)) >>> 0;
           k = Math.imul(k ^ (k >>> 13), 0x5bd1e995) >>> 0;
           const n = ((k ^ (k >>> 15)) >>> 0) / 4294967296 - 0.5;
-          heights[i] = clampCm(h + n * 2 * s.strength * 100 * w);
+          to = from + n * 2 * s.strength * 100 * w;
           break;
         }
       }
+      heights[i] = clampCm(to);
+      if (s.carry) s.carry[i] = clamp(to) - heights[i]!;
+      if (heights[i] !== h) moved = true;
     }
   }
-  return { ...t, heights };
+  // A brush that moved nothing (off the terrain, or ground already as it would leave it) gives the terrain back as it was: no undo step.
+  return moved ? { ...t, heights } : t;
 }
 
 /** Paint `ground` (Mossy Rock) on every cell steeper than `degrees` (cliffs), keeping other cells' grounds. */

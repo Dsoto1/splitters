@@ -1,0 +1,887 @@
+{
+ "started": "2026-12-20T18:13:15.387Z",
+ "seq": [
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "none",
+   "map": "sandgate"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": "&keycard=1"
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 19,
+   "roster": {
+    "tick": 1156,
+    "by": {
+     "human:-": 1
+    },
+    "skills": {},
+    "humans": 1,
+    "bots": 0,
+    "live": 0,
+    "mode": "core.deathmatch"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1818,
+    "frames": 168,
+    "long": 0,
+    "maxMs": 300,
+    "start": {
+     "tick": 1196,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 3014,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "meas": {
+    "s": 30.5,
+    "ticks": 1821,
+    "frames": 171,
+    "long": 0,
+    "maxMs": 283,
+    "start": {
+     "tick": 3061,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 4882,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-dkWgCGOC.js"
+     ],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "function",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797790498376,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": 96537,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 79.1,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.5
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797790523723,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": 96537,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 79.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 36,
+   "roster": {
+    "tick": 1951,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.7,
+    "ticks": 1826,
+    "frames": 130,
+    "long": 0,
+    "maxMs": 433,
+    "start": {
+     "tick": 2001,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3827,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.9,
+    "ticks": 1832,
+    "frames": 120,
+    "long": 0,
+    "maxMs": 383,
+    "start": {
+     "tick": 3884,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5716,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-dkWgCGOC.js"
+     ],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": 96537,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 129999,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139251,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139252,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 160282,
+       "ended": 164155,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 168598,
+       "ended": 171009,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 196038,
+       "ended": 200004,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 197106,
+       "ended": 200004,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 205490,
+       "ended": 208428,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 206637,
+       "ended": 209674,
+       "collected": false
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 225819,
+       "ended": 228282,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "object",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797790634594,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": 96537,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 129999,
+       "ended": 232956,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139251,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139252,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 160282,
+       "ended": 164155,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 168598,
+       "ended": 171009,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 196038,
+       "ended": 200004,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 197106,
+       "ended": 200004,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 205490,
+       "ended": 208428,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 206637,
+       "ended": 209674,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 225819,
+       "ended": 228282,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 121,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797790659966,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3055,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 1296,
+       "ended": 3056,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 1419,
+       "ended": 96537,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8732,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 8733,
+       "ended": 17902,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 18499,
+       "ended": 20688,
+       "collected": true
+      },
+      {
+       "url": "simWorker-dkWgCGOC.js",
+       "made": 129999,
+       "ended": 232956,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139251,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 139252,
+       "ended": 160281,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 160282,
+       "ended": 164155,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 168598,
+       "ended": 171009,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 196038,
+       "ended": 200004,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 197106,
+       "ended": 200004,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 205490,
+       "ended": 208428,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 206637,
+       "ended": 209674,
+       "collected": true
+      },
+      {
+       "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+       "made": 225819,
+       "ended": 228282,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 121.5,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.9
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790396708,
+   "closed": 1797790398454
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790396708,
+   "closed": 1797790398465
+  },
+  {
+   "url": "simWorker-dkWgCGOC.js",
+   "made": 1797790396842,
+   "closed": 1797790491935
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790405556,
+   "closed": 1797790413300
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790405557,
+   "closed": 1797790413303
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790414275,
+   "closed": 1797790416087
+  },
+  {
+   "url": "simWorker-dkWgCGOC.js",
+   "made": 1797790525416,
+   "closed": 1797790628357
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790537117,
+   "closed": 1797790555684
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790537117,
+   "closed": 1797790555684
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790556640,
+   "closed": 1797790559556
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790564477,
+   "closed": 1797790566409
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790592019,
+   "closed": 1797790595404
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790593084,
+   "closed": 1797790595404
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790601394,
+   "closed": 1797790603825
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790602604,
+   "closed": 1797790605073
+  },
+  {
+   "url": "f996ed2a-cead-4dc8-946a-5bf30518c81d",
+   "made": 1797790621641,
+   "closed": 1797790623683
+  }
+ ],
+ "finished": "2026-12-20T18:17:40.200Z"
+}

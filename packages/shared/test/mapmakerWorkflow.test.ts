@@ -118,6 +118,57 @@ describe('Play from here (MapMaker overhaul Phase 3 item 1)', () => {
       // The map's spawn is in the starter room, not out on the ground at (-12, -12).
       expect(Math.hypot(me.move.pos.x + 12, me.move.pos.z + 12)).toBeGreaterThan(4);
     });
+
+    it("an input made before the view took the life's facing doesn't turn it (Play from here, and a respawn)", () => {
+      // The view sends its own facing until a snapshot shows it the new life (yaw 0 at the start); those inputs reach
+      // the match after it has put the player where Play from here asked, facing the camera's way. They used to turn
+      // the player back to yaw 0 for good (e2e editortools, "Shift+F5 ... facing its way": FLAKES, yaw 0 pitch 0).
+      const { doc } = scene();
+      const played = loadMap(doc);
+      if (!played.ok) throw new Error('map failed to load');
+      const m = new Match(played.map, DEFAULT_DEATHMATCH_RULES, 1, { startGate: true });
+      const me = m.addHuman('me')!;
+      m.startHere(me, { pos: { x: -12, y: 0, z: -12 }, yaw: 2, pitch: -0.2 });
+      const life = m.privateState(me.slot)!.lf!;
+      expect(life).toBe(m.tick);
+      let seq = 0;
+      const send = (yaw: number, pitch: number, lf?: number) => {
+        m.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw, pitch, buttons: 0, ...(lf !== undefined ? { lf } : {}) }]);
+        m.step();
+      };
+      // No life seen yet (-1), and an older life: the facing stays the camera's.
+      send(0, 0, -1);
+      send(0, 0, life - 1);
+      expect([me.yaw, me.pitch]).toEqual([2, -0.2]);
+      // The view has taken it: its turning counts from here.
+      send(1, 0.1, life);
+      expect([me.yaw, me.pitch]).toEqual([1, 0.1]);
+      // A respawn: the inputs still naming the last life keep the new life's facing until the view names this one.
+      m.ready(me.slot);
+      for (let i = 0; i < (COUNTDOWN_SECONDS + 1) * TICK_RATE && m.phase !== 'playing'; i++) m.step();
+      (m as unknown as { damage(v: Combatant, n: number, a: Combatant | null, w: string): void }).damage(me, 10_000, null, 'core.fall');
+      for (let i = 0; i < TICK_RATE * 10 && !me.alive; i++) m.step();
+      expect(me.alive).toBe(true);
+      const spawnFacing = [me.yaw, me.pitch];
+      const next = m.privateState(me.slot)!.lf!;
+      expect(next).toBeGreaterThan(life);
+      send(0.5, 0.3, life);
+      expect([me.yaw, me.pitch]).toEqual(spawnFacing);
+      send(0.5, 0.3, next);
+      expect([me.yaw, me.pitch]).toEqual([0.5, 0.3]);
+    });
+
+    it('an input naming no life (a bot, an older client) is taken as it always was', () => {
+      const { doc } = scene();
+      const played = loadMap(doc);
+      if (!played.ok) throw new Error('map failed to load');
+      const m = new Match(played.map, DEFAULT_DEATHMATCH_RULES, 1, { startGate: true });
+      const me = m.addHuman('me')!;
+      m.startHere(me, { pos: { x: -12, y: 0, z: -12 }, yaw: 2, pitch: -0.2 });
+      m.queueInputs(me.slot, [{ seq: 1, forward: 0, right: 0, yaw: 0.25, pitch: 0, buttons: 0 }]);
+      m.step();
+      expect([me.yaw, me.pitch]).toEqual([0.25, 0]);
+    });
   });
 });
 

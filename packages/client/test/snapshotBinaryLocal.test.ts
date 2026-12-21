@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RULES, PROTOCOL_VERSION, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, SnapshotBinaryEncoder, SnapshotDecoder, type PlayerSnapshot, type ServerMessage, type SnapshotMessage } from '@tiletrigger/shared';
+import { DEFAULT_RULES, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, SnapshotBinaryEncoder, SnapshotDecoder, type PlayerSnapshot, type ServerMessage, type SnapshotMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { Interpolator, INTERP_KEEPS_SNAPSHOTS } from '../src/game/interpolation.ts';
 import { LocalTransport, SNAPSHOT_RING, type RemoteLink } from '../src/game/localTransport.ts';
@@ -159,7 +159,8 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     for (const opts of [undefined, {}, { snap: SNAPSHOT_BINARY_VERSION + 1 }, { snap: 0 }]) {
       const out: [FromSimHost, Transferable[] | undefined][] = [];
       sinkTo((m, transfer) => out.push([m, transfer]), opts).local(snapshot);
-      expect(out).toEqual([[{ k: 'local', msg: snapshot }, undefined]]);
+      // (`at`: when the worker posted it, for the page to note its age: deliveryAge.ts.)
+      expect(out).toEqual([[{ k: 'local', msg: snapshot, at: expect.any(Number) }, undefined]]);
     }
     // And to a page that reads this version: the buffer, in the transfer list; other messages as objects.
     const out: [FromSimHost, Transferable[] | undefined][] = [];
@@ -169,11 +170,11 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     expect(out[0]![0].k).toBe('snap');
     expect(out[0]![1]).toEqual([(out[0]![0] as Extract<FromSimHost, { k: 'snap' }>).b]);
     expect(new SnapshotBinaryDecoder().decode((out[0]![0] as Extract<FromSimHost, { k: 'snap' }>).b)).toEqual(snapshot);
-    expect(out[1]).toEqual([{ k: 'local', msg: { t: 'notice', text: 'hi' } }, undefined]);
+    expect(out[1]).toEqual([{ k: 'local', msg: { t: 'notice', text: 'hi' }, at: expect.any(Number) }, undefined]);
     // Told the page can't read them: objects from then on.
     sink.objectsOnly!();
     sink.local(snapshot);
-    expect(out[2]![0]).toEqual({ k: 'local', msg: snapshot });
+    expect(out[2]![0]).toEqual({ k: 'local', msg: snapshot, at: expect.any(Number) });
   });
 
   it('a snapshot the format cannot carry falls back to objects for good (nothing is lost)', () => {
@@ -196,7 +197,7 @@ describe('the local match\'s snapshots, binary where both sides read it', () => 
     const link: RemoteLink = { send: (text) => texts.push(text), onMessage: (cb) => (say = cb), onClose: () => undefined, close: () => undefined };
     t.accept(link);
     // The hello of a client from before this change (it has no word about binary; there is none to say).
-    say(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name: 'Friend' }));
+    say(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Friend' }));
     const parsed = () => texts.map((x) => JSON.parse(x) as ServerMessage);
     await until(() => parsed().filter((m) => m.t === 'snapshot').length >= 10);
     expect(parsed().find((m) => m.t === 'welcome')).toMatchObject({ protocol: PROTOCOL_VERSION });

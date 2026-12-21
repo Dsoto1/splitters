@@ -7,7 +7,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { pickPropLevel, propLodEdges } from './propLod.ts';
+import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
 import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
@@ -195,6 +195,12 @@ interface MergedMesh {
   items: { copy: Copy; level: number }[];
   indices: Uint32Array;
   ranges: Int32Array;
+  /**
+   * Which items its index list last set draws (1 each), or none yet: a mesh made (again) always sets its list. A list
+   * the same as the one there isn't set again (GPT audit R05: Babylon replaced the buffer and rebuilt the submeshes for
+   * it, 61–92 % of the lists set in play).
+   */
+  drawn?: Uint8Array;
 }
 
 interface Batch {
@@ -328,6 +334,32 @@ export class PropBatches {
     this.squares = opts.squares ?? 1;
     this.receive = opts.receive ?? false;
     this.instanceLod = opts.instanceLod ?? false;
+    // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
+    // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
+    const engine = scene.getEngine();
+    // The engine outlives the scene (MapMaker's view after a Test): the watch goes with the scene too, not only with
+    // dispose, or the engine keeps the ended match's scene through it (the backdrop's belt batches are never disposed
+    // but with their scene: editortools, "the Test's ended match is not kept in memory").
+    const back = engine.onContextRestoredObservable.add(() => this.restored());
+    const gone = scene.onDisposeObservable.addOnce(() => this.stopWatching());
+    this.stopWatching = () => {
+      engine.onContextRestoredObservable.remove(back);
+      scene.onDisposeObservable.remove(gone);
+    };
+  }
+
+  private readonly stopWatching: () => void;
+
+  /**
+   * After a lost WebGL context came back (GPT graphics-recovery audit GR01): every merged square drawn now is made
+   * again from its models' levels, as at the start. Babylon rebuilds a buffer from the data its geometry kept; the merged
+   * meshes keep none (`keepMergedData`), so it had only a size: zeros on the card, and the square drawn as nothing (or
+   * an "insufficient buffer size" error) until the map was loaded again. A copy fading keeps fading (its fade meshes
+   * keep their data). The work and the passing memory are the start's for those squares; nothing more is kept.
+   */
+  restored(): void {
+    if (this.disposed || this.keepMergedData) return;
+    for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
   }
 
   private readonly instanceLod: boolean;
@@ -390,14 +422,16 @@ export class PropBatches {
     return true;
   }
 
-  /** The model's levels for batching (null: not batchable). */
+  /**
+   * The model's levels for batching (null: not batchable). A file that didn't load rejects (the copy's caller is told,
+   * and copies nothing else of it) and is forgotten, so a later copy asks again.
+   */
   private model(path: string): Promise<Model | null> {
     let p = this.models.get(path);
     if (!p) {
-      p = this.sources(path).then(
-        (src) => (src ? toModel(path, src) : null),
-        () => null,
-      );
+      p = this.sources(path).then((src) => (src ? toModel(path, src) : null));
+      const mine = p;
+      p.catch(() => this.models.get(path) === mine && this.models.delete(path));
       this.models.set(path, p);
     }
     return p;
@@ -465,7 +499,7 @@ export class PropBatches {
       }
       for (const c of g.copies) {
         const d = many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
-        const level = pickPropLevel(d, c.edges, c.level);
+        const level = pickPropLevel(reachDistance(d), c.edges, c.level);
         if (level === c.level) continue;
         // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
         // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
@@ -585,7 +619,12 @@ export class PropBatches {
     cell.levels = false;
     for (const m of cell.meshes) {
       // (A fading copy is drawn by its model's fade meshes meanwhile.)
-      const sub = shownIndices(m.indices, m.ranges, (i) => m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1);
+      const drawn = new Uint8Array(m.items.length);
+      for (let i = 0; i < drawn.length; i++) drawn[i] = m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1 ? 1 : 0;
+      // The same items as the list there: nothing to set (the list follows from them, in their order).
+      if (m.drawn && sameFlags(m.drawn, drawn)) continue;
+      m.drawn = drawn;
+      const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1);
       m.mesh.setEnabled(sub.length > 0);
       if (sub.length) m.mesh.setIndices(sub, m.mesh.getTotalVertices());
     }
@@ -926,6 +965,7 @@ export class PropBatches {
 
   dispose(): void {
     this.disposed = true;
+    this.stopWatching();
     for (const g of this.groups.values()) {
       for (const b of g.batches.values()) this.disposeBatch(b);
       for (const m of g.shadows) m.dispose(false, false);
@@ -1014,4 +1054,11 @@ export function propLoadOrder(entities: readonly { position?: readonly number[] 
     return best;
   });
   return order.sort((a, b) => near[a]! - near[b]! || a - b);
+}
+
+/** Whether two lists of 0/1 flags are the same. */
+function sameFlags(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }

@@ -1,0 +1,41 @@
+/*
+ * The team colour picker (setupControls.ts colourPicker; owner, 2026-12-14: "a free wheel with a warning and a nudge"):
+ * the palette, a free wheel with its Hue, Light and Colour steppers and hex, the warning and Nudge. Its own file (the
+ * palette's old popover rules stay in style.css, overridden here under .colour-pick).
+ */
+.colour-pick { position: absolute; z-index: 6; top: 26px; left: 0; display: flex; flex-direction: column; gap: 8px; width: 344px; padding: 8px; background: var(--slate); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+/* Shut: no box at all (a closed <details> still lays out its content, which reached past the panel's edge). */
+.swatches:not([open]) > .colour-pick { display: none; }
+.cp-main { display: flex; gap: 10px; align-items: center; }
+.cp-wheel { position: relative; flex: none; width: 118px; height: 118px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); cursor: crosshair; touch-action: none; }
+.cp-dot { position: absolute; width: 14px; height: 14px; margin: -8px 0 0 -8px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.cp-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.cp-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cp-label { color: var(--muted); font: 600 11px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.colour-pick .cp-row .stepper button { padding: 1px 7px; }
+.cp-row .stepper b { display: inline-block; min-width: 38px; text-align: center; font: 600 13px var(--font-body); }
+.cp-hex { width: 84px; padding: 2px 5px; font: 500 13px var(--font-mono, monospace); }
+.colour-pick .swatch-grid { position: static; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; padding: 0; background: none; border: 0; box-shadow: none; }
+.colour-pick .swatch-grid .swatch { width: 100%; min-width: 0; min-height: 0; }
+.cp-warn, .team-clash { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.team-nudge { flex: none; padding: 3px 10px; font: 700 12px var(--font-display); letter-spacing: 0.04em; color: #1a1400; background: var(--warning); border: 0; border-radius: 3px; }
+.cp-done { align-self: flex-end; padding: 3px 14px; }
+.swatches summary.warn { box-shadow: 0 0 0 2px var(--slate), 0 0 0 4px var(--warning); }
+html.touch .colour-pick { width: 360px; }
+html.touch .cp-row .stepper button { min-width: 34px; min-height: 32px; }
+html.touch .colour-pick .swatch-grid .swatch { height: 26px; }
+html.touch .team-nudge, html.touch .cp-done { min-height: 36px; }
+/* A low window (a phone sideways): the picker in three columns, short enough for the sheet (Start stays in view). */
+@media (max-height: 600px) {
+  .colour-pick, html.touch .colour-pick { display: grid; width: 620px; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 6px 12px; align-items: start; }
+  .colour-pick .cp-main { display: contents; }
+  .colour-pick .cp-wheel { grid-row: 1 / 4; grid-column: 1; align-self: center; }
+  .colour-pick .cp-side { grid-row: 1 / 4; grid-column: 2; }
+  .colour-pick .swatch-grid { grid-column: 3; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+  .colour-pick .cp-warn { grid-column: 3; flex-wrap: wrap; }
+  .colour-pick .cp-done { grid-column: 3; align-self: end; justify-self: end; }
+  .colour-pick .cp-wheel { width: 104px; height: 104px; }
+  html.touch .cp-row .stepper button { min-height: 30px; min-width: 32px; }
+  .colour-pick .swatch-grid .swatch, html.touch .colour-pick .swatch-grid .swatch { height: 20px; }
+  html.touch .team-nudge, html.touch .cp-done { min-height: 30px; }
+}

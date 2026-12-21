@@ -4,8 +4,12 @@
  * the older `hapticActuators` (Firefox, where enabled); not every browser can, and one that can't or refuses simply
  * doesn't rumble. For firing, taking hits and blasts near you. Only a controller that is in use rumbles, and only
  * while the setting is on; the strength scales every effect.
+ *
+ * Split screen: each player's rumble goes to their own controller (`choice`, the seat's: seatPad.ts), and the
+ * keyboard and mouse's player has none (before, the first controller found rumbled, whoever held it).
  */
 import { combatPrefs } from './combatPrefs.ts';
+import type { PadChoice } from '../seatPad.ts';
 
 interface Actuator {
   playEffect?: (type: string, params: { duration: number; startDelay?: number; strongMagnitude: number; weakMagnitude: number }) => Promise<unknown>;
@@ -63,15 +67,23 @@ export function scaledRumble(e: RumbleEffect, prefs = combatPrefs()): RumbleEffe
   return { duration: Math.round(e.duration), strong, weak };
 }
 
+/**
+ * Which of the browser's controllers a seat's rumble goes to (`choice`, as the seat reads it: seatPad.ts): the first
+ * connected one with the standard layout (`'first'`, one seat), that seat's own by its index, or none.
+ */
+export function rumblePads<T>(pads: readonly (T | null | undefined)[], choice: PadChoice): readonly (T | null | undefined)[] {
+  return choice === 'none' ? [] : choice === 'first' ? pads : [pads[choice]];
+}
+
 /** The controller in use, if it can vibrate, and how: the dual-rumble actuator, or else the older single pulse. */
-function activePad(): { dual: Actuator } | { pulse: Haptic } | null {
+function activePad(choice: PadChoice): { dual: Actuator } | { pulse: Haptic } | null {
   let pads: readonly (Pad | null)[] = [];
   try {
     pads = typeof navigator !== 'undefined' ? ((navigator.getGamepads?.() ?? []) as unknown as readonly (Pad | null)[]) : [];
   } catch {
     return null;
   }
-  for (const g of pads) {
+  for (const g of rumblePads(pads, choice)) {
     if (!g?.connected || g.mapping !== 'standard') continue;
     const a = g.vibrationActuator;
     if (a?.playEffect) return { dual: a };
@@ -81,12 +93,15 @@ function activePad(): { dual: Actuator } | { pulse: Haptic } | null {
   return null;
 }
 
-/** Rumble the controller in use (`padActive`: one has been used this page), if the setting allows. */
-export function rumble(e: RumbleEffect, padActive: boolean): void {
+/**
+ * Rumble the controller in use (`padActive`: one has been used this page), if the setting allows. `choice`: whose
+ * (split screen: the seat's own pad; one seat: the first connected).
+ */
+export function rumble(e: RumbleEffect, padActive: boolean, choice: PadChoice = 'first'): void {
   if (!padActive) return;
   const s = scaledRumble(e);
   if (!s) return;
-  const pad = activePad();
+  const pad = activePad(choice);
   if (!pad) return;
   // A new effect replaces the one playing; a browser that refuses just doesn't rumble.
   try {
@@ -97,4 +112,21 @@ export function rumble(e: RumbleEffect, padActive: boolean): void {
   } catch {
     // Unsupported here after all: no rumble.
   }
+}
+
+/** The couch screen's test of a controller (Controls → Vibration, A): a short, clear buzz of both motors. */
+export const TEST_RUMBLE: RumbleEffect = { duration: 250, strong: 0.6, weak: 0.6 };
+
+/** How a test rumble went: it buzzed, the setting is off, or the controller (or browser) can't vibrate. */
+export type RumbleTest = 'ok' | 'off' | 'none';
+
+/**
+ * Rumble controller `pad` once for a test, at the player's strength (Options → Accessibility), and say how it went.
+ * `on`: that player's own Vibration line.
+ */
+export function testRumble(pad: number, on: boolean): RumbleTest {
+  if (!on || !scaledRumble(TEST_RUMBLE)) return 'off';
+  if (!activePad(pad)) return 'none';
+  rumble(TEST_RUMBLE, true, pad);
+  return 'ok';
 }

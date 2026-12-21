@@ -2,6 +2,7 @@ import { playbookFor } from '../../bots/playbooks.ts';
 import { hasTag } from '../../bots/profile.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { BreakthroughObjective } from '../../map/schema.ts';
+import type { BreakthroughCheckpoint } from '../../net/handoff.ts';
 import { behindLine, breakthroughSectors } from '../../map/sectors.ts';
 import { terrainHeightAt } from '../../map/terrain.ts';
 import { horizontalDistance, type Vec3 } from '../../math.ts';
@@ -750,6 +751,51 @@ export class BreakthroughMode implements ModeLogic {
       const n = scores.get(t.id);
       if (n !== undefined) this.results.set(t.id, { sectors: n, timeLeft: this.results.get(t.id)?.timeLeft ?? 0 });
     }
+  }
+
+  /** Host handoff: the round and sector as they stand, for the checkpoint (`bt`; net/handoff.ts BreakthroughCheckpoint). */
+  btState(): BreakthroughCheckpoint {
+    const tick = this.host.tick;
+    return {
+      r: this.round,
+      s: this.active,
+      p: Math.max(0, this.pool),
+      o: this.outcome,
+      c: this.clock() ?? 0,
+      ...(this.restartAt !== null ? { w: 1 as const } : {}),
+      ...(this.warnedQuarter ? { q: 1 as const } : {}),
+      res: [...this.results].map(([team, r]): [string, number, number] => [team, r.sectors, r.timeLeft]),
+      ob: this.objectives.map((o): [number, number, number] => [o.state, Math.round(o.progress * 1000), o.state === BT_OBJ_PLANTED ? Math.max(0, o.blowAt - tick) : 0]),
+    };
+  }
+
+  /**
+   * Host handoff: carry the round on from a checkpoint's `bt` (Match.resume, after its reset): the round, the sector in
+   * play, the pool, each team's attack, the objectives (a burning charge's fuse moved on by the checkpoint's age, its
+   * planter unknown), and the clock (or the break between the rounds) from `timeLeft`, the checkpoint's moved on by its
+   * age. A state that doesn't fit this match (another map's objectives, a second round with one) is left out: the
+   * round starts again, as from an older host.
+   */
+  restoreBtState(bt: BreakthroughCheckpoint, timeLeft: number): void {
+    if (bt.ob.length !== this.objectives.length || bt.r > this.rounds || bt.s > this.sectors.length) return;
+    const tick = this.host.tick;
+    const age = Math.max(0, bt.c - timeLeft) * TICK_RATE;
+    this.round = bt.r;
+    this.results.clear();
+    for (const [team, sectors, left] of bt.res) if (this.host.teams.some((t) => t.id === team)) this.results.set(team, { sectors, timeLeft: left });
+    this.startRound();
+    this.active = bt.s;
+    this.pool = bt.p;
+    this.outcome = bt.o;
+    this.warnedQuarter = bt.q === 1;
+    bt.ob.forEach(([state, progress, fuse], i) => {
+      const o = this.objectives[i]!;
+      o.state = state;
+      o.progress = progress / 1000;
+      if (state === BT_OBJ_PLANTED) o.blowAt = tick + Math.max(1, fuse - age);
+    });
+    if (bt.w === 1) this.restartAt = tick + Math.max(1, timeLeft) * TICK_RATE;
+    else this.clockEnd = tick + timeLeft * TICK_RATE;
   }
 
   /** Each team's score: the sectors it took attacking. */

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, PING, SAY_FOLLOW, initPhysics, type GameEvent } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, PING, SAY_FOLLOW, TICK_RATE, initPhysics, type GameEvent } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -132,7 +132,15 @@ describe('team score', () => {
     const me = match.addHuman('me')!;
     const foe = match.addHuman('foe')!;
     for (let i = 0; i < 5; i++) match.step();
-    const suicide = (c: Combatant) => (match as unknown as { kill: (v: Combatant, k: null, w: string) => void }).kill(c, null, 'core.launcher');
+    // Each death after the respawn (a death counts once: a body already down can't die again).
+    const up = (c: Combatant) => {
+      for (let i = 0; i < 10 * TICK_RATE && !c.alive; i++) match.step();
+      expect(c.alive).toBe(true);
+    };
+    const suicide = (c: Combatant) => {
+      up(c);
+      (match as unknown as { kill: (v: Combatant, k: null, w: string) => void }).kill(c, null, 'core.launcher');
+    };
     kill(match, foe, me);
     suicide(me);
     suicide(foe);

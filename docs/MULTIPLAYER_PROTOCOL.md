@@ -340,6 +340,42 @@ paired version:
   `{ c: "kick", slot, reason? }` and `{ c: "ban", slot, minutes?, reason? }`
   (reason ≤ 80 chars, minutes ≤ 525,600; 0/absent = for good). Browser hosts
   run kick/ban for their own friends; dedicated servers for admins only.
+- **Map formats a guest reads** (`hello.mf`, 2026-12-15, GPT audit MV01/MV02;
+  owner approved; docs/ADMISSION_COMPATIBILITY.md): a guest's `hello` carries
+  `mf`, the newest map format its build reads (its `MAP_FORMAT_VERSION`; an
+  integer 1–9999, else dropped). Optional: `PROTOCOL_VERSION` stays 5, and older
+  hosts ignore it. Right after the protocol check, before the ban list, the
+  caps, the same-key lookup above and any seat, the host compares it with the
+  map format it sends (the welcome's `map.formatVersion`; `mapFormatRefusal`).
+  A guest that reads less gets `{ t: "reject", reason: "This game runs a newer
+  map format (v79; yours reads up to v78). Reload the page to update, or pick
+  another game." }` (free text: no client reads it; until 2026-12-21 it began
+  "map format v79 needs a newer game: …") and the dedicated
+  server closes with **4013** `format` (`MAP_FORMAT_CLOSE`). The guest takes no
+  place and appears on no roster. A refused tab with the same `pk` leaves the
+  working tab playing. A `hello` without `mf` comes from a build older than the
+  field, which reads at most `MF_INTRODUCED` (78): it is refused the same way
+  when the host sends a newer format, and let in as before (it checks the map
+  itself) at or below it. Older clients show the reason and go to the menu, as
+  for any reject.
+  Listings and `/info` carry `mf` too (optional; the hub validates it as a
+  whole number 1–9999 and passes it on): the game browser shows a game whose
+  `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
+  version", with Join disabled (`needsNewerGame`), rather than hiding it. A
+  listing without `mf` (an older host) is shown as before.
+- **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
+  whose key matches a connection already playing is that browser coming back
+  (a drop the host hasn't noticed yet) or a second tab. The host finds that
+  connection first, checks the newcomer (its player cap counted without the
+  old connection, the join rate, the per-address limit, the ban list) and only
+  then retires the old one: `{ t: "reject", reason: "replaced by a new
+  connection" }` (`REPLACED_REASON`), then close 4010. The newcomer takes the
+  old place even at a full host. A refused newcomer leaves the old one
+  playing. Once the old link has closed its place is held, but a player who
+  got in meanwhile has the room: "server full", and the menu says the server
+  filled up and to try again. Clients take the replacement as final (no
+  retry), so two tabs never trade the place (`rejoinPolicy.ts`). Browser hosts
+  (`matchHost.ts`) follow the same order.
 - **Account tickets** (a first piece of section 7): `GET /api/v1/ticket?code=<CODE>`
   with `Authorization: Bearer <Cognito token>` → `{ ticket, exp }`;
   `GET /api/v1/ticket-keys` → `{ keys: [{ kid, x }] }` (Ed25519 raw public
@@ -391,7 +427,10 @@ A browser-hosted match with friends in no longer has to end with its host
 `peerLink.ts` `onHandoff`, `main.ts` `afterHost` / `takeOver`):
 
 - **Successor, named in advance**: once a second the host keeps one friend
-  named, the one with the lowest ping (away players are skipped). A friend
+  named, the one with the lowest ping (away players are skipped) among those whose
+  build reads the most of a checkpoint (hello `hv`, `CHECKPOINT_READS`; December 2026,
+  section 25: an older build only when no newer friend is in, and a newer friend who
+  comes replaces it at once, by the same ask-and-answer). A friend
   clearly better (by 80 ms and 40 %) replaces a ready successor, but only after that one
   has been ready 30 s (pings on a loaded machine swing by seconds), and the
   successor stays named until the replacement answers, so there's always
@@ -404,7 +443,17 @@ A browser-hosted match with friends in no longer has to end with its host
   late answer still counts while no one else is ready). Then
   every friend gets `{ t: "successor", code, slot, name }` (again whenever it
   changes, `code: ""` when there's none, and on joining).
-- **Checkpoint**: every 3 s, to the successor only,
+- **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
+  once, in the same tick, whenever what decides the match changes: a team
+  score, the leading player's kills in free-for-all, overtime starting, the
+  round ending; `MatchHost.standing`, at most once per wake of the host's
+  loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
+  after a capture doesn't take it along, audit HC04. What happened after the
+  last checkpoint that got out is still lost if the host dies abruptly: positions,
+  health and ammo up to 3 s, never a score from an earlier tick. A host leaving
+  on purpose sends no final checkpoint before its `bye`: the match runs in a
+  worker and the goodbye is sent synchronously by the page, also as the tab
+  closes),
   `{ t: "checkpoint", cp }` (`MatchCheckpoint`): map ID, live rules, phase and
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective
@@ -417,11 +466,27 @@ A browser-hosted match with friends in no longer has to end with its host
   next once-a-second turn. The successor checks shape and size
   (`parseCheckpoint`, ≤ 96 KB; a bad ballot drops the vote, bad votes are left out).
   Older successors ignore `py` and `vote` (the party's tags and the vote start fresh there, as before).
+  Breakthrough's round and sector (`bt`, `BreakthroughCheckpoint`, 2026-12-16: `{ r, s, p, o, c, w?, q?, res, ob }`,
+  the round, the sector in play, the reinforcements, how the round stands, the clock's seconds as the checkpoint was
+  taken, between the rounds, the pool's quarter warning given, each team's attack `[team, sectors, seconds left]`, and
+  each objective `[state, zone capture ×1000, a charge's ticks to go]`); the successor puts it back after resuming
+  (`BotFiller.restore` keeps it, `Match.resume` → `BreakthroughMode.restoreBtState`), the clock and fuses moved on by
+  the checkpoint's age; who planted a charge isn't kept. Successors older than `hv` 4 ignore it and start the round again from
+  the first sector, the sectors taken kept as team scores.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
   (`Match.restoreSquads`, from `BotFiller.restore`), so neither restarts from zero (Fireteams follow-ups,
   2026-11-10). Older successors ignore both (the squads' points started from zero there before).
+  In CTF overtime (December 2026), `ot: 1`: `timeLeft` is overtime's seconds left (`Match.inOvertime`), and the
+  successor carries overtime on with them (`Match.resume`, `ModeLogic.resumeOvertime`: the match's own time is up),
+  so the next capture still ends the match and the tie-break still decides at its end. Without `ot` (an older host),
+  or with a successor older than `hv` 2, which ignores it, `timeLeft` plays as regulation time and the mode starts
+  overtime again if the captures are still level when it runs out (before December 2026, every handoff in overtime).
+  In CTF, `kt: [[team, kills]…]`: each side's kills this match as the mode keeps them (`ModeLogic.sideKills`, the
+  tie-break's last step, credited as kills are scored, so roster changes don't move them); the successor takes them
+  as they are (`Match.resume`). Without `kt` (an older host), or with a successor older than `hv` 3, the restored
+  players' own kills are added up instead (a bot replaced by a person before the handoff then loses its kills there).
 - **The host goes** (`bye`, or a drop after the reconnect try): the successor,
   if its checkpoint is at most 30 s old and for the map it has, starts the
   match from it (`LocalMatchOptions.restore`: `BotFiller.restore`,
@@ -448,8 +513,14 @@ A browser-hosted match with friends in no longer has to end with its host
   listing down or point it at another game).
 - **Forks**: a successor takes over only when its host said `bye`, or when
   its own reconnect to the host ends with the broker saying the code is gone,
-  twice, 3 s apart (a host whose broker link blipped is back on it within
-  seconds), while its checkpoint is still fresh (30 s); a host that is unreachable
+  twice in a row, 3 s apart (a host whose broker link blipped is back on it within
+  seconds), while its checkpoint is still fresh (30 s, its age taken after that
+  proof). Nothing else counts as proof (December 2026, audit HC03;
+  `rejoinDroppedHost`, `mayTakeOver` in net/handoff.ts): a refusal (full, banned,
+  a map format it can't read) comes from a host still running the match, so the
+  successor ends there with the host's reason and the others don't follow it; a
+  confirming try with no answer or no link proves nothing, and it asks again
+  while there is time; a host that is unreachable
   from the successor but still registered keeps the successor retrying the
   old code until the checkpoint is stale, so it never starts a second copy
   (that match then ends for the successor, who gets the host-left screen).
@@ -492,6 +563,15 @@ All additions are optional, so `PROTOCOL_VERSION` stays 4:
   a bot). Snapshots to a spectator carry no `me` and don't list them among
   the players; interest management sends them everyone (a viewer with no
   body, like the dead).
+- **A slot handed straight on** (a player joining over a bot, a bot filling a
+  leaver's place: emptied and filled in one call, so no snapshot shows it
+  empty). The wire has no occupant identity; the newcomer's `spawn` event is
+  the word. The client's interpolator takes a `spawn` for a slot whose last
+  pose is alive as a boundary and carries or blends nothing across it
+  (`game/interpolation.ts`; docs/net/2026-12-19-n09-slot-reuse.md). A page
+  that fell behind merges the snapshots it missed (`game/snapshotMerge.ts`):
+  a player the newer one holds back is carried from the older one, except
+  one whose slot spawned since (that pose is the previous occupant's).
 - **`PlayerInput.sp: 1`**: camera input from someone watching (a spectator,
   or a dead player in the kill cam, following someone or flying the free
   camera): they turned, moved the free camera or picked whom to watch that
@@ -616,6 +696,12 @@ docs/WEAPON_SETS_PLAN.md):
   holds is the snapshot's `pw`, as for random pickups. A life's random spawn gun (Chaos, Mixed bag) is the host's roll
   from its match seed, the slot and the life.
 
+**A map's match defaults (December 2026).** `MapDocument.matchDefaults` (map format v78; shared `map/matchDefaults.ts`):
+the mode, bot skill, bots, score and time, and team names, colours and identities Custom match starts from when the
+map is picked. Only the host's own Match setup reads it, to build its `MatchSetup`; the match then carries the rules it
+always did (`teamNames`, `teamColors`, `teamEmblems`, the score and time limits) in `welcome` and `rules`. Nothing new
+crosses the wire, so older clients play such a match unchanged.
+
 ## 21. Between matches: the next-map vote and parties (November 2026)
 
 docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the host's existing links.
@@ -646,6 +732,10 @@ without copying it. Measured first (docs/PERF_FLAVIUS_MEMORY_2026-11-16.md, "Sna
   players; the binary message, which has no deltas, would deflate to 1,077 B on the same link. So an old client on a
   new host, a new client on an old host and any hub between them (the hub never sees gameplay messages: section 1)
   speak exactly what they spoke before.
+
+**Start stages (match worker → page, 2026-12-15).** Before its welcome a local match sends
+`{ k: "stage", stage }` (`warmup`, `warmed`, `physics`, `navmesh`, `made`) for the loading screen (docs/LOADING.md, "A
+start that takes long"). Optional both ways: an older page ignores it, an older worker never sends it.
 
 **Negotiation (page ⇄ its match worker).** The page's `start` message says `snap: <version>` when it reads binary
 snapshots of that version (`ToSimHost`, `game/matchHost.ts`). The match host sends this player's snapshots as
@@ -815,16 +905,24 @@ browser host and offline matches (`game/matchHost.ts`).
 | `ts: 1` | `welcome` | The host takes `team` messages. Absent from older hosts: the client offers no Switch team |
 | `{ t: 'team', i? }` | `ClientMessage` | Switch to team `i` (index into the match's teams, 0-7; absent: the next one round; -1: call off a waiting switch) at the sender's next spawn. An older host ignores it |
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
-| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now" |
+| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
+| `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
+| `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
 the dead wait for it) and counts no death; asking again, or for your own team, calls it off; 10 s between asks
 (`TEAM_SWITCH_COOLDOWN_SECONDS`); a team's leader (Leaders) can't. It is refused when the teams, counted with every
 switch still waiting and against their sizes (uneven team sizes), would be further apart than one player (or than
-they are now), unless a random bot on the team joined can move the other way: that bot moves at its own next spawn.
-Team Deathmatch's score keeps the kills a player made for the team they left (`teamBank`). The roster goes to everyone
-again when a switch takes effect (`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
+they are now), unless a random bot on the team joined can move the other way: that bot moves with the player, at the player's spawn
+(one moment, both or neither; a bot alive in the fight goes to its new side's spawn, no death counted), never on its
+own. Before play begins (waiting, countdown) a switch is made at once. The host checks again as it makes the move (the
+lock, the player, a bot still there to keep the teams even) and otherwise calls it off; switches still waiting expire
+at the team lock and at the match's end. Teams lock for the rest of a match (docs/GAME_MODES.md, "Switching team"):
+requests are then refused. Team Deathmatch's score is a ledger: each point is credited to the team that earned it when
+it is earned and never moves with the roster. The roster goes to everyone again when a switch takes effect
+(`Match.teamMoved`). Host handoff's checkpoint carries no waiting switch.
 
 ## 26. Slide and peek (November 2026)
 
@@ -1011,3 +1109,80 @@ docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an option
 The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
 their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
 arrive as events, in the right place).
+
+## 37. Aim assist rule (December 2026)
+
+docs/GUNPLAY_GAPS.md §20. **`PROTOCOL_VERSION` stays 5**: an optional addition an older client ignores. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `aimAssist?: 'controllers' \| 'off'` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | Who may use aim assist in the match: absent, everyone (each player's own setting); `controllers`, only a player on a controller; `off`, nobody. Set in Match setup → Rules (`MatchSetup.aimAssist`) or a dedicated host's `rules aimassist` (serverRules.ts); kept on a map change (hostRules.ts KEPT) |
+
+Aim assist runs on each player's own machine (client `game/aimAssist.ts`): the rule caps the player's choice there, and
+"on a controller" is what that player last used (a controller-only split-screen seat always is). Nothing about aim
+assist goes back to the host. An older client ignores the field and plays its own setting, as before (a casual game:
+docs/MULTIPLAYER_DIRECTION.md, no anti-cheat).
+
+## A life's facing (`lf`, 2026-12-13)
+
+A life starts facing the way the host puts it (its spawn, or MapMaker's Play
+from here: `Match.startHere`). The host stamps that with the tick
+(`Combatant.facedAt`) and sends it to the player as `PrivateState.lf`. The
+client takes the life's facing as a snapshot first shows it alive, and from
+its next input on names that life (`PlayerInput.lf`; -1 before its first,
+client game/prediction.ts). The host takes an input's `yaw` and `pitch` only
+when it names the current life (`lf >= facedAt`): inputs made before the
+client saw a respawn would otherwise turn the new life to where the dead view
+looked (and Play from here to yaw 0, pitch 0: the editortools flake, see
+docs/FLAKES.md). Inputs without `lf` (bots, older clients) are taken as
+before; older hosts ignore the field. Optional fields, so `PROTOCOL_VERSION`
+is unchanged.
+
+## The noticed cue (December 2026)
+
+| Field | Where | |
+|---|---|---|
+| `nb: [slot, tenths][]` | `PrivateState` (`me`) | Hostile bots whose notice meter on this player is filling but not full (docs/BOTS.md, "Noticing"): each bot's slot and its level in tenths (1 to 9), the fullest first, at most two. Absent when none. Built by `Match.noticedBy` for human players only |
+
+The client's noticed cue (`game/noticedCue.ts`) draws an eye toward each of them. **An older client** ignores the field,
+and a new client on an older host shows no eye.
+
+## 38. Team identities (December 2026)
+
+Custom match teams part 2 (owner, 2026-12-14). **`PROTOCOL_VERSION` stays 5**: an optional addition. No new message.
+
+| Field | Where | |
+|---|---|---|
+| `teamEmblems?: string[]` | `MatchRules` (the `welcome` and `rules` messages carry them whole) | The owner's team identities the teams play as, by team order: an id of shared `content/teamIdentities.ts` (`tide`, `rook`…) or `''` for a plain team. Set by Match setup (`MatchSetup.teamEmblems`: Random, or a name typed in full; `rulesFromSetup` keeps only known ids, `cleanTeamEmblems`); absent when no team has one |
+
+Team names and colours still travel as before (`teamNames`, `teamColors`): Random writes them too, so an **older
+client** shows the same names and colours with its plain symbols and full names, and an **older host** (which drops
+the field) gives everyone the plain symbols. A client reads only ids it knows (`setTeamEmblems`); the emblems are drawn
+from its own code, so nothing but the ids crosses the network. A dedicated host's rules have no `teamemblems` key yet.
+
+## 36. Bomb and Hostage: sides swap at half (December 2026)
+
+docs/GAME_MODES.md, "Bomb and Hostage Rescue". **`PROTOCOL_VERSION` stays 5**: optional additions an older client
+ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
+
+| Field | Where | |
+|---|---|---|
+| `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |
+
+**An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage
+markers and lines speak to the wrong side for the second half (the rules, decided by the host, are right). A new
+client on an older host sees no swap, as before.
+
+## 38. New weapon kinds: a bolt's leap, a charged shot, a wave of force and a float (December 2026)
+
+docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional event fields an older client ignores.
+
+| Field | Where | |
+|---|---|---|
+| `b: 1` | the `arc` event | A projectile's leap (the Stormvolt Blaster's bolt jumping on to another enemy): `pts` starts where the bolt struck, not at the shooter's muzzle. An older client draws the arc from the shooter's gun |
+| `c` | the `shot` event | A charge weapon's shot (the Hyper Lumen Rifle X): how full the charge was, 0-1 (two decimals). An older client draws a full charge's trace |
+| `wave` | a new event `{ e: 'wave', s, from, d, r }` | A blast of force (the Repulsion Cannon): shooter, where it left from, its direction (unit) and reach in metres. An older client ignores it (the blast's `shot` event, with no ends, still plays the gun) |
+| `float` | a new event `{ e: 'float', s, p, t, n, h, pop? }` | A Gravity Inverter went off at `p` (laid by `s`): the players `t` float for `n` ticks to about `h` m; `pop: 1`, it was shot and broke (`t` empty). An older client ignores it (it still sees the players rise) |
+| `fl` | your own private state | `[ticks gone, ticks in all, height in dm]` while you float (MoveEnv `float`), so prediction floats you as the host does. An older client doesn't predict the float (the snapshots correct it) |
+| `wu` | `PlayerSnapshot` (public) | A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up) winding in hand: how far, whole percent 1..100, so everyone near hears it (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"). Absent otherwise (a gun without a wind sound, like the Railgun or the LMG, sends nothing). In the delta snapshots' optional keys (`net/interest.ts`); mask 8192 of the binary player record, one byte: **`SNAPSHOT_BINARY_VERSION` 9 → 10** (section 22; the local match only). An older client doesn't hear other players wind up |

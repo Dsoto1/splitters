@@ -3,9 +3,11 @@
  * the matching glyphs (Esc / Q E / ↵, or B / LB RB / A): the root element
  * carries `data-input="kbm" | "pad"` and style.css hides the other set.
  * A controller press also reaches `onPadPress` listeners (the main menu's
- * navigation); the pause menu reads the pad itself each frame.
+ * navigation) with the index of the pad it came from, so a menu can go by whose
+ * controller it was (split screen: Player 1 picks the match); the pause menu
+ * reads the pad itself each frame.
  */
-import { seatPad } from './seatPad.ts';
+import { type PadChoice } from './seatPad.ts';
 import { DirRepeat, scrollStep, stickDir, type Dir } from './frontend/padNav.ts';
 
 export type InputMode = 'kbm' | 'pad';
@@ -16,17 +18,40 @@ export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 
 const DIR_BUTTON: Record<Dir, number> = { up: PAD.up, down: PAD.down, left: PAD.left, right: PAD.right };
 
 let mode: InputMode = 'kbm';
-const scrollListeners = new Set<(px: number) => void>();
-const held = new DirRepeat();
+const scrollListeners = new Set<(px: number, pad: number) => void>();
 let lastPoll = 0;
 const modeListeners = new Set<(m: InputMode) => void>();
-const padListeners = new Set<(button: number) => void>();
+const padListeners = new Set<(button: number, pad: number) => void>();
 let installed = false;
 let polling = false;
-let prev: boolean[] = [];
+/** Each connected pad's buttons last frame and its held direction, by its index in the browser's list. */
+const pads = new Map<number, { prev: boolean[]; held: DirRepeat }>();
+/** The pad pressed or moved last (its index), or null: none yet. */
+let lastPad: number | null = null;
 
 export function inputMode(): InputMode {
   return mode;
+}
+
+/** The pad the first player reads in a match: 'none' while every controller is another player's (split screen). */
+let firstPad: PadChoice = 'first';
+
+/** Which pad is the first player's (the session says as the screen's other players sit down, and again as they go). */
+export function setFirstPad(choice: PadChoice): void {
+  firstPad = choice;
+}
+
+/** `hintMode` as a rule: what was used last, unless the first player has no controller of their own. */
+export const hintModeFor = (last: InputMode, first: PadChoice): InputMode => (first === 'none' ? 'kbm' : last);
+
+/**
+ * Whose buttons the first player's in-game hints show (keyBindings.ts `hintKey`): their own device's. With the
+ * keyboard and mouse theirs and the controllers other players' (split screen), another player's button press must not
+ * turn the first player's key hints into a controller's. The menus still go by what was used last (`inputMode`):
+ * whoever opened one is the one reading it.
+ */
+export function hintMode(): InputMode {
+  return hintModeFor(mode, firstPad);
 }
 
 function setMode(m: InputMode): void {
@@ -43,50 +68,67 @@ export function onInputMode(f: (m: InputMode) => void): () => void {
 }
 
 /**
- * Called each frame the right stick leans past its dead zone, with the pixels to scroll this frame (down positive);
- * returns the unsubscribe.
+ * Called each frame a right stick leans past its dead zone, with the pixels to scroll this frame (down positive) and
+ * that pad's index; returns the unsubscribe.
  */
-export function onPadScroll(f: (px: number) => void): () => void {
+export function onPadScroll(f: (px: number, pad: number) => void): () => void {
   scrollListeners.add(f);
   return () => scrollListeners.delete(f);
 }
 
 /**
- * Called on each controller button press (edge, standard mapping); returns the unsubscribe. The d-pad and the left
- * stick come as the d-pad's buttons, and repeat while held: once, again after a short delay, then at a steady rate.
+ * Called on each controller button press (edge, standard mapping) with the index of the pad it came from (its place
+ * in `navigator.getGamepads()`); returns the unsubscribe. The d-pad and the left stick come as the d-pad's buttons,
+ * and repeat while held: once, again after a short delay, then at a steady rate. Every connected pad is read, each
+ * on its own (I02, 2026-12-15: reading only the first one, a second player's pad plugged in at a lower index took
+ * the menus from the one that opened them).
  */
-export function onPadPress(f: (button: number) => void): () => void {
+export function onPadPress(f: (button: number, pad: number) => void): () => void {
   padListeners.add(f);
   return () => padListeners.delete(f);
 }
 
+/** The index of the controller pressed or moved last, or null (none since the page opened). */
+export function lastPadIndex(): number | null {
+  return lastPad;
+}
+
 function poll(): void {
-  const pad = seatPad();
-  if (!pad) {
-    polling = false;
-    prev = [];
-    lastPoll = 0;
-    held.update(null, 0);
-    return;
-  }
-  const down = pad.buttons.map((b) => b.pressed);
-  const moved = pad.axes.some((a) => Math.abs(a) > 0.5);
-  if (moved || down.some(Boolean)) setMode('pad');
-  down.forEach((d, i) => {
-    if (d && !prev[i] && !(i >= PAD.up && i <= PAD.right)) for (const f of padListeners) f(i);
-  });
-  prev = down;
   const now = performance.now();
   const dt = Math.min(0.1, lastPoll ? (now - lastPoll) / 1000 : 0);
   lastPoll = now;
-  // The d-pad, else the left stick: one direction, repeating while held.
-  const pressed = (b: number) => !!down[b];
-  const dir: Dir | null = pressed(PAD.up) ? 'up' : pressed(PAD.down) ? 'down' : pressed(PAD.left) ? 'left' : pressed(PAD.right) ? 'right' : stickDir(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
-  const step = held.update(dir, now);
-  if (step) for (const f of padListeners) f(DIR_BUTTON[step]);
-  // The right stick scrolls.
-  const px = scrollStep(pad.axes[3] ?? 0, dt);
-  if (px) for (const f of scrollListeners) f(px);
+  const seen = new Set<number>();
+  for (const pad of navigator.getGamepads?.() ?? []) {
+    if (!pad?.connected || pad.mapping !== 'standard' || seen.has(pad.index)) continue;
+    seen.add(pad.index);
+    let st = pads.get(pad.index);
+    if (!st) pads.set(pad.index, (st = { prev: [], held: new DirRepeat() }));
+    const down = pad.buttons.map((b) => b.pressed);
+    const moved = pad.axes.some((a) => Math.abs(a) > 0.5);
+    if (moved || down.some(Boolean)) {
+      setMode('pad');
+      lastPad = pad.index;
+    }
+    down.forEach((d, i) => {
+      if (d && !st.prev[i] && !(i >= PAD.up && i <= PAD.right)) for (const f of padListeners) f(i, pad.index);
+    });
+    st.prev = down;
+    // The d-pad, else the left stick: one direction, repeating while held.
+    const pressed = (b: number) => !!down[b];
+    const dir: Dir | null = pressed(PAD.up) ? 'up' : pressed(PAD.down) ? 'down' : pressed(PAD.left) ? 'left' : pressed(PAD.right) ? 'right' : stickDir(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
+    const step = st.held.update(dir, now);
+    if (step) for (const f of padListeners) f(DIR_BUTTON[step], pad.index);
+    // The right stick scrolls.
+    const px = scrollStep(pad.axes[3] ?? 0, dt);
+    if (px) for (const f of scrollListeners) f(px, pad.index);
+  }
+  // A pad gone forgets what it held (one back at that index starts fresh).
+  for (const i of [...pads.keys()]) if (!seen.has(i)) pads.delete(i);
+  if (!seen.size) {
+    polling = false;
+    lastPoll = 0;
+    return;
+  }
   requestAnimationFrame(poll);
 }
 
@@ -120,3 +162,19 @@ export function glyphs(key: string, pad?: string, padClass = ''): HTMLElement[] 
   p.textContent = pad;
   return [k, p];
 }
+
+/**
+ * Whose controller works the menus (I02, docs/SPLIT_SCREEN.md: Player 1 picks the match): undefined, anyone's (one
+ * player, as it always was); while the screen's players are being set (the couch screen) or are set (the Play picker
+ * and Custom match after it, with a guest in the lineup), Player 1's alone: their pad's index, or null when they are
+ * on the keyboard and mouse (then no controller: the others' are their own seats', read by the couch screen itself).
+ */
+export function menuPadOwner(o: { couchScreen: boolean; couchP1Pad: number | null; seats: number; lineup: readonly { pad: 'none' | number }[] | null }): number | null | undefined {
+  if (o.couchScreen) return o.couchP1Pad;
+  if (o.seats <= 1 || !o.lineup || o.lineup.length <= 1) return undefined;
+  const p1 = o.lineup[0]?.pad;
+  return typeof p1 === 'number' ? p1 : null;
+}
+
+/** Whether a press on pad `pad` may work the menus, given `owner` (menuPadOwner). */
+export const menuPadOk = (pad: number, owner: number | null | undefined): boolean => owner === undefined || owner === pad;

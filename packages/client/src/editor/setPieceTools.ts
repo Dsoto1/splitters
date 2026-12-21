@@ -2,6 +2,9 @@ import {
   addSetPieceDefCommand,
   applyCommand,
   applyLookCommand,
+  changeStyleCommand,
+  storeyName,
+  dressBuildingCommand,
   buildMapGeometry,
   checkSetPieceDefinition,
   checkSetPiecePlacement,
@@ -16,6 +19,7 @@ import {
   FACADES,
   getProp,
   isMyLook,
+  styleGroups,
   isBuilding,
   buildingSize,
   buildingDefinition,
@@ -110,6 +114,7 @@ import {
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, numberInput, row, small, text } from './editorDom.ts';
 import { PIECE_PART_KINDS, ROLE_LABELS, rolesUsed } from './editorParts.ts';
+import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
 import { buildingBays } from './footprintOutline.ts';
 import {
@@ -126,7 +131,12 @@ import {
   listSetPieces,
   renameLook,
   saveLook,
-  saveSetPiece
+  saveSetPiece,
+  setPieceLibraryHasRoom,
+  lookLibraryHasRoom,
+  SET_PIECES_FULL,
+  LOOKS_FULL,
+  saveImportedSetPieces
 } from './storage.ts';
 
 /** Set pieces: placing them (the ghost, its ports, the look), the Set pieces palette and the player's own pieces, saving a selection as a piece, exploding one and the set piece inspector (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -244,13 +254,15 @@ export class SetPieceTools {
     const span = (i: 0 | 1) => Math.max(...def.footprint.cells.map((c) => c[i])) - Math.min(...def.footprint.cells.map((c) => c[i])) + 1;
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const theme = this.app.doc.classicStructure.theme;
-    const pack = placementPack(p, theme, this.pickLib);
-    const look = pack ? `${pack.displayName}${p.pack ? (isMyLook(p.pack) ? ' (your look)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
+    const pack = placementPack(p, theme, this.pickLib, def);
+    // (v69) A building's own style counts as its look, as a copy's does.
+    const named = p.pack ?? def.building?.style;
+    const look = pack ? `${pack.displayName}${named ? (isMyLook(named) ? ' (your style)' : '') : " (the map theme's)"}` : `${coreThemes.get(theme)?.displayName ?? theme} (theme)`;
     // A building in its own words: bays and storeys (the house walkthrough: a 4 × 3 bay, two-storey house read "2 × 2 cells · 3 levels").
     const bld = isBuilding(def) ? buildingSize(def.building) : null;
     const floors = bld ? def.building!.storeys.filter((q) => q.bays.length).length : 0;
     const sizeLine = bld ? `${bld.width} × ${bld.depth} bays (${bld.width * 4} × ${bld.depth * 4} m) · ${floors} storey${floors === 1 ? '' : 's'}` : `${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'}`;
-    return [sizeLine, `Look: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
+    return [sizeLine, `Style: ${look}`, `Turned ${p.rotation * 90}°${p.mirror ? ' · mirrored' : ''} · ${def.ports.length} port${def.ports.length === 1 ? '' : 's'}`];
   }
 
   /** The look a set piece is placed in: the tool's (a role pack), or none (the map theme's). */
@@ -402,7 +414,7 @@ export class SetPieceTools {
     const check = checkSetPiecePlacement(this.app.doc, [placement], [], coreCatalog, this.app.placeLib);
     this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: 0, card: this.structureCard(def, placement) };
     const theme = this.app.doc.classicStructure.theme;
-    const look = placement.pack ?? '';
+    const look = placement.pack ?? def.building?.style ?? '';
     const key = `${def.id}:${this.app.rotation}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}:${JSON.stringify(def.building).length}`;
     const { bay: _b, lift: _l, ...rest } = placement;
     void _b;
@@ -464,11 +476,7 @@ export class SetPieceTools {
     imp.title = 'Add set pieces from a file someone exported (a .setpiece.json file): checked before they go in';
     actions.append(save, imp);
     this.mineGrid.after(actions);
-    this.looksGrid = this.app.palette.group(pane, 'setpieces:looks', 'My looks', {
-      grid: 'ed-look-list',
-      note: "Looks you saved (Save as my look… in a set piece's inspector), kept in this browser. Apply puts the selected set pieces in one; maps carry the looks their pieces wear.",
-    });
-    this.looksGrid.id = 'ed-my-looks';
+    // (MapMaker 3.2) My styles (the "My looks" list that was here) live in Dress → Styles, with the other style cards.
     $<HTMLInputElement>('ed-sp-import-file').addEventListener('change', (e) => {
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
@@ -489,7 +497,7 @@ export class SetPieceTools {
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const looks = def.packs.map((id) => this.app.setPieceLib.packs.get(id)?.displayName ?? id);
     const whose = where === 'mine' ? '\nYours (this browser)' : where === 'map' ? "\nThis map's own (not in your library)" : '';
-    b.title = `${def.displayName}\n${def.blurb ?? ''}\n${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'} · ${def.ports.length} ports${def.mirror === 'none' ? ' · turns, no mirror' : ''}${looks.length ? `\nLooks: ${looks.join(', ')}` : ''}${whose}`.replace(/\n+/g, '\n').trim();
+    b.title = `${def.displayName}\n${def.blurb ?? ''}\n${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'} · ${def.ports.length} ports${def.mirror === 'none' ? ' · turns, no mirror' : ''}${looks.length ? `\nStyles: ${looks.join(', ')}` : ''}${whose}`.replace(/\n+/g, '\n').trim();
     b.append(document.createTextNode(def.displayName));
     b.addEventListener('click', () => this.app.setTool({ kind: 'setpiece', piece: def.id }));
     grid.append(b);
@@ -686,28 +694,30 @@ export class SetPieceTools {
       }
       sel.append(g);
     };
-    const stylePacks = new Set(themeStylePacks(theme).map((p) => p.id));
-    const all = [...lib.packs.values()];
-    const mine = all.filter((p) => isMyLook(p.id));
-    const ofTheme = all.filter((p) => !isMyLook(p.id) && (p.themes.includes(theme) || (!!p.stylePack && stylePacks.has(p.stylePack)) || stylePacks.has(p.id)));
-    const rest = all.filter((p) => !isMyLook(p.id) && !ofTheme.includes(p));
+    // The same three groups as Dress → Styles' cards (shared editor/changeStyle.ts).
+    const { themes: ofTheme, mine, all: rest } = styleGroups(theme, lib, new Set(themeStylePacks(theme).map((p) => p.id)));
     const madeFirst = (list: SetPieceRolePack[]) => (def ? [...list.filter((p) => def.packs.includes(p.id)), ...list.filter((p) => !def.packs.includes(p.id))] : list);
-    group("This map's themes", 'themes', madeFirst(ofTheme));
-    group('My looks', 'mine', mine);
-    group('All looks', 'all', madeFirst(rest));
-    sel.title = "The look that themes it: the stone, trim, floors, roofs, facade, doors and glass it's built in. Your paint sits on top of it";
+    group("This map's styles", 'themes', madeFirst(ofTheme));
+    group('My styles', 'mine', mine);
+    group('All styles', 'all', madeFirst(rest));
+    sel.title = "Its style: the stone, trim, floors, roofs, facade, doors and glass it's built in (and a building's posts, doors and gable ends). Your paint sits on top of it. Change style (C) in Dress → Styles does the same with a click";
     sel.addEventListener('change', () => onChange(sel.value));
     return sel;
   }
 
+  /** (v69) The look a placement names: its own, else its building's style ('' when it follows the map's theme). */
+  lookNamed(p: Pick<SetPiecePlacement, 'pack' | 'piece'> | undefined): string {
+    return p?.pack ?? this.app.pieceDef(p?.piece ?? '')?.building?.style ?? '';
+  }
+
   /** Several set pieces selected: one Look for them all (the inspector's, for a mixed selection). */
   multiLookRow(ids: readonly string[]): HTMLElement {
-    const packs = new Set(ids.map((id) => this.app.placementOf(id)?.pack ?? ''));
+    const packs = new Set(ids.map((id) => this.lookNamed(this.app.placementOf(id))));
     const only = packs.size === 1 ? [...packs][0]! : '';
     const sel = this.lookSelect(null, only, (v) => this.applyLook(ids, v), packs.size > 1);
     sel.id = 'ed-insp-pieces-look';
-    sel.title = `The look of all ${ids.length} selected set pieces (their paint stays on top)`;
-    return row('Look', sel);
+    sel.title = `The style of all ${ids.length} selected set pieces (their paint stays on top)`;
+    return row('Style', sel);
   }
 
   /** Put placements in a look (the inspector's Look, My looks' Apply): one undo step; your look goes into the map with them. */
@@ -715,12 +725,12 @@ export class SetPieceTools {
     const look = isMyLook(pack) ? this.myLook(pack) : undefined;
     const r = applyLookCommand(this.app.doc, ids, pack, { look, library: this.app.setPieceLib });
     if ('error' in r) {
-      this.app.toast(`Can't change the look: ${r.error}`, true);
+      this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
     const inMap = this.app.doc.lookDefs?.find((l) => l.id === pack);
     const name = pack ? (this.pickLib.packs.get(pack)?.displayName ?? pack) : "the map theme's";
-    if (!this.app.run(ids.length === 1 ? 'Set piece look' : `Look of ${ids.length} set pieces`, r)) return false;
+    if (!this.app.run(ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`, r)) return false;
     if (inMap && look && JSON.stringify(inMap) !== JSON.stringify(look)) this.app.toast(`${ids.length === 1 ? 'It wears' : `${ids.length} set pieces wear`} ${name}; this map's copy of it now matches your library's`);
     return true;
   }
@@ -774,7 +784,7 @@ export class SetPieceTools {
       this.app.hover.updateHover();
     });
     lookSel.id = 'ed-sp-look';
-    el.append(row('Look', lookSel));
+    el.append(row('Style', lookSel));
     const turn = button(`Turn (R) · ${this.app.rotation * 90}°`, () => this.app.edits.rotate());
     turn.id = 'ed-sp-turn';
     const mirror = button(this.app.pieceMirror ? 'Mirrored (M)' : 'Mirror (M)', () => this.app.edits.mirror());
@@ -813,6 +823,7 @@ export class SetPieceTools {
         acts.append(del);
       } else {
         const keep = button('Save to my pieces', () => {
+          if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
           this.loadMyPieces();
           this.app.toast(`"${def.displayName}" is in your set pieces now`);
@@ -974,21 +985,13 @@ export class SetPieceTools {
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
   async importSetPieces(file: File): Promise<void> {
     const r = await importSetPieceFile(file);
-    const problems = [...r.problems];
-    let saved = 0;
-    for (const def of r.defs) {
-      const found = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs });
-      const missing = found.filter((p) => / is not a /.test(p));
-      if (missing.length) {
-        problems.push(`${def.displayName}: ${missing[0]}`);
-        continue;
-      }
-      if (saveSetPiece(def)) saved++;
-      else problems.push(`${def.displayName}: browser storage refused it`);
-    }
+    // CL01: a full library takes no more and drops nothing; what didn't fit is counted, first in the note.
+    const done = saveImportedSetPieces(r.defs, r.total, r.problems, (def) => {
+      const missing = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs }).filter((p) => / is not a /.test(p));
+      return missing[0] ?? null;
+    });
     this.loadMyPieces();
-    if (saved) this.app.toast(`Imported ${saved} set piece${saved === 1 ? '' : 's'} into My set pieces${problems.length ? ` (${problems.length} refused: ${problems[0]})` : ''}`);
-    else this.app.toast(`Import failed: ${problems[0] ?? 'no set pieces in the file'}`, true);
+    this.app.toast(done.note, !done.ok);
   }
 
   /** The cell a piece saved from a selection is anchored at: the selection's south-west corner, on its lowest level. */
@@ -1073,6 +1076,7 @@ export class SetPieceTools {
       const r = make();
       if ('error' in r) return;
       const def = { ...r.definition, id: this.freeLocalId(r.definition.id) };
+      if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
       if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
       dialog.close();
       this.loadMyPieces();
@@ -1088,11 +1092,7 @@ export class SetPieceTools {
 
   // ---------------------------------------------------------------- looks of your own (painting Phase 5)
 
-  /** The My looks list in the Set pieces tab, and what it was drawn for. */
-  looksGrid?: HTMLElement;
-  looksKey = '';
-
-  /** Read your looks (storage.ts) and redraw My looks. */
+  /** Read your styles (storage.ts) and redraw My styles. */
   loadMyLooks(): void {
     this.myLooks = new Map(listLooks().map((s) => [s.look.id, s.look]));
     this.myLooksRev++;
@@ -1116,70 +1116,31 @@ export class SetPieceTools {
     return box;
   }
 
-  /**
-   * My looks: your library's looks, then the map's own that aren't in it, each with how many pieces here wear it and
-   * Apply (to the selected set pieces; with none selected, to the pieces you place next), Rename and Delete (or Save
-   * to my looks, for one that came with the map).
-   */
+  /** My styles are drawn with the style cards (Dress → Styles, styleTools.ts). */
   renderMyLooks(force = false): void {
-    const grid = this.looksGrid;
-    if (!grid) return;
-    const inMap = (this.app.doc.lookDefs ?? []).filter((l) => !this.myLooks.has(l.id));
-    const sel = this.app.selPieces();
-    const uses = [...this.myLooks.keys(), ...inMap.map((l) => l.id)].map((id) => `${id}:${lookUses(this.app.doc, id)}`).join(',');
-    const key = `${this.myLooksRev}|${JSON.stringify(this.app.doc.lookDefs ?? null).length}|${inMap.map((l) => l.id).join(',')}|${uses}|${sel.length}|${this.pieceLook}`;
-    if (!force && key === this.looksKey) return;
-    this.looksKey = key;
-    grid.replaceChildren();
-    const list = [...[...this.myLooks.values()].map((look) => ({ look, mine: true })), ...inMap.map((look) => ({ look, mine: false }))];
-    if (!list.length) grid.append(small('No looks yet. Select a set piece, paint it or pick its materials, then Save as my look… in its inspector.'));
-    for (const { look, mine } of list) {
-      const item = document.createElement('div');
-      item.className = 'ed-look-item';
-      item.dataset.look = look.id;
-      const name = document.createElement('b');
-      name.textContent = look.displayName;
-      const n = lookUses(this.app.doc, look.id);
-      const where = small(`${n ? `${n} here` : 'not used here'}${mine ? '' : " · this map's own (not in your library)"}${this.pieceLook === look.id ? ' · placing in it' : ''}`);
-      const head = document.createElement('div');
-      head.className = 'ed-look-head';
-      head.append(this.lookSwatches(look.roles), name);
-      const acts = document.createElement('div');
-      acts.className = 'buttons';
-      const apply = button(sel.length ? `Apply to ${sel.length === 1 ? 'selected piece' : `${sel.length} selected`}` : 'Place in it', () => {
-        if (this.app.selPieces().length) return void this.applyLook(this.app.selPieces(), look.id);
-        this.pieceLook = look.id;
-        this.renderPieceInfo();
-        this.renderMyLooks(true);
-        this.app.toast(`Set pieces you place now wear ${look.displayName} (the Look in the panel above)`);
-      });
-      apply.dataset.act = 'apply';
-      apply.title = sel.length ? 'Put the selected set pieces in this look (their paint stays on top)' : 'Place the next set pieces in this look (or select set pieces first to put them in it)';
-      acts.append(apply);
-      if (mine) {
-        const ren = button('Rename…', () => this.lookNameDialog(look.id));
-        ren.dataset.act = 'rename';
-        const del = button('Delete', () => {
-          if (!confirm(`Delete your look "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.`)) return;
-          deleteLook(look.id);
-          if (this.pieceLook === look.id && !this.app.doc.lookDefs?.some((l) => l.id === look.id)) this.pieceLook = '';
-          this.loadMyLooks();
-          this.app.toast(`Deleted "${look.displayName}" from your looks${n ? `; this map keeps its copy (${n} piece${n === 1 ? '' : 's'} wear it)` : ''}`);
-        });
-        del.dataset.act = 'delete';
-        acts.append(ren, del);
-      } else {
-        const keep = button('Save to my looks', () => {
-          if (!saveLook(look)) return this.app.toast('Could not save to browser storage', true);
-          this.loadMyLooks();
-          this.app.toast(`"${look.displayName}" is in your looks now`);
-        });
-        keep.dataset.act = 'keep';
-        acts.append(keep);
-      }
-      item.append(head, where, acts);
-      grid.append(item);
-    }
+    this.app.styles.render(force);
+  }
+
+  /** Delete one of your styles from this browser (maps whose pieces wear it keep their copy). */
+  deleteMyLook(id: string): void {
+    const look = this.myLooks.get(id);
+    if (!look) return;
+    const n = lookUses(this.app.doc, id);
+    if (!confirm(`Delete your style "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.`)) return;
+    deleteLook(id);
+    if (this.pieceLook === id && !this.app.doc.lookDefs?.some((l) => l.id === id)) this.pieceLook = '';
+    this.loadMyLooks();
+    this.app.toast(`Deleted "${look.displayName}" from your styles${n ? `; this map keeps its copy (${n} piece${n === 1 ? '' : 's'} wear it)` : ''}`);
+  }
+
+  /** Save a style that came with the map to your library. */
+  keepMapLook(id: string): void {
+    const look = this.app.doc.lookDefs?.find((l) => l.id === id);
+    if (!look) return;
+    if (!lookLibraryHasRoom(look.id)) return this.app.toast(LOOKS_FULL, true);
+    if (!saveLook(look)) return this.app.toast('Could not save to browser storage', true);
+    this.loadMyLooks();
+    this.app.toast(`"${look.displayName}" is in your styles now`);
   }
 
   /** The look dialog's parts. */
@@ -1207,10 +1168,11 @@ export class SetPieceTools {
     const def = p && this.app.pieceDef(p.piece);
     if (!p || !def) return;
     const d = this.lookDialogParts();
-    const current = isMyLook(p.pack) ? this.myLook(p.pack!) : undefined;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
-    d.title.textContent = 'Save as my look';
-    d.note.textContent = `The look ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles ? ', with your paint across it' : ''}), kept in this browser under My looks. It fits any set piece; paint on single parts stays with this piece. Roles the look leaves to the theme keep following it.`;
+    const named = p.pack ?? def.building?.style;
+    const current = isMyLook(named) ? this.myLook(named!) : undefined;
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
+    d.title.textContent = 'Save as my style';
+    d.note.textContent = `The style ${def.displayName} shows now (${pack ? pack.displayName : "the theme's"}${p.overrides?.roles || def.building?.roles ? ', with your paint across it' : ''}), kept in this browser under My styles. It fits any building or set piece; paint on single parts stays with this piece. Roles the style leaves to the theme keep following it.`;
     const take = (lookId: string) => saveLookCommand(this.app.doc, id, d.name.value, lookId, this.app.setPieceLib);
     d.name.value = current ? current.displayName : `${pack?.displayName ?? def.displayName} (mine)`;
     const preview = take(current?.id ?? 'my_preview');
@@ -1219,10 +1181,10 @@ export class SetPieceTools {
     d.update.checked = false;
     if (current) {
       const n = lookUses(this.app.doc, current.id);
-      d.updateRow.querySelector('span')!.textContent = `Update "${current.displayName}" instead of saving a new look${n > 1 ? ` (${n} pieces here wear it and change with it)` : ''}`;
+      d.updateRow.querySelector('span')!.textContent = `Update "${current.displayName}" instead of saving a new style${n > 1 ? ` (${n} pieces here wear it and change with it)` : ''}`;
     }
     const sync = () => {
-      d.ok.textContent = d.update.checked ? 'Update look' : 'Save to my looks';
+      d.ok.textContent = d.update.checked ? 'Update style' : 'Save to my styles';
       d.ok.disabled = !d.name.value.trim();
     };
     d.update.onchange = sync;
@@ -1232,11 +1194,12 @@ export class SetPieceTools {
       const lookId = d.update.checked && current ? current.id : lookIdFor(d.name.value, (x) => this.myLooks.has(x) || !!this.app.doc.lookDefs?.some((l) => l.id === x) || this.app.setPieceLib.packs.has(x));
       const r = take(lookId);
       if ('error' in r) return this.app.toast(r.error, true);
+      if (!lookLibraryHasRoom(r.look.id)) return this.app.toast(LOOKS_FULL, true);
       if (!saveLook(r.look)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
       d.dialog.close();
       this.loadMyLooks();
-      this.app.run(d.update.checked ? `Update look ${r.look.displayName}` : `Save look ${r.look.displayName}`, r.command);
-      this.app.toast(d.update.checked ? `Updated "${r.look.displayName}": every piece here wearing it shows it` : `Saved "${r.look.displayName}" to My looks: pick it in any set piece's Look, here or in another map`);
+      this.app.run(d.update.checked ? `Update style ${r.look.displayName}` : `Save style ${r.look.displayName}`, r.command);
+      this.app.toast(d.update.checked ? `Updated "${r.look.displayName}": every piece here wearing it shows it` : `Saved "${r.look.displayName}" to My styles: pick it in Dress → Styles or any card's Style, here or in another map`);
     };
     d.cancel.onclick = () => d.dialog.close();
     d.dialog.showModal();
@@ -1248,7 +1211,7 @@ export class SetPieceTools {
     const look = this.myLook(id);
     if (!look) return;
     const d = this.lookDialogParts();
-    d.title.textContent = 'Rename look';
+    d.title.textContent = 'Rename style';
     d.note.textContent = 'Pieces wearing it keep it: only its name changes, in your library and in this map.';
     d.swatches.replaceChildren(this.lookSwatches(look.roles));
     d.updateRow.hidden = true;
@@ -1263,7 +1226,7 @@ export class SetPieceTools {
       d.dialog.close();
       if (this.myLooks.has(id)) renameLook(id, name);
       const cmd = renameLookCommand(this.app.doc, id, name);
-      if (cmd) this.app.run('Rename look', cmd);
+      if (cmd) this.app.run('Rename style', cmd);
       this.loadMyLooks();
       this.renderPieceInfo();
       this.app.toast(`Renamed to "${name}"`);
@@ -1271,6 +1234,42 @@ export class SetPieceTools {
     d.cancel.onclick = () => d.dialog.close();
     d.dialog.showModal();
     d.name.select();
+  }
+
+  /**
+   * (MapMaker 3.3) A building of two storeys or more: a Style row a storey, top first. "The building's" (its own style,
+   * with the style's upper rule above the ground storey), or a style of the storey's own (Change style with the scope
+   * on One storey does the same with a click). Stored with the building: every linked copy wears it.
+   */
+  private storeyStyleRows(el: HTMLElement, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }): void {
+    const storeys = def.building.storeys.filter((s) => s.bays.length).sort((a, b) => b.z - a.z);
+    if (storeys.length < 2) return;
+    const head = document.createElement('h3');
+    head.textContent = 'Storey styles';
+    el.append(head);
+    if (p.pack) el.append(small('This copy wears a style of its own (from an older map): set its Style above to have its storeys follow these.'));
+    const building = this.pickLib.packs.get(def.building.style ?? '')?.displayName ?? (def.building.style ? def.building.style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
+    for (const st of storeys) {
+      const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v));
+      const first = sel.querySelector<HTMLOptionElement>('option[value=""]');
+      if (first) first.textContent = `The building's (${building})`;
+      sel.id = `ed-sp-storey-style-${st.z}`;
+      sel.dataset.storey = String(st.z);
+      sel.title = `The style of its ${storeyName(st.z)}: its walls, floor and posts. The building's style (and its rule for upper storeys) where it says "The building's"; Materials and paint stay on top`;
+      const name = storeyName(st.z);
+      el.append(row(`${name[0]!.toUpperCase()}${name.slice(1)}`, sel));
+    }
+  }
+
+  /** (MapMaker 3.3) Put one storey of a building in a style ('' back to the building's): one undo step. */
+  storeyStyle(id: string, storey: number, style: string): boolean {
+    const look = isMyLook(style) ? this.myLook(style) : undefined;
+    const r = changeStyleCommand(this.app.doc, id, style, { scope: 'storey', storey, look, library: this.app.setPieceLib });
+    if ('error' in r) {
+      this.app.toast(`Can't change the style: ${r.error}`, true);
+      return false;
+    }
+    return this.app.run(`Change style (${storeyName(storey)})`, r.command);
   }
 
   /** The inspector for one set piece: what it is, its look, mirror, place and turn, its ports, the overrides, Explode. */
@@ -1291,12 +1290,13 @@ export class SetPieceTools {
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
-    const look = this.lookSelect(def, p.pack ?? '', (v) => this.applyLook([p.id], v));
+    const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
-    el.append(row('Look', look));
-    const saveLook = button('Save as my look…', () => this.saveLookDialog(p.id));
+    el.append(row('Style', look));
+    if (isBuilding(def)) this.storeyStyleRows(el, p, def);
+    const saveLook = button('Save as my style…', () => this.saveLookDialog(p.id));
     saveLook.id = 'ed-sp-save-look';
-    saveLook.title = 'Name this look as it shows (its look with your paint across the piece) and keep it in your looks, for other pieces and maps';
+    saveLook.title = 'Name this style as it shows (its style with your paint across the piece) and keep it in My styles, for other pieces and maps';
     el.append(saveLook);
     const mirror = document.createElement('input');
     mirror.type = 'checkbox';
@@ -1339,7 +1339,7 @@ export class SetPieceTools {
     if (roles.length) {
       const head = document.createElement('h3');
       head.textContent = 'Materials';
-      el.append(head, small('Each comes from its look (or the theme); pick another here for this piece only: your paint, over the look.'));
+      el.append(head, small('Each comes from its style (or the theme); pick another here for this piece only: your paint, over the style.'))
       for (const role of roles) el.append(row(ROLE_LABELS[role], this.roleSelect(p, def, role, update)));
     }
     // Options (format v42): a choice that swaps some of its parts (a dorm bay's room doors, wide or slim).
@@ -1399,13 +1399,15 @@ export class SetPieceTools {
       parts.append(lab);
     });
     el.append(parts);
+    // A map's own piece: edits to the piece itself, every copy (Use style role, Make option from parts).
+    definitionEditRows(this.app, el, def, (part) => this.partLabel(part));
     const acts = document.createElement('div');
     acts.className = 'buttons';
     const explode = button('Explode to tiles', () => this.explode(p.id));
     explode.id = 'ed-sp-explode';
     explode.title = 'Turn it into its parts: ordinary tiles, blocks and props to edit one by one (one undo step puts the set piece back)';
     const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
-    saveAs.title = 'Save a copy of it (with its look and overrides) in your set pieces';
+    saveAs.title = 'Save a copy of it (with its style and overrides) in your set pieces';
     acts.append(explode, saveAs);
     el.append(acts);
     el.append(small(`ID ${p.id} · ${def.id}`));
@@ -1633,18 +1635,19 @@ export class SetPieceTools {
   roleSelect(p: SetPiecePlacement, def: SetPieceDefinition, role: SetPieceRole, update: (label: string, after: SetPiecePlacement) => void): HTMLSelectElement {
     const sel = document.createElement('select');
     sel.dataset.role = role;
-    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib);
+    const pack = placementPack(p, this.app.doc.classicStructure.theme, this.lookLib, def);
     const fromLook = pack?.roles[role] ?? def.roles?.[role];
     const label = (v: unknown): string => {
       if (v && typeof v === 'object' && 'material' in v) return coreMaterials.get((v as SurfaceStyle).material)?.displayName ?? (v as SurfaceStyle).material;
       if (typeof v === 'string') return role === 'facade' ? (FACADE_LABELS[v as keyof typeof FACADE_LABELS] ?? v) : role === 'door' ? (DOOR_STYLE_LABELS[v as DoorStyle] ?? v) : role === 'glass' ? (v === 'none' ? 'No glass' : (GLASS_KIND_LABELS[v as GlassKind] ?? v)) : v;
       return "the theme's";
     };
-    const now = p.overrides?.roles?.[role];
+    // (v69) A building's Materials are the building's own: every copy wears them.
+    const now = p.overrides?.roles?.[role] ?? def.building?.roles?.[role];
     // Which layer it shows (painting plan, "Saved looks"): your paint, else the look, else the theme.
     sel.dataset.layer = now !== undefined ? 'paint' : fromLook !== undefined ? 'look' : 'theme';
     sel.classList.add(`layer-${sel.dataset.layer}`);
-    sel.title = now !== undefined ? 'Your paint on this piece (over its look)' : fromLook !== undefined ? 'From its look' : "From the map's Structure theme";
+    sel.title = now !== undefined ? 'Your paint on this piece (over its style)' : fromLook !== undefined ? 'From its style' : "From the map's Structure theme";
     sel.append(new Option(`From the ${fromLook === undefined ? 'theme' : 'look'} (${label(fromLook)})`, '', false, now === undefined));
     const nowKey = now === undefined ? '' : typeof now === 'object' ? (now as SurfaceStyle).material : String(now);
     if ((SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role)) {
@@ -1664,6 +1667,13 @@ export class SetPieceTools {
       for (const v of values) sel.append(new Option(label(v), v, false, v === nowKey));
     }
     sel.addEventListener('change', () => {
+      if (def.building) {
+        const value = !sel.value ? null : (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
+        const r = dressBuildingCommand(this.app.doc, p.id, { roles: { [role]: value } }, this.app.placeLib);
+        if ('error' in r) this.app.toast(r.error, true);
+        else this.app.run(`Building ${ROLE_LABELS[role].toLowerCase()}`, r.command);
+        return;
+      }
       const roles: Record<string, unknown> = { ...(p.overrides?.roles ?? {}) };
       if (!sel.value) delete roles[role];
       else roles[role] = (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;

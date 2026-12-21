@@ -33,6 +33,7 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
   if (teams) out.teams = teams;
   put('teamNames', r.teamNames);
   put('teamColors', r.teamColors);
+  put('teamEmblems', r.teamEmblems);
   if (r.teamAssign === 'random' || r.teamAssign === 'fixed') out.assign = r.teamAssign;
   if (r.teamAssign === 'fixed') out.playerTeam = r.hostTeam ?? 0;
   put('leaders', r.leaders === 'vip' ? 'vip' : r.leaders ? 'on' : undefined);
@@ -44,6 +45,7 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
   if (r.characterStats === false) out.stats = false;
   put('randomChars', r.randomCharacters);
   if (r.emotes === false) out.emotes = false;
+  if (r.aimAssist) out.aimAssist = r.aimAssist;
   if (s.style !== 'mixed') out.botStyle = s.style;
   if (s.cast !== undefined ? s.cast !== null : r.botCast) out.botCast = [...((s.cast !== undefined ? s.cast : r.botCast) ?? [])];
   if (r.themedNames === false) out.themedNames = false;
@@ -126,6 +128,6 @@ export function restartPatch(next: MatchRules): HostRulesPatch {
 
 /** Words for a changed setting in the Host tab's foot ("score", "spawn on teammates"); a new one by its own name. */
 const WORDS: Partial<Record<keyof MatchSetup, string>> = {
-  mode: 'mode', teams: 'teams', scoreLimit: 'score', minutes: 'time', scoreAuto: 'score', timeAuto: 'time', respawn: 'respawn delay', friendlyFire: 'friendly fire', squadSpawn: 'spawn on teammates', sizes: 'character sizes', stats: 'character stats', randomChars: 'random characters', killstreaks: 'kill streaks', powerupsOff: 'power-ups', mixPickups: 'mixed pickups', dropWeapons: 'weapon drops', akimbo: 'akimbo', weaponSet: 'weapon set', botStyle: 'bot style', botCast: 'bot types', themedNames: 'themed names', botSet: 'your bots', skill: 'bot skill', bots: 'bots', fallDamage: 'fall damage', vehicleDamage: 'vehicle damage', teamNames: 'team names', teamColors: 'team colours', assign: 'your team', playerTeam: 'your team', btSwap: 'second round', fireteams: 'fireteams', squadSize: 'squad size', leaders: 'team leaders', spears: 'weapons', discs: 'weapons', classLimit: 'classes',
+  mode: 'mode', teams: 'teams', scoreLimit: 'score', minutes: 'time', scoreAuto: 'score', timeAuto: 'time', respawn: 'respawn delay', friendlyFire: 'friendly fire', squadSpawn: 'spawn on teammates', sizes: 'character sizes', stats: 'character stats', randomChars: 'random characters', killstreaks: 'kill streaks', aimAssist: 'aim assist', powerupsOff: 'power-ups', mixPickups: 'mixed pickups', dropWeapons: 'weapon drops', akimbo: 'akimbo', weaponSet: 'weapon set', botStyle: 'bot style', botCast: 'bot types', themedNames: 'themed names', botSet: 'your bots', skill: 'bot skill', bots: 'bots', fallDamage: 'fall damage', vehicleDamage: 'vehicle damage', teamNames: 'team names', teamColors: 'team colours', assign: 'your team', playerTeam: 'your team', btSwap: 'second round', fireteams: 'fireteams', squadSize: 'squad size', leaders: 'team leaders', spears: 'weapons', discs: 'weapons', classLimit: 'classes',
 };
 export const changeWords = (keys: readonly (keyof MatchSetup)[]): string[] => [...new Set(keys.map((k) => WORDS[k] ?? String(k).replace(/([A-Z])/g, ' $1').toLowerCase()))];

@@ -24,7 +24,10 @@ const library = builtInSetPieces();
 /** A set piece's picture is drawn in its first role pack (paletteBuilder.ts setPieceThumbDoc): that, its tiles and its props' models. */
 function setPieceHash(id: string): string {
   const def = library.pieces.get(id)!;
-  const pack = def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
+  const full = def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
+  // A style's trim (MapMaker 3b) is drawn only on buildings made of parts, never on a palette picture.
+  const building = full?.building ? (({ trim: _trim, ...rest }) => rest)(full.building) : undefined;
+  const pack = full?.building?.trim ? (({ building: _b, ...rest }) => (Object.keys(building!).length ? { ...rest, building } : rest))(full) : full;
   const tiles = [...new Set(def.parts.flatMap((p) => (p.kind === 'tile' ? [p.tile] : [])))].sort().map((t) => coreCatalog.get(t));
   const models = [...new Set(def.parts.flatMap((p) => (p.kind === 'prop' ? [p.model] : [])))].sort().map((m) => sha(modelBytes(getProp(m)!.file)));
   return sha(JSON.stringify({ def, pack, tiles, models }));

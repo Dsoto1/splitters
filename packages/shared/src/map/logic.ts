@@ -165,6 +165,39 @@ export const ACTION_INFO: Record<ActionType, { label: string; target: TargetKind
   mover_to: { label: 'Move mover to point', target: 'mover', value: 'point' },
 };
 
+/**
+ * The save format's limits on logic (the schema below uses them). MapMaker's Logic panel stops each add at them and
+ * says so (audit E01: a map past one of them saved, then failed to open).
+ */
+export const LOGIC_LIMITS = {
+  rules: 256,
+  variables: 64,
+  timers: 32,
+  objectives: 32,
+  /** IF conditions on one rule. */
+  conditions: 16,
+  /** DO actions on one rule. */
+  actions: 32,
+  ruleName: 80,
+  variableName: 40,
+  timerName: 40,
+  objectiveText: 80,
+  actionText: 200,
+} as const;
+
+/** A copy's name ("<name> copy") within the format's `max` characters: the name is shortened, the " copy" kept. */
+export function copyName(name: string, max: number = LOGIC_LIMITS.ruleName): string {
+  return `${name.slice(0, Math.max(0, max - 5))} copy`;
+}
+
+/** The first way this logic breaks the save format ("rules.3.name: …"), or null when it fits. */
+export function logicFormatProblem(logic: unknown): string | null {
+  const r = ScenarioLogic.safeParse(logic);
+  if (r.success) return null;
+  const i = r.error.issues[0]!;
+  return `${i.path.join('.') || 'logic'}: ${i.message}`;
+}
+
 export const LogicWhen = z.object({
   event: z.enum(EVENT_TYPES),
   target: LogicId.nullable().default(null),
@@ -182,30 +215,30 @@ export const LogicAction = z.object({
   type: z.enum(ACTION_TYPES),
   target: LogicId.nullable().default(null),
   value: z.number().finite().default(0),
-  text: z.string().max(200).default(''),
+  text: z.string().max(LOGIC_LIMITS.actionText).default(''),
   state: z.string().max(32).default(''),
 });
 
 export const LogicRule = z.object({
   id: LogicId,
-  name: z.string().max(80).default(''),
+  name: z.string().max(LOGIC_LIMITS.ruleName).default(''),
   enabled: z.boolean().default(true),
   /** Fires at most once per round. */
   once: z.boolean().default(false),
   when: LogicWhen,
-  if: z.array(LogicCondition).max(16).default([]),
-  do: z.array(LogicAction).max(32).default([]),
+  if: z.array(LogicCondition).max(LOGIC_LIMITS.conditions).default([]),
+  do: z.array(LogicAction).max(LOGIC_LIMITS.actions).default([]),
 });
 
 export const LogicVariable = z.object({
   id: LogicId,
-  name: z.string().min(1).max(40),
+  name: z.string().min(1).max(LOGIC_LIMITS.variableName),
   initial: z.number().finite().default(0),
 });
 
 export const LogicTimer = z.object({
   id: LogicId,
-  name: z.string().min(1).max(40),
+  name: z.string().min(1).max(LOGIC_LIMITS.timerName),
   seconds: z.number().min(0.1).max(3600).default(10),
   loop: z.boolean().default(false),
   /** Shown on every player's HUD while running. */
@@ -214,17 +247,17 @@ export const LogicTimer = z.object({
 
 export const LogicObjective = z.object({
   id: LogicId,
-  text: z.string().min(1).max(80),
+  text: z.string().min(1).max(LOGIC_LIMITS.objectiveText),
   startActive: z.boolean().default(false),
   /** Entity the HUD points at while the objective is active. */
   marker: LogicId.nullable().default(null),
 });
 
 export const ScenarioLogic = z.object({
-  variables: z.array(LogicVariable).max(64).default([]),
-  timers: z.array(LogicTimer).max(32).default([]),
-  objectives: z.array(LogicObjective).max(32).default([]),
-  rules: z.array(LogicRule).max(256).default([]),
+  variables: z.array(LogicVariable).max(LOGIC_LIMITS.variables).default([]),
+  timers: z.array(LogicTimer).max(LOGIC_LIMITS.timers).default([]),
+  objectives: z.array(LogicObjective).max(LOGIC_LIMITS.objectives).default([]),
+  rules: z.array(LogicRule).max(LOGIC_LIMITS.rules).default([]),
 });
 
 export type LogicWhen = z.infer<typeof LogicWhen>;

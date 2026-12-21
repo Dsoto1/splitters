@@ -1,6 +1,13 @@
 import {
   BAY,
+  BUILD_DECK_DEFAULT,
   BUILD_PART_LABELS,
+  SIDE_DIRS,
+  deckAt,
+  deckCommand,
+  stepsCommand,
+  holeCommand,
+  floorQuarterAt,
   EDGE_STYLE_LABELS,
   applyCommand,
   buildMapGeometry,
@@ -12,12 +19,14 @@ import {
   ceilingCommand,
   eraseCommand,
   expandSetPieces,
+  LADDER_MAX_STOREYS,
   levelName,
   mapBayAt,
   mapBayCornerAt,
   mapBayEdgeAt,
   POST_LOOK_LABELS,
   postAt,
+  supportAt,
   postCommand,
   openingBuildsWall,
   openingCommand,
@@ -73,7 +82,19 @@ const CORNER_REACH = 1;
  */
 export class BuildTool {
   /** A drag in progress (Room, Floor, Wall): where it started. */
-  drag: { bay: [number, number]; edge: MapEdge; level: number } | null = null;
+  drag: { bay: [number, number]; edge: MapEdge; level: number; ladderY?: number } | null = null;
+  /** A ladder's storeys, set by hand (tests): else from how far the pointer was dragged up. */
+  ladderStoreys: number | null = null;
+  /** Pixels of drag for each storey a ladder climbs. */
+  static readonly LADDER_DRAG_PX = 40;
+  /** How many storeys the ladder being dragged climbs: one, and one more for every 40 px the pointer is above the press. */
+  private ladderRise(): number {
+    if (this.ladderStoreys) return Math.max(1, Math.min(LADDER_MAX_STOREYS, this.ladderStoreys));
+    const y0 = this.drag?.ladderY;
+    const y = this.app.pointerAt?.y;
+    if (y0 === undefined || y === undefined) return 1;
+    return Math.max(1, Math.min(LADDER_MAX_STOREYS, 1 + Math.floor((y0 - y) / BuildTool.LADDER_DRAG_PX)));
+  }
   /** The stair's turn (R): a map side, or undefined to let it point away from the nearest wall. */
   stairDir: Side | undefined;
   /** (v67) M with an L, U or spiral stair in hand: it turns left instead of right. */
@@ -199,17 +220,75 @@ export class BuildTool {
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
         const left = this.stairLeft && stairOptionKinds(t.stair).turn;
-        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined }));
+        // (A ladder pressed and dragged up: it stays in the bay pressed, and climbs a storey more for every step up.)
+        const ladder = t.stair === 'ladder';
+        const bay = ladder && this.drag ? this.drag.bay : mapBayAt(p.x, p.z);
+        const rise = ladder ? this.ladderRise() : 1;
+        const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
+        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}|${rise}`;
+        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise }));
         const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
         // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
         const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
         const dir = done ? done.dir : this.stairDir;
         // What it brings above (owner, 2026-12-05 "Small landing"): a landing floor, or the storey already there.
-        const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
+        const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + rise)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + rise)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + rise)}${rise > 1 ? ` (${rise} storeys, ${rise * 4} m: the floors it passes open over it)` : ''} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, ladder ? (this.drag ? `Release to build · drag up or down: 1 to ${LADDER_MAX_STOREYS} storeys` : `Click to build · press and drag up: through more storeys (to ${LADDER_MAX_STOREYS}) · R turns it`) : `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
+      }
+      case 'deck': {
+        // (v75) A deck: the bays' own floor raised to the card's height.
+        const start = this.drag?.bay ?? bay;
+        const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
+        const h = t.deck ?? BUILD_DECK_DEFAULT;
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `deck|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${h}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => deckCommand(doc, rect, level, h, lib, { inPlace }));
+        const here = deckAt(doc, bay[0], bay[1], level, lib);
+        const on = here && !here.steps ? [`A deck ${here.height} m up stands here: it takes this height`] : !buildingAt(doc, bay[0], bay[1], level, lib) ? [this.freeLine(key, [bay], level, 'On open ground: it stands by itself')] : ['The floor under it stays'];
+        return { key, label: `Deck ${h} m`, result, at: { rect }, lines: [this.sizeAt(rect), `${h} m over ${levelName(level)}’s floor · on legs, railed where nobody passes`, ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a deck out'] };
+      }
+      case 'steps': {
+        // (v75) Steps: up to the deck ahead (or 1.5 m), from the deck behind (or the floor); R turns them.
+        const near = SIDES.filter((q) => {
+          const d = deckAt(doc, bay[0] + SIDE_DIRS[q][0], bay[1] + SIDE_DIRS[q][1], level, lib);
+          return !!d && !d.steps;
+        });
+        const dir: Side = this.stairDir ?? near[0] ?? 'N';
+        const ahead = deckAt(doc, bay[0] + SIDE_DIRS[dir][0], bay[1] + SIDE_DIRS[dir][1], level, lib);
+        const behind = deckAt(doc, bay[0] - SIDE_DIRS[dir][0], bay[1] - SIDE_DIRS[dir][1], level, lib);
+        const low = behind && !behind.steps ? behind.height : 0;
+        const to = ahead && !ahead.steps && ahead.height > low ? ahead.height : low ? Math.min(4, low + 2) : (ahead && !ahead.steps ? ahead.height : BUILD_DECK_DEFAULT);
+        const from = low < to ? low : 0;
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `steps|${level}|${bay}|${dir}|${from}|${to}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace }));
+        const arrives = to === 4 ? `${levelName(level + 1)}’s floor` : ahead && !ahead.steps && ahead.height === to ? `the deck ${to} m up` : `${to} m up (no deck there yet: draw one with Deck)`;
+        return { key, label: 'Steps', result, at: { bay }, lines: [`Climb ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `the deck ${from} m up` : 'the floor'} to ${arrives} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+      }
+      case 'seats': {
+        // (v76) Seats: rows climbing 2 m across the bay, on from whatever stands behind them (a deck, or more rows).
+        const dir: Side = this.stairDir ?? 'N';
+        const behind = deckAt(doc, bay[0] - SIDE_DIRS[dir][0], bay[1] - SIDE_DIRS[dir][1], level, lib);
+        const from = behind && (!behind.steps || behind.steps.dir === dir) && behind.height <= 2 ? behind.height : 0;
+        const to = from + 2;
+        const seats = t.seats ?? 'full';
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `seats|${level}|${bay}|${dir}|${from}|${seats}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace, seats }));
+        const passage = seats === 'passage_left' || seats === 'passage_right';
+        const aisle = seats === 'full' ? 'no aisle' : passage ? `a passage 1.6 m wide on the ${seats === 'passage_left' ? 'left' : 'right'}, a stair beside it` : `an aisle stair on their ${seats}`;
+        return { key, label: 'Seats', result, at: { bay }, lines: [`${passage ? 'A stair' : 'Four rows'} climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+      }
+      case 'hole': {
+        // (v76) A hole in a floor: the 2 m quarter of the bay under the pointer.
+        const [hx, hy] = [Math.floor(p.x / 2), Math.floor(p.z / 2)];
+        const key = `hole|${level}|${hx},${hy}|${this.app.history.revision}`;
+        const result = this.cached(key, () => holeCommand(doc, hx, hy, level, lib));
+        const q = floorQuarterAt(hx, hy).quarter;
+        const corner = `${q[0] === 'N' ? 'north' : 'south'}-${q[1] === 'E' ? 'east' : 'west'}`;
+        return { key, label: 'Floor hole', result, at: { bay }, lines: [`A 2 × 2 m hole in ${levelName(level)}’s floor: this bay’s ${corner} quarter · ${where}`, 'Click to cut · Shift+click makes the bay’s floor whole again'] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -234,8 +313,8 @@ export class BuildTool {
         // (A bay with a stair on it: the click takes out the stair, and is named so.)
         const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
         const what = stair ? 'Stair' : partTargetName(target);
-        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
-        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
+        const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : target.kind === 'support' ? 'Click turns supports off for the bays this post carries (a post another bay still needs stays) · the bay’s card turns them on again' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' || target.kind === 'support' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
   }
@@ -300,10 +379,16 @@ export class BuildTool {
   /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it; with Shift on a part, that part. */
   private eraseTarget(bay: [number, number], e: ReturnType<typeof mapBayEdgeAt>, as: BuildPart | null = null): EraseTarget {
     if (as === 'floor') return { kind: 'floor', bay };
+    if (as === 'deck' || as === 'steps' || as === 'seats') return { kind: 'deck', bay };
+    if (as === 'hole') return { kind: 'hole', bay };
     if (as === 'ceiling' || as === 'roof') return { kind: 'ceiling', bay };
     if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
     if (as === 'post') return { kind: 'post', corner: mapBayCornerAt(p.x, p.z) };
+    // (v70) A support post under a floor that hangs over this level: within a step of its corner, where no post of
+    // this level's own stands.
+    const [cx, cy] = mapBayCornerAt(p.x, p.z);
+    if (Math.hypot(p.x - (cx - 1) * BAY, p.z - (cy - 1) * BAY) < 1 && !postAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib) && supportAt(this.app.doc, cx, cy, this.app.level, this.app.placeLib)) return { kind: 'support', corner: [cx, cy] };
     // (The same rule as Alt-click with Select, editor/partPick.ts: a post near a corner, a wall near an edge, else the bay.)
     return buildingPartAt(this.app.doc, p.x, p.z, this.app.level, this.app.placeLib, { inner: 'bay', anyEdge: true });
   }
@@ -318,11 +403,20 @@ export class BuildTool {
       const pick = this.app.partPick;
       if (pick) {
         const t = pick.target;
-        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' ? { corner: t.corner } : { bay: t.bay };
+        const at: BuildAction['at'] = t.kind === 'edge' ? { edge: t.edge } : t.kind === 'post' || t.kind === 'support' ? { corner: t.corner } : { bay: t.bay };
         const key = `part|${JSON.stringify(pick)}`;
         const h = this.app.doc.classicStructure.levelHeight;
         marks.setPreview(key, previewOutline(at), (pick.level + (t.kind === 'ceiling' ? 1 : 0)) * h, false, this.app.view.ground ?? null);
         return this.app.view.setBuildGhost(key, () => markBoxes(at, pick.level, t.kind === 'ceiling'), false, true);
+      }
+      // (Select) Floors a selection box took from a building partly in it: each marked the same way.
+      const boxed = this.app.boxParts;
+      if (boxed.length) {
+        const key = `box|${JSON.stringify(boxed)}`;
+        const bays = boxed.flatMap((p) => (p.target.kind === 'floor' ? [p.target.bay] : []));
+        const level = boxed[0]!.level;
+        marks.setPreview(key, bays.flatMap((bay) => previewOutline({ bay })), level * this.app.doc.classicStructure.levelHeight, false, this.app.view.ground ?? null);
+        return this.app.view.setBuildGhost(key, () => bays.flatMap((bay) => markBoxes({ bay }, level)), false, true);
       }
       marks.setPreview(null, [], 0, true, null);
       return this.app.view.setBuildGhost(null, () => [], true);
@@ -415,9 +509,16 @@ export class BuildTool {
       this.update();
       return;
     }
-    if (t.part === 'room' || t.part === 'floor' || t.part === 'wall' || t.part === 'ceiling' || t.part === 'roof') {
+    if (t.part === 'room' || t.part === 'floor' || t.part === 'wall' || t.part === 'ceiling' || t.part === 'roof' || t.part === 'deck') {
       const e = mapBayEdgeAt(p.x, p.z);
       this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level };
+      this.update();
+      return;
+    }
+    // (A ladder: pressed, then dragged up through more storeys; a plain click is the one-storey ladder.)
+    if (t.part === 'stair' && t.stair === 'ladder') {
+      const e = mapBayEdgeAt(p.x, p.z);
+      this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level, ladderY: this.app.pointerAt?.y };
       this.update();
       return;
     }
@@ -469,7 +570,14 @@ export class BuildTool {
   /** R with a stair in hand: the next way round. */
   turn(): void {
     const t = this.tool;
-    if (!t || t.part !== 'stair') return;
+    if (!t || (t.part !== 'stair' && t.part !== 'steps' && t.part !== 'seats')) return;
+    if (t.part === 'steps' || t.part === 'seats') {
+      this.stairDir = SIDES[(SIDES.indexOf(this.stairDir ?? 'N') + 1) % 4]!;
+      this.app.toast(`${t.part === 'seats' ? 'Seats' : 'Steps'} climb ${SIDE_NAMES[this.stairDir].toLowerCase()}`);
+      this.update();
+      this.app.hover.updateHover();
+      return;
+    }
     const r = this.action?.result;
     const now: Side = this.stairDir ?? (r && !('error' in r) ? (r as unknown as { dir: Side }).dir : 'N');
     this.stairDir = SIDES[(SIDES.indexOf(now) + 1) % 4]!;

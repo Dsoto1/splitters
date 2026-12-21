@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -66,7 +66,7 @@ describe('change-based selection', () => {
   it('the match renderer runs every flow that plays a match, and the client unit tests', () => {
     const s = sel('packages/client/src/game/view.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'hostpage', 'webgpu'].includes(f)));
+    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress', 'hostpage', 'webgpu'].includes(f)));
     expect(s.unit).toEqual(['client']);
     expect(s.perf).toBe(true);
   });
@@ -79,7 +79,7 @@ describe('change-based selection', () => {
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/guns.json', ['arsenal', 'vehicles', ...CHARACTER_FLOWS], ['shared']],
-    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashingSplit'], ['client']],
+    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
   ])('a content manifest (%s) runs the flows that look at it', (p, flows, unit) => {
@@ -144,7 +144,7 @@ describe('change-based selection', () => {
       expect(s.flows, p).toContain('flashing');
     }
     const own = sel('packages/client/src/game/reduceFlashing.ts', 'packages/client/src/game/steadyArcs.ts', 'packages/client/src/game/hurtVignette.ts');
-    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashingSplit'], unit: ['client'] });
+    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'], unit: ['client'] });
   });
 
   it('MapMaker code runs the editor flows and client unit tests only', () => {
@@ -227,14 +227,51 @@ describe('change-based selection', () => {
     expect(sel('packages/server/src/lobby.ts', 'packages/shared/src/protocol.ts').unit).toBe('all');
   });
 
+  it("the flicker check plays every moment once: moving moments between flows (CI03) can't drop or repeat one", () => {
+    // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
+    // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
+    const ALL = {
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormvolt'],
+      day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'scope', 'shelffade', 'shelves', 'tunnel'],
+      dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
+      dayHigh: ['water'],
+      fall: ['waterfall'],
+      splitNight: ['arc', 'blast', 'fight', 'muzzle'],
+      splitDay: ['lowhealth', 'turns'],
+      quadNight: ['blast', 'muzzle'],
+    };
+    const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
+    const at = runner.indexOf('const FLASHING_PARTS = {');
+    expect(at).toBeGreaterThan(0);
+    const parts = new Function(`return ${runner.slice(at + 'const FLASHING_PARTS = '.length, runner.indexOf('\n};', at) + 2)}`)();
+    expect(Object.keys(parts).sort()).toEqual([...FLASHING_FLOWS].sort());
+    const played = {};
+    for (const p of Object.values(parts)) for (const [scene, names] of Object.entries(p)) (played[scene] ??= []).push(...names);
+    for (const scene of Object.keys(played)) expect(scene in ALL, scene).toBe(true);
+    for (const [scene, names] of Object.entries(ALL)) expect([...(played[scene] ?? [])].sort(), scene).toEqual(names);
+  });
+
+  it('colour vision checks every setting once: its flows (CI03) split the settings without dropping or repeating one', () => {
+    const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
+    const at = runner.indexOf('const COLOURVISION_PARTS = {');
+    expect(at).toBeGreaterThan(0);
+    const parts = new Function(`return ${runner.slice(at + 'const COLOURVISION_PARTS = '.length, runner.indexOf('\n};', at) + 2)}`)();
+    expect(Object.keys(parts)).toEqual(COLOURVISION_FLOWS);
+    // The settings Options → Accessibility offers (packages/client/src/game/colourVision.ts), each in exactly one flow.
+    expect(Object.values(parts).flat().sort()).toEqual(['default', 'redgreen', 'tritan']);
+    // The menu's own check (Default at first, the choice saves) goes with the first flow.
+    expect(parts.colourvision).toContain('default');
+    expect(runner).toMatch(/COLOURVISION_FLOWS\.map\(\(name\) => \[name, colourvisionFlow\(name\)\]\)/);
+  });
+
   it('every flow named by a rule exists, and run.mjs lists exactly FLOWS', () => {
     const src = readFileSync(new URL('../../../e2e/flowMap.mjs', import.meta.url), 'utf8');
     const named = [...src.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
-    for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
+    for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f) && !COLOURVISION_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
     // (The flicker check's flows: one entry each in FLASHING_PARTS, their moments by scene.)
     expect(runner).toMatch(/FLASHING_FLOWS\.map\(\(name\) => \[name, flashingFlow\(name\)\]\)/);
-    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|splitNight|splitDay): \\[`));
+    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight): \\[`));
     expect(runner).toMatch(/CHARACTER_FLOWS\.map\(\(name, part\) => \[name, \(b\) => charactersFlow\(b, part\)\]\)/);
     expect(new Set(FLOWS).size).toBe(FLOWS.length);
     expect(named.filter((n) => FLOWS.includes(n)).length).toBeGreaterThan(20);

@@ -122,6 +122,9 @@ label.inline-row { flex-direction: row; align-items: center; justify-content: sp
 .lg-row > input:first-child { flex: 1; }
 .lg-line input:not([type='checkbox']):not(.num) { flex: 1; min-width: 120px; }
 .lg-add { margin: 4px 0 2px; }
+/* A list at the save format's limit (audit E01): its add button is disabled, and why is said beside it. */
+#ed-logic button:disabled { opacity: 0.45; cursor: not-allowed; }
+.lg-cap { display: inline-block; margin-left: 8px; color: var(--warning); font-size: 12px; }
 .lg-rule { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 8px 0; }
 .lg-rule.off { opacity: 0.55; }
 .lg-rule.focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -203,12 +206,10 @@ dialog { border-top: 3px solid var(--cyan); }
 #ed-plan-bar b { color: var(--cyan); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 4px; }
 .ed-layers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 4px 0; }
 .ed-layers label { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 12px; }
-#ed-theme-chip-name, #ed-ground-chip-name { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; color: var(--text); font: 600 12px var(--font-body); text-transform: none; letter-spacing: 0; }
 .ed-pal-tabs .tab { padding: 6px 2px; font-size: 10px; letter-spacing: 0.04em; min-width: 0; }
 @media (max-width: 1500px) {
   #ed-top { gap: 5px; }
   #ed-top button, #ed-top .tab { padding: 5px 7px; font-size: 11px; }
-  #ed-theme-chip-name, #ed-ground-chip-name { max-width: 118px; }
 }
 
 /* Terrain tab */
@@ -216,6 +217,7 @@ dialog { border-top: 3px solid var(--cyan); }
 #ed-tr-materials .ground-base-icon { display: block; font-size: 22px; line-height: 32px; text-align: center; color: var(--cyan); }
 #ed-tr-create button, #ed-tr-edit > button { width: 100%; margin: 6px 0; }
 .ed-note { color: var(--muted); font-size: 11px; line-height: 1.4; margin: 4px 0 8px; }
+.ed-note.warn { background: #3d3418; border: 1px solid #6e5b22; border-radius: 6px; padding: 6px 8px; color: var(--warning); font-size: 12px; }
 /* Map properties → Time of day & weather (skyWeatherSection.ts). */
 .ed-skyweather .sub-h { margin-top: 6px; }
 .ed-skyweather .row > input[type='checkbox'] { margin-left: auto; }
@@ -231,6 +233,12 @@ label.stack > span { float: right; color: var(--text, #e8edf5); }
 button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 
 /* Plant cover levels: one row of segmented buttons. */
+.ed-rule { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; margin-bottom: 6px; padding: 6px; border: 1px solid var(--line, #2a3a4c); border-radius: 4px; font-size: 11px; }
+.ed-rule select, .ed-rule input { width: 100%; min-width: 0; }
+.ed-rule .ed-rule-ground { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto auto; gap: 3px; }
+.ed-rule .ed-rule-ground button { padding: 2px 7px; }
+.ed-rule label { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--muted); }
+.ed-rule label span { grid-column: 1 / -1; }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-bottom: 6px; }
 .seg button { padding: 5px 2px; font-size: 10px; text-transform: none; letter-spacing: 0; }
 .seg button.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: rgba(0, 209, 255, 0.12); }
@@ -341,9 +349,6 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-materials, #ed-tr-materials { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 
 /* Top bar: Grid / Snap / Theme pickers, short labels on narrow screens. */
-.ed-pick { display: flex; align-items: center; gap: 5px; font: 600 11px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); white-space: nowrap; }
-.ed-pick select { padding: 4px 5px; font-size: 12px; }
-.ed-chip { padding: 4px 8px; border-radius: 999px; }
 #ed-top .narrow { display: none; }
 #ed-modes .tab { padding: 6px 10px; }
 
@@ -368,7 +373,6 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
   #ed-top .narrow { display: inline; }
   #ed-modes .tab { padding: 5px 7px; }
   #ed-top .ed-file button { padding: 5px 6px; }
-  #ed-theme-chip-name, #ed-ground-chip-name { max-width: 104px; }
   #ed-bots { max-width: 76px; }
   #ed-skill { max-width: 112px; }
 }
@@ -442,6 +446,12 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 /* Search results: ranked matches from every tab, each with its own category colour. */
 #ed-pal-results[hidden], #ed-palette .ed-pane.search-hide { display: none !important; }
 .ed-results-head { margin: 8px 0 6px; font: 600 11px var(--font-display); letter-spacing: 0.06em; color: var(--muted); }
+/* Cross-pack search: matches outside the picked Style Pack, behind a toggle, each marked with the pack it comes from. */
+.ed-results-outside { margin-top: 10px; }
+#ed-palette .ed-outside-toggle { width: 100%; padding: 6px 8px; font-size: 11px; text-align: left; border-style: dashed; }
+#ed-palette .ed-results-outside .tiles { margin-top: 6px; }
+#ed-palette .ed-outside { position: relative; opacity: 0.88; outline: 1px dashed color-mix(in srgb, var(--muted) 70%, transparent); outline-offset: -1px; }
+#ed-palette .ed-outside::before { content: attr(data-from); position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 1; overflow: hidden; padding: 0 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.66); color: #fff; font-size: 9px; line-height: 13px; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 
 /* Groups: a head that folds the group, with its count. */
 .ed-group { margin: 4px 0 0; }
@@ -560,10 +570,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-top.fit-1 .ed-brand { display: none; }
 #ed-top.fit-2 .wide { display: none; }
 #ed-top.fit-2 .narrow { display: inline; }
-/* Named picks (MapMaker phase 0): the long names go first, the short ones (Theme, Ground) only once space runs out. */
-#ed-top.fit-2 .ed-pick > span.wide { display: none; }
-#ed-top.fit-3 .ed-pick > span.narrow { display: none; }
-/* fit-3 tightens before anything goes: gaps and paddings only. The title, Snap, Theme and the bots' skill keep their
+/* fit-3 tightens before anything goes: gaps and paddings only. The title, Snap and the bots' skill keep their
    width (UI Phase 1: at 1440 px the map name, Snap and the skill were cut off). */
 #ed-top.fit-3 { gap: 3px; }
 #ed-top.fit-3 .ed-file { gap: 2px; }
@@ -572,8 +579,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-top.fit-3 .ed-file button, #ed-top.fit-3 #ed-view-btn { padding: 5px; }
 #ed-top.fit-4 #ed-file-btn > span:last-child { display: none; }
 #ed-top.fit-5 #ed-title { max-width: 140px; }
-/* Under about 1000 px: the theme picker goes (it is in Map settings → General too), then TEST's bot count (3 bots). */
-#ed-top.fit-6 .ed-pick { display: none; }
+/* Under about 1000 px: the title and the tabs narrow, then Snap. */
 #ed-top.fit-6 #ed-title { max-width: 110px; }
 #ed-top.fit-6 #ed-modes .tab { padding: 4px 3px; font-size: 10px; }
 #ed-top.fit-7 #ed-snap { max-width: 80px; }
@@ -611,6 +617,13 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts { max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts label { display: flex; gap: 6px; align-items: center; font-size: 12px; }
 :is(#ed-inspector, #ed-ms-body) .ed-sp-parts label.off { opacity: 0.5; }
+/* A map's own piece, "Edit the piece: every copy": a literal material's line (chip, name and count, role, Use style role). */
+#ed-inspector .ed-sp-defmat { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 2px 0; }
+#ed-inspector .ed-sp-defmat i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--line); flex: none; }
+#ed-inspector .ed-sp-defmat span { flex: 1 1 calc(100% - 24px); }
+#ed-inspector .ed-sp-defmat select { flex: 1 1 auto; }
+#ed-inspector .ed-sp-defmat button { flex: none; padding: 4px 8px; font-size: 11px; }
+#ed-inspector h4.ed-sp-defsub { margin: 8px 0 2px; font-size: 12px; }
 .ed-sp-problems { list-style: none; padding: 0; margin: 0 0 12px; font-size: 12px; }
 .ed-sp-problems li.error { color: var(--error); }
 .ed-sp-problems li.warning { color: #ffc46b; }
@@ -1049,6 +1062,13 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 
 /* Looks of your own (painting Phase 5): My looks in the Set pieces tab, the look dialog, the inspector's layer marks. */
 .ed-look-list { display: flex; flex-direction: column; gap: 6px; }
+/* Dress → Styles (MapMaker 3.2): the map's theme line (it opens the Map card), the Change style panel, the cards. */
+.ed-styles { margin-bottom: 10px; }
+.ed-styles-theme { display: block; width: 100%; text-align: left; margin: 2px 0 6px; padding: 5px 8px; font-size: 12px; white-space: normal; }
+.ed-style-panel { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.ed-style-panel button { align-self: flex-start; }
+#ed-style-result { color: var(--text); }
+#ed-my-looks { margin-top: 6px; }
 .ed-look-item { border: 1px solid var(--line, #333); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
 .ed-look-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ed-look-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1112,7 +1132,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-design-bar { display: none; align-items: center; gap: 8px; }
 #editor.designing #ed-design-bar { display: flex; }
 #editor.designing #ed-top { background: linear-gradient(0deg, rgba(255, 176, 46, 0.16), rgba(255, 176, 46, 0.16)), var(--surface-1); border-bottom: 2px solid #ffb02e; }
-#editor.designing :is(#ed-home, .ed-brand, #ed-title, #ed-dirty, #ed-top .ed-file, #ed-theme-chip, #ed-ground-chip, #ed-test, #ed-test-here, .ed-play-split) { display: none; }
+#editor.designing :is(#ed-home, .ed-brand, #ed-title, #ed-dirty, #ed-top .ed-file, #ed-test, #ed-test-here, .ed-play-split) { display: none; }
 #editor.designing #ed-modes .tab:not([data-ws="build"]):not([data-ws="props"]) { display: none; }
 #editor.designing #ed-pal-tabs .tab[data-pane="setpieces"] { display: none; }
 /* The map's Validation and its problems pill belong to the map: the designer's own issues are in its panel (the experience review 2026-12-07). */

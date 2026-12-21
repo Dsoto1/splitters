@@ -1,6 +1,7 @@
 /**
  * Split screen (docs/SPLIT_SCREEN.md): each view's box on the page for its player's HUD (how many play: couchSeats.ts).
  */
+import { seatName } from '../couchSeats.ts';
 import { viewRects } from './viewsProbe.ts';
 
 /** The HUD as the page ships it, before any match wrote into it: each further seat's HUD starts as a copy. */
@@ -17,17 +18,23 @@ export function boxInset(n: number, i: number): string {
  * The HUD boxes for `n` seats: the page's own HUD drawn into the first view's box, and a copy of it for each further
  * seat in its view's. Returns the further seats' boxes (index 0 is seat 1's) and how to put the page back.
  */
-export function splitHud(n: number): { boxes: HTMLElement[]; undo: () => void } {
+export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasElement | null; undo: () => void } {
   const hud = document.getElementById('hud');
-  if (!hud || !pristine || n <= 1) return { boxes: [], undo: () => undefined };
+  if (!hud || !pristine || n <= 1) return { boxes: [], panel: null, undo: () => undefined };
   const was = hud.style.inset;
   hud.style.inset = boxInset(n, 0);
   hud.classList.add('hud-split');
+  // Three and four (quarters): the scores where the views meet, one kill feed (style.css, .hud-quads).
+  hud.classList.toggle('hud-quads', n >= 3);
+  hud.classList.toggle('hud-three', n === 3);
+  frame(hud, 0, n);
   const boxes: HTMLElement[] = [];
   let after: Element = hud;
   for (let i = 1; i < n; i++) {
     const box = pristine.cloneNode(true) as HTMLElement;
     box.classList.add('hud-seat', 'hud-split');
+    if (n >= 3) box.classList.add('hud-quads');
+    frame(box, i, n);
     box.dataset.seat = String(i);
     box.style.inset = boxInset(n, i);
     box.hidden = true;
@@ -35,12 +42,55 @@ export function splitHud(n: number): { boxes: HTMLElement[]; undo: () => void } 
     after = box;
     boxes.push(box);
   }
+  // Three: the fourth quarter is the shared panel, the map with each of you on it (and the kill feed, moved there).
+  let panel: HTMLCanvasElement | null = null;
+  let panelBox: HTMLElement | null = null;
+  if (n === 3) {
+    panelBox = document.createElement('div');
+    panelBox.id = 'couch-panel';
+    panelBox.style.inset = boxInset(4, 3);
+    panel = document.createElement('canvas');
+    panel.id = 'couch-panel-map';
+    panel.width = 400;
+    panel.height = 300;
+    const key = document.createElement('div');
+    key.className = 'couch-panel-key';
+    for (let i = 0; i < n; i++) {
+      const line = document.createElement('span');
+      const b = document.createElement('b');
+      b.textContent = `${i + 1}`;
+      b.style.color = SEAT_COLORS[i]!;
+      line.append(b, seatName(i));
+      key.append(line);
+    }
+    panelBox.append(panel, key);
+    after.after(panelBox);
+  }
   return {
     boxes,
+    panel,
     undo: () => {
       for (const b of boxes) b.remove();
+      panelBox?.remove();
       hud.style.inset = was;
-      hud.classList.remove('hud-split');
+      hud.classList.remove('hud-split', 'hud-quads', 'hud-three');
+      hud.querySelector(':scope > .seat-tag')?.remove();
+      hud.style.removeProperty('--seat-color');
+      delete hud.dataset.side;
     },
   };
+}
+
+/** Each seat's colour (docs/SPLIT_SCREEN.md, "Seams"): cyan, orange, pink, green. */
+export const SEAT_COLORS = ['#00d1ff', '#ff9f1c', '#ff5fa2', '#5be37d'] as const;
+
+/** Three and four: seat `i`'s view framed in its colour, with its number in its outer top corner (style.css, .hud-quads). */
+function frame(box: HTMLElement, i: number, n: number): void {
+  if (n < 3) return;
+  box.style.setProperty('--seat-color', SEAT_COLORS[i]!);
+  box.dataset.side = i % 2 ? 'right' : 'left';
+  const tag = document.createElement('span');
+  tag.className = 'seat-tag';
+  tag.textContent = String(i + 1);
+  box.prepend(tag);
 }

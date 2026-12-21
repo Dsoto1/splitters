@@ -14,6 +14,8 @@ import {
   activeSoundUse,
   CORE_LOOKS,
   pickableLooks,
+  ROUND_IMPACT_LOOKS,
+  type RoundImpactLook,
   type ThrowableDefinition,
   type ThrowableKind,
   type WeaponDefinition,
@@ -22,6 +24,10 @@ import { CHARACTER_LOADOUTS } from '@tiletrigger/shared/characterLoadouts';
 import soundManifest from '../../../../content/sounds.json';
 import soundLabels from 'virtual:sound-labels';
 import {
+  FAMILY_ROUND,
+  HITSCAN,
+  SURFACE_IMPACT,
+  roundOf,
   NO_SOUND,
   SOUND_SLOTS,
   applicableStats,
@@ -74,6 +80,47 @@ export function weaponList(): WeaponDefinition[] {
 }
 
 export const infoOf = (def: WeaponDefinition): WeaponInfo => weaponInfo(def, def.family ? FAMILY_DEFAULTS[def.family] : null);
+
+// ---------------------------------------------------------------- ballistics (owner, 2026-11-27)
+
+/** The round profiles a gun can take: the families with one (FAMILY_DEFAULTS; the shotgun's pellets have none). */
+export const ROUND_PROFILES = (Object.keys(FAMILY_DEFAULTS) as (keyof typeof FAMILY_DEFAULTS)[]).filter((f) => FAMILY_DEFAULTS[f].ballistic);
+const ACRONYMS: Record<string, string> = { smg: 'SMG', lmg: 'LMG' };
+const familyLabel = (f: string) => ACRONYMS[f] ?? f.charAt(0).toUpperCase() + f.slice(1).replace(/_/g, ' ');
+
+/** A round profile as the page names it: its family and what it does (speed, drop, punch). */
+export function roundLabel(round: string, def?: WeaponDefinition): string {
+  if (round === HITSCAN) return 'Hitscan (lands at once, no flight or drop)';
+  if (round === FAMILY_ROUND) {
+    const fam = def?.family;
+    const b = fam ? FAMILY_DEFAULTS[fam].ballistic : null;
+    return fam ? `Its family's (${familyLabel(fam)}${b ? `: ${b.velocity} m/s` : ', hitscan'})` : 'Its own default (hitscan)';
+  }
+  const b = FAMILY_DEFAULTS[round as keyof typeof FAMILY_DEFAULTS]?.ballistic;
+  if (!b) return round;
+  const drop = b.gravityScale > 1 ? `, ${b.gravityScale}× drop` : '';
+  return `${familyLabel(round)} round: ${b.velocity} m/s${drop}, punch ${b.energy}`;
+}
+
+/** The round a weapon has as the choice names it (null: its own tuned numbers, none of the profiles). */
+export const roundNow = (def: WeaponDefinition): string | null => roundOf(def, FAMILY_DEFAULTS);
+
+/** The landing looks as the page names them (the projectiles' own looks: client game/projectileLand.ts). */
+export const IMPACT_LOOK_LABELS: Record<RoundImpactLook, string> = {
+  blasterBolt: 'Energy scorch, orange (the Blaster X-42\'s)',
+  voltBolt: 'Energy spark, cyan (the Stormvolt\'s)',
+  nail: 'Nail (a small hole)',
+  shard: 'Shard (a small hole)',
+  disc: 'Disc (sparks, no hole)',
+  arrow: 'Arrow (a hole)',
+  stinger: 'Stinger dart (a small hole, a yellow sting)',
+  spear: 'Spear (a big hole)',
+  slime: 'Slime splat (green)',
+  frost: 'Frost puff',
+};
+export const IMPACT_LOOKS: readonly RoundImpactLook[] = ROUND_IMPACT_LOOKS;
+export const impactLabel = (look: string | undefined): string => (look && look !== SURFACE_IMPACT ? (IMPACT_LOOK_LABELS[look as RoundImpactLook] ?? look) : "The surface's own (hole, sparks, dust)");
+
 
 /** A stat's value in the game now: the weapon's own, else what its family gives it. */
 export function currentStat(def: WeaponDefinition, path: string): StatValue | undefined {
@@ -129,7 +176,7 @@ export const soundSlots = (def: WeaponDefinition): SoundSlot[] =>
   SOUND_SLOTS.filter((s) => (s !== 'alt' || !!def.view.altShot) && (s !== 'explosion' || weaponBlowsUp(def)) && (s !== 'active' || hasActive(def.projectile, def.alt?.projectile)));
 
 /** A slot's title on the page. */
-export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact', active: 'Active' };
+export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact sound', active: 'Active' };
 
 /** A sound's name on the page, "None" for NO_SOUND (with what plays instead). */
 export function slotSoundLabel(slot: SoundSlot, id: string): string {
@@ -156,6 +203,11 @@ export function editedDef(def: WeaponDefinition, e: WeaponEdit | undefined): Wea
   if (s.explosion) d.view.explosionSound = s.explosion === NO_SOUND ? undefined : s.explosion;
   if (s.impact) d.view.impactSound = s.impact === NO_SOUND ? undefined : s.impact;
   if (s.active) d.view.activeSound = s.active;
+  const b = e!.ballistics ?? {};
+  if (b.round === FAMILY_ROUND) delete d.ballistic;
+  else if (b.round === HITSCAN) d.ballistic = null;
+  else if (b.round) d.ballistic = { ...FAMILY_DEFAULTS[b.round as keyof typeof FAMILY_DEFAULTS].ballistic! };
+  if (b.impact) d.view.impact = b.impact === SURFACE_IMPACT ? undefined : (b.impact as RoundImpactLook);
   for (const [path, v] of Object.entries(e!.stats ?? {})) {
     const [head, leaf] = path.split('.') as [string, string | undefined];
     if (!leaf) {
@@ -261,6 +313,8 @@ export function validationContext(): ValidationContext {
     sounds: new Set(SOUND_IDS),
     sets: WEAPON_SET_IDS.map((sid) => WEAPON_SET_DEFS[sid]),
     categories: WEAPON_CATEGORIES,
+    rounds: ROUND_PROFILES,
+    impactLooks: ROUND_IMPACT_LOOKS,
     blockers: hideBlockers,
     canJoinSet,
     throwables: new Map(throwableList().map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
@@ -352,6 +406,10 @@ export function tidy(def: WeaponDefinition, e: WeaponEdit): WeaponEdit | undefin
   if (Object.keys(sets).length) out.sets = sets;
   const stats = Object.fromEntries(Object.entries(e.stats ?? {}).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(currentStat(def, k))));
   if (Object.keys(stats).length) out.stats = stats;
+  const b: NonNullable<WeaponEdit['ballistics']> = {};
+  if (e.ballistics?.round !== undefined && e.ballistics.round !== roundNow(def)) b.round = e.ballistics.round;
+  if (e.ballistics?.impact !== undefined && e.ballistics.impact !== (def.view.impact ?? SURFACE_IMPACT)) b.impact = e.ballistics.impact;
+  if (Object.keys(b).length) out.ballistics = b;
   if (e.note?.trim()) out.note = e.note;
   return isEmptyEdit(out) ? undefined : out;
 }

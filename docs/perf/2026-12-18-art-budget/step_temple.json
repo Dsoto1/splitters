@@ -1,0 +1,80 @@
+{
+ "maxU": 32,
+ "top": [
+  {
+   "n": 10,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 10,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 10,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 9,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,envBendSampler,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 9,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,envBendSampler,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 9,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 9,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,lightDataTexture2,tileMaskTexture2"
+  },
+  {
+   "n": 9,
+   "name": "pbr+pbr",
+   "s": "albedoSampler,reflectivitySampler,emissiveSampler,bumpSampler,environmentBrdfSampler,reflectionSampler,cloudShadowSampler,lightDataTexture2,tileMaskTexture2"
+  }
+ ],
+ "levelProgs": [
+  "6 levelColors,levelNormals,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2",
+  "5 levelColors,cloudShadowSampler,shadowTexture1,lightDataTexture2,tileMaskTexture2",
+  "4 levelColors,levelNormals,lightDataTexture2,tileMaskTexture2",
+  "3 levelColors,lightDataTexture2,tileMaskTexture2"
+ ],
+ "arrays": [
+  {
+   "name": "levelColors_256",
+   "size": 256,
+   "layers": 4
+  },
+  {
+   "name": "levelColors_512",
+   "size": 512,
+   "layers": 8
+  },
+  {
+   "name": "levelNormals_512",
+   "size": 512,
+   "layers": 8
+  },
+  {
+   "name": "levelColors_128",
+   "size": 128,
+   "layers": 3
+  }
+ ],
+ "merged": 85,
+ "blends": [
+  "map_terrainblend_stone",
+  "map_terrainblend_grass",
+  "map_terrainblend_moss",
+  "map_terrainblend_dirt"
+ ]
+}

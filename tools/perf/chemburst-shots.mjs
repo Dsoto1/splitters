@@ -111,7 +111,7 @@ const burst = (page, weapon, at) => page.evaluate(([weapon, at]) => {
   const me = m.slots[window.__cs.slot];
   const w = [...me.weapons.values()].find((x) => x.def.id === weapon);
   const spec = w.def.projectile;
-  m.explode({ id: 9000 + Math.floor(Math.random() * 1000), owner: me.slot, weapon, spec, pos: { ...at }, vel: { x: 0, y: 0, z: 0 } }, at);
+  m.explode({ id: 9000 + Math.floor(Math.random() * 1000), owner: me.slot, by: me, side: me.faction, weapon, spec, pos: { ...at }, vel: { x: 0, y: 0, z: 0 } }, at);
 }, [weapon, at]);
 
 async function run(browser, time, calm) {

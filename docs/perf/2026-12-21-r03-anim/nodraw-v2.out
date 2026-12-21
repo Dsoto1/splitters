@@ -1,0 +1,13 @@
+match 1: offline=st_johns&gamemode=core.tdm&bots=63&test=1&seed=1&god=1&govern=0; rules {"before":{"time":600,"score":40,"endTick":38200,"tick":3367},"after":{"time":0,"score":0,"endTick":null}}; thread worker
+  t=247s [playing] frame 905.0 (p95 1278, hitch 100%) js 6.5 render 37.4 msg 1.64; cull 3.36 shadow 6.13 chars 21.11 (av 2.41 anim 17.18 skin 1.52) fx 1.01 hud 0.51; animated/f 14.1 skinned/f 15.4; route draws 366 active 280 casters 42.0 chars-in-view 24.0; heap 465.0 MB; scene {"meshes":3763,"enabledMeshes":1529,"materials":1270,"multiMaterials":1,"textures":708,"engineTextures":777,"skeletons":123,"geometries":3284,"transformNodes":14208,"animationGroups":4495,"animatables":2930,"particleSystems":0,"lights":3,"postProcesses":2,"morphTargetManagers":0}; observers 1100 meshObs 2429; timers {"intervals":2,"timeouts":3}; avatars 63 (alive 63); fx {"vfx":2,"effects":0,"lasting":0,"splats":0,"debris":0,"corpses":32,"ragdolls":0}; match actors 63 alive 63 me {"x":-143.084,"y":-1.423,"z":70.879,"alive":true}
+  nodraw count round 1: anim 11.16 skin 1.42 avatars 2.25 hands 6.51 js 6.37 frame 888; per frame eligible 0.05 skipped 0.00 refused 0.00 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 30
+  nodraw skip round 1: anim 9.33 skin 1.36 avatars 2.16 hands 4.20 js 4.73 frame 857; per frame eligible 0.26 skipped 0.00 refused 0.26 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 29
+  nodraw count round 2: anim 8.30 skin 1.35 avatars 2.14 hands 3.42 js 4.90 frame 851; per frame eligible 0.26 skipped 0.00 refused 0.00 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 30
+  nodraw skip round 2: anim 8.11 skin 1.36 avatars 1.78 hands 3.36 js 4.20 frame 825; per frame eligible 0.16 skipped 0.00 refused 0.16 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 32
+  nodraw count round 3: anim 8.04 skin 1.28 avatars 1.87 hands 3.38 js 4.33 frame 838; per frame eligible 0.21 skipped 0.00 refused 0.00 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 31
+  nodraw skip round 3: anim 7.91 skin 1.28 avatars 1.88 hands 3.26 js 4.26 frame 831; per frame eligible 0.11 skipped 0.00 refused 0.11 {"unstarted":0,"paused":0,"oneoff":0} casters-out 0.00; leaks main 0 shadow 0 []; frames 32
+  match 1 collections grown by 5+ (page): []
+  match 1 collections grown by 5+ (match): []
+  match 1 materials by name grown: []
+  match 1 textures by name grown: []
+  match 1 observers grown: []

@@ -46,10 +46,10 @@ export const FAMILY_DEFAULTS: Readonly<Record<(typeof WEAPON_FAMILIES)[number], 
     legs: 0.85,
     arms: 0.9,
   },
-  // accuracy: Dead steady for five rounds, then it climbs and blooms hard; let go and it is steady again almost at once.
+  // accuracy: Dead steady for five rounds, then it climbs and blooms (to 50 mrad by the fifteenth round); let go and it is steady again almost at once. Tuned 2026-12-12 (docs/core-feel/2026-12-12-gun-tuning.md): the cone was 90 mrad at its widest and grew 6.5 a round, which took the whole magazine to kill at 25 m.
   smg: {
     ballistic: { velocity: 400, drag: 1.5, gravityScale: 1, energy: 400, tracerEvery: 3, tracerFinal: 5 },
-    accuracy: { base: 0.006, move: 0.004, air: 0.03, perShot: 0.0065, tight: 5, max: 0.09, recovery: 40, ads: 0.8, adsTicks: 10 },
+    accuracy: { base: 0.006, move: 0.004, air: 0.03, perShot: 0.005, tight: 5, max: 0.05, recovery: 40, ads: 0.8, adsTicks: 10 },
     kick: {
       pitch: [0.003, 0.003, 0.003, 0.003, 0.003, 0.006, 0.008, 0.01, 0.011],
       yaw: [0, 0.001, 0.002, 0.003, 0.004, 0.002, -0.002, -0.004, -0.004, -0.002],
@@ -66,6 +66,7 @@ export const FAMILY_DEFAULTS: Readonly<Record<(typeof WEAPON_FAMILIES)[number], 
     legs: 0.85,
     arms: 0.9,
   },
+  // kick: The climb tapers (tuned 2026-12-12, docs/core-feel/2026-12-12-gun-tuning.md): the first three rounds kick as they always did (10, 8.5, 8.5 mrad), then each a little less, down to 3 a round from the tenth. Held without pulling down it is 60 mrad up after 10 rounds and 120 after 30; it was 86 and 257 (8.5 a round with no end).
   rifle: {
     ballistic: { velocity: 820, drag: 0.6, gravityScale: 1, energy: 1200, tracerEvery: 3, tracerFinal: 3 },
     accuracy: {
@@ -80,7 +81,7 @@ export const FAMILY_DEFAULTS: Readonly<Record<(typeof WEAPON_FAMILIES)[number], 
       adsTicks: 14,
     },
     kick: {
-      pitch: [0.01, 0.0085],
+      pitch: [0.01, 0.0085, 0.0085, 0.007, 0.006, 0.005, 0.0045, 0.004, 0.0035, 0.003],
       yaw: [0, 0.001, 0.002, 0.002, 0.001, 0, -0.001, -0.002, -0.002, -0.001],
       variance: 0.002,
       delay: 5,

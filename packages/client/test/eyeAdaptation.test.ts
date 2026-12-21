@@ -139,3 +139,30 @@ describe('eye adaptation: in a view', () => {
     expect(ip.exposure).toBeCloseTo(WORLD_GRADE.exposure * 1.2, 9);
   });
 });
+
+describe('eye adaptation: split screen, an eye per view', () => {
+  const camera = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }), computeWorldMatrix: () => {} } as never;
+  const world = (inside: boolean) => ({ raycast: (_f: unknown, dir: { y: number }) => (inside ? { dist: 3 } : dir.y > 0.9 ? null : { dist: 10 }), dark: () => 0, calm: () => false });
+
+  it("a seat's eye in a room works out its own lift without touching the exposure; each view wears its own", () => {
+    const ip = { exposure: WORLD_GRADE.exposure };
+    const first = new EyeAdaptation(ip, world(false));
+    const second = new EyeAdaptation(ip, world(true));
+    second.apply = false;
+    let t = 1000;
+    for (let i = 0; i < 300; i++) {
+      t += 1000 / 60;
+      first.update(t, camera);
+      second.update(t, camera);
+    }
+    // The first player outside: no lift, and the world's exposure is theirs.
+    expect(first.lift).toBe(1);
+    expect(second.lift).toBeGreaterThan(1.3);
+    expect(ip.exposure).toBeCloseTo(WORLD_GRADE.exposure, 6);
+    // The second player's view drawn: their room's lift on; the first's again after.
+    second.wear();
+    expect(ip.exposure).toBeCloseTo(WORLD_GRADE.exposure * second.lift, 6);
+    first.wear();
+    expect(ip.exposure).toBeCloseTo(WORLD_GRADE.exposure, 6);
+  });
+});

@@ -47,7 +47,8 @@ const isBuilt = (def: SetPieceDefinition | undefined): def is SetPieceDefinition
 export const hasBasement = (def: SetPieceDefinition | undefined): boolean => !!def?.building?.storeys.some((s) => s.z < 0 && s.bays.length);
 /** Whether a copy changes the ground as played: a pad (Fit), a cut (Cut), or a basement (any). */
 export const shapesGround = (p: Pick<SetPiecePlacement, 'ground'>, def: SetPieceDefinition | undefined): boolean =>
-  ((p.ground === 'fit' || p.ground === 'cut') && isBuilt(def)) || hasBasement(def);
+  // (Every building with a floored storey: its rooms' cuts, should ground ever reach into one.)
+  ((p.ground === 'fit' || p.ground === 'cut') && isBuilt(def)) || hasBasement(def) || (isBuilt(def) && def.building.storeys.some((s) => s.z >= 0 && s.bays.length > (s.noFloor?.length ?? 0)));
 
 /** (v68) How far a building's ground floor stands over the ground outside (its plinth; 0: on the ground). */
 export const plinthOf = (def: Pick<Built, 'building'> | undefined): number => def?.building?.plinth ?? 0;
@@ -91,11 +92,18 @@ function rectsOf(p: Placed, def: Built, bays: readonly string[]): Rect[] {
   });
 }
 
-/** The map rectangles a copy's ground storey covers, and its basements' (below the datum) with each one's depth in storeys. */
-export function structureFootprint(p: Placed, def: Built): { ground: Rect[]; basements: { z: number; rects: Rect[] }[] } {
+/**
+ * The map rectangles a copy's ground storey covers, its basements' (below the datum) with each one's depth in storeys,
+ * and its rooms': the floored bays of each storey at or over the datum, with the storey's height in storeys.
+ */
+export function structureFootprint(p: Placed, def: Built): { ground: Rect[]; basements: { z: number; rects: Rect[] }[]; rooms: { z: number; rects: Rect[] }[] } {
   const ground = groundStorey(def.building).flatMap((s) => rectsOf(p, def, s.bays));
   const basements = def.building.storeys.filter((s) => s.z < 0 && s.bays.length).map((s) => ({ z: s.z, rects: rectsOf(p, def, s.bays) }));
-  return { ground, basements };
+  const rooms = def.building.storeys
+    .filter((s) => s.z >= 0 && s.bays.length)
+    .map((s) => ({ z: s.z, rects: rectsOf(p, def, s.noFloor?.length ? s.bays.filter((k) => !s.noFloor!.includes(k)) : s.bays) }))
+    .filter((r) => r.rects.length);
+  return { ground, basements, rooms };
 }
 
 /** The bay corners of a copy's ground storey on the map (each once): what Snap reads. */
@@ -161,6 +169,9 @@ function rectDistance(rects: readonly Rect[], x: number, z: number): number {
   return best;
 }
 
+/** Where a ground storey's cut starts, from its floor (structurePad): a little under the slab's top, so no hairline of a slope shows over it; ground the pad laid (STRUCTURE_UNDER below) stays whole. */
+export const ROOM_CLEAR = -0.02;
+
 /** One copy's shaping of the ground: heights (cm over the terrain's base) by vertex, and its basements' cuts. */
 interface Pad {
   idx: number[];
@@ -179,6 +190,11 @@ export function structurePad(t: TerrainData, p: Placed & Pick<SetPiecePlacement,
   // a basement room.
   const L = SET_PIECE_GRID.levelHeight;
   for (const b of fp.basements) for (const [ax, az, bx, bz] of b.rects) out.cuts.push({ min: [ax, datum + b.z * L - 0.55, az], max: [bx, datum - 0.01, bz] });
+  // Nor does ground cross a room over the datum (owner, 2026-12-13, a tunnel joins a building on any level): where a
+  // hill, or the earth banked over a buried tunnel beside the building, would lie inside a floored storey, the surface
+  // is taken out from its floor to its top (an upper storey's from its floor's own height: no sliver left
+  // between two storeys' cuts). Ground the pad laid under the ground floor stays (the usual case: nothing cut).
+  for (const r of fp.rooms) for (const [ax, az, bx, bz] of r.rects) out.cuts.push({ min: [ax, datum + r.z * L + (r.z > 0 ? -0.01 : ROOM_CLEAR), az], max: [bx, datum + (r.z + 1) * L - 0.01, bz] });
   if (mode !== 'fit' && mode !== 'cut') return out;
   const rects = [...fp.ground, ...fp.basements.flatMap((b) => b.rects)];
   if (!rects.length) return out;

@@ -44,7 +44,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
   switch (o.t) {
     case 'hello':
       return typeof o.protocol === 'number' && typeof o.name === 'string'
-        ? { t: 'hello', protocol: o.protocol, name: o.name, ...(typeof o.look === 'string' && o.look.length <= 64 ? { look: o.look } : {}), ...(typeof o.admin === 'string' && o.admin && o.admin.length <= 200 ? { admin: o.admin } : {}), ...(typeof o.pk === 'string' && /^p_[A-Za-z0-9_-]{8,32}$/.test(o.pk) ? { pk: o.pk } : {}), ...(typeof o.ticket === 'string' && o.ticket.length <= 1000 ? { ticket: o.ticket } : {}), ...(isPartyTag(o.party) ? { party: o.party } : {}), ...(readRankPoints(o.rx) !== null ? { rx: o.rx as number } : {}), ...(opticShape(o.op) ? { op: opticShape(o.op)! } : {}), ...(cleanEmblemCode(o.em) ? { em: cleanEmblemCode(o.em)! } : {}), ...(isTitleId(o.tt) ? { tt: o.tt } : {}) }
+        ? { t: 'hello', protocol: o.protocol, name: o.name, ...(typeof o.look === 'string' && o.look.length <= 64 ? { look: o.look } : {}), ...(typeof o.admin === 'string' && o.admin && o.admin.length <= 200 ? { admin: o.admin } : {}), ...(typeof o.pk === 'string' && /^p_[A-Za-z0-9_-]{8,32}$/.test(o.pk) ? { pk: o.pk } : {}), ...(typeof o.ticket === 'string' && o.ticket.length <= 1000 ? { ticket: o.ticket } : {}), ...(isPartyTag(o.party) ? { party: o.party } : {}), ...(readRankPoints(o.rx) !== null ? { rx: o.rx as number } : {}), ...(opticShape(o.op) ? { op: opticShape(o.op)! } : {}), ...(cleanEmblemCode(o.em) ? { em: cleanEmblemCode(o.em)! } : {}), ...(isTitleId(o.tt) ? { tt: o.tt } : {}), ...(Number.isInteger(o.mf) && (o.mf as number) >= 1 && (o.mf as number) <= 9999 ? { mf: o.mf as number } : {}), ...(typeof o.hv === 'number' && Number.isInteger(o.hv) && o.hv > 0 && o.hv < 1000 ? { hv: o.hv } : {}) }
         : null;
     case 'optics': {
       const op = o.op === undefined ? {} : opticShape(o.op, true);
@@ -85,6 +85,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
         // Optional fields: weapon selection and the tick the player was viewing (lag compensation).
         if (typeof r.weapon === 'number') input.weapon = r.weapon;
         if (typeof r.viewTick === 'number') input.viewTick = r.viewTick;
+        if (typeof r.lf === 'number') input.lf = r.lf;
         if (typeof r.say === 'number') input.say = r.say;
         if (typeof r.build === 'number') input.build = r.build;
         if (typeof r.fireMode === 'number') input.fireMode = r.fireMode;

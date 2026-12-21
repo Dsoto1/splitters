@@ -124,9 +124,9 @@ describe('third-person pistol without trigger points: held as first person holds
 const POINTED = Object.values(CORE_WEAPONS).filter((w) => w.view.hold.style === 'pistol' && w.view.hold.support && w.view.hold.trigger);
 
 describe('third-person pistol: the hand on each gun\'s trigger, strap and backstrap', () => {
-  it('has the points for all 14 two-handed pistol-style guns', () => {
+  it('has the points for all 15 two-handed pistol-style guns', () => {
     expect(POINTED.map((w) => w.id.replace('core.', '')).sort()).toEqual(
-      ['builder', 'covert_pistol', 'duty_pistol', 'flare_gun', 'flintlock_pistol', 'freeze_ray', 'gilded_pistol', 'hand_cannon', 'heart_taser', 'hornet', 'laser_blaster', 'pistol', 'pulse_pistol', 'revolver'],
+      ['builder', 'covert_pistol', 'dragon_pistol', 'duty_pistol', 'flare_gun', 'flintlock_pistol', 'freeze_ray', 'gilded_pistol', 'hand_cannon', 'heart_taser', 'hornet', 'laser_blaster', 'pistol', 'pulse_pistol', 'revolver'],
     );
   });
 

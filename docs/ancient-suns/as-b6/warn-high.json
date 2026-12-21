@@ -1,0 +1,268 @@
+{
+ "GFX": "high",
+ "reduce": {
+  "vol": "0",
+  "caps": "dir",
+  "seatKeys": [
+   "index",
+   "host",
+   "seat",
+   "weaponAsk",
+   "triggerLatch",
+   "categoryPicks",
+   "notedHeld",
+   "outbox",
+   "acc",
+   "fov",
+   "adsAmount",
+   "eyeOffset",
+   "drawnPos",
+   "drawnSpeed",
+   "livedBefore",
+   "lastHealth",
+   "lastArmor",
+   "hurtFrom",
+   "states",
+   "bodies",
+   "paired",
+   "toReconcile",
+   "shieldLeft",
+   "myClass",
+   "lowHealth",
+   "damageNumbers",
+   "uav",
+   "jam",
+   "modeHud",
+   "wheel",
+   "orderWheel",
+   "chatWheel",
+   "pingWheel",
+   "squadLed",
+   "ride",
+   "vehicleCam",
+   "rideView",
+   "thirdPerson",
+   "tpClose",
+   "tpAim",
+   "aimState",
+   "holdUse",
+   "spectator",
+   "specCam",
+   "outOfPlay",
+   "lastHitBy",
+   "teamPending",
+   "pings",
+   "chatBox",
+   "bigMap",
+   "squadHud",
+   "sounds",
+   "heard",
+   "meleeHeld",
+   "ownRounds",
+   "captions",
+   "rumbleOn",
+   "cardClass",
+   "cardClassTaken",
+   "portraitLook",
+   "look",
+   "frames"
+  ]
+ },
+ "under": [
+  [
+   {
+    "hurt": 0.56,
+    "dir": true
+   },
+   {
+    "hurt": 0.542,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0.185,
+    "dir": true
+   },
+   {
+    "hurt": 0.167,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ],
+  [
+   {
+    "hurt": 0,
+    "dir": true
+   },
+   {
+    "hurt": 0,
+    "dir": true
+   }
+  ]
+ ],
+ "peak": [
+  0.56,
+  0.542
+ ],
+ "dirSeen": [
+  true,
+  true
+ ],
+ "capsDuring": [
+  {
+   "mode": "dir",
+   "shown": [],
+   "texts": [
+    "1:Gunfire, far left ×2",
+    "2:Gunfire, behind ×3",
+    "1:Gunfire, far left ×3",
+    "2:Gunfire, behind ×4",
+    "2:Footsteps, behind",
+    "3:Gunfire, ahead"
+   ]
+  },
+  {
+   "mode": "dir",
+   "shown": [],
+   "texts": [
+    "1:Gunfire, right",
+    "2:Gunfire, far right ×3",
+    "1:Gunfire, right ×2",
+    "2:Gunfire, far right ×4",
+    "1:Footsteps, right",
+    "0:Gunfire, ahead"
+   ]
+  }
+ ],
+ "low": [
+  {
+   "hurt": 0.314,
+   "dir": false,
+   "low": 0.317,
+   "captions": {
+    "mode": "dir",
+    "shown": [
+     "Heartbeat (low health)"
+    ],
+    "texts": [
+     "1:Gunfire, far left ×2",
+     "2:Gunfire, behind ×3",
+     "1:Gunfire, far left ×3",
+     "2:Gunfire, behind ×4",
+     "2:Footsteps, behind",
+     "3:Gunfire, ahead"
+    ]
+   }
+  },
+  {
+   "hurt": 0.292,
+   "dir": false,
+   "low": 0.317,
+   "captions": {
+    "mode": "dir",
+    "shown": [
+     "Heartbeat (low health)"
+    ],
+    "texts": [
+     "1:Gunfire, right",
+     "2:Gunfire, far right ×3",
+     "1:Gunfire, right ×2",
+     "2:Gunfire, far right ×4",
+     "1:Footsteps, right",
+     "0:Gunfire, ahead"
+    ]
+   }
+  }
+ ],
+ "errs": []
+}

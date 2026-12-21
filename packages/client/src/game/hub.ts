@@ -1,4 +1,4 @@
-import { LOBBY_HEARTBEAT_SECONDS, PROTOCOL_VERSION, type LobbyAdvert, type LobbyListing } from '@tiletrigger/shared';
+import { LOBBY_HEARTBEAT_SECONDS, MAP_FORMAT_VERSION, PROTOCOL_VERSION, type LobbyAdvert, type LobbyListing } from '@tiletrigger/shared';
 import { accessToken } from '../account.ts';
 
 /**
@@ -109,7 +109,7 @@ export class LobbyAdvertiser {
   private async tick(): Promise<void> {
     const url = lobbyUrl();
     if (!url || this.stopped) return;
-    const body = JSON.stringify({ ...this.advert(), version: PROTOCOL_VERSION });
+    const body = JSON.stringify({ ...this.advert(), version: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION });
     try {
       if (this.id) {
         const res = await fetch(`${url}/${this.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Lobby-Secret': this.secret }, body });

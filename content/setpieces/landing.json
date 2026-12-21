@@ -14,8 +14,8 @@
         { "kind": "prop", "model": "prop.lcvp_beached", "position": [4,0,4], "yaw": 0, "scale": 1 },
         { "kind": "prop", "model": "prop.hedgehog_beach", "position": [-2.2,0,-1.4], "yaw": 0.5, "scale": 1 },
         { "kind": "prop", "model": "prop.hedgehog_beach", "position": [10.4,0,0.6], "yaw": 1.2, "scale": 1 },
-        { "kind": "prop", "model": "prop.ww2_ammo_crate", "position": [6.6,0,10.6], "yaw": 0.35, "scale": 1 },
-        { "kind": "prop", "model": "prop.ww2_ammo_crate", "position": [1.4,0,10.9], "yaw": -0.6, "scale": 1 },
+        { "kind": "prop", "model": "kit.crate.ammo_ww2", "position": [6.6,0,10.6], "yaw": 0.35, "scale": 1 },
+        { "kind": "prop", "model": "kit.crate.ammo_ww2", "position": [1.4,0,10.9], "yaw": -0.6, "scale": 1 },
         { "kind": "prop", "model": "prop.timber_baulk", "position": [9.6,0,9.4], "yaw": 1.1, "scale": 1 }
       ],
       "notes": { "design": "The craft is 10.7 m long and 3.3 m wide (sized to an LCVP), collides as voxels (its well, ramp and gunwales as modelled: walk up the ramp into the well, shoot over the sides)." }

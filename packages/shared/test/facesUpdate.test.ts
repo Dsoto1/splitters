@@ -127,6 +127,23 @@ describe('updateVisibleFaces', () => {
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
   });
 
+  it('stays partial with over a quarter of the drawn boxes to clip again (copies with their trim and the walls it touches), and matches a full pass', () => {
+    // Ten copies far apart above 340 floor boxes: each copy's 7 boxes (6 and a trim course) change, and each has 6
+    // unchanged walls touching them: 130 of 470 drawn boxes (28 %) clipped again, where a full pass costs about 3 times as much.
+    const ground = Array.from({ length: 340 }, (_, i) => box([(i % 20) * 10, -1, Math.floor(i / 20) * 10], [(i % 20) * 10 + 10, 0, Math.floor(i / 20) * 10 + 10], 'floor', { sourceId: `g${i}` }));
+    const walls = Array.from({ length: 10 }, (_, c) => Array.from({ length: 6 }, (_, k) => box([c * 15 + k, 5, 51], [c * 15 + k + 1, 9, 51.2], 'wall', { sourceId: `w_${c}` }))).flat();
+    const house = (c: number, h: number) => [
+      ...Array.from({ length: 6 }, (_, k) => box([c * 15 + k, 5, 50], [c * 15 + k + 1, 5 + h, 51], 'floor', { sourceId: `sp_${c}` })),
+      box([c * 15, 5 + h, 51.2], [c * 15 + 6, 5 + h + 0.2, 51.4], 'trim', { sourceId: `sp_${c}` }),
+    ];
+    const a = [...ground, ...walls, ...Array.from({ length: 10 }, (_, c) => house(c, 1)).flat()];
+    const b = [...ground, ...walls, ...Array.from({ length: 10 }, (_, c) => house(c, 2)).flat()];
+    const after = updateVisibleFaces(updateVisibleFaces(null, a), b);
+    expect(after.full).toBe(false);
+    expect(after.redone).toBeGreaterThan(0.25 * b.length);
+    expect(text(after.faces)).toEqual(text(visibleFaces(b)));
+  });
+
   // The maps MapMaker was slow on (free blocks by the thousand, many turned), and one built from tiles with trim.
   // Each edit is its own test (they run in order, each on the last one's faces): a full pass over test_coverage takes
   // seconds, and the eight edits and their full passes were one test under one budget, outgrown on a busy machine

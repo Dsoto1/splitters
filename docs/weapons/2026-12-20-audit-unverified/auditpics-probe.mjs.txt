@@ -1,0 +1,59 @@
+// Temporary probe (not committed): pictures for the weapons audit's two unverified parts, main's build.
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const PORT = '4941', C = `http://127.0.0.1:${PORT}`, OUT = process.env.OUT;
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', 'dist', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+const stop = () => { try { process.kill(-server.pid); } catch {} };
+process.on('exit', stop);
+for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); } catch {} });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('page error', e.message));
+await page.goto(`${C}/?offline=training_range&gamemode=core.tdm&bots=3&test=1&sim=main`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.addStyleTag({ content: '#hud, .hud, #crosshair { visibility: hidden !important; }' });
+const sim = (fn, a) => page.evaluate(([s, a]) => window.__sim.eval(s, a), [fn.toString(), a]);
+const frames = (n) => page.evaluate((n) => new Promise((res) => { const sc = window.__cs.view.scene; let k = 0; const o = sc.onAfterRenderObservable.add(() => { if (++k >= n) { sc.onAfterRenderObservable.remove(o); res(); } }); }), n);
+const look = (at) => page.evaluate((l) => { const e = window.__cs.view.scene.activeCamera.globalPosition; window.__cs.input.yaw = Math.atan2(l.x - e.x, l.z - e.z); window.__cs.input.pitch = Math.atan2(l.y - e.y, Math.hypot(l.x - e.x, l.z - e.z)); }, at);
+const pin = (at) => sim((m, me, a) => { clearInterval(self.__ap); self.__ap = setInterval(() => { me.health = 100; me.move = { ...me.move, pos: { ...a }, velY: 0, grounded: true }; }, 50); }, at);
+// Hold the bot still (no moving, its own buttons) as the flows do.
+await sim((m) => { for (const c of m.combatants()) if (c.bot) { c.queue.push = (...i) => Array.prototype.push.apply(c.queue, i.map((x) => ({ ...x, forward: 0, right: 0, buttons: c.queue.fire ?? 0, ...(c.queue.yaw !== undefined ? { yaw: c.queue.yaw } : {}) }))); } });
+for (let i = 0; i < 120 && !(await sim((m) => m.combatants().some((c) => c.bot && c.alive))); i++) await sleep(1000);
+console.log('BOTS', JSON.stringify(await sim((m) => m.combatants().filter((c) => c.bot).map((c) => [c.slot, c.alive]))));
+// 2. Grapple: a bot 6 m ahead holding the grapple, firing it at you; and your own grapple after you fire it.
+const me0 = await sim((m, me) => ({ ...me.move.pos }));
+const spot = { x: me0.x, y: me0.y, z: me0.z };
+await pin(spot);
+await frames(3);
+const yaw = await page.evaluate(() => window.__cs.input.yaw);
+const bpos = { x: spot.x + Math.sin(yaw) * 4, y: spot.y, z: spot.z + Math.cos(yaw) * 4 };
+const bslot = await sim((m, me, a) => {
+  const b = m.combatants().find((c) => c.bot && c.alive);
+  m.holdOnSpawn(b, 'core.grapple');
+  b.raiseTicks = 0;
+  m.holdOnSpawn(me, 'core.grapple');
+  clearInterval(self.__bp);
+  const gcode = b.current; self.__bp = setInterval(() => { b.current = gcode; b.raiseTicks = 0; b.health = 100; b.move = { ...b.move, pos: { ...a }, velY: 0, grounded: true }; b.queue.yaw = Math.atan2(me.move.pos.x - a.x, me.move.pos.z - a.z); }, 1000 / 60);
+  return b.slot;
+}, bpos);
+await frames(20);
+await look({ x: bpos.x, y: bpos.y + 1.2, z: bpos.z });
+await frames(30);
+const held = () => page.evaluate((s) => { const v = window.__cs.view; const a = v.avatars.get(s); const n = a?.weaponNode; return { slot: a?.weaponSlot, node: n?.name ?? null, enabled: n?.isEnabled() ?? null, meshes: n ? n.getChildMeshes(false).filter((m) => m.isEnabled()).length : 0, own: v.viewmodel?.name ?? null, spentShown: v.spentShown ?? null }; }, bslot);
+await frames(60);
+console.log('SIM', JSON.stringify(await sim((m, me, s) => { const b = m.combatants().find((c) => c.slot === s); return { bot: b.weapons.get(b.current)?.def.id, me: me.weapons.get(me.current)?.def.id, dist: Math.hypot(b.move.pos.x - me.move.pos.x, b.move.pos.z - me.move.pos.z) }; }, bslot)));
+console.log('BOT HELD before', JSON.stringify(await held()));
+await page.screenshot({ path: `${OUT}/grapple-bot-before.jpg`, type: 'jpeg', quality: 85 });
+// The bot fires (hook out toward you), and you fire yours (your own spent look).
+await sim((m, me, s) => { const b = m.combatants().find((c) => c.slot === s); b.queue.fire = 2; setTimeout(() => (b.queue.fire = 0), 300); }, bslot);
+await page.evaluate(() => { window.__autoInput = { buttons: 2 }; setTimeout(() => (window.__autoInput = null), 300); });
+await frames(3);
+await page.screenshot({ path: `${OUT}/grapple-bot-firing.jpg`, type: 'jpeg', quality: 85 });
+console.log('BOT HELD firing', JSON.stringify(await held()));
+await frames(6);
+console.log('BOT HELD after fire', JSON.stringify(await held()), 'own spent', await page.evaluate(() => window.__cs.view.spentShown ?? null));
+await page.screenshot({ path: `${OUT}/grapple-bot-after-fire.jpg`, type: 'jpeg', quality: 85 });
+await browser.close(); stop(); process.exit(0);

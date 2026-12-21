@@ -1,0 +1,113 @@
+{
+ "results": [
+  {
+   "tag": "high-1-clear-solo-out",
+   "particles": 0,
+   "views": [
+    {
+     "eye": [
+      -32,
+      1.72,
+      -97
+     ],
+     "roof": false,
+     "draws": 3,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    }
+   ],
+   "soundShelter": 0,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  },
+  {
+   "tag": "high-1-clear-solo-cover",
+   "particles": 0,
+   "views": [
+    {
+     "eye": [
+      -20,
+      1.62,
+      -93
+     ],
+     "roof": true,
+     "draws": 3,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    }
+   ],
+   "soundShelter": 0,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  },
+  {
+   "tag": "high-1-rain-solo-out",
+   "particles": 3525,
+   "views": [
+    {
+     "eye": [
+      -32,
+      1.72,
+      -97
+     ],
+     "roof": false,
+     "draws": 3,
+     "shelterUsed": 0,
+     "coveredFrac": 0
+    }
+   ],
+   "soundShelter": 0,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  },
+  {
+   "tag": "high-1-rain-solo-cover",
+   "particles": 3525,
+   "views": [
+    {
+     "eye": [
+      -20,
+      1.62,
+      -93
+     ],
+     "roof": true,
+     "draws": 3,
+     "shelterUsed": 1,
+     "coveredFrac": 1
+    }
+   ],
+   "soundShelter": 1,
+   "indoorBed": {
+    "inside": false,
+    "level": 0,
+    "size": null,
+    "beds": [],
+    "outdoor": 0,
+    "indoor": 0,
+    "indoorPlaying": false
+   }
+  }
+ ],
+ "errs": []
+}

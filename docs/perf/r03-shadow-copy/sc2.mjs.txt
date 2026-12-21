@@ -1,0 +1,83 @@
+// R03-DRAW shadow-copy proof (perf session). St. Jasper's, one view, a fixed pose. Counts getParameter calls per frame
+// (by name), and at every READ/DRAW framebuffer read compares GL's answer with Babylon's _currentFramebuffer (proves the
+// fix's assumption on the build that still asks). Then 45° snap turns (static-cache redraws: copy(L, true)), and pictures.
+//   node sc.mjs <repo dir> <dist dir> <quality> <bots> <shots dir>
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [dir, dist, Q, BOTS, SHOTS] = process.argv.slice(2);
+mkdirSync(SHOTS, { recursive: true });
+const PORT = String(4700 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', dist, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch {} await sleep(500); }
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 368 } });
+await ctx.addInitScript((q) => {
+  try { localStorage.setItem('tiletrigger.graphics', q); } catch {}
+  const P = WebGL2RenderingContext.prototype, orig = P.getParameter;
+  const g = (window.__gp = { on: false, total: 0, by: {}, cmp: 0, same: 0, diff: [] });
+  P.getParameter = function (p) {
+    const r = orig.call(this, p);
+    if (g.on) {
+      g.total++; g.by[p] = (g.by[p] ?? 0) + 1;
+      if ((p === 0x8caa || p === 0x8ca6) && window.__eng) {
+        g.cmp++;
+        const cur = window.__eng._currentFramebuffer ?? null;
+        if (cur === r) g.same++; else if (g.diff.length < 20) g.diff.push({ p, gl: String(r), eng: String(cur) });
+      }
+    }
+    return r;
+  };
+  // Bindings around each copy: the state before the copy's own bind vs after its two restores (READ 0x8ca8, DRAW 0x8ca9, both 0x8d40).
+  const bind = P.bindFramebuffer, blit = P.blitFramebuffer;
+  const st = { r: null, d: null }; let before = null, pending = 0; g.copies = 0; g.restored = 0; g.bad = [];
+  P.bindFramebuffer = function (t, fb) {
+    const prev = { r: st.r, d: st.d };
+    bind.call(this, t, fb);
+    if (t === 0x8d40) { st.r = fb; st.d = fb; } else if (t === 0x8ca8) st.r = fb; else if (t === 0x8ca9) st.d = fb;
+    if (pending && --pending === 0 && g.on) { g.copies++; if (st.r === before.r && st.d === before.d) g.restored++; else if (g.bad.length < 10) g.bad.push({ before: [String(before.r), String(before.d)], after: [String(st.r), String(st.d)] }); }
+    this.__prev = prev;
+  };
+  P.blitFramebuffer = function (...a) { before = this.__prev; blit.apply(this, a); pending = 2; };
+}, Q);
+const page = await ctx.newPage();
+let errs = 0;
+page.on('pageerror', (e) => { errs++; console.error('pageerror', e.message); });
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&offline=st_johns&god=1&bots=${BOTS}&gamemode=core.tdm`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => window.__cs.view.prewarmed, null, { timeout: 600000, polling: 1000 }).catch(() => console.error('warm-up not finished'));
+const frames = (n) => page.evaluate((n) => new Promise((res) => { const s = window.__cs.view.scene; let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); res(); } }); }), n);
+const pose = await page.evaluate(() => { window.__eng = window.__cs.view.scene.getEngine(); const i = window.__cs.input; window.__yaw0 = i.yaw; window.__pitch0 = i.pitch; return { yaw: i.yaw, pitch: i.pitch, pos: window.__cs.local.move?.pos }; });
+await frames(20);
+const measure = async (label, n) => {
+  await page.evaluate(() => { const g = window.__gp; g.total = 0; g.by = {}; g.cmp = 0; g.same = 0; g.diff = []; g.copies = 0; g.restored = 0; g.bad = []; g.on = true; });
+  await frames(n);
+  return page.evaluate(({ label, n }) => { const g = window.__gp; g.on = false; return { label, frames: n, perFrame: g.total / n, by: g.by, cmp: g.cmp, same: g.same, diff: g.diff, copies: g.copies, restored: g.restored, bad: g.bad }; }, { label, n });
+};
+const out = { quality: Q, bots: BOTS, pose, rows: [] };
+out.rows.push(await measure('one view, still', 20));
+// Context loss and back (the cache and its DepthCopy are made again).
+const lost = await page.evaluate(() => { const ext = window.__eng._gl?.getExtension('WEBGL_lose_context'); window.__loseCtx = ext; ext?.loseContext(); return !!ext; });
+await page.waitForFunction(() => window.__eng._contextWasLost, null, { timeout: 20000 }).catch(() => {});
+await page.evaluate(() => window.__loseCtx.restoreContext());
+await page.waitForFunction(() => !window.__eng._contextWasLost, null, { timeout: 60000 }).catch(() => {});
+await page.waitForFunction(() => !window.__cs.view.contextState().restoring, null, { timeout: 300000, polling: 1000 }).catch(() => console.error('restore not finished'));
+await frames(10);
+out.rows.push(await measure(`after a lost context (${lost})`, 20));
+await page.screenshot({ path: `${SHOTS}/after-loss.png` });
+// A seat change: two views, then one again.
+await page.evaluate(() => window.__cs.view.setSeats(2));
+await frames(10);
+out.rows.push(await measure('two seats', 20));
+await page.screenshot({ path: `${SHOTS}/two-seats.png` });
+await page.evaluate(() => window.__cs.view.setSeats(1));
+await frames(10);
+out.rows.push(await measure('one seat again', 20));
+await page.screenshot({ path: `${SHOTS}/one-again.png` });
+out.pageErrors = errs;
+writeFileSync(`${SHOTS}/sc.json`, JSON.stringify(out, null, 1));
+for (const r of out.rows) console.log(`${r.label}: ${r.perFrame.toFixed(2)} getParameter/frame ${JSON.stringify(r.by)}; fb reads ${r.cmp}, equal to _currentFramebuffer ${r.same}; copies ${r.copies}, bindings put back ${r.restored}${r.bad.length ? ' BAD ' + JSON.stringify(r.bad) : ''}${r.diff.length ? ' DIFF ' + JSON.stringify(r.diff) : ''}`);
+await browser.close();
+process.exit(errs ? 3 : 0);

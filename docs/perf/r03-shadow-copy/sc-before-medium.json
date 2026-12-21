@@ -1,0 +1,101 @@
+{
+ "quality": "medium",
+ "bots": "0",
+ "pose": {
+  "yaw": 1.571,
+  "pitch": 0
+ },
+ "rows": [
+  {
+   "label": "still",
+   "frames": 30,
+   "perFrame": 2.066666666666667,
+   "by": {
+    "36006": 31,
+    "36010": 31
+   },
+   "cmp": 62,
+   "same": 62,
+   "diff": [],
+   "copies": 31,
+   "restored": 31,
+   "bad": []
+  },
+  {
+   "label": "turn 45°",
+   "frames": 6,
+   "perFrame": 2.3333333333333335,
+   "by": {
+    "36006": 7,
+    "36010": 7
+   },
+   "cmp": 14,
+   "same": 14,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 90°",
+   "frames": 6,
+   "perFrame": 2.3333333333333335,
+   "by": {
+    "36006": 7,
+    "36010": 7
+   },
+   "cmp": 14,
+   "same": 14,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 135°",
+   "frames": 6,
+   "perFrame": 2.3333333333333335,
+   "by": {
+    "36006": 7,
+    "36010": 7
+   },
+   "cmp": 14,
+   "same": 14,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "turn 180°",
+   "frames": 6,
+   "perFrame": 2.3333333333333335,
+   "by": {
+    "36006": 7,
+    "36010": 7
+   },
+   "cmp": 14,
+   "same": 14,
+   "diff": [],
+   "copies": 7,
+   "restored": 7,
+   "bad": []
+  },
+  {
+   "label": "back, still",
+   "frames": 20,
+   "perFrame": 2.1,
+   "by": {
+    "36006": 21,
+    "36010": 21
+   },
+   "cmp": 42,
+   "same": 42,
+   "diff": [],
+   "copies": 21,
+   "restored": 21,
+   "bad": []
+  }
+ ],
+ "pageErrors": 0
+}

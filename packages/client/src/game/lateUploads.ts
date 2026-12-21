@@ -68,11 +68,15 @@ export class LateImages {
     return this.waiting.length;
   }
 
-  /** An upload: at once while the spreader is off, else in a frame's turn. */
-  put(go: () => void): void {
+  /**
+   * An upload: at once while the spreader is off, else in a frame's turn. `first`: at the head of the queue (your own
+   * held gun's KTX2 maps, content/ktx2Uploads.ts), still behind characters' maps.
+   */
+  put(go: () => void, first = false): void {
     if (!this.spread.active) return go();
     this.stats.spread++;
-    this.waiting.push({ go, at: this.now() });
+    if (first) this.waiting.unshift({ go, at: this.now() });
+    else this.waiting.push({ go, at: this.now() });
     this.stats.mostWaiting = Math.max(this.stats.mostWaiting, this.waiting.length);
   }
 

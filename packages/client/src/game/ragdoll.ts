@@ -282,6 +282,16 @@ export class Ragdoll {
     }
   }
 
+  /** A wave (the Repulsion Cannon's) pushes the whole body: every capsule gains `v`, and the body gets its time again. */
+  shove(v: Vec3): void {
+    if (this.frozen) return;
+    this.kick();
+    for (const p of this.parts) {
+      const now = p.body.linvel();
+      p.body.setLinvel({ x: now.x + v.x, y: now.y + v.y, z: now.z + v.z }, true);
+    }
+  }
+
   /** Stop simulating: the bodies go back to the pool; the bones keep the pose they have. */
   freeze(): void {
     if (this.frozen) return;

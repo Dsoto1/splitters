@@ -1,0 +1,13 @@
+#!/bin/bash
+# M01 before/after series (main ee2c2e276 copy vs the fix build), one at a time.
+cd /tmp/claude-0/s/819811973769/scratchpad/m01
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome
+S5="none:maple_court,gunsmith:sandgate,none:glasswork_office,recap:maple_court,recap:glasswork_office"
+S8="recap:sandgate,gunsmith:maple_court,recap:glasswork_office,none:sandgate,recap:maple_court,gunsmith:glasswork_office,recap:sandgate,none:maple_court"
+run() { echo "== $1"; OUTDIR=$PWD/$2 SEQ="$3" HEAP=1 timeout 3500 node probe.mjs /home/user/splitters $4 $1.json > $1.log 2>&1; echo "exit $?"; grep '^{' $1.log | cut -c1-260; grep -c "path 1" $1.log; }
+run fix-s5 dist-fix "$S5" 4620
+run main-s5 dist-main-ee2c2e276 "$S5" 4621
+run fix-s8 dist-fix "$S8" 4622
+run main-s8 dist-main-ee2c2e276 "$S8" 4623
+RECAP_FAIL=1 run fix-fail dist-fix "recap:sandgate,recap:sandgate,recap:maple_court" 4624
+echo SERIES-DONE

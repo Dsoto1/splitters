@@ -8,7 +8,8 @@
 // The file may be the page's download or what its Copy put on the clipboard (a ```json fence around it is fine).
 // Checks the whole set first (known weapon and sound ids, stats in range, the version; tools/content/weapons.mjs's
 // rules for hiding) and writes nothing if anything is wrong. Then it writes:
-//   content/weapons/<name>.json   name, hidden, category, description (notes.description), sounds, stats
+//   content/weapons/<name>.json   name, hidden, category, description (notes.description), sounds, stats,
+//                                 ballistics (its `ballistic` round profile and `view.impact`)
 //   content/throwables.json       a throwable's explosion and active sounds
 //   content/weapon-sets.json      the sets' lists
 //   docs/QUEUE.md                 each note as a line under "Weapon notes from the owner"
@@ -21,7 +22,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
-import { CHANGE_SET_FORMAT, KEEPS_NONE, NO_SOUND, SOUND_KEYS, blowsUp, hasActive, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
+import { CHANGE_SET_FORMAT, FAMILY_ROUND, HITSCAN, KEEPS_NONE, NO_SOUND, SOUND_KEYS, SURFACE_IMPACT, blowsUp, hasActive, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
 import { ROOT, hideBlockers } from './weapons.mjs';
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -51,7 +52,8 @@ export function loadRepo(root = ROOT) {
   const throwablesText = readFileSync(join(root, 'content/throwables.json'), 'utf8');
   const pickups = readJson(root, 'content/pickups.json').pickups;
   const weaponsTs = readFileSync(join(root, 'packages/shared/src/sim/weapons.ts'), 'utf8');
-  const categories = [...(weaponsTs.match(/export const WEAPON_CATEGORIES\s*=\s*\[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const tsList = (name) => [...(weaponsTs.match(new RegExp(`export const ${name}\\s*=\\s*\\[([^\\]]*)\\]`))?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const categories = tsList('WEAPON_CATEGORIES');
   return {
     root,
     families,
@@ -63,6 +65,7 @@ export function loadRepo(root = ROOT) {
     sounds: new Set(Object.keys(readJson(root, 'content/sounds.json').sounds)),
     pickupWeapons: new Set(pickups.filter((p) => p.effect?.kind === 'weapon').map((p) => p.effect.weapon)),
     categories,
+    impactLooks: tsList('ROUND_IMPACT_LOOKS'),
     characters: readdirSync(join(root, 'content/characters'))
       .filter((f) => f.endsWith('.json'))
       .sort()
@@ -101,6 +104,8 @@ export function context(repo) {
     sounds: repo.sounds,
     sets: repo.sets.sets,
     categories: repo.categories,
+    rounds: Object.keys(repo.families.families).filter((id) => repo.families.families[id].ballistic),
+    impactLooks: repo.impactLooks,
     blockers: (id) => hideBlockers(id, repo.root),
     throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
     characters: new Set(repo.characters.map((c) => c.manifest.look)),
@@ -192,8 +197,26 @@ export function applyToWeapon(repo, file, e) {
       }
     }
   }
+  const { round, impact } = e.ballistics ?? {};
+  if (round !== undefined) {
+    const was = 'ballistic' in f ? (f.ballistic === null ? HITSCAN : (Object.keys(repo.families.families).find((id) => JSON.stringify(repo.families.families[id].ballistic) === JSON.stringify(f.ballistic)) ?? 'its own')) : `${f.family ?? 'no family'}'s`;
+    const to = round === FAMILY_ROUND ? undefined : round === HITSCAN ? null : { ...repo.families.families[round].ballistic };
+    if (JSON.stringify(to) !== JSON.stringify(f.ballistic)) {
+      if (to === undefined) delete f.ballistic;
+      else f = withKey(f, 'ballistic', to, ['accuracy', 'kick', 'reload', 'falloff', 'handling', 'view', 'notes']);
+      lines.push(`round ${was} → ${round === FAMILY_ROUND ? `${f.family ?? 'no family'}'s` : round}`);
+    }
+  }
+  if (impact !== undefined) {
+    const was = f.view.impact;
+    const to = impact === SURFACE_IMPACT ? undefined : impact;
+    if (to !== was) {
+      f.view = to === undefined ? (({ impact: _i, ...v }) => v)(f.view) : withKey(f.view, 'impact', to, ['beam', 'muzzle', 'muzzleAt', 'altShot', 'optic']);
+      lines.push(`impact look ${was ?? "the surface's own"} → ${to ?? "the surface's own"}`);
+    }
+  }
   for (const [path, v] of Object.entries(e.stats ?? {})) {
-    const before = currentStat(repo, file, path);
+    const before = currentStat(repo, f, path);
     if (JSON.stringify(before) === JSON.stringify(v)) continue;
     const [head, leaf] = path.split('.');
     if (!leaf) {

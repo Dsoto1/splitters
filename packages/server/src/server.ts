@@ -16,6 +16,10 @@ import {
   MAX_PLAYER_SLOTS,
   SCORE_LIMIT_MAX,
   PROTOCOL_VERSION,
+  REPLACED_REASON,
+  MAP_FORMAT_CLOSE,
+  MF_INTRODUCED,
+  mapFormatRefusal,
   SNAPSHOT_INTERVAL_TICKS,
   TICK_RATE,
   encodeSnapshots,
@@ -61,7 +65,7 @@ import {
   type ServerMessage,
   type ServerStats,
 } from '@tiletrigger/shared';
-import { AWAY, BotFiller, HostControl, Match, initNavigation, simProfile, validateNavigation } from '@tiletrigger/shared/match';
+import { AWAY, BotFiller, HostControl, Match, initNavigation, placesTaken, simProfile, validateNavigation } from '@tiletrigger/shared/match';
 import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { answerDiscovery, lanAddresses } from './lan.ts';
 import { expandRotation, readRotationPresets, suiteLookup, suitePool } from './rotation.ts';
@@ -408,8 +412,13 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   };
   /** The team size to keep on a map change: the admin's, unless only a map's cap set it (then it follows the asked fill). */
   const travelTeamSize = (): number | null => (control.fill !== cappedFill || askedFill === cappedFill ? control.state().teamSize : null);
-  /** Scenario chains: what each player (by name) takes into the next map, until they rejoin. */
+  /**
+   * Scenario chains: what each player takes into the next map, until they rejoin. Kept by their key (account, else
+   * browser key: the one a dropped place is held for), so two people with one name each get their own back, under any
+   * name; a player with no key falls back to their name (`name:…`), which only a keyless arrival of that name takes.
+   */
   let carried = new Map<string, CarryOver>();
+  const carryKey = (key: string | null, name: string): string => key ?? `name:${name}`;
   /** A won map with somewhere to go: travel at this tick (late in the intermission). */
   let travel: { atTick: number; map: MapDocument; rules: MatchRules; index: number; carry: { score: boolean; loadout: boolean }; fill?: number } | null = null;
   /** The map rotation: which maps of our suite it may name, the built-in presets, and the list itself. */
@@ -620,10 +629,13 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           conn.close(4001, 'protocol');
           return;
         }
-        // The host's own cap on people (its upload carries every player's stream); bots fill the rest.
-        if (humans() >= maxPlayers) {
-          send(client, { t: 'reject', reason: `server full (${maxPlayers} players)` });
-          conn.close(4002, 'full');
+        // A player whose game can't read this map (an older build) is told so now, before they take a place or retire
+        // a working connection of the same browser (GPT audit MV01/MV02; owner, 2026-12-15).
+        const tooNew = mapFormatRefusal(map.formatVersion, msg.mf);
+        if (tooNew) {
+          event(`refused ${joinName(msg.name)}: map format v${map.formatVersion}, reads v${msg.mf ?? `${MF_INTRODUCED} at most`}`);
+          send(client, { t: 'reject', reason: tooNew });
+          conn.close(MAP_FORMAT_CLOSE, 'format');
           return;
         }
         // Signed in with a username: that's their name here, as a verified account. Everyone else plays as a guest under the name they typed.
@@ -641,25 +653,39 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           send(client, { t: 'reject', reason });
           conn.close(code, 'limit');
         };
-        if (!joinsAll.allow('all') || (by !== null && !joinsBy.allow(by))) return refuse('Too many people are joining right now: try again in a minute', 4011);
-        if (address && !own && [...clients].filter((c) => c !== client && c.slot !== null && c.who?.address === address).length >= JOIN_LIMITS.perAddress) {
-          return refuse(`At most ${JOIN_LIMITS.perAddress} players from one network`, 4012);
-        }
-        // The same browser (or account) again: this connection replaces the old one (a reconnect after a drop the server
-        // hasn't noticed yet), so one browser never holds two places; the old place is kept for this connection to take back.
+        // One policy for the same browser (or account) joining again (GPT audit N07): find its old connection first
+        // (a reconnect after a drop the server hasn't noticed yet, or a second tab), check this one may join at all,
+        // and only then retire the old one. Its place is this connection's, even at the player cap.
         const key0 = awayKey(who);
         const old = key0 ? [...clients].find((c) => c !== client && c.slot !== null && awayKey(c.who) === key0) : undefined;
-        if (old) {
-          clients.delete(old);
-          bots.hold(old.slot!, 'dropped', key0, control.fill);
-          old.conn.close(4010, 'replaced by a new connection');
+        // The host's own cap on people (its upload carries every player's stream); bots fill the rest. A handoff from
+        // the old connection adds nobody. Once the old link has closed, its place waits for this browser, but another
+        // player who got in meanwhile has the room: "full, try again" (owner, 2026-12-15).
+        if (humans() - (old ? 1 : 0) >= maxPlayers) {
+          event(`refused ${name}: server full`);
+          send(client, { t: 'reject', reason: `server full (${maxPlayers} players)` });
+          conn.close(4002, 'full');
+          return;
         }
+        if (!joinsAll.allow('all') || (by !== null && !joinsBy.allow(by))) return refuse('Too many people are joining right now: try again in a minute', 4011);
+        if (address && !own && [...clients].filter((c) => c !== client && c !== old && c.slot !== null && c.who?.address === address).length >= JOIN_LIMITS.perAddress) {
+          return refuse(`At most ${JOIN_LIMITS.perAddress} players from one network`, 4012);
+        }
+        // Refused (the ban list): the player whose key it carries keeps playing (a guest key proves nothing).
         const banned = opts.admission?.(who);
         if (banned) {
           event(`refused ${name}${sub ? ' (signed in)' : ''}: ${banned}`);
           send(client, { t: 'reject', reason: banned });
           conn.close(4004, 'banned');
           return;
+        }
+        // Now the old connection goes, its place kept for this one to take back. Its tab is told why and stays out
+        // (a reject is final: rejoinPolicy.ts), so two tabs never trade the place to and fro.
+        if (old) {
+          clients.delete(old);
+          bots.hold(old.slot!, 'dropped', key0, control.fill);
+          send(old, { t: 'reject', reason: REPLACED_REASON });
+          old.conn.close(4010, REPLACED_REASON);
         }
         // Back after a dropped connection: their kept place (a bot was playing it). Else take over a bot
         // where it stands (team that needs a player), or a free slot.
@@ -668,8 +694,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         // The map's player cap for this mode (MapMaker's, else the automatic one): bots fill up to it, people too.
         // (Or the match's size, when the admin set more.)
         const cap = Math.max(mapPlayerCaps(map, match.rules.mode).max, control.fill);
-        if (!back && humans() >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
-        const player = back ?? bots.join(name, msg.look, control.fill, msg.party);
+        if (!back && placesTaken(match) >= cap) return refuse(`match full (${map.metadata.name} takes ${cap} players in ${MODE_LABELS[match.rules.mode]})`, 4002);
+        const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key] : []);
         if (!player) {
           send(client, { t: 'reject', reason: 'server full' });
           conn.close(4002, 'full');
@@ -690,10 +716,11 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         event(`${name} ${back ? 'is back' : 'joined'} (${sub ? 'signed in' : 'guest'}${address ? `, ${address}` : ''}) as slot ${player.slot}`);
         if (back) notice(`${name} is back`);
         // Back from a map change: pick up your score and weapons.
-        const carry = back ? undefined : carried.get(player.name);
+        const carryAt = carryKey(key, player.name);
+        const carry = back ? undefined : carried.get(carryAt);
         if (carry) {
           match.applyCarry(player, carry);
-          carried.delete(player.name);
+          carried.delete(carryAt);
         }
         send(client, {
           t: 'welcome',
@@ -784,6 +811,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     return {
       game: 'tiletrigger',
       version: PROTOCOL_VERSION,
+      mf: map.formatVersion,
       name: opts.name ?? `${map.metadata.name} server`,
       map: map.metadata.name,
       mode: match.rules.mode,
@@ -915,7 +943,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     for (const c of match.combatants()) {
       if (c.kind !== 'human') continue;
       const all = match.carryOf(c);
-      carried.set(c.name, { ...(t.carry.score ? { kills: all.kills, deaths: all.deaths } : {}), ...(t.carry.loadout ? { weapons: all.weapons } : {}) });
+      // Their key: their connection's, else the one their held place waits for (dropped just before the change).
+      const key = awayKey([...clients].find((x) => x.slot === c.slot)?.who) ?? c.away?.key ?? null;
+      carried.set(carryKey(key, c.name), { ...(t.carry.score ? { kills: all.kills, deaths: all.deaths } : {}), ...(t.carry.loadout ? { weapons: all.weapons } : {}) });
     }
     for (const c of clients) {
       if (c.slot !== null) send(c, { t: 'travel', map: t.map.metadata.name });

@@ -4356,6 +4356,141 @@
    "found": true,
    "ballistic": "drywall",
    "terrain": "snow"
+  },
+  {
+   "material": {
+    "id": "core.rippled_sand",
+    "displayName": "Rippled Sand",
+    "category": "Ground",
+    "pattern": "ripples",
+    "base": "#b98f56",
+    "accent": "#93703f",
+    "scale": 3,
+    "shine": 0.05,
+    "surface": "sand"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.red_clay",
+    "displayName": "Red Clay",
+    "category": "Ground",
+    "pattern": "clay",
+    "base": "#ad5738",
+    "accent": "#7d3a24",
+    "scale": 6,
+    "shine": 0.05,
+    "surface": "dirt"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "dirt"
+  },
+  {
+   "material": {
+    "id": "core.river_silt",
+    "displayName": "River Silt",
+    "category": "Ground",
+    "pattern": "silt",
+    "base": "#7d5a50",
+    "accent": "#5e4138",
+    "scale": 4,
+    "shine": 0.12,
+    "surface": "sand"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.jade_band",
+    "displayName": "Jade Stepped Band",
+    "category": "Tile",
+    "pattern": "stepped_band",
+    "base": "#d9b36c",
+    "accent": "#28634e",
+    "scale": 0.5,
+    "shine": 0.3,
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.lapis_fan",
+    "displayName": "Lapis Fan Tile",
+    "category": "Tile",
+    "pattern": "fan_tile",
+    "base": "#f1dab2",
+    "accent": "#204584",
+    "scale": 1,
+    "shine": 0.5,
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
   }
  ],
  "palette": [
@@ -4513,7 +4648,12 @@
   "core.parking_bays",
   "core.tactile_paving",
   "core.graffiti_brick",
-  "core.damaged_plaster"
+  "core.damaged_plaster",
+  "core.rippled_sand",
+  "core.red_clay",
+  "core.river_silt",
+  "core.jade_band",
+  "core.lapis_fan"
  ],
  "themes": [
   {

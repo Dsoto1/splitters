@@ -2627,6 +2627,47 @@
     }
    }
   },
+  "meshy_coachtortoise_future": {
+   "hash": "f1651e05c185eab4",
+   "arms": {
+    "skin": "#323539",
+    "cloth": "#343a3d",
+    "trim": "#202426"
+   },
+   "grip": {
+    "gripLong": [
+     0.004,
+     0.01,
+     -0.001
+    ],
+    "supportLong": [
+     0.002,
+     -0.008,
+     0
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.35,
+     "eL": 0.5,
+     "flags": [],
+     "outlier": false,
+     "auto": 0.65,
+     "none": 2.291
+    },
+    "pistol": {
+     "pick": "none",
+     "eR": 5.825,
+     "eL": 4.97,
+     "flags": [],
+     "outlier": true,
+     "auto": 8.807,
+     "none": 8.807
+    }
+   }
+  },
   "meshy_cowboy": {
    "hash": "46f8dbacf69653ba",
    "arms": {

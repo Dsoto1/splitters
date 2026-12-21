@@ -1,4 +1,4 @@
-import { emptyProgress, progressShape, type CampaignProgress, keysShape, readVouched, opticShape, cleanEmblemCode, emptyCareer, isRegion, isTitleId, readCareer, readPublicCard, regionForTimeZone, type Profile, type PublicCard, type Region, type VouchReport } from '@tiletrigger/shared';
+import { emptyProgress, guestsShape, progressShape, type ProfileGuest, type CampaignProgress, keysShape, readVouched, opticShape, cleanEmblemCode, emptyCareer, isRegion, isTitleId, readCareer, readPublicCard, regionForTimeZone, type Profile, type PublicCard, type Region, type VouchReport } from '@tiletrigger/shared';
 import { accessToken, currentAccount } from './account.ts';
 import { hubApi } from './publishedMaps.ts';
 
@@ -27,6 +27,9 @@ function readProfile(v: unknown): Profile {
     // (Checked by the hub; each reader checks its own value: captionPrefs.ts parseCaptionMode.)
     prefs: (o.prefs ?? {}) as Record<string, string>,
     campaign: progressShape(o.campaign) ?? emptyProgress(),
+    // (An older hub sends none: undefined, and this browser keeps its own.)
+    ...(o.guests !== undefined ? { guests: guestsShape(o.guests) ?? [] } : {}),
+    ...(typeof o.careerResetAt === 'number' && o.careerResetAt > 0 ? { careerResetAt: Math.floor(o.careerResetAt) } : {}),
   };
 }
 
@@ -35,13 +38,18 @@ export function setCachedCareer(career: Profile['career']): void {
   if (cache && cache.sub === currentAccount()?.sub) cache = { sub: cache.sub, profile: { ...cache.profile, career } };
 }
 
+/** The signed-in profile with new Story progress (campaign/storyProgress.ts, after the hub reset it). */
+export function setCachedCampaign(campaign: CampaignProgress): void {
+  if (cache && cache.sub === currentAccount()?.sub) cache = { sub: cache.sub, profile: { ...cache.profile, campaign } };
+}
+
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
   const url = hubApi(path);
   const token = accessToken();
   if (!url) throw new Error('no hub: profiles need the game server');
   if (!token) throw new Error('sign in first');
   const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `the server answered ${res.status}`), { status: res.status });
   return res;
 }
 
@@ -53,6 +61,22 @@ export async function loadProfile(): Promise<Profile | null> {
   try {
     const profile = readProfile(await (await call('profile')).json());
     cache = { sub: who.sub, profile };
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The signed-in player's profile asked again (another tab changed it: careerStats.ts), or null when it can't be had
+ * (then the copy from before stays).
+ */
+export async function refreshProfile(): Promise<Profile | null> {
+  const who = currentAccount();
+  if (!who) return null;
+  try {
+    const profile = readProfile(await (await call('profile')).json());
+    if (currentAccount()?.sub === who.sub) cache = { sub: who.sub, profile };
     return profile;
   } catch {
     return null;
@@ -74,7 +98,7 @@ export function sendVouch(report: VouchReport): void {
   void call('profile/vouch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report), keepalive: true }).catch(() => undefined);
 }
 
-export async function saveProfile(patch: { username?: string; region?: Region; favClass?: string | null; emblem?: string | null; title?: string | null; optics?: Record<string, string>; keys?: Record<string, string>; prefs?: Record<string, string>; campaign?: CampaignProgress }): Promise<Profile> {
+export async function saveProfile(patch: { username?: string; region?: Region; favClass?: string | null; emblem?: string | null; title?: string | null; optics?: Record<string, string>; keys?: Record<string, string>; prefs?: Record<string, string>; campaign?: CampaignProgress; guests?: ProfileGuest[] }): Promise<Profile> {
   const who = currentAccount();
   const res = await call('profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
   const profile = readProfile(await res.json());

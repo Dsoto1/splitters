@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UPLOADS_PER_FRAME, UploadSpread, WARMUP_BODIES, warmupList } from '../src/game/charWarmup.ts';
+import { UPLOADS_PER_FRAME, UploadSpread, WARMUP_BODIES, warmupList, warmupPlaces } from '../src/game/charWarmup.ts';
 
 const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -96,5 +96,38 @@ describe('uploads spread over frames', () => {
     await flush();
     expect(n).toBe(6);
     expect(s.active).toBe(false);
+  });
+});
+
+describe('the warm-up\'s places', () => {
+  const kind = (s: string) => s.split(':')[0]!;
+  /** Each kind's rows: near (its full meshes) and far (past the low-detail distance: its low-detail meshes). */
+  const rows = (places: { spec: string; far: boolean }[]) => {
+    const by = new Map<string, Set<string>>();
+    for (const p of places) by.set(kind(p.spec), (by.get(kind(p.spec)) ?? new Set()).add(p.far ? 'far' : 'near'));
+    return Object.fromEntries([...by].map(([k, r]) => [k, [...r].sort().join(',')]));
+  };
+
+  it('draws every kind of surface near and far, a kind with one body twice (its low-detail programs: e2e warmvariants, a far NPC)', () => {
+    // A training range: three whole-body looks, one NPC mannequin. Every other body far left the mannequin near only.
+    const places = warmupPlaces(['whole:a', 'npc:m', 'whole:b', 'whole:c'], kind);
+    expect(rows(places)).toEqual({ whole: 'far,near', npc: 'far,near' });
+    // Every body is still warmed, in its order.
+    expect(places.map((p) => p.spec).filter((s, i, a) => a.indexOf(s) === i)).toEqual(['whole:a', 'npc:m', 'whole:b', 'whole:c']);
+  });
+
+  it('adds nothing when every kind already has a body in each row', () => {
+    const list = ['whole:a', 'whole:b', 'npc:m', 'npc:n'];
+    const places = warmupPlaces(list, kind);
+    expect(places.map((p) => p.spec)).toEqual(list);
+    expect(rows(places)).toEqual({ whole: 'far,near', npc: 'far,near' });
+  });
+
+  it('a lone body of its kind, your own look first among them', () => {
+    const places = warmupPlaces(['whole:mine'], kind);
+    expect(places).toEqual([
+      { spec: 'whole:mine', far: false },
+      { spec: 'whole:mine', far: true },
+    ]);
   });
 });

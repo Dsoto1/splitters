@@ -1,0 +1,16 @@
+#!/bin/bash
+# M01-W case set on three builds: each visit kind GPT lists, with 15 live bots and GPT's windows; one at a time.
+cd /tmp/claude-0/s/819811973769/scratchpad/m01
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome LIVE=1 BOTS=15 TEAMS=8,8 WARM_S=30 MEAS_S=30 HOME1=4500 LATE=30000
+P=4900
+for B in m01:dist-int-m01 m01c:dist-int-m01c m01d:dist-m01d-786; do
+  L=${B%%:*}; D=${B#*:}
+  run() { echo "== $L-$1 $(date -u +%H:%M)"; OUTDIR=$PWD/$D timeout 6000 node probe2.mjs /home/user/splitters $P c-$L-$1.json > c-$L-$1.log 2>&1; echo "exit $?"; P=$((P+1)); }
+  # No recap, first recap, cached recap, Loadout, key card on, picker left open, then a second Practice (new readers), no recap.
+  SEQ="none:sandgate,recap:sandgate,recap:sandgate,gunsmith:sandgate,range:practice_range,range:practice_range,none:sandgate" URLX="&keycard=1" RANGE_CLOSE=none run open
+  # The picker closed by its own button.
+  SEQ="range:practice_range,none:sandgate" URLX="&keycard=1" RANGE_CLOSE=button run closed
+  # A refused recap stylesheet, then two recaps.
+  SEQ="recap:sandgate,recap:sandgate,recap:maple_court" RECAP_FAIL=1 run fail
+done
+echo CASES2-DONE

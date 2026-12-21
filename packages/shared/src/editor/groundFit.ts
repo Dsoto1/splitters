@@ -8,6 +8,9 @@ import { pathGeometry, pathUses, trackPointAt } from '../map/track.ts';
 import { FLOAT_TOLERANCE, settledPropY, supportBoxes, supportUnder } from '../map/settle.ts';
 import type { EditCommand } from './commands.ts';
 import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
+import { BAY, STOREY } from './buildingShapes.ts';
+import { PLAYER } from '../sim/constants.ts';
+import { VEHICLE_CLIMB_DEGREES, vehiclesStoppedBy } from '../sim/mountSlopes.ts';
 
 /**
  * Fit the ground to a build, and the reverse (MapMaker's selection menu and Paths pane; docs/BUILDING_KIT.md "Ground
@@ -298,4 +301,140 @@ export function settlePathOnGroundCommand(doc: MapDocument, pathId: string): { c
   if (!moved) return { error: 'its points are on the ground already' };
   const after: MapPath[] = paths.map((p) => (p.id === pathId ? { ...p, points } : p));
   return { command: { kind: 'setPaths', before: paths, after }, moved, most: Math.round(most * 100) / 100 };
+}
+
+// ---------------------------------------------------------------- ramps and plateaus (MapMaker terrain T2)
+
+/**
+ * A ramp on the ground (MapMaker's Terrain tab, docs/MAPMAKER_TERRAIN.md T2): a straight grade from the foot to the
+ * top, `width` metres wide, banked into the ground about by Fit ground's rule.
+ */
+export interface RampSpec {
+  /** The foot and the top (x, z). */
+  from: readonly [number, number];
+  to: readonly [number, number];
+  /** How wide the graded strip is (m). */
+  width: number;
+  /** The heights at the foot and the top (m). Absent: the ground's own height there. */
+  fromY?: number;
+  toY?: number;
+  /** How far its sides are eased into the ground (m). Absent: Fit ground's. */
+  blend?: number;
+}
+
+/**
+ * A ramp's numbers, and who can take it: players and bots walk up to PLAYER.maxSlopeDegrees (the navmesh's limit too);
+ * vehicles drive up to their measured limits (sim/mountSlopes.ts).
+ */
+export interface RampInfo {
+  fromY: number;
+  toY: number;
+  /** Along the ground, foot to top (m). */
+  length: number;
+  rise: number;
+  slopeDegrees: number;
+  /** Players and bots can walk it. */
+  walkable: boolean;
+  /** The ground vehicles it is too steep to drive up (their names; none: every one drives it), and whether that is all of them (sim/mountSlopes.ts). */
+  vehiclesStopped: string[];
+  noVehicles: boolean;
+}
+
+/** The narrowest and widest ramp (m). */
+export const RAMP_WIDTH_RANGE = { min: 2, max: 40 } as const;
+
+/** A ramp's numbers on this ground (null: no terrain under an end, or the two ends less than a cell apart). */
+export function rampInfo(t: TerrainData, spec: RampSpec): RampInfo | null {
+  const length = Math.hypot(spec.to[0] - spec.from[0], spec.to[1] - spec.from[1]);
+  const fromY = spec.fromY ?? terrainHeightAt(t, spec.from[0], spec.from[1]);
+  const toY = spec.toY ?? terrainHeightAt(t, spec.to[0], spec.to[1]);
+  if (fromY === null || toY === null || length < t.spacing) return null;
+  const rise = Math.round((toY - fromY) * 100) / 100;
+  const slopeDegrees = Math.round(((Math.atan(Math.abs(rise) / length) * 180) / Math.PI) * 10) / 10;
+  const stopped = vehiclesStoppedBy(slopeDegrees);
+  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+}
+
+/** A ramp's verdict for vehicles, in words: for MapMaker's line and the `ramp` step's log. */
+export function rampVehicleVerdict(i: Pick<RampInfo, 'vehiclesStopped' | 'noVehicles'>): string {
+  if (!i.vehiclesStopped.length) return 'vehicles can drive it';
+  if (i.noVehicles) return `too steep for vehicles (over ${VEHICLE_CLIMB_DEGREES.other}°)`;
+  return `too steep for the ${i.vehiclesStopped.join(', ')} (over ${VEHICLE_CLIMB_DEGREES.rigid}°), other vehicles can drive it`;
+}
+
+/** What a ramp or plateau made, with the props standing on the moved ground re-bedded in the same step. */
+export type GroundShapeResult<I> = GroundFitResult & { info: I };
+
+/** Lay a ramp into the ground: one undo step. */
+export function rampCommand(doc: MapDocument, spec: RampSpec): GroundShapeResult<RampInfo> | { error: string } {
+  const t = doc.terrain;
+  if (!t) return { error: 'this map has no terrain' };
+  const info = rampInfo(t, spec);
+  if (!info) return { error: 'a ramp needs its foot and its top on the terrain, at least a cell apart' };
+  const half = Math.max(RAMP_WIDTH_RANGE.min, Math.min(RAMP_WIDTH_RANGE.max, spec.width)) / 2;
+  const [ax, az] = spec.from;
+  const L = Math.hypot(spec.to[0] - ax, spec.to[1] - az);
+  const ux = (spec.to[0] - ax) / L;
+  const uz = (spec.to[1] - az) / L;
+  // Along the ramp its grade; past an end, that end's height (a landing the width of the ramp).
+  const want: Want = (x, z) => {
+    const along = (x - ax) * ux + (z - az) * uz;
+    const across = Math.abs((x - ax) * uz - (z - az) * ux);
+    const d = Math.hypot(Math.max(0, -along, along - L), Math.max(0, across - half));
+    return { d, y: info.fromY + (info.toY - info.fromY) * Math.max(0, Math.min(1, along / L)) };
+  };
+  const xs = [ax, spec.to[0]];
+  const zs = [az, spec.to[1]];
+  const fit = fitGround(t, want, spec.blend ?? GROUND_FIT_BLEND, { min: [Math.min(...xs) - half, Math.min(...zs) - half], max: [Math.max(...xs) + half, Math.max(...zs) + half] });
+  if (!fit) return { error: 'the ground is that ramp already' };
+  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set());
+  return { ...r, raised: fit.raised, lowered: fit.lowered, most: fit.most, info };
+}
+
+/** A plateau: a level pad, its sides on bay lines and its top on a storey level unless told otherwise. */
+export interface PlateauSpec {
+  /** Two opposite corners (x, z). */
+  from: readonly [number, number];
+  to: readonly [number, number];
+  /** Its height (m). Absent: the storey level nearest the ground at its first corner. */
+  y?: number;
+  /** false: the corners and the height as given (no snapping to bays and storeys). */
+  snap?: boolean;
+  blend?: number;
+}
+
+export interface PlateauInfo {
+  min: [number, number];
+  max: [number, number];
+  y: number;
+  /** Its level: storeys above the ground level (y / STOREY), when it is on one. */
+  level: number | null;
+}
+
+/** The pad a plateau makes: its corners out to the bay lines round them (at least a bay each way), its height on a storey level. */
+export function plateauInfo(t: TerrainData, spec: PlateauSpec): PlateauInfo | null {
+  const snap = spec.snap !== false;
+  const lo = (a: number, b: number) => (snap ? Math.floor(Math.min(a, b) / BAY + 1e-9) * BAY : Math.min(a, b));
+  const hi = (a: number, b: number, min: number) => (snap ? Math.max(min + BAY, Math.ceil(Math.max(a, b) / BAY - 1e-9) * BAY) : Math.max(a, b));
+  const min: [number, number] = [lo(spec.from[0], spec.to[0]), lo(spec.from[1], spec.to[1])];
+  const max: [number, number] = [hi(spec.from[0], spec.to[0], min[0]), hi(spec.from[1], spec.to[1], min[1])];
+  const ground = terrainHeightAt(t, spec.from[0], spec.from[1]);
+  const raw = spec.y ?? ground;
+  if (raw === null || !(max[0] > min[0]) || !(max[1] > min[1])) return null;
+  const y = snap && spec.y === undefined ? Math.round(raw / STOREY) * STOREY : Math.round(raw * 100) / 100;
+  const level = y / STOREY;
+  return { min, max, y, level: Number.isInteger(level) ? level : null };
+}
+
+/** Make a plateau: the ground level at its height over the pad, banked out as Fit ground banks. One undo step. */
+export function plateauCommand(doc: MapDocument, spec: PlateauSpec): GroundShapeResult<PlateauInfo> | { error: string } {
+  const t = doc.terrain;
+  if (!t) return { error: 'this map has no terrain' };
+  const info = plateauInfo(t, spec);
+  if (!info) return { error: 'a plateau needs its first corner on the terrain' };
+  const want: Want = (x, z) => ({ d: Math.hypot(Math.max(0, info.min[0] - x, x - info.max[0]), Math.max(0, info.min[1] - z, z - info.max[1])), y: info.y });
+  const fit = fitGround(t, want, spec.blend ?? GROUND_FIT_BLEND, { min: info.min, max: info.max });
+  if (!fit) return { error: 'the ground is level at that height there already' };
+  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set());
+  return { ...r, raised: fit.raised, lowered: fit.lowered, most: fit.most, info };
 }

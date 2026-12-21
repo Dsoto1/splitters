@@ -1,4 +1,5 @@
 import { coreCatalog, type TileCatalog } from './catalog.ts';
+import { matchDefaultsIssues } from './matchDefaults.ts';
 import { isCastId } from '../content/botThemes.ts';
 import { SURFACE_SLOTS, coreMaterials, coreThemes, groundThemes } from './materials.ts';
 import { RETIRED_ITEMS, getItem, isRetiredItem } from '../sim/items.ts';
@@ -7,12 +8,15 @@ import { WEAPON_CATEGORY_LABELS } from '../sim/weapons.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
-import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
+import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
-import { withPathsLaid } from './paths.ts';
+import type { GroundCut } from './terrainCuts.ts';
+import { pathRiver, withPathsLaid } from './paths.ts';
+import { riverUphill } from './rivers.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
+import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
 import { floatingProps, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
@@ -27,10 +31,11 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { expandSetPieces, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
-import { withNatureAliases } from './natureAliases.ts';
+import { withNatureAliases, withPlayedAsNature } from './natureAliases.ts';
 import { retiredMountIssues, withMountAliases } from './mountAliases.ts';
 import { builtInSetPieces } from './setPieceLibrary.ts';
 import { checkSetPieceDefinition } from './setPieceCheck.ts';
@@ -62,35 +67,12 @@ export type LoadResult =
  * `opts.forEditing`: the map as made, for MapMaker and publishing (see below). `opts.openWithErrors` (MapMaker's
  * Import and drafts): a map that reads and fits the format opens even when validation finds errors (no spawn point
  * yet, an unfinished mode): MapMaker lists them and is where they get fixed; play and publishing still refuse it.
+ * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
  */
-export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary } = {}): LoadResult {
-  let raw: unknown = json;
-  // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
-  const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
-  if (bytes > RESOURCE_BUDGETS.mapBytes) {
-    return { ok: false, issues: [{ severity: 'error', code: 'budget.bytes', message: `the map is ${(bytes / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` }] };
-  }
-  if (typeof json === 'string') {
-    try {
-      raw = JSON.parse(json);
-    } catch (e) {
-      return { ok: false, issues: [{ severity: 'error', code: 'json.parse', message: `invalid JSON: ${(e as Error).message}` }] };
-    }
-  }
-  let migrated;
-  try {
-    migrated = migrateMapDocument(raw);
-  } catch (e) {
-    if (e instanceof MapMigrationError) return { ok: false, issues: [{ severity: 'error', code: 'format.version', message: e.message }] };
-    throw e;
-  }
-  const parsed = MapDocument.safeParse(migrated.doc);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      issues: parsed.error.issues.map((i) => ({ severity: 'error', code: 'schema', message: `${i.path.join('.') || '(root)'}: ${i.message}` })),
-    };
-  }
+export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
+  const read = readMapFormat(json);
+  if (!read.ok) return read;
+  const { raw, migrated, parsed } = read;
   // A release stamp from before v39 whose map changed only by losing race mode's dead track settings keeps its version.
   // One from before v45 whose map changed only by v45's ground encoding (groundLayersV45) keeps its version too, and
   // one from before v39 checks its race settings with the ground put back as it was then.
@@ -118,9 +100,103 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // every floor, the set pieces' too, and the props on the ground re-bedded on it), as MapMaker draws it.
   // A retired prop plays as the kit family that replaced it (propAliases.ts: the family has its size, so collision is
   // unchanged), set pieces' props included; MapMaker keeps it as made.
+  // A retired Meshy plant plays as its species (natureAliases.ts NATURE_PLAYED_AS); MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(parsed.data, library, catalog);
+  // A map as played read again (a joining player's welcome: its set pieces already expanded) keeps the ground cuts its
+  // structures made (terrainCuts.ts StructureGroundCuts): the schema knows nothing of them, and without them the
+  // player's own view drew the ground across basements and rooms the match had cut it out of.
+  // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
+  const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
+  // (MapMaker 3b) Its buildings' trim too (map/geometry.ts PlayedTrim): drawn only, worked out where the map expanded.
+  const trim = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedTrim(raw);
+  const played = { ...parsed.data, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) } as MapDocument;
+  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts || trim ? played : parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
+}
+
+/**
+ * The steps that decide whether a map's JSON opens at all, MapMaker included (before any semantic check, which
+ * `openWithErrors` lets MapMaker open past): its size, JSON, format version and the schema.
+ */
+function readMapFormat(json: string | unknown) {
+  let raw: unknown = json;
+  // Size first, before any parsing: a map is at most RESOURCE_BUDGETS.mapBytes of JSON wherever it comes from.
+  const bytes = typeof json === 'string' ? utf8Length(json) : utf8Length(JSON.stringify(json) ?? '');
+  if (bytes > RESOURCE_BUDGETS.mapBytes) {
+    return { ok: false as const, issues: [{ severity: 'error' as const, code: 'budget.bytes', message: `the map is ${(bytes / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` }] };
+  }
+  if (typeof json === 'string') {
+    try {
+      raw = JSON.parse(json);
+    } catch (e) {
+      return { ok: false as const, issues: [{ severity: 'error' as const, code: 'json.parse', message: `invalid JSON: ${(e as Error).message}` }] };
+    }
+  }
+  let migrated;
+  try {
+    migrated = migrateMapDocument(raw);
+  } catch (e) {
+    if (e instanceof MapMigrationError) return { ok: false as const, issues: [{ severity: 'error' as const, code: 'format.version', message: e.message }] };
+    throw e;
+  }
+  const parsed = MapDocument.safeParse(migrated.doc);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      issues: parsed.error.issues.map((i): ValidationIssue => ({ severity: 'error', code: 'schema', message: `${i.path.join('.') || '(root)'}: ${i.message}` })),
+    };
+  }
+  return { ok: true as const, raw, migrated, parsed };
+}
+
+/**
+ * Why this map's JSON would not open again, even in MapMaker (too large, not JSON, outside the format), or an empty
+ * list when it would. MapMaker checks a save and a draft with it before writing (audit E01). Semantic errors (no spawn
+ * yet) are not here: MapMaker opens a map with those.
+ */
+export function mapFormatIssues(json: string): ValidationIssue[] {
+  const r = readMapFormat(json);
+  return r.ok ? [] : r.issues;
+}
+
+/** The ground cuts a map as played carries (`basementCuts`), read from untrusted JSON: boxes of finite numbers, at most 4096; else null. */
+function playedGroundCuts(raw: unknown): GroundCut[] | null {
+  const list = (raw as { basementCuts?: unknown } | null)?.basementCuts;
+  if (!Array.isArray(list) || !list.length || list.length > 4096) return null;
+  const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+  const out: GroundCut[] = [];
+  for (const c of list as { min?: unknown; max?: unknown }[]) {
+    if (!c || !vec(c.min) || !vec(c.max)) return null;
+    out.push({ min: [c.min[0], c.min[1], c.min[2]], max: [c.max[0], c.max[1], c.max[2]] });
+  }
+  return out;
+}
+
+/**
+ * The trim a map as played carries (`setPieceTrim`, map/setPieces.ts), read from untrusted JSON: at most
+ * MAX_PLAYED_TRIM boxes of finite numbers, each drawn as trim in a material named like a content id (an unknown one is
+ * drawn in the theme's trim) and a #rrggbb tint; anything else and none is read. It only changes what is drawn.
+ */
+function playedTrim(raw: unknown): WorldBox[] | null {
+  const list = (raw as { setPieceTrim?: unknown } | null)?.setPieceTrim;
+  if (!Array.isArray(list) || !list.length || list.length > MAX_PLAYED_TRIM) return null;
+  const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5);
+  const out: WorldBox[] = [];
+  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
+    if (!b || !vec(b.min) || !vec(b.max)) return null;
+    const box: WorldBox = { min: [b.min[0], b.min[1], b.min[2]], max: [b.max[0], b.max[1], b.max[2]], kind: 'trim', sourceId: typeof b.sourceId === 'string' && /^sp_[A-Za-z0-9_-]{1,80}$/.test(b.sourceId) ? b.sourceId : '' };
+    if (b.yaw !== undefined) {
+      if (typeof b.yaw !== 'number' || !Number.isFinite(b.yaw)) return null;
+      box.yaw = b.yaw;
+    }
+    const m = b.surface;
+    if (m !== undefined) {
+      if (!m || typeof m.material !== 'string' || !/^[a-z0-9_]+(\.[a-z0-9_]+){1,4}$/.test(m.material) || !(m.tint === null || (typeof m.tint === 'string' && /^#[0-9a-f]{6}$/.test(m.tint)))) return null;
+      box.surface = { material: m.material, tint: m.tint };
+    }
+    out.push(box);
+  }
+  return out;
 }
 
 /**
@@ -129,7 +205,7 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
  * builds from this too, so its navmesh is the Test's (sim/mapNav.ts navInputKey).
  */
 export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapDocument {
-  return withGroundAsPlayed(withMountAliases(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map)), catalog);
+  return withGroundAsPlayed(withMountAliases(withPlayedAsNature(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map))), catalog);
 }
 
 /**
@@ -144,6 +220,8 @@ export function validateMap(map: MapDocument, catalog: TileCatalog = coreCatalog
   issues.push(...retiredMountIssues(map));
   // Bot hints (v33): warnings only (map/botHints.ts; the navmesh's own check is the navigation validator's).
   if (map.botHints?.length) issues.push(...botHintIssues(map));
+  // Match defaults (v78): warnings only (map/matchDefaults.ts).
+  if (map.matchDefaults) issues.push(...matchDefaultsIssues(map));
   return issues;
 }
 
@@ -168,6 +246,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
       if (cells.has(cellKey(gx + dx, gy + dy, gz))) continue;
       // Closed by the map maker (the side's wall style in the inspector): a dead end, as meant.
       if (edgeSegments(resolveEdge(cells, gx, gy, gz, side), cellSize / 2, levelHeight).some(([u0, u1, y0, y1]) => u0 < 0 && u1 > 0 && y0 < 1 && y1 > 1)) continue;
+      // It joins a building or other blocks there (a floor at its height, a way through on its centre line): no open end.
+      const faces = tunnelEndsFace(map, [{ x: gx, y: gy, z: gz, side }]).values().next().value;
+      if (faces === 'joined') continue;
       ground ??= terrainUnderFloors(withPathsLaid(map, mapGroundBores(map, catalog).cuts), undefined, catalog)!;
       const floor = gz * levelHeight;
       let over = -Infinity;
@@ -176,7 +257,9 @@ function buriedMouthIssues(map: MapDocument, cells: ReturnType<typeof buildOccup
         issues.push({
           severity: 'warning',
           code: 'tunnel.mouth_buried',
-          message: isBuriedPassage(occ.def)
+          message: faces === 'wall'
+            ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) ends at a wall on its ${side} side: to join them, put an opening in that wall on the passage's centre line (Build: Opening, placed on the bay corner the passage runs to, or both bays' sides open); it is closed with a plain face for now`
+            : isBuriedPassage(occ.def)
             ? `the ${occ.def.displayName} at (${gx}, ${gy}, ${levelWord(gz)}) has an open end on its ${side} side: it is closed with a plain face for now; put a Tunnel Portal or a Dead End on it (Tunnel: Add portals, Close open ends)`
             : `the ${occ.def.displayName} at (${gx}, ${gy}) ends in the ground on its ${side} side (${over.toFixed(1)} m of earth over its floor): put a Tunnel Portal on that end, or close it with a wall`,
           targetId: occ.placement.id,
@@ -276,6 +359,39 @@ function floodedBoreIssues(map: MapDocument, catalog: TileCatalog): ValidationIs
   return issues;
 }
 
+/** Lakes (map/lakes.ts) that make no water, or whose water reaches the terrain's edge: warnings. */
+function lakeIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const e of map.entities) {
+    if (e.kind !== 'water' || !e.lake) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'lake.noTerrain', message: `the lake ${e.id} has no terrain to fill: it makes no ${e.liquid} (untick Lake for a box)`, targetId: e.id });
+      continue;
+    }
+    const f = lakeFlood(map.terrain, e.position[0], e.position[2], lakeLevel(e));
+    if (!f) issues.push({ severity: 'warning', code: 'lake.dry', message: `the lake ${e.id} is dry: the ground where it stands is at or above its level (move it into the basin, or raise its level)`, targetId: e.id });
+    else if (f.spills) issues.push({ severity: 'warning', code: 'lake.spills', message: `the lake ${e.id} reaches the edge of the terrain: its ${e.liquid} would run off the map (lower its level, or raise the ground at the edge)`, targetId: e.id });
+  }
+  return issues;
+}
+
+/** Rivers (map/rivers.ts) with no ground to carve, or drawn uphill for a stretch: warnings. */
+function riverIssues(map: MapDocument): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const p of map.paths ?? []) {
+    if (!pathRiver(p)) continue;
+    if (!map.terrain) {
+      issues.push({ severity: 'warning', code: 'river.noTerrain', message: `the river ${p.id} has no terrain to run over: it makes no water (add a terrain in Ground → Shape)`, targetId: p.id });
+      continue;
+    }
+    // (Once laid, its bed is in the ground: nothing to measure against.)
+    if (!p.lay) continue;
+    const up = riverUphill(map.terrain, p).reduce((a, u) => a + u.to - u.from, 0);
+    if (up > 0) issues.push({ severity: 'warning', code: 'river.uphill', message: `the river ${p.id} is drawn uphill for ${Math.round(up)} m: its water stays level there and its bed is cut deeper (draw it downhill, or lower the ground ahead of it)`, targetId: p.id });
+  }
+  return issues;
+}
+
 /**
  * MapMaker's groups (v31) name the map's own things, each thing in one group at most: anything else is a warning
  * (MapMaker keeps them tidy; play ignores groups).
@@ -304,6 +420,8 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     taken.add(p.id);
   }
   issues.push(...ex.issues, ...setPieceOverlapIssues(map, ex, buildOccupancy(map, catalog).cells));
+  // Doorways whose outside, as played, buries the sill or drops away under it (feasibility review item 5).
+  issues.push(...doorSillIssues(doorSills(map, ex, piecesFor(map, library), catalog)));
   // The map as played travels in a joining player's welcome and is loaded again there: it must fit the size budget.
   const played = ex.map === map ? 0 : utf8Length(JSON.stringify(ex.map));
   if (played > RESOURCE_BUDGETS.mapBytes) issues.push({ severity: 'error', code: 'budget.bytes', message: `as played (its set pieces expanded) the map is ${(played / 1048576).toFixed(1)} MB: at most ${RESOURCE_BUDGETS.mapBytes / 1048576} MB` });
@@ -378,7 +496,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
     if (b.kind === 'block' && b.material && !coreMaterials.get(b.material)) issues.push({ severity: 'error', code: 'material.unknown', message: `block ${b.id} uses unknown material "${b.material}"`, targetId: b.id });
   }
   if (map.classicStructure.tiles.length === 0 && !map.terrain && blocks.length === 0) {
-    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Environment → Terrain), a structure tile or a block' });
+    issues.push({ severity: 'error', code: 'tile.none', message: 'nothing to stand on: add terrain (Ground → Shape), a structure tile or a block' });
   }
 
   issues.push(...budgetIssues(map));
@@ -442,6 +560,8 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...buriedMouthIssues(map, cells, catalog));
   issues.push(...boreProfileIssues(cells));
   issues.push(...floodedBoreIssues(map, catalog));
+  issues.push(...lakeIssues(map));
+  issues.push(...riverIssues(map));
   issues.push(...moundedRunIssues(map, cells, catalog));
   for (const t of map.classicStructure.tiles) {
     if (t.family && !catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === t.family)) {

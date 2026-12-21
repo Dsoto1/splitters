@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon, gunplayOf, holdoverMarks, flightTo } from '@tiletrigger/shared';
 import { OPTIC_KINDS, OPTIC_NONE, WEAPON_OPTICS, type OpticKindId } from '@tiletrigger/shared/optics';
 import { SIGHT_FITS } from '@tiletrigger/shared/sightFit';
-import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, setRosterOptics } from '../src/game/optics.ts';
+import { GLASS_SHARE, HIP_FOV, IRONS_DEPTH, IRONS_MAX, MARK_COLOUR, MARK_GAIN, MARK_GAIN_CALM, PICTURE_MAX, RING_TICK, aimedFov, builtHousing, eyepieceOf, glassAt, glassCentre, glassHalf, hasGlass, onMark, opticChoices, opticFor, opticNone, opticOf, opticsVersion, pictureScale, seatPicks, setRosterOptics, sightPicks } from '../src/game/optics.ts';
 import { ADS_FOV, SIGHT_TOLERANCE_DEG, aimPlacement, offAxis, placed, sightPicture } from '../src/game/sightPose.ts';
 import { LENS_SHARE, opticFrame } from '../src/game/opticView.ts';
 import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
@@ -14,9 +14,9 @@ import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
  */
 const CARRIES: Record<OpticKindId, string[]> = {
   // The Woodland SMG down its own iron sights (owner, 2026-11-27: a red dot stood on its rear sight, "two sights stacked").
-  irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bubble_blaster', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.hand_cannon', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
+  irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bamboo_rockets', 'core.blunderbuss', 'core.bubble_blaster', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.frost_bore', 'core.gilded_pistol', 'core.hand_cannon', 'core.harpoon_bolter', 'core.hunting_rifle', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.obsidian_rifle', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.revolving_rifle', 'core.rifle', 'core.runebreaker', 'core.scorpio_carbine', 'core.shotgun', 'core.siege_culverin', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
   // The weapons intake's guns (owner, 2026-11-22, "2a"): in their models' own sights.
-  reddot: ['core.blaster_x42', 'core.burst_rifle', 'core.desert_carbine', 'core.goo_gun', 'core.jungle_carbine', 'core.laser_rifle', 'core.micro_uzi', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle'],
+  reddot: ['core.blaster_x42', 'core.burst_rifle', 'core.desert_carbine', 'core.dragon_pistol', 'core.flechette_launcher', 'core.goo_gun', 'core.jungle_carbine', 'core.laser_cutter', 'core.laser_rifle', 'core.lumen', 'core.micro_uzi', 'core.net_scattergun', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle', 'core.volley_carbine'],
   holo: ['core.arc_caster', 'core.arena_disc', 'core.flak', 'core.plasma'],
   scope: ['core.nova6'],
   sniper: [],
@@ -25,7 +25,7 @@ const CARRIES: Record<OpticKindId, string[]> = {
   // The owner's scope models on the rails of the scoped guns whose new models have none (weapon replacements batch 3).
   // The plain scope on the lever-action and crossbow too (owner, 2026-11-28: the Brass Sentinel stood out too far).
   rifle_scope: ['core.battle_rifle', 'core.crossbow', 'core.lever_action', 'core.marksman'],
-  long_scope: ['core.railgun', 'core.sniper'],
+  long_scope: ['core.anti_materiel', 'core.railgun', 'core.sniper', 'core.vector_ssg'],
   sentinel: [],
 };
 /**
@@ -72,9 +72,24 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.jungle_carbine': ['reddot', 'holo', 'x2'],
   'core.scorpion_evo': ['reddot', 'holo', 'x2'],
   'core.p90': ['reddot', 'holo', 'x2'],
+  // The other sixteen new guns (owner, 2026-12-13; docs/WEAPONS_INTAKE_1127.md): as their families' guns; the four whose
+  // sights didn't fit carry a red dot and offer no irons, the Laser Cutter its own reflex sight (its window), the
+  // Hunting Rifle (no rail) its irons alone and the Dragon Pistol its red dot alone (no choice).
+  'core.flechette_launcher': ['reddot', 'holo', 'x2'],
+  'core.net_scattergun': ['reddot', 'holo'],
+  'core.laser_cutter': ['reddot', 'holo'],
+  'core.revolving_rifle': ['irons', 'reddot', 'holo', 'x2'],
+  'core.blunderbuss': ['irons', 'reddot'],
+  'core.volley_carbine': ['reddot', 'holo'],
+  'core.siege_culverin': ['irons', 'reddot', 'holo'],
+  'core.scorpio_carbine': ['irons', 'reddot', 'holo'],
+  'core.harpoon_bolter': ['irons', 'reddot'],
+  'core.obsidian_rifle': ['irons', 'reddot', 'holo', 'x2'],
+  'core.bamboo_rockets': ['irons', 'reddot', 'holo'],
+  'core.frost_bore': ['irons', 'reddot', 'holo'],
 };
 /** The hand-held guns that keep the aim they had (no sights, no optic), each with its reason in content/optics.json `none`. */
-const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.rockets', 'core.swarm'];
+const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.repulsion', 'core.rockets', 'core.stormvolt', 'core.swarm'];
 /**
  * Every weapon's aimed magnification over the hip view. A zoom is a feel and balance number: the optics pass changed
  * none of them (the sights' 0.72 of the hip field of view is 1.52x), and a change here is the owner's to approve.
@@ -90,6 +105,9 @@ const ZOOM: Record<string, number> = {
   'core.crossbow': Math.tan(1.35 / 2) / Math.tan(0.7 / 2),
   'core.sniper': Math.tan(1.35 / 2) / Math.tan(0.4 / 2),
   'core.railgun': Math.tan(1.35 / 2) / Math.tan(0.5 / 2),
+  // The other sixteen new guns' scopes (new guns: their zoom is their own, not a change).
+  'core.vector_ssg': Math.tan(1.35 / 2) / Math.tan(0.5 / 2),
+  'core.anti_materiel': Math.tan(1.35 / 2) / Math.tan(0.35 / 2),
 };
 const deg = (tan: number) => (Math.atan(tan) * 180) / Math.PI;
 /** A gun's bounds as view.ts measures them, near enough for the placement's depth (the test has no models). */
@@ -147,7 +165,7 @@ describe('optics by gun (docs/GUNPLAY_SPEC.md §15)', () => {
     const built = (k: OpticKindId) => ['tube', 'frame', 'magtube'].includes(OPTIC_KINDS[k].housing);
     const own = Object.keys(file.weapons).filter((id) => file.weapons[id]!.hasSight === 'optic').sort();
     // (The Battle Rifle, Marksman, Sniper, Railgun, Lever-Action and Crossbow's new models have no scope: ours stands on their rails; the Plasma Rifle's has no sight box: a holographic sight stands on its rail.)
-    expect(own).toEqual(['core.arc_caster', 'core.blaster_x42', 'core.desert_carbine', 'core.nova6', 'core.twin_rifle']);
+    expect(own).toEqual(['core.arc_caster', 'core.blaster_x42', 'core.desert_carbine', 'core.laser_cutter', 'core.lumen', 'core.nova6', 'core.twin_rifle']);
     for (const [id, e] of Object.entries(file.weapons)) {
       expect(['optic', 'irons', false], `${id}: hasSight`).toContain(e.hasSight);
       const w = WEAPON_OPTICS[id]!;
@@ -467,5 +485,32 @@ describe('optic choice in the loadout (docs/GUNPLAY_SPEC.md §15, "Optic choice"
     expect(opticsVersion()).toBe(v + 1);
     expect(opticFor(rifle, 3)!.id).toBe('x2');
   });
-});
 
+  it("a split-screen guest's sights: that optic on every gun that may take it (not where it's the gun's own), Player 1's picks, or none", () => {
+    const holo = sightPicks('holo', {})!;
+    const takes = Object.entries(WEAPON_OPTICS).filter(([, w]) => w.default !== 'holo' && (w.allowed as readonly string[]).includes('holo')).map(([id]) => id);
+    expect(takes.length).toBeGreaterThan(0);
+    expect(Object.keys(holo).sort()).toEqual(takes.sort());
+    expect(Object.values(holo).every((k) => k === 'holo')).toBe(true);
+    expect(sightPicks('p1', { 'core.m4': 'reddot' })).toEqual({ 'core.m4': 'reddot' });
+    expect(sightPicks('p1', {})).toBeUndefined();
+    expect(sightPicks(undefined, { 'core.m4': 'reddot' })).toBeUndefined();
+    // Nothing takes a kind no gun lists.
+    expect(sightPicks('laser', {})).toBeUndefined();
+  });
+
+  it("a guest's picks for the match: their Sights line's, their own per gun over it, none a gun can't carry or its own", () => {
+    const [id, w] = Object.entries(WEAPON_OPTICS).find(([, x]) => x.allowed.length > 2)!;
+    const other = w.allowed.find((k) => k !== w.default)!;
+    expect(seatPicks(undefined, { [id]: other }, {})).toEqual({ [id]: other });
+    expect(seatPicks(undefined, { [id]: w.default }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { [id]: 'laser' }, {})).toBeUndefined();
+    expect(seatPicks(undefined, { 'core.nothing': 'reddot' }, {})).toBeUndefined();
+    const line = seatPicks('holo', undefined, {});
+    expect(line).toEqual(sightPicks('holo', {}));
+    const over = seatPicks('holo', { [id]: other }, {})!;
+    expect(over[id]).toBe(other);
+    // An attachment's pick (`<gun>-<slot>`) is the host's to check; a key that is neither is left out.
+    expect(seatPicks(undefined, { [`${id}-mz`]: 'supp', junk: 'x' }, {})).toEqual({ [`${id}-mz`]: 'supp' });
+  });
+});

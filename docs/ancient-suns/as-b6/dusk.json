@@ -1,0 +1,194 @@
+[
+ {
+  "t": 28,
+  "info": {
+   "sun": 1.18,
+   "look": 1.18,
+   "steps": 59,
+   "redraws": 59,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-0.png"
+ },
+ {
+  "t": 56,
+  "info": {
+   "sun": 6.97,
+   "look": 6.97,
+   "steps": 88,
+   "redraws": 88,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-1.png"
+ },
+ {
+  "t": 81,
+  "info": {
+   "sun": 12.06,
+   "look": 12.06,
+   "steps": 114,
+   "redraws": 114,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-2.png"
+ },
+ {
+  "t": 110,
+  "info": {
+   "sun": 17.53,
+   "look": 17.53,
+   "steps": 141,
+   "redraws": 141,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-3.png"
+ },
+ {
+  "t": 138,
+  "info": {
+   "sun": 23.47,
+   "look": 23.47,
+   "steps": 171,
+   "redraws": 171,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-4.png"
+ },
+ {
+  "t": 165,
+  "info": {
+   "sun": 4.59,
+   "look": 4.59,
+   "steps": 196,
+   "redraws": 196,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-5.png"
+ },
+ {
+  "t": 192,
+  "info": {
+   "sun": 10.29,
+   "look": 10.29,
+   "steps": 225,
+   "redraws": 225,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-6.png"
+ },
+ {
+  "t": 219,
+  "info": {
+   "sun": 15.4,
+   "look": 15.4,
+   "steps": 251,
+   "redraws": 251,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-7.png"
+ },
+ {
+  "t": 249,
+  "info": {
+   "sun": 21.54,
+   "look": 21.54,
+   "steps": 281,
+   "redraws": 281,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-8.png"
+ },
+ {
+  "t": 275,
+  "info": {
+   "sun": 2.73,
+   "look": 2.73,
+   "steps": 307,
+   "redraws": 307,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-9.png"
+ },
+ {
+  "t": 304,
+  "info": {
+   "sun": 8.64,
+   "look": 8.64,
+   "steps": 337,
+   "redraws": 337,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-10.png"
+ },
+ {
+  "t": 330,
+  "info": {
+   "sun": 13.84,
+   "look": 13.84,
+   "steps": 363,
+   "redraws": 363,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-11.png"
+ },
+ {
+  "t": 360,
+  "info": {
+   "sun": 19.55,
+   "look": 19.55,
+   "steps": 391,
+   "redraws": 391,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-12.png"
+ },
+ {
+  "t": 387,
+  "info": {
+   "sun": 1.23,
+   "look": 1.23,
+   "steps": 420,
+   "redraws": 420,
+   "lights": true,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-13.png"
+ },
+ {
+  "t": 417,
+  "info": {
+   "sun": 7.01,
+   "look": 7.01,
+   "steps": 449,
+   "redraws": 449,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-14.png"
+ },
+ {
+  "t": 441,
+  "info": {
+   "sun": 12.08,
+   "look": 12.08,
+   "steps": 474,
+   "redraws": 474,
+   "lights": false,
+   "interiors": []
+  },
+  "file": "/tmp/claude-0/s/241210449632/scratchpad/asb6/dusk/dusk-15.png"
+ }
+]

@@ -11,7 +11,11 @@ import { TICK_RATE } from '../sim/constants.ts';
  * (a remembered spot close by), and how fast it reacts to someone showing where it expected them (BotBrain.reactAfter).
  * It sends nobody anywhere: chasing and noises stay the scored choices' (choices.ts), so objectives play as before.
  */
-export type MemorySource = 'seen' | 'shot' | 'callout' | 'heard';
+/**
+ * `fired`: where an enemy it had noticed fired from (noticing, docs/BOTS.md "Remembered firing spots"): known for its
+ * memory's time, flanked on the way there, a grenade's mark.
+ */
+export type MemorySource = 'seen' | 'shot' | 'callout' | 'heard' | 'fired';
 
 export interface EnemySpot {
   /** The enemy (actor slot); -1: not known who (a shot from somewhere, a noise). */
@@ -28,7 +32,7 @@ const SAME = 4;
 /** A spot this old (ticks) at least is one it expects someone at (younger: the same sighting, lost a moment). */
 const EXPECT_AFTER = TICK_RATE;
 /** How much each source counts when picking where to look (a shot at it most: someone is there and knows it is here). */
-const WEIGHT: Record<MemorySource, number> = { shot: 1.6, seen: 1.2, callout: 0.9, heard: 0.6 };
+const WEIGHT: Record<MemorySource, number> = { shot: 1.6, fired: 1.5, seen: 1.2, callout: 0.9, heard: 0.6 };
 
 export class EnemyMemory {
   readonly spots: EnemySpot[] = [];
@@ -51,7 +55,17 @@ export class EnemyMemory {
     if (at >= 0) {
       const e = s[at]!;
       // (A sighting isn't replaced by an older or weaker word of the same enemy.)
+      // (Fired from where it was just seen: that spot is a firing spot now, at the fresher time.)
+      if (source === 'fired' && e.source !== 'fired' && e.tick >= tick && horizontalDistance(e.pos, pos) < SAME) {
+        e.source = 'fired';
+        return;
+      }
       if (e.tick > tick || (e.tick === tick && WEIGHT[e.source] > WEIGHT[source])) return;
+      // (Seen again where they fired from: still a firing spot, kept fresh.)
+      if (e.source === 'fired' && source === 'seen' && horizontalDistance(e.pos, pos) < SAME) {
+        e.tick = tick;
+        return;
+      }
       e.pos.x = pos.x;
       e.pos.y = pos.y;
       e.pos.z = pos.z;
@@ -65,6 +79,13 @@ export class EnemyMemory {
       s.splice(old, 1);
     }
     s.push({ slot, pos: { x: pos.x, y: pos.y, z: pos.z }, tick, source });
+  }
+
+  /** The freshest spot of `source` within `keepTicks` (null: none). */
+  freshest(source: MemorySource, tick: number, keepTicks: number): EnemySpot | null {
+    let best: EnemySpot | null = null;
+    for (const e of this.spots) if (e.source === source && tick - e.tick <= keepTicks && (!best || e.tick > best.tick)) best = e;
+    return best;
   }
 
   /** Does it know of that enemy (a spot of it within `keepTicks`)? */

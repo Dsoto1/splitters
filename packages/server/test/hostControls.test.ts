@@ -45,7 +45,7 @@ afterEach(async () => {
 const connect = (port: number, name: string, admin?: string) => {
   const ws = new WebSocket(`ws://127.0.0.1:${port}`);
   const got: ServerMessage[] = [];
-  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, name, ...(admin ? { admin } : {}) })));
+  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, ...(admin ? { admin } : {}) })));
   ws.on('message', (d) => got.push(JSON.parse(d.toString()) as ServerMessage));
   const waitFor = <T extends ServerMessage['t']>(t: T, ms = 15000) =>
     new Promise<Extract<ServerMessage, { t: T }>>((resolve, reject) => {

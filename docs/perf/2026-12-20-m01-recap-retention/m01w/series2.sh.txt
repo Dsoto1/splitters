@@ -1,0 +1,18 @@
+#!/bin/bash
+# M01-W: GPT's matched windows on three builds, one at a time.
+cd /tmp/claude-0/s/819811973769/scratchpad/m01
+export CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome LIVE=1 BOTS=15 TEAMS=8,8 WARM_S=30 MEAS_S=30 HOME1=4500 LATE=30000
+P=4800
+S12=$(printf 'none:maple_court,%.0s' $(seq 12)); S12=${S12%,}
+S14=$(for i in $(seq 7); do printf 'none:maple_court,none:glasswork_office,'; done); S14=${S14%,}
+for B in m01:dist-int-m01 m01c:dist-int-m01c m01d:dist-m01d-786; do
+  L=${B%%:*}; D=${B#*:}
+  for C in R12 A14; do
+    [ -s w-$L-$C.json ] && grep -q finished w-$L-$C.json && { echo "skip $L-$C"; continue; }
+    if [ $C = R12 ]; then SEQ=$S12; SN=3,12; else SEQ=$S14; SN=3,14; fi
+    echo "== $L-$C $(date -u +%H:%M)"
+    SEQ=$SEQ SNAP=$SN OUTDIR=$PWD/$D timeout 6000 node probe2.mjs /home/user/splitters $P w-$L-$C.json > w-$L-$C.log 2>&1; echo "exit $?"
+    P=$((P+1))
+  done
+done
+echo SERIES2-DONE

@@ -324,3 +324,85 @@ describe('controller: Menu pauses, View shows the scores, the stick has its own 
     expect(await turn({ padDeadzone: 0.3 }, [0, 0, 0.2, 0])).toBe(0);
   });
 });
+
+describe('a controller gone and back, or replaced, fires nothing it held (GPT audit I03)', () => {
+  let now = 1000;
+  const held = new Set<number>();
+  let id = 'Pad A';
+  let here = true;
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    held.clear();
+    id = 'Pad A';
+    here = true;
+  });
+  async function make() {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('navigator', {
+      getGamepads: () => (here ? [{ index: 0, id, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.has(i), value: held.has(i) ? 1 : 0 })) }] : [null]),
+    });
+    const { InputState } = await import('../src/game/input.ts');
+    const input = new InputState(new EventTarget() as unknown as HTMLCanvasElement);
+    input.setTouchEngaged(true);
+    return input;
+  }
+  const tick = (input: Awaited<ReturnType<typeof make>>, ...down: number[]) => {
+    now += 16;
+    held.clear();
+    for (const d of down) held.add(d);
+    input.frame(0.016);
+  };
+  const VIEW = 8;
+  const unplug = (index = 0) => window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: { index } }));
+
+  it('View held, unplugged and back within a poll with nothing held: no tap of the map', async () => {
+    const input = await make();
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
+    tick(input);
+    tick(input, VIEW);
+    // (Between two polls: the browser says it went, and it is back with View let go.)
+    unplug();
+    tick(input);
+    tick(input);
+    expect(map).not.toHaveBeenCalled();
+    // A real tap afterwards still opens it.
+    tick(input, VIEW);
+    tick(input);
+    expect(map).toHaveBeenCalledTimes(1);
+    input.dispose();
+  });
+
+  it('View held, gone for a poll, back let go: no tap; another controller at its index with View held: no tap either', async () => {
+    const input = await make();
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
+    tick(input);
+    tick(input, VIEW);
+    here = false;
+    tick(input);
+    here = true;
+    tick(input);
+    expect(map).not.toHaveBeenCalled();
+    tick(input, VIEW);
+    id = 'Pad B';
+    tick(input);
+    tick(input);
+    expect(map).not.toHaveBeenCalled();
+    input.dispose();
+  });
+
+  it('another controller\'s index going leaves this one alone', async () => {
+    const input = await make();
+    input.padChoice = 0;
+    const map = vi.fn();
+    input.onAction.set('bigMap', map);
+    tick(input);
+    tick(input, VIEW);
+    unplug(2);
+    tick(input);
+    expect(map).toHaveBeenCalledTimes(1);
+    input.dispose();
+  });
+});

@@ -95,6 +95,21 @@ describe('the freeze blast', () => {
     expect(s.t.health).toBeLessThan(before - FREEZE_DPS * 0.2);
   });
 
+  it('holds the look of the one inside too (owner, 2026-12-13: as a Frost-Bore freeze), and it turns again once melted', () => {
+    const s = setup();
+    freeze(s);
+    expect(s.t.ice).toBeDefined();
+    const yaw = s.t.yaw;
+    const pitch = s.t.pitch;
+    s.run(TICK_RATE, () => s.input(s.t, { yaw: yaw + 1.2, pitch: pitch + 0.3 }));
+    expect(s.t.yaw).toBe(yaw);
+    expect(s.t.pitch).toBe(pitch);
+    s.run(3 * TICK_RATE);
+    expect(s.t.ice).toBeUndefined();
+    s.run(2, () => s.input(s.t, { yaw: yaw + 1.2 }));
+    expect(s.t.yaw).toBeCloseTo(yaw + 1.2);
+  });
+
   it('is solid to others while it lasts, then melts after about 3 s and they move again', () => {
     const s = setup();
     freeze(s);

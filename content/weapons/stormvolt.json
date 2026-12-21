@@ -1,0 +1,59 @@
+{
+  "id": "core.stormvolt",
+  "code": 98,
+  "displayName": "Stormvolt Blaster",
+  "category": "special",
+  "kind": "projectile",
+  "slot": 9,
+  "fireMode": "burst",
+  "burst": { "count": 3, "intervalTicks": 4 },
+  "spread": 0.007,
+  "fireIntervalTicks": 22,
+  "range": 0,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "heat": { "perShot": 0.06, "coolPerTick": 0.008 },
+  "projectile": {
+    "speed": 120,
+    "gravity": 0,
+    "fuseSeconds": 1.2,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 0,
+    "visual": "voltBolt",
+    "impactDamage": 18
+  },
+  "chain": { "jumps": 1, "range": 5, "falloff": 0.5 },
+  "recoil": { "bloom": 0.004, "maxBloom": 0.02, "recover": 0.003 },
+  "kick": {
+    "pitch": [0.007, 0.006, 0.005],
+    "yaw": [0.002, -0.002],
+    "variance": 0.002,
+    "delay": 3,
+    "settle": 12,
+    "rate": 0.25,
+    "visual": 0.5
+  },
+  "botDesirability": 0.68,
+  "botRange": [6, 35],
+  "view": {
+    "model": "guns/stormvolt.glb",
+    "held": { "medium": "guns/stormvolt.medium.glb", "high": "guns/stormvolt.high.glb" },
+    "fallback": "weapons/arc_caster.glb",
+    "viewOffset": [0.21, -0.21, 0.54],
+    "tracer": "#7fe6ff",
+    "hold": { "style": "long", "grip": [0, -0.07, -0.15], "support": [0, -0.04, 0.2], "shoulder": [0, 0.04, -0.38] },
+    "muzzleAt": [0, 0.05, 0.4],
+    "sound": "fire.arc.d",
+    "impactSound": "fire.arc.b"
+  },
+  "notes": {
+    "description": "Fires lightning bolts in threes; a bolt that hits jumps to one more enemy nearby. Strong into groups.",
+    "design": "A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: about five bursts from cold. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).",
+    "model": "The owner's own Meshy Stormvolt Blaster (Meshy, owned; owner's Drive, 2026-11-10); the kit arc caster is the fallback.",
+    "hold": "Started from the Blaster X-42's; to be set with the grip tool against the model."
+  }
+}

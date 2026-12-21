@@ -214,7 +214,8 @@ describe('holding a spot looks alive', () => {
     let crouched = 0;
     let yaw = defender.yaw;
     let seconds = 0;
-    for (let t = 0; t < TICK_RATE * 40; t++) {
+    // 55 s: since CTF spawns keep 20 m off their own flag (2026-12-13) the defender walks a while to get there first.
+    for (let t = 0; t < TICK_RATE * 55; t++) {
       match.step();
       if (!defender.alive || Math.hypot(defender.move.pos.x - base.x, defender.move.pos.z - base.z) > 10) continue;
       turned += Math.abs(Math.atan2(Math.sin(defender.yaw - yaw), Math.cos(defender.yaw - yaw)));
@@ -227,7 +228,7 @@ describe('holding a spot looks alive', () => {
     }
     match.destroy();
     expect(seconds).toBeGreaterThan(20);
-    // Several places (2 m cells) in 40 s, a good deal of looking about, and some time crouched.
+    // Several places (2 m cells) in 20+ s there, a good deal of looking about, and some time crouched.
     expect(spots.size).toBeGreaterThanOrEqual(3);
     expect(turned / seconds).toBeGreaterThan(0.3);
     expect(crouched).toBeGreaterThan(TICK_RATE * 2);

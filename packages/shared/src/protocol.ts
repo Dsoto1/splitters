@@ -17,7 +17,40 @@ import type { VoteState } from './sim/mapVote.ts';
 /** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
 export const RECAP_SECONDS = 10;
 
+/** What broke a tie at the end of a match (round_end `why`): CTF after overtime, flag time then kills. */
+export type RoundWinWhy = 'flag' | 'kills';
+
 export const PROTOCOL_VERSION = 5;
+
+/**
+ * The reason a host gives a connection it retires because the same browser (or account) joined again from another
+ * tab or window: sent as the `reject`, and as the close reason. Final for that tab: it goes back to the menu and says
+ * so (client rejoinPolicy.ts), so two tabs never trade the place back and forth.
+ */
+export const REPLACED_REASON = 'replaced by a new connection';
+
+/**
+ * Map formats a guest reads (GPT audit MV01/MV02; owner, 2026-12-15; docs/ADMISSION_COMPATIBILITY.md). A guest's
+ * `hello` says the newest map format its build reads (`mf`: its MAP_FORMAT_VERSION). A build that sends no `mf` is
+ * older than the one that introduced it, so it reads this format at most.
+ */
+export const MF_INTRODUCED = 78;
+/** The close code (and `reject`) for a guest that can't read the map the host plays. */
+export const MAP_FORMAT_CLOSE = 4013;
+
+/**
+ * Whether a guest can read the map format a host sends (`sent`: the welcome's `map.formatVersion`), by its hello's
+ * `mf`. Null: let it in. Else the refusal's reason, given before the guest takes a place or displaces anyone. A guest
+ * with no `mf` (an older build) is refused only when the host sends a format above MF_INTRODUCED, which it surely
+ * can't read; at or below, it may read it (as before, it checks the map itself).
+ */
+export function mapFormatRefusal(sent: number, mf: number | undefined): string | null {
+  const reads = mf ?? (sent > MF_INTRODUCED ? MF_INTRODUCED : undefined);
+  if (reads === undefined || reads >= sent) return null;
+  // One sentence, as the pages' own lines for the same case (client rejoinPolicy.ts leaveMessage, the lobby's tip);
+  // an older build shows it as it comes, after "Disconnected: " (MV-WORDING, 2026-12-21).
+  return `This game runs a newer map format (v${sent}; yours reads up to v${reads}). Reload the page to update, or pick another game.`;
+}
 
 export type Tuple3 = [number, number, number];
 
@@ -33,7 +66,7 @@ export type ClientMessage =
    * `op`: the optic this player picked for each gun that may carry more than one (weapon ID → optic kind, only those
    * not the gun's default; sim/opticChoice.ts, docs/MULTIPLAYER_PROTOCOL.md section 27). Older hosts ignore it.
    */
-  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string }
+  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
   /**
    * The player changed their optic choices mid-match (pause menu → Settings → Optic): the whole list, as `hello`'s
    * `op` (empty: every gun its default). The host keeps it and sends the roster again. Older hosts ignore it.
@@ -274,10 +307,21 @@ export interface PlayerSnapshot {
    * Absent while it is whole, without one, and from older hosts (docs/MULTIPLAYER_PROTOCOL.md section 34).
    */
   sw?: number;
+  /**
+   * A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up)
+   * winding: how far, in whole percent 1..100, so everyone near hears it. Absent otherwise, and from older hosts
+   * (docs/MULTIPLAYER_PROTOCOL.md section 38).
+   */
+  wu?: number;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
 export interface PrivateState {
+  /**
+   * This life's start (the tick it spawned, or MapMaker's Play from here turned it): the view echoes it back in its
+   * inputs (PlayerInput `lf`) once it has taken this life's facing. Older clients ignore it.
+   */
+  lf?: number;
   /** Owned weapons as [weapon code, magazine, reserve, second-trigger rounds, heat % (heat weapons; 100+ = overheated)]. */
   inv: [number, number, number, number, number?][];
   /** Switch team: the team (index) this player moves to at their next spawn, while that waits. */
@@ -326,6 +370,11 @@ export interface PrivateState {
   dm: number;
   /** Remaining inputs of the other power-ups, in sim/powerups.ts EXTRA_POWERUPS order; absent when none runs. */
   px?: number[];
+  /**
+   * Lifted by a Gravity Inverter: [ticks gone, its ticks in all, its height in dm] (MoveEnv `float`; client prediction
+   * floats the same and counts it on); absent when not floating.
+   */
+  fl?: [number, number, number];
   /** Jetpack fuel units (see JET); absent without a jetpack. */
   jp?: number;
   /** Carrying a glider (canopies open as gliders). */
@@ -354,6 +403,11 @@ export interface PrivateState {
   dp?: [number, number];
   /** Roulette: your next card, tokens, a streak pick on offer, this life's roll (sim/roulette.ts RoulettePrivate). */
   rp?: RoulettePrivate;
+  /**
+   * Noticed cue (bots/notice.ts; docs/BOTS.md "Noticing"): enemy bots whose notice meter on you is filling, as [bot slot,
+   * level in tenths 1-9], the fullest two (absent: none). Older clients ignore it.
+   */
+  nb?: [number, number][];
 }
 
 export const STATUS_BURN = 1;
@@ -413,8 +467,20 @@ export type GameEvent =
       /** A hit landed on armor. */ ar?: 1;
       /** Surfaces rounds went through or glanced off (drawn as impacts). */ pn?: Tuple3[];
       /** A person's shot: the input that fired it (its seq), so their own page pairs it with the round it drew. */ q?: number;
+      /** A charge weapon's shot (the Hyper Lumen): how full the charge was, 0-1 (older clients ignore it). */ c?: number;
     }
+  /**
+   * A cone of force went off (the Repulsion Cannon; Match.coneBlast): from the shooter's eye `from`, along `d` (a unit
+   * vector), `r` m long. Clients draw its ripple and push bodies lying in it (older clients ignore it).
+   */
+  | { e: 'wave'; s: number; from: Tuple3; d: Tuple3; r: number }
+  /**
+   * A Gravity Inverter went off (Match.lift) at `p`: the players `t` float up for `n` ticks to about `h` m; `pop`: shot,
+   * it broke and lifted no one. Clients draw its pulse and the floaters' glow (older clients ignore it).
+   */
+  | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
+  // (`s` -1: its shooter has left the match since firing it; the round lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
   /**
    * A projectile with no blast of its own landed (sim/match.ts landEvent): on a player (`hit`) or a surface, flying from
@@ -422,12 +488,16 @@ export type GameEvent =
    * Drawn as its impact (the Blaster X-42's energy splash and scorch, a nail's sparks, an arrow's splinters) with the
    * weapon's Impact sound.
    */
+  // (`s` -1 on `land`, `bounce`, `float`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
-  /** Chain lightning: the points it jumped through, from the muzzle on. */
-  /** Lightning through `pts` (from the first): a gun's chain, an electric fence (`s` -1), or an arc sentry's arc (`m`: its mount index). */
-  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number }
+  /**
+   * Lightning through `pts` (from the first): a gun's chain (from the muzzle on), an electric fence (`s` -1), an arc
+   * sentry's arc (`m`: its mount index), or a lightning bolt's leap (`b`: the Stormvolt's; from where the bolt struck,
+   * not from the muzzle).
+   */
+  | { e: 'arc'; s: number; pts: Tuple3[]; m?: number; b?: 1 }
   /** Someone got into a seat (seat ≥ 0) or out of one (seat -1); `m` is the mount's map entity index. */
   | { e: 'mount'; s: number; m: number; seat: number }
   /** Someone threw a grenade or mine. */
@@ -445,6 +515,8 @@ export type GameEvent =
   | { e: 'explode'; s: number; p: Tuple3; r: number; m?: number; w?: string }
   /** A freeze blast froze `s` in a block of ice at `p` (`on` 1), or the block went (`on` 0: melted, or `x` shattered). */
   | { e: 'ice'; s: number; p: Tuple3; on: 0 | 1; x?: 1 }
+  /** A Harpoon Bolter's harpoon reels `t` toward `s` (`on` 1: its rope drawn between them), or the reel ended (`on` 0; `x`: the line broke). Older clients ignore it. */
+  | { e: 'reel'; s: number; t: number; on: 0 | 1; x?: 1 }
   /** A vehicle hit something hard (another vehicle, a wreck, a turret, a person): `n` 0..1 how hard. */
   | { e: 'crash'; p: Tuple3; n: number }
   /** Disc Arena: `s`'s disc struck `t` and knocked them about (no damage). */
@@ -481,6 +553,7 @@ export type GameEvent =
   | { e: 'hurt'; a: 'big' | 'armor'; s: number; k?: number; n?: number; p: Tuple3 }
   /** `outcome` is set when a co-op mission ends (victory or defeat). */
   | { e: 'round_end'; winner: number | null; outcome?: 'victory' | 'defeat'; /** Winning team (faction ID) in Team Deathmatch; null for a draw. */ team?: string | null; /** "Next map" logic: the suite map ID everyone goes on to. */ next?: string;
+      /** A tie-break decided it (CTF level after overtime): more time carrying the enemy flag, or more kills. */ why?: RoundWinWhy;
       /** The map rotation's next map (its display name) and mode, where the match goes after the scoreboard. */ up?: { map: string; mode: GameMode } }
   | { e: 'round_start' }
   // Objective modes. `team` is a team (faction) ID.
@@ -490,6 +563,8 @@ export type GameEvent =
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
   | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
+  | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */
   /** Hostage Rescue: hostage `i` (index in ModeSnapshot.hg) started following `s`, was left behind, or was rescued. */
   | { e: 'hostage'; a: 'follow' | 'stop' | 'rescue'; i: number; s: number | null }
@@ -656,6 +731,12 @@ export const FLAG_HOME = 0;
 export const FLAG_CARRIED = 1;
 export const FLAG_DROPPED = 2;
 
+/** Snapshot `tw`: the teams' lock and Team Deathmatch's points. */
+export interface TeamState {
+  tl?: 1;
+  ts?: number[];
+}
+
 /**
  * State of an objective mode (Capture the Flag, King of the Hill,
  * Elimination). Team indices follow the match's team list (mapTeams).
@@ -678,6 +759,11 @@ export interface ModeSnapshot {
   bm?: [number, number, number, number, number, number, number, number, number];
   /** Hostage Rescue: per hostage [x, y, z, yaw, state (HOSTAGE_*), following slot (-1 none)]. */
   hg?: [number, number, number, number, number, number][];
+  /**
+   * Bomb and Hostage Rescue: the attacking (rescuing) team's index once the sides have swapped at half (1); absent: the
+   * first team attacks (the first half, and every host before the swap).
+   */
+  sd?: number;
   /**
    * Fort Wars: [phase (FORT_BUILD / FORT_COMBAT), seconds left in it, cycle (1-based), cycles,
    * points left per team (2), pieces per team (2), budget per team].
@@ -860,6 +946,13 @@ export type ServerMessage =
        * ...member slots]. Absent: the variant is off. Sent when it changes.
        */
       fs?: number[][];
+      /**
+       * Team modes (not Zombies): the teams' state as the host keeps it (Match.teamState; docs/MULTIPLAYER_PROTOCOL.md,
+       * "Switch team"). `tl` 1: teams are locked for the rest of this match (no voluntary switches). `ts`: Team
+       * Deathmatch's points per team in team order, as credited when earned (Match.teamScores); the board and scorebar
+       * should read these instead of adding up the players on each team now. Older clients ignore it.
+       */
+      tw?: TeamState;
       /** Roulette with Lunar: the gravity storm, [phase (0 calm, 1 warning, 2 blowing), seconds left in it, gravity now ×100, the storm's gravity ×100]. */
       rl?: [number, number, number, number];
     }

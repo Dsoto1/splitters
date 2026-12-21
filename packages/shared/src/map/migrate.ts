@@ -220,6 +220,51 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // floor raised on a base, steps at its doors. v67 data is valid as is; the bump is so an older build refuses a map
   // whose raised buildings it would leave standing in the air with no way in.
   [67, (doc) => ({ ...doc })],
+  // v68 -> v69: a building keeps its look (docs/MAPMAKER_DRESS.md step 3.1): `building.style` starts being written, with
+  // `building.roles`, `building.paint` and `building.hide` by part address and a storey's `style`. v68 data is valid as
+  // is (a copy's own look, materials and paint by part number are read as before); the bump is so an older build
+  // refuses a map whose buildings it would draw in the wrong look.
+  [68, (doc) => ({ ...doc })],
+  // v69 -> v70: supports per bay (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): a building storey's optional `noSupports`
+  // bay list. v69 data is valid as is (absent: every hanging bay carried); the bump is so an older build refuses a
+  // map with a bay left hanging rather than stand posts under it.
+  [69, (doc) => ({ ...doc })],
+  // v70 -> v71: auto-paint rules (docs/MAPMAKER_TERRAIN.md, T3): the terrain's optional `paintRules`, an ordered list
+  // of which ground a cell gets from its slope and height. v70 data is valid as is (no rules: nothing repaints); the
+  // bump is so an older build refuses a map rather than drop its rules when it saves it.
+  [70, (doc) => ({ ...doc })],
+  // v71 -> v72: lakes (docs/MAPMAKER_TERRAIN.md, T4): a liquid's optional `lake`, which fills the ground below its
+  // level from its point instead of being a box. v71 data is valid as is (every liquid a box); the bump is so an older
+  // build refuses a map rather than play its lakes as small boxes.
+  [71, (doc) => ({ ...doc })],
+  // v72 -> v73: rivers (docs/MAPMAKER_TERRAIN.md, T5): a path's `river` use and its optional `river` settings (depth,
+  // liquid). v72 data is valid as is (no path is a river); the bump is so an older build refuses a map rather than
+  // play it with its river beds uncarved and dry.
+  [72, (doc) => ({ ...doc })],
+  // v73 -> v74: a block's optional `paint` (`solids`: the theme's cover paint, built as a solid box; Tiles tab phase 4,
+  // converted cover). v73 data is valid as is (absent: the floor's paint); the bump is so an older build refuses a map
+  // whose cover it would draw in the floor's paint.
+  [73, (doc) => ({ ...doc })],
+  // v74 -> v75: decks and steps (docs/MAPMAKER_BUILD_TOOL.md "Decks and steps"): a building storey's optional `decks`
+  // list. v74 data is valid as is (absent: none); the bump is so an older build refuses a map whose decks it would
+  // leave out.
+  [74, (doc) => ({ ...doc })],
+  // v75 -> v76: seats and floor holes (docs/MAPMAKER_BUILD_TOOL.md "Seats and floor holes"): a flight of steps'
+  // optional `seats`, a building storey's optional `holes` list. v75 data is valid as is (absent: none); the bump is so
+  // an older build refuses a map whose holes it would floor over.
+  [75, (doc) => ({ ...doc })],
+  // v76 -> v77: a passage under seats (MapMaker tiles phase 4, step 7): two more values of a flight's `seats`
+  // (`passage_left`, `passage_right`). v76 data is valid as is; the bump is so an older build refuses a map whose
+  // passage it can't read.
+  [76, (doc) => ({ ...doc })],
+  // v77 -> v78: a map's match defaults (map/matchDefaults.ts; QUEUE "Custom match teams" part 3): the optional
+  // `matchDefaults` Custom match starts from. v77 data is valid as is (absent: from the map's modes and bots); the bump is
+  // so an older build refuses a map rather than drop its defaults when it saves it.
+  [77, (doc) => ({ ...doc })],
+  // v78 -> v79: a river's optional `current` (docs/MAPMAKER_TERRAIN.md, "Waterfalls and a current"). v78 data is valid
+  // as is (absent: none); the bump is so an older build refuses a map rather than play its rivers still, and their
+  // waterfalls as slopes.
+  [78, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
