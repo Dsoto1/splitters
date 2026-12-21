@@ -31,7 +31,12 @@ export function freshWorld(n: TransformNode): Matrix {
   }
 }
 
+// R03-ANIM (proto only): counts of the walk (window.__fwStats when ?animprobe=1).
+const FW = typeof window !== 'undefined' && /[?&]animprobe=1/.test(window.location?.search ?? '') ? { calls: 0, walked: 0, checked: 0, recomputed: 0, forced: 0, cameraTop: 0 } : null;
+if (FW) (window as unknown as { __fwStats: typeof FW }).__fwStats = FW;
+
 function fresh(n: TransformNode): Matrix {
+  if (FW) FW.calls++;
   const chain = CHAIN;
   chain.length = 0;
   let p: unknown = n;
@@ -50,6 +55,7 @@ function fresh(n: TransformNode): Matrix {
     chain.push(p);
     p = p.parent;
   }
+  if (FW) FW.walked += chain.length;
   // Top down: the first stale node, then everything under it, worked out again; a node whose parent was worked out
   // again is stale too (its `_parentUpdateId` would no longer match).
   let redo = false;
@@ -57,6 +63,7 @@ function fresh(n: TransformNode): Matrix {
     const node = chain[i]!;
     const t = node as unknown as Inside;
     if (!redo) {
+      if (FW) FW.checked++;
       const parent = (chain[i + 1] as unknown as Inside | undefined) ?? top;
       const synced = !t._isDirty && t._isSynchronized() && (!parent || (!parent._isDirty && t._parentUpdateId === parent._childUpdateId));
       if (synced) continue;
@@ -66,6 +73,7 @@ function fresh(n: TransformNode): Matrix {
     // matrix isn't the plain sum.)
     if (t._isWorldMatrixFrozen || t._transformToBoneReferal || node.billboardMode !== 0 || node.infiniteDistance || node.getClassName() !== 'TransformNode') return forced(n);
     t._isDirty = true;
+    if (FW) FW.recomputed++;
     node.computeWorldMatrix(false);
   }
   if (check) checkFresh(n);
@@ -97,6 +105,7 @@ export function freshChainHeld(): number {
 }
 
 function forced(n: TransformNode): Matrix {
+  if (FW) FW.forced++;
   return n.computeWorldMatrix(true);
 }
 
