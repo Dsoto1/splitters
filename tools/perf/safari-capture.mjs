@@ -51,6 +51,8 @@ export function readRecording(rec) {
     map: rec.match?.map ?? null,
     browser: rec.machine?.browser ?? null,
     graphics: rec.settings?.graphics ?? null,
+    // The uniform path the engine drew with (SAF-UBO): 'unknown' for a capture recorded before the field (2026-12-21).
+    uniformBuffers: rec.settings?.uniformBuffers === true ? 'on' : rec.settings?.uniformBuffers === false ? 'off' : 'unknown',
     renderSize: rec.view?.renderSize ?? null,
     scaling: rec.view?.scaling ?? null,
     samples: rec.view?.samples?.chosen ?? null,
@@ -257,7 +259,7 @@ function report(out) {
   const lines = [];
   const r = out.recording;
   if (r) {
-    lines.push(`Recording: ${r.map}, ${r.graphics}, ${r.renderSize?.join('×')} (scale ${r.scaling}, ${r.samples}× MSAA), ${r.seconds} s`);
+    lines.push(`Recording: ${r.map}, ${r.graphics}, ${r.renderSize?.join('×')} (scale ${r.scaling}, ${r.samples}× MSAA), uniform buffers ${r.uniformBuffers}, ${r.seconds} s`);
     lines.push(`  ${r.fps} FPS, frame ${r.frameMs} ms = busy ${r.busyMs} + outside our code ${r.outsideMs}; draws ${r.draws}, meshes ${r.meshes}, casters ${r.casters}; governor ${r.governLevel}; textures ~${r.gpuTextureMB} MB`);
     lines.push(`  busy: ${Object.entries(r.split).filter(([k]) => k !== 'renderCull').sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}${k === 'renderScene' ? ` (of which culling ${r.split.renderCull})` : ''}`).join(', ')}`);
   }

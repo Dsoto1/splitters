@@ -11,6 +11,7 @@ import { PLAYER } from '@tiletrigger/shared';
 import type { CharacterInstance } from '../content/characters.ts';
 import type { CharacterAnimator } from './characterAnimator.ts';
 import { keepSplatsOff } from './splatPlace.ts';
+import { markNeverStill } from './shadowCache.ts';
 
 /**
  * Full-body first person: where the base of your neck sits from the eye (m),
@@ -80,6 +81,8 @@ export class FirstPersonBodyRig {
     ball.material = mat;
     ball.isPickable = false;
     keepSplatsOff(ball);
+    // It follows your head every frame: never a still caster (shadowCache.ts markNeverStill).
+    markNeverStill(ball);
     ball.scaling.set(this.headSize * 0.8, this.headSize, this.headSize * 0.9);
     this.headShadow = ball;
     anim.setFirstPerson({ place: () => this.place(), shrinkHead: this.headless.shrink });
