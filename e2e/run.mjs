@@ -13800,9 +13800,9 @@ const FARBLAST_SEED = 1;
  * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
  */
 const WARM_ALLOWED_FOR_NOW = [
-  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack and the sun shafts' pass.
+  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack. (The sun shafts' pass, the
+  // request's other half, lane B warmed itself: WARM-RAYS, skyEffects.ts warmDraw.)
   { family: 'glass cracks', test: /glassCrackMat/ },
-  { family: 'sun shafts', test: /volumetricLightScatteringPass/ },
   // Lane B, cause not known yet (wip/fix-warmup-variants-2): on St. Jasper's a splat now and then draws without the
   // cloud shadow its warm draw had (its mesh's lights without the sun in the material's slots?). Reported with its
   // lights below; fixed once a failing case shows why.
@@ -14136,6 +14136,34 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     check(aimed && sights.length === 0, `iron sights at full aim (the view root uniform) build no program the warm-up didn't (${sights.length}: ${sights.join('; ') || 'none'})`);
     if (held0) await hold(held0);
+  }
+  if (graphics === 'high') {
+    // High's sun shafts (skyEffects.ts): their pass draws only the occluders whose bounds reach the sun's cone, so which
+    // kinds it draws depends on where you look, and each kind (instanced trees, alpha-tested leaves) built its program
+    // the first time it covered the sun, mid-play (AS-B5: 2-3 on every High run; docs/ancient-suns/AS-B5.md). Every
+    // occluder can cover the sun from somewhere: three frames with all of them in the pass build nothing new.
+    const rays = await page.evaluate(async () => {
+      const r = window.__cs.view.skyEffects?.rays;
+      if (!r) return null;
+      const pass = r.getPass();
+      const all = [...(pass.renderList ?? [])];
+      const own = pass.getCustomRenderList;
+      window.__warmTap.made = [];
+      pass.getCustomRenderList = () => all;
+      const scene = window.__cs.view.scene;
+      await new Promise((res) => {
+        let n = 0;
+        const o = scene.onAfterRenderObservable.add(() => {
+          if (++n < 3) return;
+          scene.onAfterRenderObservable.remove(o);
+          res();
+        });
+      });
+      pass.getCustomRenderList = own;
+      return { occluders: all.length, made: window.__warmTap.made.map((m) => `${m.shaders} [${m.key.slice(0, 120)}]`) };
+    });
+    check(!!rays && rays.occluders > 1, `the map draws sun shafts on High, with occluders in their pass (${JSON.stringify(rays && { occluders: rays.occluders })})`);
+    check(!!rays && rays.made.length === 0, `the sun shafts' pass with every occluder in it builds no program the warm-up didn't (${rays?.made.length ?? '?'}: ${rays?.made.join('; ') || 'none'})`);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
