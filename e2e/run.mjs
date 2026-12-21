@@ -25040,9 +25040,12 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
 async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   // The match on the page and the page's clock ours (`stepped`): the drive below is stepped a frame at a time, so the
-  // buggy stops at the same place on any runner (RECUR-SS6). The second player's drive with the match in its worker,
-  // in real time, is the short last part.
+  // buggy stops at the same place on any runner (RECUR-SS6). The second player driving in real time, with the match in
+  // its worker, is `splitdrive`.
   const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
+  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
   await empty();
   // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
   // parked between them (2026-12-16: a bot's rounds wrecked it at its place, twice in five minutes here; it comes back
@@ -25181,7 +25184,9 @@ async function splitscreen6Flow(browser) {
       for (let y = y0; y < y1; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; }
       return +(sum / ((y1 - y0) * png.width * 3)).toFixed(1);
     };
-    return { top: mean(0, png.height / 2), bottom: mean(png.height / 2, png.height) };
+    // (Where the match was and where each view stood, for a failure's message.)
+    const at = await page.evaluate(() => ({ phase: window.__cs.phase(), left: window.__cs.timeLeft(), cams: window.__cs.view.seats.map((s) => { const c = s.camera.globalPosition; return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); }) }));
+    return { top: mean(0, png.height / 2), bottom: mean(png.height / 2, png.height), at };
   };
   await page.evaluate(() => { window.__cs.view.eye.enabled = false; });
   const alike = await halves();
@@ -25203,32 +25208,54 @@ async function splitscreen6Flow(browser) {
     `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between })})`,
   );
   await context.close();
+}
 
-  // In real time, the match in its worker (as a player has it): at the wheel, their left stick drives the buggy,
-  // predicted for them, and their cockpit camera goes with it. Where it stops is not checked (above, stepped).
-  const rt = await splitRide(browser, 'cedar_lane');
-  await rt.empty();
-  await simWait(rt.page, (m) => m.mounts.some((x) => x.def.id === 'troop_buggy' && x.alive), null, T(90000));
-  const there = await rt.mount('troop_buggy');
-  const near = there && rt.beside(there, 2.6);
+/**
+ * Split screen, the second player driving in real time with the match in its worker, as a player has it (Cedar Lane's
+ * Troop Buggy: the smallest map with a vehicle whose driving is predicted). RB seats them at the wheel in the cockpit,
+ * their driving predicted; their left stick drives it and their cockpit camera goes with it. Where it stops is not
+ * checked: in real time that depends on the runner (RECUR-SS6; `splitscreen6` steps its drive, the match on the page).
+ * The only browser check of predicted driving with the match in its worker, for either player: `vehicles` runs its
+ * match on the page.
+ */
+async function splitdriveFlow(browser) {
+  const t0 = Date.now();
+  const step = (what) => console.log(`splitdrive ${Math.round((Date.now() - t0) / 1000)} s: ${what}`);
+  const { context, page, errs, second, tap, stick, put, look, prompted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  // (No end to the match: a slow runner passes its 10 minutes.)
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
+  const mode = await page.evaluate(() => window.__sim.mode);
+  const inPlay = await page.evaluate(() => ({ phase: window.__cs.phase(), first: !!window.__cs.local?.alive, second: !!window.__couch.seats[0].seat.local?.alive }));
+  step('in play, bots held');
+  check(mode === 'worker' && inPlay.phase === 'playing' && inPlay.first && inPlay.second, `both players are in play, the match in its worker (${JSON.stringify({ mode, ...inPlay })})`);
+  await empty();
+  await simWait(page, (m) => m.mounts.some((x) => x.def.id === 'troop_buggy' && x.alive), null, T(90000));
+  const there = await mount('troop_buggy');
+  step(`buggy ${JSON.stringify(there)}`);
+  const near = there && beside(there, 2.6);
   if (near) {
-    await rt.put(rt.second, near.at);
-    await rt.look(1, near.yaw, -0.15);
+    await put(second, near.at);
+    await look(1, near.yaw, -0.15);
   }
-  const seated = !!there && (await rt.until(() => rt.tap(5), (m, me, who) => m.slots[who].mount?.seat === 0, rt.second));
-  const rtCockpit = await rt.view2('cockpit');
-  await rt.prompted(1, 'Get out of the Troop Buggy');
-  const rtPredicted = await rt.page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
-  check(seated && rtCockpit && rtPredicted, `in real time with the match in its worker, RB seats them at the wheel, in the cockpit, and their driving is predicted (${JSON.stringify({ there, seated, cockpit: rtCockpit, predicted: rtPredicted })})`);
-  await rt.stick(-1);
-  const rtMoved = !!there && (await simWait(rt.page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [there.index, there.pos], T(40000)));
-  const g = await rt.state();
-  await rt.stick(0);
+  const offered = await prompted(1, 'Drive the Troop Buggy');
+  step(`offered the wheel: ${offered}`);
+  const press = async () => { await tap(5); step('RB pressed'); };
+  const seated = !!there && (await until(press, (m, me, who) => m.slots[who].mount?.seat === 0, second));
+  step(`seated: ${seated}`);
+  const cockpit = await view2('cockpit');
+  await prompted(1, 'Get out of the Troop Buggy');
+  const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  check(seated && cockpit && predicted, `RB seats the second player at the wheel, in the cockpit, and their driving is predicted (${JSON.stringify({ there, offered, seated, cockpit, predicted })})`);
+  await stick(-1);
+  const moved = !!there && (await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [there.index, there.pos], T(40000)));
+  const g = await state();
+  await stick(0);
+  step(`driven: ${moved}`);
   check(
-    rtMoved && g.second.predicted && g.second.view === 'cockpit' && g.second.fromCockpit !== null && g.second.fromCockpit < 0.6 && rt.errs.length === 0,
-    `in real time with the match in its worker, their left stick drives the buggy, predicted for them, their cockpit camera with it (${JSON.stringify({ moved: rtMoved, second: { predicted: g.second.predicted, view: g.second.view, fromCockpit: g.second.fromCockpit }, errs: rt.errs })})`,
+    moved && g.second.predicted && g.second.view === 'cockpit' && g.second.fromCockpit !== null && g.second.fromCockpit < 0.6 && errs.length === 0,
+    `their left stick drives the buggy, predicted for them, their cockpit camera with it (${JSON.stringify({ moved, second: { predicted: g.second.predicted, view: g.second.view, fromCockpit: g.second.fromCockpit }, errs })})`,
   );
-  await rt.context.close();
+  await context.close();
 }
 
 /**
@@ -31845,7 +31872,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
