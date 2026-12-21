@@ -25280,14 +25280,37 @@ async function splitposeFlow(browser) {
     return page.waitForFunction((on) => window.__cs.thirdPerson() === on, on, { timeout: T(5000) }).then(() => true, () => false);
   };
   await page.evaluate(() => window.__frameClock.freeze());
+  // The frozen clock lined up with the match's ticks: stepped a millisecond at a time until the match has just taken a
+  // snapshot tick, so the run's frames fall at the same point between snapshots every time (CI run 50723712096 failed at
+  // one such point and passed at others).
+  const aligned = await page.evaluate(async () => {
+    const tick = () => window.__sim.eval('(m) => m.tick');
+    let was = await tick();
+    for (let ms = 1; ms <= 40; ms++) {
+      window.__frameClock.step(1);
+      const now = await tick();
+      if (now !== was && now % 2 === 0) return { ms, tick: now };
+      was = now;
+    }
+    return null;
+  });
   // (30 frames a second: every frame draws both views, and the flow's three runs at 60 took 404 s here and over 900 s on
   // CI; what it measures is in seconds, not frames.)
   const FT = 1000 / 30;
   const frames = (s) => Math.round((s * 1000) / FT);
-  /** One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet). */
+  /**
+   * One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet), led
+   * by the body's movement over that frame. The aim set here is read on the next frame, and its round is judged at that
+   * frame's view tick, two ticks on at 30 frames a second: aimed at the last frame's drawing, a running head was judged
+   * about 0.16 m further on and the rounds hit the torso or missed (LAGCOMP-ROUND, docs/QUEUE.md: a player's own aim has the same
+   * frame of lag).
+   */
   const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
     window.__frameClock.step(FT);
-    const at = window.__drawnFor[1];
+    const drawn = window.__drawnFor[1];
+    const was = window.__aimWas;
+    window.__aimWas = drawn && [...drawn];
+    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
     const cam = window.__cs.view.seats[1]?.camera;
     if (at && cam) {
       const e = cam.globalPosition;
@@ -25296,11 +25319,11 @@ async function splitposeFlow(browser) {
     }
     window.__autoInput1 = { forward: 0, right: 0, buttons: fire ? 2 : 0 };
     const p = window.__cs.local.state.pos;
-    return { own: window.__drawnFor[0], other: at, pred: [p.x, p.y, p.z] };
+    return { own: window.__drawnFor[0], other: drawn, pred: [p.x, p.y, p.z] };
   }, [FT, fire, y]);
   /** A run down the lane: four rounds at the first player's chest (1.15 m) or head (1.65 m); what they struck. */
   const run = async (y) => {
-    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; window.__aimWas = null; });
     await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(0.5)]);
     await put(null, lane);
     await put(second, side);
@@ -25322,13 +25345,14 @@ async function splitposeFlow(browser) {
     for (const r of rounds) if (!by.has(r.born) || r.victim === first) by.set(r.born, r.victim === first ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
     return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
   };
+  check(!!aligned, `the page's frozen clock lined up with the match's snapshot ticks (${JSON.stringify(aligned)})`);
   // (A check after each run: each is a few minutes of drawing on CI.)
   const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
   const tp = await third(true);
   const chest = await run(1.15);
   check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
   const head = await run(1.65);
-  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends })})`);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
   const fp = await third(false);
   const chestFp = await run(1.15);
   check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);
