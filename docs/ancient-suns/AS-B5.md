@@ -32,27 +32,41 @@ On the fixture's revision and camera stops: `node tools/perf/art-baseline.mjs --
 
 ## Untested / open
 - No ART01 surface has landed (the collection is as on 8 Dec), so no "growth" has been measured yet. **Corrected (lead, 23:25 UTC):** lane A's ART01 (`wip/art01-clay-silt` ec552a5d1: Red Clay, River Silt, Rippled Sand; patterns `clay`, `silt`, `ripples`) paints at **128 px**, not 256 px (none is in `FINE_PATTERNS`): **3 × 85 KiB ≈ 0.25 MiB per map that uses all three, ≈ 0.5 MiB with soft borders** (the earlier "about 1 MiB, 2 with soft borders" assumed 256 px and was wrong).
-- High with two views can't finish in software here (ART-B1 §3): a GPU-only measurement.
+- High with two views couldn't finish in software for ART-B1 (§3); on this fixture at 960 × 540 it does (below), but its frame times are not comparable (caveat below): GPU times are still the measurement that counts.
 
 
-## Matched run on lane A's fixture (started 2026-12-20 23:25 UTC; in progress)
+## Matched run on lane A's fixture (2026-12-20 23:25 to 2026-12-21 02:20 UTC; complete)
 **Fixture.** `proto/as-span` cb044e729 (fixture revision b87251eef, read-only), map `art01_study`, span courtyards jc (jungle, style's own trim), dc (desert), jw (jungle, Worn Paving trim override), dw (desert, worn); lane A's host settings (`?test=1&seed=1&god=1&offline=art01_study&gamemode=core.tdm&bots=1&seats=N`), 960 × 540, clear, no day cycle; lane A's stops (`docs/design/art/art01a-paths/path-art01_study-<c>.json`, here as `AS-B5-paths/path-<c>-ab.json`; `-ba` = the same stops turned 180°, so in two seats the second seat faces the stop: both seat orders on the same stops).
 **One command to repeat it** (before/after each ART02/ART03 finish): `docs/ancient-suns/run-as-b5.sh <fixture checkout, built> <out dir> "low high" "jc dc jw dw" "1v 2v-ab 2v-ba"`, then `node tools/perf/art-baseline.mjs --diff <before>.json <after>.json` per courtyard and config.
 
 ### Software observations (SwiftShader here; bytes, counts and programs carry over, times compare runs on this machine only)
 **Paint time (MapMaker / load paint, ART-B1 B6, headless on ec552a5d1, `AS-B5-paint-art01.txt`):** Red Clay 2.3 ms, River Silt 2.4 ms, Rippled Sand 1.8 ms, all at 128 px: within B6's ≤ 5 ms (128 px median of 70: 1.55 ms, max 4.89 ms; 256 px: median 9.34 ms, graffiti brick's 186 ms outlier unchanged). Run beside a browser run (some contention possible).
 
-**High, solo, first pass (2 repeats each, identical draws between repeats):**
-| Courtyard | Textures (whole map) | Level arrays | Draws per frame median / max over the path | Programs built after the gate (between stops; none during a stop) |
-|---|---|---|---|---|
-| jc | 279.1 MB | 15.9 MB | 157 / 167 | 3 |
-| dc | 279.1 MB | 15.9 MB | 156 / 160 | 2 |
-| jw (worn trim) | 279.1 MB | 15.9 MB | 168 / 206 | 3 |
-| dw (worn trim) | 279.1 MB | 15.9 MB | 161 / 180 | 3 |
-Texture memory is the whole map's (all eight courtyards load together), so it doesn't separate the courtyards; draws per stop do. **The Worn Paving trim override costs draws**: jw vs jc +12 at the span, +13 at the silt stop, +16 far; dw vs dc +6 span, +22 near, +20 far (the override's material is drawn outside the merged level groups; to confirm in the mesh lists). **2–3 programs are built after the gate on every courtyard's path** (ART-B1 B4 wants 0): not named by the tool yet; to name with the shader-names recorder in the next pass.
+**The full matrix (2026-12-21 01:55 UTC; Low and High × solo, two seats "ab" and "ba"; 2 repeats each, 24 configurations; `AS-B5-matrix.md` has every row).** Texture memory is the whole map's (all eight courtyards load together), so only draws per stop separate the courtyards.
+| | Textures (whole map) | Level arrays | Draws per frame, median of stops (jc / dc / jw / dw) | Programs built after the gate | Frame p50 / p95 ms, pooled (software, this machine only) |
+|---|---|---|---|---|---|
+| Low, solo | 96.5 MiB | 15.9 MiB | 44 / 44 / 52 / 51 | 0 everywhere | 119–129 / 147–177 |
+| Low, two seats (ab; ba identical) | 109.8 MiB | 15.9 MiB | 79 / 75 / 83 / 79 | 0 everywhere | 153–181 / 183–225 |
+| High, solo | 266.2 MiB | 15.9 MiB | 157 / 156 / 168 / 161 | **3 / 2 / 3 / 3** (both repeats) | 710–835 / 758–888 |
+| High, two seats (ab / ba) | 326.2 MiB | 15.9 MiB | 250 / 244 / 250 / 237 (ab), 247 / 248 / 247 / 243 (ba) | 0 everywhere | 421–642 / 459–843 |
+
+What this says:
+- **Draws per stop are deterministic** (the same in both repeats in 19 of 24 configurations; the other five differ only in a stop's maximum, by one frame's worth of moving bodies or a decal). The seat order doesn't change the totals (ab vs ba within 0–6 draws per median): two seats on the same stops cost the same whichever seat faces them.
+- **The Worn Paving trim override costs draws on every setting**: jw vs jc +8 (Low solo), +4 (Low two seats), +11 (High solo); dw vs dc +7, +4, +5. Its material is drawn outside the merged level groups. For ART02 that is the measured price of a per-part paint override: a role-level finish costs nothing.
+- **Level arrays are 15.9 MiB on every setting** (Low keeps every array; the quality settings change everything else). ART01's three 128 px patterns are inside that figure (≈ 0.25 MiB).
+- **High's textures without render targets** are 158.6 MiB solo (the tool's 166.3 MB) and 171.9 MiB with two seats: the rest is render targets. A second seat adds 60 MiB on High (13 MiB of it non-target textures, the rest its targets) and 13 MiB on Low.
+- **Programs after the gate (ART-B1 B4 wants 0): 2–3 on High solo, on every courtyard, in both repeats; none on Low and none on High with two seats** (two seats: 191 at the gate, nothing later; solo: 200 at the gate, then 3 more). Two seats never need those programs, so they are something only the solo view draws (a guess: a solo-only post or reflection variant). A solo warm-up gap, not an ART01 one. Next pass names them (shader-names recorder) and adds the failing case.
+- **Caveat: High with two seats has lower frame times than High solo** (p50 421–642 vs 710–835 ms) though it draws ~90 more per frame. Not explained by this tool (it records no render scale); the likely cause is the split-screen view budget lowering per-seat resolution or post-processing at two seats. Don't read High two-seat times as "two seats are cheaper"; on hardware the frame is GPU-bound differently anyway.
+
+**Readability from the pictures (`shots-*`, 960 × 540, Low vs High at the same stops; read by eye, not measured):**
+- At the span, silt and near stops Low and High read alike. The silt floor, the paving strip's edge, the step edges, the water channel and the gate's key pattern all hold on Low.
+- High adds soft contact shading under the steps and along the paving edge, and a darker channel bank. Low's water is flatter and lighter.
+- The silt (River Silt, 128 px) reads as a smooth brown with little ripple at these distances, on both settings. A static damp band at 0.6 m (ART03) would sit on the walls' white plaster and the sandstone, where contrast is highest. On the silt floor it would barely show.
+- **Worn trim (jw, dw)** turns the gate's key pattern to plain sandstone on both settings. That is the intended look; it is also the material that costs the draws above.
+- Two seats (960 × 270 per seat) keep the same reads at the span, silt and far stops (the far gate and the paving strip still read on Low). In seat 2 the water channel fills the lower view at the silt stop, and its ripple pattern is the strongest contrast in that frame.
 
 ### Hardware conclusions
-None yet: **missing** GPU results for every row (frame time on a real GPU, High with two seats). Real-hardware cost comes from the owner's recording on the same fixture.
+None: **missing** GPU results for every row (frame time on a real GPU at every setting, and whether High with two seats really costs less than solo). Bytes, draw counts and programs above carry over to hardware; times do not. Real-hardware cost comes from the owner's recording on the same fixture.
 
 ### Early constraints for ART02 and ART03 (engineering, ours)
 - **ART02 finishes (jade, lapis) and a 128 px frieze per style:** as patterns at 128 px they cost 85 KiB each per map and no draw, program or sampler (B1, B3, B4). A finish that needs a gloss/metal response beyond `shine` (a new define) or 256 px makes new programs or a new merged group: avoid. A per-part paint override (like the diamonds' Lapis Paint, and the worn trim above) can break merging: measured above at +6 to +22 draws per stop for one trim role; keep finishes on roles, not per-part overrides, where possible.
