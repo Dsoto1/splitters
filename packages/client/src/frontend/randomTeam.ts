@@ -55,13 +55,16 @@ export function randomTeam(now: TeamsNow, i: number, vision: Vision = 'default',
 
 /**
  * Every team at once (Random teams): each in turn, keeping apart from those before it. A turn can run out of
- * identities far enough from all the rest (seven or eight teams), so the draw starts again, up to TRIES times; failing
- * that, the draw whose closest pair is furthest apart.
+ * identities far enough from all the rest (seven or eight teams), so the draw starts again, up to RANDOM_TEAMS_TRIES
+ * times. A draw is kept at once only when every card also keeps a clean identity of its own for its Random afterwards
+ * (RECUR-TEAMS, 2026-12-21: otherwise that card's Random falls back to the furthest one, which can still be close).
+ * Failing that, the first draw with every colour apart; failing that, the draw whose closest pair is furthest apart.
  */
 export function randomTeams(count: number, vision: Vision = 'default', rng: () => number = Math.random): TeamIdentity[] {
   let best: TeamIdentity[] = [];
   let bestGap = -Infinity;
-  for (let k = 0; k < TRIES; k++) {
+  let firstClean: TeamIdentity[] | null = null;
+  for (let k = 0; k < RANDOM_TEAMS_TRIES; k++) {
     const out: TeamIdentity[] = [];
     let clean = true;
     for (let i = 0; i < count; i++) {
@@ -69,12 +72,18 @@ export function randomTeams(count: number, vision: Vision = 'default', rng: () =
       if (!randomChoices(now, i, vision).length) clean = false;
       out.push(randomTeam(now, i, vision, rng));
     }
-    if (clean) return out;
+    if (clean) {
+      const now = { colors: out.map((t) => t.color), emblems: out.map((t) => t.id) };
+      if (out.every((_, i) => randomChoices(now, i, vision).length > 0)) return out;
+      firstClean ??= out;
+      continue;
+    }
+    if (firstClean) continue;
     const gap = Math.min(...out.map((t, i) => margin(t.color, { colors: out.map((x) => x.color) }, i, vision)));
     if (gap > bestGap) [best, bestGap] = [out, gap];
   }
-  return best;
+  return firstClean ?? best;
 }
 
-/** Draws Random teams makes before settling for the best it has. */
-const TRIES = 24;
+/** Draws Random teams makes before settling for the best it has (each draw takes at most one rng() per team). */
+export const RANDOM_TEAMS_TRIES = 24;

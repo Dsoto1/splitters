@@ -1,0 +1,84 @@
+
+| Map | Fireteams | to the leader m | within 10 m % | members alive % | orders carried out (done/given, mean) | best squad pts | MVP pts |
+|---|---|---|---|---|---|---|---|
+| riot_junction tdm | off (5) → off (5) | 57.3 → 52.7 | 7 → 10 | 94 → 95 | - → - | - → - | - → - |
+| runway_nine tdm | off (5) → off (5) | 33.3 → 30.3 | 16 → 22 | 93 → 92 | - → - | - → - | - → - |
+| iron_tide tdm | off (5) → off (5) | 45.1 → 44.6 | 13 → 13 | 99 → 97 | - → - | - → - | - → - |
+| riot_junction ctf | off (5) → off (5) | 60.9 → 59.9 | 9 → 11 | 91 → 92 | - → - | - → - | - → - |
+| runway_nine ctf | off (5) → off (5) | 29.1 → 32.7 | 18 → 19 | 90 → 89 | - → - | - → - | - → - |
+| iron_tide ctf | off (5) → off (5) | 57.1 → 57.5 | 16 → 19 | 95 → 95 | - → - | - → - | - → - |
+| riot_junction koth | off (5) → off (5) | 38.0 → 35.0 | 26 → 24 | 89 → 89 | - → - | - → - | - → - |
+| runway_nine koth | off (5) → off (5) | 21.0 → 21.5 | 41 → 37 | 88 → 88 | - → - | - → - | - → - |
+
+| Map (CTF) | matches | captures | flag returns | returns by defenders | flags defended | defend squad-s |
+|---|---|---|---|---|---|---|
+| riot_junction | 2 → 2 | 0.0 → 0.0 | 4.5 → 4.5 | 0.5 → 1.0 | 16.5 → 15.0 | 0.0 → 0.0 |
+| runway_nine | 2 → 2 | 1.0 → 1.5 | 4.5 → 4.0 | 1.5 → 0.5 | 47.0 → 40.5 | 0.0 → 0.0 |
+| iron_tide | 2 → 2 | 0.5 → 0.0 | 6.5 → 6.5 | 0.5 → 2.5 | 15.0 → 15.0 | 0.0 → 0.0 |
+| Map | captures/match | flag takes/match | matches with a capture | idle out of a fight % | frozen % | no-route idle % | going to goal % | stuck/match | failed searches % | 10 s+ idle spells/match | kills/min | two routes % | busiest route % | cover in fights % | scoped kills (from spots) | think ms | tick ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| riot_junction (tdm) | - → - | - → - | 0/2 → 0/2 | 6.3 → 7.1 | 1.0 → 1.2 | 0.00 → 0.00 | 0.0 → 0.0 | 54 → 63 | 0.00 → 0.00 | 2.0 → 2.0 | 42.2 → 43.0 | 100 → 100 | 36 → 42 | 27.9 → 26.4 | 12.5 (1.0) → 12.5 (1.0) | 1.01 → 0.98 | 2.28 → 2.22 |
+| runway_nine (tdm) | - → - | - → - | 0/2 → 0/2 | 6.4 → 6.0 | 1.1 → 0.9 | 0.00 → 0.00 | 0.0 → 0.0 | 51 → 50 | 0.00 → 0.00 | 0.0 → 0.5 | 32.8 → 36.5 | 100 → 100 | 44 → 47 | 25.6 → 25.9 | 15.0 (1.0) → 18.0 (0.5) | 0.58 → 0.65 | 1.44 → 1.58 |
+| iron_tide (tdm) | - → - | - → - | 0/2 → 0/2 | 10.5 → 11.4 | 1.8 → 2.0 | 0.00 → 0.02 | 0.0 → 0.0 | 168 → 191 | 0.00 → 0.00 | 4.0 → 2.5 | 9.0 → 14.8 | 75 → 75 | 54 → 56 | 32.0 → 35.6 | 1.5 (0.0) → 2.0 (0.0) | 0.75 → 0.78 | 1.90 → 1.98 |
+| riot_junction (ctf) | 0.0 → 0.0 | 6.5 → 9.0 | 0/2 → 0/2 | 2.4 → 2.4 | 0.4 → 0.3 | 0.00 → 0.00 | 34.5 → 35.2 | 76 → 72 | 0.00 → 0.00 | 0.5 → 0.5 | 56.7 → 54.0 | 100 → 100 | 40 → 43 | 22.4 → 20.7 | 25.0 (0.0) → 16.5 (0.5) | 1.11 → 1.09 | 2.42 → 2.40 |
+| runway_nine (ctf) | 1.0 → 1.5 | 9.0 → 7.5 | 2/2 → 2/2 | 2.0 → 1.9 | 0.2 → 0.1 | 0.00 → 0.00 | 27.8 → 30.1 | 52 → 56 | 0.00 → 0.00 | 0.0 → 0.0 | 41.5 → 44.2 | 100 → 100 | 48 → 42 | 21.8 → 22.2 | 12.5 (0.0) → 14.5 (0.0) | 0.64 → 0.62 | 1.48 → 1.50 |
+| iron_tide (ctf) | 0.5 → 0.0 | 10.5 → 13.0 | 1/2 → 0/2 | 4.0 → 5.0 | 0.5 → 1.1 | 0.00 → 0.01 | 52.0 → 50.1 | 154 → 175 | 0.00 → 0.00 | 1.0 → 1.5 | 26.8 → 23.0 | 100 → 100 | 48 → 50 | 28.6 → 28.7 | 8.0 (0.0) → 8.0 (0.0) | 0.83 → 0.81 | 2.02 → 2.00 |
+| riot_junction (koth) | - → - | - → - | 0/2 → 0/2 | 3.1 → 3.3 | 0.5 → 0.5 | 0.00 → 0.00 | 31.4 → 29.8 | 85 → 67 | 0.00 → 0.00 | 0.0 → 0.5 | 73.8 → 72.8 | 100 → 92 | 52 → 55 | 3.8 → 4.0 | 19.5 (0.0) → 17.0 (0.0) | 1.09 → 1.09 | 2.38 → 2.38 |
+| runway_nine (koth) | - → - | - → - | 0/2 → 0/2 | 4.6 → 4.5 | 0.7 → 0.8 | 0.00 → 0.00 | 33.0 → 33.5 | 62 → 67 | 0.00 → 0.00 | 1.0 → 0.5 | 47.3 → 47.7 | 75 → 75 | 60 → 58 | 5.6 → 5.3 | 22.0 (0.0) → 17.5 (0.0) | 0.62 → 0.60 | 1.44 → 1.43 |
+
+| Map | mode | spawn deaths % | between fights (s) | from a spawn (s) | engagement (m) | kills spread | busiest tenth % of kills | kills/min |
+|---|---|---|---|---|---|---|---|---|
+| riot_junction (tdm) | tdm | 0.0 → 0.0 | 12.6 → 12.3 | 16.3 → 15.0 | 15.6 → 17.1 | 0.618 → 0.593 | 30 → 33 | 42.2 → 43.0 |
+| runway_nine (tdm) | tdm | 0.0 → 0.5 | 10.9 → 10.4 | 11.4 → 11.4 | 14.2 → 15.3 | 0.460 → 0.399 | 52 → 55 | 32.8 → 36.5 |
+| iron_tide (tdm) | tdm | 0.0 → 0.0 | 31.2 → 23.9 | 47.3 → 35.2 | 13.8 → 14.2 | 0.724 → 0.694 | 35 → 34 | 9.0 → 14.8 |
+| riot_junction (ctf) | ctf | 1.2 → 0.6 | 9.3 → 10.1 | 9.2 → 10.0 | 17.6 → 18.5 | 0.613 → 0.631 | 30 → 36 | 56.7 → 54.0 |
+| runway_nine (ctf) | ctf | 3.2 → 4.5 | 7.6 → 8.0 | 6.9 → 6.9 | 14.6 → 14.6 | 0.449 → 0.504 | 47 → 40 | 41.5 → 44.2 |
+| iron_tide (ctf) | ctf | 0.0 → 1.4 | 16.0 → 16.8 | 19.6 → 20.8 | 13.8 → 13.5 | 0.647 → 0.623 | 38 → 31 | 26.8 → 23.0 |
+| riot_junction (koth) | koth | 1.1 → 0.5 | 7.5 → 7.9 | 7.1 → 7.5 | 19.1 → 18.6 | 0.518 → 0.490 | 45 → 40 | 73.8 → 72.8 |
+| runway_nine (koth) | koth | 1.1 → 0.7 | 8.2 → 7.8 | 6.9 → 6.8 | 14.6 → 12.7 | 0.461 → 0.433 | 58 → 56 | 47.3 → 47.7 |
+all: spawn deaths 1.0 → 1.0 %; between fights 10.6 → 10.7 s (from a spawn 15.6 → 14.2 s); engagement 16.1 → 16.1 m; kills spread 0.561 → 0.546; kills 41.3 → 42.0 a minute
+weapon use spread 0.141 → 0.129 (bots' rounds by weapon, 0..1)
+
+| Weapon | rounds | hit % | mean hit distance (m) |
+|---|---|---|---|
+| core.rifle | 41100 → 40729 | 19 → 19 | 10.2 → 10.5 |
+| core.marksman | 2621 → 2615 | 19 → 20 | 12.9 → 12.3 |
+| core.lever_action | 467 → 409 | 32 → 29 | 11.7 → 10.9 |
+| core.pistol | 277 → 195 | 8 → 12 | 7.1 → 8.8 |
+| core.jungle_carbine | 92 → 92 | 16 → 14 | 10.8 → 12.5 |
+| core.squad_rifle | 147 → 89 | 27 → 16 | 10.4 → 13.1 |
+| core.burst_rifle | 169 → 78 | 9 → 9 | 12.0 → 14.5 |
+| core.battle_rifle | 34 → 62 | 18 → 15 | 9.2 → 9.7 |
+| core.desert_carbine | 40 → 45 | 40 → 18 | 11.7 → 14.0 |
+| core.mount_mg | 58 → 29 | 12 → 28 | 20.0 → 15.6 |
+| core.shotgun | 22 → 22 | 73 → 82 | 3.7 → 4.0 |
+| core.m1_garand | 41 → 18 | 29 → 22 | 13.2 → 10.5 |
+| core.sawed_off | 13 → 14 | 92 → 64 | 6.1 → 6.1 |
+| core.twin_rifle | 71 → 10 | 4 → 20 | 11.4 → 18.8 |
+| core.sniper | 0 → 9 | - → 0 | - → - |
+| core.revolver | 3 → 6 | 33 → 0 | 9.0 → - |
+| core.auto_shotgun | 3 → 4 | 100 → 100 | 7.5 → 6.6 |
+| core.scorpion_evo | 10 → 4 | 10 → 75 | 10.9 → 12.7 |
+| core.apc9 | 0 → 2 | - → 100 | - → 6.8 |
+| core.flintlock_pistol | 1 → 1 | 0 → 0 | - → - |
+| core.lmg | 53 → 0 | 38 → - | 12.6 → - |
+| core.compact_carbine | 13 → 0 | 31 → - | 6.4 → - |
+| core.laser_blaster | 4 → 0 | 0 → - | - → - |
+| core.smg | 17 → 0 | 24 → - | 12.1 → - |
+| core.battle_axe | 1 → 0 | 100 → - | 4.1 → - |
+
+all maps: captures 3 → 3 in 16 → 16 matches; matches with a capture 3 → 2
+failed searches 0.00 → 0.00 % (0 → 0 a match of 10175 → 9725); no-route idle 0.00 → 0.00 %; idle out of a fight 4.9 → 5.2 %; frozen 0.8 → 0.9 %; stuck 88 → 92 a match (1.24 → 1.31 a bot-minute); 10 s+ idle spells 1.1 → 1.0 a match; kills 41.3 → 42.0 a minute; think 0.83 → 0.83 ms
+route choice (bots past a trip's middle, once a life): two ways or more 84 → 88 % of team trips, busiest way 59 → 59 %
+body sizes: stuck a bot-minute small 1.13, standard 1.38, large 0.94; ducking 0.7 s a match; tall routes under a low roof 35 of 28833 → stuck a bot-minute small 1.10, standard 1.39, large 1.35; ducking 0.0 s a match; tall routes under a low roof 11 of 27325
+routes: team trips on two routes or more 93 → 91 % (of 44 → 44 with two ways or more; 4 → 4 with one), busiest route 50 → 51 %; time in cover in a fight 18.6 → 18.4 %; scoped kills 14.5 → 13.3 a match (from a vantage spot 0.3 → 0.3); sniper spots 2.6 → 1.9 a match (2.4 → 2.4 snipers), moved on after shots 1.1 → 0.8 a match
+time in cover in a fight by style: tactical 28.5 → 25.7 %, mixed 18.3 → 18.1 %, arena 8.0 → 12.8 %
+route choice by how the bots went (on the corridor they followed / off it / their own lane, %): 3/4/93 → 2/5/93
+retreating 6.8 → 6.9 % of alive time; parkour moves a match (drops/gap jumps/jumps up) 21.6/0.2/11.4 (missed 0.1, given up 1.2) → 22.2/0.0/11.4 (missed 0.1, given up 1.3)
+still hulls walked round 68.2 → 61.0 a match, stuck recoveries by one 17.4 → 22.3; overlapping a teammate 1.5 → 1.4 % of bot-time on foot; side lanes by a corridor 6.8 → 7.4 a match
+
+| Mode | matches | objective | idle out of a fight % | stuck a bot-min | kills/min | two routes % | busiest route % | two ways % | busiest way % | cover in fights % | pushes (reached, lost half) | think ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ctf | 6 → 6 | caps 0.5 takes 8.7 → caps 0.5 takes 9.8 | 2.8 → 3.1 | 1.34 → 1.44 | 41.7 → 40.4 | 100 → 100 | 45 → 45 | 100 → 100 | 55 → 53 | 23.3 → 22.5 | 49 (17, 15) → 47 (15, 7) | 0.86 → 0.84 |
+| koth | 4 → 4 | held 68.2 % contested 11.0 % → held 66.9 % contested 10.6 % | 3.7 → 3.8 | 1.06 → 0.97 | 60.6 → 60.3 | 90 → 85 | 55 → 56 | 75 → 85 | 66 → 64 | 4.4 → 4.4 | - → - | 0.86 → 0.85 |
+| tdm | 6 → 6 | - → - | 7.7 → 8.2 | 1.26 → 1.40 | 28.0 → 31.4 | 92 → 92 | 45 → 48 | 82 → 82 | 51 → 56 | 27.5 → 27.5 | - → - | 0.78 → 0.80 |
