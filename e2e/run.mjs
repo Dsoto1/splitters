@@ -25300,10 +25300,11 @@ async function splitposeFlow(browser) {
   const frames = (s) => Math.round((s * 1000) / FT);
   /**
    * One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet), led
-   * by the body's movement over that frame. The aim set here is read on the next frame, and its round is judged at that
-   * frame's view tick, two ticks on at 30 frames a second: aimed at the last frame's drawing, a running head was judged
-   * about 0.16 m further on and the rounds hit the torso or missed (LAGCOMP-ROUND, docs/QUEUE.md: a player's own aim has the same
-   * frame of lag).
+   * by the body's movement over that frame. THE LEAD COMPENSATES FOR A FRAME OF AIM LAG THE PRODUCT HAS: a green head run
+   * does not mean a head is judged exactly where it was drawn. The aim set here is read on the next frame and its round
+   * is judged at that frame's view tick, two ticks on at 30 frames a second: aimed at the last frame's drawing, a running
+   * head was judged about 0.16 m further on and the rounds hit the torso or missed (CI run 50723712096; 5 of 5 at
+   * E2E_THROTTLE=3). The product side is LAGCOMP-ROUND (docs/QUEUE.md; docs/perf/2026-12-20-sp01-fix/README.md).
    */
   const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
     window.__frameClock.step(FT);
@@ -25352,7 +25353,7 @@ async function splitposeFlow(browser) {
   const chest = await run(1.15);
   check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
   const head = await run(1.65);
-  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head, the aim led a frame for the product's frame of aim lag (LAGCOMP-ROUND) (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
   const fp = await third(false);
   const chestFp = await run(1.15);
   check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);

@@ -21,6 +21,14 @@ Drawing only: the match, hit judgement, lag compensation, tick pairing and the s
 - **e2e `splitpose`**: Iron Compound, deathmatch, the frame clock stepped at 60 Hz. The second player's rounds
   go at a running third-person first player's chest and head, aimed as the second player's view drew them.
 
+  **Since 2026-12-21 the test leads its aim by one frame's movement, compensating for a frame of aim lag the product
+  has.** A green head run does not mean a head is judged exactly where it was drawn. The game stamps a round with the
+  view tick of the frame it reads the input in, one frame after the frame the player aimed at. The flow now steps
+  30 frames a second, where that is two ticks, about 0.16 m at a run. Aimed at the last frame's drawing, the head run
+  failed every time at E2E_THROTTLE=3 (5 of 5), and with the lead it passed 5 of 5. Check run 50723712096's flaky
+  head run was this. The product side, and judging away from the drawn body when the view extrapolates, is
+  LAGCOMP-ROUND (docs/QUEUE.md, "GPT review requests"; failing case on `proto/lagcomp-round`).
+
   | | Chest | Head | Views' gap |
   |---|---|---|---|
   | Main | torso 1/4 (arms 3) | head 0/4 (arms 4) | 0 |
