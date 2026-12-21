@@ -215,6 +215,29 @@ describe('third-person shot kick (CQ01-RECOIL R2)', () => {
     }
   });
 
+  it('a chest the stock is fitted out onto (in steps, as the skin measures it) still lets the gun kick back, smoothly', () => {
+    clock();
+    const plain = single('core.rifle');
+    clock();
+    const r = holding('core.rifle');
+    // A chest standing in front of the shoulder: the stock is pushed out along the barrel onto it (TorsoSurface's
+    // clearance, which goes in steps as the skin's vertices come into the stock's line; here centimetre steps).
+    const wallZ = at(r, 'upperarm_r').z + 0.12;
+    (r.anim as unknown as { torso: unknown }).torso = {
+      clearance: (butt: Vector3, dir: Vector3, _radius: number, margin: number) => Math.max(0, Math.ceil((wallZ - butt.z) / dir.z / 0.01) * 0.01 + margin),
+    };
+    for (let i = 0; i < 4; i++) pose(r);
+    const base = measure(r);
+    const frames = run(r, 400, [0]);
+    const backs = frames.map((f) => back(f, base));
+    // As far back as without the chest (the stock keeps its fit against the body through the kick), never forward of
+    // where it was, and no frame-to-frame jump bigger than the kick's own.
+    expect(Math.max(...backs)).toBeGreaterThan(plain.back * 0.85);
+    expect(Math.min(...backs)).toBeGreaterThan(-0.001);
+    const steps = (bs: number[]) => Math.max(...bs.slice(1).map((b, i) => Math.abs(b - bs[i]!)));
+    expect(steps(backs)).toBeLessThan(steps(plain.frames.map((f) => back(f, plain.base))) + 0.003);
+  });
+
   it('a two-handed pistol keeps both hands on it too', () => {
     const { base, frames, back: b, rise: u } = single('core.pistol');
     expect(b).toBeGreaterThan(0.01);
