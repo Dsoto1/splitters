@@ -2692,7 +2692,12 @@ export class CharacterAnimator {
       const tune = this.ch.grip;
       const shift = (p: ModelPoint, by: readonly [number, number, number] | undefined): ModelPoint => (by ? [p[0] + by[0], p[1] + by[1], p[2] + by[2]] : p);
       const gripAt = grip.style === 'long' ? shift(grip.grip, tune?.gripLong) : grip.grip;
-      if (support) support = shift(support, grip.style === 'long' ? tune?.supportLong : tune?.supportPistol);
+      // CQ01 study prototype (proto/cq01-balam only, never merges): `window.__cq01 = { meleeNoPistolShift: true }` keeps a
+      // two-handed melee hold's (the spear's) support point off the pistol's tuned offset, which this line otherwise
+      // applies to every hold that is not a long gun's.
+      const cq01 = (globalThis as { __cq01?: { meleeNoPistolShift?: boolean } }).__cq01;
+      const supportBy = grip.style === 'long' ? tune?.supportLong : grip.style === 'melee' && cq01?.meleeNoPistolShift ? undefined : tune?.supportPistol;
+      if (support) support = shift(support, supportBy);
       if (grip.style === 'long') {
         const pole = pos(arms.r.upper)
           .add(outward.scale(ELBOW_POLE_OUT + (tune?.elbowOut ?? 0) * scale))
