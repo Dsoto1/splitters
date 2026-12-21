@@ -168,11 +168,13 @@ function litKind(material: Material): boolean {
 }
 
 /**
- * `fresh`: from its constructor (watchCreated), before its own settings are made: every lit kind takes the plugin, which
- * turns itself off where the material is unlit (prepareDefines asks sunLit each time).
+ * Every material of a kind the plugin can light takes it, lit or not, whenever it is made: one made in its constructor
+ * (watchCreated) can't be told from an unlit one yet, and an unlit one made before the watch must carry it too, or its
+ * programs differ from a later copy's (the muzzle star and its warm-up copy). The plugin turns itself off where the
+ * material is unlit (prepareDefines asks sunLit each time).
  */
-function attach(material: Material, fresh = false): void {
-  if (withPlugin.has(material) || !(fresh ? litKind(material) : sunLit(material))) return;
+function attach(material: Material): void {
+  if (withPlugin.has(material) || !litKind(material)) return;
   // A material cloned from one that has the plugin comes with its own copy (the terrain's soft paint borders are clones
   // of the ground's materials, made again whenever MapMaker repaints the ground): a second one would declare the
   // sampler twice, the shader would not compile and the borders drew hard-edged squares (owner, 2026-12-14).
@@ -211,7 +213,7 @@ function stateOf(scene: Scene): SceneState {
 let created: Observer<Material> | null = null;
 function watchCreated(): void {
   created ??= Material.OnEventObservable.add((m) => {
-    if (states.get(m.getScene())?.added) attach(m, true);
+    if (states.get(m.getScene())?.added) attach(m);
   }, 1 /* MaterialPluginEvent.Created */);
 }
 

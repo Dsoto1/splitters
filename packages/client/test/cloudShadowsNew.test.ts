@@ -38,4 +38,15 @@ describe('cloud shadows on a material made mid-match', () => {
     const m = new StandardMaterial('plain', s);
     expect(plugins(m)).not.toContain('CloudShadow');
   });
+  it('an unlit material carries the plugin whether it was made before the watch or after (its programs the same both ways)', () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const s = new Scene(engine);
+    const before = new StandardMaterial('muzzleFlashMat', s);
+    before.disableLighting = true;
+    watchCloudShadows(s);
+    const after = new StandardMaterial('prewarm_star_flashMat', s);
+    after.disableLighting = true;
+    expect(plugins(before).includes('CloudShadow')).toBe(plugins(after).includes('CloudShadow'));
+  });
 });
