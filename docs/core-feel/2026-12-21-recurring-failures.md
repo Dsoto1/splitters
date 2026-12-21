@@ -255,3 +255,54 @@ The flows split out of these rows have also been clean since their split: colour
 **The note below was written before the reopening:** RECUR-SS6 is closed with no reproduction needed. The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
 
 **Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
+
+## 7. RECUR-SS6 reopened: the "stopped, it is drawn where the match has it" check (weapons session, lead 17:27 UTC)
+
+**Failure.** Train `check/train-20261221-162846`, run 50846408335, job 156935224171. splitscreen6 failed both in-flow attempts, with readings `after.fromMiddle` 3.98 and 3.94; the check (e2e/run.mjs ~25100) wants more than 5 and less than 20. In the same job the chase camera at rest read 12.03.
+
+**What `fromMiddle` measures after the stop.** It is the distance from the second seat's camera to the middle of the buggy's box. In the chase view that camera is placed by `VehicleCamera.update` (packages/client/src/game/vehicleCamera.ts):
+- It stands `dist` behind and above a pivot. `dist` is 11.65 in this flow's half-height view at rest.
+- A ray is cast back from the pivot. Where it hits world geometry, the camera stands at `hit − 0.4` (`reach`).
+- So the reading is the distance to whatever stands behind the buggy where it comes to rest. Under 5 means a wall about 4 m behind.
+
+**It is not a frame-rate-bound spring.** I logged the camera's `dist` and `reach` and the buggy's pose every 2 s for 12 s after the stop. They stay constant to 0.01 m: the obstacle is really there.
+
+**Why it depends on the runner.** It depends on where the buggy stops:
+- The flow holds the left stick until a 100 ms node poll (`simWait`) sees the buggy more than 4 m from its start. Then `state()` waits for a drawn frame, and only then `stick(0)`. The buggy reaches 18 m/s, and the later the release, the faster it is going.
+- Then it coasts about 25 m along Cedar Lane (from x −8 to about x 21).
+- Released early (in-page, on the first frame past 4 m), it stays straight: yaw 1.57, camera clear, 11.65.
+- Released later (about 6 m or more), it is going fast enough to clip something near x 21 and turns to yaw ≈ 0.72–0.84. The chase orbit follows it, and the camera's ray then meets the south houses' front (the camera stops at z ≈ −3.92 in every such run).
+
+**Local runs** (main 3dcd041de, CI=1, with an uncommitted probe in the flow plus a page-side watcher that lets go of the stick D m from the start; one browser at a time except where marked):
+
+| Run | Released at x | Buggy at rest (x, z, yaw) | after.fromMiddle |
+|---|---|---|---|
+| flow as is, unthrottled | (late) | 21.71, 0.21, 0.83 | 6.8 (reach 6.34) |
+| flow as is, E2E_THROTTLE=4 | (late) | 21.73, 0.19, 0.83 | 6.7 (reach 6.27) |
+| flow as is, E2E_THROTTLE=6 | (late) | 21.70, 0.23, 0.84 | 6.88 |
+| D = 4 | −3.9 | 21.26, 1.35, **1.57** | **≈ 12 (reach 11.65)** |
+| D = 5 | 5.83 | 21.53, −0.37, 0.72 | **5.30** |
+| D = 6 † | 10.13 | — | 5.74 |
+| D = 7 | 7.57 | — | 5.42 |
+| D = 8 | 7.09 | 21.52, −0.32, 0.75 | 5.6 (reach 5.03) |
+| D = 8, THROTTLE=6 † | 15.41 | 21.86, 0.04, 0.73 | 5.90 |
+| D = 9 / 10 | 7.80 / 7.95 | — | 5.48 / 5.46 |
+| D = 12 / 16 / 20 | 8.98 / 12.75 / 20.72 | about 21.6, −0.2, 0.75 | 5.8–5.9 (reach 5.29–5.43) |
+
+† These two ran at the same time (my mistake). With CI=1 both serve on port 4173, which explains the `ktx2/babylon.ktx2Decoder.js` importScripts page errors in D = 6 and in the earlier THROTTLE=4 run, failing a later check. Those errors are my runs' artifact, not a finding.
+
+**No local run went under 5.** The closest was 5.30, 0.3 m over the line. CI's slow runner found a pose about 1.3 m closer to the wall.
+
+**CI distribution.** These are the "after" readings in 172 passing splitscreen6 logs, 12-18 to 12-21:
+- 11–13 (clear behind): 17 runs.
+- Obstructed: 5–7 m in 63 runs, 7–9 m in 54, 9–11 m in 38.
+- Lowest before today: 5.87.
+
+So the check has been passing 1–1.5 m above its line for days, on most runners. The driving reading also changed on 12-20 22:45, from 12.04 to about 7: from then on SS9-MASK's `state()` waits for a drawn frame, so the buggy has moved further when it is read.
+
+**Conclusion.** This is a test-scenario fault, not a product bug. The chase camera correctly comes in front of a wall. The check assumes open ground behind a stop whose place depends on how late the stick is let go. The fix belongs to the split-screen session (the flow is theirs under its 16:45 claim). Options, not built and no threshold or timeout touched:
+- (a) Let go of the stick in-page on the frame the buggy passes 4 m. Locally that kept it straight and clear (11.65); on fast runners it matches the 12.0 that CI reads.
+- (b) Read the expected distance from the camera's own cast at the stop (`reach` versus `dist`), and check that the camera follows the buggy rather than a fixed distance.
+- (c) Drive it away from the houses.
+
+A failing reproduction under 5 was not reached locally. The next step to force one would be to set the buggy's stop pose to put the wall 4 m behind (a scenario edit in their flow): theirs to choose.
