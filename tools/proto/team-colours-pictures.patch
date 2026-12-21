@@ -1,0 +1,38 @@
+diff --git a/packages/client/src/game/teamEmblems.ts b/packages/client/src/game/teamEmblems.ts
+index fad55f93a..5aadc345b 100644
+--- a/packages/client/src/game/teamEmblems.ts
++++ b/packages/client/src/game/teamEmblems.ts
+@@ -79,6 +79,11 @@ const swirl = (): string =>
+     .join('') + circle(50, 50, 10);
+ 
+ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
++  // PROTO (RECUR-TEAMS-a study, never lands): placeholders, the plain team symbols' shapes (teamSymbols.ts: hexagon,
++  // cross, down triangle) drawn in the emblem box, until the owner picks and the emblems are drawn.
++  grove: { fill: poly(50, 6, 88, 28, 88, 72, 50, 94, 12, 72, 12, 28), rule: 'nonzero' },
++  coral: { fill: poly(38, 8, 62, 8, 62, 38, 92, 38, 92, 62, 62, 62, 62, 92, 38, 92, 38, 62, 8, 62, 8, 38, 38, 38), rule: 'nonzero' },
++  nova: { fill: poly(6, 14, 94, 14, 50, 92), rule: 'nonzero' },
+   // A wave curling into a bird's head: three nested arcs of water sweep up and over into the head at the crest (an
+   // eye, a beak to the right).
+   tide: {
+diff --git a/packages/shared/src/content/teamIdentities.ts b/packages/shared/src/content/teamIdentities.ts
+index 3eb091eb3..52d1b2818 100644
+--- a/packages/shared/src/content/teamIdentities.ts
++++ b/packages/shared/src/content/teamIdentities.ts
+@@ -43,6 +43,17 @@ export const TEAM_IDENTITIES: readonly TeamIdentity[] = [
+   T('Stratus', 'STR', '#4DA3FF'),
+   T('Reign', 'RGN', '#D4AF37'),
+   T('Rook', 'ROK', '#5E7FFF'),
++  // PROTO (RECUR-TEAMS-a study, never lands): the candidates, as many as localStorage 'proto.teamCandidates' says (0–3).
++  ...[T('Grove', 'GRV', '#00A569'), T('Coral', 'CRL', '#FFA5B4'), T('Nova', 'NVA', '#D200A5')].slice(
++    0,
++    (() => {
++      try {
++        return Number(globalThis.localStorage?.getItem('proto.teamCandidates') ?? 0) || 0;
++      } catch {
++        return 0;
++      }
++    })(),
++  ),
+ ];
+ 
+ /**

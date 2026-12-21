@@ -1,0 +1,314 @@
+[
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-default-6.png",
+  "teams": [
+   "Talon #e53935",
+   "Havoc #a800ff",
+   "Volt #ffe600",
+   "Vortex #ff4d9e",
+   "Frost #7fd6ff",
+   "Rook #5e7fff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-default-8.png",
+  "teams": [
+   "Havoc #a800ff",
+   "Echo #00e5ff",
+   "Flint #d97945",
+   "Apex #ffd166",
+   "Rook #5e7fff",
+   "Viper #7cff56",
+   "Wraith #ffffff",
+   "Vortex #ff4d9e"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-redgreen-6.png",
+  "teams": [
+   "Rift #c084ff",
+   "Frost #7fd6ff",
+   "Onyx #8a8a8a",
+   "Ember #ff5a36",
+   "Apex #ffd166",
+   "Surge #00ffd1"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-redgreen-8.png",
+  "teams": [
+   "Havoc #a800ff",
+   "Cinder #ff8c42",
+   "Onyx #8a8a8a",
+   "Stratus #4da3ff",
+   "Wraith #ffffff",
+   "Volt #ffe600",
+   "Echo #00e5ff",
+   "Talon #e53935"
+  ],
+  "clash": "Cinder and Talon look alike.Nudge Talon"
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-tritan-6.png",
+  "teams": [
+   "Stratus #4da3ff",
+   "Ember #ff5a36",
+   "Onyx #8a8a8a",
+   "Havoc #a800ff",
+   "Reign #d4af37",
+   "Viper #7cff56"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-current-tritan-8.png",
+  "teams": [
+   "Wraith #ffffff",
+   "Tide #00b7ff",
+   "Onyx #8a8a8a",
+   "Phantom #b3b3ff",
+   "Flint #d97945",
+   "Viper #7cff56",
+   "Apex #ffd166",
+   "Havoc #a800ff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-default-6.png",
+  "teams": [
+   "Rift #c084ff",
+   "Ember #ff5a36",
+   "Frost #7fd6ff",
+   "Onyx #8a8a8a",
+   "Apex #ffd166",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-default-8.png",
+  "teams": [
+   "Havoc #a800ff",
+   "Flint #d97945",
+   "Vortex #ff4d9e",
+   "Onyx #8a8a8a",
+   "Reign #d4af37",
+   "Viper #7cff56",
+   "Grove #00a569",
+   "Rook #5e7fff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-redgreen-6.png",
+  "teams": [
+   "Rift #c084ff",
+   "Frost #7fd6ff",
+   "Onyx #8a8a8a",
+   "Ember #ff5a36",
+   "Apex #ffd166",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-redgreen-8.png",
+  "teams": [
+   "Viper #7cff56",
+   "Havoc #a800ff",
+   "Stratus #4da3ff",
+   "Vortex #ff4d9e",
+   "Grove #00a569",
+   "Talon #e53935",
+   "Wraith #ffffff",
+   "Echo #00e5ff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-tritan-6.png",
+  "teams": [
+   "Surge #00ffd1",
+   "Talon #e53935",
+   "Onyx #8a8a8a",
+   "Wraith #ffffff",
+   "Phantom #b3b3ff",
+   "Apex #ffd166"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-A-tritan-8.png",
+  "teams": [
+   "Apex #ffd166",
+   "Ember #ff5a36",
+   "Havoc #a800ff",
+   "Wraith #ffffff",
+   "Echo #00e5ff",
+   "Onyx #8a8a8a",
+   "Grove #00a569",
+   "Phantom #b3b3ff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-default-6.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Frost #7fd6ff",
+   "Ember #ff5a36",
+   "Vortex #ff4d9e",
+   "Rook #5e7fff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-default-8.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Frost #7fd6ff",
+   "Ember #ff5a36",
+   "Vortex #ff4d9e",
+   "Rook #5e7fff",
+   "Surge #00ffd1",
+   "Onyx #8a8a8a"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-redgreen-6.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Ember #ff5a36",
+   "Tide #00b7ff",
+   "Vortex #ff4d9e",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-redgreen-8.png",
+  "teams": [
+   "Coral #ffa5b4",
+   "Grove #00a569",
+   "Stratus #4da3ff",
+   "Ember #ff5a36",
+   "Onyx #8a8a8a",
+   "Havoc #a800ff",
+   "Wraith #ffffff",
+   "Viper #7cff56"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-tritan-6.png",
+  "teams": [
+   "Surge #00ffd1",
+   "Havoc #a800ff",
+   "Talon #e53935",
+   "Reign #d4af37",
+   "Onyx #8a8a8a",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-B-tritan-8.png",
+  "teams": [
+   "Coral #ffa5b4",
+   "Grove #00a569",
+   "Surge #00ffd1",
+   "Ember #ff5a36",
+   "Onyx #8a8a8a",
+   "Havoc #a800ff",
+   "Wraith #ffffff",
+   "Volt #ffe600"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-default-6.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Frost #7fd6ff",
+   "Ember #ff5a36",
+   "Vortex #ff4d9e",
+   "Rook #5e7fff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-default-8.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Frost #7fd6ff",
+   "Ember #ff5a36",
+   "Vortex #ff4d9e",
+   "Rook #5e7fff",
+   "Surge #00ffd1",
+   "Onyx #8a8a8a"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-redgreen-6.png",
+  "teams": [
+   "Apex #ffd166",
+   "Havoc #a800ff",
+   "Ember #ff5a36",
+   "Tide #00b7ff",
+   "Vortex #ff4d9e",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-redgreen-8.png",
+  "teams": [
+   "Grove #00a569",
+   "Rift #c084ff",
+   "Coral #ffa5b4",
+   "Reign #d4af37",
+   "Talon #e53935",
+   "Wraith #ffffff",
+   "Onyx #8a8a8a",
+   "Echo #00e5ff"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-tritan-6.png",
+  "teams": [
+   "Surge #00ffd1",
+   "Havoc #a800ff",
+   "Talon #e53935",
+   "Reign #d4af37",
+   "Onyx #8a8a8a",
+   "Grove #00a569"
+  ],
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21/setup-C-tritan-8.png",
+  "teams": [
+   "Echo #00e5ff",
+   "Volt #ffe600",
+   "Onyx #8a8a8a",
+   "Phantom #b3b3ff",
+   "Nova #d200a5",
+   "Coral #ffa5b4",
+   "Ember #ff5a36",
+   "Wraith #ffffff"
+  ],
+  "clash": ""
+ }
+]
