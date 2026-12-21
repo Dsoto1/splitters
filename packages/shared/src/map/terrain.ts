@@ -142,6 +142,14 @@ export function cellGround(t: Pick<TerrainData, 'materials' | 'groundTheme' | 'g
   return (m > 0 ? t.grounds?.[m - 1] : undefined) ?? groundBase(t);
 }
 
+/** The ground (a material id) under world (x, z): its cell's (cellGround); null off the terrain. Shots, footsteps and impacts read it. */
+export function groundAt(t: Pick<TerrainData, 'origin' | 'spacing' | 'cols' | 'rows' | 'materials' | 'groundTheme' | 'grounds'>, x: number, z: number): string | null {
+  const c = Math.floor((x - t.origin[0]) / t.spacing);
+  const r = Math.floor((z - t.origin[1]) / t.spacing);
+  if (c < 0 || r < 0 || c > t.cols - 2 || r > t.rows - 2) return null;
+  return cellGround(t, r * (t.cols - 1) + c);
+}
+
 /** Whether cell `i` is painted (not the base). A cell painted the base's own ground is painted: it stays when the theme changes. */
 export const cellPainted = (t: Pick<TerrainData, 'materials' | 'grounds'>, i: number): boolean => (t.materials[i] ?? 0) > 0 && !!t.grounds?.[(t.materials[i] ?? 0) - 1];
 
