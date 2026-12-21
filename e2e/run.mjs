@@ -28027,12 +28027,36 @@ async function sceneretentionFlow(browser) {
       check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
       await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
       await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
-      await page.evaluate(() => void window.__cs.loadout(window.__cs.view.heldWeapon));
+      // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
+      // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
+      // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)
+      await page.evaluate(() => {
+        const cs = window.__cs;
+        const id = cs.view.heldWeapon;
+        const at = performance.now();
+        const lo = (window.__loadoutAsk = { id, alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, settled: null });
+        cs.loadout(id).then(
+          () => void (lo.settled = Math.round(performance.now() - at)),
+          (e) => void (lo.settled = `threw ${e}`),
+        );
+      });
       const slot = await page.waitForFunction(() => {
         const el = document.querySelector('#pause-gunsmith .gunsmith-slot');
         return el ? getComputedStyle(el).display : null;
       }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
-      check(slot === 'grid', `${label}: back in play, the Loadout… panel's slots are styled by its stylesheet (display: ${slot})`);
+      const askState = await page.evaluate(() => {
+        const cs = window.__cs;
+        const ask = window.__loadoutAsk ?? null;
+        const panel = document.getElementById('pause-gunsmith');
+        const now = { alive: cs.local.alive, weapon: cs.local.weapon?.id ?? null, held: cs.view.heldWeapon };
+        // openLoadout (session.ts) draws nothing and says nothing when the player isn't alive, the id isn't the gun in
+        // their hands, or the match is closed; its promise settles either way, after the panel's code has loaded.
+        const refused = !ask || typeof ask.settled !== 'number' || panel?.querySelector('.gunsmith-slot') ? null : !ask.alive ? 'not alive when asked' : ask.id !== ask.weapon ? 'asked for a gun not in hand' : 'alive with that gun (closed match?)';
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /gunsmithPanel|deathRecap/.test(l.href)).map((l) => ({ file: l.href.split('/').pop(), rules: l.sheet ? l.sheet.cssRules.length : null, connected: l.isConnected }));
+        return { ask, refused, now, panel: panel ? { hidden: panel.hidden, children: panel.children.length, slots: panel.querySelectorAll('.gunsmith-slot').length } : null, rowOpen: document.getElementById('pause-loadout-row')?.classList.contains('open') ?? null, pause: document.getElementById('pause')?.hidden === false, sheets };
+      });
+      console.log(`sceneretention: ${label}: Loadout… ask after the respawn ${JSON.stringify(askState)}`);
+      check(slot === 'grid', `${label}: back in play, the Loadout… panel's slots are styled by its stylesheet (display: ${slot}${slot === 'grid' ? '' : `; ${JSON.stringify(askState)}`})`);
       const recapLinks = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /deathRecap/.test(l.href)).map((l) => l.sheet?.cssRules.length ?? 0));
       check(recapLinks.length === 1 && recapLinks[0] > 0, `${label}: one stylesheet link for the recap, with its rules (${JSON.stringify(recapLinks)})`);
       atHome.push(await home());
