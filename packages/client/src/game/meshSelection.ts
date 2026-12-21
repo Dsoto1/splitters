@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
+import { perfOn } from './perfSwitches.ts';
 
 /**
  * Active-mesh candidates (docs/PERF_96.md, "Performance round 2"). Babylon walks every mesh in the scene twice a
@@ -30,8 +31,16 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
   let picking = false;
   let frame = -1;
   const original = scene.getActiveMeshCandidates;
-  const before = bodies ? scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true)) : null;
-  const after = bodies ? scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false)) : null;
+  // Frozen meshes (not always selected) the evaluating camera can't see: left off its list (R03 item 2; core-feel's
+  // R03-CULL (i), docs/perf/2026-12-21-r03-cull.md: ~340 of ~566 candidates a frame on St. Jasper's, −0.33 ms of cull).
+  // Babylon makes the same frustum test after its per-mesh work (ready check, world matrix, level of detail); made first,
+  // the work is skipped. Only while a camera's active meshes are evaluated, against that camera's own frustum (each seat
+  // its own); a render target that reads the candidates otherwise (a mirror, a probe) gets them all.
+  // `?perfoff=candfrustum` turns it off.
+  const cull = perfOn('candfrustum');
+  const still: boolean[] = [];
+  const before = bodies || cull ? scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true)) : null;
+  const after = bodies || cull ? scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false)) : null;
   scene.getActiveMeshCandidates = () => {
     const f = scene.getFrameId();
     if (f !== frame) {
@@ -49,6 +58,13 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
       }
       list.length = n;
       view.length = n;
+      if (cull) {
+        still.length = n;
+        for (let i = 0; i < n; i++) {
+          const m = list[i]!;
+          still[i] = m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh;
+        }
+      }
       if (bodies) {
         owners.length = n;
         const any = bodies.bodies.size > 0;
@@ -58,17 +74,21 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
         }
       }
     }
-    if (!bodies || !picking || !bodies.bodies.size) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    if (!picking) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     const planes = scene.frustumPlanes;
-    bodies.left = 0;
-    if (!planes?.length || !bodies.test(planes)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    if (!planes?.length) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    if (bodies) bodies.left = 0;
+    const someOut = !!bodies && bodies.bodies.size > 0 && bodies.test(planes);
+    if (!someOut && !cull) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     let k = 0;
     for (let i = 0; i < view.length; i++) {
-      if (owners[i]?.out) {
-        bodies.left++;
+      if (someOut && owners[i]?.out) {
+        bodies!.left++;
         continue;
       }
-      kept[k++] = list[i]!;
+      const m = list[i]!;
+      if (cull && still[i] && !m.isInFrustum(planes)) continue;
+      kept[k++] = m;
     }
     kept.length = k;
     keptView.length = k;
