@@ -11,6 +11,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Lane A's claims checked 06:10: none on loopAudio.ts, roomEcho.ts or the bed update in session.ts.
 - **Built 06:55 UTC: `wip/fix-ss-beds` f12d32b8b** (failing flow 1573ea6ea, then the fix; main e29992f50; prepush passed; no check, on the lead's go). The beds average every view's indoor level: St. John's, one in the hall and one out gives hall 0.5 and campus 0.575 in both seat orders; both in or both out as solo. splitbeds, editorenv and splitscreen8 pass locally. session.ts maps to the full e2e set.
 
+## Status (2026-12-21 10:45 UTC, the perf session): lane B perf batches
+- **perf3** `check/fixes-b-perf3-20261221` 84b29e43f, run 50774388445 (queued at 10:45): shadow-copy, WARM-NUS, WARM-RAYS, UBO field. WARM-CLOUD (constructor-time attach, `wip/fix-warm-cloud`) withdrawn after three corrections; it fought Babylon's plugin order (only the newest main define kept, define insertion order). Local 5×: warmvariants 5/5, warmvariants2 4/5 (the listed cloud-shadow puff only).
+- **perf2** `wip/fixes-b-perf2-20261221` 7da308f87, wip, waiting for a slot: still-chars V1 (eb8be186f; R03-STILL table in docs/perf/2026-12-21-r03-still-chars.md), HUD-CUE-DIVS (f5f819227: Hud.leaveMatch, the fight hint; sceneretention #hud 38 → 38), WARM-CLOUD (c) (`wip/fix-warm-cloud-c` e6fbdedb9: cloudReady at the four mid-match sites + the construction-site lint, warmvariants2 5/5 with the splat allowance gone). Core-feel reviews (c).
+- Old `wip/fix-warm-cloud` and `wip/fixes-b-perf-20261221` are superseded (left as they are; prune when landed).
+
 ## Claim (2026-12-21 08:05 UTC, the perf session): SAF-UBO logging, the recording says which uniform path the engine used, `wip/perf-ubo-path` from main (lead's order; GPT's SAF-UBO answer)
 - The perf recorder's header `settings` gains `uniformBuffers` (Babylon's `engine.supportsUniformBuffers`: false where Babylon turns them off, e.g. Chrome on macOS) beside `renderer`; tools/perf/safari-capture.mjs prints it, or "unknown" for recordings made before it. Files: perfRecorder.ts, session.ts (the context's one field), safari-capture.mjs, a unit test. No behaviour change.
 
