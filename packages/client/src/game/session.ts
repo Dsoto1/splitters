@@ -3029,7 +3029,10 @@ export class GameSession {
     document.getElementById('pause-skip-tutorial')?.remove();
     this.hud.hide();
     // (What the HUD watches on the page let go with the match: M01f.)
-    this.hud.release();
+    this.hud.leaveMatch();
+    // "Click to fight" is this session's own, in the page's #hud: it goes with the match (HUD-CUE-DIVS).
+    this.fightHint?.remove();
+    this.fightHint = null;
     $('pause').hidden = true;
     this.view.dispose();
     this.dropTestHooks();

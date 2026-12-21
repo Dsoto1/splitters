@@ -27899,6 +27899,7 @@ async function sceneretentionFlow(browser) {
       return { ...left, workers: page.workers().length };
     };
     const atHome = [];
+    const hudKids = [];
     if (setup) {
       // M01f: a mode with a status line beside the minimap (Fort Wars' phase, a bomb's, a flag's): the HUD watched its
       // size with a ResizeObserver on the page's #hud that nobody disconnected, and its callback held the HUD and through
@@ -27907,8 +27908,23 @@ async function sceneretentionFlow(browser) {
         check(await play(), `${label}: match ${i + 1} from the menu, in play`);
         const line = await page.waitForFunction(() => (document.getElementById('mode-status')?.textContent ?? '').trim() || null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
         check(!!line, `${label}: match ${i + 1} shows its mode's status line (${JSON.stringify(line)})`);
+        // HUD-CUE-DIVS: the match's cues (hold ring, charge bar, low health, heavy hit, night sight) are made as they are
+        // first needed and put in the page's own #hud: each match's must go with it, or #hud grows a match at a time.
+        const cues = await page.evaluate(() => {
+          const h = window.__cs.hud;
+          h.setHold('Plant', 0.5);
+          h.setCharge(0.5);
+          h.setLowHealth(0.5, 0);
+          h.heavyHit(1);
+          h.setNightSight(1, 1, true);
+          return ['hold-ring', 'charge-bar', 'low-health'].filter((id) => document.getElementById(id)).length;
+        });
+        check(cues === 3, `${label}: match ${i + 1}: the cues show in #hud (${cues} of hold ring, charge bar, low health)`);
         atHome.push(await home());
+        hudKids.push(await page.evaluate(() => [...(document.getElementById('hud')?.children ?? [])].map((c) => c.id || c.className || c.tagName)));
       }
+      const extra = hudKids.length === 2 ? hudKids[1].filter((k, i, a) => a.filter((x) => x === k).length > hudKids[0].filter((x) => x === k).length) : ['?'];
+      check(hudKids.length === 2 && hudKids[0].length === hudKids[1].length, `${label}: #hud has as many children at Home after the 2nd match as after the 1st (${hudKids.map((k) => k.length).join(' → ')}; more of: ${[...new Set(extra)].join(', ') || 'none'})`);
     } else if (closing) {
       // M01d: the prediction world is freed last and once. (1) A second welcome over the live match (a server's next
       // map): the last world goes only after your player was made again on the new one, and play goes on.
