@@ -287,7 +287,7 @@ async function readMeshy(file, ual, c) {
       ...faceParts(c, P, head),
       head,
       { inside: (v) => /Hand/.test(major(v)), share: c.handsShare ?? REBAKE_HANDS_SHARE },
-    ]);
+    ], c.denseBox);
     const J2 = new J.constructor(out.from.length * 4);
     const W2 = new W.constructor(out.from.length * 4);
     out.from.forEach((v, i) => {
@@ -774,7 +774,7 @@ async function readUnrigged(file, c, ual) {
       const full = { P: pos, N: new Float32Array(p.getAttribute('NORMAL').getArray()), UV: new Float32Array(p.getAttribute('TEXCOORD_0').getArray()), I: new Uint32Array(p.getIndices().getArray()) };
       const mrImage = glb && c.finishMaps ? (mat?.getMetallicRoughnessTexture()?.getImage() ?? null) : null;
       const head = { ...parts[0], share: c.headShare ?? HEAD_SHARE, dense: true };
-      rebaked = await rebakeDownload(full, image, normalImage, c.triangles ?? 11000, mrImage, [...faceParts(c, pos, head), head, { ...parts[1], share: c.handsShare ?? REBAKE_HANDS_SHARE }]);
+      rebaked = await rebakeDownload(full, image, normalImage, c.triangles ?? 11000, mrImage, [...faceParts(c, pos, head), head, { ...parts[1], share: c.handsShare ?? REBAKE_HANDS_SHARE }], c.denseBox);
       const acc = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(doc.getRoot().listBuffers()[0]);
       p.setAttribute('POSITION', acc('VEC3', rebaked.P)).setAttribute('NORMAL', acc('VEC3', rebaked.N)).setAttribute('TEXCOORD_0', acc('VEC2', rebaked.UV)).setIndices(acc('SCALAR', rebaked.I));
       for (const sem of p.listSemantics()) if (!['POSITION', 'NORMAL', 'TEXCOORD_0'].includes(sem)) p.setAttribute(sem, null);
@@ -1067,7 +1067,7 @@ const REBAKE_HANDS_SHARE = 0.08;
  * vertex index and its position. Returns { P, N, UV, I, from, colour, normal }: `from[i]` is the download vertex the
  * new vertex i is (the cut only removes vertices), for its skin weights.
  */
-async function rebakeDownload(mesh, image, normalImage, target, metalRoughImage, parts) {
+async function rebakeDownload(mesh, image, normalImage, target, metalRoughImage, parts, manifestDenseBox = null) {
   const { P, N, UV, I } = mesh;
   const n = P.length / 3;
   const index = new Uint32Array(n);
@@ -1106,7 +1106,8 @@ async function rebakeDownload(mesh, image, normalImage, target, metalRoughImage,
   const denseParts = parts.filter((p) => p.dense);
   // CQ01 study prototype: CQ01_DENSE_BOX="x0,y0,z0,x1,y1,z1" (shares of the download's height, faceParts' frame) lays
   // out only the charts inside that box finer (the face and mask), not the whole head part (a headdress's feathers).
-  const denseBox = process.env.CQ01_DENSE_BOX?.split(',').map(Number);
+  // The manifest's `fixes.denseBox` (same numbers) does the same per character; the variable wins.
+  const denseBox = process.env.CQ01_DENSE_BOX?.split(',').map(Number) ?? manifestDenseBox ?? undefined;
   let boxLo = Infinity, boxHi = -Infinity;
   if (denseBox) for (let v = 1; v < P.length; v += 3) [boxLo, boxHi] = [Math.min(boxLo, P[v]), Math.max(boxHi, P[v])];
   const inBox = (k) => {

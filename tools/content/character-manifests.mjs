@@ -58,7 +58,7 @@ export const MESHY_TASKS = {
 const PACK = { owned: 'meshy-owned', CC0: 'meshy-community-characters' };
 const KINDS = new Set(['character', 'creature']);
 const USES = new Set(['player', 'npc', 'player+npc', 'npc+player']);
-const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint', 'seat', 'heels']);
+const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint', 'seat', 'heels', 'denseBox']);
 /**
  * How a character gets about: left out, it walks on the rig's clips; `roll`, it has no legs (a ball, a wheel) and rolls;
  * `hover`, it floats clear of the ground as if flying (owner, 2026-11-27: The Veiled Vanguard, Mujina), `hover` metres up.
@@ -242,6 +242,13 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
     need(typeof f === 'object' && f !== null && Array.isArray(f.box) && f.box.length === 6 && f.box.every((v) => typeof v === 'number' && Math.abs(v) <= 1.2) && f.box[0] < f.box[3] && f.box[1] < f.box[4] && f.box[2] < f.box[5], 'fixes.face.box: [x0, y0, z0, x1, y1, z1] in shares of the download\'s height (feet at 0, +z its front)');
     need(typeof f?.share === 'number' && f.share > 0 && f.share <= 0.2, 'fixes.face.share: 0–0.2 (the share of the triangle budget the face keeps, out of the head\'s)');
     need(x.surface === 'rebake', "fixes.face: with surface 'rebake' only");
+  }
+  // CQ01 study prototype (proto/cq01-balam only): the box whose charts a rebake lays out at REBAKE_HEAD_DENSITY (the face
+  // and mask), the rest of the head at the body's density (prepare-meshy-characters.mjs rebakeDownload).
+  if (x.denseBox !== undefined) {
+    const b = x.denseBox;
+    need(Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number' && Math.abs(v) <= 1.2) && b[0] < b[3] && b[1] < b[4] && b[2] < b[5], 'fixes.denseBox: [x0, y0, z0, x1, y1, z1] in shares of the download\'s height (feet at 0, +z its front)');
+    need(x.surface === 'rebake', "fixes.denseBox: with surface 'rebake' only");
   }
   // Closed shapes inside an unrigged download where its surface is open (plugs.mjs).
   if (x.plugs !== undefined) {
@@ -504,6 +511,7 @@ export function buildSpec(m) {
     headShare: x.headShare,
     plugs: x.plugs,
     face: x.face,
+    denseBox: x.denseBox, // CQ01 study prototype (proto/cq01-balam only)
     lod: x.lod,
     normalSize: x.normalSize,
     fingers: x.fingers,

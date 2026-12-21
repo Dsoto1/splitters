@@ -1,7 +1,8 @@
 // CQ01 study (proto/cq01-balam only; never merges): Balam's spear grip on the grip page (`?mode=grips`, the game's own
 // animator and renderer), shipped against the prototype toggles `window.__cq01 = { meleeNoPistolShift, meleeCup }`
 // (characterAnimator.ts on this branch: the two-handed melee hold's support point without the pistol's tuned
-// offset). Third person: the spear framed as the grip sheet frames it, close-ups of the left hand from below, the
+// offset; `meleeCup`: its support hand held as a long gun's, cupped and turned under the shaft). Each switch alone and
+// both together. Third person: the spear framed as the grip sheet frames it, close-ups of the left hand from below, the
 // support side and the front, at rest and through a strike (`melee`) and its recovery; the drawn left hand's place on
 // the shaft (handProbe: atL, its centre in the spear's axes from the support point, model m). First person: the spear
 // in Arms only and Full body at rest and through its swing (fpSwing). Controls: the pistol, the rifle and the riot
@@ -48,8 +49,27 @@ const pixelDiff = async (a, b) => {
   return +((changed / (x.info.width * x.info.height)) * 100).toFixed(3);
 };
 
+/** Which colour and normal map the posed body holds (the grip page has no match, so no in-match 1024 cap). */
+const mapHeld = () =>
+  page.evaluate(() => {
+    const maps = {};
+    for (const m of window.__grips.anim()?.ch?.meshes ?? [])
+      for (const sm of m.material?.subMaterials ?? [m.material])
+        for (const slot of ['albedoTexture', 'bumpTexture']) {
+          const t = sm?.[slot];
+          if (t) maps[slot] = `${t.getSize().width}x${t.getSize().height}`;
+        }
+    return { maps, charTextures: window.__charTextures?.() ?? null };
+  });
+
 const controls = {};
-const CONFIGS = [['shipped', {}], ['proto', { meleeNoPistolShift: true }], ['cup', { meleeNoPistolShift: true, meleeCup: true }]];
+// Each switch alone and both together.
+const CONFIGS = [
+  ['shipped', {}],
+  ['noshift', { meleeNoPistolShift: true }],
+  ['cuponly', { meleeCup: true }],
+  ['both', { meleeNoPistolShift: true, meleeCup: true }],
+];
 for (const [cfg, on] of CONFIGS) {
   await setToggle(on);
   const r = (report.configs[cfg] = { spear3p: {}, strike: [], fp: {} });
@@ -58,6 +78,7 @@ for (const [cfg, on] of CONFIGS) {
   r.spear3p.rest = await drawn();
   r.spear3p.restGapCm = gapOf(r.spear3p.rest);
   r.hold = await page.evaluate(() => window.__grips.hold());
+  r.mapHeld = await mapHeld();
   await shot(`spear3p-${cfg}-frame`);
   // Close-ups on the left hand: from below the shaft, from the support side (the character's left), from the front.
   for (const [view, alpha, beta] of [['below', Math.PI / 2, 2.35], ['side', Math.PI, Math.PI / 2], ['front', Math.PI / 2, Math.PI / 2 - 0.15]]) {
@@ -79,7 +100,9 @@ for (const [cfg, on] of CONFIGS) {
     await page.evaluate(([l, ww]) => window.__grips.pose(l, ww, 'third'), [LOOK, w]);
     controls[`${w}-${cfg}`] = { png: await shot(`control-${w.replace('core.', '')}-${cfg}`), drawn: await drawn() };
   }
-  // First person, the spear: Arms only (the universal arms) and Full body, at rest and through its swing.
+  // First person, the spear: Arms only (the universal arms) and Full body, at rest and through its swing (shipped and
+  // both switches: first person holds the spear as a long gun, which the switches don't touch).
+  if (cfg !== 'shipped' && cfg !== 'both') continue;
   await page.setViewportSize({ width: 1920, height: 1080 });
   for (const view of ['first', 'body']) {
     await page.evaluate(([l, v]) => window.__grips.pose(l, 'core.spear', v), [LOOK, view]);
@@ -96,7 +119,7 @@ for (const [cfg, on] of CONFIGS) {
 report.controls = {};
 for (const w of ['core.pistol', 'core.rifle', 'core.riot_shield']) {
   const a = controls[`${w}-shipped`];
-  for (const k of ['proto', 'cup']) {
+  for (const k of ['noshift', 'cuponly', 'both']) {
     const b = controls[`${w}-${k}`];
     // (Pixels move with the idle's phase and the framing on the right hand; the drawn hands' places are the check.)
     report.controls[`${w} ${k}`] = { changedPixelsPct: await pixelDiff(a.png, b.png), sameHands: JSON.stringify(a.drawn) === JSON.stringify(b.drawn), shipped: a.drawn, other: b.drawn };

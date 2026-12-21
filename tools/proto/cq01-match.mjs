@@ -12,8 +12,13 @@
 // striking), CQ_SET=tp (third person, the shoulder view: the rifle's single shots and a burst, frame by frame,
 // with the rounds fired counted; the spear idle, walking, striking and recovering), CQ_TOGGLE=1 sets
 // `window.__cq01 = { meleeNoPistolShift: true, meleeCup: true }` (the spear support prototypes). CQ_RIFLE (default core.rifle).
-// Each frame: <out>/<set>-<mode>-<state>.jpg (960×540) and <…>-hands.jpg (the 1:1 crop where the hands are).
-import { mkdirSync, writeFileSync } from 'node:fs';
+// CQ_GLB=<file> serves that file as Balam's body (a rebake; Playwright route), CQ_NAME names it in the pictures;
+// CQ_ONLY=<regex> takes only the pictures whose state matches (the steps between are the same).
+// Each frame: <out>/<set>-<mode>-<state>.jpg (960×540) and <…>-hands.jpg (the 1:1 crop where the hands are), and in the
+// report which colour and normal map the body holds then (`mapHeld`: the materials' maps as bound, and
+// `window.__charTextures()`: in a match another player's map is capped to 1024 and a swap is refused while the body is
+// drawn within 6.5 m, content/characterTextures.ts).
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
@@ -25,7 +30,9 @@ const SET = process.env.CQ_SET ?? 'fp';
 const FP = process.env.CQ_FP ?? 'body';
 const RIFLE = process.env.CQ_RIFLE ?? 'core.rifle';
 const TOGGLE = process.env.CQ_TOGGLE === '1';
-const tag = `${SET}-${SET === 'fp' ? FP : 'tp'}${TOGGLE ? '-proto' : ''}`;
+const GLB = process.env.CQ_GLB ?? null;
+const ONLY = process.env.CQ_ONLY ? new RegExp(process.env.CQ_ONLY) : null;
+const tag = `${SET}-${SET === 'fp' ? FP : 'tp'}${TOGGLE ? '-proto' : ''}${process.env.CQ_NAME ? `-${process.env.CQ_NAME}` : ''}`;
 mkdirSync(out, { recursive: true });
 
 const FIRE = 2, RELOAD = 4, MELEE = 2048;
@@ -33,6 +40,10 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 // (Small until the match plays: on a software renderer the countdown's ticks wait on 1080p High frames.)
 const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(installFrameClock);
+if (GLB) {
+  const body = readFileSync(GLB);
+  await ctx.route('**/characters/meshy_aztecjaguar.glb*', (route) => route.fulfill({ status: 200, contentType: 'model/gltf-binary', body }));
+}
 await ctx.addInitScript(([fp, toggle]) => {
   try {
     localStorage.setItem('tiletrigger.graphics', 'high');
@@ -82,15 +93,24 @@ const stepUntil = async (src, ms) => {
   }
   return false;
 };
-const report = { tag, rifle: RIFLE, frames: [], errors };
+const report = { tag, rifle: RIFLE, glb: GLB, frames: [], errors };
 const state = () =>
   page.evaluate(() => {
     const cs = window.__cs;
     const v = cs.view;
-    return { weapon: cs.local.weapon?.id, mag: cs.local.weapon?.mag ?? cs.local.mag ?? null, third: cs.thirdPerson(), body: v.hasFirstPersonBody?.(), arms: v.hasFirstPersonArms?.() };
+    // Which maps your own body holds now (the first-person forearms are cut from it and share its material).
+    const maps = {};
+    for (const m of v.avatars?.get(cs.slot)?.anim?.ch?.meshes ?? [])
+      for (const sm of m.material?.subMaterials ?? [m.material])
+        for (const slot of ['albedoTexture', 'bumpTexture']) {
+          const t = sm?.[slot];
+          if (t) maps[slot] = `${t.getSize().width}x${t.getSize().height}`;
+        }
+    return { weapon: cs.local.weapon?.id, mag: cs.local.weapon?.mag ?? cs.local.mag ?? null, third: cs.thirdPerson(), body: v.hasFirstPersonBody?.(), arms: v.hasFirstPersonArms?.(), mapHeld: { maps, charTextures: window.__charTextures?.() ?? null } };
   });
 const HANDS = { left: 640, top: 400, width: 1280, height: 680 };
 const snap = async (name) => {
+  if (ONLY && !ONLY.test(name)) return;
   // Drawn at full size for the picture only (a software renderer steps 1080p High frames slowly): the frame at this
   // moment, the page's time not moved (a step of 0 ms draws once).
   await page.setViewportSize({ width: 1920, height: 1080 });

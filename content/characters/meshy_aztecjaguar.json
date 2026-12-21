@@ -31,6 +31,7 @@
     "headShare": 0.16,
     "normalSize": 1024,
     "lod": 0.25,
-    "feet": true
+    "feet": true,
+    "denseBox": [-0.09, 0.74, 0.0, 0.09, 0.9, 0.16]
   }
 }
