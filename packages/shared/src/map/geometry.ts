@@ -77,7 +77,7 @@ export interface WorldBox {
 }
 
 /**
- * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths,
+ * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths, damp and salt,
  * skirting, sills, lintels, cornices, pilasters), worked out as its set pieces expand and never stored in a map file. It
  * is drawn with the other trim (buildMapDecor) and never collides. A joining player's welcome brings it with the map
  * (map/validate.ts reads it back), as it brings the structures' ground cuts.
