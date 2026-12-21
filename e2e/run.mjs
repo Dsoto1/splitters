@@ -28370,6 +28370,16 @@ async function sceneretentionFlow(browser) {
       for (const r of stalled.splice(0)) await r.continue().catch(() => {});
       const styled = await page.waitForFunction(() => getComputedStyle(document.getElementById('death-recap')).position !== 'static', null, { timeout: T(30000) }).then(() => true, () => false);
       check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
+      // SCENERET-ASK, reproduced: the view gets the gun 3 s after the player is alive, as a slow page's next frame does.
+      await page.evaluate(() => {
+        const cs = window.__cs;
+        cs.view.setViewmodel = () => {};
+        const t = setInterval(() => {
+          if (!cs.local.alive) return;
+          clearInterval(t);
+          setTimeout(() => void delete cs.view.setViewmodel, 3000);
+        }, 1);
+      });
       await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
       await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
       // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
