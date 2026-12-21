@@ -19,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
 - **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.
 - **MapMaker: a new ground, Rippled Sand.** Wind-rippled sand for Ground paint (offered first on Desert maps); it plays as sand underfoot and under fire.
+- **MapMaker: two new Tile finishes, Jade Stepped Band and Lapis Fan Tile.** A stepped jade inlay band on ochre and a row of lapis fans on ivory tile, for a band over a doorway or a painted course; in the Materials palette's Tile group, for per-part paint and Dress picks.
 - Fixed: MapMaker keeps an unsaved draft an older tab left in browser storage when the maps library holds another draft of that map from the very same moment, instead of dropping it.
 - Fixed: that kept draft also survives when the browser refuses to store it in the maps library and you edit the map before the next visit.
 - Fixed: a kept draft no longer shows twice in Open… after the page closed while tidying old browser storage.
