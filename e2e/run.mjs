@@ -25345,6 +25345,9 @@ async function splitposeFlow(browser) {
  */
 async function splitposeshadowFlow(browser) {
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
+  const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
+  check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
   const first = await page.evaluate(() => window.__cs.slot);
   await sim(page, (m, me, who) => {
     for (const c of [me, m.slots[who]]) c.health = 1e6;
@@ -25368,6 +25371,7 @@ async function splitposeshadowFlow(browser) {
     for (let i = 0; i < 60 && !window.__cs.thirdPerson(); i++) window.__frameClock.step(FT);
     return window.__cs.thirdPerson();
   }, FT);
+  check(tp, `third person on for the first player (${tp})`);
   const inMaps = () => page.evaluate((first) => {
     const v = window.__cs.view;
     const at = v.atmosphere;
