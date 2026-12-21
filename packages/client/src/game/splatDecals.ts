@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { cloudReady } from './cloudShadows.ts';
 import type { Geometry } from '@babylonjs/core/Meshes/geometry';
 import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -753,6 +754,7 @@ export class Splats {
         mat.reflectionFresnelParameters = new FresnelParameters({ bias: 0.05, power: 4, leftColor: Color3.White(), rightColor: Color3.Black() });
       }
     }
+    cloudReady(mat);
     return mat;
   }
 
@@ -801,6 +803,7 @@ export class Splats {
     m.zOffsetUnits = bias.units - 2;
     // (Fog added to an additive glow would brighten it.)
     m.fogEnabled = false;
+    cloudReady(m);
     return m;
   }
 
