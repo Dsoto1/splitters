@@ -267,7 +267,7 @@ Everything else keeps its place below these.
 ## Ready to land
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fixes-b-perf3-20261221` · 84b29e43f · 50774388445 (lane B, the perf session: R03-DRAW's shadow-copy without getParameter, WARM-NUS, WARM-RAYS, the uniform-buffer field in recordings; on main 92a41eda58; green first attempt; Ready 11:25 UTC 12-21; lane B's train after 105420. WARM-CLOUD is not in it: it rides perf2)
+- `wip/fixes-b-perf3-20261221` · 84b29e43f · 50774388445 (branch tip is now b41eed83c with main 2cc7b6ece7 merged in, 17 code files from main, prepush passed 12:28 UTC 12-21: the train's run checks the merged code again; lane B, the perf session: R03-DRAW's shadow-copy without getParameter, WARM-NUS, WARM-RAYS, the uniform-buffer field in recordings; on main 92a41eda58; green first attempt; Ready 11:25 UTC 12-21; lane B's train after 105420. WARM-CLOUD is not in it: it rides perf2)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
 - `wip/art02-finishes` · cfc934802 · 50761277953 (ART02 jade band + lapis fan; lane A)
 - Out of Ready (owner, 2026-12-18): the match batch, `wip/fixes-20261216-match` at ae9179072 (green run 50121716915), stays off this list while the classes sentry failure is investigated (helper fix on `wip/fixes-20261218-flakes`: a test race on a slow page, failing on main alone 3 of 3; checking). It returns here with a fresh check on the latest main.
