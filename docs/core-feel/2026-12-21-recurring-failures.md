@@ -225,3 +225,31 @@ The ping diagnostic (`pingWhy`) landed 2026-12-18 06:21 UTC (054256981). I scann
 The flake list's 4 (3 retries, 1 re-run) are all from before 12-18 06:21; the last is 50186602907, at 03:06.
 
 **State: closed** (lead 17:08 UTC) under the 20-first-attempt-passes rule: 132 clean flow runs since the diagnostic. The diagnostic stays in place, and the entry reopens on the next failure, with that failure's `pingWhy` line as the trace.
+
+## 6. RECUR-SS6 and the closing scans of §2's fixed or quiet rows (weapons session, lead 17:14 UTC)
+
+**Method.** I listed every CI workflow run created 2026-12-14 00:00 to 2026-12-21 16:29 UTC (453 runs, 516 run attempts) with every job of every attempt. Then I read the log of every e2e and unit job that finished success or failure: 8,253 logs. None were refused or missing.
+- A flow's own line counts: `FLOW <name> PASS` means it passed on its first try in the job. `FLAKY` means it failed and then passed on the in-job retry. `FAIL` means every try failed.
+- A run counts as "since the fix" when the fix commit is an ancestor of the run's head sha (`git merge-base --is-ancestor`). That covers the fix's own check, its train, main and every branch that merged main after it. It is not a wall-clock cut-off: a branch that never merged the fix does not count.
+- **Control.** The same parser on runs without the fix finds every row's known failures (for example splitscreen6: 12 FLAKY and 2 FAIL, the last 12-20 16:30 on `check/train-20261220-162400`, "at the wheel the second player's own view is the cockpit…").
+- Scripts and raw lines are kept in the session's scratch only (not committed).
+
+| Check | Fix counted from | Since the fix: flow runs (first try passed / retried / failed) | of which run attempt 1 | CI runs | Last failure (any commit) | State |
+|---|---|---|---|---|---|---|
+| e2e splitscreen6 | 56d1ce562 (SS9-MASK read, train 223919) | 33 / 0 / 0 | 30 | 30 | 12-20 16:30, without the fix | **Closed** (20-first-attempt rule) |
+| e2e splitscreen9 | 56d1ce562 | 34 / 0 / 0 | 31 | 31 | 12-20 19:33, without the fix | **Closed** |
+| e2e flashing6 | 04540466a (farblast), 0d5e892b0 (night moments → flashing9) | 110 / 0 / 0 (101 since 0d5e892b0) | 94 | 94 | 12-19 05:05, without | **Closed** |
+| e2e crashreport | 1048f78a4 | 197 / 0 / 0 | 167 | 168 | 12-17 05:49, without | **Closed** |
+| e2e chat | 2add9c799 | 193 / 0 / 0 | 164 | 165 | 12-17 00:28, without | **Closed** |
+| e2e slidepeek | 0c9663334 | 328 / 0 / 0 | 276 | 277 | 12-14 20:06, without | **Closed** |
+| e2e splitscreen2 | 44a9de1a8 | 135 / 0 / 0 | 116 | 117 | 12-18 15:58, without | **Closed** |
+| e2e flashing5 | 24595a029 (lootlight), 996712fce (dusk → flashing11) | 196 / 0 / 0 (57 since 996712fce) | 167 | 168 | 12-16 10:31, without | **Closed** |
+| e2e colourvision | 9d12c2708 (redraw + hold), 226aeaee1 (per-setting split) | 78 / 0 / 0 (69 since 226aeaee1) | 65 | 65 | 12-19 21:23, without | **Closed** |
+| e2e classes | aecc8d353 | 152 / 0 / 0 | 130 | 131 | 12-18 10:20, main dba6f4c16, without | **Closed** |
+| unit optics.test.mjs "the 2x optic is a magnifying tube" | 87cfae065 | 197 file runs passed / 0 failed | — | — | 12-17 05:34, without | **Closed** |
+
+The flows split out of these rows have also been clean since their split: colourvision2 69/0/0, colourvision3 68/0/0, flashing9 70/0/0, flashing11 69/0/0, flashing10 69/0/0.
+
+**RECUR-SS6 is closed with no reproduction needed.** The 12-20 cockpit failures (two retried, 13:03 and 16:30 UTC) both ran on commits without 56d1ce562. The lead's note matches this: body:true read on a commit without the SS9-MASK read fix. Since the fix, splitscreen6 passed 33 times out of 33 on its first try, with no failure on any attempt. Counting by time instead of ancestry, 41 runs have passed since the last failure. As with splitscreen4, the entry reopens on the next failure, starting from that failure's log.
+
+**Aside, not in this list:** flashing12 failed once with the fix in (12-21 09:51, `check/as-setpiece-roles` 3df39a7c6, run 50766295380, a feature branch's own check). It has passed 13 times since. This is for the flow's owner to read, if anyone; it is not a recurring row.
