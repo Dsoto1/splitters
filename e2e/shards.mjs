@@ -4,8 +4,9 @@
 //
 // CI-SCHED-a (owner, 2026-12-21; a seven-day trial, docs/ci/2026-12-21-shard-trial.md): while docs/ci/shard-trial.json's
 // window is open (`from` up to, not including, `until`), a FULL plan packs into up to its `maxShards` (at most 20) and
-// keeps a retry reserve: a shard holding a flow estimated at `retryReserveFrom` (400) s or more counts that flow's
-// estimate once more when packing, so its retry fits beside the rest. Partial plans, and every plan outside the window,
+// keeps a retry reserve: a shard holding a flow estimated at `retryReserveFrom` (400) s or more is packed so that its
+// planned time plus that flow's estimate (one retry) stays within `retryBudgetS` (the 42-minute E2E_JOB_DEADLINE less
+// the longest runner set-up seen, 2,300 s), wherever any shard can take it. Partial plans, and every plan outside the window,
 // are the standard planner's, unchanged.
 import { readFileSync } from 'node:fs';
 
@@ -17,6 +18,8 @@ export const MAX_SHARDS = 16;
 export const TARGET_SHARD_S = 300;
 /** One map of the browser tour, played and opened in MapMaker, when `timings.perMap` has no measurement (seconds). */
 export const PER_MAP_S = 60;
+/** The e2e job's deadline for its flows (ci.yml: 45 minutes less 3, E2E_JOB_DEADLINE), seconds. */
+export const E2E_DEADLINE_S = (45 - 3) * 60;
 /** CI-SCHED-a: the most e2e runners the owner approved for a full plan during the trial. */
 export const TRIAL_MAX_SHARDS = 20;
 /** CI-SCHED-a: the longest window the trial file may open (the owner approved seven days; renewing writes a new one). */
@@ -34,12 +37,12 @@ export function loadTrial(url = new URL('../docs/ci/shard-trial.json', import.me
 
 /**
  * Whether the trial is in force at `now` (ms): { active, state: 'active' | 'not started' | 'ended' | 'invalid' | 'none',
- * reason, from, until, maxShards, retryReserveFrom }. Anything but a written, bounded window reads as not active.
+ * reason, from, until, maxShards, retryReserveFrom, retryBudgetS }. Anything but a written, bounded window reads as not active.
  */
 export function trialStatus(trial, now = Date.now()) {
   if (!trial || typeof trial !== 'object') return { active: false, state: 'none', reason: 'no trial file' };
-  const { name = 'trial', from = null, until = null, maxShards, retryReserveFrom } = trial;
-  const base = { name, from, until, maxShards, retryReserveFrom };
+  const { name = 'trial', from = null, until = null, maxShards, retryReserveFrom, retryBudgetS } = trial;
+  const base = { name, from, until, maxShards, retryReserveFrom, retryBudgetS };
   if (from == null && until == null) return { ...base, active: false, state: 'not started', reason: `${name} has no window yet` };
   const bad = (reason) => ({ ...base, active: false, state: 'invalid', reason: `${name} doesn't read: ${reason}` });
   if (typeof from !== 'string' || !UTC.test(from) || typeof until !== 'string' || !UTC.test(until)) return bad('from and until must be UTC times, YYYY-MM-DDTHH:MM[:SS]Z');
@@ -49,19 +52,20 @@ export function trialStatus(trial, now = Date.now()) {
   if (u - f > TRIAL_MAX_MS) return bad('the window is longer than seven days');
   if (!Number.isInteger(maxShards) || maxShards <= MAX_SHARDS || maxShards > TRIAL_MAX_SHARDS) return bad(`maxShards must be ${MAX_SHARDS + 1} to ${TRIAL_MAX_SHARDS}`);
   if (!Number.isFinite(retryReserveFrom) || retryReserveFrom <= 0) return bad('retryReserveFrom must be a positive number of seconds');
+  if (!Number.isFinite(retryBudgetS) || retryBudgetS <= 0 || retryBudgetS > E2E_DEADLINE_S) return bad(`retryBudgetS must be 1 to ${E2E_DEADLINE_S} seconds (the e2e job's deadline)`);
   if (now < f) return { ...base, active: false, state: 'not started', reason: `${name} starts ${from}` };
   if (now >= u) return { ...base, active: false, state: 'ended', reason: `${name} ended ${until}` };
   return { ...base, active: true, state: 'active', reason: `${name} until ${until}` };
 }
 
-/** Which planner a plan uses, and a line saying so: { trial, max, retryReserveFrom, until, line }. */
+/** Which planner a plan uses, and a line saying so: { trial, max, retryReserveFrom, retryBudgetS, until, line }. */
 export function shardPlanMode({ full = false, now = Date.now(), trial = full ? loadTrial() : null } = {}) {
   const s = trialStatus(trial, now);
   if (full && s.active) {
-    return { trial: true, max: s.maxShards, retryReserveFrom: s.retryReserveFrom, until: s.until, line: `${s.name} trial: up to ${s.maxShards} shards, a retry reserved beside each flow estimated at ${s.retryReserveFrom} s or more, until ${s.until} (then the standard plan)` };
+    return { trial: true, max: s.maxShards, retryReserveFrom: s.retryReserveFrom, retryBudgetS: s.retryBudgetS, until: s.until, line: `${s.name} trial: up to ${s.maxShards} shards, a retry reserved beside each flow estimated at ${s.retryReserveFrom} s or more (planned + retry within ${s.retryBudgetS} s), until ${s.until} (then the standard plan)` };
   }
   const why = !full ? 'a partial plan' : s.state === 'none' ? 'no trial' : s.reason;
-  return { trial: false, max: MAX_SHARDS, retryReserveFrom: null, until: s.until ?? null, line: `standard: up to ${MAX_SHARDS} shards, no retry reserve (${why})` };
+  return { trial: false, max: MAX_SHARDS, retryReserveFrom: null, retryBudgetS: null, until: s.until ?? null, line: `standard: up to ${MAX_SHARDS} shards, no retry reserve (${why})` };
 }
 
 export function loadTimings(url = new URL('./timings.json', import.meta.url)) {
@@ -114,7 +118,7 @@ export function assignShards(flows, timings, n, order = flows) {
  */
 export function planShards(flows, timings, { max, target = TARGET_SHARD_S, order = flows, full = false, now = Date.now(), trial } = {}) {
   const mode = shardPlanMode({ full, now, ...(trial !== undefined ? { trial } : {}) });
-  if (mode.trial) return planTrialShards(flows, timings, { max: max ?? mode.max, target, order, reserveFrom: mode.retryReserveFrom });
+  if (mode.trial) return planTrialShards(flows, timings, { max: max ?? mode.max, target, order, reserveFrom: mode.retryReserveFrom, budget: mode.retryBudgetS });
   return planStandard(flows, timings, { max: max ?? MAX_SHARDS, target, order });
 }
 
@@ -140,25 +144,21 @@ const reserveOf = (timings, f, reserveFrom) => {
 };
 
 /**
- * CI-SCHED-a packing: longest first as assignShards, but a shard's load is its planned seconds plus its reserve (the
- * estimate of its longest flow of `reserveFrom` s or more: one retry), and each flow goes where that load ends lowest
- * (ties: the first shard). Without such flows it is assignShards. Returns [{ flows, seconds, reserve }].
+ * CI-SCHED-a packing: longest first, each flow to the shard with the least so far (assignShards), among the shards
+ * where planned seconds plus the shard's reserve (the estimate of its longest flow of `reserveFrom` s or more: one
+ * retry) stay within `budget`. When no shard can, it goes where that sum ends lowest. Ties: the first shard. With no
+ * such flow, or every shard well within the budget, it is assignShards. Returns [{ flows, seconds, reserve }].
  */
-export function assignTrialShards(flows, timings, n, order = flows, reserveFrom = Infinity) {
+export function assignTrialShards(flows, timings, n, order = flows, reserveFrom = Infinity, budget = Infinity) {
   const shards = Array.from({ length: Math.max(1, n) }, () => ({ flows: [], seconds: timings.startup ?? 0, reserve: 0 }));
   const sorted = [...new Set(flows)].sort((a, b) => durationOf(timings, b) - durationOf(timings, a) || a.localeCompare(b));
   for (const f of sorted) {
     const d = durationOf(timings, f);
     const r = reserveOf(timings, f, reserveFrom);
-    let best = shards[0];
-    let bestLoad = Infinity;
-    for (const s of shards) {
-      const load = s.seconds + d + Math.max(s.reserve, r);
-      if (load < bestLoad) {
-        best = s;
-        bestLoad = load;
-      }
-    }
+    const load = (s) => s.seconds + d + Math.max(s.reserve, r);
+    let best = null;
+    for (const s of shards) if (load(s) <= budget && (!best || s.seconds < best.seconds)) best = s;
+    if (!best) for (const s of shards) if (!best || load(s) < load(best)) best = s;
     best.flows.push(f);
     best.seconds += d;
     best.reserve = Math.max(best.reserve, r);
@@ -168,18 +168,21 @@ export function assignTrialShards(flows, timings, n, order = flows, reserveFrom 
   return shards.filter((s) => s.flows.length);
 }
 
-/** planStandard with assignTrialShards: the goal and the shards' longest count each shard's reserve. */
-export function planTrialShards(flows, timings, { max = TRIAL_MAX_SHARDS, target = TARGET_SHARD_S, order = flows, reserveFrom = Infinity } = {}) {
+/**
+ * planStandard with assignTrialShards: the same goal and the same test of the shards' longest planned time (so a full
+ * suite, far over 16 x 5 minutes, takes every shard the trial allows), each packed with the retry reserves.
+ */
+export function planTrialShards(flows, timings, { max = TRIAL_MAX_SHARDS, target = TARGET_SHARD_S, order = flows, reserveFrom = Infinity, budget = Infinity } = {}) {
   const unique = [...new Set(flows)];
   if (!unique.length) return [];
-  const startup = timings.startup ?? 0;
-  const goal = Math.max(target, ...unique.map((f) => durationOf(timings, f) + reserveOf(timings, f, reserveFrom) + startup));
+  const longest = Math.max(...unique.map((f) => durationOf(timings, f))) + (timings.startup ?? 0);
+  const goal = Math.max(target, longest);
   const most = Math.max(1, Math.min(max, unique.length));
   const total = unique.reduce((sum, f) => sum + durationOf(timings, f), 0);
   let shards = [];
   for (let n = Math.max(1, Math.min(most, Math.ceil(total / goal))); n <= most; n++) {
-    shards = assignTrialShards(unique, timings, n, order, reserveFrom);
-    if (Math.max(...shards.map((s) => s.seconds + s.reserve)) <= goal) break;
+    shards = assignTrialShards(unique, timings, n, order, reserveFrom, budget);
+    if (Math.max(...shards.map((s) => s.seconds)) <= goal) break;
   }
   return shards;
 }

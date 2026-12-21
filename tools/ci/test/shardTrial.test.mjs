@@ -7,7 +7,7 @@ import { durationOf, loadTimings, loadTrial, planShards, shardPlanMode, trialSta
 
 const NO_TOUR = FLOWS.filter((f) => !MAP_FLOWS.includes(f));
 const timings = loadTimings();
-const TRIAL = { name: 'CI-SCHED-a', from: '2026-12-22T00:00:00Z', until: '2026-12-29T00:00:00Z', maxShards: 20, retryReserveFrom: 400 };
+const TRIAL = { name: 'CI-SCHED-a', from: '2026-12-22T00:00:00Z', until: '2026-12-29T00:00:00Z', maxShards: 20, retryReserveFrom: 400, retryBudgetS: 2300 };
 const DURING = Date.parse('2026-12-24T12:00:00Z');
 const AFTER = Date.parse('2026-12-29T00:00:00Z'); // `until` itself: the trial has ended
 const BEFORE = Date.parse('2026-12-21T23:59:59Z');
@@ -41,11 +41,9 @@ function legacyPlan(flows, t, { max = 16, target = 300, order = flows } = {}) {
   return shards;
 }
 
-const effective = (s) => s.seconds + (s.reserve ?? 0);
-
 describe('CI-SCHED-a trial window', () => {
   it('is active from `from` up to, not including, `until`', () => {
-    expect(trialStatus(TRIAL, DURING)).toMatchObject({ active: true, state: 'active', until: TRIAL.until, maxShards: 20, retryReserveFrom: 400 });
+    expect(trialStatus(TRIAL, DURING)).toMatchObject({ active: true, state: 'active', until: TRIAL.until, maxShards: 20, retryReserveFrom: 400, retryBudgetS: 2300 });
     expect(trialStatus(TRIAL, Date.parse(TRIAL.from))).toMatchObject({ active: true });
     expect(trialStatus(TRIAL, AFTER)).toMatchObject({ active: false, state: 'ended' });
     expect(trialStatus(TRIAL, BEFORE)).toMatchObject({ active: false, state: 'not started' });
@@ -62,6 +60,8 @@ describe('CI-SCHED-a trial window', () => {
       { ...TRIAL, maxShards: 21 }, // more than approved
       { ...TRIAL, maxShards: 16 },
       { ...TRIAL, retryReserveFrom: 0 },
+      { ...TRIAL, retryBudgetS: 2521 }, // past the e2e job's deadline
+      { ...TRIAL, retryBudgetS: undefined },
     ];
     for (const c of bad) expect(trialStatus(c, DURING), JSON.stringify(c)).toMatchObject({ active: false, state: 'invalid' });
     expect(TRIAL_MAX_SHARDS).toBe(20);
@@ -73,8 +73,8 @@ describe('CI-SCHED-a trial window', () => {
   });
 
   it('says in the plan which mode it used and when the trial ends', () => {
-    expect(shardPlanMode({ full: true, now: DURING, trial: TRIAL })).toMatchObject({ trial: true, max: 20, retryReserveFrom: 400 });
-    expect(shardPlanMode({ full: true, now: DURING, trial: TRIAL }).line).toMatch(/CI-SCHED-a trial.*up to 20 shards.*400 s.*until 2026-12-29T00:00:00Z/);
+    expect(shardPlanMode({ full: true, now: DURING, trial: TRIAL })).toMatchObject({ trial: true, max: 20, retryReserveFrom: 400, retryBudgetS: 2300 });
+    expect(shardPlanMode({ full: true, now: DURING, trial: TRIAL }).line).toMatch(/CI-SCHED-a trial.*up to 20 shards.*400 s.*2300 s.*until 2026-12-29T00:00:00Z/);
     expect(shardPlanMode({ full: false, now: DURING, trial: TRIAL })).toMatchObject({ trial: false, max: MAX_SHARDS });
     expect(shardPlanMode({ full: false, now: DURING, trial: TRIAL }).line).toMatch(/standard.*16.*partial plan/);
     expect(shardPlanMode({ full: true, now: AFTER, trial: TRIAL }).line).toMatch(/standard.*16.*ended 2026-12-29T00:00:00Z/);
@@ -110,39 +110,41 @@ describe('CI-SCHED-a plans', () => {
     }
   });
 
-  it('reserves one retry on a shard holding a flow estimated at 400 s or more', () => {
-    // 3 shards. Without the reserve the packing balances planned time alone (longest 600 s, big with a short flow).
+  it('reserves one retry on a shard holding a flow estimated at 400 s or more, within the budget', () => {
     const t = { startup: 0, flows: { big: 500, a: 300, b: 300, c: 300, d: 100, e: 100, f: 100, g: 100 } };
     const flows = Object.keys(t.flows);
-    const opts = { full: true, now: DURING, trial: { ...TRIAL, maxShards: 20 } };
+    // Planned time alone: three shards of 600 s, big beside a 100 s flow (its retry would make 1,100 s).
     const plain = legacyAssign(flows, t, 3);
-    expect(Math.max(...plain.map((s) => s.seconds))).toBe(600);
-    const shards = planShards(flows, t, { ...opts, target: 1, max: 3 });
+    expect(plain.map((s) => s.seconds)).toEqual([600, 600, 600]);
+    expect(plain.find((s) => s.flows.includes('big')).flows).toHaveLength(2);
+    // Budget 1,000 s: big's shard keeps 500 s for its retry, the rest go elsewhere.
+    const shards = planShards(flows, t, { full: true, now: DURING, trial: { ...TRIAL, retryBudgetS: 1000 }, target: 1, max: 3 });
     const big = shards.find((s) => s.flows.includes('big'));
-    expect(big.reserve).toBe(500);
-    expect(big.flows).toEqual(['big']); // planned 500, its retry 500: 1,000, the most any shard needs here
-    for (const s of shards) if (!s.flows.includes('big')) expect(s.reserve).toBe(0);
-    // A flow under the threshold gets no reserve; one reserve per shard (its longest such flow).
+    expect(big).toMatchObject({ flows: ['big'], seconds: 500, reserve: 500 });
+    expect(big.seconds).toBeLessThanOrEqual(1000 - 500); // planned ≤ budget less the flow's estimate
+    expect(shards.filter((s) => s !== big).map((s) => [s.seconds, s.reserve]).sort((p, q) => p[0] - q[0])).toEqual([[600, 0], [700, 0]]);
+    // A flow under the threshold gets no reserve; a shard's reserve is its longest such flow (one retry).
     const t2 = { startup: 10, flows: { x: 399, y: 450, z: 420 } };
-    const two = planShards(['x', 'y', 'z'], t2, { ...opts, target: 1, max: 2 });
+    const two = planShards(['x', 'y', 'z'], t2, { full: true, now: DURING, trial: TRIAL, target: 1, max: 2 });
     for (const s of two) expect(s.reserve).toBe(Math.max(0, ...s.flows.map((f) => t2.flows[f]).filter((d) => d >= 400)));
+    // No shard can keep the budget: the least over it, never a dropped flow.
+    const tight = planShards(flows, t, { full: true, now: DURING, trial: { ...TRIAL, retryBudgetS: 10 }, target: 1, max: 3 });
+    expect(tight.flatMap((s) => s.flows).sort()).toEqual([...flows].sort());
   });
 
-  it('with the real table: a shard with a long flow is planned at most the longest shard less its reserve', () => {
+  it('with the real table: every shard with a long flow has room for its retry, and the longest shard is shorter', () => {
     const shards = planShards(NO_TOUR, timings, { order: FLOWS, full: true, now: DURING, trial: TRIAL });
-    const top = Math.max(...shards.map(effective));
     const long = shards.filter((s) => s.reserve > 0);
     expect(long.length).toBeGreaterThan(0);
     for (const s of long) {
       expect(s.reserve).toBe(Math.max(...s.flows.map((f) => durationOf(timings, f)).filter((d) => d >= 400)));
-      expect(s.seconds).toBeLessThanOrEqual(top - s.reserve);
+      expect(s.seconds + s.reserve).toBeLessThanOrEqual(TRIAL.retryBudgetS);
     }
-    // Balanced on planned time plus reserve: within the longest flow of the mean (the LPT bound).
-    const mean = shards.reduce((a, s) => a + effective(s), 0) / shards.length;
-    const longest = Math.max(...NO_TOUR.map((f) => durationOf(timings, f)));
-    expect(top - mean).toBeLessThanOrEqual(longest);
-    // And lighter than the standard plan's longest shard.
-    expect(Math.max(...shards.map((s) => s.seconds))).toBeLessThan(Math.max(...legacyPlan(NO_TOUR, timings, { order: FLOWS }).map((s) => s.seconds)));
+    // Balanced on planned time: within the longest flow of the mean (the LPT bound), and under the 16-shard plan.
+    const top = Math.max(...shards.map((s) => s.seconds));
+    const mean = shards.reduce((a, s) => a + s.seconds, 0) / shards.length;
+    expect(top - mean).toBeLessThanOrEqual(Math.max(...NO_TOUR.map((f) => durationOf(timings, f))));
+    expect(top).toBeLessThan(Math.max(...legacyPlan(NO_TOUR, timings, { order: FLOWS }).map((s) => s.seconds)));
   });
 
   it('is deterministic: the same plan for any input order, every time', () => {

@@ -1,8 +1,9 @@
 {
   "name": "CI-SCHED-a",
-  "approved": "owner, 2026-12-21 (GPT MASTER.md, CI-SCHED-a): up to 20 shards on full suites for seven days, a retry reserved for flows estimated at 400 s or longer; back to 16 at expiry unless renewed",
+  "approved": "owner, 2026-12-21 (GPT MASTER.md, CI-SCHED-a): up to 20 shards on full suites for seven days, a retry reserved for flows estimated at 400 s or longer; back to 16 at expiry unless renewed. retryBudgetS: the 42-minute E2E_JOB_DEADLINE (2,520 s) less the longest runner set-up seen (215 s), rounded",
   "from": null,
   "until": null,
   "maxShards": 20,
-  "retryReserveFrom": 400
+  "retryReserveFrom": 400,
+  "retryBudgetS": 2300
 }
