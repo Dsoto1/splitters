@@ -28,6 +28,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   7. MapMaker, set piece, kit and prop needs: to the lead, who asks lane A here.
 - **Capacity:** five sessions now work under lane B (performance, core feel, weapons, split screen, campus). The shared limit is CI, so for now only the flagpole will need a check; the rest is evidence and preparation, which needs none.
 
+## Claim (2026-12-22 00:05 UTC, the weapons session): CQ01-FIRST-SHOT, player 2's first shot plays its firing motion 7 frames late on a fresh page (lead's order, 2026-12-21). Investigation only, no branch to land
+- **Files:** none of the product's. Probes on `proto/cq01-recoil-combined`; result in docs/core-feel/.
+- **Known so far (28 recorded runs):** late in 3 of 3 runs where seat 2 fires in the first phase after the probe freezes the page clock, main included; in 0 of the other 25. Only the first round, then 1 frame.
+- **To test first:** whether it is the probe (seat 2's lead over the match, built up while the page ran slowly before the freeze) or happens in play on a slow device.
+
 ## Claim (2026-12-21 06:10 UTC, split-screen session): SS-BEDS, the ambience beds follow player 1 only in split (AS-B6, St. John's; the lead's go 06:04), `wip/fix-ss-beds` from main e29992f50
 - **Files:** client game/session.ts (the bed update only: each other seat's indoor level, a ListenerRoom per seat; the room echo stays player 1's), game/loopAudio.ts (`AmbienceBed`: the views' indoor levels mixed into the one bed), test/loopAudio.test.ts, e2e run.mjs/flowMap.mjs/timings.json (new flow `splitbeds`), docs/AUDIO.md, docs/SPLIT_SCREEN.md, CHANGELOG. No map format, no server or infra.
 - **Rules (the lead's):** failing case first, both seat orders; solo unchanged; one listener kept (GPT's rule from WX-SHELTER); no bed louder than solo's; the night bed untouched. Not in the split batch; check on the lead's go.
