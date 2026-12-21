@@ -739,6 +739,39 @@ narrower gaps drop out of the bots' navmesh.
 Trim (baseboards, cornices, door and window frames, railing posts) is drawn
 with the map but never collides, and has its own paintable slot.
 
+### Weathering bands: damp and salt (Trim kinds, ART03-G1)
+
+A building's style may give two more look-only Trim kinds (`building.trim` in
+content/styles/<id>.json, beside the 3b kinds in docs/MAPMAKER_DRESS.md; code
+`editor/buildingTrim.ts`): weathering made from the building's own materials,
+with no texture, no shader and nothing that moves (ART03-Q1: 0 texture bytes).
+
+- **`damp`**: round the ground storey's outside walls, from just below the
+  ground up to the **tide line, 0.6 m over the ground** (fixed in code:
+  `TRIM.damp.height`, ART03-Q5; a raised floor's ground is under its base, so the
+  line follows the ground, not the floor), stopping at doorways as the plinth
+  does, 1.2 cm proud. Given in a role (`{ "role": "stone" }`, the wall's own
+  finish, its texture and coursing running through) it is that finish darkened
+  by a **shade** multiplied onto its tint (default `#8a909c`: darker, blue kept
+  most, so wet reads a little cool; a style may give its own `"shade"`). Its top
+  10 cm (0.5 to 0.6 m) is a step lighter (the shade halfway back to white), so
+  the line is soft rather than a painted dado.
+- **`salt`**: a pale line 5 cm high just above the tide line (0.6 to 0.65 m),
+  same cut at doorways, in the look the style gives (a pale material, e.g.
+  `{ "material": "core.whitewash" }`). A plain band: its top is straight.
+- **Cost:** about 40 more trim boxes for a 4 × 2-bay house (26 damp, 13 salt),
+  merged into the level with the other trim; two more surface styles (the band
+  and its soft top) where a map uses them. Never in collision, the navmesh or
+  the map file; no map format number.
+- **Which styles:** a style opts in kind by kind. None of the shipped styles
+  gives them yet (no shipped style has a plaster wall; Desert City's sandstone
+  ashlar has no Trim; Imperial Arena's Dressed Limestone has Trim): the owner
+  picks from the comparison pictures (docs/design/art/2026-12-21-art03-g1.md).
+  Single-corner chips and moss in shade wait (ART03-Q4).
+- Tests: `packages/shared/test/buildingTrim.test.ts` (heights, doorways,
+  outside only, a raised floor, the shade, and the shipped styles' trim
+  fingerprinted as on main so their pictures are unchanged).
+
 ## Where you can build: grid, playable boundary, build limit
 
 MapMaker draws the build area on the level being edited

@@ -242,19 +242,18 @@ describe('MapMaker 3b: trim from the style', () => {
       expect(t.block.position[1]).toBeCloseTo(TRIM.damp.height, 6);
       expect(t.block.size[1]).toBeLessThanOrEqual(0.08);
     }
-    // Neither crosses the doorway (bay 1's south side: x 4..8, the door 3 m wide in its middle).
+    // Neither crosses the doorway (bay 1's south side: x 0..4 on the line z = -4, the door 3 m wide in its middle).
     for (const t of [...damp, ...salt]) {
       const [x, , z] = t.block.position;
       const [w] = t.block.size;
-      if (Math.abs(z) < 0.2) expect(x + w / 2 <= 4.5 + 1e-6 || x - w / 2 >= 7.5 - 1e-6, `${t.kind} at ${x}`).toBe(true);
+      if (Math.abs(z + 4) < 0.2) expect(x + w / 2 <= 0.5 + 1e-6 || x - w / 2 >= 3.5 - 1e-6, `${t.kind} at ${x}`).toBe(true);
     }
-    // Outside only: every box stands just off the outline (z 0 or 8, x 0 or 16), proud a few centimetres at most.
+    // Outside only: every box stands just off the outline (x -4 or 12, z -4 or 4), proud a few centimetres at most.
     for (const t of [...damp, ...salt]) {
       const [x, , z] = t.block.position;
       const [w, , d] = t.block.size;
-      const thin = Math.min(w, d);
-      expect(thin).toBeLessThanOrEqual(0.03);
-      const off = w < d ? Math.min(Math.abs(x), Math.abs(x - 16)) : Math.min(Math.abs(z), Math.abs(z - 8));
+      expect(Math.min(w, d)).toBeLessThanOrEqual(0.03);
+      const off = w < d ? Math.min(Math.abs(x + 4), Math.abs(x - 12)) : Math.min(Math.abs(z + 4), Math.abs(z - 4));
       expect(off).toBeLessThan(0.03);
     }
   });
