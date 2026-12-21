@@ -261,7 +261,7 @@ import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
 import { keepSplatsOff } from './splatPlace.ts';
-import { markNeverStill } from './shadowCache.ts';
+import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
@@ -2996,6 +2996,8 @@ export class GameView {
     a.flash?.setEnabled(false);
     a.flashRig?.hide();
     this.dropAvatarPair(a);
+    // A corpse lies still: once settled its parts may join the static shadow cache again (shadowCache.ts clearNeverStill).
+    clearNeverStill(a.root);
     this.corpses.push({ a, slot, born: performance.now() });
     while (this.corpses.length > (this.keepBodies ? MAX_CORPSES_KEPT : MAX_CORPSES)) this.retireAvatar(this.corpses.shift()!.a);
   }

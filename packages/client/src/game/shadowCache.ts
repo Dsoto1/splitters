@@ -305,6 +305,22 @@ export function markNeverStill<T extends { metadata: unknown }>(node: T): T {
   return node;
 }
 
+/**
+ * A character that became a corpse lies still: its parts may join the cache again once settled (one join a corpse, as
+ * before markNeverStill), and leave it when the body goes. Bumps the epoch every cache's memo of marked meshes checks.
+ */
+export function clearNeverStill<T extends { metadata: unknown }>(node: T): T {
+  const meta = node.metadata as Record<string, unknown> | null;
+  if (meta?.neverStill) {
+    node.metadata = { ...meta, neverStill: false };
+    neverStillEpoch++;
+  }
+  return node;
+}
+
+/** Changes whenever a mark is lifted (clearNeverStill): a cache's memo of marked meshes is good for one epoch. */
+let neverStillEpoch = 0;
+
 /** Is this node, or anything it hangs from, marked never to be a still caster (markNeverStill)? */
 export function neverStill(node: { metadata: unknown; parent: unknown }): boolean {
   for (let n: { metadata: unknown; parent: unknown } | null = node; n; n = n.parent as typeof n | null) {
@@ -339,7 +355,7 @@ const copiesVersion = (m: AbstractMesh): number | null => thinVersion(m) ?? inst
 export class ShadowCache {
   /** Per layer: draw the static casters this frame. */
   /** Casters marked never still (markNeverStill), found once. */
-  private readonly moving = new WeakSet<AbstractMesh>();
+  private readonly moving = new WeakMap<AbstractMesh, number>();
   private readonly redraw: boolean[];
   /** Per layer: the static casters were drawn and copied this frame. */
   private readonly copied: boolean[];
@@ -399,12 +415,12 @@ export class ShadowCache {
     }
     const r = this.still.get(m);
     if (r) return r.cached;
-    // (A character's part asks every frame: its walk up the parents once.)
-    if (this.moving.has(m)) return false;
+    // (A character's part asks every frame: its walk up the parents once an epoch.)
+    if (this.moving.get(m) === neverStillEpoch) return false;
     if (stillable(m)) {
       const w = m.getWorldMatrix();
       this.still.set(m, { flag: w.updateFlag, since: this.frame, cached: false, at: Float32Array.from(w.m), version: copiesVersion(m) });
-    } else if (neverStill(m)) this.moving.add(m);
+    } else if (neverStill(m)) this.moving.set(m, neverStillEpoch);
     return false;
   }
 
@@ -432,6 +448,12 @@ export class ShadowCache {
           this.dirtyAll = true;
         }
       } else if (!r.cached && this.frame - r.since >= STILL_FRAMES) {
+        // Watched before it hung under a character (a pooled corpse's body back in play under a new avatar): it leaves
+        // the watch instead of joining (markNeverStill).
+        if (neverStill(m)) {
+          this.still.delete(m);
+          continue;
+        }
         r.cached = true;
         this.dirtyAll = true;
       }

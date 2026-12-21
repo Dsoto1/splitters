@@ -4,7 +4,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { stillable } from '../src/game/shadowCache.ts';
+import { clearNeverStill, markNeverStill, stillable } from '../src/game/shadowCache.ts';
 
 /**
  * R03-DRAW item 2 (docs/perf/2026-12-21-r03-draw-shadow-copy.md): every frame that drew every static caster again on
@@ -54,5 +54,16 @@ describe("characters' parts and the static shadow cache", () => {
     const wheel = CreateBox('mount_1_wheel', { size: 0.6 }, s);
     expect(stillable(plank)).toBe(true);
     expect(stillable(wheel)).toBe(true);
+  });
+  it("a corpse's parts may cache again once it lies still; the mark is back for the next body", () => {
+    const s = scene();
+    const root = markNeverStill(new TransformNode('avatar_5', s));
+    const hat = CreateBox('hat', { size: 0.3 }, s);
+    hat.parent = root;
+    expect(stillable(hat)).toBe(false);
+    clearNeverStill(root);
+    expect(stillable(hat)).toBe(true);
+    markNeverStill(root);
+    expect(stillable(hat)).toBe(false);
   });
 });
