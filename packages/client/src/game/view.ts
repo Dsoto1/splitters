@@ -5042,9 +5042,9 @@ export class GameView {
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step0 = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
-          // COARSE15 prototype (window.__protoCoarse = a share, e.g. 0.075 for 15 m; window.__protoCoarseSlots = slots
-          // always coarse where they'd be cached): the coarse arm and gun detail from that size on screen down.
-          const step = step0.detail === 'cached' && (share < protoCoarseShare || protoCoarseSlots?.has(p.slot)) ? coarsened(step0) : step0;
+          // COARSE15 prototype (window.__protoCoarse = a share, e.g. 0.075 for 15 m; window.__protoCoarseSlots = only these
+          // slots, when set): the coarse arm and gun detail from that size on screen down.
+          const step = step0.detail === 'cached' && share < protoCoarseShare && (!protoCoarseSlots || protoCoarseSlots.has(p.slot)) ? coarsened(step0) : step0;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           // R03-ANIM prototype (window.__protoNoDraw = 'count' | 'skip'): a body no view and no shadow map draws.
           if (protoMode && run && mine < 0 && p.alive && !a.ragdoll && !a.fall && this.bodyCull) {
