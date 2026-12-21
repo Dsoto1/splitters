@@ -5,10 +5,6 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-21 21:50 UTC, lane B weapons session): RIG-ONCE-CLOCK, a fixed clock in rigDrawOnce's unit test, `wip/fix-rigonce-clock` from main f96af5d8ad (lead 21:46)
-- **Why:** the test compares two rigs fired at different real `performance.now()` values with an exact `toEqual`; the rounding of `(t + 1000/60) - t` differs between them. It turned corefeel2's check red (run 50895310579, unit 1/3).
-- **File:** `packages/client/test/rigDrawOnce.test.ts` only. No product edit (muzzleFlash.ts untouched), no tolerance. No check of its own: it rides lane B's next batch.
-
 ## Claim (2026-12-21 06:10 UTC, split-screen session): SS-BEDS, the ambience beds follow player 1 only in split (AS-B6, St. John's; the lead's go 06:04), `wip/fix-ss-beds` from main e29992f50
 - **Files:** client game/session.ts (the bed update only: each other seat's indoor level, a ListenerRoom per seat; the room echo stays player 1's), game/loopAudio.ts (`AmbienceBed`: the views' indoor levels mixed into the one bed), test/loopAudio.test.ts, e2e run.mjs/flowMap.mjs/timings.json (new flow `splitbeds`), docs/AUDIO.md, docs/SPLIT_SCREEN.md, CHANGELOG. No map format, no server or infra.
 - **Rules (the lead's):** failing case first, both seat orders; solo unchanged; one listener kept (GPT's rule from WX-SHELTER); no bed louder than solo's; the night bed untouched. Not in the split batch; check on the lead's go.

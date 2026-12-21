@@ -1,4 +1,4 @@
-// Lane B's flows in a CI run: planned (e2e/timings.json at the run's commit) vs observed, attempts, retries not
+// Lane B's flows in a CI run: planned (the table the run's plan used: tables.mjs) vs observed, attempts, retries not
 // started, deadline overruns; per e2e job: queue wait (created -> started), run time, deadline margin.
 import { readFileSync } from 'node:fs';
 const [jobsF, e2eF, ...keys] = process.argv.slice(2);
@@ -9,7 +9,7 @@ const t = (x) => (x ? Date.parse(x) / 1000 : null);
 const fmt = (s) => (s === null || s === undefined || Number.isNaN(s) ? '–' : `${Math.round(s)}`);
 for (const key of keys) {
   const [run] = key.split('/');
-  const tim = JSON.parse(readFileSync(`timings-${shaOf[run]}.json`, 'utf8'));
+  const tim = JSON.parse(readFileSync(`plan-table-${key.replace('/', '-')}.json`, 'utf8')); // tables.mjs: the table CI's plan used
   const plan = (f) => tim.flows?.[f] ?? 60;
   const [, att] = key.split('/');
   const prev = +att > 1 ? jobs[`${run}/${+att - 1}`] ?? [] : [];

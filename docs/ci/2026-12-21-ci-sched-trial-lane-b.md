@@ -1,5 +1,10 @@
 # CI-SCHED trial: lane B's flows (lane B, weapons session, 2026-12-21)
 
+**Correction, 22:00 UTC.** The first version (21:15) read "planned" from the committed `e2e/timings.json`. CI doesn't
+plan from that file while a newer `e2e-timings` artifact exists. So its claims that splitpose ran 3.99× over plan,
+splitposeshadow 3.02×, splitlamps 1.78× and that 11 flows were under-planned **were wrong**: CI already knew those
+times. Observed times, misses and queue waits were right. The tables here are redone.
+
 Lane A leads CI-SCHED and is the only writer of `e2e/shards.mjs`, the planner and `tools/ci/timings.mjs`. This
 report reads CI only: no file of lane A's is edited.
 
@@ -16,17 +21,20 @@ Scope:
   in the per-run tables.
 
 Files in `docs/ci/2026-12-21-ci-sched-trial-lane-b/`:
-- `baseline-runs.md`: the per-run, per-flow and per-job tables.
+- `baseline-runs.md`: the per-run, per-flow and per-job tables (the baseline, main's attempt 2 and the check run).
 - `baseline-per-flow.md`: each flow across the runs.
 - The scripts:
   - `jobs.mjs` lists each attempt's jobs;
   - `logs.mjs` pulls each e2e job's flow lines;
+  - `tables.mjs` rebuilds the plan's table;
   - `analyse.mjs` makes the tables.
 
 ## How it is measured
 
-- **Planned:** the flow's seconds in `e2e/timings.json` at the run's own commit. A flow missing from it counts as 60
-  s (`UNKNOWN_FLOW_S`).
+- **Planned:** the flow's seconds in the table the run's plan really used: the newest `e2e-timings` artifact of an
+  earlier run (the plan log names it), not the committed `e2e/timings.json`. `tables.mjs` rebuilds it from that run's
+  timings job log (`old → new s`). Each shard's sum matches the minutes CI's own plan printed, but for one shard
+  (50846408335 10/16, 1 min off: progression isn't in the source log, so the committed value stands in).
 - **Observed:** the job log's `FLOW <name> <PASS|FLAKY|FAIL> in N s (k attempts)`. It covers every attempt.
 - **First attempt missed:** a flow with more than one attempt, or FLAKY or FAIL.
 - **Retry not started:** run.mjs's `retry not started … (E2E_JOB_DEADLINE)`.
@@ -48,23 +56,24 @@ printf '<run id>\t<attempts>\n' > runs.tsv && node jobs.mjs runs.tsv jobs.json &
 node analyse.mjs jobs.json e2e.json <run id>/<attempt>
 ```
 
-`analyse.mjs` maps a run id to its commit in `shaOf`, and reads `timings-<sha>.json`, saved with
-`git show <sha>:e2e/timings.json`.
+`tables.mjs <run/attempt> <source run's timings job log> <committed table> plan-table-<run>-<attempt>.json` makes the
+planned table `analyse.mjs` reads.
 
 ## Baseline: today's 16-shard full runs
 
 | Run (attempt) | Branch, commit | Lane B flows | Planned s (sum) | Observed s (sum) | First attempts missed | Retries not started | Deadline overruns | Not run (time up) | Stopped by another shard | Queue wait per e2e job, min / median / max s |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 50831083978 (1) | train-151228, 17ccd22545 | 37 | 9,530 | 10,940 | 0 | 0 | 0 | 0 | 0 | 806 / 1,378 / 1,915 |
-| 50846408335 (1) | train-162846, 1f95d252cb | 35 | 8,700 | 9,185 | **1** (splitscreen6) | 0 | 0 | **2** (splitscreen8, splitsun) | 0 | 2 / 3 / 418 |
-| 50846408335 (2), shard 7 re-run | same | 4 | 900 | 707 | 0 | 0 | 0 | 0 | 0 | 2 |
-| 50863028423 (1) | train-175404, c4f91aa84d | 35 | 8,960 | 8,049 | 0 | 0 | 0 | 0 | 0 | 2 / 2 / 273 |
-| 50872318856 (1) | main nightly (dispatch), f96af5d8ad | 35 | 4,485 (the 18 that ran) | 4,349 | **1** (splitlamps) | **1** (splitlamps) | **1** (splitlamps) | 0 | **17** | **1,109 / 3,710 / 4,917** |
+| 50831083978 (1) | train-151228, 17ccd22545 | 37 | 8,909 | 10,940 | 0 | 0 | 0 | 0 | 0 | 806 / 1,355 / 1,915 |
+| 50846408335 (1) | train-162846, 1f95d252cb | 35 | 8,702 (the 33 that ran) | 9,185 | **1** (splitscreen6) | 0 | 0 | **2** (splitscreen8, splitsun) | 0 | 2 / 3 / 418 |
+| 50846408335 (2), shard 7 re-run | same | 4 | 1,028 | 707 | 0 | 0 | 0 | 0 | 0 | 2 |
+| 50863028423 (1) | train-175404, c4f91aa84d | 35 | 8,632 | 8,049 | 0 | 0 | 0 | 0 | 0 | 2 / 2 / 273 |
+| 50872318856 (1) | main nightly (dispatch), f96af5d8ad | 35 | 4,193 (the 18 that ran) | 4,349 | **1** (splitlamps) | **1** (splitlamps) | **1** (splitlamps) | 0 | **17** | **1,109 / 3,428 / 4,917** |
+| 50872318856 (2), 9 shards re-run | same | 19 | 3,400 (the 14 that ran) | 4,314 | **1** (splitpose) | **1** (splitpose) | **1** (splitpose) | 0 | **5** | 66 / 2,005 / 3,406 |
 
 ### What happened in each lane B miss
 
 **Train 162846, attempt 1, shard 7:**
-- splitscreen6 failed both attempts: 1,221 s against 280 planned. This is RECUR-SS6, split-screen's stepped-drive
+- splitscreen6 failed both attempts: 1,221 s against 485 planned. This is RECUR-SS6, split-screen's stepped-drive
   check; the fix (A2, with split4) is in work.
 - The shard's time was then up for splitscreen8 and splitsun: "not run, the e2e job's time is up, 81 s left".
 - The re-run of shard 7 passed all four in 1,239 s.
@@ -72,60 +81,76 @@ node analyse.mjs jobs.json e2e.json <run id>/<attempt>
 **Main nightly 50872318856, attempt 1, shard 3:**
 - splitlamps started its attempt with 140 s left, ran into the job's end, and its retry was not started: "the attempt
   took 141 s and the e2e job has 59 s left".
-- The shard had run 2,469 s against 1,035 planned. Lane A's editorux took 937 s in it, so lane B's flow was the one
-  left at the end, not the cause.
-- With stop-on-failure on main, 10 other shards were stopped. 17 of lane B's flows have no result in that attempt.
+- The shard had run 2,469 s against about 1,850 planned. Lane A's editorux took 937 s in it, so lane B's flow was the
+  one left at the end, not the cause.
+- With stop-on-failure on main, other shards were stopped. 17 of lane B's flows have no result in that attempt.
+
+**Main nightly 50872318856, attempt 2** (failure; the 9 shards that hadn't passed). Of the 17 flows without a result:
+- **11 passed**, each on its first attempt: flashing3, 5, 8, 9, 11, flashingSplit4, splitscreen, splitscreen4, 6, 8,
+  splitwater. splitlamps, which failed in attempt 1, also passed (157 s).
+- **1 failed: splitpose**, shard 4, on the deadline. It started with 875 s left and was cut at 878 s, still drawing: its
+  first three checks had passed (the last at about 694 s). It took 585–599 s in the four runs where it finished, so
+  this runner was slow for it (619 s planned). No check of its own is seen failing. Its retry was not started (58 s
+  left).
+- **5 have no result again**, stopped by that failure: flashing4, flashingSplit2, splitscreen3, splitscreen7,
+  splitscreen11. So main f96af5d8ad has no result for these five in this run.
 
 **Train 151228:** its failure was progression in shard 15, not lane B's. Lane B: 37 flows, all on their first
 attempt.
 
-### Planned against observed, each flow across the full runs
+### Planned against observed, each flow
 
-Each flow has 3 to 5 observations. Full table: `baseline-per-flow.md`.
+All runs here, the check run included; most flows have 5 observations. Full table: `baseline-per-flow.md`.
 
-| Flow | Planned s | Observed s | Median / planned |
-|---|---|---|---|
-| splitpose | 150 | 598, 585, 599 | **3.99** |
-| splitposeshadow | 120 | 364, 360, 556, 351 | **3.02** |
-| splitposereverse | 270 | 596 | **2.21** |
-| splitbeds | 300 | 636 | **2.12** |
-| splitlamps | 80 | 282, 144, 127, 141 | **1.78** |
-| splitscreen6 | 280 | 616, 1221, 313, 369 | **1.76** (two attempts in one run) |
-| flashing13 | 270 | 444, 501, 231, 385 | 1.54 |
-| splitsun | 100 | 149, 140, 140, 110 | 1.40 |
-| flashing11 | 210 | 452, 281, 263 | 1.34 |
-| warmvariants | 360 | 442, 506, 444, 401 | 1.23 |
-| warmvariants2 | 360 | 445, 438, 288, 357 | 1.22 |
-| … 26 more flows | | | 0.41–1.17 |
-| splitscreen5 | 220 | 90, 91, 88, 98 | 0.41 (most over-planned) |
+| Flow | Planned → observed s | Median observed / planned |
+|---|---|---|
+| splitbeds | 368 → 636 | 1.73 (one run only) |
+| splitposereverse | 359 → 596 | 1.66 (one run only) |
+| flashing3 | 206 → 167, 187 → 263, 225 → 202, 214 → 270, 214 → 322 | 1.26 |
+| flashingSplit3 | 252 → 381, 317 → 214, 266 → 203, 235 → 295, 235 → 375 | 1.26 |
+| splitscreen6 | 353 → 616, 485 → 1,221 (two failed attempts), 485 → 313, 399 → 369, 384 → 319, 384 → 599 | 1.24 |
+| splitscreen9 | 105 → 132, 119 → 91, 105 → 135, 120 → 91, 120 → 145 | 1.21 |
+| flashingSplit4 | 255 → 240, 248 → 310, 279 → 244, 262 → 323, 262 → 316 | 1.21 |
+| the other 30 | | 0.83–1.19 |
+| splitpose, for comparison | 781 → 598, 690 → 585, 638 → 599, 619 → 878 (cut), 619 → 599 | 0.94 |
 
-**Over plan:**
-- 11 of lane B's 37 flows ran more than 20 % over their plan.
-- The split-screen pose and scene family is under-planned by 2–4×: splitpose, splitposeshadow, splitposereverse,
-  splitbeds and splitlamps, about 1,700 s a full run between them. Those are the flows that get squeezed when a shard
-  is late.
-- The older split-screen flows (splitscreen2, 3, 4, 5, 7, 9) are over-planned at 0.4–0.6×.
-- So lane B's total looks about right (planned 8,700–9,530 against observed 8,049–10,940 a run), but it is in the
-  wrong places.
-- This matches lane A's 16:49 note: CI's own timings table has to move. Lane B doesn't shorten or weaken any flow to
-  make it fit.
+- **The plan is about right for most of lane B's flows.** 7 of 37 have a median over plan by more than 20 %, two of
+  them from a single run; none is under by more than 20 %.
+- **What moves is the same flow from run to run**: flashing11 took 235–452 s, splitscreen6 313–616 s when it passed.
+  A better average can't plan for that; room at the end of the shard can.
+- **Both of main's lane B failures were that**: a flow late in its shard, no time left, no retry.
 
 ### Queue waits
 
 - **Trains** 162846 and 175404 started their e2e jobs within seconds; the worst job waited 418 s.
 - **Train 151228** waited 806–1,915 s per e2e job. It ran beside check runs at 15:12.
-- **Main's dispatched nightly** (18:43) waited 1,109–4,917 s per e2e job (median 3,710 s). Its shards started up
+- **Main's dispatched nightly** (18:43) waited 1,109–4,917 s per e2e job (median 3,428 s). Its shards started up
   to 82 minutes apart, beside trains 175404 and the 19:xx checks.
 - **bots, plan and build** waited 1–2 s in the trains.
-- **The trial** (50879276956, created 19:20 UTC) was still queued at 21:15 UTC, behind main's attempt 2 of
-  50872318856, which is also queued. Its queue wait will be the first number in its section below.
 
-## Trial run 50879276956 (check/ci-sched-trial, 1e81761ed3)
+## Run 50879276956 (check/ci-sched-trial, 1e81761ed3): success, attempt 1
 
-Pending: the run was still queued at 21:15 UTC. This section gets the same tables when it completes, with:
-- each lane B flow's planned seconds read from the trial commit's `e2e/timings.json` and planner;
-- the shard count;
-- the same five counts per attempt.
+**This run did not test the trial's 20 shards.** Its plan log says: `standard: up to 16 shards, no retry reserve
+(CI-SCHED-a has no window yet)`. The window is opened just before landing (`tools/ci/shardTrial.mjs --start`), so the
+check planned as today. It shows the trial's code passes with the window shut, and adds one more 16-shard run to the
+baseline. **There is no measurement yet of what 20 shards and the retry reserve do.** That needs a full run planned
+inside the window.
 
-Then it is compared with the baseline, flow by flow: did the late flows move off the end of the slowest shards; were
-first attempts missed; was any retry not started.
+**Every number in this section is one run only.**
+
+| Lane B flows | Planned s | Observed s | First attempts missed | Retries not started | Deadline overruns | Not run (time up) | Stopped by another shard | Queue wait per e2e job, min / median / max s |
+|---|---|---|---|---|---|---|---|---|
+| 35 | 8,348 | 9,405 (1.13×) | 0 | 0 | 0 | 0 | 0 | 1,559 / 2,650 / 4,399 |
+
+- **Shards:** 16, planned 1,524–1,534 s each; ran 1,156–2,274 s. The least time left before the deadline was 249 s
+  (shard 2).
+- **A retry would not have fitted everywhere:** shard 13 ended with 277 s left and holds splitscreen6 (599 s), so a
+  failure there late in the job would have had no retry. The reserve is meant for that case.
+- **Queue:** plan waited 992 s, build 690 s, bots 1,714 s. The e2e jobs waited 26–73 min beside main's attempt 2 and
+  the other checks. At 20 shards a full run asks for 4 more runners, so this is the number to watch.
+
+Per flow and per job: `baseline-runs.md`.
+
+## Next
+
+Once the window is open, the same tables for the first full runs planned at 20 shards.
