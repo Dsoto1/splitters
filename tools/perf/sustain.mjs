@@ -256,6 +256,21 @@ const counter = () => {
   let frame = -1;
   let active = new Set();
   const ownerOf = new Map();
+  // Meshes the shadow map drew, this frame's and last frame's (the cascades may not all redraw every frame).
+  const sg = v.atmosphere?.shadows;
+  let shadowSet = new Set();
+  let shadowPrev = new Set();
+  let sframe = -1;
+  C.haveShadows = !!sg?.onBeforeShadowMapRenderMeshObservable;
+  sg?.onBeforeShadowMapRenderMeshObservable?.add((m) => {
+    const f = scene.getFrameId();
+    if (f !== sframe) {
+      sframe = f;
+      shadowPrev = shadowSet;
+      shadowSet = new Set();
+    }
+    shadowSet.add(m);
+  });
   const stateOf = (anim) => {
     const f = scene.getFrameId();
     if (f !== frame) {
@@ -267,10 +282,11 @@ const counter = () => {
     }
     const a = ownerOf.get(anim);
     const on = anim.ch.meshes.some((m) => active.has(m));
+    const sh = anim.ch.meshes.some((m) => shadowSet.has(m) || shadowPrev.has(m));
     const eye = scene.activeCamera.globalPosition;
     const p = anim.ch.root.getAbsolutePosition();
     const d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
-    return `${a ? (a.culled ? 'culled' : 'live') : 'noavatar'}${anim.dormant ? '-dormant' : ''}|${on ? 'onscreen' : 'offscreen'}|${d < 15 ? '<15' : d < 40 ? '15-40' : '>40'}`;
+    return `${a ? (a.culled ? 'culled' : 'live') : 'noavatar'}${anim.dormant ? '-dormant' : ''}|${on ? 'onscreen' : 'offscreen'}${on ? '' : sh ? '+shadow' : '+noshadow'}|${d < 15 ? '<15' : d < 40 ? '15-40' : '>40'}`;
   };
   const tally = (name, st, ms) => {
     const k = `${name}|${st}`;
@@ -676,13 +692,27 @@ async function oneMatch(browser, m) {
           performance.now = () => T;
           Date.now = () => D;
           const canvas = engine.getRenderingCanvas();
-          const shot = (x) => {
+          // What mesh evaluation hands the renderer: each drawn mesh, the level of detail it draws, and the skeletons.
+          const sigs = {};
+          const sign = () => {
+            const cam = scene.activeCamera;
+            const am = scene.getActiveMeshes();
+            const rows = [];
+            for (let i = 0; i < am.length; i++) {
+              const m = am.data[i];
+              const lod = m._internalAbstractMeshDataInfo?._currentLOD?.get(cam)?.[0];
+              rows.push(`${m.uniqueId}:${lod ? lod.uniqueId : '-'}`);
+            }
+            rows.sort();
+            return { n: am.length, skeletons: scene._activeSkeletons?.length ?? -1, key: rows.join(',') };
+          };
+          const shot = (x, name) => {
             window.__protoCand = x === 'off' ? undefined : x;
             scene.render();
-            scene.render();
+            sigs[name] = sign();
             return canvas.toDataURL('image/png');
           };
-          const urls = [['off', shot('off')], ['off2', shot('off')], ...variants.filter((x) => x !== 'off').map((x) => [x, shot(x)]), ['off3', shot('off')]];
+          const urls = [['off', shot('off', 'off')], ['off2', shot('off', 'off2')], ...variants.filter((x) => x !== 'off').flatMap((x) => [[x, shot(x, x)], [`${x}-b`, shot(x, `${x}-b`)]]), ['off3', shot('off', 'off3')]];
           window.__protoCand = undefined;
           performance.now = pn;
           Date.now = dn;
@@ -710,9 +740,9 @@ async function oneMatch(browser, m) {
               if (m) diff++;
               if (m > max) max = m;
             }
-            out[name] = { diffPx: diff, maxDelta: max };
+            out[name] = { diffPx: diff, maxDelta: max, active: sigs[name].n, skeletons: sigs[name].skeletons, sameActiveAsOff: sigs[name].key === sigs.off.key };
           }
-          return { pixels: base.length / 4, out };
+          return { pixels: base.length / 4, offActive: sigs.off.n, out };
         }, PROTO),
       );
       log(`  proto picture heading ${k}: ${JSON.stringify(pics[k])}`);
