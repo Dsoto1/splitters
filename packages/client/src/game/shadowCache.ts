@@ -186,7 +186,7 @@ interface EngineInternals {
 }
 
 /** Depth copies between a shadow map's depth texture and a cache texture of the same format, one layer at a time. */
-class DepthCopy {
+export class DepthCopy {
   private readonly fbos: WebGLFramebuffer[] = [];
   private readonly mask: number;
 
