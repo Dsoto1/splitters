@@ -4210,6 +4210,12 @@ export class GameView {
     // avatarAction; your own event is left out there): it never did, with or without a shield worn.
     // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
     if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
+    // The first player's own shot plays the firing clip on their character, once a round, while that body is drawn for
+    // somebody (alone in first person it isn't: hiddenSelf; in split screen it always is, for the others), as the match's
+    // shot event plays it on everyone else's (session.ts leaves your own event out): a gun's rounds, beams and any second
+    // trigger; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
+    // (A further player's comes with the match's word, as their swings do.)
+    if (slot !== undefined && (alt || def.kind === 'hitscan') && this.seat.index === 0 && !this.avatars.get(slot)?.hiddenSelf) this.avatarAction(slot, 'shoot');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
