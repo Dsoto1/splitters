@@ -105,7 +105,7 @@ import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts'
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
-import { terrainHeightAt } from '../map/terrain.ts';
+import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
 import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
@@ -5882,7 +5882,7 @@ export class Match {
     }
     if (wall) {
       const at = add(a, scale(u, wall.dist));
-      const mat = this.materialAt(wall.handle);
+      const mat = this.materialAt(wall.handle, at);
       const spec = MATERIAL_BALLISTICS[mat];
       // The round hurts what it strikes: vehicles, turrets and sandbags as any shot does; doors, crates and
       // glass by their material (glass shatters, concrete barely chips).
@@ -5958,8 +5958,8 @@ export class Match {
     return add(start, scale(u, -back.dist));
   }
 
-  /** What a collider is made of, ballistically (gunplay.ts). */
-  private materialAt(handle: number): BallisticMaterial {
+  /** What a collider is made of, ballistically (gunplay.ts); `at`, where it was struck, picks the terrain's ground. */
+  private materialAt(handle: number, at?: Vec3): BallisticMaterial {
     const mount = this.mountBodies.get(handle);
     if (mount) {
       const surface = mount.def.armour?.surface;
@@ -5979,7 +5979,12 @@ export class Match {
     const env = this.physics.shapeAt(handle);
     if (env) return SURFACE_TYPES[env.surface].ballistic;
     const box = this.physics.boxAt(handle);
-    if (!box) return 'concrete';
+    if (!box) {
+      // The terrain: the ground under the hit, as the client draws it (fxMap terrainSurfaceAt), by its ballistic class.
+      const terrain = this.map.terrain;
+      if (terrain && at && this.physics.isTerrain(handle)) return surfaceMaterial(groundAt(terrain, at.x, at.z) ?? groundBase(terrain));
+      return 'concrete';
+    }
     if (box.kind === 'prop') {
       // A prop's box, or a facade piece's collision (map/geometry.ts packFacadeBoxes: its own material).
       const e = this.entityById(box.sourceId);
