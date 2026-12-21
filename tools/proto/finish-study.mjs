@@ -25,8 +25,9 @@
 //   - texture memory (count, MiB with mips, array layers);
 //   - at Low and for each finish (the Low check): the texture the band samples (picked at the band from 6 m: its
 //     material's active textures and sizes), how many texels span the band's height (the picked UV at the band's top
-//     and bottom × the texture's height), and at 20 m the band's contrast against the plaster band. Proposed bar, for
-//     the lead to confirm: a band survives Low when ≥ 16 texels span it and its 20 m sd is ≥ 2× the plaster band's.
+//     and bottom × the texture's height), and at 20 m the band's contrast against the plaster band. Lane B's bar
+//     (lead, 2026-12-21): a band survives Low when ≥ 16 texels span it and its 20 m sd is ≥ 2× the plaster band's.
+//     An engineering readability floor, not an art judgement: GPT and lane A judge the look.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
