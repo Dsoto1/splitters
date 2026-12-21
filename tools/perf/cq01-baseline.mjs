@@ -13,7 +13,7 @@
 //
 // Rigs: Balam Nightclaw (core.aztecjaguar, meshy_aztecjaguar: 2048 ETC1S colour, 1024 UASTC normal, capped to 1024 for
 // other players in a match), Ser Brannock (core.brannock: 1024 colour, 512 normal, never capped), Honest Abe
-// (core.abe: a large Meshy body in Balam's format). Until 2026-12-21 22:00 UTC the third rig was asked for as core.ranger
+// (core.abe: a large Meshy body in Balam's format). Until 2026-12-21 21:49 UTC the third rig was asked for as core.ranger
 // (Linktifa), retired since 2026-11-24: RETIRED_LOOKS resolves it to core.abe, so those captures show Honest Abe too.
 // Software rendering (SwiftShader): GPU formats here are not a GPU's (no ETC2/ASTC/BC7: RGBA); sizes and mip levels are.
 import { spawn } from 'node:child_process';

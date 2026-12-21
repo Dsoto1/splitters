@@ -4,7 +4,7 @@ Lane B's part of the CQ01 Balam Nightclaw parallel study (lead 19:42 UTC; owner'
 Tools and captures only, on `proto/cq01-baseline` (never merges); no product edit; the shared animator is lane A's.
 **Software rendering** (Chromium headless, SwiftShader): no GPU-format, GPU-memory or frame-time claim for hardware.
 
-> **Correction (2026-12-21 22:00 UTC).** The third rig in this file was called "Linktifa, a part-built Quaternius look"
+> **Correction (2026-12-21 21:49 UTC).** The third rig in this file was called "Linktifa, a part-built Quaternius look"
 > (`core.ranger`). That is wrong: `core.ranger` was retired on 2026-11-24 and `RETIRED_LOOKS` (looks.ts:408) resolves it
 > to **`core.abe`, Honest Abe, a large Meshy body** in Balam's map format. Anything captured as `core.ranger` shows Abe.
 > The old modular looks are in that retired list, so this baseline has **no non-Meshy contrast**. The third rig is now
@@ -58,8 +58,13 @@ Balam then Ser Brannock as its control).
   split High: FXAA), reflections (sky cube 0/32/64) and the colour grade.
 - **LOD**: the low-detail mesh from 18 m × zoom (× 0.7 with more than 24 posed bodies), same materials and maps; per
   camera; no quality or split difference.
-- **First person**: "Full body" draws your own Balam (always the 2048 colour map); "Arms only" draws the Quaternius
-  ranger arms (`ranger.jpg` 1024, dyed), not Balam's.
+- **First person, one player**: "Full body" draws your own Balam; "Arms only" draws the Quaternius ranger arms
+  (`ranger.jpg` 1024, dyed), not Balam's.
+- **First person, split screen**: always the arms-only pair (view.ts drops the first-person body for every seat;
+  docs/SPLIT_SCREEN.md's table: "arms only"), so a split player never sees Balam's own forearms in first person.
+- **A swap refused near you**: a body already drawn within 6.5 m keeps the map it has (`swapShows`). A body's first drawn
+  update may swap, but only if the 2048 copy is already in; that update asks for the copy, and once it has come the body
+  counts as shown, so the swap is refused for as long as it stays drawn and near.
 
 ## Results (software rendering; first pass 2026-12-21 20:00–21:00 UTC)
 Data beside this file: `inventory.json`, `pictures.json`, `firstperson.json`, `pacing.json`; the pictures (crops of the
@@ -77,7 +82,7 @@ body's box) `<rig>-<d>m-<variant>.png`, `firstperson-<mode>-hip.png`.
   GPU gets; a desktop without ETC2/ASTC gets BC7 (Babylon's order). Mip levels: all present (from the file).
 - Estimated GPU bytes (ETC2 4 bpp, ASTC 4×4 8 bpp, +⅓ for mips): Balam capped ≈ 0.7 MB colour + 1.3 MB normal; the
   sharp 2048 colour copy +2.7 MB per sharp look.
-- Linktifa (part-built) didn't get a body in this run (the third bot's look swap didn't build in time): **missing**; next run.
+- The third rig had no body in this run (the tool waited on a field avatars don't have; fixed).
 
 ### (3) Load time
 - Fetch (local preview, so not network): Balam's GLB 2.43 MB in 16 ms; again for the sharp copy (a second request).
@@ -102,10 +107,8 @@ Split costs about +15 % per frame here; the seat order changes little (one run e
 | Balam 30 m (33 px, low-detail mesh) | 0 | 0 | 0 | 0 | 0 |
 | Brannock 0.7 / 3 / 10 / 30 m | ~2,000 / 0 / 0 / 0 | = floor / 0 / 0 / 0 | = floor / 0 / 0 / 0 | 4,777 / 71 / 0 / 0 | = floor / 0 / 0 / 0 |
 - **The in-match 1024 cap is the only switch of ours that changes Balam's picture, and only near: 30 % of the body at
-  0.7 m, 2.8 % at 3 m, nothing from 10 m.** The game already gives others' bodies their 2048 map inside 12 m (and your
-  own always), so in normal play the cap is drawn only where it can't be seen; it shows when sharpening is refused (more
-  than 8 sharp looks at once, a swap held while the body is on screen nearer than ~6.5 m, a device cap) or during the
-  re-fetch after a body comes near.
+  0.7 m, 2.8 % at 3 m, nothing from 10 m.** The game means to give others' bodies their 2048 map inside 12 m (and your
+  own always); where it refuses to, the cap shows (the hold probe below).
 - **Anisotropy 16, LOD switching, graphics quality: no visible difference** at any distance here (anisotropy 0.14 % at 3 m).
 - **Looked at (0.7 m, `balam-0.7m-game.png` vs `-capped1024.png`)**: the belt glyph and the bracer pattern lose their
   detail at 1024. **But even the 2048 map shows square, blocky texels on the bracers** at this distance: the texel
@@ -113,18 +116,5 @@ Split costs about +15 % per frame here; the seat order changes little (one run e
 - **First person**: "Full body" (the default) draws your own Balam's forearms with the 2048 map; **"Arms only" draws the
   generic Quaternius ranger arms (1024 JPEG skin), not Balam's** (`firstperson-body-hip.png` vs `-arms-hip.png`).
 
-## Scoped recommendation (evidence first; no implementation; for the lead, then GPT and the owner)
-1. **Runtime handling is not where Balam's gap is.** Quality, anisotropy, sampling, LOD distance and the transcode
-   target change nothing visible from 3 m out; the 1024 cap is invisible where it applies. No runtime change recommended
-   from this evidence. Optional, small: let the sharpening keep more than 8 looks or fetch earlier, only if a crowded
-   close fight shows capped bodies (not shown here).
-2. **The close-range gap is in the asset**: at forearm distance the 2048 colour map itself is blocky on the bracers.
-   Alternatives for lane A (the asset pipeline owner), each with its cost to measure on the same captures:
-   (a) **UASTC colour for hero characters** instead of ETC1S (the pipeline's own note: 42–52 dB against 33 dB; about 2×
-   the file and the same GPU format class); (b) **more texel area for forearms and hands** in the rebake layout (no
-   runtime cost); (c) a **detail normal/micro map** on skin and cloth (one more texture, small); (d) a 4096 source only
-   where (a)/(b) aren't enough (memory ×4 for that map).
-3. **"Arms only" first person shows generic arms for whole-body looks** (`whole.arms = ranger_arms`): a design question
-   (Balam's own forearms in Arms only, or keep the generic arms) for lane A and the owner.
-4. Next measurements on request: Linktifa's row; load phases (transcode/upload/first draw); a with/without picture of
-   (a) on Balam's colour map (re-encoded locally on this proto); the same captures on lane A's prototypes.
+## Scoped recommendation
+Withdrawn (2026-12-21) while the hold probe, load phases and staged crowd run; rewritten with their results.
