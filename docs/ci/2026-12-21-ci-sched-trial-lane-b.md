@@ -64,8 +64,8 @@ node analyse.mjs jobs.json e2e.json <run id>/<attempt>
 ### What happened in each lane B miss
 
 **Train 162846, attempt 1, shard 7:**
-- splitscreen6 failed both attempts: 1,221 s against 280 planned. This is RECUR-SS10, splitscreen6's stepped-drive
-  check; lane B's split4/A2 fix is in work.
+- splitscreen6 failed both attempts: 1,221 s against 280 planned. This is RECUR-SS6, split-screen's stepped-drive
+  check; the fix (A2, with split4) is in work.
 - The shard's time was then up for splitscreen8 and splitsun: "not run, the e2e job's time is up, 81 s left".
 - The re-run of shard 7 passed all four in 1,239 s.
 
