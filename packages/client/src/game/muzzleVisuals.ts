@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -72,11 +72,19 @@ export function createStarFlash(scene: Scene, name: string, size: number): Mesh 
  * The loading gate's warm-up of a star flash (createStarFlash: a far player's flash past the pack's range or in a
  * crowd): a speck on the stage, kicked as a fired flash is. A kick turns the shared texture, so Babylon reads its UVs
  * through the texture's matrix, a program of its own; an unturned warm star built the other one (e2e warmvariants2).
+ * `parentScale`: warmed under a node scaled so, as a star is drawn under it in play. Your own star hangs under the view
+ * root, which the hip draws GUN_LENS larger across the view axis only (view.ts opticRoot): a non-uniform world matrix,
+ * Babylon's NONUNIFORMSCALING define, another program (WARM-NUS; e2e warmvariants' hip shot).
  * The end takes it away; the texture is every flash's and stays.
  */
-export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number): () => void {
+export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, size: number, parentScale?: readonly [number, number, number]): () => void {
   const star = createStarFlash(scene, name, size);
-  star.parent = stage;
+  const holder = parentScale ? new TransformNode(`${name}_root`, scene) : null;
+  if (holder && parentScale) {
+    holder.parent = stage;
+    holder.scaling.set(parentScale[0], parentScale[1], parentScale[2]);
+  }
+  star.parent = holder ?? stage;
   kickFlash(star, 1);
   star.scaling.setAll(0.002);
   star.alwaysSelectAsActiveMesh = true;
@@ -84,6 +92,7 @@ export function warmStarFlash(scene: Scene, stage: TransformNode, name: string, 
   return () => {
     star.material?.dispose(false, false);
     star.dispose();
+    holder?.dispose();
   };
 }
 
