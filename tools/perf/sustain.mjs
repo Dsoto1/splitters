@@ -7,7 +7,9 @@
 //   node tools/perf/sustain.mjs   (after `pnpm build`)
 //   SUS_MAP=st_johns SUS_BOTS=63 SUS_MODE=core.tdm SUS_GRAPHICS=high SUS_PASSES=30,240,480,720 SUS_HOLD_S=2
 //   SUS_MATCHES=3 SUS_SEED=1 SUS_SIZE=640x360 SUS_QUERY=… SUS_JSON=<file> SUS_PORT=4893 CHROMIUM=<path>
-//   SUS_FREEZE=1  the held-bots control: from the first pass on every bot's inputs are dropped (they stand still)
+//   SUS_STAGE=1  equal workload: for each pass every living bot is held (no movement, no fire: e2e's holdBots) and put
+//      at the same spot of a ring round the player (the i-th bot by slot at the i-th spot), 3 s to settle, then the route;
+//      released after, so the match goes on fighting (corpses, pools and caches build up) between passes
 //
 // SwiftShader draws on the CPU: render times are the CPU drawing pixels. Compare counts and growth, not frame rates.
 import { spawn } from 'node:child_process';
@@ -25,7 +27,7 @@ const PASSES = (process.env.SUS_PASSES ?? '30,240,480,720').split(',').map(Numbe
 const HOLD_S = Number(process.env.SUS_HOLD_S ?? 2);
 const MATCHES = Number(process.env.SUS_MATCHES ?? 3);
 const SEED = Number(process.env.SUS_SEED ?? 1);
-const FREEZE = process.env.SUS_FREEZE === '1';
+const STAGE = process.env.SUS_STAGE === '1';
 const LOG = process.env.SUS_LOG;
 const log = (s) => {
   console.log(s);
@@ -123,7 +125,17 @@ const census = (collectionsSrc) => {
   for (const m of scene.meshes) for (const k of ['onDisposeObservable', 'onBeforeRenderObservable', 'onAfterRenderObservable', 'onAfterWorldMatrixUpdateObservable']) meshObs += m[`_${k}`]?.observers?.length ?? m[k]?.observers?.length ?? 0;
   const coll = new Function(`return (${collectionsSrc})`)()({ view: v, cs, scenario: v.scenario }, 2);
   const avatars = [...v.avatars.values()];
+  const tally = (list) => {
+    const t = {};
+    for (const x of list) {
+      const k = String(x.name ?? '?').replace(/[0-9]+/g, '#').slice(0, 48);
+      t[k] = (t[k] ?? 0) + 1;
+    }
+    return t;
+  };
   return {
+    byName: { materials: tally(scene.materials), textures: tally(scene.textures), skeletons: tally(scene.skeletons), animationGroups: tally(scene.animationGroups) },
+    bodyPool: { ...(window.__bodyPool ?? {}) },
     scene: {
       meshes: scene.meshes.length,
       enabledMeshes: scene.meshes.filter((m) => m.isEnabled()).length,
@@ -183,6 +195,26 @@ const matchCensus = `(m, me, arg) => {
   return { coll: out, actors: actors.length, alive: actors.filter((a) => a.alive).length, tick: m.tick, me: me ? { x: me.move.pos.x, y: me.move.pos.y, z: me.move.pos.z, alive: me.alive } : null,
     heap: typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null };
 }`;
+
+/** Hold every living bot (e2e/run.mjs holdBots) and put the i-th by slot at the i-th spot of a ring round the player. */
+const STAGE_SRC = `(m, me) => {
+  const bots = m.combatants().filter((c) => c.bot).sort((a, b) => a.slot - b.slot);
+  let placed = 0;
+  bots.forEach((c, i) => {
+    if (!c.queue.held) {
+      c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((x) => ({ ...x, forward: 0, right: 0, buttons: 0 })));
+      c.queue.held = true;
+    }
+    if (!c.alive) return;
+    const a = i * 2.39996;
+    const r = 5 + (i % 8) * 3;
+    Object.assign(c.move.pos, { x: me.move.pos.x + Math.cos(a) * r, y: me.move.pos.y + 0.3, z: me.move.pos.z + Math.sin(a) * r });
+    if (c.move.vel) Object.assign(c.move.vel, { x: 0, y: 0, z: 0 });
+    placed++;
+  });
+  return { placed, total: bots.length };
+}`;
+const RELEASE_SRC = `(m) => { for (const c of m.combatants()) if (c.queue.held) { delete c.queue.push; c.queue.held = false; } }`;
 
 async function pass(page, cdp, t) {
   // Equal route: eight headings, HOLD_S each; the frames of the whole route and one sample a heading.
@@ -271,12 +303,29 @@ async function oneMatch(browser, m) {
   for (const at of PASSES) {
     const wait = t0 + at * 1000 - Date.now();
     if (wait > 0) await sleep(wait);
-    if (FREEZE && out.length === 0) {
-      log(`  freeze: ${JSON.stringify(await page.evaluate(() => window.__sim.eval(`(m) => { let n = 0; for (const a of m.actors()) if (a.bot || a.isBot || a.brain) n++; m.__susFreeze = true; return n; }`)))}`);
+    let staged = null;
+    let restage = null;
+    if (STAGE) {
+      // Until every bot is alive (nobody fires while held: the dead respawn) and at its spot, then 3 s to settle;
+      // and again every second through the route (a bot that slid or respawned goes back to its spot).
+      const until = Date.now() + 20000;
+      do {
+        staged = await page.evaluate((s) => window.__sim.eval(s), STAGE_SRC);
+        if (staged.placed === staged.total) break;
+        await sleep(1000);
+      } while (Date.now() < until);
+      await sleep(3000);
+      restage = setInterval(() => page.evaluate((s) => window.__sim.eval(s), STAGE_SRC).catch(() => {}), 1000);
     }
     const phase = await page.evaluate(() => window.__cs.phase());
     const r = await pass(page, cdp, Math.round((Date.now() - t0) / 1000));
     r.phase = phase;
+    if (restage) clearInterval(restage);
+    if (STAGE) {
+      r.staged = staged;
+      r.stagedAfter = await page.evaluate(() => window.__sim.eval(`(m, me) => m.combatants().filter((c) => c.bot && c.alive).map((c) => Math.round(Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z)))`));
+      await page.evaluate((s) => window.__sim.eval(s), RELEASE_SRC);
+    }
     out.push(r);
     const s = r.split.sys;
     log(
@@ -304,6 +353,8 @@ for (let m = 1; m <= MATCHES; m++) {
       .slice(0, 25);
   log(`  match ${m} collections grown by 5+ (page): ${JSON.stringify(grew(a.coll, z.coll))}`);
   log(`  match ${m} collections grown by 5+ (match): ${JSON.stringify(grew(a.match.coll, z.match.coll))}`);
+  log(`  match ${m} materials by name grown: ${JSON.stringify(grew(a.byName.materials, z.byName.materials))}`);
+  log(`  match ${m} textures by name grown: ${JSON.stringify(grew(a.byName.textures, z.byName.textures))}`);
   log(`  match ${m} observers grown: ${JSON.stringify(Object.keys(z.obsBy).filter((k) => z.obsBy[k] !== (a.obsBy[k] ?? 0)).map((k) => [k, a.obsBy[k] ?? 0, z.obsBy[k]]))}`);
 }
 await browser.close();
