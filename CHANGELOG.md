@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: an objective marker on a moving platform (the mover, or a block or prop it carries) now follows the platform, on every player's screen, instead of staying where the platform was placed.
 - Fixed: rounds no longer skip off dirt, sand and other soft ground: a shot into the terrain is made of the ground it lands on (soil never ricochets), as its impact already showed.
 - Fixed: on Medium and High, moving or turning after standing still for a second no longer makes a heavier frame that draws every building's and tree's shadow again (a small stutter).
+- Fixed: on High, the first time a tree, a building or a player passes in front of the sun no longer makes a short stutter while the sun shafts get ready for it; that work now happens on the loading screen.
 - Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
 - Fixed: split screen at High: the second player's view no longer shades sunlit walls (they read about half as bright as in the first player's view).
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
