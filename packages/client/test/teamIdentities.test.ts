@@ -102,6 +102,26 @@ describe('Random: a team takes one of the 20, never close in colour to another t
     expect(randomChoices(now, 2).map((t) => t.id)).not.toContain('frost');
   });
 
+  it("after Random teams (six or fewer), each card's own Random still keeps apart from the rest (RECUR-TEAMS)", () => {
+    // The e2e teams flow's step: Random teams for six, then one card's Random. CI 2026-12-14..20 failed it as
+    // Onyx → Vortex (Rift's colour, ΔE 22.8) and Onyx → Tide (Surge's close group): when the draw leaves a card no
+    // clean identity, its Random falls back to the furthest one, which can still be close. Unit: about 1 in 200 draws.
+    const bad: string[] = [];
+    for (let seed = 1; seed <= 1200; seed++) {
+      const n = 2 + (seed % 5);
+      const rng = seeded(seed);
+      const ts = randomTeams(n, 'default', rng);
+      for (let i = 0; i < n; i++) {
+        const now = { colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) };
+        const t = randomTeam(now, i, 'default', rng);
+        const colors = now.colors.map((c, j) => (j === i ? t.color : c));
+        const close = ts.some((o, j) => j !== i && inCloseGroup(o.id, t.id));
+        if (close || colourClash(colors, i, 'default') !== null) bad.push(`seed ${seed}: ${ts.map((x) => x.id).join(',')}, card ${i} → ${t.id}`);
+      }
+    }
+    expect(bad, bad.slice(0, 3).join('; ')).toEqual([]);
+  });
+
   it('the close groups are the reference\'s', () => {
     expect(TEAM_CLOSE_GROUPS.map((g) => g.join(' '))).toEqual(['tide echo surge stratus', 'ember cinder flint talon', 'rift phantom havoc', 'apex volt reign']);
   });
