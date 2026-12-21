@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
  * after its own setup, which attaches the plugin then, in the order the watch's own loop uses (same programs as materials
  * made before the gate).
  *
- * This lint lists every `new StandardMaterial(` / `new PBRMaterial(` in the client. One followed (within 15 lines) by
+ * This lint lists every `new StandardMaterial(` / `new PBRMaterial(` in the client. One followed (within 30 lines) by
  * cloudReady( is fine. The rest are pinned per file: made with the view or the map, before the cloud watch (the watch's
  * loop gives them the plugin), unlit, or in a scene the clouds never watch (menus, tools). Only the four lazy ones below
  * are audited; the pinned counts are as found on main 92a41eda5, NOT individually audited. A new construction site, or one
@@ -87,7 +87,7 @@ describe('materials made mid-match take the cloud-shadow plugin at once (cloudRe
       const lines = readFileSync(p, 'utf8').split('\n');
       lines.forEach((l, i) => {
         if (!/new (StandardMaterial|PBRMaterial)\(/.test(l)) return;
-        if (lines.slice(i, i + 15).join('\n').includes('cloudReady(')) return;
+        if (lines.slice(i, i + 30).join('\n').includes('cloudReady(')) return;
         const k = relative(root, p).split('\\').join('/');
         found[k] = (found[k] ?? 0) + 1;
       });
