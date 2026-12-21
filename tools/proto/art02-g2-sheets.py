@@ -33,7 +33,7 @@ crops = []
 for k, t in (('j1', 'jade, foot 3.00 m'), ('jL', 'jade, foot 6.20 m'), ('l1', 'lapis, foot 3.00 m')):
     im = Image.open(f'{raw}/high-near-{k}.png').convert('RGB')
     w, h = im.size
-    crops.append(label(im.crop((w // 4, 0, w // 4 + w // 2, h // 2)).resize((w, h), Image.LANCZOS), f'{t}: band over the door, 6 m, high, 2x'))
+    crops.append(label(im.crop((w // 4, h // 5, w // 4 + w // 2, h // 5 + h // 2)).resize((w, h), Image.LANCZOS), f'{t}: band over the door, 6 m, high, 2x'))
 grid([crops[:2], [crops[2], Image.new('RGB', crops[2].size, (40, 40, 40))]], 'art02g2-band-2x.jpg')
 # Greyscale at 18 m, High.
 grid([[label(ImageOps.grayscale(load('high', 'far', k)).convert('RGB'), f'{t}, 18 m, high, grey') for k, t in (('j0', 'no frieze'), ('j1', 'jade frieze'), ('l1', 'lapis frieze'))]], 'art02g2-far-grey.jpg')
