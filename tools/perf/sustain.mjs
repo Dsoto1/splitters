@@ -7,6 +7,10 @@
 //   node tools/perf/sustain.mjs   (after `pnpm build`)
 //   SUS_MAP=st_johns SUS_BOTS=63 SUS_MODE=core.tdm SUS_GRAPHICS=high SUS_PASSES=30,240,480,720 SUS_HOLD_S=2
 //   SUS_MATCHES=3 SUS_SEED=1 SUS_SIZE=640x360 SUS_QUERY=… SUS_JSON=<file> SUS_PORT=4893 CHROMIUM=<path>
+//   SUS_COST=1  with SUS_STAGE: after the last pass, what the corpses and pooled bodies cost: the route again with
+//      scene._animate, onAfterAnimationsObservable and Skeleton.prepare timed (and prepare, the active animatables and
+//      the shadow list counted by whose body: live, corpse, pooled), then the corpses cleared and the pool disposed and
+//      the same route a third time (the 63 live alone, same view)
 //   SUS_STAGE=1  equal workload: for each pass every living bot is held (no movement, no fire: e2e's holdBots) and put
 //      at the same spot of a ring round the player (the i-th bot by slot at the i-th spot), 3 s to settle, then the route;
 //      released after, so the match goes on fighting (corpses, pools and caches build up) between passes
@@ -28,6 +32,7 @@ const HOLD_S = Number(process.env.SUS_HOLD_S ?? 2);
 const MATCHES = Number(process.env.SUS_MATCHES ?? 3);
 const SEED = Number(process.env.SUS_SEED ?? 1);
 const STAGE = process.env.SUS_STAGE === '1';
+const COST = process.env.SUS_COST === '1';
 const LOG = process.env.SUS_LOG;
 const log = (s) => {
   console.log(s);
@@ -220,6 +225,81 @@ const STAGE_SRC = `(m, me) => {
 }`;
 const RELEASE_SRC = `(m) => { for (const c of m.combatants()) if (c.queue.held) { delete c.queue.push; c.queue.held = false; } }`;
 
+/** Times the frame's animation step, its after-animation callbacks and skeleton preparing (once a page). */
+const instrument = () => {
+  const v = window.__cs.view;
+  const scene = v.scene;
+  const I = (window.__susI = { animMs: 0, animCalls: 0, afterMs: 0, prepMs: 0, prepCalls: 0, prepBy: {} });
+  const animProto = Object.getPrototypeOf(scene)._animate;
+  scene._animate = function (...a) {
+    const t = performance.now();
+    const r = animProto.apply(this, a);
+    I.animMs += performance.now() - t;
+    I.animCalls++;
+    return r;
+  };
+  const obs = scene.onAfterAnimationsObservable;
+  const notify = obs.notifyObservers.bind(obs);
+  obs.notifyObservers = (...a) => {
+    const t = performance.now();
+    const r = notify(...a);
+    I.afterMs += performance.now() - t;
+    return r;
+  };
+  const SkP = Object.getPrototypeOf(scene.skeletons[0]);
+  const prep = SkP.prepare;
+  SkP.prepare = function (...a) {
+    const t = performance.now();
+    const r = prep.apply(this, a);
+    I.prepMs += performance.now() - t;
+    I.prepCalls++;
+    const st = window.__susOwner?.get(this) ?? 'other';
+    I.prepBy[st] = (I.prepBy[st] ?? 0) + 1;
+    return r;
+  };
+};
+
+/** Whose body each skeleton, mesh and joint is (live, corpse, pooled), and the animatables and shadow list by it. */
+const owners = () => {
+  const v = window.__cs.view;
+  const scene = v.scene;
+  const own = (window.__susOwner = new Map());
+  const add = (anim, st) => {
+    if (!anim?.ch) return;
+    own.set(anim.ch.root, st);
+    for (const m of anim.ch.meshes ?? []) {
+      own.set(m, st);
+      if (m.skeleton) own.set(m.skeleton, st);
+    }
+    for (const j of anim.ch.joints?.values?.() ?? []) own.set(j, st);
+  };
+  for (const a of v.avatars.values()) add(a.anim, 'live');
+  for (const c of v.corpses) add(c.a.anim, 'corpse');
+  for (const an of v.pooled.keys()) add(an, 'pooled');
+  const whose = (n) => {
+    for (let x = n, i = 0; x && i < 64; x = x.parent, i++) if (own.has(x)) return own.get(x);
+    return 'other';
+  };
+  const anims = {};
+  for (const an of scene._activeAnimatables) {
+    const k = `${whose(an.target)}${an._paused ? ' paused' : ''}`;
+    anims[k] = (anims[k] ?? 0) + 1;
+  }
+  const shadow = {};
+  for (const m of v.atmosphere?.shadows?.getShadowMap?.()?.renderList ?? []) {
+    const w = whose(m);
+    if (w === 'other') continue;
+    const k = `${w}${m.isEnabled() ? '' : ' disabled'}`;
+    shadow[k] = (shadow[k] ?? 0) + 1;
+  }
+  const skeletons = {};
+  for (const sk of scene.skeletons) {
+    const k = own.get(sk) ?? 'other';
+    skeletons[k] = (skeletons[k] ?? 0) + 1;
+  }
+  return { live: v.avatars.size, corpses: v.corpses.length, pooled: v.pooled.size, anims, shadow, skeletons, observers: scene.onAfterAnimationsObservable.observers.length, activeAnimatables: scene._activeAnimatables.length, animationGroups: scene.animationGroups.length };
+};
+
 async function pass(page, cdp, t) {
   // Equal route: eight headings, HOLD_S each; the frames of the whole route and one sample a heading.
   await page.evaluate(() => {
@@ -227,6 +307,8 @@ async function pass(page, cdp, t) {
     p.keep = 0;
     p.use('profile', true);
     p.reset();
+    const I = window.__susI;
+    if (I) Object.assign(I, { animMs: 0, animCalls: 0, afterMs: 0, prepMs: 0, prepCalls: 0, prepBy: {} });
   });
   const heads = [];
   for (let k = 0; k < 8; k++) {
@@ -261,12 +343,13 @@ async function pass(page, cdp, t) {
     };
   }, ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands']);
   // The median of the eight headings (one heading's sample can catch a frame whose shadow list holds everything).
+  const inst = await page.evaluate(() => (window.__susI ? JSON.parse(JSON.stringify(window.__susI)) : null));
   const mean = (k) => heads.map((h) => h[k]).sort((a, b) => a - b)[4];
   await cdp.send('HeapProfiler.collectGarbage');
   const heap = await cdp.send('Runtime.getHeapUsage');
   const page1 = await page.evaluate(census, collections.toString());
   const match = await page.evaluate((src) => window.__sim.eval(src), matchCensus);
-  return { t, split, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
+  return { t, split, inst, route: { draws: mean('draws'), active: mean('active'), casters: mean('casters'), characters: mean('characters'), heads }, heapMB: heap.usedSize / 1048576, ...page1, match };
 }
 
 async function oneMatch(browser, m) {
@@ -337,6 +420,43 @@ async function oneMatch(browser, m) {
       `  t=${r.t}s [${phase}] frame ${r.split.frameMs.toFixed(1)} (p95 ${r.split.frameP95.toFixed(0)}, hitch ${r.split.hitchPct.toFixed(0)}%) js ${r.split.js.toFixed(1)} render ${r.split.render.toFixed(1)} msg ${r.split.msg.toFixed(2)}; cull ${s.cull.toFixed(2)} shadow ${s.shadow.toFixed(2)} chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (av ${s.avatars.toFixed(2)} anim ${s.anim.toFixed(2)} skin ${s.skin.toFixed(2)}) fx ${s.fx.toFixed(2)} hud ${s.hud.toFixed(2)}; animated/f ${r.split.n.animated.toFixed(1)} skinned/f ${r.split.n.skinned.toFixed(1)}; route draws ${r.route.draws.toFixed(0)} active ${r.route.active.toFixed(0)} casters ${r.route.casters.toFixed(1)} chars-in-view ${r.route.characters.toFixed(1)}; heap ${r.heapMB.toFixed(1)} MB; scene ${JSON.stringify(r.scene)}; observers ${r.observers} meshObs ${r.meshObs}; timers ${JSON.stringify(r.timers)}; avatars ${r.avatars} (alive ${r.avatarsAlive}); fx ${JSON.stringify(r.fx)}; match actors ${r.match.actors} alive ${r.match.alive} me ${JSON.stringify(r.match.me)}`,
     );
   }
+  if (COST && STAGE) {
+    const line = (label, r) =>
+      log(`  ${label}: frame ${r.split.frameMs.toFixed(1)} js ${r.split.js.toFixed(2)} render ${r.split.render.toFixed(1)}; chars ${(r.split.sys.avatars + r.split.sys.anim + r.split.sys.skin).toFixed(2)} (av ${r.split.sys.avatars.toFixed(2)} anim ${r.split.sys.anim.toFixed(2)} skin ${r.split.sys.skin.toFixed(2)}) shadow ${r.split.sys.shadow.toFixed(2)} cull ${r.split.sys.cull.toFixed(2)}; per frame: _animate ${(r.inst.animMs / r.split.frames).toFixed(2)} ms, after-animations ${(r.inst.afterMs / r.split.frames).toFixed(2)} ms, Skeleton.prepare ${(r.inst.prepMs / r.split.frames).toFixed(2)} ms x${(r.inst.prepCalls / r.split.frames).toFixed(1)} ${JSON.stringify(Object.fromEntries(Object.entries(r.inst.prepBy).map(([k, n]) => [k, +(n / r.split.frames).toFixed(1)])))}; animated/f ${r.split.n.animated.toFixed(1)} skinned/f ${r.split.n.skinned.toFixed(1)}; chars-in-view ${r.route.characters} casters ${r.route.casters} draws ${r.route.draws}; frames ${r.split.frames}`);
+    const stage = async () => {
+      for (let i = 0; i < 20; i++) {
+        const st = await page.evaluate((s) => window.__sim.eval(s), STAGE_SRC);
+        if (st.placed === st.total) break;
+        await sleep(1000);
+      }
+      await sleep(3000);
+      return setInterval(() => page.evaluate((s) => window.__sim.eval(s), STAGE_SRC).catch(() => {}), 1000);
+    };
+    await page.evaluate(instrument);
+    let h = await stage();
+    const ownA = await page.evaluate(owners);
+    log(`  cost A (with corpses and pool): ${JSON.stringify(ownA)}`);
+    const a = await pass(page, cdp, Math.round((Date.now() - t0) / 1000));
+    clearInterval(h);
+    line('cost A', a);
+    // The 63 live alone: every body cleared (retired into the pool, as a new round does), then the pool disposed.
+    await page.evaluate(() => window.__cs.view.clearCorpses());
+    for (let i = 0; i < 120 && (await page.evaluate(() => window.__cs.view.retiring?.steps?.length ?? 0)) > 0; i++) await sleep(1000);
+    await page.evaluate(() => {
+      const v = window.__cs.view;
+      for (const an of v.pooled.keys()) an.dispose();
+      v.pooled.clear();
+      v.bodyPool.clear();
+    });
+    await sleep(3000);
+    h = await stage();
+    const ownB = await page.evaluate(owners);
+    log(`  cost B (live alone): ${JSON.stringify(ownB)}`);
+    const b = await pass(page, cdp, Math.round((Date.now() - t0) / 1000));
+    clearInterval(h);
+    line('cost B', b);
+    out.push({ costA: a, ownA, costB: b, ownB });
+  }
   await ctx.close();
   return out;
 }
@@ -348,8 +468,9 @@ for (let m = 1; m <= MATCHES; m++) {
   all.push(res);
   if (process.env.SUS_JSON) writeFileSync(process.env.SUS_JSON, JSON.stringify(all, null, 1));
   // What grew from the first pass to the last, in the collections (page and match) by name.
-  const a = res[0];
-  const z = res[res.length - 1];
+  const passes = res.filter((x) => x.coll);
+  const a = passes[0];
+  const z = passes[passes.length - 1];
   const grew = (x, y) =>
     Object.keys(y)
       .filter((k) => (y[k] ?? 0) - (x[k] ?? 0) >= 5)
