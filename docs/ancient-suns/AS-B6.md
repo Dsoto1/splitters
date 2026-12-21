@@ -145,3 +145,31 @@ On main both views follow Player 1's roof (gap 1, both orders) and Low hears the
 on the batch each view follows its own roof and Low hears the roof. Clear weather reads the same on both. Pictures:
 `shelter-p1cover-main-vs-batch.jpg`, `shelter-p2cover-main-vs-batch.jpg` (the rain streaks are faint at this size; the
 numbers are read from the draws).
+
+## Ambience beds in split screen (2026-12-21 ~06:15 UTC, main e29992f50)
+
+St. John's is the only main map with an indoor bed (`ambience.campus` outside, `ambience.indoor.hall` inside). Medium, two
+views, bots held off the map. A stand inside (the listener's room test, `view.roomShape`) at (−32.1, 0.1, 61.2) and one
+outside 111 m off. Each case was read after 3.5 s (`__cs.interiors()`). Probe, numbers and pictures:
+docs/ancient-suns/as-b6/beds/.
+
+| Case | Inside by view (P1, P2) | Listener inside | Outdoor bed | Indoor bed |
+|---|---|---|---|---|
+| Solo, inside | in | yes | 0.15 | 1 |
+| Solo, outside | out | no | 1 | 0 |
+| P1 inside, P2 outside | in, out | yes | 0.15 | 1 |
+| **P1 outside, P2 inside** | out, in | **no** | **1** | **0** |
+| Both inside | in, in | yes | 0.15 | 1 |
+| Both outside | out, out | no | 1 | 0 |
+
+- **The beds follow player 1 only.** The page has one listener, at the first view's camera (session.ts:
+  `listenerRoom.update(view.cameraPosition())`), and one bed for the match. When player 2 walks into the hall, they still
+  hear the campus at full level and no hall. It is the same one-listener limit as the rain's sound (WX-SHELTER: each view
+  draws its own roof, the sound follows P1). Solo and player 1 are right.
+- **Night bed:** one bed per match, swapped by the session's day cycle (`cricketsAt`), and the cycle is shared by every
+  view. So in split the crickets come in for everyone at once, as in solo. That is read from the code: test runs hold the
+  cycle still (`pinDayCycle`), so it wasn't driven here.
+- `indoorPlaying` read false in solo too: headless Chromium doesn't sound the loops. The gains above are what the game
+  sets.
+- **No fix proposed.** Shared speakers with one mix is the split-screen design (docs/SPLIT_SCREEN.md). Mixing the beds
+  per view (the louder of each view's level, or an average) would be a sound-design call for the owner, not a bug fix.
