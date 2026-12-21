@@ -32,10 +32,54 @@ export function freshWorld(n: TransformNode): Matrix {
 }
 
 // R03-ANIM (proto only): counts of the walk (window.__fwStats when ?animprobe=1).
-const FW = typeof window !== 'undefined' && /[?&]animprobe=1/.test(window.location?.search ?? '') ? { calls: 0, walked: 0, checked: 0, recomputed: 0, forced: 0, cameraTop: 0 } : null;
+const FW = typeof window !== 'undefined' && /[?&]animprobe=1/.test(window.location?.search ?? '') ? { calls: 0, walked: 0, checked: 0, recomputed: 0, forced: 0, cameraTop: 0, one: 0, stopped: 0 } : null;
 if (FW) (window as unknown as { __fwStats: typeof FW }).__fwStats = FW;
 
-function fresh(n: TransformNode): Matrix {
+// R03-ANIM (proto only): `window.__protoFw = true` turns on the batched reads (freshAll) and setRot's one-node refresh.
+export function protoFw(): boolean {
+  return typeof window !== 'undefined' && (window as { __protoFw?: unknown }).__protoFw === true;
+}
+let EPOCH = 0;
+type Stamped = { _fwStamp?: number };
+
+/**
+ * R03-ANIM (proto): several nodes brought up to date with nothing written between them (one call, no other code runs
+ * in it), so a node found or made up to date earlier in the same call stops the next walk there: it can't have gone
+ * stale since. Without __protoFw, freshWorld on each as before.
+ */
+export function freshAll(...nodes: TransformNode[]): void {
+  if (!protoFw() || !gripFitOn()) {
+    for (const n of nodes) freshWorld(n);
+    return;
+  }
+  const stamp = ++EPOCH;
+  try {
+    for (const n of nodes) fresh(n, stamp);
+  } finally {
+    CHAIN.length = 0;
+  }
+}
+
+/**
+ * R03-ANIM (proto): only `n` worked out again, for a caller that has just brought n's parent up to date (setRot: its
+ * rot(parent)) and then written n's own place or turn. Anything else falls back to freshWorld.
+ */
+export function freshOne(n: TransformNode): Matrix {
+  const parent = n.parent;
+  const t = n as unknown as Inside;
+  if (!gripFitOn() || !parent || !(parent instanceof TransformNode) || (parent as unknown as Inside)._isDirty || t._isWorldMatrixFrozen || t._transformToBoneReferal || n.billboardMode !== 0 || n.infiniteDistance || n.getClassName() !== 'TransformNode') return freshWorld(n);
+  if (FW) {
+    FW.calls++;
+    FW.one++;
+    FW.recomputed++;
+  }
+  t._isDirty = true;
+  n.computeWorldMatrix(false);
+  if (check) checkFresh(n);
+  return n.getWorldMatrix();
+}
+
+function fresh(n: TransformNode, stamp = 0): Matrix {
   if (FW) FW.calls++;
   const chain = CHAIN;
   chain.length = 0;
@@ -46,6 +90,12 @@ function fresh(n: TransformNode): Matrix {
   // hold's seam measures 9 ms a frame (docs/perf/2026-12-07-hands-cost.md).
   let top: Inside | null = null;
   while (p) {
+    if (stamp && (p as Stamped)._fwStamp === stamp) {
+      // Up to date earlier in this batch: the top of this walk.
+      if (FW) FW.stopped++;
+      top = p as unknown as Inside;
+      break;
+    }
     if (!(p instanceof TransformNode)) {
       if (!(p instanceof Camera) || p.parent) return forced(n);
       p.getWorldMatrix();
@@ -76,6 +126,7 @@ function fresh(n: TransformNode): Matrix {
     if (FW) FW.recomputed++;
     node.computeWorldMatrix(false);
   }
+  if (stamp) for (const c of chain) (c as Stamped)._fwStamp = stamp;
   if (check) checkFresh(n);
   return n.getWorldMatrix();
 }

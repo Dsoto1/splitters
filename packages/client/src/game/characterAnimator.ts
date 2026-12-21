@@ -19,7 +19,7 @@ import { SYS, perfProbe } from './perfProbe.ts';
 import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
-import { freshWorld, gripFitOn } from './freshWorld.ts';
+import { freshAll, freshOne, freshWorld, gripFitOn, protoFw } from './freshWorld.ts';
 import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
@@ -1391,8 +1391,7 @@ export class CharacterAnimator {
   private shoulderYaw(rootRot: Quaternion): number | null {
     const [l, r] = [this.arms?.l.upper, this.arms?.r.upper];
     if (!l || !r) return null;
-    freshWorld(l);
-    freshWorld(r);
+    freshAll(l, r);
     const d = r.getAbsolutePosition().subtract(l.getAbsolutePosition());
     const local = d.applyRotationQuaternion(Quaternion.Inverse(rootRot));
     return Math.atan2(local.x, local.z) - Math.PI / 2;
@@ -1848,8 +1847,7 @@ export class CharacterAnimator {
       this.aimJoint(thigh, calf, dir(forward, thighAhead).addInPlace(right.scale(-out * inward)), lift);
       this.aimJoint(calf, foot, dir(forward, -shinBack - sway * Math.sin(t + at)), lift);
       if (!ball) continue;
-      freshWorld(foot);
-      freshWorld(ball);
+      freshAll(foot, ball);
       // The toes keep the way they face (their heading), pitched down that far past a flat sole: the ankle-to-ball line
       // of a foot standing flat already slopes down (some 30–45° on the Meshy rigs, soleSlope), so a level line tipped the
       // toes up and 1 rad below level pointed them only a little.
@@ -1882,8 +1880,7 @@ export class CharacterAnimator {
 
   /** Turn a joint (by `weight`) so its child lies along `want` (world) from it. */
   private aimJoint(joint: TransformNode, child: TransformNode, want: Vector3, weight: number): void {
-    freshWorld(joint);
-    freshWorld(child);
+    freshAll(joint, child);
     const cur = child.getAbsolutePosition().subtract(joint.getAbsolutePosition()).normalize();
     const axis = Vector3.Cross(cur, want.normalize());
     const sin = axis.length();
@@ -2041,8 +2038,7 @@ export class CharacterAnimator {
     // rig sank into the cushion and a taller one floated over it (e2e vehicles, "riders are drawn sitting on their
     // seats": hips 0 to -0.31 m on CI; docs/FLAKES.md).
     if ((this.hipHeight === null || this.sit >= 1) && this.prone === 0 && !this.lying && !this.tumble && !this.slideTip && thigh) {
-      freshWorld(root);
-      freshWorld(thigh);
+      freshAll(root, thigh);
       const h = (thigh.getAbsolutePosition().y - root.getAbsolutePosition().y) / parentScale;
       if (h > 0.2 && h < 3 && (this.hipHeight === null || Math.abs(h - this.hipHeight) > HIP_REMEASURE)) {
         this.hipHeight = h;
@@ -2051,8 +2047,7 @@ export class CharacterAnimator {
       }
     }
     if (this.shin === null && calf && foot) {
-      freshWorld(calf);
-      freshWorld(foot);
+      freshAll(calf, foot);
       const l = Vector3.Distance(calf.getAbsolutePosition(), foot.getAbsolutePosition()) / parentScale;
       if (l > 0.1 && l < 2) this.shin = l;
     }
@@ -2468,8 +2463,7 @@ export class CharacterAnimator {
     const angle = weight * Math.min(SUPPORT_CLAVICLE_MAX, Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(v0.normalizeToNew(), v1.normalizeToNew())))));
     const turn = (a: number) => {
       this.turnJoint(clav, axis, a);
-      freshWorld(clav);
-      refreshArm(arm);
+      freshAll(clav, arm.upper, arm.lower, arm.hand);
     };
     turn(angle);
     // (Joint space is mirrored from the world: when the turn went the wrong way, turn back past the start.)
@@ -2850,12 +2844,13 @@ export class CharacterAnimator {
     if (flatRight.lengthSquared() < 1e-8) return;
     flatRight.normalize();
     const refresh = () => {
-      freshWorld(top);
+      const all: TransformNode[] = [top];
       for (const arm of [arms.r, arms.l]) {
         const clav = arm.upper.parent as TransformNode | null;
-        if (clav) freshWorld(clav);
-        refreshArm(arm);
+        if (clav) all.push(clav);
+        all.push(arm.upper, arm.lower, arm.hand);
       }
+      freshAll(...all);
     };
     const off = () => {
       const line = arms.r.upper.getAbsolutePosition().subtract(arms.l.upper.getAbsolutePosition());
@@ -3391,8 +3386,7 @@ export class CharacterAnimator {
         const angle = Math.min(FP_CLAVICLE_MAX, Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(v0.normalizeToNew(), v1.normalizeToNew())))));
         const turn = (a: number) => {
           this.turnJoint(clav, axis, a);
-          freshWorld(clav);
-          refreshArm(arm);
+          freshAll(clav, arm.upper, arm.lower, arm.hand);
         };
         turn(angle);
         // (Joint space is mirrored from the world: when the turn went the wrong way, turn back past the start.)
@@ -3530,15 +3524,13 @@ export class SkeletonSpace {
     const parent = n.parent as TransformNode;
     const local = Quaternion.Inverse(this.rot(parent)).multiply(rot);
     n.rotationQuaternion = weight >= 1 ? local : Quaternion.Slerp(n.rotationQuaternion ?? Quaternion.Identity(), local, weight);
-    freshWorld(n);
+    // R03-ANIM (proto): rot(parent) has just brought the parent up to date (unless it is the root joint), so only n.
+    if (protoFw() && parent !== this.rootJoint) freshOne(n);
+    else freshWorld(n);
   }
 }
 
-const refreshArm = (arm: Arm) => {
-  freshWorld(arm.upper);
-  freshWorld(arm.lower);
-  freshWorld(arm.hand);
-};
+const refreshArm = (arm: Arm) => freshAll(arm.upper, arm.lower, arm.hand);
 
 /** Half the thickness of a gun's grip (m): the palm rests this far from the grip's centre line, so closed fingers wrap round it. */
 const GRIP_RADIUS = 0.034;
@@ -4156,7 +4148,7 @@ function palmUnder(arm: Arm, under: Vector3, scale: number): Vector3 {
 /** Unit vector out of the palm (the side the fingers close toward), in world space. */
 function palmSideWorld(arm: Arm): Vector3 {
   if (arm.frame) return handAxes(arm).palm;
-  for (const n of [arm.hand, arm.knuckle, arm.index, arm.pinky, arm.thumb]) freshWorld(n);
+  freshAll(arm.hand, arm.knuckle, arm.index, arm.pinky, arm.thumb);
   const wrist = arm.hand.getAbsolutePosition();
   const forward = arm.knuckle.getAbsolutePosition().subtract(wrist).normalize();
   const across = arm.index.getAbsolutePosition().subtract(arm.pinky.getAbsolutePosition()).normalize();
@@ -4175,22 +4167,20 @@ export function knuckleLine(arm: Arm): Vector3 {
   const across = Vector3.Cross(palm, along);
   if (across.lengthSquared() < 1e-10) return Vector3.Zero();
   across.normalize();
-  freshWorld(arm.hand);
-  freshWorld(arm.knuckle);
+  freshAll(arm.hand, arm.knuckle);
   const middle = arm.frame?.centre ? Vector3.TransformCoordinates(arm.frame.centre, arm.hand.getWorldMatrix()) : arm.knuckle.getAbsolutePosition();
   return across.scale(Vector3.Dot(middle.subtract(palmWorld(arm)), across));
 }
 
 /** World directions of a hand's fingers (wrist to tips) and palm: the measured frame, or the rig's knuckles. */
 function handAxes(arm: Arm): { along: Vector3; palm: Vector3 } {
-  freshWorld(arm.hand);
   if (arm.frame) {
+    freshWorld(arm.hand);
     const m = arm.hand.getWorldMatrix();
     return { along: Vector3.TransformNormal(arm.frame.along, m).normalize(), palm: Vector3.TransformNormal(arm.frame.palm, m).normalize() };
   }
-  freshWorld(arm.knuckle);
+  freshAll(arm.hand, arm.knuckle, arm.index, arm.pinky, arm.thumb);
   const along = arm.knuckle.getAbsolutePosition().subtract(arm.hand.getAbsolutePosition()).normalize();
-  for (const n of [arm.index, arm.pinky, arm.thumb]) freshWorld(n);
   const wrist = arm.hand.getAbsolutePosition();
   const across = arm.index.getAbsolutePosition().subtract(arm.pinky.getAbsolutePosition()).normalize();
   const towardThumb = arm.thumb.getAbsolutePosition().subtract(wrist);
@@ -4324,7 +4314,7 @@ function placeShoulder(arm: Arm, at: Vector3, target: Vector3 | null, most: numb
  * its underside and a little forward (`weapon`: the gun's world matrix; blended by `weight`).
  */
 function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number): void {
-  for (const n of [arm.hand, arm.knuckle]) freshWorld(n);
+  freshAll(arm.hand, arm.knuckle);
   const wrist = arm.hand.getAbsolutePosition().clone();
   const dir = (world: Vector3) => space.point(wrist.add(world)).subtract(space.point(wrist));
   const axis = (x: number, y: number, z: number) => Vector3.TransformNormal(new Vector3(x, y, z), weapon).normalize();
@@ -4347,7 +4337,7 @@ function cupHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, weight: number)
 
 /** A proper (unmirrored) world frame for a hand, from its knuckles: +Z along the fingers. */
 function handFrame(arm: Arm): { pos: Vector3; rot: Quaternion } {
-  for (const n of [arm.hand, arm.knuckle, arm.index, arm.pinky]) freshWorld(n);
+  freshAll(arm.hand, arm.knuckle, arm.index, arm.pinky);
   const wrist = arm.hand.getAbsolutePosition().clone();
   const forward = arm.knuckle.getAbsolutePosition().subtract(wrist).normalize();
   const across = arm.index.getAbsolutePosition().subtract(arm.pinky.getAbsolutePosition());
@@ -4617,8 +4607,7 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
   if (tune?.rollL && grip.support) rollHand(space, arms.l, tune.rollL, weight);
   const gripAt = palmOnGrip(arms.r, point(gripPoint), scale);
   const supportAt = supportPoint ? palmOnGrip(arms.l, point(supportPoint), scale, grip.style === 'long') : null;
-  refreshArm(arms.r);
-  refreshArm(arms.l);
+  freshAll(arms.r.upper, arms.r.lower, arms.r.hand, arms.l.upper, arms.l.lower, arms.l.hand);
   const outward = arms.r.upper.getAbsolutePosition().subtract(arms.l.upper.getAbsolutePosition()).normalize();
   const down = Vector3.TransformNormal(new Vector3(0, -1, 0), world).normalize();
   const out = grip.style === 'long' ? (tune?.elbowOut ?? 0) : 0;
