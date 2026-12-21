@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-21 00:45 UTC, the perf session): M01f, a mode's status line keeps every match for the page's life (the HUD's ResizeObserver), `wip/fix-m01f-hud-observer` from main 6a977924c
+- **Lead 00:28 UTC (M01f is the perf session's, ahead of WARM-NUS's prepush); holder found by the weapons session (M01-MAIN-VERIFY, proto/m01-forts-probe a6e4e7496):** `#hud` (page-lifetime) → ResizeObserver (hud.ts:489 `fitModeStatus`, never disconnected) → its callback → the Hud → `rankPoints` (session.ts:1123) → the session → view → scene. Any match whose mode shows a status line (Fort Wars measured; Bomb, Breakthrough, CTF likely); TDM free. Since eb216939e (17 Dec). Cross-lane check 00:45 UTC: main 6a977924c HANDOFF claims, notes-lead; no claim on hud.ts.
+- **Files:** packages/client/src/game/hud.ts (the observer disconnected when the status line empties and on a new `release()`), session.ts (exit calls the HUDs' release: the page's and each couch seat's), the sceneretention flow in e2e/run.mjs (failing case first: a Fort Wars match from the menu, then Home: its scene collected), the M01 doc, CHANGELOG (a long session's memory). No behaviour change on screen.
+- **Check:** alone, on the lead's go.
+
 ## Claim (2026-12-21 00:30 UTC, lane B weapons session): M01-MAIN-VERIFY, the M01 retention series on integrated main 6a977924c (verification only, no code; the lead's ask 00:21, taken from perf's queue while perf runs AS-B5)
 - Perf's probe and method unchanged (docs/perf/2026-12-20-m01-recap-retention.md, M01-W: `m01w/probe2.mjs.txt`, 12 Maple returns, 14 alternating, the three cases), plus a Fort Wars pair (M01e's dispose). Compared with perf's main 087009347 figures. Results: docs/perf (a dated section or file), a QUEUE line under M01, told to the lead and perf. If anything grows: stop and report, no fix. One browser at a time on this machine.
 
