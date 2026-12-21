@@ -2515,6 +2515,7 @@ export class CharacterAnimator {
   }
 
   private placeWeapon(root: TransformNode, rootRot: Quaternion, weapon: TransformNode, grip: WeaponHold, arms: { r: Arm; l: Arm }, space: SkeletonSpace): void {
+    if ((globalThis as { __protoCoarseTruth?: boolean }).__protoCoarseTruth && this.detail === 'cached') this.protoCoarseEmulate(root, grip, arms);
     // Far off (animation LOD's coarse detail, past ANIM_LOD_NEAR): no arm IK, hand turns or stock fitting. The arms take
     // back the pose of the last full grip relative to the shoulders (which the spine has already bent for the aim), the
     // gun rides in the right hand as that grip held it and the fingers keep their last close. A full grip is worked out
@@ -3233,6 +3234,47 @@ export class CharacterAnimator {
   private armPose: { grip: WeaponHold; joints: TransformNode[]; rots: Quaternion[] } | null = null;
   /** Coarse evaluations so far (every COARSE_FULL_EVERY-th works the grip out in full). */
   private coarseRun = 0;
+
+  /**
+   * COARSE15 prototype (window.__protoCoarseTruth, measurement only; the picture stays fitted): on each evaluation in the
+   * cached band, where the coarse detail would have put the gun and the support hand on this same evaluation: the arms
+   * put back as the last full grip left them (a snapshot taken after every COARSE_FULL_EVERY-th evaluation, as coarse
+   * keeps it), the gun in the right hand as that grip held it; then the clip's pose is put back for the full fit.
+   */
+  protoEmu: { gunPos: Vector3; gunRot: Quaternion; lHand: Vector3; frame: number; run: number } | null = null;
+  private protoTruthRun = 0;
+  private protoSnap: { grip: WeaponHold; joints: TransformNode[]; rots: Quaternion[]; inPos: Vector3; inRot: Quaternion } | null = null;
+  private protoCoarseEmulate(root: TransformNode, grip: WeaponHold, arms: { r: Arm; l: Arm }): void {
+    const kept = this.armPose;
+    this.protoEmu = null;
+    if (!kept || kept.grip !== grip || !this.inHand.valid || this.ik < 0.999 || grip.style === 'melee') {
+      this.protoSnap = null;
+      return;
+    }
+    const run = ++this.protoTruthRun % COARSE_FULL_EVERY;
+    if (run === 0) return;
+    if (run === 1 || !this.protoSnap || this.protoSnap.grip !== grip) {
+      this.protoSnap = { grip, joints: [...kept.joints], rots: kept.rots.map((q) => q.clone()), inPos: this.inHand.pos.clone(), inRot: this.inHand.rot.clone() };
+    }
+    const S = this.protoSnap;
+    const clip = S.joints.map((j) => (j.rotationQuaternion ?? Quaternion.Identity()).clone());
+    const touched = (): void => {
+      for (const j of S.joints) {
+        j.computeWorldMatrix(true);
+        for (const d of j.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true);
+      }
+    };
+    S.joints.forEach((j, i) => putRot(j, S.rots[i]!));
+    touched();
+    const hand = handFrame(arms.r);
+    const scale = root.absoluteScaling.x;
+    const gunRot = hand.rot.multiply(S.inRot);
+    const gunPos = hand.pos.add(S.inPos.scale(scale).applyRotationQuaternion(hand.rot));
+    const lHand = arms.l.hand.getAbsolutePosition().clone();
+    S.joints.forEach((j, i) => putRot(j, clip[i]!));
+    touched();
+    this.protoEmu = { gunPos, gunRot, lHand, frame: root.getScene().getEngine().frameId, run };
+  }
 
   /** Each hand's fingers as the last full close left them (animation LOD's `cached` detail), for this grip and weight. */
   private readonly fingerPose = new Map<Arm, { grip: WeaponHold | null; weight: number; rots: Quaternion[] }>();

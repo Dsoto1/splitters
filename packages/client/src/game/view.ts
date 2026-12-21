@@ -224,7 +224,7 @@ import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type AnimStep, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -636,6 +636,14 @@ const CHAR_TEX_EVERY = 4;
 const CULL_RADIUS = 2.5;
 /** R03-ANIM prototype (proto/r03-anim only): the skip's mode this frame, its counts and this frame's skipped bodies. */
 let protoMode: 'count' | 'skip' | null = null;
+let protoCoarseShare = 0;
+let protoCoarseSlots: Set<number> | null = null;
+const COARSENED = new Map<AnimStep, AnimStep>();
+function coarsened(step: AnimStep): AnimStep {
+  let c = COARSENED.get(step);
+  if (!c) COARSENED.set(step, (c = { ...step, detail: 'coarse' }));
+  return c;
+}
 const PROTO = { frames: 0, eligible: 0, skipped: 0, refused: 0, casterOut: 0, now: new Set<object>() };
 (globalThis as unknown as { __protoNoDrawStats: typeof PROTO }).__protoNoDrawStats = PROTO;
 /** The held gun and the arms reach past the body's bind-pose box: this much more round it (m). */
@@ -4730,6 +4738,8 @@ export class GameView {
     this.avatarFrame++;
     this.bodyCull?.clear();
     protoMode = (globalThis as { __protoNoDraw?: 'count' | 'skip' }).__protoNoDraw ?? null;
+    protoCoarseShare = (globalThis as { __protoCoarse?: number }).__protoCoarse ?? 0;
+    protoCoarseSlots = (globalThis as { __protoCoarseSlots?: Set<number> }).__protoCoarseSlots ?? null;
     if (protoMode) {
       PROTO.frames++;
       PROTO.now.clear();
@@ -5031,7 +5041,10 @@ export class GameView {
           const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
-          const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          const step0 = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          // COARSE15 prototype (window.__protoCoarse = a share, e.g. 0.075 for 15 m; window.__protoCoarseSlots = slots
+          // always coarse where they'd be cached): the coarse arm and gun detail from that size on screen down.
+          const step = step0.detail === 'cached' && (share < protoCoarseShare || protoCoarseSlots?.has(p.slot)) ? coarsened(step0) : step0;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           // R03-ANIM prototype (window.__protoNoDraw = 'count' | 'skip'): a body no view and no shadow map draws.
           if (protoMode && run && mine < 0 && p.alive && !a.ragdoll && !a.fall && this.bodyCull) {
