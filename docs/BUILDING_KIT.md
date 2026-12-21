@@ -594,6 +594,24 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   only (stone, trim, floor, paving, roof, wood, metal, facade, doors, glass), so it fits any piece; paint on single
   parts stays with its placement. Layers: the Structure theme, then the look, then your paint. Copy and paste carry
   the looks the copied pieces wear (a paste into a map with a different look of the same id is refused).
+- **Edit the piece: every copy** (a map's own piece only: one saved with Save as set piece, `local.<name>` in the
+  map's `setPieceDefs`; not a shipped piece, nor a building, which the Build tool edits). Under its Parts, the inspector
+  lists the parts again with ticks (none ticked: the whole piece) and edits the piece itself, so every copy in the map
+  follows; each is one undo step, and the map keeps it through Save and reopening (`packages/shared/src/editor/setPieceAuthor.ts`;
+  no map format change):
+  - **Materials of its own** lists each material the parts wear as itself (not from a role: Save as set piece makes a
+    role only of a material the best-matching style gives exactly), with its tint and how many parts wear it. Pick a
+    role (Stone, Trim, Floor, Paving, Roof, Wood, Metal) and **Use style role**: those parts (or only the ticked ones)
+    take the role instead, so every copy wears its style's material for it, and a change of style restyles them. A
+    tint is part of the material (the same material tinted is another line); a block that takes a role leaves its tint
+    to the role. Paint on one part of one copy (Paint, "This surface only") still wins over the role on that copy.
+  - **Option from ticked parts**: name it (Ornament if left empty) and **Make option**: the ticked parts go under a new
+    option of the piece, **On** by default, so every copy keeps its look and each copy's **Options** row can switch the
+    group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
+    is the label in camelCase (`ornament`, then `ornament2`…); the parts get `when: { "ornament": "on" }`. A part
+    already under an option is under both. At least one part stays out of it, and a piece has at most 8 options.
+  These edit the map's copy only: the one in My set pieces stays as it was, and placing the piece again from My set
+  pieces puts that copy back in the map (MapMaker says so). Place more copies with Duplicate (Ctrl+D) instead.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
