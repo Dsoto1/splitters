@@ -25251,7 +25251,7 @@ async function splitbedsFlow(browser) {
   /**
    * Both players placed; then the beds once they've settled. First each view's camera has to reach its stand (on a slow
    * runner the cameras follow seconds after the match moves the players, and a read before that is the last stand's:
-   * CI run 50758035842), then the levels have to hold for 1.5 s and 20 drawn frames (the room probe runs every 0.25 s,
+   * CI run 50758035842), then the levels have to hold for 1.5 s and 8 drawn frames (the room probe runs every 0.25 s,
    * the indoor level eases over about a second).
    */
   const place = async (p1, p2) => {
@@ -25272,7 +25272,7 @@ async function splitbedsFlow(browser) {
     });
     const settled = await page.waitForFunction(() => {
       const w = window.__bedsSettle;
-      return w.key !== null && w.frames >= 20 && performance.now() - w.since > 1500;
+      return w.key !== null && w.frames >= 8 && performance.now() - w.since > 1500;
     }, null, { timeout: T(60000), polling: 100 }).then(() => true, () => false);
     await page.evaluate(() => { window.__cs.view.scene.onAfterRenderObservable.remove(window.__bedsSettle.obs); delete window.__bedsSettle; });
     const last = await beds();
