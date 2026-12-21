@@ -158,6 +158,7 @@ export * from './editor/paintTargets.ts';
 export * from './editor/paintLayers.ts';
 export * from './editor/replaceMounts.ts';
 export * from './editor/setPieceEdit.ts';
+export * from './editor/setPieceAuthor.ts';
 export * from './editor/building.ts';
 export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';

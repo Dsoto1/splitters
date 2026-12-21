@@ -9,6 +9,8 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: rain under a roof: in split screen each player's view now fades the rain by their own roof (it followed the first player's), and on Low the rain is heard quieter under a roof as on the other settings.
 - Fixed: joining a game on a newer map format from an older page now says so in one sentence ("This game runs a newer map format (v79; yours reads up to v78). Reload the page to update, or pick another game.") instead of saying it twice. Dedicated servers say it the same way from their next update (the line is shared code).
+- MapMaker: on a set piece of your own, **Use style role** (inspector, "Edit the piece: every copy") turns a material the piece wears as itself into a role (Stone, Trim, Floor…), so every copy in the map follows its style; paint on one copy's part still wins.
+- MapMaker: on a set piece of your own, **Make option** puts the ticked parts under a new option, On by default, that each copy's Options row can switch Off (removable ornament in one switch).
 - Fixed: matches whose mode shows a status line under the score (Fort Wars, and other objective modes) no longer stay in memory after you leave them (60 MB or more each in our tests).
 - Fixed: standing in a room whose only way out is Breakable Planks or a breakable wall no longer counts as outside the play area, so you are no longer moved through the planks after a few seconds.
 - Fixed: in team modes, two teammates respawning at once beside the same teammate no longer appear inside each other; each gets a place of its own (when every place beside them is taken, as before).
@@ -19,6 +21,7 @@ made only on a commit that passed CI on a check branch.
 - **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
 - **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.
 - **MapMaker: a new ground, Rippled Sand.** Wind-rippled sand for Ground paint (offered first on Desert maps); it plays as sand underfoot and under fire.
+- **MapMaker: two new Tile finishes, Jade Stepped Band and Lapis Fan Tile.** A stepped jade inlay band on ochre and a row of lapis fans on ivory tile, for a band over a doorway or a painted course; in the Materials palette's Tile group, for per-part paint and Dress picks.
 - Fixed: MapMaker keeps an unsaved draft an older tab left in browser storage when the maps library holds another draft of that map from the very same moment, instead of dropping it.
 - Fixed: that kept draft also survives when the browser refuses to store it in the maps library and you edit the map before the next visit.
 - Fixed: a kept draft no longer shows twice in Open… after the page closed while tidying old browser storage.
