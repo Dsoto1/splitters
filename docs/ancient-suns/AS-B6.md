@@ -105,3 +105,43 @@ sound by the first player (0 / 1); Low solo, shelter 1 under the roof (rain hear
 - Day/night run at dusk under a host length, both orders; the noticed cue and an objective call with sound off.
 - Snow (wind only, no sound of its own).
 - Frame pacing and memory at Low and High: software numbers only here, hardware for the owner.
+
+## GPT's repro on integrated main (2026-12-21 ~04:40 UTC): SS-SEAT2-SHADOW and WX-SHELTER, both seat orders
+
+Software rendering (SwiftShader, 1280×720), labelled as such. Builds: integrated main **e29992f50** against the split
+batch **8154bace4** (main + SP01 + WX-SHELTER + SS-SEAT2-SHADOW; check run 50723712096). One probe for both builds:
+`as-b6/gpt-repro/probe.mjs`, results in its JSON files, pictures main (left) vs batch (right), top Player 1, bottom Player 2.
+
+**SS-SEAT2-SHADOW (gap 3), Qasr Medina at High.** Screen brightness 0-255 of each view's middle below the horizon. A is
+Player 1's spawn, B is A + 1 m east. Same eye: both players at one spot (A, then B). Crossed: the players 1 m apart, then
+swapped, so each spot is seen once by each seat.
+
+| case, looking north | main P1 / P2 | batch P1 / P2 |
+|---|---|---|
+| same eye at A | 73.0 / **63.2** | 73.1 / 74.4 |
+| same eye at B | 72.8 / **64.1** | 72.7 / 73.7 |
+| P1 at A, P2 at B | 89.8 / **71.0** | 89.7 / 86.5 |
+| P1 at B, P2 at A | 97.4 / **77.8** | 97.3 / 104.4 |
+
+On main the second seat's view is the dark one in every order and at both spots: it follows the seat, not the place.
+Player 1's view is the same on both builds (within 0.1), Player 2's comes up to it. Looking east (the sun behind a wall)
+both views read alike on both builds (55-60, within 1 at the same eye). Pictures: `wall-same-eye-main-vs-batch.jpg`,
+`wall-crossed-main-vs-batch.jpg`.
+
+**WX-SHELTER (gaps 1-2), Iron Compound.** A covered stand and an open one ≥ 6 m apart, picked by the weather's own roof
+test at the camera. Rain (amount 0.45) against clear. "Rain shown" is the share of each view's draws with the rain on;
+"heard" is the shelter the rain's sound uses (the first player is the one listener, as documented).
+
+| case | main: rain shown P1, P2 · heard | batch: rain shown P1, P2 · heard |
+|---|---|---|
+| Medium split, rain, P1 covered / P2 open | 0, **0** · 1 | 0, 1 · 1 |
+| Medium split, rain, P1 open / P2 covered | 1, **1** · 0 | 1, 0 · 0 |
+| Medium split, clear (both orders) | 0, 0 · 0 | 0, 0 · 0 |
+| Low solo, rain, covered | (no rain mesh) · **0** | (no rain mesh) · 1 |
+| Low solo, rain, open | (no rain mesh) · 0 | (no rain mesh) · 0 |
+| Low solo, clear (both stands) | · 0 | · 0 |
+
+On main both views follow Player 1's roof (gap 1, both orders) and Low hears the rain unsheltered under a roof (gap 2);
+on the batch each view follows its own roof and Low hears the roof. Clear weather reads the same on both. Pictures:
+`shelter-p1cover-main-vs-batch.jpg`, `shelter-p2cover-main-vs-batch.jpg` (the rain streaks are faint at this size; the
+numbers are read from the draws).
