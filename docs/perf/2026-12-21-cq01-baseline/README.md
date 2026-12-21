@@ -154,7 +154,19 @@ was loaded again, and refused again. These runs are slow, so the death lasted lo
 comes before the first draw, and whether the copy outlives a death. The refusal itself does not depend on speed: the copy
 is loaded asynchronously, so a body that asks on its first draw cannot have it on that draw.
 
-NEARPAIRS
+**Does it show?** Matched pairs of the paused split frame, Balam's body at 1024 and at 2048; pixels changed in the one
+player's view (frame-to-frame noise in brackets). Side by side, 1024 left: `1440/pair-1440-2.5m.png`,
+`1440/pair-1440-1.5m.png`, `1440/pair-tp.png` (third person, crop enlarged twice).
+
+| body seen at | 1280×720 (a view 360 px tall) | 2560×1440 (a view 720 px tall) |
+|---|---|---|
+| 2.5 m, by the other player | 2,789 (82) | 35,355 (554) |
+| 1.5 m, by the other player | 17,008 (104) | 91,112 (480) |
+| 3.1 m, your own body in third person | 744 (0) | 14,501 (2) |
+
+Looked at: at 1280×720 and 2.5 m the two can hardly be told apart. At 2560×1440 the belt face, the collar and the bracer
+pattern are plainly blurred at 1.5 m, and softer but easy to miss at 2.5 m. Honest Abe at 1280×720 and 2.5 m: no
+difference (70 against 79 of noise).
 
 ### The held swap: alternatives (nothing built)
 A sharp copy of one look's colour map is about 2.8 MB on the card as ETC2, 5.6 MB as BC7 (calculated, with mips). It is
@@ -169,7 +181,11 @@ already loaded today for a refused body, and not shown.
 | E. Prepare every seat's look | session.ts, `prewarm`'s `own` as a list | nothing by itself: seat 1's look is prepared today and it is refused on 20 of 20 | up to 2.8–5.6 MB a seat for 90 s |
 | F. Count height in the distance | characterTextures.ts | nothing seen here | small |
 
-RECOMMENDATION
+**Recommended: B, as a low-priority fix.** It is the smallest change, costs no memory, cannot be seen happening, and puts
+to use a copy that is already loaded. The benefit is modest: split screen only, on detailed characters, when the players
+stand within about 2.5 m of each other on a large screen, or a player uses third person. Nothing is broken without it, so
+**A (leave it) is reasonable** if split screen has better uses for the time. C would cover more, but gives up the rule that
+a swap never shows. D only if third person in split screen matters.
 
 ## The rest of the recommendation
 - **The solo player's forearms are not limited by our runtime**: 2048 on every load. What is still soft at 2048 is in the

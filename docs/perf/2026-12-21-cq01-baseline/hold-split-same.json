@@ -1,0 +1,241 @@
+{
+ "part": "hold",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "rows": [
+  {
+   "case": "split-same",
+   "load": 1,
+   "playAt": 74882,
+   "steps": {
+    "start": {
+     "t": 109435,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 19.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 35,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 19.7,
+   "pictures": {
+    "asis": {
+     "seat1": {
+      "floor": {
+       "changed": 3090,
+       "of": 460800,
+       "meanDiff": 0.06
+      },
+      "change": {
+       "changed": 2771,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 92,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 97,
+       "of": 460800,
+       "meanDiff": 0
+      }
+     }
+    },
+    "seat1-before-seat2-2.5m": {
+     "seat1": {
+      "floor": {
+       "changed": 1741,
+       "of": 460800,
+       "meanDiff": 0.04
+      },
+      "change": {
+       "changed": 1599,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 82,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 2789,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     }
+    },
+    "seat1-before-seat2-1.5m": {
+     "seat1": {
+      "floor": {
+       "changed": 1603,
+       "of": 460800,
+       "meanDiff": 0.04
+      },
+      "change": {
+       "changed": 1922,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 104,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 17008,
+       "of": 460800,
+       "meanDiff": 0.4
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 44,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 29515,
+      "firstDrawn": 29515,
+      "firstSharp": null,
+      "refused": 35,
+      "changes": [
+       {
+        "n": 9,
+        "t": 29515,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 12,
+        "t": 36950,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 29515,
+      "firstDrawn": 29515,
+      "firstSharp": 36950,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 9,
+        "t": 29515,
+        "drawn": true,
+        "d": 19.7,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 12,
+        "t": 36950,
+        "drawn": true,
+        "d": 19.7,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 29516,
+      "readySeen": 36950
+     }
+    },
+    "prepares": [
+     {
+      "t": 28880,
+      "done": 36935,
+      "maps": 1
+     }
+    ],
+    "heldAll": 35
+   }
+  }
+ ]
+}
