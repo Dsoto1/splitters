@@ -72,7 +72,8 @@ function rig() {
   return { scene, anim, clips, frame, bend };
 }
 
-const listeners = (scene: Scene) => (scene.onAfterAnimationsObservable as unknown as { observers: unknown[] }).observers.length;
+// (Babylon takes an observer off a tick later: one marked to go counts as gone.)
+const listeners = (scene: Scene) => (scene.onAfterAnimationsObservable as unknown as { observers: { _willBeUnregistered?: boolean }[] }).observers.filter((o) => !o._willBeUnregistered).length;
 const dead = { speed: 0, moveAngle: 0, airborne: false, alive: false, pitch: 0, celebrate: false, stance: 0 };
 const live = { ...dead, alive: true };
 

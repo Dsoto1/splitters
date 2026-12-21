@@ -523,7 +523,8 @@ export class CharacterAnimator {
   private current: Clip = 'aim_idle';
   private overlay: { clip: AnimationGroup; until: number; kept: boolean } | null = null;
   private dead = false;
-  private readonly observer: Observer<Scene>;
+  /** The after-animation callback, on the scene only while the body is alive and awake (syncListen). */
+  private observer: Observer<Scene> | null;
   private pitch = 0;
   /** MotionState.aimYaw, eased (radians, + right). */
   private aimYaw = 0;
@@ -1404,6 +1405,22 @@ export class CharacterAnimator {
   /** Out of view in a crowd: clips paused where they are and no aiming or gripping until it is seen again. */
   private dormant = false;
 
+  private disposed = false;
+
+  /**
+   * The after-animation callback (aim, grip, smoothing) only on the scene while the body is alive and awake: a corpse or
+   * a sleeping body (out of view, pooled) returned from it at once, every frame (+68 calls a frame at St. Jasper's 63,
+   * ~0.4 ms; R03 item 1, docs/perf/2026-12-21-r03-sustain.md).
+   */
+  private syncListen(): void {
+    const want = !this.dead && !this.dormant && !this.disposed;
+    if (want && !this.observer) this.observer = this.scene.onAfterAnimationsObservable.add(() => this.afterAnimations());
+    else if (!want && this.observer) {
+      this.scene.onAfterAnimationsObservable.remove(this.observer);
+      this.observer = null;
+    }
+  }
+
   /**
    * Put the character to sleep while nobody can see it (a crowd's characters
    * behind the camera): its clips pause, so the bones cost nothing, and the
@@ -1413,6 +1430,10 @@ export class CharacterAnimator {
   setDormant(on: boolean): void {
     if (on === this.dormant) return;
     this.dormant = on;
+    // Waking counts as an evaluation (the skin smoothing reads the bones again on the next draw), as the callback's own
+    // count did on every frame it ran asleep.
+    if (!on) this.blend.evals++;
+    this.syncListen();
     if (on) {
       for (const g of this.groups()) this.sleep(g);
       this.park();
@@ -1673,6 +1694,7 @@ export class CharacterAnimator {
    */
   ragdoll(limbs: 'stop' | 'limp' = 'stop'): void {
     this.dead = true;
+    this.syncListen();
     this.endSmoothing();
     // Physics poses the bones from now on: they must be drawn every frame.
     this.gate.skip = false;
@@ -1694,6 +1716,7 @@ export class CharacterAnimator {
    */
   lieDown(): void {
     this.dead = true;
+    this.syncListen();
     this.endSmoothing();
     this.gate.skip = false;
     this.prone = 0;
@@ -2043,6 +2066,7 @@ export class CharacterAnimator {
 
   private die(): void {
     this.dead = true;
+    this.syncListen();
     this.endSmoothing();
     this.gate.skip = false;
     // The ragdoll takes over from wherever the body is (a hovering one drops to the ground).
@@ -2068,6 +2092,7 @@ export class CharacterAnimator {
 
   private revive(): void {
     this.dead = false;
+    this.syncListen();
     this.deathHold = null;
     this.endSmoothing();
     this.thawPose();
@@ -3454,7 +3479,9 @@ export class CharacterAnimator {
   }
 
   dispose(): void {
-    this.scene.onAfterAnimationsObservable.remove(this.observer);
+    if (this.observer) this.scene.onAfterAnimationsObservable.remove(this.observer);
+    this.observer = null;
+    this.disposed = true;
     this.aimUpper?.dispose();
     this.clipGait?.fwdUpper?.dispose();
     this.clipGait?.runUpper?.dispose();
