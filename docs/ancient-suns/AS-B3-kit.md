@@ -6,9 +6,11 @@ Study only, existing mechanics only: no map edited, no format number, no new fie
 [AS-B3-cost.md](AS-B3-cost.md) and is cited, not re-measured. Its tick numbers (≤ 3.7 ms p50 at 64 NPCs in a page's
 worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand under every count below.
 
-- **Revision:** main 9b987c761. Tests on `proto/as-b3` 2e6e32bf8 (never merges):
-  `packages/shared/test/proto/asB3Kit.test.ts`. Run:
-  `ASB3_OUT=<file> VITEST_MAX_WORKERS=1 npx vitest run packages/shared/test/proto/asB3Kit.test.ts` (7 pass).
+- **Revision:** main 9b987c761. Tests on `proto/as-b3` d89a8bb41 (never merges):
+  `packages/shared/test/proto/asB3Kit.test.ts` and `asB3Effects.test.ts`. Run:
+  `ASB3_OUT=<file> VITEST_MAX_WORKERS=1 npx vitest run packages/shared/test/proto/asB3Kit.test.ts packages/shared/test/proto/asB3Effects.test.ts` (11 pass).
+  Correction (d89a8bb41): the first commit's yard laid its rooms in levels, not on the grid (a tile's `y` is the
+  grid's second axis). K1–K6 re-run on the corrected yard give the same numbers.
   Rows: docs/verify/AS-B3-kit/observations.txt.
 - **Setup:** headless sim.
   - K1–K6 use a neutral 4 × 4 yard of 8 m rooms. The human is kept out of the fight; in the trickle and wave tests
@@ -31,6 +33,26 @@ worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand
 | **K7 · asymmetric sides on Qasr Medina** (faction `temple` allied with team `embers`, 4 Hyena Warriors attacking, 40 reinforcements) | Works with today's factions. The temple squad **killed tide 13 times and embers never**. Embers never shot the temple squad (allies); tide killed it 26 times. |
 | **K7 · scoring** | **Kills of NPCs count as player kills and team score in TDM.** Tide won the scoreline **37 – 23**, yet had **fewer player kills (11 against embers' 23)**: 26 of its 37 points were the temple squad. In the kill path, `kills++` and `creditTeam` come before the NPC check (match.ts, the "Only players score" block). In co-op that's the point; on a team map with an NPC side, the NPCs decide the score. |
 
+## A temporary effect end to end: the Cyclops's goo
+
+The goo is an effect an existing NPC already inflicts: the Cyclops's `core.goo_gun`, status `slow` for 2.5 s. Test
+`asB3Effects.test.ts`: a hall of 8 m rooms, one Cyclops pinned in place, the player kept alive, 30 s per case.
+
+| Part | Observed |
+|---|---|
+| **Tell** | The shot is a slow lob (22 m/s, gravity 12): visible, and dodgeable at range. A slowed body glows pink (client `statusFx` "slow"; not looked at in a browser here). Nothing warns before the shot. |
+| **Counter** | **Range and strafing only; nothing cleanses it.** Share of 30 s spent slowed: **10 m standing 96 %, 10 m strafing 95 %** (longest unbroken 29 s and 27 s); **25 m standing 79 %** (24 s); **25 m strafing 49 %** (longest 4.3 s; first slowed only at 12 s). Close in, strafing doesn't help. Cover and killing the Cyclops are the counters. |
+| **Expiry** | Exactly **2.5 s** (150 ticks). A new hit **refreshes it to a full 2.5 s** (it never stacks: `max`), so one steady shooter keeps a target slowed indefinitely. Slowed speed **0.55×** (4.98 → 2.73 m in 1 s). |
+| **Reset** | Death doesn't clear it until the respawn, which does (`slowTicks` 0). Nothing carries across lives. The same goo on an NPC (a player's Goo Gun on a Hyena Warrior) slows it alike. |
+
+**For a named champion with a temporary effect:** burn, poison and slow expire by timer and refresh rather than
+stack (`applyStatus`: `max`); those and freeze, ice and float clear on respawn (read from code; only slow measured). That makes them safe
+building blocks. The gap is the counter: none has a cleanse, and a refreshed status from one steady shooter is a
+lock (E1 at 10 m). A champion's effect is fairer with a cooldown between applications or an immunity window after
+it ends. Frost already has such a window (`freezeImmuneUntil`); slow, burn and poison don't. That is a design
+choice for the champion, made through its role's weapon in content (fire rate, status seconds), with no engine
+change, unless an immunity window for slow is wanted (one field on the status: a content-schema change, not a map one).
+
 ## What this means for named encounters and waves
 
 1. **A named opponent today is a role plus multipliers** (K1): health, damage and size per encounter; weapon, speed
@@ -50,12 +72,49 @@ worker) and its design reading (past ~32 NPCs in view, frame cost decides) stand
 4. **The ceiling is perf's to set** (AS-B3-cost): 64 alive costs the tick little but the frame a lot when in view.
    K5 shows the cap holds and nothing is lost when squads wait, so a lower design cap per arena is safe to choose.
 
+
+## AS-B3-SCORE controlled repeat (K8)
+
+Asked for by GPT MASTER c72f1df63 via the lead: K7 again with player credit and NPC credit kept apart. Scoring is
+unchanged and nothing is built. Test K8 on proto/as-b3 4ee703b1b, rows in `docs/verify/AS-B3-kit/observations.txt`.
+
+**Setup.** Qasr Medina as on main, read only, TDM, 180 s, no score or time limit.
+- **No human:** K7's always-healed observer stood on one team.
+- **Bots dealt per side:** each team gets the same three bots in the same order (CORE_BOT_PROFILES 0–2, normal), set
+  by team with `addBot(..., { team })`. bot-report's own dealing and per-team scores are not used, since core-feel
+  found that dealing biased.
+- **Three conditions per seed, seeds 1–6, the same seed across conditions:**
+  - no squad;
+  - the K7 temple squad allied to embers;
+  - the same squad allied to tide, the mirror, which takes out the map's own side bias.
+- **Tallied from the kill events.** Each team's player kills (of the other team) and NPC kills are counted apart,
+  along with its deaths to the squad. The test asserts that the engine's `teamScores()` equals player kills plus NPC
+  kills in all 18 matches, so team score is exactly those two.
+
+| Condition (6 seeds summed) | Allied team: score = player kills | Other team: score | of which player kills | of which NPC kills | Other team's deaths to the squad |
+|---|---|---|---|---|---|
+| No squad | embers 44 · tide 49 (player kills only) | | | | |
+| Squad allied to embers | **67** | **157** | 26 | 131 | 62 |
+| Squad allied to tide | **44** | **129** | 17 | 112 | 36 |
+
+**Results.**
+- **The team not allied with the squad won on score in all 12 squad matches** (per match, by 15 to 26 points), and
+  **only through NPC kills** (112–131 of its points).
+- **On player kills, the allied team won 10 of 12, tied 1 and lost 1.** That is expected: the squad kills and
+  distracts its foes. Excluding NPC kills would turn the scoreline around in 11 of the 12 matches.
+- **Without a squad, the sides are even** (44 – 49 over 6 seeds; per match within 5 kills). So the mirror and the
+  per-side dealing leave no side bias, and the gap above is the squad's.
+- **K7's direction holds under control:** the squad's foes score more than double the allied team, almost all of it
+  from NPCs. This confirms AS-B3-SCORE; the recommendation is unchanged (NPC kills out of team scores in team modes,
+  co-op unchanged), pending owner review.
+- **K8 counts no player stats.** It measures only team points and the kill events. TRAIT01 and the multiplayer stats
+  were not read or changed.
+
 ## Untested
 
 - The look side: no browser run, so no pictures of the named Boglurker at 1.3× or of the temple squad's colours.
   GPT's "check a specified look against the controls" needs a specified look first. Today none is specified; the owner
   and GPT design the champions.
-- Temporary effects (tell, counter, expiry, reset): the next part, after this (the lead's order).
 - Co-op with an NPC ally squad (allies taking player kills, revives); split screen and late join into a running wave.
 - Bot behaviour toward allied NPCs beyond not shooting them: escorting, following, blocking doorways.
 

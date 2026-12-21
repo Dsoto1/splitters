@@ -28003,7 +28003,7 @@ async function setupscreensFlow(browser) {
  */
 async function sceneretentionFlow(browser) {
   const errors = [];
-  const run = async (label, failCss, hooks = false, closing = false) => {
+  const run = async (label, failCss, hooks = false, closing = false, setup = null) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
     const page = await context.newPage();
     livePages.add(page);
@@ -28014,7 +28014,7 @@ async function sceneretentionFlow(browser) {
       refused = true;
       return route.abort();
     });
-    await page.addInitScript(() => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })));
+    await page.addInitScript((setup) => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify(setup ?? { map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })), setup);
     // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
     if (closing)
       await page.addInitScript(() => {
@@ -28136,7 +28136,17 @@ async function sceneretentionFlow(browser) {
       return { ...left, workers: page.workers().length };
     };
     const atHome = [];
-    if (closing) {
+    if (setup) {
+      // M01f: a mode with a status line beside the minimap (Fort Wars' phase, a bomb's, a flag's): the HUD watched its
+      // size with a ResizeObserver on the page's #hud that nobody disconnected, and its callback held the HUD and through
+      // it the match, every such match for the page's life. Two matches of it from the menu, each left to Home.
+      for (let i = 0; i < 2; i++) {
+        check(await play(), `${label}: match ${i + 1} from the menu, in play`);
+        const line = await page.waitForFunction(() => (document.getElementById('mode-status')?.textContent ?? '').trim() || null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+        check(!!line, `${label}: match ${i + 1} shows its mode's status line (${JSON.stringify(line)})`);
+        atHome.push(await home());
+      }
+    } else if (closing) {
       // M01d: the prediction world is freed last and once. (1) A second welcome over the live match (a server's next
       // map): the last world goes only after your player was made again on the new one, and play goes on.
       check(await play(), `${label}: a match from the menu, in play`);
@@ -28238,6 +28248,7 @@ async function sceneretentionFlow(browser) {
   await run('a failed stylesheet load', true);
   await run('the key card and the range picker', false, true);
   await run('a second welcome and a match left mid-frame', false, false, true);
+  await run('Fort Wars, its status line', false, false, false, { map: 'fort_meadow', mode: 'core.forts', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30 });
   // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for
   // another mode leaves none (the old one, on the freed world, would act on the next snapshot's Forts state), and a
   // Forts welcome makes one again with the old one disposed once (one barrier, one panel).

@@ -681,6 +681,12 @@ export class PhysicsWorld {
     return this.staticBoxes.get(handle);
   }
 
+  /** Whether a collider is the terrain (its ground decides what it is made of: Match.materialAt). */
+  isTerrain(handle: number): boolean {
+    const c = this.world.getCollider(handle);
+    return !!c && c.collisionGroups() >>> 16 === GROUP_TERRAIN;
+  }
+
   /** The environment placement and surface behind a collider (undefined for everything else). */
   shapeAt(handle: number): { sourceId: string; surface: SurfaceTypeId } | undefined {
     return this.staticShapes.get(handle);

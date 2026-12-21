@@ -56,3 +56,13 @@ Pictures:
 ## Not changed
 
 No game code changed. The temporary probe was removed from the build worktree.
+
+## Rechecked on main 6a977924c (2026-12-21 00:20 UTC, the lead's task 3)
+
+Both conclusions stand, because the files they rest on are unchanged since 9b987c761. Between the two revisions,
+nothing changed in pickupVisuals.ts, view.ts, content/guns.json, public/models/pickups or the avatar code. The only
+client changes on main are session.ts, which disposes the Forts client on a new map (M01e), localMaps.ts, and tests.
+- **Item 1** closes as done: typed ammo draws the colour-coded universal boxes. The unused `ammo_cache_plain.glb`
+  is left for a later content cleanup.
+- **Item 2** closes as done: the spent look is your own viewmodel's only.
+- Nothing to reproduce, so no claim, test or branch.

@@ -19,3 +19,18 @@ AS-B2 B7 after obj_brace complete: obj_clear active squad 2
 AS-B2 B7 cleared: obj_clear complete reward enabled true
 AS-B2 B7 full-health clearer took it: 0 ; hurt rival took it: 1 ; var_reward 1 ; obj_clear complete
 AS-B2 B8 reward taken 4 times in ~2 min; var_reward 1
+AS-B2 Z1 ffa zone {"seed":11,"first":{"crossbow":17.9,"stormvolt":15.8,"gate":15.8},"opens":7,"opensByTeam":{"undefined":7},"zoneEnters":33,"stormvoltTakes":4,"gateOpenFrac":0.666,"gateCrossings":24,"crossingsByOpener":4,"crossingsOpenerSide":24,"crossingsOtherSide":0}
+AS-B2 Z1 ffa zone {"seed":12,"first":{"crossbow":5.8,"stormvolt":2.8,"gate":2.7},"opens":9,"opensByTeam":{"undefined":9},"zoneEnters":32,"stormvoltTakes":5,"gateOpenFrac":0.846,"gateCrossings":26,"crossingsByOpener":6,"crossingsOpenerSide":26,"crossingsOtherSide":0}
+AS-B2 Z1 ffa zone {"seed":13,"first":{"crossbow":23.6,"stormvolt":4.6,"gate":4.5},"opens":8,"opensByTeam":{"undefined":8},"zoneEnters":30,"stormvoltTakes":4,"gateOpenFrac":0.718,"gateCrossings":25,"crossingsByOpener":5,"crossingsOpenerSide":25,"crossingsOtherSide":0}
+AS-B2 Z2 tdm zone {"seed":21,"first":{"crossbow":4,"stormvolt":11.7,"gate":2.6},"opens":9,"opensByTeam":{"embers":8,"tide":1},"zoneEnters":34,"stormvoltTakes":5,"gateOpenFrac":0.791,"gateCrossings":25,"crossingsByOpener":3,"crossingsOpenerSide":8,"crossingsOtherSide":17}
+AS-B2 Z2 tdm zone {"seed":22,"first":{"crossbow":1.9,"stormvolt":1.5,"gate":1.4},"opens":9,"opensByTeam":{"embers":7,"tide":2},"zoneEnters":43,"stormvoltTakes":5,"gateOpenFrac":0.807,"gateCrossings":23,"crossingsByOpener":4,"crossingsOpenerSide":9,"crossingsOtherSide":14}
+AS-B2 Z2 tdm zone {"seed":23,"first":{"crossbow":4,"stormvolt":3.6,"gate":3.4},"opens":8,"opensByTeam":{"embers":5,"tide":3},"zoneEnters":40,"stormvoltTakes":5,"gateOpenFrac":0.697,"gateCrossings":26,"crossingsByOpener":10,"crossingsOpenerSide":12,"crossingsOtherSide":14}
+AS-B2 Z3 standard {"item":"core.weapon_stormvolt","gate":true,"sameItemAsPickupMap":true,"rules":"- / - / mix false"} pickup-driven gate: true
+AS-B2 Z3 mix-up {"item":"core.weapon_hornet","gate":true,"sameItemAsPickupMap":true,"rules":"- / - / mix true"} pickup-driven gate: true
+AS-B2 Z3 medieval set {"item":"core.weapon_flintlock_pistol","gate":true,"sameItemAsPickupMap":true,"rules":"medieval / - / mix false"} pickup-driven gate: true
+AS-B2 Z3 medieval set, kept fixed {"item":"core.weapon_flintlock_pistol","gate":true,"sameItemAsPickupMap":true,"rules":"medieval / - / mix false"} pickup-driven gate: true
+AS-B2 Z3 scifi set, kept fixed {"item":"core.weapon_singularity","gate":true,"sameItemAsPickupMap":true,"rules":"scifi / - / mix false"} pickup-driven gate: true
+AS-B2 Z3 spears only {"item":null,"gate":true,"sameItemAsPickupMap":true,"rules":"- / spears / mix false"} pickup-driven gate: false
+AS-B2 Z3 pickup disabled by logic {"item":null,"gate":true,"sameItemAsPickupMap":true,"rules":"- / - / mix false"} pickup-driven gate: false
+AS-B2 Z3 pickup already taken (respawning) {"item":null,"gate":true,"sameItemAsPickupMap":true,"rules":"- / - / mix false"} pickup-driven gate: false
+AS-B2 Z4 {"opensOnEntryAfterRestart":true,"windowS":18.57,"whileStandingAfterShut":0,"reopenedOnReentry":true,"afterRestart":{"open":0,"phase":"playing"},"openedAgainWithinS":null,"mePosAfterRestart":[8,8]}

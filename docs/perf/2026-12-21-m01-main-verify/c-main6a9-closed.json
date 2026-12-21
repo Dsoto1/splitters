@@ -1,0 +1,874 @@
+{
+ "started": "2026-12-21T04:01:01.783Z",
+ "seq": [
+  {
+   "kind": "range",
+   "map": "practice_range"
+  },
+  {
+   "kind": "none",
+   "map": "sandgate"
+  }
+ ],
+ "cfg": {
+  "bots": 15,
+  "skill": "normal",
+  "teams": [
+   8,
+   8
+  ],
+  "quality": "low",
+  "scale": "sharp",
+  "warmS": 30,
+  "measS": 30,
+  "home1": 4500,
+  "late": 30000,
+  "live": true,
+  "urlx": "&keycard=1"
+ },
+ "visits": [
+  {
+   "n": 1,
+   "kind": "range",
+   "map": "practice_range",
+   "loadS": 24,
+   "roster": {
+    "tick": 1421,
+    "by": {
+     "human:-": 1
+    },
+    "skills": {},
+    "humans": 1,
+    "bots": 0,
+    "live": 0,
+    "mode": "core.deathmatch"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1819,
+    "frames": 157,
+    "long": 0,
+    "maxMs": 250,
+    "start": {
+     "tick": 1459,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 3278,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "meas": {
+    "s": 30.5,
+    "ticks": 1817,
+    "frames": 166,
+    "long": 0,
+    "maxMs": 233,
+    "start": {
+     "tick": 3328,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    },
+    "end": {
+     "tick": 5145,
+     "by": {
+      "human:-": 1
+     },
+     "skills": {},
+     "humans": 1,
+     "bots": 0,
+     "live": 0,
+     "mode": "core.deathmatch"
+    }
+   },
+   "rangeOpen": true,
+   "rangeClosed": false,
+   "rangeState": {
+    "el": true,
+    "hidden": false,
+    "pause": true,
+    "locked": false
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "undefined",
+     "rangePicker": "function",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825769665,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": 101463,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 78.9,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.4
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825794958,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": 101463,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 10.6,
+    "workers": 0,
+    "heapMiB": 79.4,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.7
+   }
+  },
+  {
+   "n": 2,
+   "kind": "none",
+   "map": "sandgate",
+   "loadS": 35,
+   "roster": {
+    "tick": 1888,
+    "by": {
+     "human:embers": 1,
+     "bot:tide": 8,
+     "bot:embers": 7
+    },
+    "skills": {
+     "normal": 15
+    },
+    "humans": 1,
+    "bots": 15,
+    "live": 15,
+    "mode": "core.tdm"
+   },
+   "warm": {
+    "s": 30.5,
+    "ticks": 1815,
+    "frames": 149,
+    "long": 0,
+    "maxMs": 283,
+    "start": {
+     "tick": 1935,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 3750,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "meas": {
+    "s": 30.8,
+    "ticks": 1830,
+    "frames": 134,
+    "long": 0,
+    "maxMs": 350,
+    "start": {
+     "tick": 3804,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    },
+    "end": {
+     "tick": 5634,
+     "by": {
+      "human:embers": 1,
+      "bot:tide": 8,
+      "bot:embers": 7
+     },
+     "skills": {
+      "normal": 15
+     },
+     "humans": 1,
+     "bots": 15,
+     "live": 15,
+     "mode": "core.tdm"
+    }
+   },
+   "recapShown": false,
+   "live": {
+    "workers": 1,
+    "roles": {
+     "targets": [
+      "simWorker-DUquQ8n0.js"
+     ],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": 101463,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134778,
+       "ended": null,
+       "collected": false
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143713,
+       "ended": 164568,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143714,
+       "ended": 165955,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184049,
+       "ended": 186223,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184050,
+       "ended": 186469,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 205324,
+       "ended": 207905,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 208441,
+       "ended": 211030,
+       "collected": false
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 234418,
+       "ended": null,
+       "collected": false
+      }
+     ]
+    },
+    "hooks": {
+     "keyCard": "object",
+     "rangePicker": "undefined",
+     "session": "live"
+    },
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ]
+   },
+   "early": {
+    "label": "+4.5s",
+    "at": 1797825905047,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": 101463,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134778,
+       "ended": 236894,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143713,
+       "ended": 164568,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143714,
+       "ended": 165955,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184049,
+       "ended": 186223,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184050,
+       "ended": 186469,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 205324,
+       "ended": 207905,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 208441,
+       "ended": 211030,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 234418,
+       "ended": 238051,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 120.8,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 5.6
+   },
+   "late": {
+    "label": "+30s",
+    "at": 1797825930296,
+    "roles": {
+     "targets": [],
+     "page": [
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1425,
+       "ended": 2736,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 1426,
+       "ended": 3828,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 1872,
+       "ended": 101463,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12908,
+       "ended": 22620,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 12909,
+       "ended": 22621,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 23504,
+       "ended": 25878,
+       "collected": true
+      },
+      {
+       "url": "simWorker-DUquQ8n0.js",
+       "made": 134778,
+       "ended": 236894,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143713,
+       "ended": 164568,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 143714,
+       "ended": 165955,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184049,
+       "ended": 186223,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 184050,
+       "ended": 186469,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 205324,
+       "ended": 207905,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 208441,
+       "ended": 211030,
+       "collected": true
+      },
+      {
+       "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+       "made": 234418,
+       "ended": 238051,
+       "collected": true
+      }
+     ]
+    },
+    "keyCardHook": "undefined",
+    "wasmMiB": 14.9,
+    "workers": 0,
+    "heapMiB": 121.2,
+    "alive": [],
+    "strong": true,
+    "weakCleared": true,
+    "cs": false,
+    "screen": "home",
+    "links": [
+     "/assets/rangePicker-DDm97bFs.css",
+     "/assets/deathRecap-DXlP0AVN.css"
+    ],
+    "listeners": [
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "rangePicker-DDm97bFs.css",
+      "type": "error",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "load",
+      "fn": ""
+     },
+     {
+      "link": "deathRecap-DXlP0AVN.css",
+      "type": "error",
+      "fn": ""
+     }
+    ],
+    "atS": 30.8
+   }
+  }
+ ],
+ "errors": [],
+ "workerEvents": [
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825663237,
+   "closed": 1797825664535
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825663242,
+   "closed": 1797825665629
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825663748,
+   "closed": 1797825763266
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825680125,
+   "closed": 1797825684420
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825680126,
+   "closed": 1797825684420
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825685703,
+   "closed": 1797825687680
+  },
+  {
+   "url": "simWorker-DUquQ8n0.js",
+   "made": 1797825796597,
+   "closed": 1797825898694
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825807778,
+   "closed": 1797825826365
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825807779,
+   "closed": 1797825827757
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825846269,
+   "closed": 1797825848023
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825846269,
+   "closed": 1797825848267
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825867597,
+   "closed": 1797825869708
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825870758,
+   "closed": 1797825872831
+  },
+  {
+   "url": "049bf45e-62f5-4c3c-940a-8a1548c25055",
+   "made": 1797825896763,
+   "closed": 1797825899849
+  }
+ ],
+ "finished": "2026-12-21T04:05:30.735Z"
+}
