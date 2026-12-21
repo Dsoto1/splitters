@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { MuzzleFlashRig } from '../src/game/muzzleFlash.ts';
@@ -65,6 +65,7 @@ const shown = (pieces: FakePiece[]) => pieces.map((p) => p.mesh.on);
 
 afterEach(() => {
   MuzzleFlashRig.hold = undefined;
+  vi.restoreAllMocks();
 });
 
 describe('the pack muzzle flash on slow frames (MuzzleFlashRig)', () => {
@@ -80,10 +81,14 @@ describe('the pack muzzle flash on slow frames (MuzzleFlashRig)', () => {
   });
 
   it('the once frame shows no more than a 60 FPS frame does: the same pieces at the same strength', () => {
+    // RIG-ONCE-CLOCK: two shots either side of 1,024 ms, as on CI (run 50895310579): the same age rounds differently.
+    const clock = vi.spyOn(performance, 'now');
     const late = rig();
+    clock.mockReturnValue(1000);
     const t0 = late.fire();
     late.r.update(t0 + 300);
     const normal = rig();
+    clock.mockReturnValue(1010);
     const t1 = normal.fire();
     normal.r.update(t1 + 1000 / 60);
     expect(shown(late.pieces)).toEqual(shown(normal.pieces));
