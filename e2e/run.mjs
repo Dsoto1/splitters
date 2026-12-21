@@ -17850,6 +17850,8 @@ async function vehiclesFlow(browser) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=canyon&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__match, null, { timeout: T(60000) });
+  // No end to the match: this flow is one page and one match, 573 s of it on a slow runner, and the match ends at 600.
+  await page.evaluate(() => void (window.__match.phaseEndTick = Infinity));
   const mounts = await page.evaluate(() => window.__cs.view.scene.transformNodes.filter((n) => /^mount_[0-9]+$/.test(n.name)).length);
   check(mounts >= 9, `canyon's vehicles and turrets are drawn (${mounts})`);
   // Walk up to a free buggy, press E once, and drive. Bots like the vehicles by the bases too:
