@@ -180,15 +180,19 @@ interface RenderTargetInternals {
 
 interface EngineInternals {
   _gl?: WebGL2RenderingContext;
+  /** The framebuffer Babylon has bound (it binds every one through `_bindUnboundFramebuffer`, which keeps this). */
+  _currentFramebuffer?: WebGLFramebuffer | null;
   webGLVersion?: number;
   isWebGPU?: boolean;
   _getInternalFormatFromDepthTextureFormat(format: number, hasDepth: boolean, hasStencil: boolean): number;
 }
 
 /** Depth copies between a shadow map's depth texture and a cache texture of the same format, one layer at a time. */
-class DepthCopy {
+export class DepthCopy {
   private readonly fbos: WebGLFramebuffer[] = [];
   private readonly mask: number;
+  /** Where Babylon's own binding is read (null: an engine that doesn't keep it; then it is asked of GL). */
+  engine: Pick<EngineInternals, '_currentFramebuffer'> | null = null;
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -239,6 +243,7 @@ class DepthCopy {
       copy.dispose();
       return null;
     }
+    copy.engine = '_currentFramebuffer' in engine ? engine : null;
     return copy;
   }
 
@@ -259,8 +264,13 @@ class DepthCopy {
     const gl = this.gl;
     const fbo = this.fbos[layer];
     if (!fbo) return;
-    const read = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
-    const draw = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    // The framebuffer bound now is the shadow map's layer, bound by Babylon, which keeps it in `_currentFramebuffer`:
+    // put back from there, not asked of GL. Two getParameter reads per copy, every cascade every frame, were synchronous
+    // queries (R03-DRAW; docs/perf/2026-12-21-saf-webgpu-feasibility.md), each also flushing the held drawBuffers
+    // (glStateCache.ts). An engine that doesn't keep it is asked, as before.
+    const engine = this.engine;
+    const read = engine ? (engine._currentFramebuffer ?? null) : (gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
+    const draw = engine ? read : (gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
     if (toCache) gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo);
     else gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
     const s = this.size;
