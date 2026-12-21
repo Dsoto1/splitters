@@ -9,6 +9,13 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: an objective marker on a moving platform (the mover, or a block or prop it carries) now follows the platform, on every player's screen, instead of staying where the platform was placed.
 - Fixed: rounds no longer skip off dirt, sand and other soft ground: a shot into the terrain is made of the ground it lands on (soil never ricochets), as its impact already showed.
+- Fixed: a logic rule no longer misses the event its IF is true for after hearing more than 30 events in a second with the IF false (a counter rule waiting for a variable to reach 31 or more, counted at once, never fired). A rule still fires at most 30 times a second.
+- **MapMaker: a new ground, Red Clay.** Dry cracked red clay for Ground paint (offered first on Desert, Moorland and Woodland maps); it plays as dirt underfoot and under fire.
+- **MapMaker: a new ground, River Silt.** Smooth, dark, damp river mud for Ground paint (offered first on Desert and Moorland maps); it plays as sand underfoot and under fire.
+- **MapMaker: a new ground, Rippled Sand.** Wind-rippled sand for Ground paint (offered first on Desert maps); it plays as sand underfoot and under fire.
+- Fixed: MapMaker keeps an unsaved draft an older tab left in browser storage when the maps library holds another draft of that map from the very same moment, instead of dropping it.
+- Fixed: that kept draft also survives when the browser refuses to store it in the maps library and you edit the map before the next visit.
+- Fixed: a kept draft no longer shows twice in Open… after the page closed while tidying old browser storage.
 - Fixed: MapMaker, opening for the first time after a very old version, keeps both of two unsaved drafts of one map saved at the very same moment, instead of one.
 - Fixed: MapMaker without its maps library (browser storage off) no longer loses an older unsaved draft when the browser refuses to rewrite its drafts list during a Save or a discard.
 - Fixed: MapMaker no longer leaves a copy of what you just saved as "unsaved changes", which made the next visit say a newer save existed and the next Save ask.

@@ -3312,6 +3312,10 @@ export class GameSession {
         this.covers = new CoverState(this.view.scene, physics, (at) => this.view.debris(at, '#b39b6b', 0.7), this.view.models);
         this.ammoBoxes = new AmmoBoxState(this.view.scene, physics, this.view.models);
         this.ice = new IceBlocks(this.view.scene, physics, (at, size) => this.view.debris(at, '#d6f1ff', size, 12, 0.8));
+        // The last map's Forts client goes with its world (M01e): disposed once (its pieces' and barrier's colliders come
+        // off that world, still live until the turn after this welcome), so no mode but Forts keeps one.
+        this.forts?.dispose();
+        this.forts = null;
         if (teams && msg.rules.mode === 'core.forts') this.forts = new FortsClient(this.view, physics, loaded.map, teams, () => this.hud.team(this.slot)?.id ?? null, this.opts.audio);
         this.scenario.apply(msg.sc);
         this.hud.show();
