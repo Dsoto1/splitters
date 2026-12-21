@@ -446,7 +446,7 @@ if (PARTS.has('stills'))
           [slots.b, sb],
         ])
           await drive(slot, { mode, me: slots.me, pos: s.pos, yaw: s.toCam - Math.PI / 2, d, half }, gun);
-        await wait(2000);
+        await wait(Number(process.env.C15_SETTLE_MS ?? 2000));
         for (let i = 0; i < 12; i++) {
           const [wa, wb] = [await onScreen(slots.a), await onScreen(slots.b)];
           if (wa.mid && wb.mid) break;
@@ -463,7 +463,7 @@ if (PARTS.has('stills'))
           if (wa.mid && wb.mid) await pair(png, wa, wb, `${DIR}/${name}-${i + 1}.png`, `now (${wa.detail}, ${wa.d.toFixed(1)} m)`, `coarse from 15 m (${wb.detail}, ${wb.d.toFixed(1)} m)`);
           else console.log(`${name}: a hand not found (A ${!!wa.mid}, B ${!!wb.mid})`);
           if (process.env.C15_FULL && i === 0) await sharp(PNG.sync.write(png)).resize(Math.round(png.width / 2)).toFile(`${DIR}/${name}-full.png`);
-          await wait(mode === 'run' ? 700 : 500);
+          await wait(Number(process.env.C15_SHOT_GAP_MS ?? (mode === 'run' ? 700 : 500)));
         }
         // The numbers: a window of their own (game time; on the frozen clock, frames at 60 fps).
         if (frozen) await wait(1000 * Number(process.env[`C15_STAT_${mode.toUpperCase()}`] ?? { stand: 1, fire: 3, run: 5 }[mode] ?? 3));
