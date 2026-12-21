@@ -25280,7 +25280,10 @@ async function splitposeFlow(browser) {
     return page.waitForFunction((on) => window.__cs.thirdPerson() === on, on, { timeout: T(5000) }).then(() => true, () => false);
   };
   await page.evaluate(() => window.__frameClock.freeze());
-  const FT = 1000 / 60;
+  // (30 frames a second: every frame draws both views, and the flow's three runs at 60 took 404 s here and over 900 s on
+  // CI; what it measures is in seconds, not frames.)
+  const FT = 1000 / 30;
+  const frames = (s) => Math.round((s * 1000) / FT);
   /** One frame; then the second player's aim on the first's character as their camera drew it (`y` up from its feet). */
   const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
     window.__frameClock.step(FT);
@@ -25298,20 +25301,20 @@ async function splitposeFlow(browser) {
   /** A run down the lane: four rounds at the first player's chest (1.15 m) or head (1.65 m); what they struck. */
   const run = async (y) => {
     await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; });
-    await page.evaluate((FT) => { for (let i = 0; i < 30; i++) window.__frameClock.step(FT); }, FT);
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(0.5)]);
     await put(null, lane);
     await put(second, side);
     await look(0, Math.PI / 2, 0);
     await look(1, -0.6, 0);
-    await page.evaluate((FT) => { for (let i = 0; i < 90; i++) window.__frameClock.step(FT); }, FT);
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(1.5)]);
     const from = await sim(page, () => globalThis.__rounds.length);
     await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
-    const shots = new Set([0.9, 1.3, 1.7, 2.1].map((t) => Math.round((t * 1000) / FT)));
+    const shots = new Set([0.9, 1.3, 1.7, 2.1].map(frames));
     let gap = null;
-    for (let i = 0; i < Math.round(2400 / FT); i++) {
+    for (let i = 0; i < frames(2.4); i++) {
       const f = await frame(shots.has(i), y);
       // (Between the first player's own view and the second's, as they run: their prediction against the delayed copy.)
-      if (i === 60 && f.own && f.other) gap = +Math.hypot(f.own[0] - f.other[0], f.own[2] - f.other[2]).toFixed(2);
+      if (i === frames(1) && f.own && f.other) gap = +Math.hypot(f.own[0] - f.other[0], f.own[2] - f.other[2]).toFixed(2);
     }
     await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0, buttons: 0 }; });
     const rounds = await sim(page, (m, me, from) => globalThis.__rounds.slice(from), from);
@@ -25319,14 +25322,15 @@ async function splitposeFlow(browser) {
     for (const r of rounds) if (!by.has(r.born) || r.victim === first) by.set(r.born, r.victim === first ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
     return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
   };
+  // (A check after each run: each is a few minutes of drawing on CI.)
+  const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
   const tp = await third(true);
   const chest = await run(1.15);
+  check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
   const head = await run(1.65);
+  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends })})`);
   const fp = await third(false);
   const chestFp = await run(1.15);
-  const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
-  check(tp && chest.gap > 0.3, `the first player in third person, running: their own view draws them at their prediction and the second player's view a step behind, where the match has them for the second player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
-  check(all(chest, 'torso') && all(head, 'head'), `the second player's rounds at the first player's chest and head, as their view drew them, hit the chest and the head (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends })})`);
   check(fp && all(chestFp, 'torso') && chestFp.gap !== null && chestFp.gap < 0.1, `in first person, as before: both views draw them as the delayed copy, and rounds at their chest hit it (${JSON.stringify({ fp, chest: chestFp.struck, gap: chestFp.gap })})`);
   check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
@@ -25356,11 +25360,12 @@ async function splitposeshadowFlow(browser) {
     });
   }, first);
   await page.evaluate(() => window.__frameClock.freeze());
-  const FT = 1000 / 60;
+  // (30 frames a second, as splitpose: each frame draws both views and their cascades at High; 642 s on CI at 60.)
+  const FT = 1000 / 30;
   // (Third person on: frames stepped until it takes, however slowly this machine draws at High.)
   await page.keyboard.press('KeyH');
   const tp = await page.evaluate((FT) => {
-    for (let i = 0; i < 120 && !window.__cs.thirdPerson(); i++) window.__frameClock.step(FT);
+    for (let i = 0; i < 60 && !window.__cs.thirdPerson(); i++) window.__frameClock.step(FT);
     return window.__cs.thirdPerson();
   }, FT);
   const inMaps = () => page.evaluate((first) => {
@@ -25388,9 +25393,9 @@ async function splitposeshadowFlow(browser) {
   await put(second, [12, 0.2, 57]);
   await look(0, Math.PI / 2, 0);
   await look(1, -0.6, 0);
-  await page.evaluate((FT) => { for (let i = 0; i < 90; i++) window.__frameClock.step(FT); }, FT);
+  await page.evaluate((FT) => { for (let i = 0; i < 45; i++) window.__frameClock.step(FT); }, FT);
   await page.evaluate(() => { window.__autoInput = { forward: 1 }; });
-  await page.evaluate((FT) => { for (let i = 0; i < 60; i++) window.__frameClock.step(FT); }, FT);
+  await page.evaluate((FT) => { for (let i = 0; i < 30; i++) window.__frameClock.step(FT); }, FT);
   const m = await inMaps();
   await page.evaluate(() => { window.__autoInput = { forward: 0 }; });
   check(tp && m.maps >= 1 && m.own - m.other > 0.3 && Math.abs(m.posed - m.other) < 0.05 && Math.abs(m.unposed - m.own) < 0.05, `High, running in third person: the second player's own shadow cascades draw the first player's body where the second player's view does, so its shadow stays under it (and without the per-view shadow pose they drew it a step ahead, at the first player's prediction) (${JSON.stringify({ tp, ...m })})`);
