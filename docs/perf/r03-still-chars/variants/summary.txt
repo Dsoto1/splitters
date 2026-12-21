@@ -1,0 +1,39 @@
+== main 4510c1aac HUD-CUE-DIVS: the night-sight icon and the assist 
+ROUTE frames 995, all-cascade redraw frames 8, layer redraws 30, total caster draws 1147866, worst frame 2607, corpses 24
+settle: frames 11, all-cascade redraws 0, any 0, casters/frame 1044.0, moving-only/frame 1044.0, worst 1044; triggers {}
+A stand: frames 219, all-cascade redraws 2, any 2, casters/frame 1050.8, moving-only/frame 1035.9, worst 1632; triggers {"char_#_fpHead:joined":2}
+A turn: frames 23, all-cascade redraws 3, any 3, casters/frame 1122.9, moving-only/frame 910.0, worst 1632; triggers {"char_#_fpHead:left":3}
+B held: frames 150, all-cascade redraws 1, any 1, casters/frame 1049.1, moving-only/frame 1038.2, worst 1632; triggers {"char_#_fpHead:joined":1}
+B released: frames 63, all-cascade redraws 0, any 0, casters/frame 1044.0, moving-only/frame 1044.0, worst 1044; triggers {}
+D filling: frames 281, all-cascade redraws 0, any 3, casters/frame 1126.2, moving-only/frame 1120.2, worst 1297; triggers {}
+D corpses settling: frames 80, all-cascade redraws 0, any 3, casters/frame 1254.3, moving-only/frame 1231.2, worst 1453; triggers {}
+D corpses steady: frames 84, all-cascade redraws 1, any 1, casters/frame 1289.2, moving-only/frame 1258.2, worst 2604; triggers {"static_batch_#_kit/bookcase.tall:left":1,"char_#_fpHead:left":1}
+C two seats stand: frames 77, all-cascade redraws 1, any 1, casters/frame 1578.0, moving-only/frame 1544.2, worst 2607; triggers {"static_batch_#_kit/bookcase.tall:joined":1,"sc_sp_setpiece_jbu#qee#_#_surfac:joined":1,"mount_#_wheel#_node#:joined":12,"mount_#_model_node#:joined":4,"ammobox_#_model_node#:joined":1,"static_kit/board.notice.oak.glb_:joined":1,"static_kit/seat.bench.oak.glb_lo:joined":1}
+C two seats turn: frames 7, all-cascade redraws 0, any 0, casters/frame 1524.0, moving-only/frame 1524.0, worst 1524; triggers {}
+== v1 eb8be186f R03-DRAW still chars (core-feel's review): a corps
+ROUTE frames 997, all-cascade redraw frames 2, layer redraws 15, total caster draws 1149180, worst frame 2583, corpses 24
+settle: frames 11, all-cascade redraws 0, any 0, casters/frame 1047.0, moving-only/frame 1047.0, worst 1047; triggers {}
+A stand: frames 220, all-cascade redraws 0, any 3, casters/frame 1049.6, moving-only/frame 1042.2, worst 1239; triggers {}
+A turn: frames 23, all-cascade redraws 0, any 0, casters/frame 1047.0, moving-only/frame 1047.0, worst 1047; triggers {}
+B held: frames 150, all-cascade redraws 0, any 1, casters/frame 1048.3, moving-only/frame 1044.7, worst 1239; triggers {}
+B released: frames 63, all-cascade redraws 0, any 2, casters/frame 1053.1, moving-only/frame 1035.9, worst 1239; triggers {}
+D filling: frames 281, all-cascade redraws 0, any 3, casters/frame 1126.9, moving-only/frame 1120.8, worst 1347; triggers {}
+D corpses settling: frames 81, all-cascade redraws 0, any 0, casters/frame 1255.8, moving-only/frame 1255.8, worst 1278; triggers {}
+D corpses steady: frames 84, all-cascade redraws 1, any 1, casters/frame 1308.9, moving-only/frame 1278.2, worst 2580; triggers {"static_batch_#_kit/bookcase.tall:left":1}
+C two seats stand: frames 77, all-cascade redraws 1, any 1, casters/frame 1560.8, moving-only/frame 1527.3, worst 2583; triggers {"static_batch_#_kit/bookcase.tall:joined":1,"mount_#_wheel#_node#:joined":12,"mount_#_model_node#:joined":4,"ammobox_#_model_node#:joined":1,"static_kit/board.notice.oak.glb_:joined":1,"static_kit/seat.bench.oak.glb_lo:joined":1}
+C two seats turn: frames 7, all-cascade redraws 0, any 0, casters/frame 1509.0, moving-only/frame 1509.0, worst 1509; triggers {}
+== v2 4ef401187 PROTO R03-STILL V2 (measurement only, never merge)
+ROUTE frames 997, all-cascade redraw frames 7, layer redraws 28, total caster draws 1147978, worst frame 2589, corpses 24
+settle: frames 11, all-cascade redraws 0, any 0, casters/frame 1044.0, moving-only/frame 1044.0, worst 1044; triggers {}
+A stand: frames 220, all-cascade redraws 2, any 2, casters/frame 1050.7, moving-only/frame 1036.0, worst 1623; triggers {"char_#_fpHead:joined":2}
+A turn: frames 23, all-cascade redraws 3, any 3, casters/frame 1121.7, moving-only/frame 910.0, worst 1623; triggers {"char_#_fpHead:left":3}
+B held: frames 150, all-cascade redraws 1, any 1, casters/frame 1049.0, moving-only/frame 1038.2, worst 1623; triggers {"char_#_fpHead:joined":1}
+B released: frames 63, all-cascade redraws 0, any 0, casters/frame 1044.0, moving-only/frame 1044.0, worst 1044; triggers {}
+D filling: frames 281, all-cascade redraws 0, any 3, casters/frame 1124.9, moving-only/frame 1118.9, worst 1294; triggers {}
+D corpses settling: frames 81, all-cascade redraws 0, any 3, casters/frame 1247.3, moving-only/frame 1224.6, worst 1450; triggers {}
+D corpses steady: frames 84, all-cascade redraws 1, any 1, casters/frame 1289.8, moving-only/frame 1259.0, worst 2589; triggers {"static_batch_#_kit/bookcase.tall:left":1,"char_#_fpHead:left":1}
+C two seats stand: frames 77, all-cascade redraws 0, any 1, casters/frame 1562.6, moving-only/frame 1551.4, worst 1876; triggers {"static_batch_#_kit/bookcase.tall:joined":1,"sc_sp_setpiece_jbu#qee#_#_surfac:joined":1,"mount_#_wheel#_node#:joined":12,"mount_#_model_node#:joined":4,"ammobox_#_model_node#:joined":1,"static_kit/board.notice.oak.glb_:joined":1,"static_kit/seat.bench.oak.glb_lo:joined":1}
+C two seats turn: frames 7, all-cascade redraws 0, any 0, casters/frame 1518.0, moving-only/frame 1518.0, worst 1518; triggers {}
+VARIANTS-DONE
+
+[exited with code 0]
