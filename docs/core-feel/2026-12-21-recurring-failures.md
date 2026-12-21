@@ -140,33 +140,33 @@ From `node tools/ci/flakes.mjs` as on main (3dcd041de7; 452 runs, the last 7 day
 | Check | Times (7 d) | Last seen | Owner | State |
 |---|---|---|---|---|
 | e2e arsenal | 18 | 12-21 | lane A (the flow; QUEUE "S · A", triage CI02); lane B weapons did its step fixes | Two step-timing shapes fixed (lane B, train 162400, 12-20). The client draw checks ("the fallen bot's core.rifle drops at its body") **open**; lane A's `seenAt` fix (triage batch E item 4) not built. Lane A's: evidence only. |
-| e2e splitscreen9 | 18 | 12-20 | lane B, split-screen session | SS9-MASK landed in train 223919 (6a977924c, 12-20 23:30); last failure before it. **Probably fixed**, watch. |
-| e2e flashing6 | 18 | 12-19 | lane B, split-screen session | farblast fix (train 091309, d6d5677b5, 12-19) and the CI03 splits; none since. **Probably fixed.** |
+| e2e splitscreen9 | 18 | 12-20 | lane B, split-screen session | SS9-MASK landed in train 223919 (6a977924c, 12-20 23:30); last failure before it. **Probably fixed**, watch. → **Closed** (§6 scan, weapons). |
+| e2e flashing6 | 18 | 12-19 | lane B, split-screen session | farblast fix (train 091309, d6d5677b5, 12-19) and the CI03 splits; none since. **Probably fixed.** → **Closed** (§6 scan, weapons). |
 | perf mapmaker | 17 | 12-21 | lane A (QUEUE Bugs "S · A"; lane B weapons gave data) | "Save with 10 copies" over 600 ms on slow runners; median-of-10 proposal not built. **Open.** Lane A's. |
-| e2e splitscreen10 | 14 | 12-20 | lane B (the lead's helper's `wip/fix-splitscreen-flakes`, landed 12-17) | **Recurred** 12-19/12-20 ("one shot, one hole, where they drew it": `holes 0, dropped 3`). No note or claim since. **Nobody on it.** |
-| e2e splitscreen6 | 13 | 12-20 | lane B (same) | **Recurred** 12-20 after c9282b4ab (12-17); new shape: the second player's cockpit view at the wheel. **Nobody on it.** |
-| e2e crashreport | 13 | 12-17 | lane B, core-feel session | `wip/fix-crashreport-slow` landed 12-17 (train 074110); none since. **Fixed.** |
+| e2e splitscreen10 | 14 | 12-20 | lane B (the lead's helper's `wip/fix-splitscreen-flakes`, landed 12-17) | **Recurred** 12-19/12-20 ("one shot, one hole, where they drew it": `holes 0, dropped 3`). No note or claim since. **Nobody on it.** → **Fix built** (§3): test cause, a spawn on the line of fire. `wip/fix-recur-ss10` a4e437c72 is in `wip/fixes-b-corefeel2-20261221` (core-feel), which checks on the lead's go. |
+| e2e splitscreen6 | 13 | 12-20 | lane B (same) | **Recurred** 12-20 after c9282b4ab (12-17); new shape: the second player's cockpit view at the wheel. **Nobody on it.** → **Reopened** (lead 17:27, §6): it failed with the SS9-MASK read in, in train 162846 (run 50846408335), on a new check ("their left stick drives the buggy…"). Owner: the split-screen session. Cause known: the flow's stick release is bound to the frame rate. |
+| e2e crashreport | 13 | 12-17 | lane B, core-feel session | `wip/fix-crashreport-slow` landed 12-17 (train 074110); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e party | 12 | 12-21 | lane A, hosted joins | Not root-caused; join diagnostics on main since 12-19, first captures 12-21 (lane B's evidence on notes-b HANDOFF). **Open**, lane A's. |
-| e2e chat | 12 | 12-17 | lane B lead | `wip/fix-flakes-b` landed 12-17 (a501fa7fc); none since. **Fixed.** |
+| e2e chat | 12 | 12-17 | lane B lead | `wip/fix-flakes-b` landed 12-17 (a501fa7fc); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e hostgame | 11 | 12-19 | lane A, hosted joins | as party. **Open**, lane A's. |
-| e2e classes | 11 | 12-18 | lane A (triage CI02) | `wip/fixes-20261218-flakes` (train 092149, 12-18); triage: partly fixed. None since 12-18. **Probably quiet.** |
-| e2e teams | 10 | 12-20 | lane B lead (collation) | Current shape "a card's Random changes that team only, still apart, focus kept" (Onyx → Vortex / Tide): no note, branch or claim. **Nobody on it.** |
-| e2e splitscreen2 | 9 | 12-18 | lane A on paper (GR-A1); fixed by lane B split-screen | `wip/fix-splitscreen2-ctf` landed 12-18 (train 195527); none since. **Fixed.** |
-| e2e flashing5 | 9 | 12-16 | lane A | lootlight fix landed 12-17; dusk moved to flashing11. **Fixed.** |
+| e2e classes | 11 | 12-18 | lane A (triage CI02) | `wip/fixes-20261218-flakes` (train 092149, 12-18); triage: partly fixed. None since 12-18. **Probably quiet.** → **Closed** (§6 scan, weapons). |
+| e2e teams | 10 | 12-20 | lane B lead (collation) | Current shape "a card's Random changes that team only, still apart, focus kept" (Onyx → Vortex / Tide): no note, branch or claim. **Nobody on it.** → **Root-caused** (§4): 2 of the 10 are this product shape. Fix: lane A, randomTeam.ts. Failing test `wip/test-recur-teams` 7cb6a1505. The other 8 are the phone shape, fixed 12-16. |
+| e2e splitscreen2 | 9 | 12-18 | lane A on paper (GR-A1); fixed by lane B split-screen | `wip/fix-splitscreen2-ctf` landed 12-18 (train 195527); none since. **Fixed.** → **Closed** (§6 scan, weapons). |
+| e2e flashing5 | 9 | 12-16 | lane A | lootlight fix landed 12-17; dusk moved to flashing11. **Fixed.** → **Closed** (§6 scan, weapons). |
 | e2e ctf | 8 | 12-21 | lane A (triage "ctf scoreboard") | "your row is visible on the scoreboard" (`hidden: true`, playing); diagnostics on main (dc429ffe4), not root-caused; recurred 12-21. **Open, nobody on it**; lane A's. |
-| e2e slidepeek | 7 | 12-14 | lane B lead | fixed 12-15; none since. **Fixed.** |
-| e2e colourvision | 6 | 12-19 | lane B, split-screen session | redraw + teammate hold (train 002418) and the per-palette split (train 050526); none since. **Probably quiet.** |
+| e2e slidepeek | 7 | 12-14 | lane B lead | fixed 12-15; none since. **Fixed.** → **Closed** (§6 scan, weapons). |
+| e2e colourvision | 6 | 12-19 | lane B, split-screen session | redraw + teammate hold (train 002418) and the per-palette split (train 050526); none since. **Probably quiet.** → **Closed** (§6 scan, weapons). |
 | job perf (mapmaker) | 5 | 12-20 | lane A (as perf mapmaker) | whole-job re-runs of the same Save. **Open**, lane A's. |
 | e2e lobby | 5 | 12-20 | lane A, hosted joins | as party. **Open**, lane A's. |
 | e2e fireteams | 5 | 12-20 | lane A (triage) | 8656ae6d2 (12-16) then **recurred** 12-20 ("your squadmate's assist": `mate 0`). **Nobody on it**; lane A's. |
 | e2e dodgeroll | 5 | 12-19 | lane A (check); lane B rendering evidence | diagnostics proposed (batch E item 5), not built. **Open.** |
-| optics.test.mjs "the 2x optic is a magnifying tube" | 5 | 12-17 | lane B, blast-pass session | 87cfae065 landed 12-17; last failure on that branch before it. **Fixed.** |
+| optics.test.mjs "the 2x optic is a magnifying tube" | 5 | 12-17 | lane B, blast-pass session | 87cfae065 landed 12-17; last failure on that branch before it. **Fixed.** → **Closed** (§6 scan, weapons). |
 | perf budget (frost_basin medium: starting explosion 42.4 ms > 40) | 4 | 12-20 | **none** | only old notes (11-28 GC cause, 12-07 lane B helper). **Unowned.** |
 | e2e vehicles | 4 | 12-19 | lane A | cause found by lane B (one long frame covers the air ticks; f144b8f4d), test-side fix proposed, not built. **Open**, lane A's. |
 | job unit | 4 | 12-18 | **none** | all four from one train run (50376505282), whole-run re-runs; nothing since 12-18. **Unowned, probably quiet.** |
-| e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** |
+| e2e splitscreen4 | 4 | 12-18 | lane B, split-screen session (lane A bisects) | ping diagnostic landed 12-18 (train 062101); waiting for a failing trace; none since. **Waiting.** → **Closed** (§5, lead 17:08): 132 clean runs since the diagnostic; it reopens on the next failure, with that failure's pingWhy line. |
 
-**Lane B, open with nobody on them, most frequent first:** splitscreen10 (14), splitscreen6 (13), teams (10). **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open ones (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B.
+**Lane B, after the §3–6 work (17:58 UTC):** splitscreen10 has a fix built (core-feel); splitscreen6 is reopened, owned by the split-screen session, cause known; teams is lane A's product fix; splitscreen4 and the ten rows §6 scanned are closed. **Unowned in either lane:** perf budget (4), job unit (4). Lane A's open rows (arsenal, perf mapmaker, party/hostgame/lobby, ctf, fireteams, dodgeroll, vehicles) get evidence only from lane B. (As first written: splitscreen10 (14), splitscreen6 (13) and teams (10) had nobody on them.)
 
 ## 3. RECUR-SS10: e2e splitscreen10 "one shot, one hole, where they drew it" (claim df089d3e5)
 
