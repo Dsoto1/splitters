@@ -1,0 +1,20 @@
+## m01f-main7f-solo.json: 9 visits, errors 0
+1 core.forts fort_meadow seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1829 | +4.5s [] heap 91.9 wasm 4.8 workers 0 ctl ok | +30s [] heap 92.5 wasm 4.8 workers 0 ctl ok
+2 core.forts fort_meadow seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1825 | +4.5s [] heap 88.3 wasm 4.8 workers 0 ctl ok | +30s [] heap 88.8 wasm 4.8 workers 0 ctl ok
+3 core.forts fort_meadow seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1827 | +4.5s [] heap 89.3 wasm 4.8 workers 0 ctl ok | +30s [] heap 89.6 wasm 4.8 workers 0 ctl ok
+4 core.forts fort_meadow seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1821 | +4.5s [] heap 90 wasm 4.8 workers 0 ctl ok | +30s [] heap 90.3 wasm 4.8 workers 0 ctl ok
+5 core.forts fort_meadow seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1829 | +4.5s [] heap 90.8 wasm 4.8 workers 0 ctl ok | +30s [] heap 91.1 wasm 4.8 workers 0 ctl ok
+6 core.bomb diamond_park seats {"couch":1,"views":1} roster {"human:home":1,"bot:away":8,"bot:home":7} ticks/30s 1833 | +4.5s [] heap 121 wasm 15.8 workers 0 ctl ok | +30s [] heap 121.4 wasm 15.8 workers 0 ctl ok
+7 core.breakthrough iron_coast seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1832 | +4.5s [] heap 138.3 wasm 54 workers 0 ctl ok | +30s [] heap 138.7 wasm 54 workers 0 ctl ok
+8 core.ctf maple_court seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1830 | +4.5s [] heap 145.5 wasm 54 workers 0 ctl ok | +30s [] heap 146 wasm 54 workers 0 ctl ok
+9 core.tdm maple_court seats {"couch":1,"views":1} roster {"human:embers":1,"bot:tide":8,"bot:embers":7} ticks/30s 1836 | +4.5s [] heap 147.3 wasm 54 workers 0 ctl ok | +30s [] heap 147.7 wasm 54 workers 0 ctl ok
+## m01f-main7f-seats2.json: 9 visits, errors 0
+1 core.forts fort_meadow seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1852 | +4.5s [] heap 93.8 wasm 4.8 workers 0 ctl ok | +30s [] heap 94.3 wasm 4.8 workers 0 ctl ok
+2 core.forts fort_meadow seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1857 | +4.5s [] heap 90.1 wasm 4.8 workers 0 ctl ok | +30s [] heap 90.5 wasm 4.8 workers 0 ctl ok
+3 core.forts fort_meadow seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1859 | +4.5s [] heap 91.2 wasm 4.8 workers 0 ctl ok | +30s [] heap 91.5 wasm 4.8 workers 0 ctl ok
+4 core.forts fort_meadow seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1856 | +4.5s [] heap 92 wasm 4.8 workers 0 ctl ok | +30s [] heap 92.3 wasm 4.8 workers 0 ctl ok
+5 core.forts fort_meadow seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1841 | +4.5s [] heap 92.9 wasm 4.8 workers 0 ctl ok | +30s [] heap 93.2 wasm 4.8 workers 0 ctl ok
+6 core.bomb diamond_park seats {"couch":2,"views":2} roster {"human:home":2,"bot:away":8,"bot:home":6} ticks/30s 1884 | +4.5s [] heap 124.6 wasm 15.8 workers 0 ctl ok | +30s [] heap 125 wasm 15.8 workers 0 ctl ok
+7 core.breakthrough iron_coast seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1858 | +4.5s [] heap 141.8 wasm 54 workers 0 ctl ok | +30s [] heap 142.2 wasm 54 workers 0 ctl ok
+8 core.ctf maple_court seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1839 | +4.5s [] heap 149.3 wasm 54 workers 0 ctl ok | +30s [] heap 149.6 wasm 54 workers 0 ctl ok
+9 core.tdm maple_court seats {"couch":2,"views":2} roster {"human:embers":2,"bot:tide":8,"bot:embers":6} ticks/30s 1868 | +4.5s [] heap 150.4 wasm 54 workers 0 ctl ok | +30s [] heap 150.7 wasm 54 workers 0 ctl ok

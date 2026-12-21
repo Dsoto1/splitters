@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+const j = JSON.parse(readFileSync(process.argv[2], 'utf8'))[0];
+const order = ['0-4', '4-8', '8-15', '15-25', '25-40', '>40'];
+const tot = {};
+for (const p of j) {
+  if (!p.count || (process.env.FROM && p.t < Number(process.env.FROM))) continue;
+  const f = p.split.frames;
+  const agg = {};
+  for (const [kind, src] of [['ms', p.count.ms], ['calls', p.count.calls]])
+    for (const [k, v] of Object.entries(src)) {
+      const [fn, st, vis, d] = k.split('|');
+      if (!['placeHands', 'pose', 'afterAnimations'].includes(fn)) continue;
+      const key = `${fn}|${vis.startsWith('onscreen') ? 'on' : 'off'}|${d}|${kind}`;
+      agg[key] = (agg[key] ?? 0) + v / f;
+      tot[key] = (tot[key] ?? 0) + v / f / Number(process.env.N ?? 3);
+    }
+  console.log(`t=${p.t} frames ${f} anim ${p.split.sys.anim.toFixed(2)}`);
+}
+for (const fn of ['placeHands', 'pose']) {
+  console.log(fn);
+  for (const d of order) {
+    const g = (vis, kind) => (tot[`${fn}|${vis}|${d}|${kind}`] ?? 0);
+    console.log(`  ${d.padEnd(6)} on: ${g('on', 'ms').toFixed(2)} ms / ${g('on', 'calls').toFixed(1)} calls; off: ${g('off', 'ms').toFixed(2)} ms / ${g('off', 'calls').toFixed(1)} calls`);
+  }
+}
