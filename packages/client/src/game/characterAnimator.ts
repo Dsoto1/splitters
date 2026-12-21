@@ -2307,6 +2307,32 @@ export class CharacterAnimator {
 
   /** The after-clip work of an evaluation: aim pitch and twist on the spine, the reactions, the weapon in the hands. */
   private pose(): void {
+    protoFingersOff = false;
+    try {
+      this.protoTier();
+      this.poseInner();
+    } finally {
+      protoFingersOff = false;
+    }
+  }
+
+  /**
+   * R03-ANIM (proto, measurement only): `window.__protoFingerTier = D` (m) leaves the fingers as the clip has them
+   * (no closing round the grip, no trigger pad, no support wrap) on a third-person body further than D from every
+   * camera; the gun and arms are placed as before. A picture question for the lead: no product change.
+   */
+  private protoTier(): void {
+    const tier = (globalThis as { __protoFingerTier?: number }).__protoFingerTier;
+    if (!tier || this.fp || this.external) return;
+    const scene = this.ch.root.getScene();
+    const cams = scene.activeCameras?.length ? scene.activeCameras : scene.activeCamera ? [scene.activeCamera] : [];
+    const p = this.ch.root.getAbsolutePosition();
+    let near = Infinity;
+    for (const c of cams) near = Math.min(near, Vector3.Distance(c.globalPosition, p));
+    if (near > tier) protoFingersOff = true;
+  }
+
+  private poseInner(): void {
     const root = this.ch.root;
     freshWorld(root);
     const rootRot = Quaternion.FromRotationMatrix(root.getWorldMatrix().getRotationMatrix());
@@ -3104,6 +3130,10 @@ export class CharacterAnimator {
    * hand's fingers). Returns whether they were posed afresh.
    */
   private closeKept(arm: Arm, weight: number, keep: boolean, pose: () => void): boolean {
+    if (protoFingersOff) {
+      this.fingerPose.delete(arm);
+      return false;
+    }
     const kept = this.fingerPose.get(arm);
     let n = arm.thumbs.length;
     for (const chain of arm.fingers) n += chain.length;
@@ -3226,6 +3256,10 @@ export class CharacterAnimator {
   }
 
   private curl(space: SkeletonSpace, arm: Arm, weight: number, onto?: () => Vector3): void {
+    if (protoFingersOff) {
+      this.fingerPose.delete(arm);
+      return;
+    }
     const kept = this.fingerPose.get(arm);
     if (this.detail !== 'full' && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3) {
       let i = 0;
@@ -3493,6 +3527,9 @@ export class CharacterAnimator {
  * scene above the skeleton, so world matrices of joints are not pure rotations;
  * relative to the root joint the mirror cancels and rotations compose normally.
  */
+/** R03-ANIM (proto): set by pose() for a body beyond window.__protoFingerTier. */
+let protoFingersOff = false;
+
 export class SkeletonSpace {
   private readonly toSpace: Matrix;
 
@@ -3833,6 +3870,7 @@ function closeOnSkin(space: SkeletonSpace, arm: Arm, mark: (i: number) => Vector
  * trigger guard as they closed: the pirate's glove.)
  */
 function wrapSupport(space: SkeletonSpace, arm: Arm, strap: Vector3, gun: { up: Vector3; ahead: Vector3; right: Vector3 }, line: Vector3, scale: number, weight: number): void {
+  if (protoFingersOff) return;
   const chains = arm.fingers.filter((c) => c.length);
   if (weight <= 0 || !chains.length) return;
   const at = (j: TransformNode) => {
@@ -3950,6 +3988,7 @@ const FAR_BEND = 0.9;
  * `trigger` (world). Found by golden-section searches, one turn at a time; blended by `weight`.
  */
 function padOnTrigger(space: SkeletonSpace, arm: Arm, chain: readonly TransformNode[], tip: () => Vector3, trigger: Vector3, weight: number, most: { bend: number; spread: number; from?: number; rounds?: number } = { bend: 1.2, spread: 0.6 }, axis?: Vector3, over?: (tip: Vector3) => number): void {
+  if (protoFingersOff) return;
   if (weight <= 0 || !chain.length) return;
   // (`axis`, world: the line it closes about instead of its knuckles', a support finger's round the grip.)
   const root = axis ? (freshWorld(chain[0]!), chain[0]!.getAbsolutePosition().clone()) : null;
@@ -4413,6 +4452,7 @@ export function setCurlShare(share: number): void {
  * either way.
  */
 function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } }): void {
+  if (protoFingersOff) return;
   // A measured hand closes as far as it was found able to (not at all if it is rigid or already a fist).
   weight *= arm.curl * curlShare;
   if (weight <= 0) return;

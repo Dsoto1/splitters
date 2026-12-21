@@ -296,7 +296,7 @@ const counter = () => {
     const eye = scene.activeCamera.globalPosition;
     const p = anim.ch.root.getAbsolutePosition();
     const d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
-    return `${a ? (a.culled ? 'culled' : 'live') : 'noavatar'}${anim.dormant ? '-dormant' : ''}|${on ? 'onscreen' : 'offscreen'}${on ? '' : sh ? '+shadow' : '+noshadow'}|${d < 15 ? '<15' : d < 40 ? '15-40' : '>40'}`;
+    return `${a ? (a.culled ? 'culled' : 'live') : 'noavatar'}${anim.dormant ? '-dormant' : ''}|${on ? 'onscreen' : 'offscreen'}${on ? '' : sh ? '+shadow' : '+noshadow'}|${window.__susBands ? (() => { const b = window.__susBands; const i = b.findIndex((x) => d < x); return i < 0 ? `>${b[b.length - 1]}` : `${i ? b[i - 1] : 0}-${b[i]}`; })() : d < 15 ? '<15' : d < 40 ? '15-40' : '>40'}`;
   };
   const tally = (name, st, ms) => {
     const k = `${name}|${st}`;
@@ -564,6 +564,7 @@ async function oneMatch(browser, m) {
   }, GRAPHICS);
   await ctx.addInitScript(timerHook);
   if (process.env.SUS_FWCHECK === '1') await ctx.addInitScript(() => (window.__freshCheck = true));
+  if (process.env.SUS_BANDS) await ctx.addInitScript((b) => (window.__susBands = b), process.env.SUS_BANDS.split(',').map(Number));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => log(`  page error: ${e.message}`));
   const q = `offline=${MAP}&gamemode=${MODE}&bots=${BOTS}&test=1&seed=${SEED}&god=1&govern=0${process.env.SUS_QUERY ? `&${process.env.SUS_QUERY}` : ''}`;
