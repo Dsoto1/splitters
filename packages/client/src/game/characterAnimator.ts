@@ -466,6 +466,8 @@ const kickPivot = new Vector3();
 const kickWas = new Vector3();
 const kickNowAt = new Vector3();
 const kickBarrel = new Vector3();
+const stockFrom = new Vector3();
+const stockInv = new Quaternion();
 
 /**
  * A kept rotation put back on a joint: copied into the joint's own quaternion (a fresh one only if it has none). A
@@ -1534,6 +1536,8 @@ export class CharacterAnimator {
   private clavicleSpan = 0;
   /** A long gun's support hand's slide along the handguard (placeWeapon), as last worked out outside a kick, and its grip. */
   private readonly slideKept: { grip: WeaponHold | null; shift: number } = { grip: null, shift: 0 };
+  /** The stock's fit onto the body (its push out onto the chest and its tuck, in the aim's frame), kept through a kick. */
+  private readonly stockKept: { grip: WeaponHold | null; by: Vector3 } = { grip: null, by: new Vector3() };
 
   /**
    * A hit flinch at the body part hit, added over whatever the clips do: the
@@ -2758,7 +2762,14 @@ export class CharacterAnimator {
         pocket.addInPlace(barrel.scale(push));
         return clear - push;
       };
-      const buried = clearOut();
+      // (Through a shot's kick the stock keeps its fit against the body and goes back with the shoulder: the chest's
+      // clearance goes in steps as the skin's vertices come into the stock's line, and the kick's shoulder roll stepped
+      // the gun 1-2 cm out and back again, forward of where it was at the kick's peak.)
+      const fit = this.stockKept;
+      const fitKept = !!kickSize && fit.grip === grip;
+      if (fitKept) pocket.addInPlace(fit.by.applyRotationQuaternionToRef(aim, stockFrom));
+      else stockFrom.copyFrom(pocket);
+      const buried = fitKept ? 0 : clearOut();
       if (buried > TUCK_FROM * scale) {
         // Arms too short to hold it clear of a deep chest: the stock tucks out past the shoulder and a little lower,
         // by as much as it was still in (past a few centimetres a cheek weld hides), then out along the barrel again.
@@ -2767,6 +2778,10 @@ export class CharacterAnimator {
         const tuck = Math.min(buried - TUCK_FROM * scale, TUCK_MAX * scale);
         pocket.addInPlace(out.normalize().scale(tuck)).addInPlace(new Vector3(0, -0.4 * tuck, 0));
         clearOut();
+      }
+      if (!fitKept) {
+        fit.grip = grip;
+        pocket.subtractToRef(stockFrom, fit.by).applyRotationQuaternionInPlace(Quaternion.InverseToRef(aim, stockInv));
       }
       // The barrel's line clears the head: a big helmet or a short neck (Capt. Nova's) put the head's joint within a
       // few centimetres of it, the gun at the face from the side. The stock drops (away from the head, square to the

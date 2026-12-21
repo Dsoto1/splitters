@@ -32,8 +32,8 @@ export const SHOT_KICK_3P = {
   lead: 8,
   /**
    * A burst's kick adds up to at most this many single shots' peaks (a sustained push, never a runaway): a shot finds
-   * the body still part way into the last one's and adds its full kick to it (a rifle's burst peaks 1.17, a 900 rpm
-   * SMG's 1.5, the fastest guns' at the cap).
+   * the body still part way into the last one's and adds its full kick to it (a rifle's burst peaks 1.19, a 900 rpm
+   * SMG's 1.5, the fastest guns' near the cap).
    */
   cap: 1.8,
   /** Past one shot's peak each shot adds less, down to this share of a full kick at the cap, so every round shows. */
