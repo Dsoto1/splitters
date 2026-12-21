@@ -1,0 +1,962 @@
+[
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 470,
+  "viewTick": 472,
+  "firedAtTick": 477,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.176,
+  "missBy": 0.156,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 486,
+  "viewTick": 488,
+  "firedAtTick": 493,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.006,
+  "missBy": 0.006,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 502,
+  "viewTick": 504,
+  "firedAtTick": 509,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   -0.005
+  ],
+  "aimOff": -0.169,
+  "missBy": 0.166,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 518,
+  "viewTick": 520,
+  "firedAtTick": 525,
+  "behind": 5,
+  "total3": [
+   -0.175,
+   0,
+   0.004
+  ],
+  "aimOff": -0.005,
+  "missBy": 0.005,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 534,
+  "viewTick": 536,
+  "firedAtTick": 541,
+  "behind": 5,
+  "total3": [
+   -0.177,
+   0,
+   0.004
+  ],
+  "aimOff": -0.177,
+  "missBy": 0.177,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 550,
+  "viewTick": 552,
+  "firedAtTick": 557,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   0.004
+  ],
+  "aimOff": 0.011,
+  "missBy": 0.01,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 486,
+  "viewTick": 488,
+  "firedAtTick": 493,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.176,
+  "missBy": 0.156,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 502,
+  "viewTick": 504,
+  "firedAtTick": 509,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.006,
+  "missBy": 0.006,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 518,
+  "viewTick": 520,
+  "firedAtTick": 525,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   -0.005
+  ],
+  "aimOff": -0.169,
+  "missBy": 0.166,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 534,
+  "viewTick": 536,
+  "firedAtTick": 541,
+  "behind": 5,
+  "total3": [
+   -0.175,
+   0,
+   0.004
+  ],
+  "aimOff": -0.005,
+  "missBy": 0.005,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 550,
+  "viewTick": 552,
+  "firedAtTick": 557,
+  "behind": 5,
+  "total3": [
+   -0.177,
+   0,
+   0.004
+  ],
+  "aimOff": -0.177,
+  "missBy": 0.177,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 566,
+  "viewTick": 568,
+  "firedAtTick": 573,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   0.004
+  ],
+  "aimOff": 0.011,
+  "missBy": 0.01,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 448,
+  "viewTick": 450,
+  "firedAtTick": 455,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.176,
+  "missBy": 0.156,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 464,
+  "viewTick": 466,
+  "firedAtTick": 471,
+  "behind": 5,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.006,
+  "missBy": 0.006,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 480,
+  "viewTick": 482,
+  "firedAtTick": 487,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   -0.005
+  ],
+  "aimOff": -0.169,
+  "missBy": 0.166,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 496,
+  "viewTick": 498,
+  "firedAtTick": 503,
+  "behind": 5,
+  "total3": [
+   -0.175,
+   0,
+   0.004
+  ],
+  "aimOff": -0.005,
+  "missBy": 0.005,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "miss",
+  "renderTick": 512,
+  "viewTick": 514,
+  "firedAtTick": 519,
+  "behind": 5,
+  "total3": [
+   -0.177,
+   0,
+   0.004
+  ],
+  "aimOff": -0.177,
+  "missBy": 0.177,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 528,
+  "viewTick": 530,
+  "firedAtTick": 535,
+  "behind": 5,
+  "total3": [
+   -0.169,
+   0,
+   0.004
+  ],
+  "aimOff": 0.011,
+  "missBy": 0.01,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 476,
+  "viewTick": 478,
+  "firedAtTick": 484,
+  "behind": 6,
+  "total3": [
+   -0.176,
+   0,
+   0
+  ],
+  "aimOff": -0.176,
+  "missBy": 0.156,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 492,
+  "viewTick": 494,
+  "firedAtTick": 500,
+  "behind": 6,
+  "total3": [
+   -0.171,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.011,
+  "missBy": 0.008,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 508,
+  "viewTick": 510,
+  "firedAtTick": 516,
+  "behind": 6,
+  "total3": [
+   -0.175,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.175,
+  "missBy": 0.172,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 524,
+  "viewTick": 526,
+  "firedAtTick": 532,
+  "behind": 6,
+  "total3": [
+   -0.175,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.005,
+  "missBy": 0.005,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 540,
+  "viewTick": 542,
+  "firedAtTick": 548,
+  "behind": 6,
+  "total3": [
+   -0.174,
+   0,
+   -0.005
+  ],
+  "aimOff": -0.174,
+  "missBy": 0.173,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 30,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 556,
+  "viewTick": 558,
+  "firedAtTick": 564,
+  "behind": 6,
+  "total3": [
+   -0.176,
+   0,
+   0.004
+  ],
+  "aimOff": -0.006,
+  "missBy": 0.007,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 457,
+  "viewTick": 458,
+  "firedAtTick": 464,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   0
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.077,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 473,
+  "viewTick": 474,
+  "firedAtTick": 480,
+  "behind": 6,
+  "total3": [
+   -0.081,
+   0,
+   -0.004
+  ],
+  "aimOff": 0.004,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 489,
+  "viewTick": 490,
+  "firedAtTick": 496,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.085,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 505,
+  "viewTick": 506,
+  "firedAtTick": 512,
+  "behind": 6,
+  "total3": [
+   -0.087,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.002,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 521,
+  "viewTick": 522,
+  "firedAtTick": 528,
+  "behind": 6,
+  "total3": [
+   -0.082,
+   0,
+   0
+  ],
+  "aimOff": -0.082,
+  "missBy": 0.082,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 537,
+  "viewTick": 538,
+  "firedAtTick": 544,
+  "behind": 6,
+  "total3": [
+   -0.084,
+   0,
+   0.004
+  ],
+  "aimOff": 0.001,
+  "missBy": 0,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 453,
+  "viewTick": 454,
+  "firedAtTick": 460,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   0
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.077,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 469,
+  "viewTick": 470,
+  "firedAtTick": 476,
+  "behind": 6,
+  "total3": [
+   -0.081,
+   0,
+   -0.004
+  ],
+  "aimOff": 0.004,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 485,
+  "viewTick": 486,
+  "firedAtTick": 492,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.085,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 501,
+  "viewTick": 502,
+  "firedAtTick": 508,
+  "behind": 6,
+  "total3": [
+   -0.087,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.002,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 517,
+  "viewTick": 518,
+  "firedAtTick": 524,
+  "behind": 6,
+  "total3": [
+   -0.082,
+   0,
+   0
+  ],
+  "aimOff": -0.082,
+  "missBy": 0.082,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 0,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 533,
+  "viewTick": 534,
+  "firedAtTick": 540,
+  "behind": 6,
+  "total3": [
+   -0.084,
+   0,
+   0.004
+  ],
+  "aimOff": 0.001,
+  "missBy": 0,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 441,
+  "viewTick": 442,
+  "firedAtTick": 448,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   0
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.077,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 457,
+  "viewTick": 458,
+  "firedAtTick": 464,
+  "behind": 6,
+  "total3": [
+   -0.081,
+   0,
+   -0.004
+  ],
+  "aimOff": 0.004,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 473,
+  "viewTick": 474,
+  "firedAtTick": 480,
+  "behind": 6,
+  "total3": [
+   -0.086,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.086,
+  "missBy": 0.085,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 489,
+  "viewTick": 490,
+  "firedAtTick": 496,
+  "behind": 6,
+  "total3": [
+   -0.087,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.002,
+  "missBy": 0.002,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 505,
+  "viewTick": 506,
+  "firedAtTick": 512,
+  "behind": 6,
+  "total3": [
+   -0.082,
+   0,
+   0
+  ],
+  "aimOff": -0.082,
+  "missBy": 0.082,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 0,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 521,
+  "viewTick": 522,
+  "firedAtTick": 528,
+  "behind": 6,
+  "total3": [
+   -0.084,
+   0,
+   0.004
+  ],
+  "aimOff": 0.001,
+  "missBy": 0,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 460,
+  "viewTick": 461,
+  "firedAtTick": 468,
+  "behind": 7,
+  "total3": [
+   -0.089,
+   0,
+   0
+  ],
+  "aimOff": -0.089,
+  "missBy": 0.079,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 476.33,
+  "viewTick": 477,
+  "firedAtTick": 484,
+  "behind": 7,
+  "total3": [
+   -0.052,
+   0,
+   -0.002
+  ],
+  "aimOff": 0.033,
+  "missBy": 0.031,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 492.56,
+  "viewTick": 494,
+  "firedAtTick": 500,
+  "behind": 6,
+  "total3": [
+   -0.124,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.124,
+  "missBy": 0.122,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 508.71,
+  "viewTick": 510,
+  "firedAtTick": 516,
+  "behind": 6,
+  "total3": [
+   -0.112,
+   0,
+   -0.004
+  ],
+  "aimOff": -0.03,
+  "missBy": 0.03,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "drawn",
+  "zone": "head",
+  "renderTick": 524.81,
+  "viewTick": 526,
+  "firedAtTick": 532,
+  "behind": 6,
+  "total3": [
+   -0.098,
+   0,
+   -0.001
+  ],
+  "aimOff": -0.098,
+  "missBy": 0.097,
+  "fires": 6
+ },
+ {
+  "shooter": "friend",
+  "fps": 60,
+  "link": 50,
+  "delay": 120,
+  "aim": "led",
+  "zone": "head",
+  "renderTick": 540.87,
+  "viewTick": 542,
+  "firedAtTick": 548,
+  "behind": 6,
+  "total3": [
+   -0.1,
+   0,
+   0.004
+  ],
+  "aimOff": -0.01,
+  "missBy": 0.01,
+  "fires": 6
+ }
+]

@@ -102,7 +102,43 @@ plus `DELAY` on one in 15.
 First result, 30 fps, no wire: **the same one frame of aim lag as on the shared screen**, 0.17–0.18 m along the run. The
 friend's shot was judged 2 ticks after its view's render tick at the shot and fired 5 ticks after that. Aimed at the
 last drawn frame, the line passed 0.16–0.18 m from the aim point and missed 3 of 3. Led a frame, it passed within
-0.01 m and struck 3 of 3 heads. The rest of the matrix (60 fps, a 50 ms wire, a late snapshot) is below when it's in.
+0.01 m and struck 3 of 3 heads.
+
+The matrix (`trace-remote-2026-12-21.json`, 48 shots, every one judged): 30 and 60 fps × a wire of 0 or 50 ms × on time
+or one snapshot in 15 held 120 ms more; 6 shots each, the aim alternating.
+
+| fps | wire | late | aim | heads | along the run | missBy | behind |
+|---|---|---|---|---|---|---|---|
+| 30 | 0 | – | last drawn | 0/3 | −0.174 | 0.166 | 5 |
+| 30 | 0 | – | led a frame | 3/3 | −0.173 | 0.007 | 5 |
+| 30 | 0 | 120 | last drawn | 0/3 | −0.174 | 0.166 | 5 |
+| 30 | 0 | 120 | led a frame | 3/3 | −0.173 | 0.007 | 5 |
+| 30 | 50 | – | last drawn | 0/3 | −0.174 | 0.166 | 5 |
+| 30 | 50 | – | led a frame | 3/3 | −0.173 | 0.007 | 5 |
+| 30 | 50 | 120 | last drawn | 3/3 | −0.175 | 0.167 | 6 |
+| 30 | 50 | 120 | led a frame | 3/3 | −0.174 | 0.007 | 6 |
+| 60 | 0 | – | last drawn | 3/3 | −0.085 | 0.081 | 6 |
+| 60 | 0 | – | led a frame | 3/3 | −0.084 | 0.001 | 6 |
+| 60 | 0 | 120 | last drawn | 3/3 | −0.085 | 0.081 | 6 |
+| 60 | 0 | 120 | led a frame | 3/3 | −0.084 | 0.001 | 6 |
+| 60 | 50 | – | last drawn | 3/3 | −0.085 | 0.081 | 6 |
+| 60 | 50 | – | led a frame | 3/3 | −0.084 | 0.001 | 6 |
+| 60 | 50 | 120 | last drawn | 3/3 | −0.104 | 0.099 | 6.3 |
+| 60 | 50 | 120 | led a frame | 3/3 | −0.088 | 0.024 | 6.3 |
+
+(Along the run and missBy in metres, means of 3; behind: ticks from the shot's view tick to the tick it was fired on.)
+
+- **A remote client has the same one frame of aim lag, and only that:** 0.174 m at 30 fps and 0.085 m at 60, with
+  the wire or without it. The 50 ms wire doesn't move the judged target: the shot carries its view tick and is judged
+  there, and the view keeps its 6-tick delay ahead of the wire.
+- **Late snapshots barely show here:** one in 15 held 120 ms changed a result only at 60 fps with the wire (0.104 m
+  against 0.085). The view's 6-tick delay (100 ms) covers most of a 120 ms hold, so it rarely extrapolates.
+- **At 30 fps the drawn aim sits on the head's edge:** misses at `missBy` 0.156-0.177 m, hits at 0.156-0.173 m
+  (the 50 ms wire with a late snapshot hit 3/3 at 0.167). Led a frame, every shot passed within 0.03 m and struck the head.
+- So on two machines, as on one screen, the gap a player can feel is the frame between seeing and the input being
+  read, not the wire, interpolation or rounding. That is LAGCOMP-ROUND's question for GPT: stamp the input with the
+  view tick of the frame the player saw (the frame before it's read), or leave it.
+
 
 ## Not covered yet (GPT's list)
 
