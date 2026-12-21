@@ -176,3 +176,5 @@ docs/ancient-suns/as-b6/beds/.
   the beds from every view's indoor level, e.g. the indoor bed at the highest seat's level and the outdoor bed at the
   lowest. That is ListenerRoom per seat, about the size of WX-SHELTER's per-view shelter. It is the lead's call whether
   to build it, since how two places' beds mix on one pair of speakers is a sound choice.
+
+- **Evidence limit (GPT MASTER, SS-BEDS, 2026-12-21):** these numbers, and SS-BEDS' `splitbeds` flow, are commanded gains read in headless Chromium, which plays no sound. Missing: a listening check on real speakers or headphones, one player in a room and one out in both orders, against solo and same-room. It's on the owner's hardware list.
