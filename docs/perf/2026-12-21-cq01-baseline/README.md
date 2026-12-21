@@ -117,5 +117,62 @@ Split costs about +15 % per frame here; the seat order changes little (one run e
 - **First person**: "Full body" (the default) draws your own Balam's forearms with the 2048 map; **"Arms only" draws the
   generic Quaternius ranger arms (1024 JPEG skin), not Balam's** (`firstperson-body-hip.png` vs `-arms-hip.png`).
 
-## Scoped recommendation
-Withdrawn (2026-12-21) while the hold probe, load phases and staged crowd run; rewritten with their results.
+### (7) Does a player on this screen get the 2048 map? (the hold probe, 30 loads)
+Five loads a case, a different seed each, every update of characterTextures.ts logged from the page's first
+(`hold.json`; arena, Medium, 1280×720, software). "Own-view hands" is what the player sees in first person.
+
+| case | own-view hands | seat 1's body at 1024 | seat 2's body at 1024 |
+|---|---|---|---|
+| solo, Full body | Balam's forearms, **2048 on 5 of 5** | 0 of 5 | |
+| solo, third person | (body in view) | 0 of 5 | |
+| split, Balam / Balam | generic ranger arms | **5 of 5** | 1 of 5 |
+| split, Balam / Abe | generic ranger arms | **5 of 5** | 1 of 5 |
+| split, Abe / Balam | generic ranger arms | **5 of 5** | 1 of 5 |
+| split, third person, Balam / Balam | (body in view) | **5 of 5** | 2 of 5 |
+
+It follows the seat, not the character. Solo has no refusal: the first-person body is not "drawn" to this rule.
+
+**Why, first cause: refused near the camera.** A body's first drawn update asks for the 2048 copy; the copy came 8–16 s
+later here; by then the body counts as shown, and a shown body within 6.5 m never swaps. Both bodies were first drawn
+behind the loading screen, and the copy was in 46–59 s before play. `prepare()` (seat 1's look, with the warm-up) came
+after that first draw on every split load, so it did not help. Seat 1 is always near: distance is measured from seat 1's
+camera. Seat 2 was refused with one seed, where the seats started 4 m apart in height on the same spot (the rule reads
+0 m; at 4 m a height-aware rule would refuse too).
+
+**Second cause, third person only.** In third person a player's slot is not passed as "own", so the body follows the rule
+for other players, measured from seat 1's camera: seat 2's body was sharpened, then went back to 1024 at 22 m from seat 1
+(1 of 5 loads), 3 m from its own player's camera.
+
+**What frees a refused body.** Moving seat 2 14 m or more away: 3 of 3, and it stays 2048 when it comes back. A respawn:
+4 of 4 when the other seat wears the same look, **0 of 8** when it doesn't: the copy had gone unused past its 15 s limit,
+was loaded again, and refused again. These runs are slow, so the death lasted longer than 15 s; the default respawn is
+2–3 s, so at full speed a respawn is expected to free it. Not measured.
+
+**Not tested:** a respawn in solo third person; three and four seats; another player's or a bot's body (the crowd part).
+
+**Would change on a real GPU (unknown, not estimated):** the gap between the first draw and the copy, whether `prepare()`
+comes before the first draw, and whether the copy outlives a death. The refusal itself does not depend on speed: the copy
+is loaded asynchronously, so a body that asks on its first draw cannot have it on that draw.
+
+NEARPAIRS
+
+### The held swap: alternatives (nothing built)
+A sharp copy of one look's colour map is about 2.8 MB on the card as ETC2, 5.6 MB as BC7 (calculated, with mips). It is
+already loaded today for a refused body, and not shown.
+
+| | what changes | fixes | costs and risks |
+|---|---|---|---|
+| A. Leave it | nothing | nothing | the copy is paid for and not shown for seat 1 |
+| B. Swap freely until play starts | while the loading screen is up, bodies count as not drawn for this rule (a line or two in view.ts `sharpenNear`, one unit test) | seat 1 and seat 2 at the start of a match, every load here | no memory, nothing visible (behind the loading screen). Not the respawn on a slow machine, not third person past 20 m |
+| C. A seat's own body may swap at any time | `own` bodies skip the refusal (characterTextures.ts) | the start and every respawn | one sharpness step can show, to the other player or in third person; the module promises swaps never show |
+| D. Third person keeps "own" | the seat's slot passed for ownership, apart from which view is first person | the second cause | touches how the view is told its seats; more to test. Needs B or C as well |
+| E. Prepare every seat's look | session.ts, `prewarm`'s `own` as a list | nothing by itself: seat 1's look is prepared today and it is refused on 20 of 20 | up to 2.8–5.6 MB a seat for 90 s |
+| F. Count height in the distance | characterTextures.ts | nothing seen here | small |
+
+RECOMMENDATION
+
+## The rest of the recommendation
+- **The solo player's forearms are not limited by our runtime**: 2048 on every load. What is still soft at 2048 is in the
+  map itself (texel area on the forearms, or its compression; not separated yet).
+- Quality, anisotropy, sampling and LOD distance change nothing visible from 3 m out: no change recommended.
+- "Arms only", and all of split screen, show generic arms for whole-body looks: a design question for lane A and the owner.

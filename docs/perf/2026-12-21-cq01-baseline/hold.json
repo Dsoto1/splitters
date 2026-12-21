@@ -1,0 +1,6569 @@
+{
+ "part": "hold",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "rows": [
+  {
+   "case": "solo-fp",
+   "load": 1,
+   "playAt": 78726,
+   "steps": {
+    "start": {
+     "t": 119627,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": false,
+       "hiddenSelf": true
+      }
+     ],
+     "fp": [
+      {
+       "mesh": "meshy_aztecjaguar_fpForearms",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      },
+      {
+       "mesh": "meshy_aztecjaguar_fpBody",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      }
+     ],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": true
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "pictures": {
+    "asis": {
+     "view": {
+      "floor": {
+       "changed": 2176,
+       "of": 921600,
+       "meanDiff": 0.02
+      },
+      "change": {
+       "changed": 47485,
+       "of": 921600,
+       "meanDiff": 0.72
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 44,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 23596,
+      "firstDrawn": null,
+      "firstSharp": 32670,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 23596,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 32670,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 23596,
+      "readySeen": 32670
+     }
+    },
+    "prepares": [
+     {
+      "t": 24457,
+      "done": 33417,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-fp",
+   "load": 2,
+   "playAt": 86683,
+   "steps": {
+    "start": {
+     "t": 126290,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": false,
+       "hiddenSelf": true
+      }
+     ],
+     "fp": [
+      {
+       "mesh": "meshy_aztecjaguar_fpForearms",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      },
+      {
+       "mesh": "meshy_aztecjaguar_fpBody",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      }
+     ],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": true
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 15197,
+      "firstDrawn": null,
+      "firstSharp": 28454,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 15197,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 28454,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 15197,
+      "readySeen": 28454
+     }
+    },
+    "prepares": [
+     {
+      "t": 29345,
+      "done": 29346,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-fp",
+   "load": 3,
+   "playAt": 89234,
+   "steps": {
+    "start": {
+     "t": 128213,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": false,
+       "hiddenSelf": true
+      }
+     ],
+     "fp": [
+      {
+       "mesh": "meshy_aztecjaguar_fpForearms",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      },
+      {
+       "mesh": "meshy_aztecjaguar_fpBody",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      }
+     ],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": true
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 23738,
+      "firstDrawn": null,
+      "firstSharp": 32788,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 23738,
+        "drawn": false,
+        "d": 0.1,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 32788,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 23738,
+      "readySeen": 32788
+     }
+    },
+    "prepares": [
+     {
+      "t": 23731,
+      "done": 32779,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-fp",
+   "load": 4,
+   "playAt": 83495,
+   "steps": {
+    "start": {
+     "t": 120091,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": false,
+       "hiddenSelf": true
+      }
+     ],
+     "fp": [
+      {
+       "mesh": "meshy_aztecjaguar_fpForearms",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      },
+      {
+       "mesh": "meshy_aztecjaguar_fpBody",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      }
+     ],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": true
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 14707,
+      "firstDrawn": null,
+      "firstSharp": 27730,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 14707,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 27730,
+        "drawn": false,
+        "d": 0.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 14707,
+      "readySeen": 27730
+     }
+    },
+    "prepares": [
+     {
+      "t": 29391,
+      "done": 29391,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-fp",
+   "load": 5,
+   "playAt": 74999,
+   "steps": {
+    "start": {
+     "t": 107677,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": false,
+       "hiddenSelf": true
+      }
+     ],
+     "fp": [
+      {
+       "mesh": "meshy_aztecjaguar_fpForearms",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      },
+      {
+       "mesh": "meshy_aztecjaguar_fpBody",
+       "enabled": true,
+       "layer": 268435455,
+       "map": 2048
+      }
+     ],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": true
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16231,
+      "firstDrawn": null,
+      "firstSharp": 26478,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16231,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 26478,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 16231,
+      "readySeen": 26478
+     }
+    },
+    "prepares": [
+     {
+      "t": 27278,
+      "done": 27279,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-tp",
+   "load": 1,
+   "playAt": 77315,
+   "steps": {
+    "start": {
+     "t": 106986,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "pictures": {
+    "asis": {
+     "view": {
+      "floor": {
+       "changed": 1,
+       "of": 921600,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 5233,
+       "of": 921600,
+       "meanDiff": 0.05
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16118,
+      "firstDrawn": null,
+      "firstSharp": 26254,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16118,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 26254,
+        "drawn": false,
+        "d": 0.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 16118,
+      "readySeen": 26254
+     }
+    },
+    "prepares": [
+     {
+      "t": 26248,
+      "done": 26249,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-tp",
+   "load": 2,
+   "playAt": 82657,
+   "steps": {
+    "start": {
+     "t": 116479,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 49,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 18378,
+      "firstDrawn": null,
+      "firstSharp": 27537,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 18378,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 27537,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 18378,
+      "readySeen": 27537
+     }
+    },
+    "prepares": [
+     {
+      "t": 20256,
+      "done": 27534,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-tp",
+   "load": 3,
+   "playAt": 79264,
+   "steps": {
+    "start": {
+     "t": 112834,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 10994,
+      "firstDrawn": null,
+      "firstSharp": 25709,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 5,
+        "t": 10994,
+        "drawn": false,
+        "d": 0.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 25709,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 10994,
+      "readySeen": 25709
+     }
+    },
+    "prepares": [
+     {
+      "t": 25035,
+      "done": 25035,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-tp",
+   "load": 4,
+   "playAt": 77490,
+   "steps": {
+    "start": {
+     "t": 108602,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 48,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 21914,
+      "firstDrawn": null,
+      "firstSharp": 29531,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 21914,
+        "drawn": false,
+        "d": 0.1,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 29531,
+        "drawn": false,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 21914,
+      "readySeen": 29531
+     }
+    },
+    "prepares": [
+     {
+      "t": 21202,
+      "done": 28967,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "solo-tp",
+   "load": 5,
+   "playAt": 76840,
+   "steps": {
+    "start": {
+     "t": 108659,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "map": 0,
+       "meshes": [],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 0,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": null,
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 11833,
+      "firstDrawn": null,
+      "firstSharp": 26632,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 5,
+        "t": 11833,
+        "drawn": false,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 26632,
+        "drawn": false,
+        "d": 0.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "false,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 11833,
+      "readySeen": 26632
+     }
+    },
+    "prepares": [
+     {
+      "t": 26628,
+      "done": 26628,
+      "maps": 1
+     }
+    ],
+    "heldAll": 0
+   }
+  },
+  {
+   "case": "split-same",
+   "load": 1,
+   "playAt": 81574,
+   "steps": {
+    "start": {
+     "t": 119679,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 19.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 39,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 19.7,
+   "pictures": {
+    "asis": {
+     "seat1": {
+      "floor": {
+       "changed": 2247,
+       "of": 460800,
+       "meanDiff": 0.05
+      },
+      "change": {
+       "changed": 1538,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 114,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 57,
+       "of": 460800,
+       "meanDiff": 0
+      }
+     }
+    },
+    "seat1-before-seat2": {
+     "seat1": {
+      "floor": {
+       "changed": 1928,
+       "of": 460800,
+       "meanDiff": 0.04
+      },
+      "change": {
+       "changed": 2212,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 68,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 2835,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 15809,
+      "firstDrawn": 15809,
+      "firstSharp": null,
+      "refused": 40,
+      "changes": [
+       {
+        "n": 6,
+        "t": 15809,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31049,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 15809,
+      "firstDrawn": 15809,
+      "firstSharp": 31049,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 15809,
+        "drawn": true,
+        "d": 19.7,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31049,
+        "drawn": true,
+        "d": 19.7,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 15809,
+      "readySeen": 31049
+     }
+    },
+    "prepares": [
+     {
+      "t": 29775,
+      "done": 29775,
+      "maps": 1
+     }
+    ],
+    "heldAll": 40
+   }
+  },
+  {
+   "case": "split-same",
+   "load": 2,
+   "playAt": 81616,
+   "steps": {
+    "start": {
+     "t": 117454,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 0,
+      "swaps": 0,
+      "held": 80,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 130796,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 88,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 146950,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 94,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 213637,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 2,
+      "swaps": 2,
+      "held": 95,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 4,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 87,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 14862,
+      "firstDrawn": 14862,
+      "firstSharp": null,
+      "refused": 54,
+      "changes": [
+       {
+        "n": 6,
+        "t": 14862,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 26727,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 14862,
+      "firstDrawn": 14862,
+      "firstSharp": 120197,
+      "refused": 41,
+      "changes": [
+       {
+        "n": 6,
+        "t": 14862,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 9,
+        "t": 26727,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       },
+       {
+        "n": 48,
+        "t": 120197,
+        "drawn": true,
+        "d": 22.6,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 54,
+        "t": 132337,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 191107,
+      "firstDrawn": 191107,
+      "firstSharp": 191107,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 78,
+        "t": 191107,
+        "drawn": true,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 14863,
+      "readySeen": 26727
+     }
+    },
+    "prepares": [
+     {
+      "t": 28333,
+      "done": 28333,
+      "maps": 1
+     }
+    ],
+    "heldAll": 95
+   }
+  },
+  {
+   "case": "split-same",
+   "load": 3,
+   "playAt": 87611,
+   "steps": {
+    "start": {
+     "t": 127934,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 39,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 142174,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 24.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 46,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 158648,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 52,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 218515,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 19.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 2,
+      "swaps": 2,
+      "held": 53,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16,
+   "apart": 24.5,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 85,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 17144,
+      "firstDrawn": 17144,
+      "firstSharp": null,
+      "refused": 53,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17144,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32813,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 17144,
+      "firstDrawn": 17144,
+      "firstSharp": 32813,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17144,
+        "drawn": true,
+        "d": 16,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32813,
+        "drawn": true,
+        "d": 16,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 53,
+        "t": 143735,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 76,
+        "t": 199107,
+        "drawn": true,
+        "d": 19.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 199107,
+      "firstDrawn": 199107,
+      "firstSharp": 199107,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 76,
+        "t": 199107,
+        "drawn": true,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 17144,
+      "readySeen": 32813
+     }
+    },
+    "prepares": [
+     {
+      "t": 32129,
+      "done": 32129,
+      "maps": 1
+     }
+    ],
+    "heldAll": 53
+   }
+  },
+  {
+   "case": "split-same",
+   "load": 4,
+   "playAt": 82754,
+   "steps": {
+    "start": {
+     "t": 120283,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 134879,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 151620,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 51,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 217164,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 2,
+      "swaps": 2,
+      "held": 52,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 86,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 18644,
+      "firstDrawn": 18644,
+      "firstSharp": null,
+      "refused": 52,
+      "changes": [
+       {
+        "n": 6,
+        "t": 18644,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32814,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 18644,
+      "firstDrawn": 18644,
+      "firstSharp": 32814,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 18644,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32814,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 52,
+        "t": 136311,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 195486,
+      "firstDrawn": 195486,
+      "firstSharp": 195486,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 77,
+        "t": 195486,
+        "drawn": true,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 18644,
+      "readySeen": 32814
+     }
+    },
+    "prepares": [
+     {
+      "t": 31555,
+      "done": 31556,
+      "maps": 1
+     }
+    ],
+    "heldAll": 52
+   }
+  },
+  {
+   "case": "split-same",
+   "load": 5,
+   "playAt": 91044,
+   "steps": {
+    "start": {
+     "t": 130464,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 42,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 145805,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 48,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 161166,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 55,
+      "loads": 1,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 216787,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 2,
+      "swaps": 2,
+      "held": 55,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 87,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16053,
+      "firstDrawn": 16053,
+      "firstSharp": null,
+      "refused": 55,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16053,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31924,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 16053,
+      "firstDrawn": 16053,
+      "firstSharp": 31924,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16053,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31924,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 56,
+        "t": 147998,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 196690,
+      "firstDrawn": 196690,
+      "firstSharp": 196690,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 78,
+        "t": 196690,
+        "drawn": true,
+        "d": 0,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 16053,
+      "readySeen": 31924
+     }
+    },
+    "prepares": [
+     {
+      "t": 32679,
+      "done": 32680,
+      "maps": 1
+     }
+    ],
+    "heldAll": 55
+   }
+  },
+  {
+   "case": "split-balam-abe",
+   "load": 1,
+   "playAt": 78796,
+   "steps": {
+    "start": {
+     "t": 113366,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 19.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 41,
+      "loads": 2,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 19.7,
+   "pictures": {
+    "asis": {
+     "seat1": {
+      "floor": {
+       "changed": 2448,
+       "of": 460800,
+       "meanDiff": 0.05
+      },
+      "change": {
+       "changed": 2007,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 110,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 60,
+       "of": 460800,
+       "meanDiff": 0
+      }
+     }
+    },
+    "seat1-before-seat2": {
+     "seat1": {
+      "floor": {
+       "changed": 2015,
+       "of": 460800,
+       "meanDiff": 0.05
+      },
+      "change": {
+       "changed": 1582,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 62,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 2810,
+       "of": 460800,
+       "meanDiff": 0.05
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 14722,
+      "firstDrawn": 14722,
+      "firstSharp": null,
+      "refused": 41,
+      "changes": [
+       {
+        "n": 6,
+        "t": 14722,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 28633,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 18976,
+      "firstDrawn": 18976,
+      "firstSharp": 28633,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 18976,
+        "drawn": true,
+        "d": 19.7,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 28633,
+        "drawn": true,
+        "d": 19.7,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 14723,
+      "readySeen": 28633
+     },
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 18976,
+      "readySeen": 28633
+     }
+    },
+    "prepares": [
+     {
+      "t": 29374,
+      "done": 29375,
+      "maps": 1
+     }
+    ],
+    "heldAll": 41
+   }
+  },
+  {
+   "case": "split-balam-abe",
+   "load": 2,
+   "playAt": 80597,
+   "steps": {
+    "start": {
+     "t": 115804,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 0,
+      "swaps": 0,
+      "held": 81,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 129625,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 88,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 146022,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 95,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 211443,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 104,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 4,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 87,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 15294,
+      "firstDrawn": 15294,
+      "firstSharp": null,
+      "refused": 54,
+      "changes": [
+       {
+        "n": 6,
+        "t": 15294,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 29249,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 19894,
+      "firstDrawn": 19894,
+      "firstSharp": 119082,
+      "refused": 41,
+      "changes": [
+       {
+        "n": 7,
+        "t": 19894,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 29249,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       },
+       {
+        "n": 49,
+        "t": 119082,
+        "drawn": true,
+        "d": 22.6,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 55,
+        "t": 132040,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 187433,
+      "firstDrawn": 187433,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 78,
+        "t": 187433,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 81,
+        "t": 195130,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 15294,
+      "readySeen": 29249
+     },
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 19894,
+      "readySeen": 29249
+     }
+    },
+    "prepares": [
+     {
+      "t": 29986,
+      "done": 29987,
+      "maps": 1
+     }
+    ],
+    "heldAll": 104
+   }
+  },
+  {
+   "case": "split-balam-abe",
+   "load": 3,
+   "playAt": 85182,
+   "steps": {
+    "start": {
+     "t": 126875,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 16,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 141275,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 24.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 159001,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 51,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 222026,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 19.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 60,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16,
+   "apart": 24.5,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 85,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16239,
+      "firstDrawn": 16239,
+      "firstSharp": null,
+      "refused": 51,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16239,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31742,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 21295,
+      "firstDrawn": 21295,
+      "firstSharp": 31742,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 21295,
+        "drawn": true,
+        "d": 16,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31742,
+        "drawn": true,
+        "d": 16,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 52,
+        "t": 142978,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 76,
+        "t": 202463,
+        "drawn": true,
+        "d": 19.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 202463,
+      "firstDrawn": 202463,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 76,
+        "t": 202463,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 79,
+        "t": 208669,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 16239,
+      "readySeen": 31742
+     },
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 21295,
+      "readySeen": 31742
+     }
+    },
+    "prepares": [
+     {
+      "t": 33277,
+      "done": 33277,
+      "maps": 1
+     }
+    ],
+    "heldAll": 60
+   }
+  },
+  {
+   "case": "split-balam-abe",
+   "load": 4,
+   "playAt": 85442,
+   "steps": {
+    "start": {
+     "t": 126753,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 141662,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 157823,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 51,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 224939,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 61,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 86,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 21277,
+      "firstDrawn": 21277,
+      "firstSharp": null,
+      "refused": 52,
+      "changes": [
+       {
+        "n": 7,
+        "t": 21277,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32207,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 21277,
+      "firstDrawn": 21277,
+      "firstSharp": 32207,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 21277,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32207,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 53,
+        "t": 142918,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 202118,
+      "firstDrawn": 202118,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 77,
+        "t": 202118,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 80,
+        "t": 209837,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 21277,
+      "readySeen": 32207
+     },
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 21277,
+      "readySeen": 32207
+     }
+    },
+    "prepares": [
+     {
+      "t": 33150,
+      "done": 33150,
+      "maps": 1
+     }
+    ],
+    "heldAll": 61
+   }
+  },
+  {
+   "case": "split-balam-abe",
+   "load": 5,
+   "playAt": 82688,
+   "steps": {
+    "start": {
+     "t": 121547,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 39,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 135683,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 151398,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 52,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 211338,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.abe",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 61,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 85,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 18565,
+      "firstDrawn": 18565,
+      "firstSharp": null,
+      "refused": 52,
+      "changes": [
+       {
+        "n": 6,
+        "t": 18565,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32236,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 23067,
+      "firstDrawn": 23067,
+      "firstSharp": 32236,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 23067,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 32236,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 53,
+        "t": 137908,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 189957,
+      "firstDrawn": 189957,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 76,
+        "t": 189957,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 79,
+        "t": 197708,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 18565,
+      "readySeen": 32236
+     },
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 23067,
+      "readySeen": 32236
+     }
+    },
+    "prepares": [
+     {
+      "t": 31462,
+      "done": 31462,
+      "maps": 1
+     }
+    ],
+    "heldAll": 61
+   }
+  },
+  {
+   "case": "split-abe-balam",
+   "load": 1,
+   "playAt": 77535,
+   "steps": {
+    "start": {
+     "t": 111797,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 19.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 2,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 19.7,
+   "pictures": {
+    "asis": {
+     "seat1": {
+      "floor": {
+       "changed": 2298,
+       "of": 460800,
+       "meanDiff": 0.05
+      },
+      "change": {
+       "changed": 1926,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 129,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 68,
+       "of": 460800,
+       "meanDiff": 0
+      }
+     }
+    },
+    "seat1-before-seat2": {
+     "seat1": {
+      "floor": {
+       "changed": 2015,
+       "of": 460800,
+       "meanDiff": 0.05
+      },
+      "change": {
+       "changed": 1850,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 79,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 70,
+       "of": 460800,
+       "meanDiff": 0
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 47,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 23421,
+      "firstDrawn": 23421,
+      "firstSharp": null,
+      "refused": 39,
+      "changes": [
+       {
+        "n": 8,
+        "t": 23421,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 31289,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 23421,
+      "firstDrawn": 23421,
+      "firstSharp": 31289,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 23421,
+        "drawn": true,
+        "d": 19.7,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 31289,
+        "drawn": true,
+        "d": 19.7,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 23421,
+      "readySeen": 31289
+     },
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 23421,
+      "readySeen": 31289
+     }
+    },
+    "prepares": [
+     {
+      "t": 24219,
+      "done": 31906,
+      "maps": 1
+     }
+    ],
+    "heldAll": 39
+   }
+  },
+  {
+   "case": "split-abe-balam",
+   "load": 2,
+   "playAt": 82681,
+   "steps": {
+    "start": {
+     "t": 119732,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 0,
+      "swaps": 0,
+      "held": 79,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 133393,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 87,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 149726,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 93,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 223603,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 103,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 4,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 86,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16824,
+      "firstDrawn": 16824,
+      "firstSharp": null,
+      "refused": 54,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16824,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31430,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 21898,
+      "firstDrawn": 21898,
+      "firstSharp": 122498,
+      "refused": 40,
+      "changes": [
+       {
+        "n": 7,
+        "t": 21898,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31430,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       },
+       {
+        "n": 48,
+        "t": 122498,
+        "drawn": true,
+        "d": 22.6,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 54,
+        "t": 135115,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 194869,
+      "firstDrawn": 194869,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 77,
+        "t": 194869,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 80,
+        "t": 203047,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 16824,
+      "readySeen": 31430
+     },
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 21898,
+      "readySeen": 31430
+     }
+    },
+    "prepares": [
+     {
+      "t": 31422,
+      "done": 31423,
+      "maps": 1
+     }
+    ],
+    "heldAll": 103
+   }
+  },
+  {
+   "case": "split-abe-balam",
+   "load": 3,
+   "playAt": 86896,
+   "steps": {
+    "start": {
+     "t": 130502,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 146027,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 24.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 163297,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 51,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 227656,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 19.1,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 61,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16,
+   "apart": 24.5,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 84,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 22488,
+      "firstDrawn": 22488,
+      "firstSharp": null,
+      "refused": 52,
+      "changes": [
+       {
+        "n": 7,
+        "t": 22488,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 33140,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 22488,
+      "firstDrawn": 22488,
+      "firstSharp": 33140,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 22488,
+        "drawn": true,
+        "d": 16,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 33140,
+        "drawn": true,
+        "d": 16,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 53,
+        "t": 148197,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 75,
+        "t": 204364,
+        "drawn": true,
+        "d": 19.1,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 204364,
+      "firstDrawn": 204364,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 75,
+        "t": 204364,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 78,
+        "t": 211706,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 22488,
+      "readySeen": 33140
+     },
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 22488,
+      "readySeen": 33140
+     }
+    },
+    "prepares": [
+     {
+      "t": 26748,
+      "done": 33135,
+      "maps": 1
+     }
+    ],
+    "heldAll": 61
+   }
+  },
+  {
+   "case": "split-abe-balam",
+   "load": 4,
+   "playAt": 88960,
+   "steps": {
+    "start": {
+     "t": 133568,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 37,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 148509,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 44,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 165471,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 50,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 232520,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 59,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 86,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 27134,
+      "firstDrawn": 27134,
+      "firstSharp": null,
+      "refused": 51,
+      "changes": [
+       {
+        "n": 8,
+        "t": 27134,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 12,
+        "t": 39538,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 27134,
+      "firstDrawn": 27134,
+      "firstSharp": 36673,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 27134,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 36673,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 53,
+        "t": 150393,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 210007,
+      "firstDrawn": 210007,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 77,
+        "t": 210007,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 80,
+        "t": 217365,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 27134,
+      "readySeen": 39538
+     },
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 27134,
+      "readySeen": 36673
+     }
+    },
+    "prepares": [
+     {
+      "t": 28989,
+      "done": 38083,
+      "maps": 1
+     }
+    ],
+    "heldAll": 60
+   }
+  },
+  {
+   "case": "split-abe-balam",
+   "load": 5,
+   "playAt": 84237,
+   "steps": {
+    "start": {
+     "t": 121069,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 16.2,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 39,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "apart": {
+     "t": 135214,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 45,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "beside": {
+     "t": 150871,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.5,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 52,
+      "loads": 2,
+      "failed": 0
+     }
+    },
+    "respawned": {
+     "t": 214861,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 1.4,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 0,
+       "look": "core.abe",
+       "human": true,
+       "d": 0,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.abe",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 2,
+      "sharp": 2,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 60,
+      "loads": 3,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "apart": 22.6,
+   "died": true,
+   "back": true,
+   "log": {
+    "updates": 87,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 19612,
+      "firstDrawn": 19612,
+      "firstSharp": null,
+      "refused": 52,
+      "changes": [
+       {
+        "n": 7,
+        "t": 19612,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 34648,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 24667,
+      "firstDrawn": 24667,
+      "firstSharp": 34648,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 8,
+        "t": 24667,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 34648,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       },
+       {
+        "n": 54,
+        "t": 137926,
+        "drawn": true,
+        "d": 1.5,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,true"
+     },
+     "3": {
+      "id": 3,
+      "slot": 0,
+      "firstSeen": 193595,
+      "firstDrawn": 193595,
+      "firstSharp": null,
+      "refused": 9,
+      "changes": [
+       {
+        "n": 78,
+        "t": 193595,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 81,
+        "t": 200736,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_abe.glb?v=f96af5d8a#image0": {
+      "asked": 19612,
+      "readySeen": 34648
+     },
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 24667,
+      "readySeen": 34648
+     }
+    },
+    "prepares": [
+     {
+      "t": 35365,
+      "done": 35365,
+      "maps": 1
+     }
+    ],
+    "heldAll": 61
+   }
+  },
+  {
+   "case": "split-same-tp",
+   "load": 1,
+   "playAt": 80925,
+   "steps": {
+    "start": {
+     "t": 114255,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 22.3,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 0,
+      "swaps": 2,
+      "held": 39,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 19.7,
+   "pictures": {
+    "asis": {
+     "seat1": {
+      "floor": {
+       "changed": 0,
+       "of": 460800,
+       "meanDiff": 0
+      },
+      "change": {
+       "changed": 744,
+       "of": 460800,
+       "meanDiff": 0.01
+      }
+     },
+     "seat2": {
+      "floor": {
+       "changed": 386,
+       "of": 460800,
+       "meanDiff": 0.03
+      },
+      "change": {
+       "changed": 1162,
+       "of": 460800,
+       "meanDiff": 0.04
+      }
+     }
+    }
+   },
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 17290,
+      "firstDrawn": 17290,
+      "firstSharp": null,
+      "refused": 24,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17290,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31796,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 17290,
+      "firstDrawn": 17290,
+      "firstSharp": 31796,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17290,
+        "drawn": true,
+        "d": 19.7,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31796,
+        "drawn": true,
+        "d": 19.7,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 17290,
+      "readySeen": 31796
+     }
+    },
+    "prepares": [
+     {
+      "t": 31085,
+      "done": 31085,
+      "maps": 1
+     }
+    ],
+    "heldAll": 40
+   }
+  },
+  {
+   "case": "split-same-tp",
+   "load": 2,
+   "playAt": 82347,
+   "steps": {
+    "start": {
+     "t": 119536,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 0,
+      "swaps": 0,
+      "held": 78,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 4,
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 16361,
+      "firstDrawn": 16361,
+      "firstSharp": null,
+      "refused": 24,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16361,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31542,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 16361,
+      "firstDrawn": 16361,
+      "firstSharp": null,
+      "refused": 24,
+      "changes": [
+       {
+        "n": 6,
+        "t": 16361,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 31542,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 16361,
+      "readySeen": 31542
+     }
+    },
+    "prepares": [
+     {
+      "t": 30839,
+      "done": 30839,
+      "maps": 1
+     }
+    ],
+    "heldAll": 80
+   }
+  },
+  {
+   "case": "split-same-tp",
+   "load": 3,
+   "playAt": 91310,
+   "steps": {
+    "start": {
+     "t": 129806,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 18.6,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 40,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16,
+   "log": {
+    "updates": 46,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 17979,
+      "firstDrawn": 17979,
+      "firstSharp": null,
+      "refused": 25,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17979,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 33832,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 17979,
+      "firstDrawn": 17979,
+      "firstSharp": 33832,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 6,
+        "t": 17979,
+        "drawn": true,
+        "d": 16,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 33832,
+        "drawn": true,
+        "d": 16,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 17979,
+      "readySeen": 33832
+     }
+    },
+    "prepares": [
+     {
+      "t": 32187,
+      "done": 32187,
+      "maps": 1
+     }
+    ],
+    "heldAll": 40
+   }
+  },
+  {
+   "case": "split-same-tp",
+   "load": 4,
+   "playAt": 80571,
+   "steps": {
+    "start": {
+     "t": 117034,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 17.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "log": {
+    "updates": 45,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 20327,
+      "firstDrawn": 20327,
+      "firstSharp": null,
+      "refused": 23,
+      "changes": [
+       {
+        "n": 7,
+        "t": 20327,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 34355,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 20327,
+      "firstDrawn": 20327,
+      "firstSharp": 34355,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 20327,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 11,
+        "t": 34355,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 20327,
+      "readySeen": 34355
+     }
+    },
+    "prepares": [
+     {
+      "t": 33686,
+      "done": 33686,
+      "maps": 1
+     }
+    ],
+    "heldAll": 38
+   }
+  },
+  {
+   "case": "split-same-tp",
+   "load": 5,
+   "playAt": 84770,
+   "steps": {
+    "start": {
+     "t": 122177,
+     "cam": "camera",
+     "bodies": [
+      {
+       "slot": 0,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 3.1,
+       "map": 1024,
+       "sharp": false,
+       "shown": true,
+       "hiddenSelf": false
+      },
+      {
+       "slot": 1,
+       "look": "core.aztecjaguar",
+       "human": true,
+       "d": 17.7,
+       "map": 2048,
+       "sharp": true,
+       "shown": true,
+       "hiddenSelf": false
+      }
+     ],
+     "fp": [],
+     "arms": [
+      {
+       "seat": 0,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      },
+      {
+       "seat": 1,
+       "look": "core.aztecjaguar",
+       "map": 1024,
+       "meshes": [
+        "MI_Ranger",
+        "MI_Regular_Male"
+       ],
+       "fpBody": false
+      }
+     ],
+     "ct": {
+      "capped": 1,
+      "sharp": 1,
+      "bodiesSharp": 1,
+      "swaps": 1,
+      "held": 38,
+      "loads": 1,
+      "failed": 0
+     }
+    }
+   },
+   "seatsApart": 16.19,
+   "log": {
+    "updates": 45,
+    "bodies": {
+     "1": {
+      "id": 1,
+      "slot": 0,
+      "firstSeen": 23133,
+      "firstDrawn": 23133,
+      "firstSharp": null,
+      "refused": 22,
+      "changes": [
+       {
+        "n": 7,
+        "t": 23133,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 34563,
+        "drawn": true,
+        "d": 0,
+        "map": 1024,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,1024,true"
+     },
+     "2": {
+      "id": 2,
+      "slot": 1,
+      "firstSeen": 23133,
+      "firstDrawn": 23133,
+      "firstSharp": 34563,
+      "refused": 0,
+      "changes": [
+       {
+        "n": 7,
+        "t": 23133,
+        "drawn": true,
+        "d": 16.2,
+        "map": 1024,
+        "copy": "loading"
+       },
+       {
+        "n": 10,
+        "t": 34563,
+        "drawn": true,
+        "d": 16.2,
+        "map": 2048,
+        "copy": "ready"
+       }
+      ],
+      "key": "true,ready,2048,false"
+     }
+    },
+    "copies": {
+     "meshy_aztecjaguar.glb?v=f96af5d8a#image0": {
+      "asked": 23133,
+      "readySeen": 34563
+     }
+    },
+    "prepares": [
+     {
+      "t": 25781,
+      "done": 34558,
+      "maps": 1
+     }
+    ],
+    "heldAll": 38
+   }
+  }
+ ]
+}
