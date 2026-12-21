@@ -27,6 +27,7 @@ Tools and captures only, on `proto/cq01-baseline` (never merges); no product edi
 | first person | `localStorage tiletrigger.firstPerson` = `body` (Full body) unless named (`arms`) |
 | URL | `/?test=1&seed=1&god=1&name=Tester&offline=<map>&gamemode=core.tdm&bots=<n>&look=core.aztecjaguar` (+ `&seats=2` for split) |
 | maps | `arena` (solo, split, pictures); `st_johns` (St. Jasper's) High with 31 bots for the crowd |
+| St. Jasper's map file | `maps/st_johns.json` blob **380aa6d3161b**. The map is due to change (flags round the circle); a comparison on a later main puts this file back on both sides and says so |
 | time of day | the map's own (`test=1` and `seed=1`: the same every load) |
 | rigs | **Balam Nightclaw** `core.aztecjaguar` (you, and bot 1); **Ser Brannock** `core.brannock` (bot 2); **Honest Abe** `core.abe` (bot 3; asked for as `core.ranger` before the correction above). Bots dressed with `__match.swapLook(bot, look)` and held still (no move, no fire) |
 | pictures | the game paused (render loop stopped, `performance.now`/`Date.now` held, HUD hidden), one body enabled, put `d` m in front of the camera and facing it; d = **0.7** (chest at eye height: what your own forearms fill), **3**, **10**, **30** m; FOV the game's default; each frame drawn 3 times before the picture; crops are the body's projected box |
