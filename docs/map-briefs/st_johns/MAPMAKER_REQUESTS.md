@@ -20,19 +20,19 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 6 | **Withdrawn (2026-12-22): it was the map, not the piece.** The ground just outside that wall stands higher than the floor inside, so the lawn's slope came up through the floor's edge. The repair is in `draft-floors.json`; the gym's front hall had the same, worse | DeVarne's north stair (51.4, -32) | | |
 | 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Low hedges from 54 m on Low, 72 m on Medium, 90 m on High; trees from 84, 112 and 140 m; bushes from 36, 48 and 60 m; `pictures/far-standins.jpg` | A low hedge, or the trunk of an oak, maple or acacia, that hides a player near by doesn't from afar (C3's hedges need this). **Ready to take: `patches/FAR_PLANTS.md`.** Lane A has it (`wip/fix-far-plants`) | every map with plants |
 | 7 | **Built** (`wip/campus-pieces`, not on main yet): plaster from floor to roof, and West wall, plain, blind arch or window. **Library End Bays: plaster inside the upper walls; the annex's west wall with a window or blind arch** | (-44, -52), (-52, -32); `close/x19-annex-west` | Roof shingle seen indoors; one blank wall | |
-| 8 | **The street lantern in black,** as a variant | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
+| 8 | **The street lantern in black,** as a variant. With 26 it is CAMPUS-LAMPS in lane A's queue | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
-| 24 | **The ground beyond the map's edge meets the map's own ground** (drawing code): today it stands higher in places and the sky shows in between, as a thin bright line in the grass. Section 4. **Ready to take: `patches/MAP_EDGE.md`** | (200, -12); `pictures/map-edge.jpg` | A bright line past the end of the campus drive | 27 of the 49 maps with their own ground have places of more than 10 cm |
-| 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5 | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | 5 maps, 514 m² in the open, 451 of them on Iron Maw |
-| 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay grey | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
+| 24 | **The ground beyond the map's edge meets the map's own ground** (drawing code): today it stands higher in places and the sky shows in between, as a thin bright line in the grass. Section 4. **Core-feel builds it on `wip/fix-map-edge`** from `patches/MAP_EDGE.md` | (200, -6); `pictures/map-edge.jpg` | A bright line past the end of the campus drive | 24 of the 49 maps with their own ground have places of more than 10 cm |
+| 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5. **Built by lane A:** walks and roads are cut along the ground's folds, wherever it bends by more than 1 cm. No map needs an edit | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | 5 maps, 514 m² in the open, 451 of them on Iron Maw |
+| 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay as they are. **The lantern post first:** its glass is as grey as its post. The banner lamp's cream panes, the light post's amber ones and the globes on the piers look dimly lit at night as they are. CAMPUS-LAMPS in lane A's queue; it waits for LAMP-FADE's pictures | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
 
 ### For the look the owner's references ask for
 
 | # | What | Where | What it unlocks | Also useful on |
 |---|---|---|---|---|
-| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade, **and the same lift for the dressed stone beside it** (`core.stone_trim`), or plinths and string courses turn darker than the wall (EVIDENCE_2026-12-22.md, section 2); second choice, a coursed limestone. The owner picks from `audit-2026-12-21-stone.jpg` | every hall | The biggest difference from the references | castles, cathedrals, city halls |
-| 11 | **Hall Centre (3 floors): an "Officers' floor" option.** On every floor the office and the bathrooms take the rooms north of the hall, the officer's door stands on the landing, and the stairs run straight. The Dorm Office Bay has all of this already, for two floors only | the middle of Harlan Pryce (-100, -72); `inside/pryce-hall_centre-*` | An approved request never built | barracks, hotels, hospitals |
-| 12 | **A low hall end with large round arches** and a double door | Harlan Pryce's west end (-140, -76) | Reference 18's wing, approved and never built | cloisters, markets, stables |
+| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade, **and the same lift for the dressed stone beside it** (`core.stone_trim`), or plinths and string courses turn darker than the wall (EVIDENCE_2026-12-22.md, section 2); second choice, a coursed limestone. The owner picks from `c2-stone-18m.jpg` and `c2-stone-6m.jpg`; lane A then builds the finishes (CAMPUS-STONE in its queue) | every hall | The biggest difference from the references | castles, cathedrals, city halls |
+| 11 | **Harlan Pryce's front, in the middle:** the arch, a band of small windows over it, a wide bay window on the top floor. **Smaller than first asked (2026-12-22):** the officers' floor itself needs no new piece. Today's tools can build it (`draft-pryce-officers.json`; `pictures/pryce-draft.jpg`), and fit-outs will do it better | the middle of Harlan Pryce (-100, -72); `inside/pryce-hall_centre-*` | The last thing missing from that front | barracks, hotels, hospitals |
+| 12 | **Withdrawn (2026-12-22): the Build tool can make it.** A low hall end with large round arches and a double door: `draft-pryce-wing.json`, 18 steps; `pictures/pryce-draft.jpg` | Harlan Pryce's west end (-140, -76) | | |
 | 13 | **A two-storey traceried window with a stepped buttress,** one bay wide, with a repeat rule | the chapel's long sides; Aldergrove's long front | Five tall windows a side | churches, castles |
 | 14 | **Chapel lights and furnishing:** hanging lantern, wall lamp with a candle, hymn board, hanging flags of our own | the nave (-4, 60) | Office ceiling panels in a chapel | any church, crypt or hall |
 | 15 | **A roof stair for the Stair End Bay (tower front)** | Aldergrove (56, 0) | A roof for the east team | |
@@ -44,10 +44,19 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 | # | What | Why |
 |---|---|---|
-| 18 | **Built** (`wip/headless-steps`, 2026-12-22, not on main yet) **and tried here:** 68 steps in four held lists, headless and in the browser (EVIDENCE_2026-12-22.md, section 3). **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. The 28 dark lamp posts, the curved wall and DeVarne's brick walk are ready with them. **One difference between the two found:** within a metre of another walk's point a click in the browser picks that walk, even with Shift held; the headless `pathadd` just adds the point. So a list can hold a step nobody can do by hand. Either Shift always adds, or the headless step refuses there |
+| 18 | **Built** (`wip/headless-steps` 67df14c38, in lane A's check on 2026-12-22) **and tried here:** 87 steps in four held lists, headless and in the browser, the same map (EVIDENCE_2026-12-22.md, section 3). **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. The 28 dark lamp posts, the curved wall and DeVarne's brick walk are ready with them. The one difference found, a Shift-click beside another walk's point, is mended: Shift now always adds to the walk being edited |
 | 19 | **The memory fixes 2 to 5 on this map** (QUEUE) | The rebuild is long editor sessions on the largest map. |
-| 20 | **Prop groups, room fit-outs, repeat rules, per-copy changes** (phase 4) | Every interior of the rebuild waits for them. What the first ones have to hold: `ROOMS.md`. **A fit-out must be able to hold walls, not only props:** the Build tool can't draw these halls' partitions (they stand 1.35 m off its 4 m lines). Room for DeVarne's offices: 20 solid blocks a bay, 32 today (RESTORATION_PLAN.md, section 4). |
+| 20 | **Prop groups, room fit-outs, repeat rules, per-copy changes** (phase 4) | Every interior of the rebuild waits for them. What the first ones have to hold: `ROOMS.md`. **A fit-out must be able to hold walls, not only props:** the Build tool can't draw these halls' partitions (they stand 1.35 m off its 4 m lines). Room for DeVarne's offices: 20 solid blocks a bay, 34 today (RESTORATION_PLAN.md, section 4). **Lane A's plan is written** (docs/MAPMAKER_BLOCKS.md on `wip/notes-lead`) |
 | 21 | **Breakable single walls on set pieces, faced walls too** (QUEUE; owner, 2026-11-29) | Asked for on this map: a classroom's outside wall. |
+
+**Found while drafting Harlan Pryce (2026-12-22):**
+
+| # | What | Why |
+|---|---|---|
+| 27 | **A prop on a ground floor sinks 3 cm when it is moved sideways.** `moveEntitiesCommand` (`packages/shared/src/editor/operations.ts:500`) takes any prop within 20 cm of the ground for one that rests on it, also when a floor carries it, and beds it into the ground again. `settlePropsCommand`, just below it, leaves those alone; the same look at what is under the prop would do | Moving a desk by hand, or typing its X or Z after its Height, puts its feet into the floor. Until then: X and Z first, Height last |
+| 28 | **Walls thinner than 20 cm by hand.** The inspector stops at 20 cm for a block's width and depth (`entityInspector.ts`, 5 cm for glass); a map file may hold 5 | The halls' own partitions are 6 and 12 cm, so a wall added by hand stands out beside them |
+| 29 | **The shower's curtain is drawn on one side only** (`prop.hm_shower`) | Seen from behind it isn't there, so a shower has to stand with its curtain to the door |
+| 30 | **The roof of a built room shows its slates from below** | A room one floor high needs a thin block as its ceiling |
 
 ## 1. The Flagpole, in detail
 
@@ -146,7 +155,8 @@ exist.
 grid point, 2 to 3 m apart. Where the straight line runs above the bend, a player looks under it at the sky.
 
 Measured on every map with its own ground (49): how many metres of the edge show more than 10 cm, and the worst place.
-What stands on the edge (cliffs, walls, water) hides some of it.
+**24 maps have such places.** What stands on the edge (cliffs, walls) hides some of it. Maps with water outside don't count:
+it lies flat, below the edge.
 
 | Map | Over 10 cm | Worst |
 |---|---:|---:|
@@ -155,10 +165,10 @@ What stands on the edge (cliffs, walls, water) hides some of it.
 | The Spillway | 205 m | 435 cm |
 | Cinder Foundry | 197 m | 54 cm |
 | Jungle Steps | 135 m | 115 cm |
-| Ironhold Prison | 128 m | 36 cm |
-| St. Jasper's | 1 m (35 m over 2 cm) | 11 cm |
+| Crossroads | 118 m | 37 cm |
+| St. Jasper's | 8 m (39 m over 2 cm) | 36 cm |
 
-**A fix is tried and ready to take: `patches/MAP_EDGE.md`,** with the patch, its test and what it costs. In the pictures the
+**The fix is being built** on `wip/fix-map-edge` (core-feel), from `patches/MAP_EDGE.md`: the patch, its test and what it costs. In the pictures the
 gaps are gone on St. Jasper's, Iron Maw and Step Temple (`pictures/map-edge.jpg`). The Spillway's lie behind cliffs, so they
 don't show today either. The other maps' edges haven't been looked at.
 
@@ -187,4 +197,4 @@ What two ways of drawing the walk finer would leave (these counts include the tu
 | Iron Maw | 480.9 m², 103 cm | 183.8 m², 52 cm | 344.1 m² |
 
 A finer walk helps and costs triangles. Better: cut the walk's surface along the ground's own creases, so both bend in the
-same places. On this map the held lists already take it from 17.1 to 11.1 m², by moving walks off the steep spots.
+same places. On this map the held lists already take it from 17.1 to 7.9 m², by moving walks off the steep spots.

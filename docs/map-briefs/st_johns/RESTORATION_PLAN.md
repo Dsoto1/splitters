@@ -75,7 +75,7 @@ already do:
   lights go; walls, windows, roof, turrets and all the stairs stay. It frees 342 solid blocks, 150 props, 14 lights and
   3 prop models, so the whole map falls from 3,092 solid blocks to 2,750, under its limit of 3,000. Every route holds,
   with no traps for bots. **It lands only together with the fit-outs,** or DeVarne stands empty.
-- **`draft-devarne-court.json`, 22 steps:** the walk along the court front in brick, ending at the terrace; the cobbled
+- **`draft-devarne-court.json`, 21 steps:** the walk along the court front in brick, ending at the terrace; the cobbled
   walk whole across the lawn; two lamps beside the way into the gate tower, lit at night. It needs lane A's new steps
   (request 18), not the fit-outs, so it can land before the hall's rebuild.
 
@@ -83,9 +83,9 @@ What the draft showed about the fit-outs:
 
 - **They have to bring the hall's walls.** The Build tool draws walls on 4 m lines only, and the walls of these halls
   stand 1.35 m to either side of one. So partitions and office fronts belong in the fit-out, not in the shell.
-- **An office bay may use 20 solid blocks; today it uses 32.** With that, and the cadet rooms and the entry bays as they
-  are, the map ends just under its limit. It works if the office's posts, sills, caps and rails are drawn only, as the
-  trim of a style already is.
+- **An office bay may use 20 solid blocks; today it uses 34, or 27 with the display hall.** With 20, and the cadet rooms
+  and the entry bays as they are, the map ends just under its limit. It works if the office's posts, sills, caps and rails
+  are drawn only, as the trim of a style already is: 15 of the 34 are that thin.
 
 Still missing for the rest of this hall's list: requests 4 (paired windows), 16 (the small office things), 20 (groups and
 fit-outs) and 22 (a bay with one closed side, behind the gate tower).
@@ -105,6 +105,32 @@ fit-outs) and 22 (a bay with one closed side, behind the gate tower).
   close to its spawns.
 - **Look from:** `ref/p16-pryce-lawn`, `ref/p18-pryce-angle`, `around/pryce-*`, `inside/pryce-*`,
   `close/x33-pryce-arch`.
+
+**Drafted on a scratch copy (2026-12-22), not applied** (`pictures/pryce-draft.jpg`). What today's MapMaker can
+already do:
+
+- **`draft-pryce-officers.json`, 74 steps:** the officers' floor in the middle of the hall, on all three floors. Of the
+  four cadet rooms by the stair one becomes a washroom, one a shower room, and two together an office, so 48 of the 60
+  cadet rooms stay. The empty front room on the third floor becomes the officer's quarters, behind a door of its own. A
+  wall with shut double doors crosses the corridor; the way on leads round it over the open landing.
+- **`draft-pryce-wing.json`, 18 steps:** the low west wing before the hall's end door, with the Build tool: one room of 8
+  by 8 m, two round arches to the lawn, a dark double door, a parapet round its roof. The ground is levelled first, and the
+  two walks lead to the arches.
+
+**It does what the officers' floor is for:** the longest clear view along the corridor falls from 62 m to 32 m on every
+floor. With both lists every way still arrives, the worst 9 m longer, with no traps for bots. They add 18 solid blocks, 14
+props and 4 lights, and no prop model. They apply after the held lists too.
+
+What the draft showed about the fit-outs:
+
+- **Thin walls have to come with them.** A block set by hand is at least 20 cm wide; the halls' partitions are 6 and 12 cm.
+- **Joining two rooms** needs the partition between them gone first, so a fit-out for an office of two rooms has to take it
+  out itself.
+- **On the ground floor, set Z before Height.** Typed the other way round, a prop sinks 3 cm into the floor
+  (MAPMAKER_REQUESTS.md, "Found while drafting").
+
+Still missing for the rest of this hall's list: request 11 (the arch in the middle of the front, the band of small windows,
+the wide bay window) and the cadet room, washroom and office fit-outs (20).
 
 ### The Sentinel Chapel
 
@@ -168,9 +194,8 @@ fit-outs) and 22 (a bay with one closed side, behind the gate tower).
 ### Grounds
 
 - **Entrance:** smaller field stones on the cairn; flowers on its bed.
-- **Walks:** each ends at a door or another walk; the walk in front of Harlan Pryce goes round the low
-  curved wall (held list,
-  `draft-walks.json`).
+- **Walks:** each ends at a door or another walk. The walk in front of Harlan Pryce goes round the low curved wall, and
+  four walks come out of the front walls they run into (held list, `draft-walks.json`).
 - **Ground against buildings:** floors meet the lawn (Fit ground to it), no bare slab edges.
 - **Planting:** 241 of 4,000 plants are used, the one budget with room. Hedges and beds along the foot of each hall,
   leaf litter under the oaks, a hedge round the quad.
@@ -221,9 +246,10 @@ flagpole.
 The other visible faults need a shared piece first (MAPMAKER_REQUESTS.md): the chapel's white wall, the three open
 stairs, the hall ends, the pool link's brick, the annex wall.
 
-**Four more lists are tried and held** (2026-12-22): the walks and what stands on them, DeVarne's court, the lamps, and the
-grass that comes up through two floors. What each does, with its checks: EVIDENCE_2026-12-22.md, section 3. They wait for
-the owner and, all but the last, for lane A's new steps on main.
+**Five more lists are tried and held** (2026-12-22). The walks and what stands on them, and the floors with grass in them,
+come first; DeVarne's court and the lamps wait with the start hour. These four need lane A's new steps on main. The fifth
+leaves a single wall where two bays meet. What each does, with its checks: EVIDENCE_2026-12-22.md, sections 3 and 5. All wait
+for the owner.
 
 ## 7. The stone and the light ◆
 

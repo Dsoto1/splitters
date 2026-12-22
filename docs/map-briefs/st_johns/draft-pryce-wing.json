@@ -1,0 +1,23 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: a trial for the hall's rebuild, on a scratch copy on 2026-12-22. St. Jasper's, Harlan Pryce: the low west wing: one room of 8 by 8 m before the hall's west end door, one floor high, two large round arches to the lawn, a dark double door to the west, a parapet round the roof. The ground there falls 60 to 90 cm and is levelled first; the two walks move aside for that and come back to the arches. All of it is the Build tool, Plateau and Paths. Needs lane A's new steps (wip/headless-steps 67df14c38, not on main on 2026-12-22). Applies to the map after draft-pryce-officers. Pictures: pictures/pryce-draft.jpg. Replay: SEED=12 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-pryce-wing.json",
+ "steps": [
+  {"op": "pathmove", "id": "osm_992045163_16", "near": [-142.9, -66.5], "to": [-143, -55], "what": "The walk along the hall, moved aside while the ground under it is levelled"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": "last", "to": [-152, -55], "what": "and its end"},
+  {"op": "pathmove", "id": "path_5qmyw79azn", "point": "last", "to": [-143, -52], "what": "and the end of the walk from the drill field"},
+  {"op": "plateau", "from": [-149, -77], "to": [-142, -61], "y": -0.03, "blend": 4, "snap": false, "what": "The ground at the hall's west end levelled to the floor: it falls 60 to 90 cm there"},
+  {"op": "room", "rect": [-36, -18, -35, -17], "level": 0, "what": "A room of 8 by 8 m before the hall's end door, one floor high, a parapet round its roof"},
+  {"op": "wall", "edges": [[-35, -18, "E"], [-35, -17, "E"]], "level": 0, "style": "none", "what": "No wall of its own on the hall's side: the hall's end wall and door are its back"},
+  {"op": "opening", "edge": [-36, -17, "N"], "style": "arch_round", "level": 0, "what": "A large round arch to the lawn"},
+  {"op": "opening", "edge": [-35, -17, "N"], "style": "arch_round", "level": 0, "what": "and a second one beside it"},
+  {"op": "opening", "edge": [-36, -17, "W"], "style": "door", "level": 0, "what": "A doorway to the west"},
+  {"op": "pathmove", "id": "osm_992045163_16", "near": [-143, -55], "to": [-143.5, -65.2], "what": "The walk set down again: past the arches"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": "last", "to": [-152.0, -66.6], "what": "and on round the wing's corner"},
+  {"op": "pathmove", "id": "path_5qmyw79azn", "point": "last", "to": [-144.3, -64.8], "what": "The walk from the drill field ends in it, before the arches"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "at": [-143.2, -60.8], "what": "and runs level for its last metres"},
+  {"op": "place", "pick": "prop:kit.door.oak_slim_open_pair", "x": -147.33, "z": -70.75, "pos": [-147.33, 0, -70.75], "facing": 270, "rowSelects": {"Variant": "dark"}, "what": "The dark double door in it, standing open: one leaf"},
+  {"op": "place", "pick": "prop:kit.door.oak_slim_open_pair_left", "x": -147.33, "z": -69.25, "pos": [-147.33, 0, -69.25], "facing": 270, "rowSelects": {"Variant": "dark"}, "what": "and the other"},
+  {"op": "place", "pick": "prop:kit.seat.bench", "x": -144, "z": -75.5, "pos": [-144, 0, -75.5], "facing": 0, "what": "A bench along the back wall"},
+  {"op": "place", "pick": "scenario:block:solid", "x": -143.75, "z": -72, "pos": [-143.75, 3.4, -72], "fields": {"Width": 7.5, "Thickness": 0.1, "Depth": 7.0}, "rowSelects": {"Material": "core.oak_planks"}, "what": "An oak ceiling under the roof slab, whose slates showed from below"},
+  {"op": "place", "pick": "scenario:light:ceiling", "x": -144, "z": -72, "pos": [-144, 3.3, -72], "fields": {"Brightness": 0.9, "Reach": 9, "Colour": "#ffe9c4"}, "what": "A ceiling light, as in the offices"}
+ ]
+}

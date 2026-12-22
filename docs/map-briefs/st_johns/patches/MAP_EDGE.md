@@ -20,10 +20,10 @@ git apply docs/map-briefs/st_johns/patches/map-edge.patch
 - **The land outside starts at the ground's own edge points,** so both bend in the same places, and it takes the ground's
   height there instead of the nearest point's.
 - **Where the play area reaches a little past the ground** (walls or bounds, up to 12 m), a level strip fills what lies
-  between. Two maps have that: St. Jasper's, 4.7 m under two houses in the south, and Shingle Point, 10 m of sea.
+  between. One map has that: Shingle Point, 10 m of sea.
 - **Where it reaches farther, all stays as it was.** Only the coverage map does (364 m).
 - **Trees, rocks and the far scenery keep their places.** They still use the old line.
-- **What it costs:** more triangles in one mesh, no draw more. St. Jasper's 9,856 to 16,800; the most is Iron Coast's,
+- **What it costs:** more triangles in one mesh, no draw more. St. Jasper's 9,800 to 15,680; the most is Iron Coast's,
   9,800 to 31,360.
 
 ## Checked on that copy (main f0229e517's code, the same file as on ab42c360f)
