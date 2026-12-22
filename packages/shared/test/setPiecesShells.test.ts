@@ -1,6 +1,6 @@
 // What a set piece's shell owes the player, whichever way it is looked at (St. Jasper's requests to lane A,
 // docs/map-briefs/st_johns/MAPMAKER_REQUESTS.md on the campus branch): a roof over every stair, no corner column over
-// air, no patch of another brick on a brick hall.
+// air, no patch of another brick on a brick hall, no plaster out of doors, a floor from wall to wall.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   PhysicsWorld,
@@ -18,6 +18,7 @@ import {
   quatRotate,
   resolveSurface,
   serializeMap,
+  visibleFaces,
   type MapDocument,
   type Rotation,
   type SetPieceDefinition,
@@ -52,16 +53,22 @@ interface Seen {
   faces: P3;
 }
 /**
- * What the eye meets first along a line, of what the level itself draws: boxes (each face in its own material, a tile's
- * by its surface) and the kit facade's panels and corner columns (models: `facade`). Props and glass are looked through.
+ * What the eye meets first along a line, of what the level itself draws: the faces the client draws of its boxes
+ * (map/faces.ts visibleFaces, which settles whose face shows where two share a plane), each in its own material, a tile's
+ * by its surface, and the kit facade's panels and corner columns (models: `facade`). Props and glass are looked through.
  */
 function eyeOf(map: MapDocument): (from: P3, dir: P3) => Seen | null {
   const tiles = new Map(map.classicStructure.tiles.map((t) => [t.id, t]));
-  const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)]
-    .filter((b) => b.kind !== 'prop' && b.kind !== 'barrier')
-    .map((b) => {
-      const q = boxQuat(b.yaw, b.pitch, b.roll);
-      return { b, back: { x: -q.x, y: -q.y, z: -q.z, w: q.w }, c: [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as P3, h: [0, 1, 2].map((k) => (b.max[k]! - b.min[k]!) / 2) as P3, piece: '' };
+  const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+  const faces = visibleFaces(boxes)
+    .filter((f) => boxes[f.box]!.kind !== 'prop' && boxes[f.box]!.kind !== 'barrier')
+    .map((f) => {
+      const n = f.normal;
+      const [i, j] = Math.abs(n[0]) > 0.5 && Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? [1, 2] : Math.abs(n[1]) >= Math.abs(n[2]) ? [0, 2] : [0, 1];
+      const poly = f.corners.map((c) => [c[i!]!, c[j!]!] as const);
+      const us = poly.map((p) => p[0]);
+      const vs = poly.map((p) => p[1]);
+      return { box: boxes[f.box]!, n, d: n[0] * f.corners[0]![0] + n[1] * f.corners[0]![1] + n[2] * f.corners[0]![2], i: i!, j: j!, poly, u0: Math.min(...us), u1: Math.max(...us), v0: Math.min(...vs), v1: Math.max(...vs) };
     });
   // The city kit's facade (map/geometry.ts buildFacades): 8/3 m bays 4 m tall, bands and cornices 4/3 m, 0.32 m deep
   // behind their face; corner columns 0.9 m square.
@@ -71,36 +78,58 @@ function eyeOf(map: MapDocument): (from: P3, dir: P3) => Seen | null {
     const h: P3 = [column ? 0.45 : (4 / 3) * f.sx, tall / 2, column ? 0.45 : 0.16];
     const [ox, , oz] = column ? [0, 0, 0] : quatRotate(boxQuat(f.yaw), 0, 0, -0.16);
     const q = boxQuat(f.yaw);
-    return { b: null, back: { x: -q.x, y: -q.y, z: -q.z, w: q.w }, c: [f.at[0] + ox!, f.at[1] + tall / 2, f.at[2] + oz!] as P3, h, piece: f.piece };
+    return { q, back: { x: -q.x, y: -q.y, z: -q.z, w: q.w }, c: [f.at[0] + ox!, f.at[1] + tall / 2, f.at[2] + oz!] as P3, h, piece: f.piece };
   });
   return (from, dir) => {
-    let best: { t: number; k: number; s: number; at: (typeof boxes)[number] | (typeof models)[number] } | null = null;
-    for (const at of [...boxes, ...models]) {
-      const o = quatRotate(at.back, from[0] - at.c[0], from[1] - at.c[1], from[2] - at.c[2]);
-      const d = quatRotate(at.back, ...dir);
+    let dist = Infinity;
+    let face: (typeof faces)[number] | null = null;
+    for (const f of faces) {
+      // Seen from its front only.
+      const toward = f.n[0] * dir[0] + f.n[1] * dir[1] + f.n[2] * dir[2];
+      if (toward > -1e-6) continue;
+      const t = (f.d - f.n[0] * from[0] - f.n[1] * from[1] - f.n[2] * from[2]) / toward;
+      if (t < 1e-4 || t >= dist) continue;
+      const u = from[f.i]! + dir[f.i]! * t;
+      const v = from[f.j]! + dir[f.j]! * t;
+      if (u < f.u0 || u > f.u1 || v < f.v0 || v > f.v1) continue;
+      let left = 0;
+      let right = 0;
+      f.poly.forEach((p, k) => {
+        const q = f.poly[(k + 1) % f.poly.length]!;
+        const side = (q[0] - p[0]) * (v - p[1]) - (q[1] - p[1]) * (u - p[0]);
+        if (side > 1e-9) left++;
+        else if (side < -1e-9) right++;
+      });
+      if (left && right) continue;
+      dist = t;
+      face = f;
+    }
+    let model: { piece: string; faces: P3 } | null = null;
+    for (const m of models) {
+      const o = quatRotate(m.back, from[0] - m.c[0], from[1] - m.c[1], from[2] - m.c[2]);
+      const d = quatRotate(m.back, ...dir);
       let t0 = -Infinity;
       let t1 = Infinity;
       let k = 0;
       for (const i of [0, 1, 2]) {
         if (Math.abs(d[i]!) < 1e-9) {
-          if (Math.abs(o[i]!) > at.h[i]!) t1 = -Infinity;
+          if (Math.abs(o[i]!) > m.h[i]!) t1 = -Infinity;
           continue;
         }
-        const a = (-Math.sign(d[i]!) * at.h[i]! - o[i]!) / d[i]!;
-        const b = (Math.sign(d[i]!) * at.h[i]! - o[i]!) / d[i]!;
+        const a = (-Math.sign(d[i]!) * m.h[i]! - o[i]!) / d[i]!;
         if (a > t0) [t0, k] = [a, i];
-        t1 = Math.min(t1, b);
+        t1 = Math.min(t1, (Math.sign(d[i]!) * m.h[i]! - o[i]!) / d[i]!);
       }
-      if (t0 > 1e-4 && t0 < t1 && (!best || t0 < best.t)) best = { t: t0, k, s: -Math.sign(d[k]!), at };
+      if (t0 < 1e-4 || t0 >= t1 || t0 >= dist) continue;
+      dist = t0;
+      model = { piece: m.piece, faces: quatRotate(m.q, ...([0, 1, 2].map((i) => (i === k ? -Math.sign(d[k]!) : 0)) as P3)) };
     }
-    if (!best) return null;
-    const { t: dist, k, s, at } = best;
-    const own = [0, 1, 2].map((i) => (i === k ? s : 0)) as P3;
-    const faces = quatRotate({ x: -at.back.x, y: -at.back.y, z: -at.back.z, w: at.back.w }, ...own);
-    if (!at.b) return { dist, material: 'facade', tint: null, id: at.piece, faces };
-    if (at.b.surface) return { dist, material: at.b.surface.material, tint: at.b.surface.tint ?? null, id: at.b.sourceId, faces };
-    const look = resolveSurface(map, tiles.get(at.b.sourceId), faceSlot(at.b, own));
-    return { dist, material: look.material.id, tint: look.tint, id: at.b.sourceId, faces };
+    if (model) return { dist, material: 'facade', tint: null, id: model.piece, faces: model.faces };
+    if (!face) return null;
+    const b = face.box;
+    if (b.surface) return { dist, material: b.surface.material, tint: b.surface.tint ?? null, id: b.sourceId, faces: face.n };
+    const look = resolveSurface(map, tiles.get(b.sourceId), faceSlot(b, face.n));
+    return { dist, material: look.material.id, tint: look.tint, id: b.sourceId, faces: face.n };
   };
 }
 /** Offending looks, gathered by what was met: one line each, with how many and where the first was. */
@@ -225,4 +254,65 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
       }
     }
   });
+});
+
+describe("a hall's stone end: the Basement Stair Bay with End: Stone wall", () => {
+  it('stone under a stone band, on the lawn\'s side and the hall\'s, with no plaster in it; open only at its doorway', () => {
+    for (const top of ['roof', 'open']) {
+      const eye = eyeOf(withPiece('setpiece.stair_down_bay', { end: 'stone', top }));
+      const bad: { seen: Seen; at: P3 }[] = [];
+      const through: string[] = [];
+      let wall = 0;
+      for (const y of range(0.05, 3.95, 0.15)) {
+        for (const z of range(-3.4, 11.4, 0.2)) {
+          for (const side of [1, -1]) {
+            // From 6 m out on the lawn, and from the hall's side (under the ceiling, whose edge hides the band).
+            if (side < 0 && y > 3.4) continue;
+            const from = side > 0 ? 10 : 3.2;
+            const seen = eye([from, y, z], [-side, 0, 0]);
+            const x = seen ? from - side * seen.dist : side * -99;
+            const doorway = Math.abs(z - 4) < 1.6 && y < 3;
+            if (!seen || (side > 0 ? x < 3.4 : x > 4.1)) {
+              if (!doorway) through.push(`${y.toFixed(2)}, ${z.toFixed(2)}`);
+              continue;
+            }
+            wall++;
+            // (The arch's own stones are the map's trim: this test map's `core.proto_trim`, pale stone on a campus.)
+            if (!['core.pbr_collegiate_rubble', 'core.stone_trim', 'core.proto_trim'].includes(seen.material)) bad.push({ seen, at: [x, y, z] });
+          }
+        }
+      }
+      expect(wall, top).toBeGreaterThan(2000);
+      expect(through, `${top}: open beside its doorway`).toEqual([]);
+      expect(told(bad), top).toEqual([]);
+    }
+  });
+});
+
+describe("a stair end bay's ground floor runs from wall to wall", () => {
+  // (Grass at the foot of DeVarne's south stair was the lawn standing over this floor, not a gap in it: the map's
+  // ground, 0.4 m up against the outside of the wall.)
+  for (const id of ['setpiece.stair_end_bay', 'setpiece.stair_end_bay_3', 'setpiece.stair_end_bay_roof', 'setpiece.stair_end_bay_arched', 'setpiece.stair_end_bay_bridge']) {
+    it(id, () => {
+      const def = library.pieces.get(id)!;
+      for (const options of variants(def)) {
+        const map = withPiece(id, options);
+        const eye = eyeOf(map);
+        const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+        const open: string[] = [];
+        let looks = 0;
+        // Straight down from a metre up, everywhere there is air, right up to the walls' faces and the doors' frames.
+        for (const x of range(-3.95, 3.95, 0.1)) {
+          for (const z of range(-3.95, 11.95, 0.1)) {
+            if (boxes.some((b) => !b.yaw && b.min[0] <= x && b.max[0] >= x && b.min[1] <= 1 && b.max[1] >= 1 && b.min[2] <= z && b.max[2] >= z)) continue;
+            looks++;
+            const seen = eye([x, 1, z], [0, -1, 0]);
+            if (!seen || seen.dist > 1.001) open.push(`${x.toFixed(2)}, ${z.toFixed(2)}`);
+          }
+        }
+        expect(looks).toBeGreaterThan(5000);
+        expect(open, `${id} ${JSON.stringify(options ?? {})}: no floor at`).toEqual([]);
+      }
+    });
+  }
 });
