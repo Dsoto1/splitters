@@ -183,6 +183,7 @@ ground, so it looks the same.
 - **Every visible surface is paintable.** The Structure paint ray is cast against everything drawn except invisible barriers. That includes tiles, blocks and set-piece parts. Thin boxes (under 20 cm) get a few centimetres of pick margin, so a wall's edge is caught.
 - A miss never falls through to the ground.
 - **Props** have their own models and are not paintable. The label says so ("Prop: its own model, not paintable"). Roads say "Road: its surface is in the path's inspector".
+- **A kit tile's own finish** isn't paintable either (Temple Terrace's stone, a facade's cladding, a sash window's frame): the piece wears it in every theme and style, so paint there would be kept and never seen. The label says so ("Temple Terrace: this part has its own finish, not paintable"); the rest of the piece is painted as ever, and Alt picks the finish up. A block's own material is its paint, so it stays paintable.
 - **Scope** keeps today's list (`PaintScope`): this surface, all of this piece, this level, the whole map. On a set piece, "all of this piece" means the role in this placement (`overrides.roles`): all its Stone, for example. "This surface" means the one part (`overrides.paint`). Question 5 picks the default.
 
 ### The cursor label
@@ -281,7 +282,9 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
   caught 4 cm outside their faces. It paints a tile's slot, a free block (scopes as for tiles: same type = the same
   material), a set-piece part, and bars (the Metal slot). Over bare ground it does nothing and the status line and a
   toast say "Structure paint doesn't paint the ground. Use Ground paint (Shift+B)."; a prop says "Prop: its own model,
-  not paintable", glass that it stays glass. A miss never paints the ground; `terrainMaterialFor` is gone from the
+  not paintable", glass that it stays glass, a kit tile's part in its own finish that it has one (2026-12-22; until
+  then paint there was kept and marked as shown, and nothing changed: `structurePaintTarget` refuses exactly the boxes
+  `paintLayers.ts` counts as showing no paint). A miss never paints the ground; `terrainMaterialFor` is gone from the
   paint path. The status line says what is under the cursor, its look now, and what a click paints where (the
   three-layer chain is Phase 2).
 - **2a**: a Ground material goes on a tile's floor and roof (and a block: slabs and ramps, as the Parking Deck Ramp's
