@@ -57,6 +57,13 @@ const EPS = 1e-4;
  */
 const SEAM = 5e-4;
 export const SLIVER = 1e-3;
+/**
+ * How far a piece of a face reaches past its edge where the surface goes on in the same plane, in a neighbour's face or
+ * in another piece of its own (0.4 mm: with a SEAM beside it, still under a SLIVER). Two wall pieces side by side are
+ * each cut their own way (a window's pier in one piece, a door's in four), so their corners don't meet along the join,
+ * and rounding on the screen opened a pixel there now and then: a thin dark line flashing as you pass (TRIM-HAIRLINE).
+ */
+const JOIN = 4e-4;
 const QUARTER = Math.PI / 2;
 
 /** Rendered as level geometry (props draw their model, barriers are invisible). */
@@ -295,6 +302,45 @@ interface Fragment {
   rect: Rect;
 }
 
+/**
+ * Of two faces side by side in a plane, whether this one (its edge from a0 to a1) reaches past the join under the other
+ * (its edge from b0 to b1): the shorter edge does, so nothing sticks out beside the longer one's face; the later box's
+ * when they are as long, or when neither holds the other.
+ */
+function yields(a0: number, a1: number, b0: number, b1: number, later: boolean): boolean {
+  const within = a0 >= b0 - EPS && a1 <= b1 + EPS;
+  const holds = b0 >= a0 - EPS && b1 <= a1 + EPS;
+  return within === holds ? later : within;
+}
+
+/**
+ * The pieces of one face, each carried JOIN past those of its edges where the surface goes on: into another piece of
+ * the same face, or (`joins`) past the face's own edge into a neighbour's.
+ */
+function lapJoins(pieces: Rect[], face: Rect, joins: readonly [side: 0 | 1 | 2 | 3, lo: number, hi: number][]): Rect[] {
+  if (pieces.length < 2 && !joins.length) return pieces;
+  return pieces.map((r, i) => {
+    const out: Rect = [...r];
+    for (const [side, lo, hi] of joins) {
+      const along = side % 2 ? 0 : 1;
+      if (Math.abs(r[side] - face[side]) > EPS || Math.min(r[along + 2]!, hi) - Math.max(r[along]!, lo) <= EPS) continue;
+      out[side] = r[side] + (side < 2 ? -JOIN : JOIN);
+    }
+    pieces.forEach((q, j) => {
+      if (j === i) return;
+      for (const k of [0, 1] as const) {
+        const along = 1 - k;
+        const before = Math.abs(r[k] - q[k + 2]!) <= EPS;
+        if (!before && Math.abs(r[k + 2]! - q[k]) > EPS) continue;
+        if (Math.min(r[along + 2]!, q[along + 2]!) - Math.max(r[along]!, q[along]!) <= EPS || !yields(r[along]!, r[along + 2]!, q[along]!, q[along + 2]!, i > j)) continue;
+        if (before) out[k] = r[k] - JOIN;
+        else out[k + 2] = r[k + 2]! + JOIN;
+      }
+    });
+    return out;
+  });
+}
+
 /** The parts of every face of a group that draw. `draw`: which members' faces are wanted (all of them occlude). */
 function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => boolean): Fragment[] {
   const grid = new Grid(g.members);
@@ -310,6 +356,8 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
       const rect: Rect = [m.min[ua]!, m.min[va]!, m.max[ua]!, m.max[va]!];
       if (rect[2] - rect[0] <= EPS || rect[3] - rect[1] <= EPS) continue;
       let rects: Rect[] = [rect];
+      // The edges to carry past a join: which (as Rect orders them), and the stretch of it the neighbour runs along.
+      const joins: [side: 0 | 1 | 2 | 3, lo: number, hi: number][] = [];
       // Probe only the face's own slab, so far-off boxes in the same grid cell are skipped early.
       const lo: Vec3 = [m.min[0], m.min[1], m.min[2]];
       const hi: Vec3 = [m.max[0], m.max[1], m.max[2]];
@@ -322,9 +370,20 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
         const hi2 = o.max[axis]!;
         if (plane < lo2 - EPS || plane > hi2 + EPS) return;
         const cut: Rect = [Math.max(rect[0], o.min[ua]!), Math.max(rect[1], o.min[va]!), Math.min(rect[2], o.max[ua]!), Math.min(rect[3], o.max[va]!)];
-        if (cut[2] - cut[0] <= EPS || cut[3] - cut[1] <= EPS) return;
-        const inside = plane > lo2 + EPS && plane < hi2 - EPS;
         const same = Math.abs(plane - (up > 0 ? hi2 : lo2)) <= EPS;
+        const du = cut[2] - cut[0];
+        const dv = cut[3] - cut[1];
+        if (du <= EPS || dv <= EPS) {
+          // Side by side in one plane, along more than a corner: one of the two reaches past the join (`yields`).
+          if (!same || du < -EPS || dv < -EPS || (du <= EPS && dv <= EPS)) return;
+          const k = du <= EPS ? 0 : 1;
+          const along = k ? ua : va;
+          const lo = o.min[along]!;
+          const hi = o.max[along]!;
+          if (yields(rect[1 - k]!, rect[3 - k]!, lo, hi, m.i > o.i)) joins.push([(o.max[k ? va : ua]! <= rect[k]! + EPS ? k : k + 2) as 0 | 1 | 2 | 3, lo, hi]);
+          return;
+        }
+        const inside = plane > lo2 + EPS && plane < hi2 - EPS;
         // Inside the other box, or back to back with its face (both hidden), or the same plane and facing where it outranks this.
         if (!(inside || !same || outranks(boxes, o.i, m.i, face === 2))) return;
         // Where the cut's edge runs across this face, stop SEAM short of it: this face then reaches just under
@@ -335,7 +394,7 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
         if (cut[3] < rect[3] - EPS) cut[3] -= SEAM;
         if (cut[2] - cut[0] > EPS && cut[3] - cut[1] > EPS) rects = subtract(rects, cut);
       });
-      for (const r of merge(rects)) out.push({ m: a, face, plane, rect: r });
+      for (const r of lapJoins(merge(rects), rect, joins)) out.push({ m: a, face, plane, rect: r });
     }
   });
   return out;

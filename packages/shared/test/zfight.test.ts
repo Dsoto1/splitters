@@ -30,7 +30,61 @@ const area = (f: RenderFace) => {
 const facesOf = (faces: RenderFace[], i: number, n: [number, number, number]) => faces.filter((f) => f.box === i && f.normal.every((v, k) => Math.abs(v - n[k]!) < 1e-6));
 const total = (faces: RenderFace[]) => faces.reduce((s, f) => s + area(f), 0);
 
+/**
+ * Joins where two pieces of a surface only touch (unturned boxes): their corners don't meet there, so the screen's
+ * rounding opens a pixel along the join now and then, and what is behind shows (a dark line flashing as you pass).
+ */
+function onlyTouching(boxes: readonly WorldBox[], faces: readonly RenderFace[]): string[] {
+  const planes = new Map<string, { box: number; r: [number, number, number, number] }[]>();
+  for (const f of faces) {
+    const b = boxes[f.box]!;
+    if (b.yaw || b.pitch || b.roll) continue;
+    const axis = f.normal.findIndex((v) => v !== 0);
+    const [u, v] = [0, 1, 2].filter((k) => k !== axis) as [number, number];
+    const key = `${axis}${f.normal[axis]! > 0 ? '+' : '-'}${Math.round(f.corners[0]![axis]! * 1e4)}`;
+    const [us, vs] = [f.corners.map((c) => c[u]!), f.corners.map((c) => c[v]!)];
+    planes.set(key, [...(planes.get(key) ?? []), { box: f.box, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)] }]);
+  }
+  const out: string[] = [];
+  for (const [key, list] of planes) {
+    for (const p of list) {
+      for (const q of list) {
+        for (const k of [0, 1] as const) {
+          const along = Math.min(p.r[3 - k]!, q.r[3 - k]!) - Math.max(p.r[1 - k]!, q.r[1 - k]!);
+          if (p !== q && Math.abs(p.r[k + 2]! - q.r[k]!) < 1e-5 && along > 0.01) out.push(`boxes ${p.box} and ${q.box}, plane ${key}, at ${q.r[k]!.toFixed(4)}`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
 describe('visibleFaces', () => {
+  it('laps the joins of a wall made in pieces, so no pixel opens along them (TRIM-HAIRLINE)', () => {
+    // A window's pier, whole, and beside it a door's, cut in pieces round its frame.
+    const boxes = [box([3.3, 0, 0], [4, 3.5, 0.5]), box([4, 0, 0], [4.5, 3.5, 0.5]), box([4.34, 0, -0.06], [4.5, 3, 0], 'trim'), box([4.34, 3, -0.06], [7.66, 3.16, 0], 'trim')];
+    const faces = visibleFaces(boxes);
+    const across = (i: number) => facesOf(faces, i, [0, 0, -1]).map((f) => [Math.min(...f.corners.map((c) => c[0])), Math.max(...f.corners.map((c) => c[0]))]);
+    expect(across(0)).toEqual([[3.3, 4]]);
+    const pieces = across(1);
+    expect(pieces.length).toBeGreaterThan(2);
+    for (const [from] of pieces) expect(from).toBeCloseTo(4 - 0.0004, 9);
+    expect(onlyTouching(boxes, faces)).toEqual([]);
+    // Too thin to be seen, or to count as two faces in one place.
+    expect(coplanarOverlaps(boxes, { faces })).toEqual([]);
+  });
+
+  it('lets only the shorter of two edges reach past a join: nothing sticks out beside a taller wall', () => {
+    for (const order of [[0, 1], [1, 0]]) {
+      const walls = [box([0, 0, 0], [4, 1, 0.5]), box([4, 0, 0], [8, 3, 0.5])];
+      const boxes = order.map((i) => walls[i]!);
+      const faces = visibleFaces(boxes);
+      const [low, tall] = [order.indexOf(0), order.indexOf(1)].map((i) => facesOf(faces, i, [0, 0, 1])[0]!.corners.map((c) => c[0]));
+      expect(Math.max(...low!)).toBeCloseTo(4.0004, 9);
+      expect(Math.min(...tall!)).toBe(4);
+    }
+  });
+
   it('draws all six faces of a box on its own', () => {
     const faces = visibleFaces([box([0, 0, 0], [1, 2, 3])]);
     expect(faces).toHaveLength(6);
@@ -62,7 +116,8 @@ describe('visibleFaces', () => {
     const boxes = [box([0, 0, 0], [8, 4, 0.25], 'wall'), box([7, 1, 0.1], [9, 2, 0.25], 'trim')];
     const faces = visibleFaces(boxes);
     expect(total(facesOf(faces, 1, [0, 0, 1]))).toBeCloseTo(2, 6);
-    expect(total(facesOf(faces, 0, [0, 0, 1]))).toBeCloseTo(32 - (1 - 0.0005) * (1 - 0.001), 6);
+    // (Its piece beside the frame laps 0.4 mm over the ones above and below.)
+    expect(total(facesOf(faces, 0, [0, 0, 1]))).toBeCloseTo(32 - (1 - 0.0005) * (1 - 0.001) + 2 * 7.0005 * 0.0004, 6);
     expect(coplanarOverlaps(boxes, { faces })).toEqual([]);
     expect(coplanarOverlaps(boxes)).toHaveLength(1);
   });
@@ -81,7 +136,8 @@ describe('visibleFaces', () => {
     expect(total(facesOf(faces, 1, [0, 1, 0]))).toBeCloseTo(10, 6);
     expect(total(facesOf(faces, 2, [0, 1, 0]))).toBeCloseTo(4, 6);
     // Cuts stop 0.5 mm short wherever their edge crosses the slab's top (not along the slab's own edge).
-    expect(total(facesOf(faces, 0, [0, 1, 0]))).toBeCloseTo(64 - (4 - 0.0005) * (2 - 0.001) - (3 - 0.0005) * (1 - 0.001), 6);
+    // (The pieces beside the two cuts lap 0.4 mm over the ones above and below them.)
+    expect(total(facesOf(faces, 0, [0, 1, 0]))).toBeCloseTo(64 - (4 - 0.0005) * (2 - 0.001) - (3 - 0.0005) * (1 - 0.001) + 2 * (4.0005 + 5.0005) * 0.0004, 6);
     expect(coplanarOverlaps(boxes, { faces })).toEqual([]);
   });
 
@@ -195,6 +251,11 @@ describe('visibleFaces on real maps', () => {
   it.each(['phase0_arena', 'st_johns', 'saltmarsh_harbor', 'norman_shores'])('%s: every open face point draws once, hidden ones not at all', { timeout: 90_000 }, (id) => {
     const boxes = drawnBoxes(id);
     checkCoverage(boxes, visibleFaces(boxes), 1500);
+  });
+
+  it.each(['phase0_arena', 'saltmarsh_harbor'])('%s: no two pieces of a surface only touch', { timeout: 60_000 }, (id) => {
+    const boxes = drawnBoxes(id);
+    expect(onlyTouching(boxes, visibleFaces(boxes))).toEqual([]);
   });
 
   it('leaves the boxes as they were (collision and navigation never see this pass)', () => {

@@ -109,6 +109,12 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   joints) are cut as convex polygons by the same priority.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
+- Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of
+  the two edges reaches 0.4 mm past the join (`lapJoins`). A window's pier is drawn whole and the door's beside it in
+  four pieces, so their corners don't meet along the join and the screen's rounding opened a pixel there now and then: a
+  dark line flashing as you walk past (December 2026). A graphics card rounds to 1/256 of a pixel, which the lap covers
+  (simulated at 1080p from 3 to 120 m: a gap in up to 17 % of frames before, in none after); software rendering rounds 16
+  times more coarsely, so a picture taken with it can still show a few dark pixels past 8 m.
 
 Rendering only: physics, navigation and the server never see it (the collider list of every map is unchanged).
 `packages/shared/test/zfight.test.ts` audits every map in maps/ (coplanar overlaps left: none) and samples that
