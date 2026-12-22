@@ -85,3 +85,39 @@ Read only after the above was committed (0a0ed38bdc). Before that I had seen its
 - **Differ, the seats:** it lists two views on High as missing. I measured them: plain walls agree between the seats to under 1 %, the band under a cornice is 5 % lighter for seat 2, and two views are about 10 % darker than one here (AS-B6 says about 6 %; different places and hours).
 - **New here:** the bright dots along the damp foot's top on High; the screen-wide darkening that makes the two seats differ on Low and Medium on any wall.
 - **Not repeated:** its cost table (+34,102 vertices, +1.1 MiB geometry, +1 texture of 0.25 MiB, no material for five houses with both bands). I have no numbers of my own to set against it; if they hold, twenty houses with band and damp would add roughly 136,000 vertices and 4.4 MiB of geometry on Medium and High, before the cornice, which it did not count.
+
+## Beside lane A's sheets
+
+Lane A's two folders on `wip/notes-lead` (`docs/design/art/2026-12-22-art02-g3-rooms/`, `…/2026-12-22-cradle5-fixed-pieces/`), read on 22 Dec at 22:50 UTC: their text and tables, not their 13 sheets. Both studies are software rendering, the same kind of neutral house (my ivory is their `q`), the same hour 12.25 and the same exposures at 6 m and 18 m (1.1124, 1.0792).
+
+**Where both agree**
+- Band and damp foot read at 6 and 18 m on both plasters and all three settings. Band darker than the wall under it, High, 6 m: theirs 39 % on ochre and 46 % on ivory, mine 38 % and 47 %; Low on ochre: theirs 32 %, mine 28 %. Damp foot: theirs 27 % and 25 % darker than a plain foot, mine 29 % and 25 % darker than the wall above (Low and Medium).
+- The band's height on screen scales with the picture: theirs 24.7 / 8.6 px at 960x540, mine 30 / 9 px at 1280x720.
+- The damp foot's top ledge shows as a dotted bright line on a wall in shade: their fault list and my defect 1 are the same thing.
+- A cornice covers the pale slab edge; the cornice's shadow takes the band's top (their 12 cm, my "top fifth").
+- No line of sun is left on High or Medium with the shipped strips. What is left is small: they count dots on the floor at noon 1.65 m in from the south wall (High up to 6 cm, Medium dashes 12 to 31 cm), with cornice alone as with D, never plain, moving from stop to stop. My spot on the west wall at 07:30 has the same marks (trimmed houses only, there in one view and not in another), so I now read it as one of their dots in another light, not as a mote.
+
+**Where they differ, and why**
+- Indoors they call the band dim (contrast 1.08 to 1.60); I call it clear. Same pictures in effect: mine is by eye and by the band's own contrast, theirs against the wall under it.
+- I did not see their floor dots at noon. My noon views look at the walls and the wall's foot, and by eye at half size; a dot 14 to 22 grey levels over a patterned floor needs their method (the D house laid over the plain one with the same floor). Theirs.
+- They measured a second light (a map that sets no hour: lower sun from the south-east); I measured 07:30 and 09:00. Different suns, the same outcome for the band.
+- Their trim counts (plain 0, cornice 20, D 90 boxes a house) are from the shared code; my cost rows are from the running scene.
+
+**What each saw that the other did not**
+- Theirs only: the doorway's frame hides the band's lower third over the door; the arch cuts the band inside a repeat and carries none over its head; a 3 cm slip of the pattern at one joint; a dark dash at one wall joint at 18 m; two pale pixels under the cornice's cap; the control with the strips off; which of a mapmaker's pieces take trim. (Door and arch can be made out in my `outside.jpg` too; I had not named them.)
+- Mine only: a fighter in front of the wall against the plain twin; low sun from inside; two players and both seat orders; the camera sliding sideways; the cost in the running scene; which program is built late.
+
+**Which pieces wear D**
+
+| Piece | Wears D | Source |
+|---|---|---|
+| A one-room house as a building with a style (the neutral houses of both studies) | In full: band outside and inside, damp foot outside, cornice | Seen myself (every picture here); theirs too |
+| Room drawn with the Build tool | In full (2 x 1 bays: 12 band, 24 damp, 12 cornice pieces) | Theirs |
+| Structure from the Structure Designer, each storey by its own style | In full | Theirs |
+| Free-standing Build-tool wall | In part: band on both faces, damp on one, no cornice | Theirs |
+| Own set piece of free blocks (a fixed piece) | No | Theirs |
+| Own set piece of kit tiles and props (terrace, stair) | No | Theirs |
+| A building saved together with anything else, or exploded, or saved "as my style" | No: the trim is dropped | Theirs |
+| A tile-built map (walls from tiles, as `maps/jade_sanctum.json`) | No: no building, so no trim | Mine, by reading the map file; follows from theirs |
+
+Nothing wears D until a shipped style gives the three kinds of trim; none does (theirs), and nothing here switches one on.
