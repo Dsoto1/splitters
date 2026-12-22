@@ -4814,6 +4814,63 @@ async function editordressFlow(browser) {
   });
   const cmats = await storeyMats(copy.last);
   check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  // ---- A style of your own (My styles) put on the upper storey in the designer: Save brings it onto the map; deleting
+  // another set piece leaves it on; another map takes it with the structure. (All three lost it until 2026-12-22.)
+  await page.evaluate(() => {
+    localStorage.setItem('cs.looks', JSON.stringify([{ savedAt: '2026-12-22T00:00:00.000Z', look: { id: 'my_harbour_brick', displayName: 'Harbour Brick', roles: { stone: { material: 'core.pbr_brick_red', tint: '#cc4411' } } } }]));
+    window.__editor.pieces.loadMyLooks();
+  });
+  const worn = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const parts = (id) => ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#cc4411').length;
+      return { looks: (ed.doc.lookDefs ?? []).map((l) => l.id), parts: (ed.doc.setPieces ?? []).filter((p) => p.piece === 'local.storey_mix').map((p) => parts(p.id)) };
+    });
+  const wears = (w, copies) => w.looks.join() === 'my_harbour_brick' && w.parts.length === copies && w.parts.every((n) => n > 0);
+  await page.keyboard.press('KeyV');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hid);
+  await settle();
+  await tap('#ed-struct-designer');
+  await page.waitForFunction(() => window.__editor.designer.on, null, { timeout: T(10000) });
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
+  await page.waitForSelector('#ed-sp-storey-style-1', { timeout: T(5000) });
+  r0 = await rev();
+  await page.selectOption('#ed-sp-storey-style-1', 'my_harbour_brick');
+  check(await changed(r0), 'a style of your own chosen for the upper storey in the designer');
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForFunction(() => window.__editor.designer.mapHistory?.undoLabel?.startsWith('Storey Mix changed'), null, { timeout: T(10000) });
+  await tap('#ed-design-back');
+  await page.waitForFunction(() => !window.__editor.designer.on, null, { timeout: T(10000) });
+  await settle();
+  const saved = await worn();
+  check(wears(saved, 2), `the designer's Save brings your style onto the map, and both copies wear it (${JSON.stringify(saved)})`);
+  await look([18, 14, -26], [18, 3, 4]);
+  await shot('own-style-saved');
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.history.execute('Place', { kind: 'addSetPieces', setPieces: [{ id: 'spare', piece: 'setpiece.cage_block', x: -4, y: -4, z: 0, rotation: 0, mirror: false }] });
+    ed.setSelection({ tiles: [], entities: [], setPieces: ['spare'] });
+  });
+  await settle();
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => !window.__editor.doc.setPieces.some((p) => p.id === 'spare'), null, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  const left = await worn();
+  check(wears(left, 2) && JSON.stringify(left) === JSON.stringify(saved) && !(await page.evaluate(() => window.__editor.doc.setPieces.some((p) => p.id === 'spare'))), `deleting another set piece leaves your style on the buildings (${JSON.stringify(left)})`);
+  await shot('own-style-after-delete');
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'setpiece', piece: 'local.storey_mix' }));
+  await look([30, 40, -20], [30, 0, 4]);
+  const n = await at(30, 0, 4);
+  await pointAt([30, 0, 4], n);
+  r0 = await rev();
+  await page.mouse.click(n.x, n.y);
+  check(await changed(r0), `the structure placed on another map (${await status()})`);
+  await settle();
+  const taken = await worn();
+  check(wears(taken, 1) && taken.parts[0] === saved.parts[0], `another map takes your style with the structure (${JSON.stringify(taken)})`);
+  await shot('own-style-other-map');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -5235,6 +5292,22 @@ async function editorstructureFlow(browser) {
   await drag([2, 0, -6], [6, 0, 2], 'designer: Room B against it');
   sc = await scratch();
   check(sc.pieces === 1 && storey(sc, 0)?.bays === 15, `touching rooms are one structure (${JSON.stringify(sc.storeys)})`);
+  // What a structure can't hold isn't offered (tiles, set pieces, liquids), nor taken (until 2026-12-22 Save left it out).
+  {
+    const offered = await page.evaluate(() => ({
+      tabs: [...document.querySelectorAll('#ed-pal-tabs .tab[data-ws="build"]')].filter((t) => t.checkVisibility()).map((t) => t.dataset.pane).join(),
+      liquids: getComputedStyle(document.querySelector('#ed-lights .ed-group[data-group="lights:Liquids"]')).display,
+    }));
+    await page.evaluate(() => window.__editor.setTool({ kind: 'pickup', item: 'core.health_small' }));
+    const q = await at(-6, 0, -12);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    await settle();
+    const said = (await page.textContent('#ed-toast')) ?? '';
+    check(offered.tabs === 'parts' && offered.liquids === 'none' && (await rev()) === r0 && /a structure holds only its parts, props and lights/.test(said), `the designer offers only what a structure holds, and refuses a pickup (${JSON.stringify(offered)}; ${said})`);
+  }
   await tool('opening', { style: 'door' });
   await click([-6, 0, -7.6], 'designer: a door on the south wall');
   await tool('stair');

@@ -292,6 +292,15 @@ migration from v68 is the identity: old maps load and draw unchanged.
   parts.
 - **The game reads it in one place** (`setPieceParts`, shared by the client, the host and the server): maps stay
   declarative data.
+- **A style of your own goes where the building goes** (2026-12-22, shared `editor/mapLooks.ts`). A map draws only from
+  its own `lookDefs`. A kit set piece names its style on the copy (`pack`), a building in its definition (`style`, and
+  its storeys'), and everything that moves pieces about asks both: deleting and exploding (a style leaves the map only
+  when nothing in it names it), copy and paste, placing from My structures, Update to a newer version, and the Structure
+  Designer (it draws the styles of the map, then of your library, and Save brings them onto the map). Until then most of
+  them asked the copy only: deleting any set piece took your style off every building that wore it. Coming into a map, a
+  style never replaces the map's own of the same id; over 32 the step is refused, saying so. A map that has lost one
+  names the building in its list of problems (`setpiece.style`, a warning): the style's card and a click on the building
+  put it back. Not carried yet: an exported `.setpiece.json` names your style but doesn't hold it.
 
 ## 7. Steps
 

@@ -1,5 +1,6 @@
 import {
   addSetPieceDefCommand,
+  bringLooksCommand,
   applyCommand,
   applyLookCommand,
   changeStyleCommand,
@@ -52,6 +53,7 @@ import {
   lookAsPack,
   lookIdFor,
   lookUses,
+  looksOf,
   renameLookCommand,
   saveLookCommand,
   GLASS_KIND_LABELS,
@@ -349,8 +351,12 @@ export class SetPieceTools {
     // A structure from your library goes into the map with it (the map plays anywhere); the map's own copy stays as it is (question 4a).
     const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    // So do the styles of your own it wears, where the map hasn't got them.
+    const lookCmd = bringLooksCommand(this.app.doc, inMap ?? def, this.myLooks.values());
+    if (lookCmd && 'error' in lookCmd) return this.app.toast(`Can't place ${def.displayName}: ${lookCmd.error}`, true);
     const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === def.id).length + 1;
-    if (this.app.run(`Place ${def.displayName}`, defCmd ? { kind: 'batch', commands: [defCmd, r.command] } : r.command)) {
+    const commands = [...(defCmd ? [defCmd] : []), ...(lookCmd ? [lookCmd] : []), r.command];
+    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
       this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
       this.app.toast(`Placed ${def.displayName} (copy ${n}, linked) · ${seatLabel(r.placement.seat)} at ${structureDatum(r.placement).toFixed(2)} m · Ground: ${GROUND_LABELS[r.placement.ground ?? 'none']}`);
     }
@@ -642,7 +648,7 @@ export class SetPieceTools {
     const lib = this.myPieces.get(id);
     if (!isBuilding(lib)) return;
     const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
-    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib));
+    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib, this.myLooks.values()));
   }
 
   /** "My set pieces": your library, then the map's own pieces that aren't in it (they came with the map). */
@@ -826,8 +832,9 @@ export class SetPieceTools {
         const keep = button('Save to my pieces', () => {
           if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
+          const style = this.keepLooksOf(def, this.app.doc.lookDefs ?? []);
           this.loadMyPieces();
-          this.app.toast(`"${def.displayName}" is in your set pieces now`);
+          this.app.toast(`"${def.displayName}" is in your set pieces now${style}`);
         });
         keep.id = 'ed-sp-keep';
         acts.append(keep);
@@ -1142,6 +1149,20 @@ export class SetPieceTools {
     if (!saveLook(look)) return this.app.toast('Could not save to browser storage', true);
     this.loadMyLooks();
     this.app.toast(`"${look.displayName}" is in your styles now`);
+  }
+
+  /**
+   * A structure kept in your library takes the styles of your own it wears there too (`looks`: where they are, the
+   * map's), where your library hasn't got them: they came with a map someone else made. One of yours stays as it is.
+   * Returns what to add to the toast ('' when nothing came along).
+   */
+  keepLooksOf(def: SetPieceDefinition, looks: readonly SetPieceLookDef[]): string {
+    const names = (l: readonly SetPieceLookDef[]) => l.map((x) => `"${x.displayName}"`).join(' and ');
+    const wanted = looksOf(def, looks).filter((l) => !this.myLooks.has(l.id));
+    const kept = wanted.filter((l) => saveLook(l));
+    const left = wanted.filter((l) => !kept.includes(l));
+    if (kept.length) this.loadMyLooks();
+    return `${kept.length ? `, its style ${names(kept)} in My styles` : ''}${left.length ? ` · its style ${names(left)} stays in this map only: ${LOOKS_FULL}` : ''}`;
   }
 
   /** The look dialog's parts. */
