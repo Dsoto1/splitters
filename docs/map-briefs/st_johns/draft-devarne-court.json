@@ -1,0 +1,27 @@
+{
+ "$comment": "HELD, NOT APPLIED: it waits for the owner. Tried on a scratch copy on 2026-12-22. St. Jasper's: DeVarne's court walk in brick, from Brennock's front to the terrace; the cobbled walk whole across the lawn; the lawn up to the terrace's edge; a lamp on each side of the way into the gate tower, both lit from dusk to dawn. Every step is one MapMaker action (Paths; Flatten; select and move; place). It adds two props and two lights. Order: draft-walks, draft-devarne-court, draft-lamps, draft-floors. Needs lane A's new steps (wip/headless-steps, not on main on 2026-12-22). Applies to the map after step 17. Pictures: pictures/held-court.jpg. Replay: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-devarne-court.json",
+ "steps": [
+  {"op": "pathdelete", "id": "osm_992045157_20", "point": 5, "what": "The walk along the court's south side ends at DeVarne's terrace: its last stretch lay under the terrace"},
+  {"op": "pathdelete", "id": "osm_992045157_20", "point": 4, "what": "and beside it"},
+  {"op": "pathmove", "id": "osm_992045157_20", "point": 3, "to": [31.8, -60.0], "what": "It meets the terrace square"},
+  {"op": "pathadd", "id": "osm_992045157_20", "at": [29.5, -64.2], "what": "with a gentler bend before it"},
+  {"op": "pathdelete", "id": "osm_992045157_20", "point": 0, "what": "Its other end no longer doubles back into the lawn"},
+  {"op": "pathmove", "id": "osm_992045157_20", "point": "first", "to": [5.0, -66.33], "what": "It starts where the brick walk along Brennock's front ends"},
+  {"op": "pathstyle", "id": "osm_992045157_20", "style": "brick", "what": "and goes on in the same brick"},
+  {"op": "pathadd", "id": "osm_992045155_15", "end": "end", "at": [14.6, -58.5], "what": "The cobbled walk across the court goes on over the 6 m gap in the lawn"},
+  {"op": "pathadd", "id": "osm_992045155_15", "end": "end", "at": [10, -62.8], "what": "(one more point, set down on open lawn: a click within a metre of another walk's point picks that walk)"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": "last", "to": [6.3, -66.2], "what": "to the brick walk, its end under the bricks"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": 13, "to": [20, -30], "what": "The same walk, moved aside while the ground at the terrace's corner is levelled"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": 14, "to": [16, -47.6], "what": "and its next point"},
+  {"op": "flatten", "y": 0.42, "radius": 3, "hold": 900, "points": [[26, -38], [27.5, -41.5], [28.5, -34.6], [31.5, -34.6]], "what": "The lawn up to the terrace's edge, so its floor doesn't show from the side"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": 13, "to": [30.6, -29], "what": "The walk set down again: past the round tower"},
+  {"op": "pathadd", "id": "osm_992045155_15", "at": [23.5, -38.5], "what": "a point to bend at"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": 14, "to": [25.8, -38], "what": "touching the terrace's corner, no longer half under it"},
+  {"op": "pathmove", "id": "osm_992045155_15", "point": 15, "to": [23.6, -46.5], "what": "and across the lawn"},
+  {"op": "move", "id": "prop_3299", "to": [24.0, null, -33.2], "what": "A laurel out of the way of the bend"},
+  {"op": "place", "pick": "prop:kit.lamp.post_banner", "x": 27, "z": -51.5, "pos": [27.1, null, -51.6], "facing": 270, "what": "A lamp left of the way into the gate tower, off the paving, its banner towards the court"},
+  {"op": "place", "pick": "prop:kit.lamp.post_banner", "x": 27, "z": -44, "pos": [27.1, null, -44.2], "facing": 90, "what": "A lamp right of it"},
+  {"op": "place", "pick": "scenario:light:none", "x": 27, "z": -51.5, "pos": [27.1, 4.21, -51.6], "fields": {"Brightness": 1, "Reach": 10, "Colour": "#fff1d6"}, "what": "The left lamp gives light from dusk to dawn"},
+  {"op": "place", "pick": "scenario:light:none", "x": 27, "z": -44, "pos": [27.1, 4.23, -44.2], "fields": {"Brightness": 1, "Reach": 10, "Colour": "#fff1d6"}, "what": "and the right one"}
+ ]
+}

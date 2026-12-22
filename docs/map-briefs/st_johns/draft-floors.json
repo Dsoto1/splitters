@@ -1,0 +1,8 @@
+{
+ "$comment": "HELD, NOT APPLIED: it waits for the owner. Tried on a scratch copy on 2026-12-22. St. Jasper's: no more grass indoors along DeVarne's north stair and in the gym's front hall. The ground's points just outside those walls stood higher than the floor inside, so the slope between them came up through the floor's edge. Three MapMaker actions (Flatten to an exact height, soft edge). Order: draft-walks, draft-devarne-court, draft-lamps, draft-floors. It needs none of the others and works with today's tools too. Pictures: pictures/held-floors.jpg. Replay: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-floors.json",
+ "steps": [
+  {"op": "flatten", "y": 0.2, "radius": 2, "hold": 900, "points": [[52.5, -35], [52.5, -32.5], [52.5, -30], [52.5, -27.5]], "what": "The ground against DeVarne's north stair (its east wall): low enough that no grass comes up through the floor inside"},
+  {"op": "flatten", "y": 0.1, "radius": 2, "hold": 900, "points": [[107.5, 12.5], [107.5, 15], [107.5, 22.5]], "what": "The same against the gym's front hall (its west wall)"},
+  {"op": "flatten", "y": 0.0, "radius": 2, "hold": 900, "points": [[107.5, 17.5], [107.5, 20]], "what": "and lower where the hall's two floors meet"}
+ ]
+}

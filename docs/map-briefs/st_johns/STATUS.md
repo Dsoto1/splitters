@@ -3,7 +3,7 @@
 Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-22. Priority first in each list.
 Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order and dependencies),
 `MAPMAKER_REQUESTS.md` (lane A), `RECHECK_2026-12-21_POOL_AND_CHAPEL.md` (the two shared fixes),
-`EVIDENCE_2026-12-22.md` (the measurements behind C2 and C3).
+`EVIDENCE_2026-12-22.md` (the measurements behind C2, C3 and the held lists).
 
 ## Landed
 
@@ -12,36 +12,33 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
   Pictures: `pictures/step16-flagpole.jpg`. Checked: all routes from the 41 spawns unchanged, no new trap for bots,
   budgets no worse, the browser flows `ipad`, `warmvariants2` and `maps` pass, and a new menu picture is in.
 
-## Done on this branch, waiting for its own landing
-
-- [x] **The visible repairs** (step 17, released by the owner on 2026-12-22). Four trees, five shrubs and four lamps off
-  the walks and roads, the hanging armour down to the ground, the ground raised to Wexcombe's floor along Tamarack
-  Street. Nothing built; no spawn, objective or route changed. Pictures: `pictures/step17-each-1.jpg`,
-  `step17-each-2.jpg`, `step17-repairs.jpg`.
-  Merged onto the landed flagpole (`1ad397e02`) and checked there: the pre-push check (1,654 tests), the build and the
-  same three browser flows pass; collision, routes, traps and budgets as before. The menu picture was taken again and
-  shows the same view, so it stays. One bot test that plays on this map needed a longer match (its own commit).
+- [x] **The visible repairs** (step 17), **on main since 2026-12-22, 06:54 UTC** (`60af06c91`), released by the owner. Four
+  trees, five shrubs and four lamps off the walks and roads, the hanging armour down to the ground, the ground raised to
+  Wexcombe's floor along Tamarack Street. Nothing built; no spawn, objective or route changed. Pictures:
+  `pictures/step17-each-1.jpg`, `step17-each-2.jpg`, `step17-repairs.jpg`.
+- [x] The audit, the restoration plan, the viewpoints, the room inventory (`ROOMS.md`), a new menu picture and card.
 
 ## A. The campus session can do alone
 
 | # | Item | State |
 |---|---|---|
-| A1 | The audit, the roof and floor survey, the restoration plan, the viewpoints | done, on this branch |
-| A2 | The visible repairs (step 17) | done, on this branch |
-| A3 | A new menu picture and card, with the official tool (the old one was from 4 November) | done, on this branch. The tool chose the view: Wexcombe and the clock tower over Tamarack Street. A view of our choosing (MapMaker's Card shot) is a map setting, so it goes with a later map edit |
-| A4 | Step lists for each hall's rebuild, tried on scratch copies | **DeVarne drafted** (2026-12-22): `draft-devarne-shell.json` empties it for the fit-outs and frees 342 solid blocks; `draft-devarne-outside.json` adds two lamps by its gate tower (its brick walk waits for request 18). Not applied; `pictures/devarne-draft.jpg`. The other halls as lane A's tools arrive |
+| A1 | The audit, the roof and floor survey, the restoration plan, the viewpoints | done, on main |
+| A2 | The visible repairs (step 17) | done, on main |
+| A3 | A new menu picture and card, with the official tool (the old one was from 4 November) | done, on main. The tool chose the view: Wexcombe and the clock tower over Tamarack Street. A view of our choosing (MapMaker's Card shot) is a map setting, so it goes with a later map edit |
+| A4 | Step lists for each hall's rebuild, tried on scratch copies | **DeVarne drafted** (2026-12-22): `draft-devarne-shell.json` empties it for the fit-outs and frees 342 solid blocks. Not applied; `pictures/devarne-draft.jpg`. Its court is in A7. The other halls as lane A's tools arrive |
 | A5 | Two roof stairs (Harlan Pryce, Brennock) from a piece already in MapMaker | tried on a scratch copy: +1,540 m² of roof, no traps; **held** for the rework and C3 |
-| A6 | The room inventory for lane A's prop groups and fit-outs (`ROOMS.md`) | done, on this branch |
+| A6 | The room inventory for lane A's prop groups and fit-outs (`ROOMS.md`) | done, on main |
+| **A7** | **Four held step lists,** tried on scratch copies, in the browser's MapMaker too: **1.** `draft-walks.json`: the walk in front of Harlan Pryce round the low curved wall, and trees, lamps and chain posts off walks and road ends (`pictures/held-walks.jpg`). **2.** `draft-devarne-court.json`: DeVarne's walk in brick, the court's walk whole, two lamps by the gate tower (`held-court.jpg`). **3.** `draft-lamps.json`: a light at each of the 28 lamp posts, on from dusk to dawn (`held-lamps.jpg`). **4.** `draft-floors.json`: no more grass through the floors of DeVarne's north stair and the gym's front hall (`held-floors.jpg`) | **ready, not applied.** They wait for the owner, who has not seen them yet, and 1 to 3 for `wip/headless-steps` on main. Checks: EVIDENCE_2026-12-22.md, section 3 |
 
 ## B. Needs another lane
 
 | # | Item | Who | Why it matters |
 |---|---|---|---|
-| B1 | Check and land the visible repairs (step 17) | lane B's lead | the flagpole (step 16) is on main; the repairs are merged onto it and tried there |
 | B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; measured again and right at 2a0b2cca5 | core-feel | the pool is a trap today |
 | B3 | The jump from the bottom of deep water; the bright line in the clear sky | lane B's lead names a writer | faults on every map |
-| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **1 is built** (`wip/kit-flagpole`; C5). **23 is built** (`wip/fix-far-plants`), from `patches/FAR_PLANTS.md`. **2 to 7 are claimed** (`wip/campus-pieces`); which copies here take what is ready and held: `draft-campus-pieces.json`, MAPMAKER_REQUESTS section 3 |
-| B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | **built** (`wip/headless-steps`, not on main yet). The 28 dark lamp posts, the curved wall and DeVarne's brick walk can be prepared as held step lists now; the chapel's white wall comes with request 2 |
+| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **1 is built** (`wip/kit-flagpole`; C5). **23 is built** (`wip/fix-far-plants`), from `patches/FAR_PLANTS.md`. **2 to 5 and 7 are built** (`wip/campus-pieces`), tried here on a scratch copy: 18 solid blocks fewer, no route longer by more than 2 m, no traps. 6 was the map's fault and is in A7. The seven steps for this map are ready and held: `draft-campus-pieces.json`, MAPMAKER_REQUESTS section 3 |
+| B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | **built** (`wip/headless-steps`, not on main yet) and tried here on 68 steps. A7 needs it on main |
+| B11 | Requests 24 to 26: the ground beyond the map's edge, walks on hilly ground, lamps whose glass glows | the shared drawing code's owner, through lane B's lead | a bright line at the edge on 27 maps (**24 is ready to take: `patches/MAP_EDGE.md`**); grass through cobbles; lamps that light the ground and look unlit |
 | B6 | MapMaker's memory fixes 2 to 5 on this map | lane A | long editing sessions |
 | B7 | Prop groups, room fit-outs, repeat rules | lane A | every interior of the rebuild |
 | B8 | Bots' routes through doors past the 14th | the bots' owner (QUEUE, routing) | the map has 482 openings |

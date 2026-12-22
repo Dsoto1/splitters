@@ -1,0 +1,20 @@
+{
+ "$comment": "HELD, NOT APPLIED: it waits for the owner. Tried on a scratch copy on 2026-12-22. St. Jasper's: the walk in front of Harlan Pryce goes round the low curved wall instead of under it, the drill field's south walk reaches it, and what still stands on the walks and on the roads at the east edge moves beside them. Every step is one MapMaker action (Paths; select and move). Nothing built; no spawn, objective or route changes. Order: draft-walks, draft-devarne-court, draft-lamps, draft-floors. Needs lane A's new steps (wip/headless-steps, not on main on 2026-12-22). Applies to the map after step 17. Pictures: pictures/held-walks.jpg. Replay: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-walks.json",
+ "steps": [
+  {"op": "pathadd", "id": "osm_992045163_16", "at": [-132, -60.8], "what": "The walk in front of Harlan Pryce gets a point to bend at, west of the low curved wall"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": 8, "to": [-131, -53.5], "what": "and goes round the end of the wall there"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": 7, "to": [-125, -51.5], "what": "then passes in front of the wall, which stood across it"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": 6, "to": [-112, -51.6], "what": "Half a step nearer Harlan Pryce's flagstones, where a tuft of grass came up through the cobbles"},
+  {"op": "pathmove", "id": "path_5qmyw79azn", "point": "last", "to": [-145.6, -66.8], "what": "The drill field's south walk reaches the walk in front of Harlan Pryce (it stopped 1.5 m short)"},
+  {"op": "move", "id": "prop_o2hccs92ju", "to": [42.6, null, -4.4], "facing": 15, "what": "The west chain posts at Aldergrove follow the drive's edge (half of them stood on it)"},
+  {"op": "move", "id": "prop_3294", "to": [-46.6, null, 4.0], "what": "A laurel off the cobbled walk beside the campus drive, opposite Lantern Hall"},
+  {"op": "move", "id": "prop_3292", "to": [-39.3, null, 9.4], "what": "Another laurel off the same walk"},
+  {"op": "move", "id": "prop_2786", "to": [186.3, null, -20.6], "what": "East edge: a light post off the middle of the campus drive"},
+  {"op": "move", "id": "prop_2761", "to": [190.4, null, -21.8], "what": "East edge: a maple off the drive"},
+  {"op": "move", "id": "prop_2770", "to": [194.4, null, -21.4], "what": "East edge: an oak off the drive"},
+  {"op": "move", "id": "prop_3311", "to": [188.2, null, -20.6], "what": "East edge: a laurel off the drive"},
+  {"op": "move", "id": "prop_3310", "to": [188.6, null, -22.4], "what": "East edge: another laurel off the drive"},
+  {"op": "move", "id": "prop_2782", "to": [183.0, null, -136.3], "what": "East edge: a light post beside the lane, not on it"},
+  {"op": "move", "id": "prop_3333", "to": [193.6, null, -107.8], "what": "East edge: a birch off the middle of the south road's end"}
+ ]
+}
