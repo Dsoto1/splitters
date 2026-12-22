@@ -205,6 +205,8 @@ const RULES = [
   // (A second player's own rounds, drawn as they fire and settled by the same rule: `splitscreen10`; ownShot.ts is the
   // one rule for every player on the screen.)
   [/^packages\/client\/src\/game\/(ownRounds|ownShot)\.ts$/, ['ownholes', 'physicsfx', 'tracers', 'splitscreen10'], ['client']],
+  // (The motions of a swing, punch, kick, throw and plant on the body of whoever did it.)
+  [/^packages\/client\/src\/game\/eventClip\.ts$/, ['splitscreen10'], ['client']],
   [/^packages\/client\/src\/game\/view\.ts$/, FLOWS.filter((f) => ![...EDITOR_UX_FLOWS, 'hostpage', 'webgpu'].includes(f)), ['client']],
 
   // The rest of the client, by area.

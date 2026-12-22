@@ -26984,6 +26984,79 @@ async function splitscreen10Flow(browser) {
     fs.mkdirSync(pics, { recursive: true });
     await page.screenshot({ path: `${pics}/splitscreen10-holes.png` });
   }
+  // The first player's own actions on their body, which the second player sees (CQ01-P1-ACTIONS, 2026-12-22): in first
+  // person and in third, a swing (the katana's: a held knife swings again), a punch, a kick, a throw and a shield plant play once each, a grapple none.
+  // Before, player 1 stood still through all but the knife in third person.
+  // (Each let go once the match has it; their words come in order, so a doubled one would show in the list.)
+  await page.evaluate(() => {
+    const v = window.__cs.view;
+    const slot = window.__cs.slot;
+    const proto = Object.getPrototypeOf(v.avatars.get(slot).anim);
+    const trigger = proto.trigger;
+    window.__acted = [];
+    proto.trigger = function (act) {
+      if (v.avatars.get(slot)?.anim === this && ['melee', 'jab', 'kick', 'throw', 'interact', 'shoot'].includes(act)) window.__acted.push(act);
+      return trigger.call(this, act);
+    };
+  });
+  await sim(page, (m, me) => {
+    globalThis.__did = { melee: 0, throw: 0, plant: 0, grapple: 0 };
+    const push = m.pendingEvents.push;
+    const count = (list) => {
+      // (Not enumerable: the list is copied to the page.)
+      return Object.defineProperty(list, 'push', {
+        value(...ev) {
+          for (const e of ev) if (e.s === me.slot && e.e in globalThis.__did) globalThis.__did[e.e]++;
+          return push.apply(this, ev);
+        },
+      });
+    };
+    let events = count(m.pendingEvents);
+    Object.defineProperty(m, 'pendingEvents', { configurable: true, get: () => events, set: (list) => (events = count(list)) });
+    const hook = m.fireGrapple;
+    m.fireGrapple = function (...a) {
+      globalThis.__did.grapple++;
+      return hook.apply(this, a);
+    };
+  });
+  // (A small picture: this part looks at none, and a frame of both views takes a slow runner a while.)
+  await page.setViewportSize({ width: 480, height: 270 });
+  // On the second player's open ground, between them and the wall, their back to them.
+  const ahead = [spot.at[0] + Math.sin(spot.yaw) * 1.8, spot.at[1], spot.at[2] + Math.cos(spot.yaw) * 1.8];
+  await look(0, spot.yaw, 0);
+  for (const third of [false, true]) {
+    if ((await page.evaluate(() => window.__cs.thirdPerson())) !== third) await page.keyboard.press('KeyH');
+    const view = await page.waitForFunction((on) => window.__cs.thirdPerson() === on, third, { timeout: T(5000) }).then(() => true, () => false);
+    await page.evaluate(() => void (window.__acted.length = 0));
+    const did = [];
+    // (Buttons: fire 2, reload 4, throw 64, quick melee 2048.)
+    for (const [name, weapon, word, input] of [
+      ['katana', 'core.katana', 'melee', { buttons: 2 }],
+      ['grapple', 'core.grapple', 'grapple', { buttons: 2 }],
+      ['punch', 'core.rifle', 'melee', { buttons: 2048 }],
+      ['kick', 'core.rifle', 'melee', { buttons: 2048, forward: 1 }],
+      ['throw', 'core.rifle', 'throw', { buttons: 64 }],
+      ['plant', 'core.riot_shield', 'plant', { buttons: 4 }],
+    ]) {
+      // (Back where they stood each time: the grapple pulls them off, and a shield needs room ahead.)
+      await put(null, ahead);
+      await page.evaluate((id) => window.__give(id), weapon);
+      const ready = await page.waitForFunction(([id, at]) => { const l = window.__cs.local; const p = l.state.pos; return l.weapon?.id === id && l.raiseTicks === 0 && l.fireCooldown === 0 && l.state.grounded && Math.hypot(p.x - at[0], p.z - at[2]) < 0.3; }, [weapon, ahead], { timeout: T(8000) }).then(() => true, () => false);
+      await simWait(page, (m, me) => me.meleeCooldown === 0 && me.throwCooldown === 0, null, T(4000));
+      const had = await sim(page, (m, me, word) => { me.throwable = { kind: 'smoke', count: 1 }; for (const cv of [...m.covers]) if (cv.owner === me.slot) m.removeCover(cv); return globalThis.__did[word]; }, word);
+      await page.evaluate((i) => void (window.__autoInput = { forward: 0, right: 0, ...i }), input);
+      const done = await simWait(page, (m, me, [word, n]) => globalThis.__did[word] > n, [word, had], T(8000));
+      await page.evaluate(() => void (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+      did.push(`${name}${ready ? '' : ' (not ready)'}${done ? '' : ' (not done)'}`);
+    }
+    await page.waitForFunction(() => window.__acted.includes('interact'), null, { timeout: T(8000) }).catch(() => {});
+    const acted = await page.evaluate(() => [...window.__acted]);
+    // (Punches take turns, jab and cross: the second round's is the cross, the `melee` clip.)
+    check(
+      view && acted.join() === `melee,${third ? 'melee' : 'jab'},kick,throw,interact`,
+      `the first player in ${third ? 'third' : 'first'} person: their katana swing, punch, kick, throw and shield plant each play once on their body for the second player's view, a grapple none (${JSON.stringify({ did, acted })})`,
+    );
+  }
   // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
   // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
   // them, however their stick is held.
