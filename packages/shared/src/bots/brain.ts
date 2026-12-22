@@ -1717,7 +1717,7 @@ export class BotBrain {
     this.checked.clear();
     this.throwPlan = null;
     this.popPlan = null;
-    this.mineDetour = null;
+    this.mineDetour = false;
     this.blockedSince = -1;
     this.chase = null;
     this.mountPlan = null;
@@ -7965,10 +7965,10 @@ export class BotBrain {
   /** Its search for a place off to the side (proxVia), a few route searches a tick: from where, how far it got, the best so far. */
   private viaSearch: { id: number; at: Vec3; goal: Vec3; since: number; k: number; best: Vec3 | null; there: number; bestLen: number; short: number } | null = null;
   /**
-   * On a longer way that keeps clear of the enemy's mines: its routes to `goal` are planned with their ground closed
-   * (clearRoute) until the plain one is clear of them too, or it goes somewhere else.
+   * On a longer way that keeps clear of the enemy's mines: its routes, wherever its goal goes, are planned with their
+   * ground closed (keepDetour) until the plain one is clear of them too, or no clear one is left.
    */
-  private mineDetour: { goal: Vec3 } | null = null;
+  private mineDetour = false;
   /** The last finished look for a way round that found none: which mine, from where, to where, when. Only then it may shoot it. */
   private noWayRound: { id: number; at: Vec3; goal: Vec3; tick: number } | null = null;
   /** The side it last went round a mine on: it keeps to it a while. */
@@ -8042,7 +8042,7 @@ export class BotBrain {
         if (via === undefined) return undefined;
         if (via) {
           this.minesRounded++;
-          this.mineDetour = { goal: { ...goal } };
+          this.mineDetour = true;
           if (via.route) {
             this.path = via.route;
             this.pathIndex = 1;
@@ -8132,20 +8132,20 @@ export class BotBrain {
     return p && p.length > 1 && this.clearOfMines(view, p) ? p : null;
   }
 
-  /** On a longer way (mineDetour): its route again. Null, and off it, once the plain route is clear or it goes elsewhere. */
+  /**
+   * On a longer way (mineDetour): its route again, clear of the mines. Null, and off it, when there is no such route left.
+   * With the tick's searches spent it goes on along the route it has.
+   */
   private keepDetour(view: BotWorldView, to: Vec3, agile: boolean, tall: boolean): Vec3[] | null {
-    const d = this.mineDetour!;
-    if (!view.prox?.length || horizontalDistance(d.goal, to) > 6 || Math.abs(d.goal.y - to.y) > 3) {
-      this.mineDetour = null;
-      return null;
-    }
-    const plain = view.nav.findPath(view.self.pos, to, 0, true, this.coverRoutes, agile, tall);
-    if (plain && this.clearOfMines(view, plain)) {
-      this.mineDetour = null;
-      return plain;
-    }
-    view.nav.takeSearch();
-    return this.clearRoute(view, to, agile, tall);
+    const me = view.self.pos;
+    this.mineDetour = false;
+    if (!view.prox?.length) return null;
+    const plain = view.nav.findPath(me, to, 0, true, this.coverRoutes, agile, tall);
+    if (plain && this.clearOfMines(view, plain)) return plain;
+    const rest = [{ ...me }, ...this.path.slice(this.pathIndex)];
+    const route = view.nav.takeSearch() || rest.length < 2 || !this.clearOfMines(view, rest) ? this.clearRoute(view, to, agile, tall) : rest;
+    this.mineDetour = !!route;
+    return route;
   }
 
   /**

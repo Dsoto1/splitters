@@ -1022,7 +1022,7 @@ What they know of mines is as before: every armed one. They still never lay one,
 - **What counts as no way round** (the owner, 2026-12-22: only "when no alternative route exists"): no circle round it, none of
   16 places 7 or 13 m off with a way there and on that keeps out of every blast, and no route to its goal, however long, with the
   ground round every enemy mine closed (`NavWorld.findPathClear`). A longer safe way it takes, and keeps to: its routes there are
-  planned with the mines closed until the plain one is clear too (`mineDetour`). It looks a few route searches a tick
+  planned with the mines closed, wherever its goal goes, until the plain one is clear too (`mineDetour`). It looks a few route searches a tick
   (`PROX_SEARCHES`, out of the tick's budget), and shoots only after a finished look for this mine, from about here, in the last
   2 s, that found none; a look skipped (a fight, a ladder, in the air) or not finished doesn't count. The closed search closes
   whole navmesh polygons, so a way that exists only inside a large open one, more than 13 m off, can be missed.
