@@ -7632,14 +7632,16 @@ export class BotBrain {
       const side = Math.abs((me.pos.x - l.start.x) * Math.cos(l.yaw) - (me.pos.z - l.start.z) * Math.sin(l.yaw));
       // Not at it yet (on the way to its start), off its line, or down below it (it fell short, and its route still says the
       // link: every hop down there was a miss of its own, and three shut the link for everyone): walk on as the route says.
-      if (along < -0.8 || side > 0.9 || along > len + 1 || me.pos.y < l.start.y - 1) {
+      // (A gap is a metre deep at least.)
+      if (along < -0.8 || side > 0.9 || along > len + 1 || me.pos.y < l.start.y - 0.7) {
         if (tick - k.since > TICK_RATE * 6) {
           this.parkourGaveUp++;
           this.link = null;
         }
         return null;
       }
-      k.on = true;
+      // (Standing at its height: a hop from down in the gap can reach that too.)
+      if (grounded) k.on = true;
       // Too long at it without going (held up: something the build didn't have in the way): give up on it, and the link is
       // switched off for everyone (NavWorld.linkFailed); the route is planned again without it. The time at the link counts,
       // over every route that brings the bot back to it before it goes (on Qasr Medina one stood at a drop for minutes, the
@@ -7648,7 +7650,7 @@ export class BotBrain {
       // held up from its first step there, and Iron Coast's only way out of a sunken floor was shut for the whole match.
       const last = this.linkClock;
       const clock = last && last.l === l && tick - last.at < TICK_RATE * 20 ? last : (this.linkClock = { l, held: 0, at: tick });
-      clock.held += Math.min(tick - clock.at, 3);
+      if (grounded) clock.held += Math.min(tick - clock.at, 3);
       clock.at = tick;
       if (clock.held > TICK_RATE * (l.sprint ? 8 : 4)) {
         this.parkourGaveUp++;

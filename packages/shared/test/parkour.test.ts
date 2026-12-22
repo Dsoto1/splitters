@@ -142,21 +142,25 @@ describe('bots take parkour links', () => {
   });
 
   // (Down in the gap it hops to get out, and each hop there was a miss of its own: three of them, a second later, and the
-  // jump was off for everyone. On Iron Coast one fall into the sunken deck did that.)
-  it('a bot that falls short once has missed the jump once, whatever it does down there', () => {
-    const match = new Match(gapMap(true, 5), undefined, 3);
+  // jump was off for everyone. On Iron Coast one fall into the sunken deck did that. 2 m deep it climbs out again.)
+  it.each([5, 2])('a bot that falls short once has missed the jump once, whatever it does down there (%i m deep)', (deep) => {
+    const match = new Match(gapMap(true, deep), undefined, 3);
     const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
-    bot.move = { pos: { x: 0, y: 5, z: 8 }, velY: 0, grounded: true };
+    bot.move = { pos: { x: 0, y: deep, z: 8 }, velY: 0, grounded: true };
     let fell = -1;
+    let down = 0;
     for (let t = 0; t < TICK_RATE * 20 && (fell < 0 || t < fell + TICK_RATE * 4); t++) {
       match.step();
       if (fell < 0 && !bot.move.grounded && bot.move.pos.x > 6.3) {
         fell = t;
         bot.move = { ...bot.move, pos: { ...bot.move.pos, x: 7.5, y: 1 }, velY: 0 };
+      } else if (fell >= 0 && bot.move.grounded) {
+        if (bot.move.pos.y > deep - 0.3) break;
+        down++;
       }
     }
     expect(fell).toBeGreaterThan(0);
-    expect(bot.move.pos.y).toBeLessThan(4);
+    expect(down).toBeGreaterThan(3);
     expect(bot.bot!.parkourMissed).toBe(1);
     expect(match.nav!.linksOff).toBe(0);
     match.destroy();
