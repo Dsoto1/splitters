@@ -1,0 +1,69 @@
+## all
+none    {'n': 24, 'idle': 3.6, 'frozen': 0.6, 'stopped': 0.1, 'spells': 0.9, 'goal': 29.3, 'kills': 57.8, 'deaths': 173.3, 'mine': 0.0, 'hill': 72.9, 'captures': 0.0, 'takes': 0.0, 'longest': 0, 'inBlast': 0, 'cover': 26.5, 'stuck': 1.09, 'standing': 0, 'gone': 0, 'rounds': 0, 'vias': 0, 'pops': 0}
+main    {'n': 48, 'idle': 20.1, 'frozen': 6.8, 'stopped': 24.2, 'spells': 29.8, 'goal': 21.9, 'kills': 49.9, 'deaths': 149.7, 'mine': 0.75, 'hill': 47.1, 'captures': 0.0, 'takes': 0.0, 'longest': 81.7, 'inBlast': 3.29, 'cover': 21.3, 'stuck': 0.99, 'standing': 7.2, 'gone': 5.0, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+own     {'n': 48, 'idle': 11.0, 'frozen': 3.0, 'stopped': 10.6, 'spells': 13.2, 'goal': 26.0, 'kills': 54.3, 'deaths': 163.0, 'mine': 1.12, 'hill': 64.1, 'captures': 0.0, 'takes': 0.0, 'longest': 61.2, 'inBlast': 3.66, 'cover': 23.5, 'stuck': 1.07, 'standing': 7.1, 'gone': 6.0, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+shoot   {'n': 48, 'idle': 4.5, 'frozen': 1.0, 'stopped': 2.4, 'spells': 3.8, 'goal': 29.1, 'kills': 58.8, 'deaths': 176.4, 'mine': 0.52, 'hill': 67.2, 'captures': 0.0, 'takes': 0.0, 'longest': 18.5, 'inBlast': 1.37, 'cover': 26.4, 'stuck': 1.19, 'standing': 6.1, 'gone': 12.0, 'rounds': 0.0, 'vias': 0.0, 'pops': 20.5}
+round   {'n': 48, 'idle': 5.1, 'frozen': 0.9, 'stopped': 3.2, 'spells': 4.2, 'goal': 28.7, 'kills': 59.0, 'deaths': 176.9, 'mine': 0.83, 'hill': 64.6, 'captures': 0.0, 'takes': 0.0, 'longest': 29.8, 'inBlast': 1.84, 'cover': 24.2, 'stuck': 1.27, 'standing': 7.2, 'gone': 5.1, 'rounds': 175.9, 'vias': 0.0, 'pops': 0.0}
+both    {'n': 48, 'idle': 3.8, 'frozen': 0.6, 'stopped': 1.3, 'spells': 2.3, 'goal': 29.8, 'kills': 58.5, 'deaths': 175.6, 'mine': 0.52, 'hill': 68.4, 'captures': 0.0, 'takes': 0.0, 'longest': 14.5, 'inBlast': 1.01, 'cover': 25.4, 'stuck': 1.19, 'standing': 6.6, 'gone': 8.3, 'rounds': 116.6, 'vias': 0.0, 'pops': 10.3}
+## iron_compound
+none    {'n': 8, 'idle': 1.4, 'frozen': 0.2, 'stopped': 0.0, 'spells': 0.0, 'goal': 20.4, 'kills': 52.6, 'deaths': 157.9, 'mine': 0.0, 'hill': 90.1, 'captures': 0.0, 'takes': 0.0, 'longest': 0, 'inBlast': 0, 'cover': 44.0, 'stuck': 1.59, 'standing': 0, 'gone': 0, 'rounds': 0, 'vias': 0, 'pops': 0}
+main    {'n': 16, 'idle': 19.5, 'frozen': 4.9, 'stopped': 36.5, 'spells': 20.1, 'goal': 11.0, 'kills': 39.1, 'deaths': 117.4, 'mine': 0.25, 'hill': 53.6, 'captures': 0.0, 'takes': 0.0, 'longest': 142.0, 'inBlast': 4.56, 'cover': 32.3, 'stuck': 1.28, 'standing': 7.2, 'gone': 4.6, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+own     {'n': 16, 'idle': 8.8, 'frozen': 2.1, 'stopped': 17.0, 'spells': 8.9, 'goal': 15.5, 'kills': 46.6, 'deaths': 139.8, 'mine': 0.5, 'hill': 75.8, 'captures': 0.0, 'takes': 0.0, 'longest': 110.9, 'inBlast': 4.25, 'cover': 37.1, 'stuck': 1.55, 'standing': 7.0, 'gone': 6.5, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+shoot   {'n': 16, 'idle': 2.3, 'frozen': 0.6, 'stopped': 5.6, 'spells': 3.9, 'goal': 18.6, 'kills': 52.0, 'deaths': 156.0, 'mine': 0.62, 'hill': 79.2, 'captures': 0.0, 'takes': 0.0, 'longest': 28.2, 'inBlast': 3.32, 'cover': 44.0, 'stuck': 1.72, 'standing': 6.4, 'gone': 10.2, 'rounds': 0.0, 'vias': 0.0, 'pops': 15.0}
+round   {'n': 16, 'idle': 3.6, 'frozen': 0.6, 'stopped': 7.8, 'spells': 3.8, 'goal': 17.2, 'kills': 50.4, 'deaths': 151.1, 'mine': 0.31, 'hill': 83.3, 'captures': 0.0, 'takes': 0.0, 'longest': 60.7, 'inBlast': 3.2, 'cover': 38.5, 'stuck': 1.91, 'standing': 7.2, 'gone': 4.9, 'rounds': 149.1, 'vias': 0.0, 'pops': 0.0}
+both    {'n': 16, 'idle': 1.7, 'frozen': 0.3, 'stopped': 3.2, 'spells': 1.9, 'goal': 18.9, 'kills': 52.9, 'deaths': 158.6, 'mine': 0.75, 'hill': 83.3, 'captures': 0.0, 'takes': 0.0, 'longest': 30.0, 'inBlast': 2.11, 'cover': 41.7, 'stuck': 1.6, 'standing': 6.8, 'gone': 7.5, 'rounds': 141.4, 'vias': 0.0, 'pops': 9.8}
+## riot_junction
+none    {'n': 8, 'idle': 3.3, 'frozen': 0.5, 'stopped': 0.1, 'spells': 0.9, 'goal': 30.1, 'kills': 78.2, 'deaths': 234.5, 'mine': 0.0, 'hill': 61.4, 'captures': 0.0, 'takes': 0.0, 'longest': 0, 'inBlast': 0, 'cover': 24.0, 'stuck': 0.72, 'standing': 0, 'gone': 0, 'rounds': 0, 'vias': 0, 'pops': 0}
+main    {'n': 16, 'idle': 16.8, 'frozen': 5.5, 'stopped': 16.1, 'spells': 32.4, 'goal': 25.7, 'kills': 66.8, 'deaths': 200.2, 'mine': 1.0, 'hill': 53.7, 'captures': 0.0, 'takes': 0.0, 'longest': 55.6, 'inBlast': 2.21, 'cover': 22.6, 'stuck': 0.72, 'standing': 7.2, 'gone': 5.4, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+own     {'n': 16, 'idle': 6.4, 'frozen': 1.6, 'stopped': 4.9, 'spells': 9.6, 'goal': 29.7, 'kills': 75.0, 'deaths': 224.9, 'mine': 1.5, 'hill': 62.9, 'captures': 0.0, 'takes': 0.0, 'longest': 29.5, 'inBlast': 2.41, 'cover': 23.2, 'stuck': 0.84, 'standing': 7.0, 'gone': 6.5, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+shoot   {'n': 16, 'idle': 3.8, 'frozen': 0.9, 'stopped': 1.0, 'spells': 3.0, 'goal': 31.2, 'kills': 80.0, 'deaths': 239.9, 'mine': 0.69, 'hill': 57.9, 'captures': 0.0, 'takes': 0.0, 'longest': 14.6, 'inBlast': 0.86, 'cover': 23.8, 'stuck': 0.89, 'standing': 6.3, 'gone': 11.0, 'rounds': 0.0, 'vias': 0.0, 'pops': 16.3}
+round   {'n': 16, 'idle': 3.9, 'frozen': 0.7, 'stopped': 0.8, 'spells': 2.8, 'goal': 31.1, 'kills': 80.2, 'deaths': 240.8, 'mine': 1.25, 'hill': 58.0, 'captures': 0.0, 'takes': 0.0, 'longest': 9.8, 'inBlast': 1.0, 'cover': 23.3, 'stuck': 0.86, 'standing': 7.2, 'gone': 5.1, 'rounds': 114.9, 'vias': 0.0, 'pops': 0.0}
+both    {'n': 16, 'idle': 2.9, 'frozen': 0.5, 'stopped': 0.2, 'spells': 0.5, 'goal': 32.3, 'kills': 78.2, 'deaths': 234.8, 'mine': 0.75, 'hill': 59.5, 'captures': 0.0, 'takes': 0.0, 'longest': 3.0, 'inBlast': 0.6, 'cover': 23.1, 'stuck': 0.93, 'standing': 6.8, 'gone': 7.6, 'rounds': 81.8, 'vias': 0.0, 'pops': 7.5}
+## runway_nine
+none    {'n': 8, 'idle': 5.8, 'frozen': 0.8, 'stopped': 0.0, 'spells': 1.8, 'goal': 34.6, 'kills': 42.5, 'deaths': 127.5, 'mine': 0.0, 'hill': 67.2, 'captures': 0.0, 'takes': 0.0, 'longest': 0, 'inBlast': 0, 'cover': 11.5, 'stuck': 1.3, 'standing': 0, 'gone': 0, 'rounds': 0, 'vias': 0, 'pops': 0}
+main    {'n': 16, 'idle': 25.9, 'frozen': 10.6, 'stopped': 27.7, 'spells': 36.8, 'goal': 24.4, 'kills': 43.8, 'deaths': 131.4, 'mine': 1.0, 'hill': 34.1, 'captures': 0.0, 'takes': 0.0, 'longest': 47.7, 'inBlast': 4.02, 'cover': 9.0, 'stuck': 1.18, 'standing': 7.2, 'gone': 4.9, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+own     {'n': 16, 'idle': 19.8, 'frozen': 5.9, 'stopped': 14.7, 'spells': 21.1, 'goal': 28.0, 'kills': 41.4, 'deaths': 124.3, 'mine': 1.38, 'hill': 53.7, 'captures': 0.0, 'takes': 0.0, 'longest': 43.2, 'inBlast': 5.19, 'cover': 10.3, 'stuck': 1.08, 'standing': 7.2, 'gone': 5.1, 'rounds': 0.0, 'vias': 0.0, 'pops': 0.0}
+shoot   {'n': 16, 'idle': 7.3, 'frozen': 1.6, 'stopped': 2.0, 'spells': 4.5, 'goal': 33.6, 'kills': 44.5, 'deaths': 133.4, 'mine': 0.25, 'hill': 64.7, 'captures': 0.0, 'takes': 0.0, 'longest': 12.6, 'inBlast': 0.68, 'cover': 11.4, 'stuck': 1.27, 'standing': 5.5, 'gone': 14.9, 'rounds': 0.0, 'vias': 0.0, 'pops': 30.2}
+round   {'n': 16, 'idle': 8.1, 'frozen': 1.5, 'stopped': 3.4, 'spells': 6.2, 'goal': 33.6, 'kills': 46.2, 'deaths': 138.8, 'mine': 0.94, 'hill': 52.6, 'captures': 0.0, 'takes': 0.0, 'longest': 18.9, 'inBlast': 2.13, 'cover': 10.8, 'stuck': 1.45, 'standing': 7.2, 'gone': 5.2, 'rounds': 263.6, 'vias': 0.0, 'pops': 0.0}
+both    {'n': 16, 'idle': 6.8, 'frozen': 1.1, 'stopped': 1.4, 'spells': 4.6, 'goal': 34.0, 'kills': 44.4, 'deaths': 133.3, 'mine': 0.06, 'hill': 62.4, 'captures': 0.0, 'takes': 0.0, 'longest': 10.3, 'inBlast': 0.82, 'cover': 11.2, 'stuck': 1.28, 'standing': 6.4, 'gone': 9.8, 'rounds': 126.8, 'vias': 0.0, 'pops': 13.7}
+## paired by map and seed, change from no mines (mean, 95% by bootstrap over seeds)
+# idle
+main   +16.9 [+13.1, +21.6]
+own    +8.1 [+5.6, +10.8]
+shoot  +1.0 [+0.2, +2.1]
+round  +1.7 [+1.0, +2.5]
+both   +0.3 [-0.1, +0.8]
+# stopped
+main   +26.5 [+22.3, +31.1]
+own    +12.1 [+9.5, +15.0]
+shoot  +2.8 [+1.8, +4.0]
+round  +4.0 [+2.4, +5.8]
+both   +1.6 [+0.9, +2.4]
+# kills a minute
+main   -7.9 [-12.1, -4.0]
+own    -3.4 [-6.0, -0.9]
+shoot  +1.0 [-0.3, +2.4]
+round  +1.2 [-1.0, +3.4]
+both   +0.8 [-1.1, +2.5]
+# captures
+main   +0.0 [+0.0, +0.0]
+own    +0.0 [+0.0, +0.0]
+shoot  +0.0 [+0.0, +0.0]
+round  +0.0 [+0.0, +0.0]
+both   +0.0 [+0.0, +0.0]
+## limits none Every limit held (6 measures, bot-limits.json).
+| all | 24 | 0.00% | 0.00% | 3.6% | 0.6% | 1.09 | 29.3% | 26.5% | 1.3% | 57.8 | 89% | 52% | 78% | 62% | 4.1% | 16.8 (0.0) | 28.77 | hill held 72.9%, contested 8.5% |
+## limits main **Worse than the limits** (2 of 6 held):
+- all: frozen 6.84% is over its limit 2.00%
+- core.koth: idle out of a fight 20.08% is over its limit 8.00%
+| all | 48 | 0.00% | 0.01% | 20.1% | 6.8% | 0.99 | 21.9% | 21.3% | 1.4% | 49.9 | 79% | 59% | 74% | 64% | 2.6% | 14.8 (0.0) | 14.97 | hill held 47.1%, contested 5.6% |
+## limits own **Worse than the limits** (2 of 6 held):
+- all: frozen 3.03% is over its limit 2.00%
+- core.koth: idle out of a fight 10.97% is over its limit 8.00%
+| all | 48 | 0.00% | 0.00% | 11.0% | 3.0% | 1.07 | 26.0% | 23.5% | 1.1% | 54.3 | 83% | 55% | 77% | 63% | 3.5% | 16.5 (0.0) | 1.16 | hill held 64.1%, contested 5.3% |
+## limits shoot Every limit held (6 measures, bot-limits.json).
+| all | 48 | 0.00% | 0.01% | 4.5% | 1.0% | 1.19 | 29.1% | 26.4% | 1.0% | 58.8 | 88% | 54% | 75% | 63% | 3.8% | 16.0 (0.1) | 1.25 | hill held 67.3%, contested 8.6% |
+## limits round Every limit held (6 measures, bot-limits.json).
+| all | 48 | 0.00% | 0.00% | 5.1% | 0.9% | 1.27 | 28.7% | 24.2% | 1.2% | 59.0 | 86% | 54% | 76% | 63% | 3.7% | 17.3 (0.0) | 1.24 | hill held 64.7%, contested 7.3% |
+## limits both Every limit held (6 measures, bot-limits.json).
+| all | 48 | 0.00% | 0.01% | 3.8% | 0.6% | 1.19 | 29.8% | 25.4% | 1.3% | 58.5 | 88% | 55% | 79% | 63% | 3.7% | 17.6 (0.1) | 1.16 | hill held 68.3%, contested 8.2% |
