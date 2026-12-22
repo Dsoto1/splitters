@@ -25246,21 +25246,30 @@ async function splitscreen6Flow(browser) {
   // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
   // frames the world's exposure is the first player's.
   // The clock is stopped again and stepped, and the frame read off the canvas as it is drawn (grabStill). A
-  // page.screenshot waits for several more frames of the running game, and on CI's slow graphics it once ran out of its
-  // 90 s (run 50975105983).
+  // page.screenshot waits for several more frames of the running game: with the graphics slowed tenfold it took 85 of its
+  // 90 s (SS6-SHOT; it ran out on CI, run 50975105983). The read waits for the nine frames too: 80 s
+  // slowed the same, and about 230 s on that CI runner by its pace up to the screenshot. So it has a limit of its own,
+  // where a page that never answers fails by name; both reads fit in the 15 minutes a flow may go without a check.
+  const READ_LIMIT = 400;
   await page.evaluate(() => window.__frameClock.freeze());
-  const still = async () => {
-    const thrown = await page.evaluate(() => { const out = []; for (let i = 0; i < 8; i++) out.push(...window.__frameClock.step(50)); return out; });
-    const g = await grabStill(page, 50);
-    eyeErrors.push(...thrown, ...g.thrown);
-    return g.still;
+  const still = async (what) => {
+    const read = (async () => {
+      const thrown = await page.evaluate(() => { const out = []; for (let i = 0; i < 8; i++) out.push(...window.__frameClock.step(50)); return out; });
+      const g = await grabStill(page, 50);
+      eyeErrors.push(...thrown, ...g.thrown);
+      return g.still;
+    })();
+    read.catch(() => {});
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the eye adaptation check's picture (${what}) was not drawn and read in ${READ_LIMIT} s`)), READ_LIMIT * 1000); });
+    return Promise.race([read, late]).finally(() => clearTimeout(timer));
   };
   const eyeErrors = [];
   await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
   await look(0, 0.4, -0.1);
   await look(1, 0.4, -0.1);
-  const halves = async () => {
-    const s = await still();
+  const halves = async (what) => {
+    const s = await still(what);
     if (!s) return { top: 0, bottom: 0, at: 'no frame drawn' };
     const mean = (y0, y1) => {
       let sum = 0;
@@ -25272,7 +25281,7 @@ async function splitscreen6Flow(browser) {
     return { top: mean(0, s.h / 2), bottom: mean(s.h / 2, s.h), at };
   };
   await page.evaluate(() => { window.__cs.view.eye.enabled = false; });
-  const alike = await halves();
+  const alike = await halves('both eyes off');
   const eyes = await page.evaluate(() => {
     const v = window.__cs.view;
     const e = v.seatEyes[0];
@@ -25282,7 +25291,7 @@ async function splitscreen6Flow(browser) {
     e.lift = 1.45;
     return { n: v.seatEyes.length, plain };
   });
-  const lifted = eyes ? await halves() : null;
+  const lifted = eyes ? await halves("the second player's lifted") : null;
   const between = await page.evaluate(() => window.__cs.view.scene.imageProcessingConfiguration.exposure);
   await page.evaluate(() => { const v = window.__cs.view; if (v.seatEyes[0]) delete v.seatEyes[0].update; v.eye.enabled = true; });
   const ratio = (h) => (h ? (h.bottom + 1) / (h.top + 1) : 0);
