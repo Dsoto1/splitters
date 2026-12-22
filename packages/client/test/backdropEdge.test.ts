@@ -125,6 +125,10 @@ describe('the ground past the edge of a map meets the map', () => {
       expect(out.triangles).toBeGreaterThan(1000);
       expect(out.notUp).toBe(0);
     }
+    // A map of tiles without ground of its own: the land also runs under it.
+    const tiles = outside(makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]));
+    expect(tiles.triangles).toBeGreaterThan(100);
+    expect(tiles.notUp).toBe(0);
   });
 
   it('carries the trees and rocks near the edge: they stand on the ground that is drawn', () => {
