@@ -54,7 +54,19 @@ Made-up ground, a bot sent 31 m (28.6 m and 3.9 s without mines), 8 seeds a case
 
 **In real matches** (the 80 above; the planned length against the rest of the route; one encounter = one bot, looks less than 10 s apart): 3,481
 encounters, extra way median 4.5 m, 95 % under 35.8 m, longest 142.9 m; 155 over 40 m, 68 over 100 m. The 68 are at two places: Riot Junction's ladder at
-(120, 140) when the hill is the roof (54; about 188 m instead of 58), and Iron Compound's North gate (14; 186 m instead of 45). Whether they arrive wasn't measured.
+(120, 140) when the hill is the roof (54; about 188 m instead of 58), and Iron Compound's North gate (14; 186 m instead of 45). Whether they arrive, walked by
+one bot alone, 12 seeds each (`arrive.ts`, the study's own four mines):
+
+| The way | Without mines | With the mines |
+| --- | --- | --- |
+| Riot Junction, the ladder to the hill on the roof | 12 of 12, 12–17 s, 69 m | 12 of 12, 32–44 s, 200 m |
+| Iron Compound, the North gate | 12 of 12, 25–28 s, 45–61 m | **10 of 12**, 26–63 s, 45–221 m |
+
+None hurt. **The two that don't arrive** (seeds 1 and 7) stand in front of a mine from about 22 s to the end of the 2 minutes. The door ahead opens by a button, and
+the mine is on the way to that button. The mine rules find a safe place to go by; the walking code puts the button first and never goes there, nor drops
+the place when its time is up; and while there is such a place, the mine rules neither look again nor shoot. **Trial cure, not in the code**
+(`press-side.patch`, three lines: a place chosen because of a mine comes before the button): 12 of 12, 26–56 s, none hurt; Riot Junction the same to the
+tenth. It can only act where a Proximity Mine is on the way.
 
 **In the way** means the route would set the mine off (its trigger, the body and 0.15 m). One whose blast alone reaches the route, a bot walks past.
 
@@ -108,8 +120,9 @@ King of the Hill on Riot Junction and Runway Nine, 32 matches an arm.
   same answers (7,491 of 7,491 old against new; 19,800 cases quick look against full search; 80 of 80 matches the same to the field).
 
 ## The full bot scorecard
-Being played on `c6a839fc0c`. The reference, the lead's 368 on 7cf3922f26 (before the cheaper search): every one of the 20 limits held. Bots never lay Proximity
-Mines, so no match in it has one: it proves that nothing else moved, and says nothing about the rules themselves.
+**368 matches on `c6a839fc0c`, 75 maps: every one of the 20 limits held, and all 368 come out the same, field for field (timings left out), as the lead's on
+7cf3922f26 (before the cheaper search).** Marks and judgement: `proto/mine-scorecard` 2cad2fdae. Bots never lay Proximity Mines, so no match in it has one: it
+proves that nothing else moved, and says nothing about the rules themselves.
 
 ## Teammates' safety
 - A mine doesn't go off for its own side (as today), and never hurts teammates unless the match has team damage on. The matches here had it off.
