@@ -16,6 +16,15 @@ function yard(w: number): MapDocument {
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   return r.map;
 }
+/** A lane of five tiles (0 to 32 m) with a second way from end to end, 48 m off to the side: 128 m against 28. */
+function loop(): MapDocument {
+  const cells: [number, number][] = [];
+  for (let x = 0; x < 5; x++) cells.push([x, 0], [x, 6]);
+  for (let z = 1; z < 6; z++) cells.push([0, z], [4, z]);
+  const r = loadMap(makeMap(cells.map(([x, z]) => ({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 as const })), [[0, 0, 0], [32, 0, 0]]));
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.map;
+}
 let nextId = 900000;
 function plant(m: Any, by: Any, pos: Vec3, kind: 'mine' | 'inverter' = 'mine') {
   const p = { id: nextId++, owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS[kind].projectile, weapon: `core.${kind}`, pos: { ...pos }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: 0 };
@@ -79,8 +88,8 @@ describe('bots and Proximity Mines', () => {
     expect(v.get(bots[1].slot).mines).toEqual([p.id]);
   });
   /** A bot sent 28 m down a yard `w` tiles wide with a mine half way, laid by a teammate or an enemy. */
-  function walk(w: number, whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void, size = 1, from = 0) {
-    const m: Any = new Match(yard(w), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
+  function walk(w: number | 'loop', whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void, size = 1, from = 0) {
+    const m: Any = new Match(w === 'loop' ? loop() : yard(w), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
     const foe = m.addHuman('far')!;
     const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
     const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team });
@@ -90,7 +99,7 @@ describe('bots and Proximity Mines', () => {
     bot.weapons.clear();
     bot.weapons.set(weaponCode(def), { def, mag: 30, reserve: 90, alt: 0 });
     bot.current = weaponCode(def);
-    const z = w > 1 ? 8 : 0;
+    const z = w !== 'loop' && w > 1 ? 8 : 0;
     bot.move = { ...bot.move, pos: { x: from, y: 0, z }, velY: 0 };
     bot.size = size;
     const mine = plant(m, whose === 'mate' ? (mate ?? bot) : foe, { x: 14, y: 0, z });
@@ -294,6 +303,62 @@ describe('bots and Proximity Mines', () => {
     expect(early).toBe(false);
     expect(r.goneAt).toBeGreaterThan(4);
     expect(r.there).toBeLessThan(20);
+  });
+  const brainOf = (m: Any) => m.combatants().find((c: Any) => c.name === 'bot').bot;
+  it('takes a much longer safe way rather than shoot, and keeps to it when it plans its route again', () => {
+    let shots = 0;
+    let turnedBack = 0;
+    let far = 0;
+    const r = walk('loop', 'foe', 60, (m, _mate, k) => {
+      const brain = brainOf(m);
+      const bot = m.combatants().find((c: Any) => c.name === 'bot');
+      shots = brain.proxPopped;
+      far = Math.max(far, bot.move.pos.z);
+      // (Its route asked for afresh twice a second, as when its goal moves.)
+      if (k % 30 === 0) brain.lastPathTick = -Infinity, (brain.goal = null);
+      if (far > 12 && far < 47 && bot.move.pos.z < far - 3) turnedBack++;
+    });
+    expect(shots).toBe(0);
+    expect(r.goneAt).toBe(Infinity);
+    expect(r.near).toBeGreaterThan(4);
+    expect(turnedBack).toBe(0);
+    expect(far).toBeGreaterThan(44);
+    expect(r.there).toBeLessThan(45);
+    expect(r.unhurt).toBe(true);
+  });
+  it('doesn\'t shoot while the search for a longer way waits for the tick\'s budget', () => {
+    let shots = 0;
+    const r = walk('loop', 'foe', 12, (m) => {
+      const brain = brainOf(m);
+      shots = brain.proxPopped;
+      m.nav.takeSearch = () => !brain.viaSearch || brain.viaSearch.k < 16;
+    });
+    expect(shots).toBe(0);
+    expect(r.goneAt).toBe(Infinity);
+    expect(r.unhurt).toBe(true);
+  });
+  it('with a mine on each of the two ways there is none: it shoots', () => {
+    let second = false;
+    const r = walk('loop', 'foe', 30, (m) => {
+      if (second) return;
+      second = true;
+      plant(m, m.combatants().find((c: Any) => c.name === 'far'), { x: 16, y: 0, z: 48 });
+    });
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.goneAt).toBeLessThan(15);
+    expect(r.there).toBeLessThan(15);
+    expect(r.unhurt).toBe(true);
+  });
+  it('steps back out of the blast to the side when straight back is blocked, and then shoots', () => {
+    const r = walk(1, 'foe', 12, (m) => {
+      if (m.blocked) return;
+      m.blocked = true;
+      const real = m.nav.walkable.bind(m.nav);
+      m.nav.walkable = (a: Vec3, b: Vec3) => !(b.x < a.x && Math.abs(b.z - a.z) < 0.5) && real(a, b);
+    }, 1, 10.3);
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.there).toBeLessThan(12);
+    expect(r.unhurt).toBe(true);
   });
   it('takes a mine at a ladder\'s foot for one on its way up it', () => {
     const b = scene().bots[0].bot;
