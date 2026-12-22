@@ -25,14 +25,14 @@ const loaded = (doc: MapDocument): MapDocument => {
   return r.map;
 };
 
-/** Two platforms 2 m up across a 3 m gap (x 6 to 9), no stairs: the gap jump is the only way between them. */
-const gapMap = (withGun: boolean): MapDocument => {
+/** Two platforms 2 m up (or `up`) across a 3 m gap (x 6 to 9), no stairs: the gap jump is the only way between them. */
+const gapMap = (withGun: boolean, up = 2): MapDocument => {
   const doc = yard([
-    [0, 2, 8],
-    [15, 2, 8],
+    [0, up, 8],
+    [15, up, 8],
   ]);
-  doc.entities.push(block('west', [1, 8], [10, 2, 24]), block('east', [14.5, 8], [11, 2, 24]));
-  if (withGun) doc.entities.push(gun([15, 2, 8]));
+  doc.entities.push(block('west', [1, 8], [10, up, 24]), block('east', [14.5, 8], [11, up, 24]));
+  if (withGun) doc.entities.push(gun([15, up, 8]));
   return loaded(doc);
 };
 
@@ -138,6 +138,27 @@ describe('bots take parkour links', () => {
     // (A move counts once the bot is down and standing.)
     for (let t = 0; t < 30; t++) match.step();
     expect(bot.bot!.parkourDone.gap).toBeGreaterThan(0);
+    match.destroy();
+  });
+
+  // (Down in the gap it hops to get out, and each hop there was a miss of its own: three of them, a second later, and the
+  // jump was off for everyone. On Iron Coast one fall into the sunken deck did that.)
+  it('a bot that falls short once has missed the jump once, whatever it does down there', () => {
+    const match = new Match(gapMap(true, 5), undefined, 3);
+    const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
+    bot.move = { pos: { x: 0, y: 5, z: 8 }, velY: 0, grounded: true };
+    let fell = -1;
+    for (let t = 0; t < TICK_RATE * 20 && (fell < 0 || t < fell + TICK_RATE * 4); t++) {
+      match.step();
+      if (fell < 0 && !bot.move.grounded && bot.move.pos.x > 6.3) {
+        fell = t;
+        bot.move = { ...bot.move, pos: { ...bot.move.pos, x: 7.5, y: 1 }, velY: 0 };
+      }
+    }
+    expect(fell).toBeGreaterThan(0);
+    expect(bot.move.pos.y).toBeLessThan(4);
+    expect(bot.bot!.parkourMissed).toBe(1);
+    expect(match.nav!.linksOff).toBe(0);
     match.destroy();
   });
 
