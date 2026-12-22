@@ -19,7 +19,7 @@ import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { gripInside } from './gripInside.ts';
 import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
-import { SHIELD_ARM_3P, scaleWeaponModel, setMeleeWrist } from '../game/shieldArm3p.ts';
+import { SHIELD_ARM_3P, SPEAR_GUARD_3P, scaleWeaponModel, setMeleeWrist } from '../game/shieldArm3p.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import type { CreatureModel } from '@tiletrigger/shared';
@@ -380,6 +380,8 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     head,
     /** First person: how far (model m) each palm is from its point on the gun (0: on it). */
     miss: () => current?.anim.gripMiss ?? null,
+    /** CQ01-SPEAR-HOLD study: the two-handed spear's guard, changed live. */
+    spearGuard: (g: object) => Object.assign(SPEAR_GUARD_3P, g),
     /** The posed character's animator (tests: where its hands are drawn, gripCheck). */
     anim: () => current?.anim ?? null,
     /** Where the posed hands are drawn on the gun (model m from each hand's skin centre to its point; handProbe.ts). */

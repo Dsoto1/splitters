@@ -172,6 +172,26 @@ it('measures the spear hold', async () => {
       (globalThis as Any).__spearReach = g.fill ? { fill: g.fill, most: g.most ?? 0.25 } : undefined;
       run(40);
       read('idle', name);
+      if (process.env.JUMP) {
+        // Frame by frame: the left hand along the shaft (drawn, model cm) and the slide, walking, running and as the view turns.
+        const wave = (i: number, n: number) => Math.sin((i / n) * Math.PI * 2);
+        for (const [mv, st, n] of [['still', () => ({}), 60], ['walk', () => ({ speed: 3 }), 90], ['run', () => ({ speed: 6 }), 90], ['look up and down, 2 s', (i: number) => ({ pitch: 0.7 * wave(i, 120) }), 120], ['turn aim, 2 s', (i: number) => ({ aimYaw: 0.5 * wave(i, 120) }), 120], ['walk and look', (i: number) => ({ speed: 3, pitch: 0.7 * wave(i, 120) }), 120]] as [string, (i: number) => Any, number][]) {
+          run(40, st(0));
+          const z: number[] = [];
+          const sl: number[] = [];
+          for (let i = 0; i < n; i++) {
+            run(1, st(i));
+            const at = anim.drawnGrip()?.atL;
+            z.push((at[2] - (point - hold.support[2])) * 100);
+            sl.push((anim.supportHold?.slid ?? 0) * 100);
+          }
+          const step = (v: number[]) => v.slice(1).map((x, i) => Math.abs(x - v[i]!));
+          // Back and forth: steps of the slide that turn round within 6 frames of the last one.
+          const ch = sl.slice(1).map((x, i) => Math.sign(+(x - sl[i]!).toFixed(3))).map((d, i) => [d, i] as const).filter(([d]) => d);
+          rows.push({ look, guard: name, moment: 'jump', mv, handStep: +Math.max(...step(z)).toFixed(2), handRange: +(Math.max(...z) - Math.min(...z)).toFixed(1), slideStep: +Math.max(...step(sl)).toFixed(2), slideRange: +(Math.max(...sl) - Math.min(...sl)).toFixed(1), flips: ch.slice(1).filter(([d, i], k) => d !== ch[k]![0] && i - ch[k]![1] <= 6).length });
+        }
+        continue;
+      }
       if (process.env.IDLE === 'only') continue;
       for (const [mv, st] of (process.env.MOVES === 'off' ? [] : ([['walk', { speed: 3 }], ['run', { speed: 6 }], ['strafe', { speed: 3, moveAngle: Math.PI / 2 }], ['crouch', { stance: 1 }], ['up', { pitch: 0.7 }], ['down', { pitch: -0.7 }]] as [string, Any][]).filter(([m]) => !process.env.MOVES || process.env.MOVES.split(',').includes(m))) as [string, Any][]) {
         run(60, st);

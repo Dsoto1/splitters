@@ -260,3 +260,21 @@ belts do too; only the pictures tell which of these show.)
 | rollerbot | 3.3 · 175° / 112° · 0 | 2.6 · 109° / 88° · 0 | 2.4 · 119° / 87° · 0 |
 | crewquartermaster | 1.3 · 175° / 109° · 0 | 3.5 · 106° / 86° · 0 | 3.4 · 115° / 85° · 0 |
 | abyssalhunter | 1.1 · 175° / 103° · 0 | 4.9 · 105° / 81° · 0 | 4.7 · 114° / 80° · 0 |
+
+## Does the left hand jump along the shaft?
+Frame by frame at 60 frames a second (the drawn hand along the shaft; `JUMP=1` in the proto test), twelve bodies, today / C with the stop / D:
+
+| | largest move in a frame, cm | largest range, cm | the slide turning round within 6 frames |
+|---|---|---|---|
+| standing, or the aim turning | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| walking | 0.4 / 1.0 / 1.0 | 1.2 / 7.9 / 2.6 | 0 / 10 / 1 |
+| running | 1.0 / 3.5 / 1.9 | 1.9 / 13.8 / 3.1 | 0 / 10 / 0 |
+| looking up and down, 2 s | 2.3 / 3.5 / 2.7 | 4.6 / 19.9 / 11.7 | 0 / 5 / 4 |
+| walking and looking | 1.2 / 3.1 / 1.7 | 4.5 / 14.9 / 7.3 | 0 / 7 / 1 |
+
+C's hand travels along the shaft with every step on some bodies; D's stays near today's. The slide goes in whole centimetres, so a slow slide shows as
+1 cm ticks: solving for the exact distance instead would remove those, not the travel.
+
+## The rule for a free shaft
+The slide stops at the shaft's nearest point to the shoulder. Past it the hand gets no nearer, only closer to the other hand. That is the game's rule for a
+free shaft, not a tuning number; a long gun's own slide is untouched.
