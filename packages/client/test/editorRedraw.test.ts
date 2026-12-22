@@ -262,6 +262,31 @@ describe('the view after edits is what a fresh view draws', () => {
       ['undo the delete', (h) => void h.undo()],
     ]), 120_000);
 
+  it('from the level below: a long house over it turned about its middle; the wash on the floor being edited turns with it', () => {
+    const building: BuildingData = { roof: 'flat', rev: 1, storeys: [{ z: 0, bays: [0, 1, 2, 3, 4, 5].flatMap((x) => [`${x},0`, `${x},1`]) }] };
+    const long = { ...buildingDefinition('local.long', 'Long house', building), category: 'My structures', building } as Built;
+    const its = (doc: MapDocument) => doc.setPieces!.find((p) => p.piece === 'local.long')!;
+    const turn = (rotation: 0 | 1, x: number, y: number) => (h: EditHistory) => h.execute('Turn', update(h.doc, its(h.doc).id, { rotation, x, y }));
+    return run([
+      ['a long house', (h) => (h.execute('Structure', { kind: 'setSetPieceDefs', before: h.doc.setPieceDefs!, after: [...h.doc.setPieceDefs!, long] }), h.execute('Place', ok(placeStructureCommand(h.doc, long, { x: 8, y: 6, rotation: 0, seat: { mode: 'snap', at: 'average' }, ground: 'fit' }, lib)).command), { level: -1, showAll: false })],
+      ['turned about its middle', turn(1, 9, 7)],
+      ['turned back', turn(0, 8, 6)],
+    ]);
+  }, 120_000);
+
+  it('from the level below: a wall over it moved 12 m along and 7 m across; its outline goes with it', () => {
+    const move = (dx: number, dz: number) => (h: EditHistory) => {
+      const e = h.doc.entities.find((x) => x.id === 'blk_b')! as MapEntity & { position: [number, number, number] };
+      h.execute('Move', { kind: 'updateEntities', before: [e], after: [{ ...e, position: [e.position[0] + dx, e.position[1], e.position[2] + dz] } as MapEntity] });
+    };
+    return run([
+      ['below ground', () => ({ level: -1, showAll: false })],
+      ['moved', move(12, -7)],
+      ['undone', (h) => void h.undo()],
+      ['moved by half', move(6, -3.5)],
+    ]);
+  }, 120_000);
+
   it('a style changed, a level changed, every level shown, a copy edited in place', () =>
     run([
       ["one copy's style", (h) => h.execute('Style', update(h.doc, aHouse(h.doc), { pack: 'collegiate' }))],
