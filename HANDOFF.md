@@ -225,7 +225,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - Networked observer untested (same path as seat 2 by code).
   - Next: the lead, then GPT and the owner, before any build.
 
-## Claim (2026-12-22 07:10 UTC, lane B weapons session): BOT-MINE-NAV, bots getting past Proximity Mines (lead 06:40; GPT MASTER 14e533b9d7: yes to a separate candidate, for evaluation)
+## Claim (2026-12-22 07:30 UTC, lane B weapons session): two small fixes on `wip/fixes-b-weapons-20261222` (lead 07:25), from main
+- **BOT-OWN-EYE:** a bot of a small or large body aims from a full-size body's eye at things that aren't players (found on Gravity Inverters), and from close up misses. Files: packages/shared/src/bots/brain.ts (the places that take the eye from `STANCES[…].eye` alone), packages/shared/test/botOwnEye.test.ts. Kept off `wip/bot-mine-nav` until its comparison is done, then merged into it.
+- **Heat notes:** the `design` notes (ours, not shown to players) of content/weapons/stormvolt.json, mount_mg.json, speeder_guns.json, tank_cannon.json, and the generated table. No number, no text a player reads.
+
+## Claim (2026-12-22 06:50 UTC, lane B weapons session): BOT-MINE-NAV, bots getting past Proximity Mines (lead 06:40; GPT MASTER 14e533b9d7: yes to a separate candidate, for evaluation)
 - **Files:** packages/shared/src/bots/brain.ts (`hazardAhead`, the Proximity Mine step before it, the pop plan's lookup, BOT_SWITCHES), packages/shared/src/sim/match.ts (`armedMines` and the bot view's `hazards`), packages/shared/test/botMineNav.test.ts. Branch `wip/bot-mine-nav` from main, apart from `wip/fix-npc-cover-range` (its `wantCover` block isn't touched here).
 - **Does:** own side's mines passed; an enemy's gone round, else shot from outside its blast with no teammate in it. A switch for each part. **Unchanged:** what bots know of mines, the Inverter rules, placement, caps, expiry, limits.
 - **Measured before any landing:** every variant on the same seeds, CTF's long stops, a third map, the ladder, teammates in the blast, the full scorecard, and what it costs a player who holds a route with mines. No check run without the lead's word.
