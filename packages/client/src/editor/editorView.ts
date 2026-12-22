@@ -18,7 +18,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -71,6 +71,8 @@ interface EntityMarker {
   placed?: MapEntity;
   placedEpoch?: number;
   placedLift?: number;
+  /** A light's: how far its fixture was made to reach up to the ceiling over it (settle.ts fixtureGap). */
+  gap?: number;
 }
 
 /** A set piece as MapMaker outlines it (placing or selected): the grid cells it claims and its ports. */
@@ -1149,6 +1151,9 @@ export class EditorView {
     // An edit's new boxes (ceilings to hang from, floors to stand on) move only the entities where it changed them.
     const region = this.boxRegion;
     this.boxRegion = undefined;
+    // (A light's fixture is made to reach the ceiling over it: where ceilings may have changed (all over when another level
+    // is drawn), the lights are asked again.)
+    const overhead = on?.ceilings === this.scenario.ceilings ? null : region ? regionTest(region) : () => true;
     let again: readonly EditRect[] | null = null;
     if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || (on.ceilings !== this.scenario.ceilings && !region)) {
       this.placedOn = { ground: this.shownTerrain, made: this.groundMade, docGround: doc.terrain, ceilings: this.scenario.ceilings, rebed: this.rebedCache };
@@ -1179,6 +1184,8 @@ export class EditorView {
       let m = this.markers.get(e.id);
       // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
       if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
+      const gap = e.kind !== 'light' ? 0 : m?.placed === e && !overhead?.(e.position[0], e.position[2]) ? m.gap! : fixtureGap(this.scenario.ceilings, e);
+      if (gap) key += `|gap:${gap}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
         m.ring?.dispose();
@@ -1198,6 +1205,7 @@ export class EditorView {
           m = e.kind === 'spawn' ? this.createSpawnMarker(e.id) : { key, node: this.entityNode(e, e.id, teams) };
         }
         m.key = key;
+        m.gap = gap;
         this.markers.set(e.id, m);
         this.nodeEntity.set(m.node, e.id);
       }
