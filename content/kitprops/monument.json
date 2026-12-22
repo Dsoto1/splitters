@@ -157,6 +157,27 @@
       ]
     },
     {
+      "id": "kit.monument.flagpole",
+      "displayName": "Tall Flagpole",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (asked for by St. Jasper's campus, 22 Dec 2026, for any parade ground, town hall, fort or stadium): a white pole 14 m tall with a gilt ball, on two low steps of trim stone 2.4 m and 1.6 m wide, flying one flag 3.2 x 2 m of our own: a plain field and one broad rising band (a level gold band on crimson would be Spain's flag), no letters or badge, in the Lamp Post with Banner's four colour pairs. It stands where the pole is placed and the flag reaches +x. Still. Collides as its steps, low enough to walk up, and the pole, not as the flag."
+      },
+      "size": [6.8, 14, 2.4],
+      "bounds": "within",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": { "kind": "flagpole", "steps": [[2.4, 0.17], [1.6, 0.17]], "foot": 0.095, "top": 0.055, "ball": 0.15, "flag": [3.2, 2.0], "hang": 0.32 },
+      "lods": [{ "distance": 0 }, { "distance": 30 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "crimson", "seed": 12101, "look": { "stone": "#c8c0ae", "pole": "#ece8de", "gilt": "#c39a3d", "flag": "#7b2027", "band": "#c9a54a" } },
+        { "index": 1, "name": "navy", "seed": 12102, "look": { "stone": "#c8c0ae", "pole": "#ece8de", "gilt": "#c39a3d", "flag": "#23304f", "band": "#c9a54a" } },
+        { "index": 2, "name": "slate", "seed": 12103, "look": { "stone": "#c8c0ae", "pole": "#ece8de", "gilt": "#c39a3d", "flag": "#5b5f63", "band": "#d8d9d6" } },
+        { "index": 3, "name": "royal_purple", "seed": 12104, "look": { "stone": "#c8c0ae", "pole": "#ece8de", "gilt": "#c39a3d", "flag": "#4b2a84", "band": "#f2f0ea" } }
+      ]
+    },
+    {
       "id": "kit.monument.island_bed",
       "displayName": "Kerbed Island Bed",
       "category": "Plants & Flowers",
