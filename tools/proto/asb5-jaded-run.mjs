@@ -161,14 +161,16 @@ async function pageGrab([regions, zeroTime]) {
     const boxes = (regions ?? []).map((r) => {
       const pts = r.pts.map(([x, y, z]) => V.Project(new V(x, y, z), M.Identity(), tm, vp));
       const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-      return { id: r.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), behind: pts.some((p) => p.z < 0 || p.z > 1) };
+      // (Project counts a view's rows from the viewport's own y, which Babylon counts from the bottom: moved to the picture's rows.)
+      const dy = (h - vp.y - vp.height) - vp.y;
+      return { id: r.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys) + dy, y1: Math.max(...ys) + dy, behind: pts.some((p) => p.z < 0 || p.z > 1) };
     });
     const p = cam.globalPosition, d = cam.getForwardRay(1).direction;
     return { name: cam.name, rect: [vp.x, h - vp.y - vp.height, vp.width, vp.height], pos: [p.x, p.y, p.z].map((x) => +x.toFixed(3)), dir: [d.x, d.y, d.z].map((x) => +x.toFixed(3)), fov: cam.fov, boxes };
   });
   const lifts = [v.eye, ...(v.seatEyes ?? [])].map((e) => (e ? e.lift : null));
   // exposure: the scene's after the frame (the first seat's); a view's own is that divided by the first lift, times its own.
-  return { png, meta: { size: [cv.width, cv.height], exposure: sc.imageProcessingConfiguration.exposure, lifts, views: meta } };
+  return { png, meta: { rows: 'picture', size: [cv.width, cv.height], exposure: sc.imageProcessingConfiguration.exposure, lifts, views: meta } };
 }
 /**
  * The fighter three times in one task, so no game frame comes between (the same pose, the animation's time held): as
@@ -179,8 +181,7 @@ async function pageFighter([slot, regions, grabSrc]) {
   const v = window.__cs.view, sc = v.scene;
   const av = v.avatars?.get?.(slot);
   if (!av) return { error: 'no avatar' };
-  // (Its body's meshes are the animator's own, not under the avatar's root; what it holds is.)
-  const all = [...new Set([...av.root.getChildMeshes(false), ...(av.anim?.ch?.meshes ?? [])])].filter((m) => m.getTotalVertices?.() > 0);
+  const all = av.root.getChildMeshes(false).filter((m) => m !== av.placeholder && m.getTotalVertices?.() > 0);
   // Marks over its head (a team disc, a rank, an aura) are not its body: off.
   const marks = new Set([av.tag?.node, av.rankHalo, av.aura, av.crown].filter(Boolean).flatMap((n) => [n, ...(n.getChildMeshes?.(false) ?? [])]));
   for (const n of marks) n.setEnabled?.(false);
@@ -204,10 +205,11 @@ async function pageFighter([slot, regions, grabSrc]) {
     out.a = await grab([regions, true]);
     for (const m of meshes) m.material = window.__flat;
     out.m = await grab([null, true]);
-    for (const m of meshes) m.isVisible = false;
+    window.__fighterShow = false;
     out.b = await grab([null, true]);
   } finally {
-    for (const [m, mat, vis] of saved) { m.material = mat; m.isVisible = vis; }
+    for (const [m, mat] of saved) m.material = mat;
+    window.__fighterShow = true;
     sc.useConstantAnimationDeltaTime = false;
   }
   return { seen, ...out };
@@ -300,11 +302,14 @@ await page.evaluate((q) => {
   // The first-person weapon and the players' own bodies are hidden; the fighter (window.__fighter) is not.
   v.scene.onBeforeRenderObservable.add(() => {
     const av = window.__fighter != null ? v.avatars?.get?.(window.__fighter) : null;
-    const body = av?.anim?.ch?.meshes ?? [];
-    for (const m of v.scene.meshes) if (m.skeleton && m.isVisible && !(av && (body.includes(m) || m.isDescendantOf(av.root)))) m.isVisible = false;
+    const own = av ? new Set(av.root.getChildMeshes(false)) : new Set();
+    for (const m of v.scene.meshes) if (m.skeleton && m.isVisible && !own.has(m)) m.isVisible = false;
+    // The fighter (its body, every level of detail, and what it holds) shows only while window.__fighterShow is set.
+    for (const m of own) if (m !== av.placeholder) m.isVisible = !!window.__fighterShow;
     for (const cam of v.scene.cameras) for (const m of cam.getChildMeshes(false)) if (m.isVisible) m.isVisible = false;
   });
 }, Q);
+if (info.fighter !== null) await page.evaluate((f) => { window.__fighter = f; }, info.fighter);
 const cost0 = await page.evaluate(pageCost);
 if (PARTS.includes('cost')) writeFileSync(`${OUT}/${TAG}-meshes.json`, JSON.stringify(await page.evaluate(pageMeshes)));
 const results = { tag: TAG, quality: Q, seats: SEATS, hour: HOUR, serve: SERVE, size: [W, H], warm, fighter: info, costAfterWarmup: cost0, shots: [], views: [], strafe: [], fighterShots: [] };
@@ -417,7 +422,7 @@ if (PARTS.includes('debug') && info.fighter !== null) {
 // on the crate (head and shoulders before the band), and standing at the north wall in the shade.
 if (PARTS.includes('fighter') && info.fighter !== null) {
   const f = info.fighter;
-  await page.evaluate((f) => { window.__fighter = f; }, f);
+  await page.evaluate(() => { window.__fighterShow = true; });
   const LOOKS = String(a.looks ?? info.look).split(',');
   const DIST = String(a.dist ?? '6,18').split(',').map(Number);
   const POSES = String(a.poses ?? 'stand,crouch,crate,shade').split(',');

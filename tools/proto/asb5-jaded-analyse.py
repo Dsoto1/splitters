@@ -27,6 +27,16 @@ def lab(rgb):
     f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], axis=-1)
 
+def fix(meta):
+    """Pictures taken before the run script moved the boxes to the picture's own rows (two seats: the views are stacked)."""
+    if meta.get('rows') == 'picture': return meta
+    H = meta['size'][1]
+    for v in meta['views']:
+        dy = v['rect'][1] - (H - v['rect'][1] - v['rect'][3])
+        for b in v['boxes']: b['y0'] += dy; b['y1'] += dy
+    meta['rows'] = 'picture'
+    return meta
+
 def box_px(b, rect, shrink=1):
     """A region's box clipped to its view, a pixel in from its edges."""
     x0 = int(np.ceil(max(b['x0'], rect[0]))) + shrink; x1 = int(np.floor(min(b['x1'], rect[0] + rect[2]))) - shrink
@@ -65,6 +75,7 @@ for mf in sorted(glob.glob(f'{RAW}/*.json')):
     if not os.path.exists(base + '.png'): continue
     meta = json.load(open(mf))
     if not isinstance(meta, dict) or 'views' not in meta: continue
+    fix(meta)
     name = os.path.basename(base); tag = run_of(name)
     if tag is None: continue
     shot = name[len(tag) + 1:]
@@ -95,7 +106,7 @@ for mf in sorted(glob.glob(f'{RAW}/*-strafe-*.json')):
 for (tag, view, house), files in sorted(seqs.items()):
     per = {}
     for base in sorted(files):
-        meta = json.load(open(base + '.json')); Y = luma(load(base + '.png')); v = meta['views'][0]
+        meta = fix(json.load(open(base + '.json'))); Y = luma(load(base + '.png')); v = meta['views'][0]
         for b in v['boxes']:
             p = box_px(b, v['rect'])
             if not p: continue
@@ -144,7 +155,7 @@ for af in sorted(glob.glob(f'{RAW}/*-fighter-*-a.png')):
     if not m: continue
     look, house, pose, dist = m.group(1), m.group(2), m.group(3), int(m.group(4))
     A = load(af); M = load(base + '-m.png'); B = load(base + '-b.png')
-    meta = json.load(open(base + '-a.json')); r = RUNS[tag]
+    meta = fix(json.load(open(base + '-a.json'))); r = RUNS[tag]
     for vi, v in enumerate(meta['views']):
         boxes = {b['id']: b for b in v['boxes']}
         body = boxes.get('body')
