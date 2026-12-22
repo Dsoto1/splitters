@@ -406,7 +406,8 @@ export class BorderVisuals {
         const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
         const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
         // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
-        // end and underside show from the beach as a dark slab over the trees.
+        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
+        // outwards, and the band's long pieces run straight over it.)
         const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
         const high = 1 - down * down * (3 - 2 * down);
         bandRows.forEach(([v, k], b) => {
@@ -415,7 +416,7 @@ export class BorderVisuals {
           // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
           // it floated over the headland).
           const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)), z, b === 0 ? darker : dark);
+          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
         });
       }
       g.grid(n + 1, bandRows.length);

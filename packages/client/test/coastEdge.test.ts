@@ -123,13 +123,19 @@ describe('the shore past a coast side', () => {
         if (Math.min(...mine.map((q) => q[2])) < c.edge.a[1] / 2 + c.edge.b[1] / 2 + 100) points.push(...mine);
       }
       const south = Math.min(...points.map((q) => q[2]));
-      for (const [x, y, z] of points.filter((q) => q[2] < south + 0.01)) {
-        expect(y - coastHeightAt(sides, x, z)!, `the band's end at ${x.toFixed(0)}, ${z.toFixed(0)}`).toBeLessThan(0.3);
-        ends++;
+      const last = points.filter((q) => q[2] < south + 0.01).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
+      // Between its points too: the ground falls away outwards, and a straight line over it would leave a thin gap.
+      for (let i = 1; i < last.length; i++) {
+        const [[x0, y0], [x1, y1]] = [last[i - 1]!, last[i]!];
+        for (let k = 0; k <= 1; k += 0.05) {
+          const x = x0 + (x1 - x0) * k;
+          expect(y0 + (y1 - y0) * k - coastHeightAt(sides, x, south)!, `the band's end at ${x.toFixed(0)}, ${south.toFixed(0)}`).toBeLessThan(0);
+          ends++;
+        }
       }
       // Along the forest it is still a wall.
       expect(Math.max(...points.map(([x, y, z]) => y - (coastHeightAt(sides, x, z) ?? y)))).toBeGreaterThan(10);
     }
-    expect(ends).toBeGreaterThanOrEqual(10);
+    expect(ends).toBeGreaterThanOrEqual(100);
   });
 });
