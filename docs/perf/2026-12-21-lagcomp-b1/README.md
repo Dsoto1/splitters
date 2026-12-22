@@ -290,7 +290,7 @@ was compared with what this report's own rounds give for the same spots on the b
 | Seat 2, 30 fps, both builds | 94 | 79 / 79.1 ± 2.3 | 91 / 89.2 ± 1.8 |
 | Seat 1, 60 fps, today's build | 48 | 47 / 45.4 ± 1.3 | 48 / 46.9 ± 0.9 |
 | Seat 2, 60 fps, B1 | 44 | 41 / 41.1 ± 1.3 | 42 / 42.3 ± 1.0 |
-| Seat 2, 60 fps, today's build | | *running* | *running* |
+| Seat 2, 60 fps, today's build | 49 | 45 / 45.4 ± 1.3 | 46 / 47.3 ± 1.0 |
 
 In all of them: no round judged otherwise than the match judged it, none lost, none that reached the match with another stamp than
 the shooting seat's frame had. The right button was tried by hand in both seats, not in this proof.
