@@ -8080,6 +8080,19 @@ export class BotBrain {
       return undefined;
     }
     if (this.allyNear(view, m.pos.x, m.pos.y + 0.9, m.pos.z, m.blast + 0.5)) return null;
+    // Once more, just before: the mines, doors and its own place may have changed since that look.
+    if (BOT_SWITCHES.mineRound && goal) {
+      if (!view.nav.takeSearch()) return null;
+      const way = this.clearRoute(view, goal, this.agile(view), this.tall(view));
+      if (way) {
+        this.minesRounded++;
+        this.mineDetour = true;
+        this.noWayRound = null;
+        this.path = way;
+        this.pathIndex = 1;
+        return Math.atan2(way[1]!.x - me.x, way[1]!.z - me.z);
+      }
+    }
     this.proxPopped++;
     this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
     return null;

@@ -1025,7 +1025,8 @@ What they know of mines is as before: every armed one. They still never lay one,
   planned with the mines closed, wherever its goal goes, until the plain one is clear too (`mineDetour`). It looks a few route searches a tick
   (`PROX_SEARCHES`, out of the tick's budget), and shoots only after a finished look for this mine, from about here, in the last
   2 s, that found none; a look skipped (a fight, a ladder, in the air) or not finished doesn't count. The closed search closes
-  whole navmesh polygons, so a way that exists only inside a large open one, more than 13 m off, can be missed.
+  whole navmesh polygons; where that finds none, the ground between the blasts inside them is searched too, however large they
+  are (`nav/clearWay.ts`; it misses only gaps a few decimetres wide), and it is asked once more just before the first round.
 - **A teammate who comes into the blast** while it is shooting: it holds its fire and waits.
 - **No way round:** it stands outside the blast, stepping back to there first (to the side where straight back is blocked), and shoots the mine: only with nobody to
   fight in sight, a gun in hand that can (`canPop`), a clear line, and no teammate in the blast. It aims from its own
