@@ -16867,7 +16867,14 @@ async function breakthroughFlow(browser) {
       const d = m.combatants().find((c) => m.mode.sideOf(c) === 'defend' && c.alive && c.slot !== window.__cs.slot);
       // Its 10 s from now (one caught behind the line as the sector fell has already had some of them).
       m.mode.behind.delete(d.slot);
-      // Far from the attackers' spawn and their way to the guns, so only the fall-back hurts it.
+      // Everyone else keeps still meanwhile: far from the attackers' way as it stands, one who sees it shoots at it (22 of
+      // its 115 health before the 10 s were over, CI run 51040937005), and a target destroyed moves the line on, which
+      // starts its 10 s again.
+      const bots = m.slots.filter((c) => c?.bot).map((c) => c.bot);
+      for (const bot of bots) {
+        const think = bot.think.bind(bot);
+        bot.think = (v) => ({ ...think(v), forward: 0, right: 0, buttons: 0 });
+      }
       const hold = () => (d.move = { pos: { x: 70, y: 0.2, z: -72 }, velY: 0, grounded: false });
       hold();
       m.step();
@@ -16876,6 +16883,7 @@ async function breakthroughFlow(browser) {
       for (let i = 0; i < 60 * 9; i++) (hold(), m.step());
       const at9 = d.health;
       for (let i = 0; i < 60 * 2 && d.alive; i++) (hold(), m.step());
+      for (const bot of bots) delete bot.think;
       return { warned, health, at9, at11: d.alive ? d.health : 0 };
     });
     check(fallback.warned && fallback.at9 >= fallback.health && fallback.at11 < fallback.at9, `a defender left behind the new line is warned, then hurt (${JSON.stringify(fallback)})`);
