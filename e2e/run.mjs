@@ -27806,11 +27806,36 @@ async function progressionFlow(browser) {
 }
 
 /**
+ * The card after a match stands above the vote on the next map, all of it on the screen, and each of its choices is
+ * what the mouse finds at its middle. (`who`: whose screen, in the check's words and the picture's name.)
+ */
+async function cardAboveVote(page, w, h, who = '') {
+  await page.setViewportSize({ width: w, height: h });
+  const seen = await page.waitForFunction((width) => {
+    const card = document.getElementById('match-progress');
+    const vote = document.getElementById('map-vote');
+    const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
+    if (innerWidth !== width || !card || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
+    const under = (b) => {
+      const r = b.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+    };
+    const c = card.getBoundingClientRect();
+    const v = vote.getBoundingClientRect();
+    return { card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
+  }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+  check(!!seen && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
+    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
  * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own. While both are up,
- * the card stands above the vote and each of its choices can be clicked.
+ * the card stands above the vote and each of its choices can be clicked, with two players on one screen too.
  */
 async function intermissionvoteFlow(browser) {
   const errors = [];
@@ -27841,29 +27866,33 @@ async function intermissionvoteFlow(browser) {
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
   await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
-  for (const [w, h] of [[1280, 720], [844, 390]]) {
-    await page.setViewportSize({ width: w, height: h });
-    const seen = await page.waitForFunction((width) => {
-      const card = document.getElementById('match-progress');
-      const vote = document.getElementById('map-vote');
-      const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
-      if (innerWidth !== width || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
-      const under = (b) => {
-        const r = b.getBoundingClientRect();
-        const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
-      };
-      return { card: Math.round(card.getBoundingClientRect().bottom), vote: Math.round(vote.getBoundingClientRect().top), buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
-    }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
-    check(!!seen && seen.card <= seen.vote && Object.values(seen.buttons).every((x) => x === 'itself'), `${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
-    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
-  }
+  await cardAboveVote(page, 1280, 720);
+  await cardAboveVote(page, 844, 390);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press('1');
   await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
+
+  // Two players on one screen: the card and the vote are the whole screen's (they were cut to the first player's half,
+  // and at this size none of the card's choices could be seen).
+  const couch = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const two = await couch.newPage();
+  livePages.add(two);
+  two.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await two.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2&vote=1`);
+  const both = await two.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft?.() > 0 && window.__couch?.seats?.length && window.__cs.career?.() ? true : null, null, { timeout: T(180000) }).then(() => true, () => false);
+  check(both, 'two players on one screen: a match starts (the vote on)');
+  if (both) {
+    await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(two, (m) => {
+      m.endMatch();
+      globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
+    });
+    await cardAboveVote(two, 1280, 720, 'two players, ');
+  }
+  await couch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
