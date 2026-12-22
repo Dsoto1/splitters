@@ -143,7 +143,7 @@ describe("a set piece's floor carries props like any other", () => {
     // Something does float outside: the fix settles that one alone.
     const float: MapDocument = { ...d, entities: [...d.entities, prop('kite', [20, 2, 20])] };
     expect(floatingProps(expandSetPieces(float, lib).map).map((f) => f.id)).toEqual(['kite']);
-    const fixed = issueFix(float, { severity: 'warning', code: 'prop.floating', message: '1 prop floats' })!.run();
+    const fixed = issueFix(float, { code: 'prop.floating', message: '1 prop floats' })!.run();
     if ('error' in fixed) throw new Error(fixed.error);
     const after = applyCommand(float, fixed.command);
     expect(at(after, 'desk')).toEqual([0, 0, 2]);
