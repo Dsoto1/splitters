@@ -10,6 +10,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { GLASS, destructibleBox, glassBlocks, glassCracks, rayOBox, windowPanes, type GlassKind, type MapDocument, type OBox, type Vec3 } from '@tiletrigger/shared';
+import { cloudReady } from './cloudShadows.ts';
 import { skyReflection } from './reflections.ts';
 
 /**
@@ -224,6 +225,13 @@ interface Crack {
   matrix: Float32Array;
 }
 
+/** The cracks showing: one mesh, an instance (a matrix) each, in the list's order. */
+interface CrackSheet {
+  mesh: Mesh;
+  matrices: Float32Array;
+  list: Crack[];
+}
+
 /**
  * Every pane of glass in a map, instanced. Built with the map; `apply`
  * follows the replicated health of each pane, `strike` puts a crack where a
@@ -238,7 +246,7 @@ export class GlassVisuals {
   private frames: { mesh: Mesh; matrices: Float32Array } | null = null;
   private bars = new Map<string, BarSet>();
   private readonly barsDirty = new Set<BarSet>();
-  private cracks: { mesh: Mesh; matrices: Float32Array; list: Crack[] } | null = null;
+  private cracks: CrackSheet | null = null;
 
   constructor(private readonly scene: Scene) {}
 
@@ -433,31 +441,53 @@ export class GlassVisuals {
     return { point, normal: { x: n.x, y: n.y, z: n.z } };
   }
 
-  private addCrack(pane: number, at: Vec3, n: Vector3): void {
-    if (!this.cracks) {
-      const mesh = CreatePlane('glass_cracks', { size: 1, sideOrientation: Mesh.DOUBLESIDE }, this.scene);
-      const m = new StandardMaterial('glassCrackMat', this.scene);
-      m.diffuseTexture = crackTexture(this.scene);
-      m.useAlphaFromDiffuseTexture = true;
-      m.diffuseColor = new Color3(0.95, 0.97, 0.98);
-      m.emissiveColor = new Color3(0.25, 0.27, 0.28);
-      m.specularColor = new Color3(0.6, 0.6, 0.6);
-      m.specularPower = 128;
-      m.zOffset = -2;
-      m.backFaceCulling = false;
-      m.disableDepthWrite = true;
-      mesh.material = m;
-      mesh.isPickable = false;
-      mesh.alwaysSelectAsActiveMesh = true;
-      // Its bounds are a unit plane at the origin, so distance sorting would put it anywhere: draw the cracks after
-      // the other see-through things (glass, water). Depth testing still hides them behind walls.
-      mesh.alphaIndex = 1000;
-      const matrices = new Float32Array(MAX_CRACKS * 16);
-      mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
-      mesh.thinInstanceCount = 0;
-      this.cracks = { mesh, matrices, list: [] };
+  /** The one mesh every crack is an instance of, made with the first of them (or by the warm-up). */
+  private crackSheet(): CrackSheet {
+    if (this.cracks) return this.cracks;
+    const mesh = CreatePlane('glass_cracks', { size: 1, sideOrientation: Mesh.DOUBLESIDE }, this.scene);
+    const m = new StandardMaterial('glassCrackMat', this.scene);
+    m.diffuseTexture = crackTexture(this.scene);
+    m.useAlphaFromDiffuseTexture = true;
+    m.diffuseColor = new Color3(0.95, 0.97, 0.98);
+    m.emissiveColor = new Color3(0.25, 0.27, 0.28);
+    m.specularColor = new Color3(0.6, 0.6, 0.6);
+    m.specularPower = 128;
+    m.zOffset = -2;
+    m.backFaceCulling = false;
+    m.disableDepthWrite = true;
+    cloudReady(m);
+    mesh.material = m;
+    mesh.isPickable = false;
+    mesh.alwaysSelectAsActiveMesh = true;
+    // Its bounds are a unit plane at the origin, so distance sorting would put it anywhere: draw the cracks after
+    // the other see-through things (glass, water). Depth testing still hides them behind walls.
+    mesh.alphaIndex = 1000;
+    const matrices = new Float32Array(MAX_CRACKS * 16);
+    mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    mesh.thinInstanceCount = 0;
+    return (this.cracks = { mesh, matrices, list: [] });
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): the cracks' program, which the first round stopped by a pane used to
+   * build mid-fight (docs/perf/2026-12-18-r03-shaders-after-gate.md; e2e warmvariants). On a map with panes their sheet
+   * draws one crack of zero size (an all-zero matrix: nothing on screen) until the returned end; without panes, nothing.
+   */
+  warmDraw(): () => void {
+    if (!this.panes.length) return () => undefined;
+    const c = this.crackSheet();
+    if (!c.list.length) {
+      c.matrices.fill(0, 0, 16);
+      c.mesh.thinInstanceCount = 1;
+      c.mesh.thinInstanceBufferUpdated('matrix');
     }
-    const c = this.cracks;
+    return () => {
+      if (!c.mesh.isDisposed() && !c.list.length) c.mesh.thinInstanceCount = 0;
+    };
+  }
+
+  private addCrack(pane: number, at: Vec3, n: Vector3): void {
+    const c = this.crackSheet();
     // The plane faces -z: turn it to the pane's normal, with a random twist.
     const q = new Quaternion();
     Quaternion.FromUnitVectorsToRef(new Vector3(0, 0, -1), n, q);

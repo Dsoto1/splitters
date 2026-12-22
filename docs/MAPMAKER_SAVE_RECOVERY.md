@@ -29,6 +29,11 @@ save opens its newest readable version).
   `close()`: a question asked before that frame (New → Stay, then Import, on CI's slow frames) got the last
   question's close, answered as Stay and closed under the maker. `ask()` now takes a close only while its dialog is
   closed, and drops its listener once answered.
+- **A Save the browser's storage refuses** says at once that it wasn't saved and to export; once the autosave's draft of
+  that edit (or a later one) has finished writing, it says the changes are in Open… as a draft; if that write was refused
+  too, that they are only on this screen. The drafts list shows a draft before its write has finished, so it isn't what
+  is asked. After a refused Save as a copy it also says the copy is what is being edited. Nothing extra is written.
+  (MR02-E; `packages/client/test/refusedSave.test.ts`)
 - **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
   one says it wasn't saved (its changes are the draft kept on the way out).
 - **Both library writers build the card in one place** (`storage.ts libraryEntry`), so the map format v78 match

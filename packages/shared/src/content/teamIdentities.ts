@@ -1,7 +1,7 @@
 /**
  * Team identities (owner, 2026-12-14; QUEUE "Custom match teams" part 2; docs/reference/team-names-owner-2026-12-14.md):
- * 20 ready-made teams, each a name, a three-letter tag and a colour, with an emblem of its own. Match setup's Random
- * gives a team one of them (as bot names are random), never one whose colour is close to another team's. The emblems
+ * 22 ready-made teams (the owner's 20; Grove and Coral added 2026-12-21 for colour vision), each a name, a
+ * three-letter tag and a colour, with an emblem of its own. Match setup's Random gives a team one of them (as bot names are random), never one whose colour is close to another team's. The emblems
  * are our own vector drawings (client game/teamEmblems.ts) and stand in for the team symbol Colour vision shows beside
  * the team's colour (game/teamSymbols.ts); the tags show where space is tight (scoreboard, kill feed, the phone HUD).
  *
@@ -21,7 +21,7 @@ export interface TeamIdentity {
 
 const T = (name: string, tag: string, color: string): TeamIdentity => ({ id: name.toLowerCase(), name, tag, color: color.toLowerCase() });
 
-/** The owner's 20 teams, in the reference's order. */
+/** The owner's 20 teams, in the reference's order, then the two added for colour vision (2026-12-21). */
 export const TEAM_IDENTITIES: readonly TeamIdentity[] = [
   T('Tide', 'TID', '#00B7FF'),
   T('Ember', 'EMB', '#FF5A36'),
@@ -43,6 +43,11 @@ export const TEAM_IDENTITIES: readonly TeamIdentity[] = [
   T('Stratus', 'STR', '#4DA3FF'),
   T('Reign', 'RGN', '#D4AF37'),
   T('Rook', 'ROK', '#5E7FFF'),
+  // RECUR-TEAMS-a, option B (owner, 2026-12-21; the study is on branch proto/team-colours, pictures in
+  // docs/design/team-colours/2026-12-21-b/): two colours that keep Random teams clean at seven teams with a Colour
+  // vision setting on. In no close group.
+  T('Grove', 'GRV', '#00A569'),
+  T('Coral', 'CRL', '#FFA5B4'),
 ];
 
 /**

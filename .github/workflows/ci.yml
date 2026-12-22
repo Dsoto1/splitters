@@ -292,6 +292,8 @@ jobs:
       - run: node tools/ci/check-worker-entry.mjs
       - name: Bundle budget (the JS a first visit loads before the menu; docs/LOADING.md)
         run: node tools/ci/bundle-budget.mjs packages/client/dist
+      # Every file and its size, for the jobs that download the build (.github/actions/client-dist checks it).
+      - run: node tools/ci/clientDist.mjs list packages/client/dist
       - uses: actions/upload-artifact@v4
         with:
           name: client-dist
@@ -586,10 +588,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: client-dist
-          path: packages/client/dist
+      # The build, all of it (a download can stop partway without failing).
+      - uses: ./.github/actions/client-dist
       - id: pw
         run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       # The browser, kept between runs (keyed by the Playwright version that wants it).
@@ -709,10 +709,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: client-dist
-          path: packages/client/dist
+      # The build, all of it (a download can stop partway without failing).
+      - uses: ./.github/actions/client-dist
       - id: pw
         run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       - id: pw-cache

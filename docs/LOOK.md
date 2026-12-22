@@ -109,6 +109,12 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   joints) are cut as convex polygons by the same priority.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
+- Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of
+  the two edges reaches 0.4 mm past the join (`lapJoins`). A window's pier is drawn whole and the door's beside it in
+  four pieces, so their corners don't meet along the join and the screen's rounding opened a pixel there now and then: a
+  dark line flashing as you walk past (December 2026). A graphics card rounds to 1/256 of a pixel, which the lap covers
+  (simulated at 1080p from 3 to 120 m: a gap in up to 17 % of frames before, in none after); software rendering rounds 16
+  times more coarsely, so a picture taken with it can still show a few dark pixels past 8 m.
 
 Rendering only: physics, navigation and the server never see it (the collider list of every map is unchanged).
 `packages/shared/test/zfight.test.ts` audits every map in maps/ (coplanar overlaps left: none) and samples that
@@ -1219,8 +1225,9 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
 
-**Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the owner's 20 team
-identities (shared `content/teamIdentities.ts`; Match setup's Random, or the name typed in full) wears that identity's
+**Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the 22 team
+identities (shared `content/teamIdentities.ts`: the owner's 20, then Grove `#00a569` GRV and Coral `#ffa5b4` CRL, added
+2026-12-21 for colour vision; Match setup's Random, or the name typed in full) wears that identity's
 emblem as its symbol, wherever the symbol shows (kill feed, scoreboard, score bar, the name of whoever you hit, kill
 cam, minimap, objective lines): `teamSymbols.ts` reads the match's `MatchRules.teamEmblems` (`setTeamEmblems`, as the
 welcome arrives). The emblems are our own drawings (client `game/teamEmblems.ts`): one flat silhouette each in a
@@ -1231,7 +1238,18 @@ shows them on a dark plate so the white Wraith reads on either theme. Its three-
 space is tight: the kill feed (beside each name), the scoreboard with five teams or more or under 640 px (the name on
 hover), a phone's score bar. A team without an identity keeps its plain symbol and its name. Picture:
 `docs/pictures/team-names-emblems-vs-reference.jpg` (at 84, 24 and 14 px, on dark and light, beside the owner's
-reference).
+reference); Grove's and Coral's: `docs/design/team-colours/2026-12-21-b/emblems-*.png`.
+
+**Grove and Coral** (RECUR-TEAMS-a, owner chose option B, 2026-12-21; the study is
+`docs/design/team-colours/2026-12-21-recur-teams-a.md` on branch `proto/team-colours`): with the 20 alone, Random
+teams could not give seven teams colours that read apart under the red-green views (no such set exists), nor seven
+under tritanopia without leaving a card nothing clean to roll to. The two were picked by a search for the colours that
+add the most clean matches, each at least ΔE 15 from all 20 in normal vision (no near-twins), contrast at least 3.70 on
+the emblem plate, and not grey; they are in no close group. With them, Random teams at six and seven teams is clean in
+every Colour vision setting (no close draw, every card a clean Random of its own; 400 draws a size, client
+`teamIdentities.test.ts`). Eight teams with a setting on still leaves many cards only the furthest-one fallback (in the
+study about 64% of cards red-green, 62% tritan; 0.5% of tritan draws close). Grove's leaf, Coral's branching coral and
+the setup screen at 7 and 8 teams in each setting: `docs/design/team-colours/2026-12-21-b/` (README there).
 
 **Team symbols, always on, whatever the setting** (`game/teamSymbols.ts`): ▲ ● ■ ✚ ⬢ ✖ ○ ▼ in team order (no ★ or
 ◆, which the scoreboard's leaders wear). Drawn as a small inline SVG in the text's colour beside the team colour: on

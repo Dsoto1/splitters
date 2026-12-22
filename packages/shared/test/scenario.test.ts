@@ -4,9 +4,11 @@ import {
   BUTTON_FIRE,
   BUTTON_USE,
   CORE_BOT_PROFILES,
+  EVENT_TYPES,
   PhysicsWorld,
   ScenarioBodies,
   buildMapGeometry,
+  eventTakesAny,
   initPhysics,
   loadMap,
   validateMap,
@@ -379,6 +381,30 @@ describe('scenario validation', () => {
     expect(codes).toContain('door.never_opens');
     // Reference problems are warnings, so TEST still runs.
     expect(loadMap(map).ok).toBe(true);
+  });
+
+  it('a WHEN left on "any" is no missing target, and uses every button or zone of the map (E05)', () => {
+    const codes = (entities: MapEntity[], event: LogicRule['when']['event'], target: string | null = null) =>
+      validateMap(twoRooms(entities, { rules: [rule({ id: 'rule_any', name: 'any', when: { event, target }, do: [act('message', { text: 'Hi', value: 2 })] })] })).map((i) => i.code);
+    const zone: MapEntity = { id: 'zone_1', kind: 'zone', position: [2, 0, 0], size: [2, 2, 2] } as MapEntity;
+    const wrong = ['logic.target_missing', 'logic.target_broken', 'button.unused', 'zone.unused'];
+    const found = (list: string[]) => list.filter((c) => wrong.includes(c));
+    expect(found(codes([button()], 'button_pressed'))).toEqual([]);
+    expect(found(codes([zone], 'zone_enter'))).toEqual([]);
+    expect(found(codes([zone], 'zone_exit'))).toEqual([]);
+    expect(found(codes([door()], 'door_opened'))).toEqual([]);
+    // Nothing of the kind on the map: the rule can never fire, and says so.
+    expect(found(codes([door()], 'button_pressed'))).toEqual(['logic.target_missing']);
+    // A timer, an objective or a variable is always one by name; a named target that is gone is still reported.
+    for (const event of ['timer_done', 'objective_completed', 'variable_changed'] as const) expect(found(codes([door()], event)), event).toEqual(['logic.target_missing']);
+    expect(found(codes([button()], 'button_pressed', 'gone_1')).sort()).toEqual(['button.unused', 'logic.target_broken']);
+    // Another event's "any" doesn't use the buttons.
+    expect(found(codes([button(), door()], 'door_opened'))).toEqual(['button.unused']);
+  });
+
+  it('the logic panel offers "any" exactly where the match takes it as any', () => {
+    const any = EVENT_TYPES.filter(eventTakesAny);
+    expect(any).toEqual(['button_pressed', 'zone_enter', 'zone_exit', 'door_opened', 'door_closed', 'destroyed', 'trap_fired', 'pickup_taken', 'encounter_cleared', 'npc_killed', 'mover_arrived', 'target_hit']);
   });
 
   it('warns about rules on the same event that undo each other (Iron Compound gate), not ones kept apart by what they test', () => {
