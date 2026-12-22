@@ -1,0 +1,11 @@
+matches 0 different 0
+riot_junction main in blast 2.11% why % of life {} stops by spot % [17, 22, 9, 10, 15, 11, 7, 8]
+riot_junction own in blast 2.25% why % of life {} stops by spot % [20, 13, 6, 15, 25, 4, 5, 12]
+riot_junction shoot in blast 0.66% why % of life {'teammate in the blast': 0.37, 'fighting': 0.36, 'mine not on the route': 0.28, 'no room to step back': 0.25, 'no clear shot': 0.09, 'inside its reach': 0.08} stops by spot % [4, 51, 3, 13, 9, 1, 17, 2]
+riot_junction round in blast 1.26% why % of life {'no way round': 1.15, 'fighting': 0.37, 'mine not on the route': 0.26, 'inside its reach': 0.11, 'on a detour': 0.01} stops by spot % [35, 35, 3, 1, 5, 0, 16, 4]
+riot_junction both in blast 0.64% why % of life {'mine not on the route': 0.28, 'fighting': 0.2, 'teammate in the blast': 0.18, 'no room to step back': 0.17, 'inside its reach': 0.07, 'no clear shot': 0.05} stops by spot % [35, 19, 3, 6, 9, 1, 24, 3]
+runway_nine main in blast 4.08% why % of life {} stops by spot % [35, 9, 6, 1, 13, 8, 18, 10]
+runway_nine own in blast 4.64% why % of life {} stops by spot % [33, 11, 8, 1, 12, 14, 12, 10]
+runway_nine shoot in blast 2.61% why % of life {'mine not on the route': 2.59, 'teammate in the blast': 1.27, 'no clear shot': 1.14, 'fighting': 0.74, 'no room to step back': 0.14, 'inside its reach': 0.03} stops by spot % [53, 30, 2, 0, 4, 5, 3, 4]
+runway_nine round in blast 5.34% why % of life {'no way round': 3.96, 'mine not on the route': 3.56, 'fighting': 1.02, 'inside its reach': 0.2, 'on a detour': 0.02} stops by spot % [43, 38, 0, 4, 5, 0, 1, 8]
+runway_nine both in blast 3.39% why % of life {'mine not on the route': 3.4, 'no clear shot': 0.87, 'teammate in the blast': 0.59, 'fighting': 0.57, 'no room to step back': 0.36, 'inside its reach': 0.01} stops by spot % [70, 20, 1, 0, 5, 1, 0, 2]
