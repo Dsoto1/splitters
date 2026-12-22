@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # PROTO AS-B5/B6 JADE-D (independent review, never merged): the readings from the PNGs of tools/proto/asb5-jaded-run.mjs.
-#   python3 tools/proto/asb5-jaded-analyse.py <raw dir> [<out dir>]
+#   python3 -B tools/proto/asb5-jaded-analyse.py <raw dir> [<out dir>]
 # Writes regions.csv (every wall region of every picture: size, mean and sd of luma, mean Lab), band-rows.csv (the
 # band's rows from its top down: how far the cornice's shadow reaches), strafe.csv (how much a region's rows change
 # while the camera moves sideways), fighter.csv (the contrast along a fighter's outline, zone by zone), inside.csv (a
@@ -32,6 +32,12 @@ def box_px(b, rect, shrink=1):
     x0 = int(np.ceil(max(b['x0'], rect[0]))) + shrink; x1 = int(np.floor(min(b['x1'], rect[0] + rect[2]))) - shrink
     y0 = int(np.ceil(max(b['y0'], rect[1]))) + (1 if b['y1'] - b['y0'] > 6 else 0); y1 = int(np.floor(min(b['y1'], rect[1] + rect[3]))) - (1 if b['y1'] - b['y0'] > 6 else 0)
     return (x0, y0, x1, y1) if (not b.get('behind')) and x1 - x0 >= 3 and y1 - y0 >= 1 else None
+
+def view_exposure(meta, vi):
+    """A view's own exposure: the scene's after the frame (the first seat's) divided by the first lift, times its own."""
+    lifts = meta.get('lifts') or [1]
+    own = lifts[vi] if vi < len(lifts) and lifts[vi] else lifts[0]
+    return meta['exposure'] / (lifts[0] or 1) * (own or 1)
 
 RUNS = {}
 for f in sorted(glob.glob(f'{RAW}/*.json')):
@@ -71,7 +77,7 @@ for mf in sorted(glob.glob(f'{RAW}/*.json')):
             if not p: continue
             x0, y0, x1, y1 = p
             y = Y[y0:y1, x0:x1]; l = L[y0:y1, x0:x1].reshape(-1, 3).mean(0)
-            regions.append([tag, r['quality'], r['seats'], r['hour'], r['serve'], shot, vi + 1, b['id'], x1 - x0, y1 - y0, round(float(y.mean()), 4), round(float(y.std()), 4), *[round(float(c), 2) for c in l], round(meta['exposure'], 4)])
+            regions.append([tag, r['quality'], r['seats'], r['hour'], r['serve'], shot, vi + 1, b['id'], x1 - x0, y1 - y0, round(float(y.mean()), 4), round(float(y.std()), 4), *[round(float(c), 2) for c in l], round(view_exposure(meta, vi), 4)])
             if b['id'].endswith('-band') and y1 - y0 >= 4:
                 rows = y.mean(1)
                 for i, val in enumerate(rows): bandrows.append([tag, shot, vi + 1, b['id'], i, y1 - y0, round(float(val), 4)])
