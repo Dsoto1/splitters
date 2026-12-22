@@ -183,32 +183,41 @@ describe('player movement', () => {
     physics.removeCollider(c);
   });
 
-  it('a ladder in deep water holds only a swimmer who swims into it: floating by it, past it or away from it is as without it', () => {
-    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
-    const physics = new PhysicsWorld(buildMapGeometry(map));
-    // Water 2.8 m deep, a ladder up the north wall out of it (a dock's); the swimmer starts off the bottom, in its reach or beside it.
+  describe('a ladder out of deep water (a dock: 2.8 m of water, a ladder 3 m tall up its wall)', () => {
     const water: MoveEnv = { liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 2.8, z: 4 }, liquid: 'water' }] };
-    const dock: MoveEnv = { ...water, ladders: mapLadders([{ kind: 'ladder', position: [0, 0, 3.5], yaw: Math.PI, height: 3, width: 0.9 }]) };
-    const c = physics.createPlayerCollider();
-    const swim = (env: MoveEnv, x: number, input: Partial<PlayerInput>, start?: MoveState): MoveState[] => {
-      let s: MoveState = start ?? { pos: { x, y: 1.2, z: 3 }, velY: 0, grounded: false };
-      return Array.from({ length: 120 }, (_, t) => (s = stepMovement(physics, c, s, { ...emptyInput(t), ...input }, 1, undefined, 1, env)));
+    /** Two seconds in it, from off the bottom in the ladder's reach (or beside it at `x`), with the ladder or without. */
+    const swims = () => {
+      const physics = new PhysicsWorld(buildMapGeometry(makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }])));
+      const dock: MoveEnv = { ...water, ladders: mapLadders([{ kind: 'ladder', position: [0, 0, 3.5], yaw: Math.PI, height: 3, width: 0.9 }]) };
+      const c = physics.createPlayerCollider();
+      return (ladder: boolean, x: number, input: Partial<PlayerInput>, start?: MoveState): MoveState[] => {
+        let s: MoveState = start ?? { pos: { x, y: 1.2, z: 3 }, velY: 0, grounded: false };
+        return Array.from({ length: 120 }, (_, t) => (s = stepMovement(physics, c, s, { ...emptyInput(t), ...input }, 1, undefined, 1, ladder ? dock : water)));
+      };
     };
-    const by: [string, number, Partial<PlayerInput>][] = [
+
+    it('takes a swimmer who swims into it, facing it: up and out', () => {
+      const up = swims()(true, 0, { forward: 1 });
+      expect(up.some((s) => s.climb)).toBe(true);
+      expect(Math.max(...up.map((s) => s.pos.y))).toBeGreaterThan(2.8);
+    });
+
+    it.each<[string, number, Partial<PlayerInput>]>([
       ['floating by it', 0, {}],
       ['away from it', 0, { forward: 1, yaw: Math.PI }],
       ['backing off it', 0, { forward: -1 }],
       ['past it along the wall', -2.5, { forward: 1, yaw: Math.PI / 2 }],
-    ];
-    for (const [name, x, input] of by) expect(swim(dock, x, input), name).toEqual(swim(water, x, input));
-    // Into it, facing it: up and out; and off its rungs in the water by heading away, swimming at once.
-    const up = swim(dock, 0, { forward: 1 });
-    expect(Math.max(...up.map((s) => s.pos.y))).toBeGreaterThan(2.8);
-    const rung = up.find((s) => s.climb)!;
-    expect(swim(dock, 0, { forward: 1, yaw: Math.PI }, rung)[0]!.swim).toBe(true);
-    // Letting go of the stick on the rungs, you stay on them.
-    expect(swim(dock, 0, {}, rung).every((s) => s.climb)).toBe(true);
-    physics.removeCollider(c);
+    ])('%s: exactly as without the ladder', (_, x, input) => {
+      const swim = swims();
+      expect(swim(true, x, input)).toEqual(swim(false, x, input));
+    });
+
+    it('on its rungs: kept with the stick let go, let go by heading away, swimming at once', () => {
+      const swim = swims();
+      const rung = swim(true, 0, { forward: 1 }).find((s) => s.climb)!;
+      expect(swim(true, 0, {}, rung).every((s) => s.climb)).toBe(true);
+      expect(swim(true, 0, { forward: 1, yaw: Math.PI }, rung)[0]!.swim).toBe(true);
+    });
   });
 
   it('jump swims up from the bottom of deep water, held or tapped, as from just over it (before: the first push was too small to leave the floor)', () => {
