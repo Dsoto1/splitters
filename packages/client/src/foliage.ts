@@ -7,7 +7,7 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, onDrawnPath, pathDrawn, plantShare, terrainHeightAt, type MapPath, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
+import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, onDrawnPath, pathDrawn, plantShare, terrainHeightAt, worldBoxBounds, type MapPath, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
@@ -506,7 +506,7 @@ export function place(
   const dirty = (cx: number, cz: number): boolean => dirtyChunks!.has(chunkNumber(cx, cz));
   const near = (b: WorldBox) => {
     if (b.kind === 'barrier') return false;
-    const bb = boxBounds(b);
+    const bb = worldBoxBounds(b);
     for (let cx = Math.floor((bb.min[0] - 0.3) / CHUNK); cx <= Math.floor((bb.max[0] + 0.3) / CHUNK); cx++)
       for (let cz = Math.floor((bb.min[2] - 0.3) / CHUNK); cz <= Math.floor((bb.max[2] + 0.3) / CHUNK); cz++) if (dirty(cx, cz)) return true;
     return false;
@@ -724,7 +724,7 @@ export function changedPlants(prev: Placing, t: TerrainData, boxes: readonly Wor
   if (prev.boxes !== boxes)
     for (const b of changedBoxes(prev.boxes, boxes)) {
       if (b.kind === 'barrier') continue;
-      const bb = boxBounds(b);
+      const bb = worldBoxBounds(b);
       mark(bb.min[0] - 0.31, bb.min[2] - 0.31, bb.max[0] + 0.31, bb.max[2] + 0.31);
     }
   // Ground cuts (buried tunnels, basements) leave plants out where they cut.
