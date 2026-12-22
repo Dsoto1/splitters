@@ -88,7 +88,7 @@ Read only after the above was committed (0a0ed38bdc). Before that I had seen its
 
 ## Beside lane A's sheets
 
-Lane A's two folders on `wip/notes-lead` (`docs/design/art/2026-12-22-art02-g3-rooms/`, `…/2026-12-22-cradle5-fixed-pieces/`), read on 22 Dec at 22:50 UTC: their text and tables, not their 13 sheets. Both studies are software rendering, the same kind of neutral house (my ivory is their `q`), the same hour 12.25 and the same exposures at 6 m and 18 m (1.1124, 1.0792).
+Lane A's two folders on `wip/notes-lead` (`docs/design/art/2026-12-22-art02-g3-rooms/`, `…/2026-12-22-cradle5-fixed-pieces/`), read on 22 Dec at 22:45 UTC: their text and tables, not their 13 sheets. Both studies are software rendering, the same kind of neutral house (my ivory is their `q`), the same hour 12.25 and the same exposures at 6 m and 18 m (1.1124, 1.0792).
 
 **Where both agree**
 - Band and damp foot read at 6 and 18 m on both plasters and all three settings. Band darker than the wall under it, High, 6 m: theirs 39 % on ochre and 46 % on ivory, mine 38 % and 47 %; Low on ochre: theirs 32 %, mine 28 %. Damp foot: theirs 27 % and 25 % darker than a plain foot, mine 29 % and 25 % darker than the wall above (Low and Medium).
