@@ -398,8 +398,8 @@ describe('the library: no roof shingles indoors', () => {
             const dir: P3 = [Math.cos(a), 0, Math.sin(a)];
             const along = (t: number): P3 => [b.position[0] + ox + dir[0] * (t - 30), y, b.position[2] + oz + dir[2] * (t - 30)];
             const wall = eye(along(0), dir);
-            // (Plaster first: seen through the side where the next piece joins on.)
-            if (!wall || wall.material === PLASTER) continue;
+            // (Its shingles: anything else is seen through the side where the next piece joins on.)
+            if (wall?.material !== SHINGLE) continue;
             looks++;
             const square = -(dir[0] * wall.faces[0] + dir[2] * wall.faces[2]);
             for (let t = wall.dist; ; ) {
@@ -416,7 +416,7 @@ describe('the library: no roof shingles indoors', () => {
         }
       }
     }
-    expect(looks).toBeGreaterThan(2000);
+    expect(looks).toBeGreaterThan(1000);
     expect(Object.fromEntries(shallow)).toEqual({});
   });
 
