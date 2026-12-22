@@ -174,7 +174,7 @@ function playedGroundCuts(raw: unknown): GroundCut[] | null {
 
 /**
  * The trim a map as played carries (`setPieceTrim`, map/setPieces.ts), read from untrusted JSON: at most
- * MAX_PLAYED_TRIM boxes of finite numbers, each drawn as trim in a material named like a content id (an unknown one is
+ * MAX_PLAYED_TRIM boxes of finite numbers (a turn and a band's texture origin allowed), each drawn as trim in a material named like a content id (an unknown one is
  * drawn in the theme's trim) and a #rrggbb tint; anything else and none is read. It only changes what is drawn.
  */
 function playedTrim(raw: unknown): WorldBox[] | null {
@@ -182,12 +182,17 @@ function playedTrim(raw: unknown): WorldBox[] | null {
   if (!Array.isArray(list) || !list.length || list.length > MAX_PLAYED_TRIM) return null;
   const vec = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5);
   const out: WorldBox[] = [];
-  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
+  for (const b of list as { min?: unknown; max?: unknown; yaw?: unknown; texOrigin?: unknown; sourceId?: unknown; surface?: { material?: unknown; tint?: unknown } }[]) {
     if (!b || !vec(b.min) || !vec(b.max)) return null;
     const box: WorldBox = { min: [b.min[0], b.min[1], b.min[2]], max: [b.max[0], b.max[1], b.max[2]], kind: 'trim', sourceId: typeof b.sourceId === 'string' && /^sp_[A-Za-z0-9_-]{1,80}$/.test(b.sourceId) ? b.sourceId : '' };
     if (b.yaw !== undefined) {
       if (typeof b.yaw !== 'number' || !Number.isFinite(b.yaw)) return null;
       box.yaw = b.yaw;
+    }
+    // (ART02-G2) A band's own texture origin.
+    if (b.texOrigin !== undefined) {
+      if (!vec(b.texOrigin)) return null;
+      box.texOrigin = [b.texOrigin[0], b.texOrigin[1], b.texOrigin[2]];
     }
     const m = b.surface;
     if (m !== undefined) {

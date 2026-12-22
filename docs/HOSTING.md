@@ -296,7 +296,8 @@ package has expired).
    `--channel stable` (the newest release), `--sha <commit>`, or
    `--branch check/<name>` (its head; its build from `check-builds`).
 2. Download `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
-   `.sigstore.json` (HTTPS only; ~50 MB, seconds).
+   `.sigstore.json` (HTTPS only; 968 MB for 0.12.0 in December 2026, 303 MB for
+   0.10.0 a month before; GitHub takes at most 2 GB a file).
 3. Verify: SHA-256 sums; the build-provenance attestation (made by this
    repository's `ci.yml` on `main`, a `v*` tag or, for `--branch`, a
    `check/**` branch, for this very commit); only plain files and folders,
