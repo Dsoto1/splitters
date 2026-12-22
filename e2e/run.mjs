@@ -28148,34 +28148,38 @@ async function sceneretentionFlow(browser) {
         weakCleared: !window.__kept.weak.deref(),
       }));
     };
-    /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
+    /** The page's workers now, by what they are: a match's, a texture decoder (Babylon's KTX2 pool: its blob's own code says so), or unknown. */
+    const kinds = new Map();
+    const workerKinds = () =>
+      Promise.all(
+        page.workers().map(async (w) => {
+          const url = w.url();
+          if (!kinds.has(url)) {
+            const code = url.startsWith('blob:') ? await page.evaluate((u) => fetch(u).then((r) => r.text()), url).catch(() => '') : '';
+            kinds.set(url, /simWorker/.test(url) ? 'match worker' : code.includes('KTX2DECODER') ? 'texture decoder' : `unknown worker ${url.split('/').pop()}`);
+          }
+          return kinds.get(url);
+        }),
+      );
+    /**
+     * Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. A texture
+     * decoder shares those delays: it ends by itself 1 s after its last texture, so one made just before the match was
+     * left may still be at work (SCENERET-DECODER, 0.12.0's check, 21 Dec: "(1,0,0)"; docs/ci/2026-12-22-release-worker-id).
+     * Any other worker must be gone at the first look, and none of any kind may be left at the last.
+     */
     const settle = async () => {
       let left = await held();
-      for (let i = 0; i < 8 && (left.visits.length || left.physics.length); i++) {
+      let workers = await workerKinds();
+      const stayed = workers.filter((k) => k !== 'texture decoder');
+      const decoders = workers.length - stayed.length;
+      const t0 = Date.now();
+      for (let i = 0; i < 8 && (left.visits.length || left.physics.length || (workers.length && !stayed.length)); i++) {
         await sleep(1000);
         left = await held();
+        workers = await workerKinds();
       }
-      return left;
-    };
-    /** The page's workers now, by kind: a match's, or a texture decoder (Babylon's KTX2 pool makes them from a blob). */
-    const workerKinds = () => page.workers().map((w) => (/simWorker/.test(w.url()) ? 'match worker' : w.url().startsWith('blob:') ? 'texture decoder' : w.url().split('/').pop()));
-    /**
-     * The workers left at Home, by kind: none may be. Anything but a texture decoder must be gone already. A decoder ends
-     * by itself 1 s after its last texture, so one made just before the match was left may still be at work
-     * (SCENERET-DECODER, 0.12.0's check, 21 Dec: "(1,0,0)"; docs/ci/2026-12-22-release-worker-id): it gets the wait the
-     * scenes get above, then must be gone too.
-     */
-    const workersLeft = async () => {
-      let left = workerKinds();
-      if (left.some((k) => k !== 'texture decoder')) return left;
-      const t0 = Date.now();
-      const some = left.length;
-      for (let i = 0; i < 8 && left.length; i++) {
-        await sleep(1000);
-        left = workerKinds();
-      }
-      if (some) console.log(`sceneretention: ${label}: ${some} texture decoder(s) still at work at Home, ${left.length ? `still there (${left.join(', ')})` : 'gone'} after ${Date.now() - t0} ms`);
-      return left;
+      if (decoders) console.log(`sceneretention: ${label}: ${decoders} texture decoder(s) still at work at Home; after ${Date.now() - t0} ms: ${workers.length ? workers.join(', ') : 'gone'}`);
+      return { ...left, workers: stayed.length ? stayed : workers };
     };
     const holders = async () => {
       mkdirSync(ARTIFACTS, { recursive: true });
@@ -28260,8 +28264,7 @@ async function sceneretentionFlow(browser) {
         lateDecoder.go = null;
         console.log(`sceneretention: ${label}: a texture decoder was still starting as the match was left`);
       }
-      const left = await settle();
-      return { ...left, workers: await workersLeft() };
+      return settle();
     };
     const atHome = [];
     const hudKids = [];
@@ -28328,7 +28331,7 @@ async function sceneretentionFlow(browser) {
       check(late.freed && late.threw === null, `${label}: left from inside a frame: the world freed after it, a message for the closed match touches nothing (${JSON.stringify(late)})`);
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      atHome.push({ ...(await settle()), workers: await workersLeft() });
+      atHome.push(await settle());
     } else if (hooks) {
       // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
       check(await play(), `${label}: a match from the menu, in play`);
