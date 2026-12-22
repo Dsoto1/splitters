@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { applyBrush, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, type MapDocument } from '@tiletrigger/shared';
+import { applyBrush, mapGroundBores, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, terrainLowest, type MapDocument } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 function doc(spacing: number): MapDocument {
@@ -72,6 +72,24 @@ describe('a sculpt stroke moves the ground in place', () => {
     styler.buildTerrain(d, 't');
     return { scene, styler };
   };
+  /** Every triangle drawn (a cell a cut goes through has its own shut), as text, by ground. */
+  const triangles = (sc: Scene) =>
+    sc.meshes
+      .filter((m) => m.name.startsWith('t_terrain'))
+      .flatMap((m) => {
+        const [idx, p, n] = [m.getIndices()!, m.getVerticesData('position')!, m.getVerticesData('normal')!];
+        const at = (v: number) => [0, 1, 2].map((k) => `${p[v * 3 + k]!.toFixed(4)}/${n[v * 3 + k]!.toFixed(4)}`).join(',');
+        const out: string[] = [];
+        for (let i = 0; i < idx.length; i += 3) if (idx[i] !== idx[i + 1]) out.push(`${m.name.replace(/_cut$/, '')} ${at(idx[i]!)} ${at(idx[i + 1]!)} ${at(idx[i + 2]!)}`);
+        return out;
+      })
+      .sort();
+  /** The ground as the game draws it. */
+  const game = (d: MapDocument): Scene => {
+    const scene = new Scene(new NullEngine());
+    new MapStyler(scene).buildTerrain(d, 't');
+    return scene;
+  };
 
   it('gives the meshes a full build would, to the bit, on the meshes it had (the soft borders too)', () => {
     // A disc of rock painted in the middle, so there are soft borders.
@@ -105,18 +123,6 @@ describe('a sculpt stroke moves the ground in place', () => {
     const dug = (from: MapDocument, ...cuts: ReturnType<typeof hole>[]): MapDocument => ({ ...from, basementCuts: cuts }) as MapDocument;
     const { scene, styler } = kept(d);
     const before = data(scene, 't_terrain');
-    /** Every triangle drawn (a cell a cut goes through has its own shut), as text, by ground. */
-    const triangles = (sc: Scene) =>
-      sc.meshes
-        .filter((m) => m.name.startsWith('t_terrain'))
-        .flatMap((m) => {
-          const [idx, p, n] = [m.getIndices()!, m.getVerticesData('position')!, m.getVerticesData('normal')!];
-          const at = (v: number) => [0, 1, 2].map((k) => `${p[v * 3 + k]!.toFixed(4)}/${n[v * 3 + k]!.toFixed(4)}`).join(',');
-          const out: string[] = [];
-          for (let i = 0; i < idx.length; i += 3) if (idx[i] !== idx[i + 1]) out.push(`${m.name.replace(/_cut$/, '')} ${at(idx[i]!)} ${at(idx[i + 1]!)} ${at(idx[i + 2]!)}`);
-          return out;
-        })
-        .sort();
     let now = d;
     const steps: [string, () => MapDocument][] = [
       ['a basement dug on the painted border', () => dug(raised(now, [t.cols * 8 + 9, t.cols * 8 + 10], -40), hole(16, 13, 24, 21))],
@@ -135,11 +141,35 @@ describe('a sculpt stroke moves the ground in place', () => {
       const fresh = kept(now);
       const by = (sc: Scene) => data(sc, 't_terrain').map((m) => [m.name, m.p, m.n]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
       expect(by(scene), name).toEqual(by(fresh.scene));
-      const game = new Scene(new NullEngine());
-      new MapStyler(game).buildTerrain(now, 't');
-      expect(triangles(scene), name).toEqual(triangles(game));
+      expect(triangles(scene), name).toEqual(triangles(game(now)));
     }
     expect(scene.meshes.some((m) => m.name.endsWith('_cut'))).toBe(false);
+  });
+
+  // (Its cut lies wholly under the flat ground, so no cell is cut at first: the ground comes to it, the cut stays.)
+  it('ground dug down into a buried tunnel is cut open where it reaches it, and whole again when it is filled back', () => {
+    const flat = newTerrain(40, 2, [0, 0], 'grass', 30);
+    const plain = { ...newMapDocument('Tunnel test'), terrain: applyBrush(flat, { brush: 'paint', x: -4, z: 0, radius: 7, strength: 1, ground: 'core.pbr_rock' }) };
+    const d: MapDocument = { ...plain, classicStructure: { ...plain.classicStructure, tiles: [{ id: 'tunnel', tile: 'core.tunnel_concrete_straight', x: 0, y: 0, z: -1, rotation: 0 }] } };
+    const t = d.terrain!;
+    const cut = mapGroundBores(d).cuts[0]!;
+    expect(cut.max[1]).toBeLessThan(terrainLowest(t));
+    // The vertices over the middle of the tunnel.
+    const over = t.heights.flatMap((_, i) => {
+      const [x, z] = [t.origin[0] + (i % t.cols) * t.spacing, t.origin[1] + Math.floor(i / t.cols) * t.spacing];
+      return x > cut.min[0] && x < cut.max[0] && z > cut.min[2] && z < cut.max[2] ? [i] : [];
+    });
+    expect(over.length).toBeGreaterThan(1);
+    const { scene, styler } = kept(d);
+    const before = data(scene, 't_terrain').map((m) => m.id);
+    expect(scene.meshes.some((m) => m.name.endsWith('_cut'))).toBe(false);
+    const dug = raised(d, over, -150);
+    for (const [name, now, open] of [['dug into the tunnel', dug, true], ['deeper', raised(dug, over.slice(1), -60), true], ['filled back', d, false]] as const) {
+      expect(styler.patchTerrainHeights(now), name).toBe(true);
+      expect(scene.meshes.some((m) => m.name.endsWith('_cut')), name).toBe(open);
+      expect(data(scene, 't_terrain').filter((m) => !m.name.endsWith('_cut')).map((m) => m.id), name).toEqual(before);
+      expect(triangles(scene), name).toEqual(triangles(game(now)));
+    }
   });
 
   it("an edit leaves the meshes' bounds exact, after a stroke grew them with room to spare", () => {
