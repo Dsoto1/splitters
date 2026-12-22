@@ -189,6 +189,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
+import { badMapExit } from './rejoinPolicy.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -3120,7 +3121,10 @@ export class GameSession {
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
         if (!loaded.ok) {
-          this.exit(`invalid map: ${loaded.issues[0]?.message}`);
+          // What this page doesn't know goes to the console; the menu says it plainly (rejoinPolicy.ts).
+          const why = badMapExit(loaded.issues);
+          console.warn(why);
+          this.exit(why);
           return;
         }
         this.slot = msg.slot;
