@@ -6,6 +6,7 @@
 // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  PLAYER,
   PhysicsWorld,
   buildMapGeometry,
   builtInSetPieces,
@@ -443,6 +444,30 @@ describe("St. Jasper's gym and pool in a row (step 14): court, east end, locker 
     expect(physics.shotLine({ x: 11.2, y: 5.6, z: 4 }, { x: 18, y: 4.5, z: 4 }), 'shot over the half wall from standing').toBe(true);
     expect(physics.shotLine({ x: 11.2, y: 5.0, z: 4 }, { x: 18, y: 5.0, z: 4 }), 'stopped by the half wall at a crouch').toBe(false);
     physics.free();
+  });
+});
+
+describe("the Pool Locker Wing's way in to its stair, from outside", () => {
+  it('a standing player walks in along either side of its arch, 3.6 m clear; beside it the wall stands; in every turn', () => {
+    const id = 'setpiece.pool_locker_wing';
+    const W = mirrorWidth(library.pieces.get(id)!);
+    for (const rotation of ROTATIONS) {
+      const map = withPiece(id, rotation);
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const at = (x: number, z: number) => place(v([x, 0.02, z]), rotation, false, W);
+      // From 2.5 m west of the wall, straight at it for a second and a half: how far the player gets.
+      const walkedIn = (z: number) => {
+        const [from, ahead] = [at(-6.5, z), at(-5.5, z)];
+        const collider = physics.createPlayerCollider();
+        let s: MoveState = { pos: { ...from }, velY: 0, grounded: true };
+        for (let i = 0; i < 90; i++) s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: Math.atan2(ahead.x - from.x, ahead.z - from.z) });
+        physics.removeCollider(collider);
+        return Math.hypot(s.pos.x - from.x, s.pos.z - from.z);
+      };
+      for (const side of [-1, 1]) expect(walkedIn(22.55 + side * (1.8 - PLAYER.radius)), `turned ${rotation}, along its ${side < 0 ? 'south' : 'north'} side`).toBeGreaterThan(4.5);
+      for (const z of [20.3, 26]) expect(walkedIn(z), `turned ${rotation}, against the wall at ${z}`).toBeLessThan(2.6);
+      physics.free();
+    }
   });
 });
 
