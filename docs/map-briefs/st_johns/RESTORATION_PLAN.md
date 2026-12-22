@@ -228,8 +228,8 @@ Not tried yet: how bots use the opened roofs, and what a full match does with th
 53 % of the ground, against 29 % for the east team, and the game's spawn choice looks for enemies within 50 m only.
 Proposed: **two grass banks 1.5 m high along the two walks, three hedges by the chapel's front and Harlan Pryce, and six
 spawns moved to stand behind them or at the edge of the marked square** (`draft-c3-banks.json`). That brings 53 % down to
-25 % and leaves the square clear. It was measured beside a hedge at each spawn, with bot matches and pictures:
-EVIDENCE_2026-12-22.md, section 1. Sandbags are out: the map holds no more prop models.
+28 % and leaves the square clear. Two of the six places had to change after that (no vehicle gets in there), so the bot matches
+are being played again before anyone decides: EVIDENCE_2026-12-22.md, section 1, the correction at its top. Sandbags are out: the map holds no more prop models.
 
 ## 6. The visible repairs, made (step 17)
 

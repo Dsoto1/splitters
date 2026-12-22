@@ -108,18 +108,18 @@ needs a step here: `draft-campus-pieces.json`, held, seven steps, with lane A's 
 blocks, `validate-map` has nothing new, there are no traps, and every spawn still reaches both flags and all three hills (no
 way changes by more than 2 m).
 
-**The pictures are right** (`pictures/pieces-tried.jpg`; 40 matched pairs looked at, inside and out). Two small things for
-lane A:
+**The pictures are right** (`pictures/pieces-tried.jpg`; 40 matched pairs looked at, inside and out). Looked at again on
+845156f16:
 
-- **Thin dark dashes in Lantern Hall's new upstairs wall,** where its parts meet (the west wall at z -40, the corners, a
-  window's side). They show from about 10 m and are gone at 6 m: the roof shingle behind shines through joints that only
-  touch. A lining that runs a centimetre past each joint would close them.
-- **The annex's blind arch has no sides.** Its ring of stones ends in the plain wall at 1.6 m. A stone or two below each end
-  would make it a walled-up doorway. A matter of taste, nothing broken.
+- **Lantern Hall's new upstairs wall is mended.** The thin dark dashes at its joints are gone: every wall and corner is clean from 6, 10 and
+  14 m. One hairline is left where a straight wall's lining meets a round corner, one pixel wide, and only when one looks flat along the
+  wall from about 11 m on. A lining that runs a centimetre past those two joints would close it.
+- **The annex's blind arch stays as it is,** without stones below its two ends. Nothing is broken there.
+- **The pool stair's door** and the new brick pier fit the doorstep of step 19.
 
 | Request | Copy on the map | Takes |
 |---|---|---|
-| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall,** its 2.4 m doorway kept (see below) |
+| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall;** its doorway stays, as a round arch about 3.2 m wide (see below) |
 | 2 | inside DeVarne, `setpiece_7vevd6fa7q` | as today: the hall's next bay stands at that end |
 | 4, Stair End Bay (3 floors) | Harlan Pryce west, `setpiece_4tw978dgz3` | **End front: Windows** |
 | 4 | Harlan Pryce east, `setpiece_58q7mf5eb8` | **Windows** |
