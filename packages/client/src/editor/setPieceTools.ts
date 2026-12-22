@@ -276,22 +276,20 @@ export class SetPieceTools {
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
     if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
-    // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere.
+    // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere. One
+    // the map has already stays as it is there, whatever your library holds by now (as a structure does): that version
+    // is the one shown, checked and placed, and the copies that stand keep it.
     const own = this.myPieces.get(piece);
     const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
-    const defCmd = own && JSON.stringify(inMap ?? null) !== JSON.stringify(own) ? addSetPieceDefCommand(this.app.doc, own) : null;
+    const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
-    // (Whether it fits: with the version the map takes, your library's.)
-    const r = placeSetPieceCommand(defCmd ? applyCommand(this.app.doc, defCmd) : this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
+    const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
     if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A look of your own goes into the map with it (your library's copy), as the piece's definition does.
     const lookCmd = isMyLook(look) ? applyLookCommand(applyCommand(this.app.doc, r.command), [r.placement.id], look, { look: this.myLooks.get(look), library: this.app.setPieceLib }) : null;
     if (lookCmd && 'error' in lookCmd) return this.app.toast(lookCmd.error, true);
     const commands = [...(defCmd ? [defCmd] : []), r.command, ...(lookCmd ? [lookCmd] : [])];
-    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
-      this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
-      if (inMap && defCmd) this.app.toast(`Placed ${def.displayName}; this map's copy of it now matches your library's`);
-    }
+    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
   }
 
   /**
@@ -391,8 +389,8 @@ export class SetPieceTools {
     const ports = this.ghostPorts.states;
     this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: ports.filter((s) => s.blockedBy).length };
     const theme = this.app.doc.classicStructure.theme;
-    // Built once per piece, turn, mirror and look (at the grid's origin) and moved with the pointer.
-    const key = `${t.piece}:${this.app.rotation}:${this.app.pieceMirror}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}`;
+    // Built once per piece (as this map has it now), turn, mirror and look (at the grid's origin) and moved with the pointer.
+    const key = `${t.piece}:${this.versionOf(def)}:${this.app.rotation}:${this.app.pieceMirror}:${look}:${theme}:${this.myLooksRev}`;
     const atOrigin = { ...placement, x: 0, y: 0, z: 0 };
     this.app.view.setPieceGhost(this.app.doc, key, () => setPieceParts(atOrigin, def, theme, this.pickLib), [cell[0], cell[1], this.app.level], check.ok, {
       cells: setPieceFootprint(placement, def),
@@ -430,6 +428,17 @@ export class SetPieceTools {
 
   /** The ghost's ports, and the cell, turn and document version they were worked out for. */
   ghostPorts: { at: string; states: ReturnType<typeof setPiecePortStates> } | null = null;
+
+  /** Each definition's number (versionOf). */
+  private versions = new WeakMap<SetPieceDefinition, number>();
+  private lastVersion = 0;
+
+  /** A number for a piece's definition as it stands: an edit makes another one, and undo brings back the one before, with its number. */
+  versionOf(def: SetPieceDefinition): number {
+    const n = this.versions.get(def) ?? ++this.lastVersion;
+    this.versions.set(def, n);
+    return n;
+  }
 
   // ---------------------------------------------------------------- set pieces: the palette tab and your library
 

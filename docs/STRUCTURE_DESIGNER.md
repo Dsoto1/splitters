@@ -174,8 +174,8 @@ inspector as disabled buttons until then.
   is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
 - **Which version counts:** a structure in My structures stands there as it was last saved, under the same id. On the
   map, and on the designer's scratch map, the map's own version is the one that is drawn, checked and changed
-  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A shipped piece is never
-  replaced by a map's.
+  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A fixed piece of your own
+  follows the same rule (docs/BUILDING_KIT.md). A shipped piece is never replaced by a map's.
 - **How a copy shows it:**
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.

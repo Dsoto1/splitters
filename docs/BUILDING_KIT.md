@@ -610,8 +610,10 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
     is the label in camelCase (`ornament`, then `ornament2`…); the parts get `when: { "ornament": "on" }`. A part
     already under an option is under both. At least one part stays out of it, and a piece has at most 8 options.
-  These edit the map's copy only: the one in My set pieces stays as it was, and placing the piece again from My set
-  pieces puts that copy back in the map (MapMaker says so). Place more copies with Duplicate (Ctrl+D) instead.
+  These edit the map's version only: the one in My set pieces stays as it was.
+- **Which version of your own piece counts:** the map's, once the map has the piece. Placing it again from My set pieces
+  shows, checks and places the map's version, and the copies that stand keep it (until 2026-12-22 your library's went
+  into the map with it, under every copy). Only a piece the map doesn't have yet brings the one in My set pieces with it.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
