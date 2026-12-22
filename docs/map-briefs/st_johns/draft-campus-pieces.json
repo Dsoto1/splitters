@@ -6,7 +6,7 @@
   {"op": "option", "id": "setpiece_6yo07jalgv", "name": "front", "value": "windows", "what": "Wexcombe, east end: windows on every floor"},
   {"op": "option", "id": "setpiece_a3c0dpzi2u", "name": "front", "value": "windows", "what": "Brennock, east end, beside the skyway: windows on every floor by the stair and at the top over the lobby; the skyway's double door stays where the wide window would be"},
   {"op": "option", "id": "setpiece_w2p496421w", "name": "front", "value": "over_door", "what": "Brennock, west end: only the two windows over the lobby's door; the square corner tower stands flat against the stair's side, where today's top window already looks into its stone"},
-  {"op": "option", "id": "setpiece_no4w7k02dt", "name": "end", "value": "stone", "what": "the chapel, east end: a closed stone wall in place of the bare white one"},
+  {"op": "option", "id": "setpiece_no4w7k02dt", "name": "end", "value": "stone", "what": "the chapel, east end: a stone wall in place of the bare white one, its 2.4 m doorway to the lawn kept"},
   {"op": "option", "id": "setpiece_hgx183rbia", "name": "west", "value": "arch", "what": "Lantern Hall's annex: a blind arch in its blank west wall, so nothing new looks in or out"}
  ]
 }

@@ -7,18 +7,20 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 
 ## Landed
 
-- [x] **The flagpole** (step 16), **on main since 2026-12-22, 05:41 UTC** (`ec1602666`). 25 Kenney flags out, one in-house pole at the drill field's centre, off the road. Both
-  CTF flags, the hills, the banner lamps and the cannon untouched. Pictures: `pictures/step16-flagpole.jpg`.
-  Checked: all routes from the 41 spawns unchanged, no new trap for bots, budgets no worse, the browser flows `ipad`,
-  `warmvariants2` and `maps` pass, and a new menu picture is in.
+- [x] **The flagpole** (step 16), **on main since 2026-12-22, 05:41 UTC** (`ec1602666`). 25 Kenney flags out, one in-house
+  pole at the drill field's centre, off the road. Both CTF flags, the hills, the banner lamps and the cannon untouched.
+  Pictures: `pictures/step16-flagpole.jpg`. Checked: all routes from the 41 spawns unchanged, no new trap for bots,
+  budgets no worse, the browser flows `ipad`, `warmvariants2` and `maps` pass, and a new menu picture is in.
 
 ## Done on this branch, waiting for its own landing
 
 - [x] **The visible repairs** (step 17, released by the owner on 2026-12-22). Four trees, five shrubs and four lamps off
   the walks and roads, the hanging armour down to the ground, the ground raised to Wexcombe's floor along Tamarack
-  Street. Nothing built; no spawn, objective or route changed. Merged onto the landed flagpole. Pictures:
-  `pictures/step17-each-1.jpg`, `step17-each-2.jpg`, `step17-repairs.jpg`. Checked: collision, routes, traps and budgets as before, the pre-push check and the same three
-  browser flows pass. One bot test that plays on this map needed a longer match (its own commit).
+  Street. Nothing built; no spawn, objective or route changed. Pictures: `pictures/step17-each-1.jpg`,
+  `step17-each-2.jpg`, `step17-repairs.jpg`.
+  Merged onto the landed flagpole (`1ad397e02`) and checked there: the pre-push check (1,654 tests), the build and the
+  same three browser flows pass; collision, routes, traps and budgets as before. The menu picture was taken again and
+  shows the same view, so it stays. One bot test that plays on this map needed a longer match (its own commit).
 
 ## A. The campus session can do alone
 
@@ -39,7 +41,7 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 | B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; measured again and right at 2a0b2cca5 | core-feel | the pool is a trap today |
 | B3 | The jump from the bottom of deep water; the bright line in the clear sky | lane B's lead names a writer | faults on every map |
 | B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **1 is built** (`wip/kit-flagpole`; C5). **23 is built** (`wip/fix-far-plants`), from `patches/FAR_PLANTS.md`. **2 to 7 are claimed** (`wip/campus-pieces`); which copies here take what is ready and held: `draft-campus-pieces.json`, MAPMAKER_REQUESTS section 3 |
-| B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | three more repairs could be made at once (the white wall, the 28 dark lamp posts, the curved wall), and DeVarne's brick walk |
+| B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | **built** (`wip/headless-steps`, not on main yet). The 28 dark lamp posts, the curved wall and DeVarne's brick walk can be prepared as held step lists now; the chapel's white wall comes with request 2 |
 | B6 | MapMaker's memory fixes 2 to 5 on this map | lane A | long editing sessions |
 | B7 | Prop groups, room fit-outs, repeat rules | lane A | every interior of the rebuild |
 | B8 | Bots' routes through doors past the 14th | the bots' owner (QUEUE, routing) | the map has 482 openings |

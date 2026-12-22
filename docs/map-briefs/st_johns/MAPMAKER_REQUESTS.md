@@ -13,7 +13,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 | # | What | Where (x, z) and picture | What it unlocks | Also useful on |
 |---|---|---|---|---|
 | 1 | **A better in-house Flagpole. Built** by lane A as the Tall Flagpole (`wip/kit-flagpole`), tried on its spot, waiting for the owner: section 1 | (-128, -2.3); `flagpole-new.jpg` | Its flag is the Embers' orange over the Embers' flag; its steps are snow white; it has no collision. | parade grounds, town halls, forts, stadiums |
-| 2 | **Basement Stair Bay: a closed stone end** ("End: open / stone wall"), its outside walls in the stone role instead of white plaster | the chapel's east end (28, 52 to 68); `faults` 1 | The worst outside wall on the map | any cellar with an outside end |
+| 2 | **Basement Stair Bay: a stone end with its doorway kept** ("End: open / stone wall"), its outside walls in the stone role instead of white plaster. The doorway, 2.4 m wide, is a real way in: section 3 | the chapel's east end (28, 52 to 68); `faults` 1 | The worst outside wall on the map | any cellar with an outside end |
 | 3 | **A roof slab over the stair** in the Pool Locker Wing (its 4th cell) and in the Chapel Narthex, wide (its 1st and 4th cells) | (160, 32), (-24, 48), (-24, 72); `faults` 2 | Three stairs open to the sky | every map with those pieces |
 | 4 | **"End front: Windows" for the Stair End Bay (3 floors)**, as its roof-stair sister has; on both, paired windows as a second choice | both ends of Harlan Pryce, Brennock's west, Wexcombe's east; `around/pryce-2E` | Four blank three-storey walls | every hall made of these bays |
 | 5 | **Pool Locker Wing and Gym Front: outside walls in the hall's brick,** not `core.pbr_brick_old`; the lower part of the stone corner that hangs in the air | (160, 36), (108, 24); `close/x18-pool-link-north` | Orange brick beside dark red | |
@@ -41,7 +41,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 | # | What | Why |
 |---|---|---|
-| 18 | **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. Painting alone would turn the chapel's white wall to stone today; lights would light the 28 dark lamp posts; a path's end lets DeVarne's brick walk stop at its terrace. |
+| 18 | **Built** (`wip/headless-steps`, 2026-12-22, not on main yet). **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. Painting alone would turn the chapel's white wall to stone today; lights would light the 28 dark lamp posts; a path's end lets DeVarne's brick walk stop at its terrace. |
 | 19 | **The memory fixes 2 to 5 on this map** (QUEUE) | The rebuild is long editor sessions on the largest map. |
 | 20 | **Prop groups, room fit-outs, repeat rules, per-copy changes** (phase 4) | Every interior of the rebuild waits for them. What the first ones have to hold: `ROOMS.md`. **A fit-out must be able to hold walls, not only props:** the Build tool can't draw these halls' partitions (they stand 1.35 m off its 4 m lines). Room for DeVarne's offices: 20 solid blocks a bay, 32 today (RESTORATION_PLAN.md, section 4). |
 | 21 | **Breakable single walls on set pieces, faced walls too** (QUEUE; owner, 2026-11-29) | Asked for on this map: a classroom's outside wall. |
@@ -93,7 +93,7 @@ steps. The names in it are the ones asked for; they follow lane A's if those dif
 
 | Request | Copy on the map | Takes |
 |---|---|---|
-| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall** |
+| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall,** its 2.4 m doorway kept (see below) |
 | 2 | inside DeVarne, `setpiece_7vevd6fa7q` | as today: the hall's next bay stands at that end |
 | 4, Stair End Bay (3 floors) | Harlan Pryce west, `setpiece_4tw978dgz3` | **End front: Windows** |
 | 4 | Harlan Pryce east, `setpiece_58q7mf5eb8` | **Windows** |
@@ -104,8 +104,11 @@ steps. The names in it are the ones asked for; they follow lane A's if those dif
 | 7, Gable Annex | Lantern Hall's north end, `setpiece_hgx183rbia` | **West wall: a blind arch**, so nothing new looks in or out |
 | 3, 5, 6 and the rest of 7 | one copy each | nothing: mended in the piece |
 
-Three things for lane A, found by trying the roof stair bay's end windows on all six copies:
+Four things for lane A, found by trying these choices on the map's own copies:
 
+- **The stone end keeps the doorway.** This page first asked for a closed end; that was wrong. The doorway in the white
+  wall is a way in from the east lawn. Shut on a scratch copy, the way to the stair goes from 12 to 35 m, to the basement
+  from 26 to 51 m, to the nave from 59 to 64 m. No route from a spawn to a flag or a hill needs it.
 - **A third choice, "Over the door only".** On Brennock's west end the stair's column of windows lies flat against the
   square corner tower, on every floor. Today's top window there already looks into the tower's stone; this choice would
   close it.
@@ -113,3 +116,9 @@ Three things for lane A, found by trying the roof stair bay's end windows on all
   "None" and "At the hall's end" only).
 - **The wide window's two mullions and its transom are solid blocks.** Four copies would add 12, and the map is over
   that budget already (3,092 of 3,000). A window side that needs no extra blocks would be better.
+
+Request 3's roof slabs take nothing away: nobody climbs out of those three stairs today. The pool stair's rim is 4 m above
+its highest footing. By the chapel's spirals a simulated player, 19,000 tries, never stood higher than 5.0 m; the roof's
+edge is at 8.0 m. How such a search has to count: **a place is reached only when the player has let go of every key and
+stands still there for half a second.** Counting every moment the game says "on the ground" found a way out that does not
+exist.

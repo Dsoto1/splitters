@@ -264,7 +264,7 @@ The campus was finished on 2 December. These came after it, and each has a place
 | Officers' floor as a room fit-out: office, washroom, stair hall | barracks, hotels, hospitals, schools |
 | Dorm, classroom, mess and washroom fit-outs | any school, barracks or prison map |
 | Two-storey traceried window with a stepped buttress | the Victorian Gothic sector, churches, castles |
-| Closed stone end for the Basement Stair Bay | any cellar with a street end |
+| Stone end, with its doorway, for the Basement Stair Bay | any cellar with a street end |
 | Roof stair as an option on every Stair End Bay | every multi-storey hall |
 | A coursed or lighter limestone with shade lift | castles, cathedrals, city halls |
 | Black street lantern | Victorian and small-town streets |
