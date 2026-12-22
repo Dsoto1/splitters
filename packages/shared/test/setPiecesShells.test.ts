@@ -3,6 +3,7 @@
 // air, no patch of another brick on a brick hall, no plaster out of doors, a floor from wall to wall.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  PLAYER,
   PhysicsWorld,
   boxQuat,
   buildFacades,
@@ -11,6 +12,7 @@ import {
   builtInSetPieces,
   coreCatalog,
   faceSlot,
+  getProp,
   initPhysics,
   loadMap,
   mapTerrainMesh,
@@ -253,6 +255,139 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
         expect(eye([x, y, z], [0, 0, dz])?.material, `from ${x}, ${y}, ${z}`).toBe('core.pbr_brick_old');
       }
     }
+  });
+});
+
+describe('the library: no roof shingles indoors', () => {
+  // Its upper storey is hung with shingles outside; inside, the room is plaster from floor to roof.
+  const SHINGLE = 'core.pbr_roof';
+  type Look = [x: number, z: number, dx: number, dz: number];
+  const rows = (xs: number[], zs: number[], dirs: [number, number][]): Look[] => xs.flatMap((x) => zs.flatMap((z) => dirs.map(([dx, dz]): Look => [x, z, dx, dz])));
+  const fan = (x: number, z: number, from: number, to: number): Look[] => range(from, to, 5).map((a) => [x, z, Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]);
+  const step = (a: number, b: number) => range(a, b, 0.21);
+  /** Whether a point is behind a leaded window's frame (a model, solid through the wall's thickness, which the looks pass through), or in the opening it frames. */
+  const framedIn = (map: MapDocument) => {
+    const windows = map.entities.flatMap((e) => (e.kind === 'prop' && e.model.startsWith('kit.window.leaded') ? [{ at: e.position, back: boxQuat(-e.yaw), half: getProp(e.model)!.size.map((n) => (n * e.scale) / 2) }] : []));
+    return (p: P3) => windows.some(({ at, back, half }) => {
+      const [u, y, v] = quatRotate(back, p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+      return Math.abs(u) < half[0]! && y > 0 && y < 2 * half[1]! && Math.abs(v) < half[2]! + 0.01;
+    });
+  };
+  /** From behind the End Bay's stair drum (3.25 m round 0, -0.25) out to its south wall. */
+  const pocket = step(0.3, 3.9).map((x): Look => [x, -0.26 - Math.sqrt(Math.max(0, 3.25 ** 2 - x * x)), 0, -1]);
+  /** The Faceted End's slanting walls, square on from 1.5 m off. */
+  const slants = step(-3, 3).flatMap((t): Look[] => {
+    const d = Math.SQRT1_2;
+    const [x, z] = [-1.3 + (t + 1.5) * d, 9.3 + (t - 1.5) * d];
+    return [[x, z, -d, d], [8 - x, z, d, d]];
+  });
+  /** Each piece and plan: lines to look along square to its walls, and the room between the walls' inner faces. */
+  const PLANS: { id: string; options: Options; looks: Look[]; room: { x: [number, number]; z: [number, number]; slants?: boolean }; stair?: [number, number] }[] = [
+    { id: 'setpiece.library_bay_2', options: {}, looks: rows(step(-3.9, 3.9), [4], [[0, 1], [0, -1]]), room: { x: [-4, 4], z: [-3.5, 11.5] } },
+    { id: 'setpiece.library_end_bay_2', options: { plan: 'square' }, looks: [...rows(step(-3.3, 3.9), [6], [[0, 1]]), ...rows([1], step(4.2, 11.3), [[-1, 0]]), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
+    { id: 'setpiece.library_end_bay_2', options: { plan: 'rounded' }, looks: [...rows(step(0.1, 3.9), [6], [[0, 1]]), ...rows([1], step(3.8, 7.9), [[-1, 0]]), ...fan(0, 8, 90, 180), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
+    // (Its stair's treads and post are the shingle too: the tile has one material for them and its walls.)
+    { id: 'setpiece.library_faceted_end', options: { plan: 'faceted' }, looks: [...rows([4], step(-3.9, 5.6), [[1, 0], [-1, 0]]), ...rows(step(1, 7), [9], [[0, 1]]), ...slants], room: { x: [-3.5, 11.5], z: [-4, 11.5], slants: true }, stair: [4, 8.25] },
+    { id: 'setpiece.library_faceted_end', options: { plan: 'rounded' }, looks: [...rows([4], step(-3.9, 7.9), [[1, 0], [-1, 0]]), ...rows(step(0.1, 7.9), [6], [[0, 1]]), ...fan(0, 8, 90, 180), ...fan(8, 8, 0, 90)], room: { x: [-3.5, 11.5], z: [-4, 11.5] } },
+    { id: 'setpiece.library_faceted_end', options: { plan: 'rounded', door: 'west', annex: 'north', bench: 'east' }, looks: rows([4], step(-3.9, 7.9), [[1, 0], [-1, 0]]), room: { x: [-3.5, 11.5], z: [-4, 11.5] } },
+  ];
+  for (const { id, options, looks, room, stair } of PLANS) {
+    it(`${id} ${JSON.stringify(options)}: square to each wall, plaster from floor to roof but for the windows`, () => {
+      const map = withPiece(id, options);
+      const eye = eyeOf(map);
+      const framed = framedIn(map);
+      const bad: { seen: Seen; at: P3 }[] = [];
+      let met = 0;
+      for (const y of range(4.1, 7.9, 0.1)) {
+        for (const [x, z, dx, dz] of looks) {
+          const seen = eye([x, y, z], [dx, 0, dz]);
+          if (seen) met++;
+          if (seen?.material !== SHINGLE) continue;
+          const at: P3 = [x + dx * seen.dist, y, z + dz * seen.dist];
+          if (!framed(at)) bad.push({ seen, at });
+        }
+      }
+      expect(met).toBeGreaterThan(500);
+      expect(told(bad)).toEqual([]);
+    });
+
+    it(`${id} ${JSON.stringify(options)}: nor from anywhere a player can stand, whichever way they look`, () => {
+      const map = withPiece(id, options);
+      const eye = eyeOf(map);
+      const framed = framedIn(map);
+      const solids = buildMapGeometry(map).filter((b) => b.max[1] > 4.3 && b.min[1] < 5.8);
+      /** Room for a player: nothing within their radius between their shins and the top of their head. */
+      const free = (x: number, z: number) => solids.every((b) => {
+        const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as P3;
+        const [lx, , lz] = quatRotate(boxQuat(-(b.yaw ?? 0)), x - c[0], 0, z - c[2]);
+        return Math.hypot(Math.max(0, Math.abs(lx) - (b.max[0] - c[0])), Math.max(0, Math.abs(lz) - (b.max[2] - c[2]))) > PLAYER.radius;
+      });
+      const bad: { seen: Seen; at: P3 }[] = [];
+      let stood = 0;
+      for (const x of range(room.x[0] + 0.45, room.x[1] - 0.4, 0.7)) {
+        for (const z of range(room.z[0] + 0.45, room.z[1] - 0.4, 0.7)) {
+          if (!free(x, z) || (room.slants && z > Math.min(x, 8 - x) + 10.6)) continue;
+          stood++;
+          for (const turn of range(0, 355, 5)) {
+            for (const pitch of [-0.5, -0.2, 0, 0.2, 0.4]) {
+              const a = (turn * Math.PI) / 180;
+              const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
+              const seen = eye([x, 5.65, z], dir);
+              if (seen?.material !== SHINGLE) continue;
+              const at: P3 = [x + dir[0] * seen.dist, 5.65 + dir[1] * seen.dist, z + dir[2] * seen.dist];
+              if (framed(at) || (stair && Math.hypot(at[0] - stair[0], at[2] - stair[1]) < 3.3)) continue;
+              bad.push({ seen, at });
+            }
+          }
+        }
+      }
+      expect(stood).toBeGreaterThan(20);
+      expect(told(bad)).toEqual([]);
+    });
+  }
+});
+
+describe("the Gable Annex's west wall: plain, a blind arch or the east wall's window", () => {
+  const ANNEX = 'setpiece.gable_annex';
+  const count = (map: MapDocument, kind: 'block' | 'prop') => map.entities.filter((e) => e.kind === kind).length;
+
+  it('is shut to sight and shots from end to end, whichever it is; the arch is a recess 15 cm deep under a ring of stones', () => {
+    for (const west of ['plain', 'arch', 'window']) {
+      const map = withPiece(ANNEX, { west });
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const eye = eyeOf(map);
+      const open: string[] = [];
+      let recess = 0;
+      let stones = 0;
+      for (const z of range(-3.95, 1.95, 0.1)) {
+        for (const y of range(0.65, 3.75, 0.1)) {
+          if (physics.shotLine({ x: 0, y, z }, { x: 1.85, y, z })) open.push(`${y.toFixed(2)}, ${z.toFixed(2)}`);
+          const seen = eye([0, y, z], [1, 0, 0]);
+          const x = seen?.dist ?? 99;
+          expect(x, `${west} at ${y.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(1.66);
+          if (Math.abs(x - 1.65) < 1e-3) {
+            recess++;
+            expect(Math.abs(z + 1) < 1.6 && y < 3, `${west}: a recess at ${y.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);
+          } else if (x < 1.49) stones++;
+        }
+      }
+      physics.free();
+      expect(open, west).toEqual([]);
+      // (0.1 m apart both ways: the opening is some 6.4 m² above the base, its ring of stones some 2.4 m².)
+      if (west === 'arch') expect([recess > 500, stones > 150], `${recess} looks into the recess, ${stones} on its stones`).toEqual([true, true]);
+      else expect([recess, stones], west).toEqual([0, 0]);
+      // Indoors it is the same stucco wall, in the same place.
+      const inside = eyeOf(map)([3, 3, 0.5], [-1, 0, 0]);
+      expect([inside?.material, Math.round(inside!.dist * 100) / 100], west).toEqual(['core.pbr_plaster_white', 1.2]);
+    }
+  });
+
+  it('costs no more solid blocks than the plain annex had (18), and its window no block at all', () => {
+    const plain = withPiece(ANNEX);
+    expect(count(plain, 'block')).toBe(17);
+    expect(count(withPiece(ANNEX, { west: 'arch' }), 'block')).toBe(18);
+    const window = withPiece(ANNEX, { west: 'window' });
+    expect([count(window, 'block'), count(window, 'prop')]).toEqual([17, count(plain, 'prop') + 2]);
   });
 });
 
