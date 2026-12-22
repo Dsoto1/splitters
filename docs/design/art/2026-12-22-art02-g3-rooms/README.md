@@ -59,7 +59,7 @@ What the owner's indoor review can take from this folder: sheets 01 to 03 (the t
 04 and 05 (the rooms, plain beside look D), 06 and 07 (the three presets) and 13 (the two lights). Sheets 08 to 12
 are enlargements that carry the faults list.
 
-**The study styles are gone again.** The throwaway styles and the map were taken out of their worktree at 19:26 UTC
+**The study styles are gone again.** The throwaway styles and the map were taken out of their worktree at 19:25 UTC
 (`node tools/proto/art02-g3-fixture.mjs off`); they were never committed. "To repeat" below turns them on again.
 
 ## Commit, build, settings

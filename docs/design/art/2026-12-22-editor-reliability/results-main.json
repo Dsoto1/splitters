@@ -677,6 +677,1071 @@
     "pass": false,
     "pageErrors": []
    }
+  ],
+  "2-advice": [
+   {
+    "check": "2",
+    "step": "take it out: its card in My structures, \"Delete from my pieces\", OK",
+    "expected": "gone from My structures; the map keeps its version and both copies",
+    "observed": {
+     "library": null,
+     "asked": [
+      "Delete \"Relia House\" from your set pieces in this browser? Maps that place it keep their copy.",
+      "Delete \"Relia House\" from your set pieces in this browser? Maps that place it keep their copy."
+     ],
+     "map": {
+      "bays": 9,
+      "openings": {},
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "copies": 2,
+     "sameDrawing": true,
+     "cardStillListed": true,
+     "toasts": [
+      "Deleted \"Relia House\" from your set pieces"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "five edits on the map while it is out of My structures",
+    "expected": "there: window, door, roof, posts, arch",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "version": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "library": null,
+     "toasts": [
+      "Deleted \"Relia House\" from your set pieces"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "put it back: its card, \"Save to my pieces\"",
+    "expected": "My structures holds the edited version; map and copies as they were",
+    "observed": {
+     "librarySameAsMap": true,
+     "mapSame": true,
+     "drawnSame": true,
+     "library": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": [
+      "\"Relia House\" is in your set pieces now"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "saved, reloaded ([red] Back to \"Relia Three\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 4:53:10 PM) is in your maps. Save asks before replacing it)",
+    "expected": "there: window, door, roof, posts, arch",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "version": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "library": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "taken out again, Open in designer, two edits (applied true)",
+    "expected": "there: window, door, roof, posts2, arch, window2",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts2",
+      "arch",
+      "window2"
+     ],
+     "lost": [],
+     "version": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "window_arched": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "pillar",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "library": null,
+     "toasts": [
+      "Deleted \"Relia House\" from your set pieces",
+      "Structure Designer: Relia House · Save updates every copy on the map · ◀ Back to map leaves"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "the designer's Save",
+    "expected": "as advised, the structure stays out of My structures until put back by hand",
+    "observed": {
+     "libraryNow": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "window_arched": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "pillar",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "2",
+    "step": "two more edits in the designer after that Save",
+    "expected": "there: window, door, roof, posts2, arch, window2, window3, window4",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts2",
+      "arch",
+      "window2",
+      "window4"
+     ],
+     "lost": [
+      "window3"
+     ],
+     "version": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "window_arched": 1,
+       "door": 1,
+       "arch": 1,
+       "slit": 1
+      },
+      "roof": "gable",
+      "posts": "pillar",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "library": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "window_arched": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "pillar",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   }
+  ],
+  "5-finishes": [
+   {
+    "check": "5",
+    "step": "setup: three free blocks, \"Save selection as set piece\", card picked, two clicks on the map",
+    "expected": "two copies, in the map and in My set pieces",
+    "observed": {
+     "id": "local.relia_frame",
+     "placed": [
+      true,
+      true
+     ],
+     "drawn1": [
+      "red_brick@0",
+      "red_brick@0",
+      "concrete@3"
+     ],
+     "drawn2": [
+      "red_brick@0",
+      "red_brick@0",
+      "concrete@3"
+     ],
+     "own1": null,
+     "own2": null,
+     "pieceMaterials": [
+      "red_brick",
+      "red_brick",
+      "concrete"
+     ],
+     "options": [],
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "Saved \"Relia Frame\" to My set pieces: pick it there to place it in any map"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "copy 1: Paint, Marble, \"This surface only\", click its span",
+    "expected": "copy 1 span painted, copy 2 not",
+    "observed": {
+     "applied": "core.marble",
+     "lost": [],
+     "drawn1": [
+      "red_brick@0",
+      "red_brick@0",
+      "marble@3"
+     ],
+     "drawn2": [
+      "red_brick@0",
+      "red_brick@0",
+      "concrete@3"
+     ],
+     "own1": {
+      "paint": {
+       "2": {
+        "material": "core.marble",
+        "tint": null
+       }
+      }
+     },
+     "own2": null,
+     "pieceMaterials": [
+      "red_brick",
+      "red_brick",
+      "concrete"
+     ],
+     "options": [],
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "\"Use style role\" on the brick (role Trim)",
+    "expected": "copy 1 span painted, copy 2 not; both piers take the role Trim",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "drawn1": [
+      "theme@0",
+      "theme@0",
+      "marble@3"
+     ],
+     "drawn2": [
+      "theme@0",
+      "theme@0",
+      "concrete@3"
+     ],
+     "own1": {
+      "paint": {
+       "2": {
+        "material": "core.marble",
+        "tint": null
+       }
+      }
+     },
+     "own2": null,
+     "pieceMaterials": [
+      "role trim",
+      "role trim",
+      "concrete"
+     ],
+     "options": [],
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "copy 1: tick the span, name \"Lintel\", \"Make option\"",
+    "expected": "copy 1 span painted, copy 2 not; both piers take the role Trim; option Lintel there",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "drawn1": [
+      "theme@0",
+      "theme@0",
+      "marble@3"
+     ],
+     "drawn2": [
+      "theme@0",
+      "theme@0",
+      "concrete@3"
+     ],
+     "own1": {
+      "paint": {
+       "2": {
+        "material": "core.marble",
+        "tint": null
+       }
+      }
+     },
+     "own2": null,
+     "pieceMaterials": [
+      "role trim",
+      "role trim",
+      "concrete when {\"lintel\":\"on\"}"
+     ],
+     "options": [
+      "Lintel"
+     ],
+     "libraryUnchanged": true,
+     "toasts": [
+      "Lintel: 1 part under it, On in every copy; a copy's Options row switches it"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "copy 2: Options, Lintel: Off",
+    "expected": "copy 1 span painted, copy 2 not; both piers take the role Trim; option Lintel there; span gone from copy 2 only",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "drawn1": [
+      "theme@0",
+      "theme@0",
+      "marble@3"
+     ],
+     "drawn2": [
+      "theme@0",
+      "theme@0"
+     ],
+     "own1": {
+      "paint": {
+       "2": {
+        "material": "core.marble",
+        "tint": null
+       }
+      }
+     },
+     "own2": {
+      "options": {
+       "lintel": "off"
+      }
+     },
+     "pieceMaterials": [
+      "role trim",
+      "role trim",
+      "concrete when {\"lintel\":\"on\"}"
+     ],
+     "options": [
+      "Lintel"
+     ],
+     "libraryUnchanged": true,
+     "toasts": [
+      "Lintel: 1 part under it, On in every copy; a copy's Options row switches it"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "copy 2: Materials, Trim: another material",
+    "expected": "copy 1 span painted, copy 2 not; both piers take the role Trim; option Lintel there; span gone from copy 2 only; copy 2 trim is its own",
+    "observed": {
+     "applied": "core.sandstone",
+     "lost": [],
+     "drawn1": [
+      "theme@0",
+      "theme@0",
+      "marble@3"
+     ],
+     "drawn2": [
+      "sandstone@0",
+      "sandstone@0"
+     ],
+     "own1": {
+      "paint": {
+       "2": {
+        "material": "core.marble",
+        "tint": null
+       }
+      }
+     },
+     "own2": {
+      "options": {
+       "lintel": "off"
+      },
+      "roles": {
+       "trim": {
+        "material": "core.sandstone",
+        "tint": null
+       }
+      }
+     },
+     "pieceMaterials": [
+      "role trim",
+      "role trim",
+      "concrete when {\"lintel\":\"on\"}"
+     ],
+     "options": [
+      "Lintel"
+     ],
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 5)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "Ctrl+S, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia Finishes\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "page reloaded",
+    "expected": "every finish on its copy as before; library unchanged",
+    "observed": {
+     "same": true,
+     "libraryUnchanged": true,
+     "toasts": "[red] Back to \"Relia Finishes\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 5:27:34 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "a new tab, File, Open…",
+    "expected": "every finish on its copy as before; library unchanged",
+    "observed": {
+     "same": true,
+     "libraryUnchanged": true,
+     "toasts": "Opened \"Relia Finishes\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5",
+    "step": "File, New map, then the exported file imported",
+    "expected": "every finish on its copy as before; library unchanged",
+    "observed": {
+     "same": true,
+     "libraryUnchanged": true,
+     "toasts": "Imported Untitled Map"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 5)",
+    "step": "PLAY TEST",
+    "expected": "starts; copy 1 pier and span and copy 2 pier hit at 4.5 m, nothing where copy 2 span is off",
+    "observed": {
+     "started": true,
+     "hits": {
+      "copy 1 pier": 4.5,
+      "copy 1 span": 4.5,
+      "copy 2 pier": 4.5,
+      "copy 2 span (off)": null
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "5b-structure-finishes": [
+   {
+    "check": "5b",
+    "step": "Paint, red brick, this surface only, the south wall of bay 1",
+    "expected": "one wall in brick",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "now": {
+      "paint": {
+       "0:wall:h0,0": {
+        "material": "core.red_brick",
+        "tint": null
+       }
+      },
+      "style": null,
+      "roles": {},
+      "roof": "flat",
+      "openings": {},
+      "copyPacks": [
+       null,
+       null
+      ]
+     },
+     "libraryUnchanged": true,
+     "toasts": [
+      "Placed Relia House (copy 2, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "Paint, concrete, this surface only, the south wall of bay 3",
+    "expected": "one wall in brick; another in concrete",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "now": {
+      "paint": {
+       "0:wall:h0,0": {
+        "material": "core.red_brick",
+        "tint": null
+       },
+       "0:wall:h2,0": {
+        "material": "core.concrete",
+        "tint": null
+       }
+      },
+      "style": null,
+      "roles": {},
+      "roof": "flat",
+      "openings": {},
+      "copyPacks": [
+       null,
+       null
+      ]
+     },
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "inspector, Style: another style",
+    "expected": "one wall in brick; another in concrete; the style",
+    "observed": {
+     "applied": true,
+     "lost": [],
+     "now": {
+      "paint": {
+       "0:wall:h0,0": {
+        "material": "core.red_brick",
+        "tint": null
+       },
+       "0:wall:h2,0": {
+        "material": "core.concrete",
+        "tint": null
+       }
+      },
+      "style": "medieval",
+      "roles": {},
+      "roof": "flat",
+      "openings": {},
+      "copyPacks": [
+       null,
+       null
+      ]
+     },
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "inspector, Materials, Stone: another material",
+    "expected": "one wall in brick; another in concrete; the style; its stone",
+    "observed": {
+     "applied": true,
+     "lost": [
+      "one wall in brick",
+      "another in concrete",
+      "the style"
+     ],
+     "now": {
+      "paint": {},
+      "style": null,
+      "roles": {
+       "stone": {
+        "material": "core.sandstone",
+        "tint": null
+       }
+      },
+      "roof": "flat",
+      "openings": {},
+      "copyPacks": [
+       null,
+       null
+      ]
+     },
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "Window card, click the south wall of bay 2",
+    "expected": "one wall in brick; another in concrete; the style; its stone; a window",
+    "observed": {
+     "applied": true,
+     "lost": [
+      "one wall in brick",
+      "another in concrete",
+      "the style",
+      "its stone"
+     ],
+     "now": {
+      "paint": {},
+      "style": null,
+      "roles": {},
+      "roof": "flat",
+      "openings": {
+       "window": 1
+      },
+      "copyPacks": [
+       null,
+       null
+      ]
+     },
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 5b)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "Ctrl+S, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia Paint\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "page reloaded",
+    "expected": "as before Save, with all the finishes",
+    "observed": {
+     "sameAsBefore": true,
+     "missing": [
+      "one wall in brick",
+      "another in concrete",
+      "the style",
+      "its stone"
+     ],
+     "libraryUnchanged": true,
+     "toasts": "[red] Back to \"Relia Paint\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 5:56:24 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "a new tab, File, Open…",
+    "expected": "as before Save, with all the finishes",
+    "observed": {
+     "sameAsBefore": true,
+     "missing": [
+      "one wall in brick",
+      "another in concrete",
+      "the style",
+      "its stone"
+     ],
+     "libraryUnchanged": true,
+     "toasts": "Opened \"Relia Paint\""
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "5b",
+    "step": "New map, then the exported file imported",
+    "expected": "as before Save, with all the finishes",
+    "observed": {
+     "sameAsBefore": true,
+     "missing": [
+      "one wall in brick",
+      "another in concrete",
+      "the style",
+      "its stone"
+     ],
+     "libraryUnchanged": true,
+     "toasts": "Imported Untitled Map"
+    },
+    "pass": false,
+    "pageErrors": []
+   }
+  ],
+  "7-role-and-third-copy": [
+   {
+    "check": "7a",
+    "step": "setup: wall of four blocks in red brick, saved as set piece, two copies placed from its card",
+    "expected": "two copies in brick",
+    "observed": {
+     "placed": [
+      true,
+      true
+     ],
+     "pieceInMap": [
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "drawn": [
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "styles": [
+      null,
+      null
+     ],
+     "libraryUnchanged": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7a",
+    "step": "copy 1 selected, Materials of its own, role Stone, \"Use style role\"",
+    "expected": "the map's piece holds the role; both copies no longer in brick",
+    "observed": {
+     "applied": true,
+     "pieceInMap": [
+      "role stone",
+      "role stone",
+      "role stone",
+      "role stone"
+     ],
+     "drawn": [
+      "theme",
+      "theme"
+     ],
+     "styles": [
+      null,
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7a",
+    "step": "copy 1: Style: collegiate",
+    "expected": "copy 1 changes its material, copy 2 not",
+    "observed": {
+     "before": "theme",
+     "pieceInMap": [
+      "role stone",
+      "role stone",
+      "role stone",
+      "role stone"
+     ],
+     "drawn": [
+      "core.pbr_collegiate_rubble",
+      "theme"
+     ],
+     "styles": [
+      "collegiate",
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7a",
+    "step": "Ctrl+S (Saved \"Relia Seven\"), page reloaded",
+    "expected": "as before",
+    "observed": {
+     "same": true,
+     "pieceInMap": [
+      "role stone",
+      "role stone",
+      "role stone",
+      "role stone"
+     ],
+     "drawn": [
+      "core.pbr_collegiate_rubble",
+      "theme"
+     ],
+     "styles": [
+      "collegiate",
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": "[red] Back to \"Relia Seven\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 4:58:42 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7a",
+    "step": "a new tab, File, Open…",
+    "expected": "as before",
+    "observed": {
+     "same": true,
+     "toasts": "Opened \"Relia Seven\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7b",
+    "step": "a third copy placed from its card in My set pieces",
+    "expected": "the role edit stays on the two older copies, or the maker is told",
+    "observed": {
+     "placed": true,
+     "pieceInMap": [
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "drawn": [
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "styles": [
+      "collegiate",
+      null,
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": [
+      "Placed Relia Wall; this map's copy of it now matches your library's"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "7b",
+    "step": "Ctrl+Z",
+    "expected": "the third copy goes, the role is back",
+    "observed": {
+     "exactlyAsBefore": true,
+     "pieceInMap": [
+      "role stone",
+      "role stone",
+      "role stone",
+      "role stone"
+     ],
+     "drawn": [
+      "core.pbr_collegiate_rubble",
+      "theme"
+     ],
+     "styles": [
+      "collegiate",
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": [
+      "Placed Relia Wall; this map's copy of it now matches your library's",
+      "Undo: Place Relia Wall"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "7b",
+    "step": "Ctrl+Y, Ctrl+S (Saved \"Relia Seven\"), opened again in a new tab",
+    "expected": "the role edit is in the saved map",
+    "observed": {
+     "pieceInMap": [
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "drawn": [
+      "core.red_brick",
+      "core.red_brick",
+      "core.red_brick"
+     ],
+     "styles": [
+      "collegiate",
+      null,
+      null
+     ],
+     "libraryUnchanged": true,
+     "toasts": "Opened \"Relia Seven\""
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "7c",
+    "step": "a structure of the Build tool: Roof gable, then a third copy from its card in My structures",
+    "expected": "the roof stays",
+    "observed": {
+     "placed": true,
+     "copies": 3,
+     "roofBefore": "gable",
+     "roofAfter": "gable",
+     "libraryRoof": "flat",
+     "toasts": [
+      "Placed Relia Hut (copy 3, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   }
   ]
  }
 }

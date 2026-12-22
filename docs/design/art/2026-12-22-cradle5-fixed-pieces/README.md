@@ -496,7 +496,7 @@ committed under `maps/`).
 Nothing else was written: no file under `packages/`, `content/`, `e2e/`, `maps/` or `tools/`, in no worktree; no
 commit, no push.
 
-## Looked at by this session's lead (19:05 to 19:30 UTC)
+## Looked at by this session's lead (19:13 to 19:26 UTC)
 
 - **All nine sheets** in their final form, against their captions and this text. Nothing in a sheet contradicts the
   text.
@@ -509,6 +509,6 @@ commit, no push.
 - **The kit-tile fixture** is two palette tiles of the shipped Jungle kit (a terrace and a stair) and a crate, side by
   side on an empty map, as any mapmaker can place them. It follows no map.
 - **The study styles are gone again.** The throwaway styles and the map of the `g3` build were taken out of their
-  worktree at 19:26 UTC (`node tools/proto/art02-g3-fixture.mjs off`); they were never committed. To repeat a run on
+  worktree at 19:25 UTC (`node tools/proto/art02-g3-fixture.mjs off`); they were never committed. To repeat a run on
   that build, turn the fixture on and build again (the ART02-G3 folder's README, "To repeat").
 - One wording corrected: the `own-fix` build is the commit of lane A's lead, built in this container.

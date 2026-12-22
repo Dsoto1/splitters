@@ -1,0 +1,1297 @@
+{
+ "build": "main since 17:00 UTC (f6962206d), tested as 587b97e1e, the same code",
+ "commit": "587b97e1e08cfb08731cc413ad9661fa41126ca4",
+ "renderer": "headless Chromium, SwiftShader (software)",
+ "runs": {
+  "d2-name": [
+   {
+    "check": "d2",
+    "step": "Open in designer, inspector Name: Relia Hall, Enter",
+    "expected": "the field and the top bar say Relia Hall; unsaved",
+    "observed": {
+     "field": "Relia Hall",
+     "bar": "Relia House",
+     "dirty": true
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "Ctrl+S, Back to map",
+    "expected": "Relia Hall on the map, in My structures and on its card; id local.relia_house; both copies linked",
+    "observed": {
+     "defs": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "library": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "copiesOf": [
+      "local.relia_house",
+      "local.relia_house"
+     ],
+     "card": "Relia House⛓ 2 on this map · rev 2",
+     "inspector": "Relia House",
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ],
+     "back": {
+      "asked": null,
+      "toasts": [
+       "Back to the map · Relia House: 2 copies updated"
+      ]
+     }
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "map saved (Saved \"Relia Name\"), page reloaded",
+    "expected": "as before",
+    "observed": {
+     "defs": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "library": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "copiesOf": [
+      "local.relia_house",
+      "local.relia_house"
+     ],
+     "card": "Relia House⛓ 2 on this map · rev 2",
+     "inspector": "Relia House",
+     "toasts": "[red] Back to \"Relia Name\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 6:33:50 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "a new tab, File, Open…",
+    "expected": "as before",
+    "observed": {
+     "defs": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "library": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "copiesOf": [
+      "local.relia_house",
+      "local.relia_house"
+     ],
+     "card": "Relia House⛓ 2 on this map · rev 2",
+     "inspector": "Relia House"
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "in the designer: Roof gable, Name Relia Barn, Ctrl+Z once",
+    "expected": "the last change (the name) is undone, the roof stays gable",
+    "observed": {
+     "field": "Relia House",
+     "bar": "Relia House",
+     "roof": "gable"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "Back to map without saving, Discard",
+    "expected": "it asks; the map keeps the name it had",
+    "observed": {
+     "asked": "Unsaved changes to Relia House",
+     "name": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "library": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d2",
+    "step": "Name Relia Shed saved in the designer; on the map Ctrl+Z",
+    "expected": "the map has the earlier name again; My structures keeps the saved one (or the maker is told)",
+    "observed": {
+     "afterSave": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "afterUndo": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "library": [
+      [
+       "local.relia_house",
+       "Relia House"
+      ]
+     ],
+     "copies": [
+      "local.relia_house",
+      "local.relia_house"
+     ],
+     "toasts": [
+      "Undo: Relia House changed: 2 copies"
+     ]
+    },
+    "pass": null,
+    "pageErrors": []
+   }
+  ],
+  "d3-turned-things": [
+   {
+    "check": "d3",
+    "step": "door, a crate and a light placed in front of the south wall",
+    "expected": "all three there",
+    "observed": {
+     "door": true,
+     "crate": true,
+     "light": true,
+     "lightCard": "scenario:light:ceiling",
+     "things": [
+      {
+       "kind": "prop",
+       "at": [
+        1,
+        -0.18,
+        -8.75
+       ],
+       "yaw": 0
+      },
+      {
+       "kind": "light",
+       "at": [
+        -2.5,
+        0,
+        -9.5
+       ],
+       "yaw": 0
+      }
+     ],
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "not turned: Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 6.774,
+       "height": -0.18,
+       "facesDoor": 0.15,
+       "nearestBlock": 1.221
+      },
+      {
+       "kind": "light",
+       "toDoor": 3.647,
+       "height": 0,
+       "facesDoor": 0.48,
+       "nearestBlock": 1.724
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0,
+        0
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0,
+        0
+       ]
+      }
+     ],
+     "copiesMoved": null
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "the structure alone turned in the designer: R; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 10.87,
+       "height": -0.18,
+       "facesDoor": 0.59,
+       "nearestBlock": 2.909
+      },
+      {
+       "kind": "light",
+       "toDoor": 8.911,
+       "height": 0,
+       "facesDoor": 0.81,
+       "nearestBlock": 2.305
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        3.685,
+        3.971
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        3.685,
+        3.971
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 1,
+      "mirror": false
+     },
+     "toasts": [
+      "Saved Relia House · rev 3 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "the structure alone turned in the designer: R R; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 9.118,
+       "height": -0.18,
+       "facesDoor": 0.93,
+       "nearestBlock": 1.57
+      },
+      {
+       "kind": "light",
+       "toDoor": 9.252,
+       "height": 0,
+       "facesDoor": 1,
+       "nearestBlock": 2.259
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0.353,
+        3.647
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0.353,
+        3.647
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 2,
+      "mirror": false
+     },
+     "toasts": [
+      "Saved Relia House · rev 4 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "the structure alone turned in the designer: M; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 4.805,
+       "height": -0.18,
+       "facesDoor": 0.21,
+       "nearestBlock": 1.345
+      },
+      {
+       "kind": "light",
+       "toDoor": 8.385,
+       "height": 0,
+       "facesDoor": 0.21,
+       "nearestBlock": 1.924
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        1.718,
+        2.934
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        1.718,
+        2.934
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 0,
+      "mirror": true
+     },
+     "toasts": [
+      "Saved Relia House · rev 5 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "the structure alone turned in the designer: R M; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 10.053,
+       "height": -0.18,
+       "facesDoor": -0.49,
+       "nearestBlock": 3.021
+      },
+      {
+       "kind": "light",
+       "toDoor": 6.723,
+       "height": 0,
+       "facesDoor": -0.62,
+       "nearestBlock": 0.707
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        4.129,
+        6.238
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        4.129,
+        6.238
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 1,
+      "mirror": true
+     },
+     "toasts": [
+      "Saved Relia House · rev 6 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "the structure alone turned in the designer: R R R; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 3.296,
+       "height": -0.18,
+       "facesDoor": 0.93,
+       "nearestBlock": 1.671
+      },
+      {
+       "kind": "light",
+       "toDoor": 4.416,
+       "height": 0,
+       "facesDoor": 0.86,
+       "nearestBlock": 1.761
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        3.708,
+        2.14
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        3.708,
+        2.14
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 3,
+      "mirror": false
+     },
+     "toasts": [
+      "Saved Relia House · rev 7 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "map saved (Saved \"Relia Turned\"), page reloaded",
+    "expected": "as before",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3",
+    "step": "a new tab, File, Open…",
+    "expected": "as before",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "d4-mirrored-copies": [
+   {
+    "check": "d4",
+    "step": "three linked copies: plain, mirrored (M), turned once and mirrored (R, M)",
+    "expected": "three",
+    "observed": {
+     "third": true,
+     "at": [
+      {
+       "x": 0,
+       "y": 0,
+       "bay": [
+        1,
+        1
+       ],
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "bay": [
+        0,
+        1
+       ],
+       "rotation": 0,
+       "mirror": true
+      },
+      {
+       "x": 4,
+       "y": 4,
+       "bay": [
+        0,
+        1
+       ],
+       "rotation": 1,
+       "mirror": true
+      }
+     ],
+     "doorways": [
+      [
+       2.3,
+       0,
+       0.25
+      ],
+      [
+       41.7,
+       0,
+       0.25
+      ],
+      [
+       28.25,
+       0,
+       26.3
+      ]
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d4",
+    "step": "designer: a room of 1 x 3 bays against the west wall (9 to 12 bays), Ctrl+S, Back to map",
+    "expected": "no copy moves: every wall that was there stays in its place",
+    "observed": {
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "anchorBefore": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "anchorAfter": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "doorwayBefore": [
+        2.3,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        2.175,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "11 of 26",
+        "east": 0,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 0, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        41.7,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        41.825,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "11 of 26",
+        "east": 0,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 4,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 5,
+        "bay": [
+         0,
+         0
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        28.25,
+        0,
+        26.3
+       ],
+       "doorwayAfter": [
+        28.25,
+        0,
+        34.175
+       ],
+       "moved": {
+        "blocksFoundAgain": "11 of 26",
+        "east": 0,
+        "north": 8
+       }
+      }
+     ],
+     "toasts": [
+      "Saved Relia House · rev 3 · 3 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d4",
+    "step": "designer: a room of 2 x 3 bays against the east wall (12 to 18 bays), Ctrl+S, Back to map",
+    "expected": "no copy moves: every wall that was there stays in its place",
+    "observed": {
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "anchorBefore": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "anchorAfter": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "doorwayBefore": [
+        2.175,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        2.175,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "18 of 33",
+        "east": 0,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 0, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        41.825,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        49.825,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "18 of 33",
+        "east": 8,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 5,
+        "bay": [
+         0,
+         0
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 5,
+        "bay": [
+         0,
+         0
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        28.25,
+        0,
+        34.175
+       ],
+       "doorwayAfter": [
+        28.25,
+        0,
+        26.175
+       ],
+       "moved": {
+        "blocksFoundAgain": "16 of 33",
+        "east": 0,
+        "north": -8
+       }
+      }
+     ],
+     "toasts": [
+      "Saved Relia House · rev 4 · 3 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d4",
+    "step": "on the map: Ctrl+Z of the designer's last Save, Ctrl+Y",
+    "expected": "back one Save, every copy whole, then forward again",
+    "observed": {
+     "undone": [
+      {
+       "blocksFoundAgain": "18 of 33",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "18 of 33",
+       "east": 8,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "16 of 33",
+       "east": 0,
+       "north": -8
+      }
+     ],
+     "blocksAfterUndo": [
+      33,
+      33,
+      33
+     ],
+     "redoSame": true,
+     "libraryRev": 4,
+     "mapRev": 4,
+     "toasts": [
+      "Back to the map · Relia House: 3 copies updated",
+      "Undo: Relia House changed: 3 copies",
+      "Redo: Relia House changed: 3 copies"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d4",
+    "step": "on the map: inspector, Plinth 0.5 m",
+    "expected": "no copy moves: every wall that was there stays in its place",
+    "observed": {
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "anchorBefore": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "anchorAfter": {
+        "x": 0,
+        "y": 0,
+        "bay": [
+         0,
+         1
+        ],
+        "rotation": 0,
+        "mirror": false
+       },
+       "doorwayBefore": [
+        2.175,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        2.175,
+        0.5,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "1 of 42",
+        "east": -4,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 0, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 0,
+        "bay": [
+         1,
+         1
+        ],
+        "rotation": 0,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        49.825,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        49.825,
+        0.5,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "1 of 42",
+        "east": 4,
+        "north": 0
+       }
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "anchorBefore": {
+        "x": 4,
+        "y": 5,
+        "bay": [
+         0,
+         0
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "anchorAfter": {
+        "x": 4,
+        "y": 5,
+        "bay": [
+         0,
+         0
+        ],
+        "rotation": 1,
+        "mirror": true
+       },
+       "doorwayBefore": [
+        28.25,
+        0,
+        26.175
+       ],
+       "doorwayAfter": [
+        28.25,
+        0.5,
+        26.175
+       ],
+       "moved": {
+        "blocksFoundAgain": "1 of 42",
+        "east": 0,
+        "north": -4
+       }
+      }
+     ],
+     "toasts": [
+      "Redo: Relia House changed: 3 copies"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d4",
+    "step": "map saved (Saved \"Relia Wide\"), reloaded, opened in a new tab",
+    "expected": "as before both times",
+    "observed": {
+     "reload": true,
+     "open": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ]
+ }
+}
