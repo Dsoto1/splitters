@@ -831,6 +831,9 @@ interface AmmoBox {
   /** Last to hurt it (the cook-off is theirs). */
   lastHitBy: number | null;
 }
+/** proto/bot-mine-fixed (measurement only): how bots treat Proximity Mines: unset main's rule; own; shoot; round; both. */
+const PROTO_MINES = typeof process !== 'undefined' ? (process.env?.BOT_MINE_RULE ?? '') : '';
+
 /** Per-tick damage of hazards and status effects. */
 const BURN_DPS = 12;
 const POISON_DPS = 9;
@@ -2791,6 +2794,7 @@ export class Match {
 
   /** Advance the simulation by one fixed tick and return the events it produced. */
   step(): GameEvent[] {
+    this.layFixed();
     this.tick++;
     if (this.rules.leaders && this.teams) this.updateLeaders();
     this.stepFireteams();
@@ -3047,8 +3051,9 @@ export class Match {
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
       // Armed Proximity Mines lying about (a teammate's is stepped round as well: one list for every bot): the reach that
       // sets them off.
-      ...this.armedMines(),
+      ...(PROTO_MINES ? [] : this.armedMines()),
     ];
+    const protoMines = PROTO_MINES ? this.armedMines() : [];
     // Gravity Inverters lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has
     // seen it (BotBrain.noteMines; docs/BOTS.md, "Mines").
     const planted = this.plantedMines();
@@ -3174,7 +3179,9 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
-        hazards,
+        // proto/bot-mine-fixed: `own` and the arms after it leave a bot's own side's mines out (they never go off for it).
+        hazards: protoMines.length && PROTO_MINES !== 'ignore' ? [...hazards, ...protoMines.filter((m) => m.by !== c && this.hostile(m.by, c))] : hazards,
+        prox: protoMines.length && PROTO_MINES !== 'own' && PROTO_MINES !== 'ignore' ? protoMines.filter((m) => m.by !== c && this.hostile(m.by, c)) : undefined,
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
@@ -6113,14 +6120,45 @@ export class Match {
   }
 
   /** Armed mines that don't lift (the Proximity Mine), in every bot's hazards as boxes (Gravity Inverters: minesFor). */
-  private armedMines(): { min: Vec3; max: Vec3 }[] {
-    const out: { min: Vec3; max: Vec3 }[] = [];
+  private armedMines(): { min: Vec3; max: Vec3; id: number; pos: Vec3; reach: number; blast: number; by: Combatant }[] {
+    const out: { min: Vec3; max: Vec3; id: number; pos: Vec3; reach: number; blast: number; by: Combatant }[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
       if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
-      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
+      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r }, id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p) });
     }
     return out;
+  }
+
+  /**
+   * proto/bot-mine-fixed: the same Proximity Mines on the same spots for each side in every arm (BOT_MINE_LAYOUT, a JSON
+   * file read by the runner into globalThis.__mineLayout), laid again 30 s after one goes. No fuse.
+   */
+  protoFixed: { spots: { pos: Vec3; side: number; id: number; goneAt: number }[]; standing: number; ticks: number; gone: number } | null = null;
+  private layFixed(): void {
+    const layout = (globalThis as { __mineLayout?: { pos: Vec3; side: number }[] }).__mineLayout;
+    if (!layout || this.phase !== 'playing') return;
+    const f = (this.protoFixed ??= { spots: layout.map((l) => ({ pos: { ...l.pos }, side: l.side, id: -1, goneAt: -Infinity })), standing: 0, ticks: 0, gone: 0 });
+    if (!f.ticks) (globalThis as { __mineMatches?: unknown[] }).__mineMatches?.push(this);
+    const alive = new Set(this.projectiles.map((p) => p.id));
+    const sides = [...new Set(this.actors().map((c) => c.faction))].filter((x): x is string => x !== null).sort();
+    f.ticks++;
+    for (const s of f.spots) {
+      if (s.id >= 0 && alive.has(s.id)) {
+        f.standing++;
+        continue;
+      }
+      if (s.id >= 0) {
+        s.id = -1;
+        s.goneAt = this.tick;
+        f.gone++;
+      }
+      if (this.tick - s.goneAt < 30 * TICK_RATE || this.actors().some((c) => c.alive && distance(c.move.pos, s.pos) < 6)) continue;
+      const by = this.actors().find((c) => c.faction === sides[s.side]);
+      if (!by) continue;
+      s.id = this.nextProjectileId++;
+      this.projectiles.push({ id: s.id, owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS.mine.projectile, weapon: throwableWeaponId('mine'), pos: { ...s.pos }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: this.tick + 72 });
+    }
   }
 
   /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
