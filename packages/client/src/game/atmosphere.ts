@@ -667,6 +667,8 @@ export class Atmosphere {
   /** Is this mesh part of the world that should cast and catch shadows? */
   private worldly(m: AbstractMesh): boolean {
     if (m.isDisposed() || m.getTotalVertices() === 0) return false;
+    // Drawn by nothing but the shadow map (sunSkirts.ts).
+    if ((m.metadata as { shadowOnly?: boolean } | null)?.shadowOnly) return true;
     if (m.renderingGroupId !== 0 || m.infiniteDistance) return false;
     // The backdrop (sky, ground and props past the border) stays out: it's far, and there's a lot of it.
     for (let n: { name: string; parent: unknown } | null = m; n; n = n.parent as typeof n) if (n.name.startsWith('backdrop_')) return false;
@@ -688,7 +690,7 @@ export class Atmosphere {
     for (const m of this.pending.splice(0)) {
       if (!this.worldly(m)) continue;
       // Instances take it from their source mesh (setting it on one only logs a warning: thousands in a match).
-      if (!m.isAnInstance) m.receiveShadows = true;
+      if (!m.isAnInstance && !(m.metadata as { shadowOnly?: boolean } | null)?.shadowOnly) m.receiveShadows = true;
       const mat = m.material as { alpha?: number } | null;
       // See-through things (glass, water, effects) catch shadows but don't cast them.
       if (mat && mat.alpha !== undefined && mat.alpha < 0.99) continue;
