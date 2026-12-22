@@ -919,7 +919,8 @@ export class MapStyler {
     this.patchCuts(k, mapGroundBores(doc).cuts, (i) => cellMoved(i % dc, Math.floor(i / dc)));
     // (Their bounds: exact after an edit, so what is drawn is what a build draws; grown with room while a stroke goes on.)
     if (exact) {
-      for (const g of k.roomy ? [...k.ground, ...k.blend] : sent) g.mesh.refreshBoundingInfo();
+      // (No picking points: the ground is never picked by its triangles, and they are a Vector3 a vertex.)
+      for (const g of k.roomy ? [...k.ground, ...k.blend] : sent) g.mesh.refreshBoundingInfo({ updatePositionsArray: false });
       k.roomy = false;
     } else for (const g of sent) if (growBounds(g, yMin, yMax)) k.roomy = true;
     return true;
