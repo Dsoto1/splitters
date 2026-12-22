@@ -1,0 +1,139 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { buildMapGeometry, newTerrain, terrainHeightAt, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { BackdropVisuals } from '../src/backdrop.ts';
+import type { MapStyler } from '../src/mapMeshes.ts';
+import { makeMap } from '../../shared/test/helpers.ts';
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+const styler = (s: Scene): MapStyler => ({ groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8 }) as unknown as MapStyler;
+
+// Where a map's own ground ends, the land outside starts. If its first line bends anywhere the map's edge doesn't, it
+// stands over the edge in places and the sky shows underneath: a thin bright line in the grass (docs/LOOK.md, "Where the
+// map's ground ends").
+
+/** A map whose ground is bumpy right up to its edge, its points `spacing` metres apart. */
+function bumpy(spacing: number, wallsPast = 0): MapDocument {
+  const m = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+  const t = newTerrain(160, spacing, [0, 0], 'grass');
+  for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) t.heights[r * t.cols + c] = Math.round(90 * Math.sin(c * 1.9 + r * 0.7) + 60 * Math.cos(r * 2.3 - c * 0.4));
+  m.terrain = t;
+  m.backdrop = { sky: 'plain', scenery: 'none', ground: 'grass', haze: 0 };
+  if (wallsPast) m.entities.push({ id: 'block_1', kind: 'block', position: [t.origin[0] - wallsPast + 1, 0, 0], size: [2, 3, 2], yaw: 0, material: 'core.pbr_plaster_white' } as never);
+  return m;
+}
+
+/** The outside ground's mesh, as triangles. */
+interface Outside {
+  at(x: number, z: number): number | null;
+  /** Its triangles, and how many of them face down or have no width. */
+  triangles: number;
+  notUp: number;
+  /** Where the belt's trees and rocks are stood: the ground's height `d` metres out from the edge's place `i`. */
+  stands(i: number, d: number): { x: number; z: number; y: number };
+  places: number;
+}
+
+function outside(doc: MapDocument): Outside {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const s = new Scene(engine);
+  const backdrop = new BackdropVisuals(s, styler(s));
+  backdrop.build(doc, buildMapGeometry(doc));
+  const inner = backdrop as unknown as { ground: { per: [number, number][] }; heightAt(i: number, x: number, z: number, d: number): number };
+  const mesh = s.getMeshByName('backdrop_ground')!;
+  const p = mesh.getVerticesData('position')!;
+  const ix = mesh.getIndices()!;
+  let notUp = 0;
+  for (let i = 0; i < ix.length; i += 3) {
+    const [a, b, c] = [ix[i]! * 3, ix[i + 1]! * 3, ix[i + 2]! * 3];
+    // (Babylon's own winding, as ComputeNormals reads it: seen from above, a triangle that faces up runs this way round.)
+    if ((p[a + 2]! - p[b + 2]!) * (p[c]! - p[b]!) - (p[a]! - p[b]!) * (p[c + 2]! - p[b + 2]!) < 1e-6) notUp++;
+  }
+  return {
+    triangles: ix.length / 3,
+    notUp,
+    places: inner.ground.per.length,
+    stands(i, d) {
+      const [x, z] = inner.ground.per[i]!;
+      // (The map lies round the origin; the walls that reach past it move the middle by at most 2 m.)
+      const l = Math.hypot(x, z);
+      const px = x + (x / l) * d;
+      const pz = z + (z / l) * d;
+      return { x: px, z: pz, y: inner.heightAt(i, px, pz, d) };
+    },
+    /** The highest place of the outside ground straight over or under (x, z), or null where there is none. */
+    at(x, z) {
+      let best: number | null = null;
+      for (let i = 0; i < ix.length; i += 3) {
+        const [a, b, c] = [ix[i]! * 3, ix[i + 1]! * 3, ix[i + 2]! * 3];
+        const den = (p[b + 2]! - p[c + 2]!) * (p[a]! - p[c]!) + (p[c]! - p[b]!) * (p[a + 2]! - p[c + 2]!);
+        if (Math.abs(den) < 1e-9) continue;
+        const u = ((p[b + 2]! - p[c + 2]!) * (x - p[c]!) + (p[c]! - p[b]!) * (z - p[c + 2]!)) / den;
+        const v = ((p[c + 2]! - p[a + 2]!) * (x - p[c]!) + (p[a]! - p[c]!) * (z - p[c + 2]!)) / den;
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+        const y = u * p[a + 1]! + v * p[b + 1]! + (1 - u - v) * p[c + 1]!;
+        if (best === null || y > best) best = y;
+      }
+      return best;
+    },
+  };
+}
+
+/** Places a hand's width past the ground's edge, all round, with the ground's height at the edge there. */
+function* pastEdge(t: TerrainData): Generator<{ x: number; z: number; edge: number }> {
+  const [x0, z0] = t.origin;
+  const x1 = x0 + (t.cols - 1) * t.spacing;
+  const z1 = z0 + (t.rows - 1) * t.spacing;
+  for (let s = 5.3; s < x1 - x0 - 5; s += 0.7) {
+    for (const [x, z, ox, oz] of [[x0 + s, z0, 0, -1], [x0 + s, z1, 0, 1], [x0, z0 + s, -1, 0], [x1, z0 + s, 1, 0]] as const) yield { x: x + ox * 0.01, z: z + oz * 0.01, edge: terrainHeightAt(t, x, z)! };
+  }
+}
+
+describe('the ground past the edge of a map meets the map', () => {
+  for (const [name, spacing, walls] of [['points 2 m apart', 2, 0], ['points 2.5 m apart', 2.5, 0], ['walls that reach 4 m past the ground', 2, 4]] as const) {
+    it(`never stands over the map's own edge, where the sky would show under it, and never leaves a hole (${name})`, () => {
+      const doc = bumpy(spacing, walls);
+      const out = outside(doc);
+      let worst = 0;
+      let deepest = 0;
+      let holes = 0;
+      for (const { x, z, edge } of pastEdge(doc.terrain!)) {
+        const y = out.at(x, z);
+        if (y === null) {
+          holes++;
+          continue;
+        }
+        worst = Math.max(worst, y - edge);
+        deepest = Math.max(deepest, edge - y);
+      }
+      expect(holes).toBe(0);
+      expect(worst).toBeLessThan(0.005);
+      expect(deepest).toBeLessThan(0.05);
+    });
+  }
+
+  it('faces up everywhere and has no triangle without width, also where only some of the edge has a strip to fill', () => {
+    for (const walls of [0, 4]) {
+      const out = outside(bumpy(2, walls));
+      expect(out.triangles).toBeGreaterThan(1000);
+      expect(out.notUp).toBe(0);
+    }
+  });
+
+  it('carries the trees and rocks near the edge: they stand on the ground that is drawn', () => {
+    const out = outside(bumpy(2));
+    let worst = 0;
+    for (let i = 0; i < out.places; i++) {
+      const p = out.stands(i, 10);
+      worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
+    }
+    expect(worst).toBeLessThan(0.02);
+  });
+});
