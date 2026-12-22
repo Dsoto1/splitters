@@ -195,7 +195,7 @@ the wide bay window) and the cadet room, washroom and office fit-outs (20).
 
 - **Entrance:** smaller field stones on the cairn; flowers on its bed.
 - **Walks:** each ends at a door or another walk. The walk in front of Harlan Pryce goes round the low curved wall, and
-  four walks come out of the front walls they run into (held list, `draft-walks.json`).
+  four walks come out of the front walls they ran into (done, step 18).
 - **Ground against buildings:** floors meet the lawn (Fit ground to it), no bare slab edges.
 - **Planting:** 241 of 4,000 plants are used, the one budget with room. Hedges and beds along the foot of each hall,
   leaf litter under the oaks, a hedge round the quad.
@@ -302,7 +302,7 @@ The campus was finished on 2 December. These came after it, and each has a place
 | Roof stair as an option on every Stair End Bay | every multi-storey hall |
 | A coursed or lighter limestone with shade lift | castles, cathedrals, city halls |
 | Black street lantern | Victorian and small-town streets |
-| Steps for painting one part, bending a path, and placing a block in the headless tool (built, `wip/headless-steps`) | every map built from step lists |
+| Steps for painting one part, bending a path, and placing a block in the headless tool (on main since 2026-12-22) | every map built from step lists |
 
 ## 10. Checks for every landing
 
