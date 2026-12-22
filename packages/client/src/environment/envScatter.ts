@@ -29,7 +29,7 @@ export class EnvScatter {
   constructor(
     private readonly scene: Scene,
     /** `shadowSets`: they cast through static batches made once, which the still-shadow cache keeps (environmentVisuals.ts). */
-    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadowSets?: boolean },
+    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadowSets?: boolean | 'light' },
   ) {}
 
   /** Draw these copies (replaces any before). Resolves once their models are in. */

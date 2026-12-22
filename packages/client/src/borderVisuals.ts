@@ -85,7 +85,7 @@ export class BorderVisuals {
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
     /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
-    private readonly options: { shadowSets?: boolean } = {},
+    private readonly options: { shadowSets?: boolean | 'light' } = {},
   ) {}
 
   /** (Re)build for this map; cheap to call again when nothing changed. */

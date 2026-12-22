@@ -8,7 +8,7 @@ import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
 import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
-import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
+import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets, lightShadowSets } from '../game/shadowCasters.ts';
 
 /**
  * The environment renderer (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3), behind `?env=1` until Phase 4: every placed
@@ -117,14 +117,14 @@ export class EnvironmentVisuals {
   private tier: EnvTier;
   private visible = true;
   private readonly sector: number;
-  private readonly shadowSets: boolean;
+  private readonly shadowSets: boolean | 'light';
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean | 'light' } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.materials = new EnvMaterials(scene, this.tier);
@@ -178,7 +178,7 @@ export class EnvironmentVisuals {
       const m = this.loaded.get(g.file)!;
       const species = g.file.slice(4, -4);
       const small = SMALL_ENV_CATEGORIES.has(getEnvSpecies(`env.${speciesOfFile(g.file)}`)?.category ?? '');
-      for (const set of envShadowSets(m.levels, small)) {
+      for (const set of this.shadowSets === 'light' ? lightShadowSets(m.levels, small) : envShadowSets(m.levels, small)) {
         const shared = g.shared[set.level];
         if (shared) {
           if (shared.set.files[0] !== g.file || done.has(`${shared.set.key}|${set.mask}`)) continue;

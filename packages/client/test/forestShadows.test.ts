@@ -31,7 +31,7 @@ afterEach(() => {
 
 const town = loadMap(JSON.parse(readFileSync(new URL('../../../maps/market_town.json', import.meta.url), 'utf8')));
 
-async function forest(options?: { shadowSets?: boolean }) {
+async function forest(options?: { shadowSets?: boolean | 'light' }) {
   if (!town.ok) throw new Error('market_town did not load');
   const map: MapDocument = town.map;
   const engine = new NullEngine();
@@ -56,7 +56,7 @@ async function forest(options?: { shadowSets?: boolean }) {
 
 describe("the shadows of a map's forest border", () => {
   it('stay in the still-shadow cache while the camera walks from one side of the map to the other', async () => {
-    const f = await forest({ shadowSets: true });
+    const f = await forest({ shadowSets: 'light' });
     f.walk(-45, -70);
     const before = f.state();
     expect(before.length).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ describe("the shadows of a map's forest border", () => {
   });
 
   it('go with the border', async () => {
-    const f = await forest({ shadowSets: true });
+    const f = await forest({ shadowSets: 'light' });
     f.walk(0, 0);
     expect(f.trees().length).toBeGreaterThan(0);
     f.border.dispose();

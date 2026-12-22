@@ -70,6 +70,16 @@ export function envShadowSets(levels: readonly { crossed: boolean }[], small = f
   ];
 }
 
+/**
+ * The one static set of a tree that is always far or half hidden (a map's forest border): the lightest level that casts,
+ * in every cascade. So light that a seat without a static cache (split screen's further ones) can draw it every frame.
+ */
+export function lightShadowSets(levels: readonly { crossed: boolean }[], small = false): { level: number; mask: number }[] {
+  const sets = envShadowSets(levels, small);
+  if (small || !sets.length) return sets;
+  return [{ level: sets[sets.length - 1]!.level, mask: ALL_CASCADES }];
+}
+
 /** The shadow sets' squares (m): the near set's are small (the near cascades are), the far set's wide (fewer draws). */
 export function envShadowSector(mask: number): number {
   return mask === FAR_CASCADES ? 256 : 64;
