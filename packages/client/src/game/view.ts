@@ -8179,6 +8179,8 @@ export class GameView {
   }
 
   dispose(): void {
+    // (The downloads still waiting hold the scene.)
+    this.loadOrder.dispose();
     this.retiring.flush();
     this.flashLights.dispose();
     this.glowLights.dispose();
