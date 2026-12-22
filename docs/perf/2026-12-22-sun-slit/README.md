@@ -49,6 +49,15 @@ floor. The same view was loaded again: three loads without the strips and a seco
 differ by more than 8 levels, against 23,000-46,000 for the odd one). So one load of five was off, and the strips alone don't
 do it. What did (a lamp caught at another moment is the guess) was not found.
 
+**The two houses' scene went from 1,582 strip triangles to 1,452, and nothing is missing.** The strips' total length is the same
+with lane A's edges and with the old ones (1,409.4 and 1,409.1 m, headless); neighbouring strips are joined into fewer pieces.
+A trace of the whole scene (`leak-trace.test.ts.txt`) finds no open corner with the strips and 145 m without.
+
+**Short open ends.** The same trace finds sunlit inside corners still open for 0.1-0.8 m at a time, mostly where a strip ends:
+Citadel 4.9 m in 33 places of 2,032 m (4.4 m in 32 before lane A's overlap; 474 m without strips), Qasr Medina 4.6 m in 40 (the
+same before; 1,490 m without), St. Jasper's 80.5 m in 433 of 11,677 m. None lies on the dots described above (the nearest is
+2 m off), so they don't explain them. Not pictured.
+
 ## Costs (counts)
 | Shadow triangles stored | before | after |
 |---|---|---|

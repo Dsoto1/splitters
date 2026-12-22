@@ -21,5 +21,11 @@ DELAY did nothing. Every online row marked 50 ms or late was really 0 ms and on 
 (`wip/diag-lagcomp`, 48 shots) and in today's `remote-b1friend-oldhost.json` and `remote-oldfriend-b1host.json`. What
 those show at 0 ms stands (the one-frame gap online, old and new versions together both ways). What they said of the
 wire and of late snapshots online ("the wire doesn't move the judged target") was never measured. The shared-screen
-rows are not affected. Both scripts now hold back what the joined page receives, and stop if they can't; at 50 ms the
-stamps are 3 ticks further back, as they should be.
+rows are not affected. Both scripts now hold back what the joined page receives, and
+stop if they can't.
+
+**Corrected again (2026-12-22, 12:25 UTC): the first delayed runs were labelled wrong.** Held messages went at the
+shooter's next drawn frame, on that frame's old clock, so "50 ms" was 4 to 5 ticks on the way down and 5 to 6 on the way
+up instead of 3. "The stamps are 3 ticks further back, as they should be", written here at 10:45, was not a proof. Those
+files are removed. `cover-frames.mjs` now counts the delay in the match's own ticks and writes on every row what it
+measured each way (`down`, `up`). `trace-remote.mjs` still releases by frame: don't use its delays.
