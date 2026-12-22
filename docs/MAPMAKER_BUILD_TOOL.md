@@ -411,7 +411,10 @@ crossing wall just far enough for its trim (frames, the ring as turned), or to t
 arch's ring is 4 m across, an inside wall cut back at the outline wall 3.5 m), the run's block is split where the
 trim would meet such a wall: plain blocks either side, and the opening's block draws only the trim whose middle is on
 it, so the ring ends at the crossing wall's face instead of standing out over it (the same for an arched door between
-an inside wall and the outline corner). Tests in `building.test.ts`. No map format change.
+an inside wall and the outline corner). Each of those blocks is 5 cm along at least, the least a map holds
+(2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
+neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
+Tests in `building.test.ts`. No map format change.
 
 ## 10. Phase 1 step 3: MapMaker's actions without the browser, tile presets, the bay inspector, the tour (`wip/mapmaker-1c`, 2026-12-04)
 
