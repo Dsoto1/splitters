@@ -21,6 +21,7 @@ made only on a commit that passed CI on a check branch.
 - Third person: a character's gun now kicks back and up with every shot (the shoulder and upper body go with it; a pistol, a rifle and a shotgun each kick their own way, a burst builds up to a limit, and it settles within about a fifth of a second). Only the picture changes: aim, recoil and where rounds go are as before.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
+- MapMaker: when the browser refuses a Save, the message now says whether your changes are safe in Open… as a draft, and after a refused Save as a copy, that you're now editing the copy.
 - MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), undoing the Save of a structure with ten linked copies, or doing it again, takes about half as long as before; with one copy, or moving a set piece, about 30% less.
 - Fixed: in MapMaker, a ceiling light no longer hangs a few centimetres under its ceiling after you go up a level (until its next edit).
 - Fixed: a thin bright upright line no longer comes and goes in the sky due west (strongest at dusk).
