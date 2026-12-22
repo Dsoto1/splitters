@@ -1,3 +1,4 @@
+import { eventClip, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -841,6 +842,11 @@ export class GameSession {
     const jab = this.punches.get(slot) ?? true;
     this.punches.set(slot, !jab);
     return jab ? 'jab' : 'melee';
+  }
+  /** The motion of a swing, punch, kick, throw or shield plant on the body of the one who did it (eventClip.ts). */
+  private actOut(ev: ActedEvent): void {
+    const clip = eventClip(ev, this.slot, (slot) => this.nextPunch(slot));
+    if (clip) this.view.avatarAction(ev.s, clip);
   }
   /** Quick melee, as you see it: the key held last input, when the next strike is ready, the last punch (ms), and jab or cross next. */
   private meleeHeld = false;
@@ -3703,8 +3709,7 @@ export class GameSession {
           } else if (ev.e === 'melee') {
             // (On a shield's face: the shield marker, as for a round.)
             if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
-            // Punches alternate jab and cross; a kick is the legs' own motion.
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, ev.u === 2 ? 'kick' : ev.u === 1 ? this.nextPunch(ev.s) : 'melee');
+            this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
             if (at && from) {
@@ -3962,10 +3967,8 @@ export class GameSession {
             else this.hud.say(ev.s, `${team?.name ?? 'Team'} leader down!${ev.n ? ` (+${ev.n} to the other side)` : ''}`);
           } else if (ev.e === 'takeover') {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
-          } else if (ev.e === 'throw') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
-          } else if (ev.e === 'plant') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'throw' || ev.e === 'plant') {
+            this.actOut(ev);
           } else if (ev.e === 'shield' && ev.k === 3) {
             // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
