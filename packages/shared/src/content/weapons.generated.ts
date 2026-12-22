@@ -1500,7 +1500,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       beam: true,
     },
   },
-  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat, so a gunner never reloads but has to pace the trigger.
+  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat and never reloads. Holding the trigger never overheats it (each shot heats it less than it cools before the next); only Rapid Fire does (measured 2026-12-22, docs/core-feel/2026-12-22-heat-never.md).
   // model: The owner's toy machine gun on a tripod (Meshy, owned), the space-kit twin gun as the fallback.
   'core.mount_mg': {
     id: 'core.mount_mg',
@@ -1570,7 +1570,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.swarm.e',
     },
   },
-  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat, so a gunner never reloads but has to pace the trigger.
+  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat and never reloads. Holding the trigger never overheats it (it cools fully between shots; its rate and its shells pace it); only Rapid Fire does (measured 2026-12-22, docs/core-feel/2026-12-22-heat-never.md).
   'core.tank_cannon': {
     id: 'core.tank_cannon',
     displayName: 'Tank Cannon',
@@ -1608,7 +1608,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.rockets',
     },
   },
-  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat, so a gunner never reloads but has to pace the trigger.
+  // design: A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat and never reloads. Holding the trigger never overheats it (each shot heats it less than it cools before the next); only Rapid Fire does (measured 2026-12-22, docs/core-feel/2026-12-22-heat-never.md).
   'core.speeder_guns': {
     id: 'core.speeder_guns',
     displayName: 'Speeder Blasters',
@@ -4143,7 +4143,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: Fires lightning bolts in threes; a bolt that hits jumps to one more enemy nearby. Strong into groups.
-  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: about five bursts from cold. Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).
+  // design: A new kind (group 1, owner 2026-12-14; docs/weapons/2026-12-14-group1-plan.md): a 3-bolt burst of fast cyan bolts (120 m/s, no drop), 18 a bolt (two bursts to a body), and a bolt that hits jumps once to the nearest other enemy within 5 m for half (the Arc Caster's chain, from a bolt instead of a beam). Strong into a group, ordinary against one. Vents heat instead of reloading: 33 bursts from cold, 11.9 s of pulling as fast as it fires (measured 2026-12-22, docs/core-feel/2026-12-22-heat-never.md). Rolls in random spawns (a random special pickup, the host's mix-up, the Mixed set) since 2026-12-18 (owner).
   // model: The owner's own Meshy Stormvolt Blaster (Meshy, owned; owner's Drive, 2026-11-10); the kit arc caster is the fallback.
   // hold: Started from the Blaster X-42's; to be set with the grip tool against the model.
   'core.stormvolt': {
