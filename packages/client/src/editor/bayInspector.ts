@@ -6,6 +6,7 @@ import {
   gridEdgeOf,
   isOutline,
   levelName,
+  mirroredWords,
   openingCommand,
   parseBay,
   sideToMap,
@@ -29,12 +30,18 @@ const SIDE_NAMES = { N: 'North', E: 'East', S: 'South', W: 'West' } as const;
  * The bay inspector (MapMaker phase 1; Tile View on a building since step 3, docs/MAPMAKER_BUILD_TOOL.md section 10):
  * a storey's bays as a plan, north up (a tab per storey); the bay picked shows its four sides, each a choice (a wall, no
  * wall, or an opening at the bay's middle) made with the Build tool's own commands, so each is one undo step. `pick`
- * and `setPick` keep the bay picked between draws; `redraw` draws it again after a pick or an edit.
+ * and `setPick` keep the bay picked between draws; `redraw` draws it again after a pick or an edit. A mirrored building
+ * says so instead: named as here, its bays would be a neighbour's, or the ground's beside it.
  */
 export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, b: BuildingData, pick: BayPick | null, setPick: (p: BayPick) => void, redraw: () => void): void {
   const p = app.doc.setPieces?.find((x) => x.id === id);
   const storeys = b.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z);
   if (!p || !storeys.length) return;
+  if (p.mirror) {
+    const why = small(`${mirroredWords(app.doc, app.pieceDef(p.piece)?.displayName ?? p.piece).replace('the', 'The')}.`);
+    why.id = 'ed-bays-mirrored';
+    return el.append(why);
+  }
   const mine = pick?.id === id ? pick : null;
   const st = storeys.find((s) => s.z === mine?.z) ?? storeys[0]!;
   const bay = mine && st.bays.includes(mine.bay) ? mine.bay : [...st.bays].sort()[0]!;

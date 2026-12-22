@@ -565,11 +565,12 @@ describe('what a structure can\'t hold is refused as it is placed', () => {
 describe('a mirrored structure in the designer', () => {
   // Joined, it came out unmirrored, half of it somewhere else (main until 2026-12-22): a room drawn after M turned the house over.
   const MIRRORED = 'a mirrored structure takes no more parts; mirror it back first (M)';
+  // (A room, as every Build tool, says it on its card already: mirroredTools.test.ts.)
   it('takes no more rooms until it is mirrored back', () => {
     const { doc } = designerMap(gatehouse());
     const turned = applyCommand(doc, ok(mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib)));
     const room = { x0: 20, y0: 0, x1: 21, y1: 1 };
-    expect(() => run(turned, roomCommand(turned, room, 0, 'room', lib))).toThrow(MIRRORED);
+    expect(roomCommand(turned, room, 0, 'room', lib)).toEqual({ error: 'the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M to turn it back' });
     const back = applyCommand(turned, ok(mirrorSetPieceCommand(turned, DESIGN_PLACEMENT, undefined, lib)));
     expect(designedBuilding(run(back, roomCommand(back, room, 0, 'room', lib)), lib)!.def.building.storeys.find((s) => s.z === 0)!.bays).toHaveLength(10);
   });

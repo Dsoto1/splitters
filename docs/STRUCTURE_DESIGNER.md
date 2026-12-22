@@ -74,9 +74,10 @@ the mode tabs. It opens:
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
     blocks of cover, and says so. So is any change to what is the map's own: the scratch ground (T and Shift+B say so
-    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins with its props and lights. A mirrored structure takes no
-    more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
-    the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
+    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins
+    with its props and lights. A mirrored structure takes no more parts until it is mirrored back (M); the Build
+    tool's card says so before the click. (Until 2026-12-22 the designer took them all: Save left the pieces out, the
+    pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
   They land on the edited level's floor (1d's rule), never on the roof above.
 - **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
@@ -160,7 +161,8 @@ placement choices while placing and for a selected copy (the same controls chang
 **On the map, beside other buildings.** A copy is a set piece like any other: it can be moved (its Snap re-seats),
 turned, deleted ("Delete copy": the structure stays in My structures). A Room or Floor drawn against a copy on the map
 does not join it (question 5): touching buildings draw one wall between them at derive time, as they do today
-(`editor/buildingJoins.ts`), and the hover card says "next to Gatehouse (linked): Edit in place to change it".
+(`editor/buildingJoins.ts`), and the hover card says "next to Gatehouse (linked): Edit in place to change it" (of a
+mirrored one: "next to Gatehouse (mirrored), not joined: turn it back (M) or Open in designer to change it").
 
 ## 5. Edit in place, or open in the designer
 
@@ -170,7 +172,9 @@ Both edit the structure itself, so both change **every linked copy**; they diffe
   height), with the map round it: the terrain, the neighbours, the view. The other copies and buildings are drawn
   half see-through; the level strip is the structure's (its Ground is the datum, wherever it stands). The hint bar
   says "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)". Each change is live and
-  one undo step on the map. Good for a window that should face the square, or a door at the path's end.
+  one undo step on the map. Good for a window that should face the square, or a door at the path's end. It doesn't open
+  on a mirrored copy, on which no Build tool works: it says so, and to turn it back (M) or use the designer; it ends
+  when the copy is mirrored or deleted meanwhile (docs/MAPMAKER_BUILD_TOOL.md, "A mirrored building").
 - **Open in designer**: the structure on its own (section 2). Changes are a draft until Save. Good for anything
   bigger: storeys, basements, the inside.
 

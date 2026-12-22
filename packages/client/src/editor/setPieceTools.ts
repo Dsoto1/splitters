@@ -60,6 +60,7 @@ import {
   GLASS_KINDS,
   levelName,
   mirrorSetPieceCommand,
+  mirroredWords,
   placementCells,
   placementPack,
   placementOptions,
@@ -1034,7 +1035,7 @@ export class SetPieceTools {
     const edit = button(inPlace ? 'Done editing in place (Esc)' : 'Edit in place', () => this.app.editInPlace(inPlace ? null : p.id));
     edit.id = 'ed-struct-inplace';
     edit.classList.toggle('on', inPlace);
-    edit.title = 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
+    edit.title = p.mirror ? `Not now: ${mirroredWords(this.app.doc, def.displayName)}` : 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
     const design = button('Open in designer', () => this.app.designer.open(def));
     design.id = 'ed-struct-designer';
     design.title = 'The structure on its own in the Structure Designer: storeys, basements, the inside; Save updates every copy';
