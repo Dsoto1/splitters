@@ -434,6 +434,18 @@ function placementLooks(p: SetPiecePlacement, def: SetPieceDefinition, theme: st
   return { pack, storeyPack, material };
 }
 
+/**
+ * The look a copy holds of its own for a material role, on the storey its part names: its Materials, else its own style's
+ * (`pack`: "Keep current look", maps from before v69) where the building's Materials don't cover that. Undefined: what
+ * shows there is the building's or the theme's.
+ */
+export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { role: SetPieceMaterialRole; storey?: number }, library: Pick<SetPieceLibrary, 'packs'>): SurfaceStyle | undefined {
+  const own = p.overrides?.roles?.[v.role];
+  if (own || !p.pack || def.building?.roles?.[v.role]) return own;
+  const { pack, storeyPack } = placementLooks(p, def, '', library);
+  return storeyPack(v.storey)?.roles[v.role] ?? pack?.roles[v.role];
+}
+
 /** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);

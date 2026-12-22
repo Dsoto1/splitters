@@ -11,7 +11,7 @@
  */
 import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, copyLook, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -23,7 +23,7 @@ import { STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
@@ -264,8 +264,8 @@ export interface BuildingDress {
  * (v69; docs/MAPMAKER_DRESS.md sections 4 and 6) Dress a building: its style, its Materials and the paint on its
  * parts, stored with the building, so every linked copy wears them and a saved structure keeps them; paint is held by
  * the part's address, so it stays on its part through any later edit. The copy clicked gives up what it held of its
- * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it. One
- * undo step.
+ * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it; for a
+ * style, so do its linked copies that hold the same one ("Keep current look" leaves it on each). One undo step.
  */
 export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
@@ -276,13 +276,26 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
   const building = cloneBuilding(held.building);
   const copy = held.copies.find((p) => p.id === placementId)!;
   let placement = copy;
+  // The style of their own that the copies give up.
+  let dropped: string | undefined;
   if (change.style !== undefined) {
     if (change.style) building.style = change.style;
     else delete building.style;
-    const { pack: _old, ...rest } = placement;
-    void _old;
-    placement = rest;
+    dropped = copy.pack;
+  } else if (change.storeys && copy.pack && held.copies.every((p) => p.pack === copy.pack)) {
+    // A storey's style, on a building whose copies all hold one of their own, which would cover it: that one is the
+    // building's from now on. Its posts stay as they are.
+    building.style = dropped = copy.pack;
+    const posts = buildingPostLook(b.def.building);
+    if (buildingPostLook(building) !== posts) building.posts = posts;
   }
+  const without = (p: SetPiecePlacement): SetPiecePlacement => {
+    if (!dropped || p.pack !== dropped) return p;
+    const { pack: _old, ...rest } = p;
+    void _old;
+    return rest;
+  };
+  placement = without(placement);
   for (const [z, style] of Object.entries(change.storeys ?? {})) {
     const st = building.storeys.find((s) => s.z === Number(z));
     if (!st) return { error: `It has no storey ${z}` };
@@ -326,7 +339,7 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
     else delete building.hide;
   }
   if (JSON.stringify(building) === JSON.stringify(held.building) && placement === copy) return { error: 'It is dressed that way already' };
-  return writeBuilding(doc, b, building, library, held.copies.map((p) => (p === copy ? placement : p)));
+  return writeBuilding(doc, b, building, library, held.copies.map((p) => (p === copy ? placement : without(p))));
 }
 
 /**
@@ -770,12 +783,13 @@ const cornerThrough = (k: string, map: (k: string) => string): string => {
 /**
  * (v69) What goes along with the parts of buildings merged into `target`: their paint and the parts left out, at their
  * addresses in its frame. So does what their copies hold of their own ("Keep current look", older maps): paint and
- * parts left out by number, and Materials where the target's copy has others, as paint on the parts that wear them.
+ * parts left out by number, and Materials and a style where the target's copy has others, as paint on the parts that
+ * wear them (`copyLook`; a style's trim has no such place: the joined building's is the target's).
  * A part the target has there on the map keeps its look: the wall between two that touch, the post they share. The
  * roofs and the base of a plinth go along as they were dressed (`roofs`), and are matched by place: roofsKept. Not the
  * rails round a stairwell, which are counted along all of a storey's: those are others now.
  */
-function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string>; roofs: DressedRoofs[] } {
+function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, library: SetPieceLibrary, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string>; roofs: DressedRoofs[] } {
   const T = target.placement;
   const paint: Record<string, SurfaceStyle> = {};
   const hide = new Set<string>();
@@ -784,13 +798,17 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
     const P = src.placement;
     const own = adoptCopyPaint(stood, pieces, src, [P], src.def.building).building;
     const worn: Record<string, SurfaceStyle> = { ...own.paint };
-    const roles = P.overrides?.roles;
-    const def = roles && pieceAsItStands(stood, pieces, P);
-    if (roles && def) {
-      def.parts.forEach((_, i) => {
+    const def = P.overrides?.roles || P.pack ? pieceAsItStands(stood, pieces, P) : undefined;
+    const rules = def && derivationOf(def)?.rules;
+    if (def && rules) {
+      def.parts.forEach((q, i) => {
         const d = buildingPartDress(def, i);
-        const style = d?.role && roles[d.role];
-        if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
+        const role = d?.role;
+        const style = role && copyLook(P, def, { role, storey: q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.storey : undefined }, library);
+        if (!style) return;
+        // (What the target's copy holds for the same part: on its storey there, where such a part names one.)
+        const there = copyLook(T, target.def, { role, storey: storeyStyled(rules[i]!, role) ? P.z + Number(d.addresses[0]!.split(':')[0]) - T.z : undefined }, library);
+        if (!there || style.material !== there.material || (style.tint ?? null) !== (there.tint ?? null)) for (const at of d.addresses) worn[at] ??= { material: style.material, tint: style.tint ?? null };
       });
     }
     // (The room being drawn, no placement yet, had no roof before.)
@@ -1060,7 +1078,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     }
   }
   const mine = cloneBuilding(target.def.building);
-  const along = dressAlong(stood, piecesFor(doc, library), target, sources);
+  const along = dressAlong(stood, piecesFor(doc, library), withMapLooks(doc, library), target, sources);
   const paint = { ...mine.paint, ...along.paint };
   const hide = [...new Set([...along.hide, ...(mine.hide ?? [])])].sort();
   // (v68) On a plinth where any of them stands on one: its own, else the highest of theirs.

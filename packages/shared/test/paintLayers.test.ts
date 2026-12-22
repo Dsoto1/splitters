@@ -356,17 +356,18 @@ describe('resetWords: what a right-click takes off, as the card says it', () => 
     expect(shown(applyCommand(doc, reset(doc, 'cage_theme', 'part')), 'cage_theme')).toBe(BRICK.material);
   });
 
-  it('after "Keep current look" the words fit both ways a look is kept', () => {
+  it('after "Keep current look" a surface can be reset by itself: a kept style stays the style, a look kept as paint comes off', () => {
     // Prototype has no style of its own: each part keeps its look, and Reset gives one surface the new theme's.
     const plain = kept('core.prototype', 'core.tomb');
     expect(words(plain.doc, plain.id, 'part').nothing).toBeNull();
     expect(emptyPaint(reset(plain.doc, plain.id, 'part'))).toBe(false);
-    // Imperial Arena has one: the building keeps it as its Materials, across the piece.
+    // Imperial Arena has one: the building keeps it, nothing on it is paint, and Reset is back to it.
     const styled = kept('core.imperial', 'core.industrial');
-    expect(words(styled.doc, styled.id, 'part').nothing).toMatch(/painted across the piece/);
-    expect(emptyPaint(reset(styled.doc, styled.id, 'part'))).toBe(true);
-    expect(words(styled.doc, styled.id, 'piece').nothing).toBeNull();
-    expect(emptyPaint(reset(styled.doc, styled.id, 'piece'))).toBe(false);
+    const is = shown(styled.doc, styled.id);
+    for (const scope of ['part', 'piece'] as const) expect(words(styled.doc, styled.id, scope)).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    const painted = applyCommand(styled.doc, structurePaintCommand(styled.doc, wallOf(styled.doc, styled.id), STEEL, 'surface', 'part'));
+    expect(shown(painted, styled.id)).toBe(STEEL.material);
+    expect(shown(applyCommand(painted, reset(painted, styled.id, 'part')), styled.id)).toBe(is);
   });
 });
 

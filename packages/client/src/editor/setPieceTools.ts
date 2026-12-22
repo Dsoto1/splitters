@@ -1336,8 +1336,10 @@ export class SetPieceTools {
     const head = document.createElement('h3');
     head.textContent = 'Storey styles';
     el.append(head);
-    if (p.pack) el.append(small('This copy wears a style of its own (from an older map): set its Style above to have its storeys follow these.'));
-    const building = this.pickLib.packs.get(def.building.style ?? '')?.displayName ?? (def.building.style ? def.building.style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
+    // (A style its copies all hold, as "Keep current look" leaves it, is the building's as soon as a storey gets its own: dressBuildingCommand.)
+    if (p.pack && this.app.doc.setPieces!.some((q) => q.piece === p.piece && q.pack !== p.pack)) el.append(small("This copy wears a style of its own, its linked copies another: set its Style above to have its storeys follow these."));
+    const style = p.pack ?? def.building.style;
+    const building = this.pickLib.packs.get(style ?? '')?.displayName ?? (style ? style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
     for (const st of storeys) {
       const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v));
       const first = sel.querySelector<HTMLOptionElement>('option[value=""]');

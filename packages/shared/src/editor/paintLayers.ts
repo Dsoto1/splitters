@@ -8,8 +8,9 @@
  * 3. your paint (a tile's `surfaces`, a free block's `material`, a set piece's `overrides.roles` and `overrides.paint`).
  *
  * A theme change only ever changes layer 1 (and the look a set piece takes from the theme). `themeChangeImpact` counts
- * what would change and what stays; `keepCurrentLookCommand` is the dialog's "Keep current look": today's look written
- * into layer 3 for everything that would change, then the theme changed, one command (one undo step). Plain data.
+ * what would change and what stays; `keepCurrentLookCommand` is the dialog's "Keep current look": today's look kept for
+ * everything that would change (a set piece in the theme's style keeps it as its own, layer 2; the rest is written into
+ * layer 3), then the theme changed, one command (one undo step). Plain data.
  */
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
@@ -216,10 +217,11 @@ const ROLE_DEFAULTS: Partial<Record<keyof SetPieceRoleValues, string>> = { facad
 const asStyle = (s: ResolvedStyle): SurfaceStyle => ({ material: s.material.id, tint: s.tint ?? null });
 
 /**
- * "Keep current look": the theme changes (for new pieces and the palette), and everything built keeps today's look,
- * written into your paint (layer 3): each surface of the map's own tiles and blocks that follows the theme and would
- * change, and each set piece that would change (its look's roles pinned in `overrides.roles`, any part still
- * following the theme pinned in `overrides.paint`). One command: one undo step.
+ * "Keep current look": the theme changes (for new pieces and the palette), and everything built keeps today's look. A
+ * set piece in the theme's style keeps that style as its own (`pack`), so also what a style gives besides materials (a
+ * building's trim). The rest is written into your paint (layer 3): each surface of the map's own tiles and blocks that
+ * follows the theme and would change, and each part of a set piece that does (`overrides.paint`). One command: one undo
+ * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some.
  *
  * `approximate`: unpainted blocks whose faces showed two theme materials (a block's top is the theme's floor, its
  * sides the underside): a block is one material, so each keeps the one it shows most (a slab its top, a wall its sides).
@@ -271,7 +273,7 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   }
   if (blocksBefore.length) commands.push({ kind: 'updateEntities', before: blocksBefore, after: blocksAfter });
 
-  // Set pieces: the look's roles pinned, then any part still showing something else pinned as part paint.
+  // Set pieces: the style kept as the copy's own, then any part still showing something else pinned as part paint.
   const pieces = piecesFor(doc, library);
   const piecesBefore: SetPiecePlacement[] = [];
   const piecesAfter: SetPiecePlacement[] = [];
@@ -282,7 +284,9 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
     const oldPack = placementPack(p, doc.classicStructure.theme, library, def);
     const newPack = placementPack(p, to, library, def);
     let next = p;
-    if (oldPack !== newPack) {
+    if (oldPack && oldPack !== newPack && !def.building?.storeys.some((s) => s.style)) next = { ...p, pack: oldPack.id };
+    else if (oldPack !== newPack) {
+      // (No style to keep, or a storey in one of its own, which the copy's would cover: the roles pinned.)
       const roles: SetPieceRoleValues = { ...(p.overrides?.roles ?? {}) };
       for (const k of SET_PIECE_ROLES) {
         const was = roleUnder(k, p, def, oldPack);
@@ -414,8 +418,7 @@ export function surfaceLayer(doc: MapDocument, library: SetPieceLibrary, target:
 /**
  * What a right-click (Reset) does here, in the words of Structure paint's card; and, where it takes nothing off, why
  * (`nothing`). Reset takes off the paint the brush reaches. With "This surface only" what is painted across the piece
- * stays under it: a building's Materials, which is also where "Keep current look" keeps the look of a theme that has a
- * style (28 of the 36). A surface with no paint of its own then has nothing to take off.
+ * (a building's Materials) stays under it: a surface with no paint of its own then has nothing to take off.
  */
 export function resetWords(target: StructureTarget, l: SurfaceLayers, scope: PieceScope): { click: string; nothing: string | null } {
   if (target.kind !== 'part' || scope !== 'part' || !l.across) return { click: `Right-click resets to ${l.look.style ? 'the style' : 'the theme'}.`, nothing: null };

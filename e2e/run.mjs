@@ -8310,7 +8310,8 @@ async function editorThemeWarningChecks(browser) {
   await settle();
   check(changed.theme === 'core.industrial' && changed.undo === 'Change theme' && changed.painted === 'core.pbr_brick_old' && changed.plain === null && (await json()) === before, `Change changes the theme (your paint stays), one undo step (${JSON.stringify(changed)})`);
 
-  // ---- Keep current look: the theme changes, what is built is pinned as paint (nothing left to change back), one undo step.
+  // ---- Keep current look: the theme changes; the kit piece keeps the style it wears, the rest is pinned as paint (nothing left
+  // to change back), one undo step.
   await openMapSettings(page);
   await page.selectOption('#ed-prop-theme', 'core.industrial');
   await waitDialog();
@@ -8319,11 +8320,11 @@ async function editorThemeWarningChecks(browser) {
   const kept = await page.evaluate(() => {
     const ed = window.__editor;
     const back = ed.themeImpact('core.imperial');
-    return { theme: ed.doc.classicStructure.theme, undo: ed.history.undoLabel, plain: !!ed.doc.classicStructure.tiles.find((t) => t.id === 'tw_plain').surfaces, block: ed.doc.entities.find((e) => e.id === 'tw_blk').material, cage: !!ed.doc.setPieces.find((p) => p.id === 'cage').overrides, back: back.surfacesChange + back.piecesChange };
+    return { theme: ed.doc.classicStructure.theme, undo: ed.history.undoLabel, plain: !!ed.doc.classicStructure.tiles.find((t) => t.id === 'tw_plain').surfaces, block: ed.doc.entities.find((e) => e.id === 'tw_blk').material, cage: ed.doc.setPieces.find((p) => p.id === 'cage').pack, back: back.surfacesChange + back.piecesChange };
   });
   await page.click('#ed-undo');
   await settle();
-  check(kept.theme === 'core.industrial' && kept.undo === 'Change theme, keep the look' && kept.plain && kept.block && kept.cage && kept.back === 0 && (await json()) === before, `Keep current look changes the theme and pins today's look as paint (nothing would change going back), one undo step (${JSON.stringify(kept)})`);
+  check(kept.theme === 'core.industrial' && kept.undo === 'Change theme, keep the look' && kept.plain && kept.block && kept.cage === 'imperial' && kept.back === 0 && (await json()) === before, `Keep current look changes the theme and keeps today's look, the kit piece its style and the rest as paint (nothing would change going back), one undo step (${JSON.stringify(kept)})`);
 
   // ---- Dress → Styles' theme line (MapMaker 3.2: the top bar's chip went there) opens the Map card at the theme, so the
   // same dialog; Esc is Cancel.

@@ -651,7 +651,8 @@ const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>>
  * step 3.3: the parapet on the top storey's walls, and a pitched roof's walled gable ends, the roof's `stone` parts).
  */
 const STOREY_STYLED: ReadonlySet<string> = new Set(['floor', 'wall', 'opening', 'corner', 'parapet']);
-const storeyStyled = (rule: PartRule, role: string): boolean => STOREY_STYLED.has(rule) || (rule === 'roof' && role === 'stone');
+/** Whether a part of this rule in this role wears its storey's style (and so names its storey, above the ground). */
+export const storeyStyled = (rule: PartRule, role: string): boolean => STOREY_STYLED.has(rule) || (rule === 'roof' && role === 'stone');
 
 /** What deriveBuilding makes: the piece's parts, footprint and ports. */
 export interface DerivedBuilding {
