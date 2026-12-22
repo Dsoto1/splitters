@@ -11,13 +11,14 @@
 import { BAY, bayKey, shiftAddress, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
 import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
+import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
 import { mirrorWidth, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
-import type { BuildingData, BuildingEdge, BuildingStorey, MapDocument, MapEntity, Rotation, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingStorey, MapDocument, MapEntity, Rotation, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement } from '../map/schema.ts';
 
 /** The scratch ground's least size (m): 16 bays a side (section 2). */
 export const DESIGN_GROUND = 64;
@@ -104,9 +105,9 @@ export interface DesignStart {
  * The scratch map a structure is designed on (section 2): flat ground at the datum (64 m and more, room round the
  * structure), the map's theme and ground, a spawn at the south edge for Test structure, and the structure placed
  * unturned at level 0 (its datum on the ground) with its props and lights as the scratch map's own things. `def` null:
- * a new, empty structure.
+ * a new, empty structure. `looks`: where the styles of your own it names are found (the map's, then your library's).
  */
-export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null } = {}): DesignStart {
+export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null; looks?: readonly SetPieceLookDef[] } = {}): DesignStart {
   const base = newMapDocument('Structure Designer');
   const b = def?.building;
   // The structure's extent in bays (its frame), to size the ground round it and set it in the middle.
@@ -141,7 +142,8 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
     void _thumb;
     const inner: Built = { ...def, ...buildingDefinition(placement.piece, def.displayName, rest), packs: def.packs, family: def.family, category: def.category, ...(def.roles ? { roles: def.roles } : {}) };
     const entities = (things ?? []).map((t, i): MapEntity => ({ ...structuredClone(t), id: `design_thing_${i}`, position: [t.position[0] + origin[0], t.position[1], t.position[2] + origin[1]] }) as MapEntity);
-    doc = { ...doc, setPieceDefs: [inner], setPieces: [placement], entities: [...doc.entities, ...entities] };
+    const lookDefs = looksOf(def, opts.looks ?? []);
+    doc = { ...doc, setPieceDefs: [inner], ...(lookDefs.length ? { lookDefs } : {}), setPieces: [placement], entities: [...doc.entities, ...entities] };
   }
   return { doc, origin };
 }
@@ -275,12 +277,13 @@ export interface StructureSave {
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
  * every copy's anchor moved by how far the structure's origin moved (`moved`, in the structure's frame, whole bays),
  * turned with the copy, so none jumps, a mirrored one included (`copyInPlace`). Snap copies are re-seated on the
- * ground under their new footprint.
+ * ground under their new footprint. `looks`: the scratch map's own looks; those the structure names go into the map
+ * with it, as they do when a style is chosen on the map. Throws when the map can't hold them (its limit).
  */
 export function saveStructureCommand(
   map: MapDocument,
   designed: Pick<DesignedStructure, 'building'>,
-  opts: { id: string; displayName: string; prev: Built | null; moved: [number, number]; thumb?: BuildingData['thumb'] | null },
+  opts: { id: string; displayName: string; prev: Built | null; moved: [number, number]; thumb?: BuildingData['thumb'] | null; looks?: readonly SetPieceLookDef[] },
 ): StructureSave {
   const rev = (opts.prev?.building.rev ?? 0) + 1;
   const thumb = opts.thumb === null ? undefined : (opts.thumb ?? opts.prev?.building.thumb);
@@ -299,13 +302,16 @@ export function saveStructureCommand(
     const after = copies.map((p) => reseated(map.terrain, { ...copyInPlace(p, was, def, opts.moved), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after });
   }
+  const looks = mapLooksCommand(map, { setPieces: map.setPieces, setPieceDefs: defsAfter }, opts.looks);
+  if (looks && 'error' in looks) throw new Error(looks.error);
+  if (looks) commands.push(looks);
   const n = copies.length;
   const label = n ? `${def.displayName} changed: ${n} cop${n === 1 ? 'y' : 'ies'}` : `${def.displayName} saved`;
   return { def, command: { kind: 'batch', commands }, label, copies: n };
 }
 
-/** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are). */
-export function updateStructureCommand(map: MapDocument, from: Built): EditCommand | { error: string } {
+/** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are), the styles of your own it names brought along from `looks` (your library's) where the map hasn't got them. */
+export function updateStructureCommand(map: MapDocument, from: Built, looks: Iterable<SetPieceLookDef> = []): EditCommand | { error: string } {
   const defsBefore = map.setPieceDefs ?? null;
   const was = defsBefore?.find((d) => d.id === from.id);
   if (!was) return { error: `${from.displayName} is not in this map` };
@@ -313,6 +319,9 @@ export function updateStructureCommand(map: MapDocument, from: Built): EditComma
   const copies = structureCopies(map, from.id);
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, copyInPlace(p, was, from), from)) });
+  const brought = bringLooksCommand(map, from, looks);
+  if (brought && 'error' in brought) return brought;
+  if (brought) commands.push(brought);
   return { kind: 'batch', commands };
 }
 

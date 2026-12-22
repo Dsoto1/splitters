@@ -51,8 +51,9 @@ the mode tabs. It opens:
   (level 0). A dashed amber line marks it on the cutaway earth under the ground, labelled "datum 0.00 m". Everything is
   measured from it; on a map the datum is what Snap and Free set (section 4).
 - **The ground.** A scratch map of 64 × 64 m (16 bays; it grows when the structure nears an edge), grass on top, the
-  earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) so the
-  structure looks as it will; time of day from View.
+  earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) and the
+  styles of your own the structure wears, so it looks as it will; Save brings those styles onto the map with it
+  (docs/MAPMAKER_DRESS.md section 6). Time of day from View.
 - **Levels.** The level strip as on a map, from the deepest basement to the top storey and one past each (the schema
   allows −8 to +8). Levels below 0 are **basements**: Basement 1, Basement 2. On a basement level the ground turns
   see-through by itself (phase 0's see-through ground) and the basement is drawn over it.
