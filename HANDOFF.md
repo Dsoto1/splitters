@@ -50,6 +50,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Known so far (28 recorded runs):** late in 3 of 3 runs where seat 2 fires in the first phase after the probe freezes the page clock, main included; in 0 of the other 25. Only the first round, then 1 frame.
 - **To test first:** whether it is the probe (seat 2's lead over the match, built up while the page ran slowly before the freeze) or happens in play on a slow device.
 
+## Claim (2026-12-22 23:45 UTC, lane B core-feel session): ART01-SILT-FLOW, second round, pictures and numbers only (lead's order 23:02; lane A's request in `proto/art01-silt-flow` 1fab957e1)
+- The same bank, cameras and base (4032b904c) as docs/core-feel/2026-12-22-silt-flow.md, with lane A's second `patterns.ts`. Work on `proto/art01-silt-flow-b`, never landed; no lane A file changed, and no line of `waterVisuals.ts` (perf's `wip/fix-warm-rest`) touched.
+- Before it, the same session: how often bots stop (docs/core-feel/2026-12-22-still-open.md, row 5), measurement only.
+
 ## Claim (2026-12-22 18:47 UTC, lane B weapons session): SPAWN-DOUBLE, two players start on one spot on Pantry Raid's Capture the Flag (lead's order 18:46; QUEUE, Bugs)
 - **Files:** packages/shared/src/sim/spawns.ts, the spawn part of packages/shared/src/sim/match.ts (`spawn`'s choice of point, `besideSpot`, `pickSpawn`'s call), a new packages/shared/test/spawnDouble.test.ts, docs/BOTS.md "Spawning", one CHANGELOG line. No map, no nav, no server. **Branch** `wip/fix-spawn-double` from main 7518fb984 (the mines' parts of match.ts don't meet it). Lands after the mines.
 - Not touched: lane A's S01 (`coastBot`, `runBots`), the mine parts. Every ordinary start keeps its place on the same seeds.
