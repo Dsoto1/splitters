@@ -8,6 +8,8 @@ import {
   applyCommand,
   buildingDefinition,
   builtInSetPieces,
+  DESIGN_PLACEMENT,
+  DESIGN_SPAWN,
   designIssues,
   designTestStart,
   designedBuilding,
@@ -16,12 +18,17 @@ import {
   designerOutline,
   outlineEntries,
   expandSetPieces,
+  mirrorSetPieceCommand,
   newMapDocument,
   newTerrain,
   newerInLibrary,
   openingCommand,
+  placePoint,
   placeStructureCommand,
+  placeYaw,
   roomCommand,
+  ROOF_KINDS,
+  rotateSetPieceCommand,
   saveStructureCommand,
   setRoofCommand,
   stairCommand,
@@ -33,8 +40,8 @@ import {
   type BuildingData,
   type EditCommand,
   type MapDocument,
+  type MapEntity,
   type SetPieceDefinition,
-  ROOF_KINDS,
 } from '../src/index.ts';
 
 const lib = builtInSetPieces();
@@ -279,7 +286,7 @@ describe('Save writes the structure as it stands in the designer', () => {
   it('everything else a structure holds: each setting changed, taken off, or left as it was', () => {
     const settings: Partial<BuildingData> = {
       style: 'timber',
-      roles: { stone: { material: 'core.pbr_brick_old' } },
+      roles: { stone: { material: 'core.pbr_brick_old', tint: null } },
       paint: { '0:wall:h1,0': { material: 'core.pbr_steel', tint: '#aa2233' } },
       hide: ['0:wall:h1,2'],
       roof: 'gable',
@@ -305,6 +312,43 @@ describe('Save writes the structure as it stands in the designer', () => {
       expect(plain(left.s.def.building), `${name} left as it was`).toEqual({ ...plain(base), ...one });
       const off = saved({ ...base, ...one }, (doc) => with_(doc, {}));
       expect(plain(off.s.def.building), `${name} taken off`).toEqual(plain(base));
+    }
+  });
+});
+
+describe('Save after the structure was turned or mirrored in the designer (R, M)', () => {
+  it('its props and lights stay where they stood against its walls, on every copy', () => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', GATEHOUSE), category: 'My structures' } as Built;
+    // Points of the structure's own frame, with a facing: inside its south-west bay, by its east wall, up on its first floor.
+    const spots: { at: [number, number, number]; yaw: number }[] = [
+      { at: [-1, 0, 1], yaw: Math.PI / 4 },
+      { at: [6.5, 0, -2.25], yaw: Math.PI / 2 },
+      { at: [2, 4, -1], yaw: 0 },
+    ];
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const { doc: start, origin } = designerMap(def);
+        let doc: MapDocument = start;
+        if (rotation) doc = run(doc, rotateSetPieceCommand(doc, DESIGN_PLACEMENT, rotation, undefined, lib));
+        if (mirror) doc = run(doc, mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib));
+        const p = doc.setPieces![0]!;
+        expect([p.rotation, p.mirror]).toEqual([rotation, mirror]);
+        const here = doc.setPieceDefs![0]!;
+        const things = spots.flatMap((s, i): MapEntity[] => [
+          { id: `crate_${i}`, kind: 'prop', model: 'prop.cargo_wooden_crate', position: placePoint(p, here, s.at), yaw: placeYaw(p, s.yaw), scale: 1, solid: true, tint: null },
+          { id: `lamp_${i}`, kind: 'light', position: placePoint(p, here, [s.at[0], s.at[1] + 2, s.at[2]]), yaw: placeYaw(p, s.yaw), color: '#fff1d6', intensity: 1, range: 10, fixture: 'ceiling' },
+        ]);
+        doc = { ...doc, entities: [...doc.entities.filter((e) => e.id === DESIGN_SPAWN), ...things] };
+        const d = designedStructure(doc, lib)!;
+        const name = `${rotation * 90}°${mirror ? ', mirrored' : ''}`;
+        expect(d.building.things!.map((t) => t.position.map((v) => +v.toFixed(2))), name).toEqual(spots.flatMap((s) => [s.at, [s.at[0], s.at[1] + 2, s.at[2]]]));
+        expect(d.building.things!.map((t) => +t.yaw.toFixed(4)), name).toEqual(spots.flatMap((s) => [+s.yaw.toFixed(4), +s.yaw.toFixed(4)]));
+        // The saved structure with that same turn shows what the designer showed.
+        const s = saveStructureCommand({ ...doc, setPieceDefs: [def], setPieces: [] }, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
+        expect(d.origin, name).toEqual(origin);
+        const seen = (m: MapDocument) => expandSetPieces(m, lib).map.entities.filter((e) => e.id !== DESIGN_SPAWN).map((e) => `${e.kind} ${e.position.map((v) => (Math.round(v * 100) / 100 + 0).toFixed(2))} ${e.kind === 'block' ? e.size.map((v) => v.toFixed(2)) : ''}`).sort();
+        expect(seen({ ...doc, setPieceDefs: [s.def], entities: doc.entities.filter((e) => e.id === DESIGN_SPAWN) }), name).toEqual(seen(doc));
+      }
     }
   });
 });

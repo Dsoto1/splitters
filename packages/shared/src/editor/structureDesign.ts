@@ -13,7 +13,7 @@ import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from 
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
-import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { mirrorWidth, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
@@ -160,6 +160,22 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
   return { doc, origin };
 }
 
+/**
+ * A prop or a light of the scratch map as the structure's own thing: where it stands and faces in the structure's frame
+ * (metre 0 of `P`'s frame), which is not the scratch map's once the structure was turned or mirrored there (R, M). The
+ * inverse of placePoint and placeYaw across the ground; heights stay from the datum.
+ */
+function thingInFrame(P: SetPiecePlacement, def: Pick<SetPieceDefinition, 'footprint'>, e: Extract<MapEntity, { kind: 'prop' | 'light' }>): Thing {
+  const { id: _id, ...rest } = e;
+  void _id;
+  const [ox, oz] = frameOrigin(P);
+  const [mx, z] = rotateXZ(e.position[0] - ox, e.position[2] - oz, ((4 - P.rotation) % 4) as Rotation);
+  const x = P.mirror ? mirrorWidth(def) * 2 * BAY - mx : mx;
+  const turned = P.rotation !== 0 || P.mirror;
+  const back = (yaw: number) => snapYaw(P.mirror ? P.rotation * (Math.PI / 2) - yaw : yaw - P.rotation * (Math.PI / 2));
+  return { ...rest, position: [x, e.position[1], z], ...(turned && 'yaw' in rest && rest.yaw !== undefined ? { yaw: back(rest.yaw) } : {}) } as Thing;
+}
+
 /** The structure on the scratch map: its one building (null while it has none). */
 export function designedBuilding(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | null {
   const all = buildingsOn(doc, library);
@@ -251,10 +267,9 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
       leftOut++;
       continue;
     }
-    const { id: _id, ...rest } = e;
-    void _id;
-    const r = (v: number) => Math.round(v * 1000) / 1000;
-    things.push({ ...rest, position: [r(e.position[0] - origin[0]), r(e.position[1]), r(e.position[2] - origin[1])] } as Thing);
+    const t = thingInFrame(P, b.def, e);
+    const r = (v: number) => Math.round(v * 1000) / 1000 + 0;
+    things.push({ ...t, position: [r(t.position[0] - mx * BAY), r(t.position[1]), r(t.position[2] - my * BAY)] });
   }
   return { building: { ...building, ...(things.length ? { things } : {}) }, origin, leftOut };
 }
