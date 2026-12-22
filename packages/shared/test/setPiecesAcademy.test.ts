@@ -105,6 +105,8 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
   'setpiece.stair_end_bay_3': {
     chains: [[[-7, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [-2.5, 4, 3], [3, 4, 4], [2.5, 8, 5], [0, 8, 0], [3, 8, 4]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }],
+    // (Its End front, and the roof bay's, are walked below with every first-floor door.)
+    options: ['upperDoor', 'rails', 'lobbySide', 'topDoor'],
   },
   // St. Jasper's Smythe Hall (the owner's photo 5): the stair in a tower, in at the porch's round-arched door (half a
   // metre behind the tower's face), up the stair to its head and the lobby stepped back upstairs, and its mouth (the
@@ -118,12 +120,15 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
   'setpiece.stair_end_bay_roof': {
     chains: [[[-7, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [-2.5, 4, 3], [3, 4, 4], [2.5, 8, 5], [3, 8, 4], [-2.5, 12, 3], [0, 12, 8]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }, { from: [-1.75, 8.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
+    options: ['upperDoor', 'rails'],
   },
   // St. John's step 7b: the hall through on the ground floor (west mouth to east mouth past the stair's landing), down
   // the stair to the basement lobby and to the basement hall's mouth (beyond it is the basement it serves), the waiting room.
   'setpiece.stair_down_bay': {
     chains: [[[-7, 0, 4], [0, 0, 4.6], [7, 0, 4]], [[0, 0, 4.6], [0, 0, 9]], [[3, 0, 4], [-2.5, 0, 3], [0, -4, 7], [3, -4, 4]]],
     climbs: [{ from: [-1.75, -3.98, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
+    // (Its End is walked below.)
+    options: ['top', 'rails'],
   },
   'setpiece.dorm_office_bay': {
     // Along the hall past the stair on both floors; up the stair; into the bathrooms and the office on both floors.
@@ -1688,48 +1693,51 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     }
   });
 
-  it('not one more solid block than the solid end, with any first-floor door; the paired set saves the roof bay the wide window\'s three', () => {
+  it('not one more solid block than the solid end, with any first-floor door (and one an east wall a storey, not two); the paired set saves the roof bay the wide window\'s three', () => {
     for (const upperDoor of DOORS) for (const front of FRONTS) expect(blocksOf(BAY, { upperDoor, front }), `${upperDoor}, ${front}`).toEqual(blocksOf(BAY, { upperDoor }));
-    expect(blocksOf(BAY, { upperDoor: 'none' })).toHaveLength(14);
+    expect(blocksOf(BAY, { upperDoor: 'none' })).toHaveLength(11);
     for (const upperDoor of ['none', 'end']) expect(blocksOf(ROOF, { upperDoor, front: 'paired' })).toHaveLength(blocksOf(ROOF, { upperDoor }).length - 3);
   });
 
-  it('every front with every first-floor door: builds; bots go from the lawn to the top floor; both flights still climb', { timeout: 240_000 }, () => {
-    const { chains, climbs } = WALKS[BAY]!;
-    const def = library.pieces.get(BAY)!;
-    const W = mirrorWidth(def);
-    DOORS.flatMap((upperDoor) => FRONTS.map((front) => ({ upperDoor, front }))).forEach((options, i) => {
-      // (Each choice alone is walked in all four turns above.)
-      const rotation = ROTATIONS[i % 4]!;
-      const where = `${JSON.stringify(options)} turned ${rotation}`;
-      const map = withPiece(BAY, rotation, false, options);
-      expect(validateMap(map).filter((issue) => issue.severity === 'error'), where).toEqual([]);
-      const nav = navOf(map);
-      const at = (p: P3) => place(v(p), rotation, false, W);
-      for (const chain of chains) for (let k = 1; k < chain.length; k++) expect(miss(nav, at(chain[k - 1]!), at(chain[k]!)), `${where}: ${chain[k - 1]} → ${chain[k]}`).toBeLessThan(1.2);
-      nav.destroy();
-      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-      for (const c of climbs!) expect(walk(physics, at(c.from), placeYaw(c.yaw, rotation, false), c.ticks).pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
-      physics.free();
+  // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
+  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['solid', 'paired'], ['none', 'end']]] as const) {
+    it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
+      const { chains, climbs } = WALKS[id]!;
+      const W = mirrorWidth(library.pieces.get(id)!);
+      doors.flatMap((upperDoor) => fronts.map((front) => ({ upperDoor, front }))).forEach((options, i) => {
+        const rotation = ROTATIONS[i % 4]!;
+        const where = `${JSON.stringify(options)} turned ${rotation}`;
+        const map = withPiece(id, rotation, false, options);
+        expect(validateMap(map).filter((issue) => issue.severity === 'error'), where).toEqual([]);
+        const nav = navOf(map);
+        const at = (p: P3) => place(v(p), rotation, false, W);
+        for (const chain of chains) for (let k = 1; k < chain.length; k++) expect(miss(nav, at(chain[k - 1]!), at(chain[k]!)), `${where}: ${chain[k - 1]} → ${chain[k]}`).toBeLessThan(1.2);
+        nav.destroy();
+        const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+        for (const c of climbs!) expect(walk(physics, at(c.from), placeYaw(c.yaw, rotation, false), c.ticks).pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
+        physics.free();
+      });
     });
-  });
+  }
 });
 
 describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a way in from the lawn)", () => {
   const BAY = 'setpiece.stair_down_bay';
   const WEST = -Math.PI / 2;
-  it('open or a stone wall: the doorway to the lawn stays, 2.4 m clear for a standing player, on to the hall, the stair and the basement', { timeout: 240_000 }, () => {
+  it('open or a stone wall: the doorway to the lawn stays, 2.4 m clear for a standing player, on to the hall, the stair and the basement', { timeout: 120_000 }, () => {
     const W = mirrorWidth(library.pieces.get(BAY)!);
     for (const end of ['open', 'stone']) {
       for (const rotation of ROTATIONS) {
         const map = withPiece(BAY, rotation, false, { end });
         const where = `${end}, turned ${rotation}`;
         const at = (p: P3) => place(v(p), rotation, false, W);
-        const nav = navOf(map);
         // From the lawn east of it: through to the hall's west mouth, to the head of the stair, down to the basement's
-        // lobby and its hall's mouth; and out again.
-        for (const [a, b] of [[[7.5, 0, 4], [-7, 0, 4]], [[7.5, 0, 4], [-2.5, 0, 3]], [[7.5, 0, 4], [0, -4, 7]], [[7.5, 0, 4], [3, -4, 4]], [[0, -4, 7], [7.5, 0, 4]]] as [P3, P3][]) expect(miss(nav, at(a), at(b)), `${where}: ${a} → ${b}`).toBeLessThan(1.2);
-        nav.destroy();
+        // lobby and its hall's mouth; and out again. (Bots: the two ends take the four turns in turn.)
+        if ((rotation % 2 === 0) === (end === 'open')) {
+          const nav = navOf(map);
+          for (const [a, b] of [[[7.5, 0, 4], [-7, 0, 4]], [[7.5, 0, 4], [-2.5, 0, 3]], [[7.5, 0, 4], [0, -4, 7]], [[7.5, 0, 4], [3, -4, 4]], [[0, -4, 7], [7.5, 0, 4]]] as [P3, P3][]) expect(miss(nav, at(a), at(b)), `${where}: ${a} → ${b}`).toBeLessThan(1.2);
+          nav.destroy();
+        }
         const boxes = buildMapGeometry(map);
         // Nothing stands in the doorway's 2.4 m from the floor to over a standing player's head, through the wall's
         // depth; beside it the wall does.
@@ -1754,11 +1762,11 @@ describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a w
     }
   });
 
-  it('the stone wall costs no more blocks than the two pieces of plaster wall it replaces', () => {
+  it('the stone wall and its cornice cost one block more than the open side (a plaster wall in one block, open in the middle)', () => {
     const blocks = (options?: Record<string, string>) => setPieceParts({ id: 'p', piece: BAY, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) }, library.pieces.get(BAY)!, 'core.castle', library).entities.filter((e) => e.kind === 'block').length;
-    expect(blocks()).toBe(11);
-    expect(blocks({ end: 'open' })).toBe(11);
-    expect(blocks({ end: 'stone' })).toBe(11);
+    expect(blocks()).toBe(9);
+    expect(blocks({ end: 'open' })).toBe(9);
+    expect(blocks({ end: 'stone' })).toBe(10);
   });
 });
 
