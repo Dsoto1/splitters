@@ -25,6 +25,7 @@ import { applyPropSurfaces } from './propSurfaces.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
+import { enterMaterials } from './loadedMaterials.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /**
@@ -276,6 +277,7 @@ export class ModelLibrary {
   /** The model's meshes merged per material (in the model's own space), parked out of sight as instance sources. */
   private async mergeModel(path: string, container: AssetContainer): Promise<Mesh[] | null> {
     if (container.animationGroups.length || container.skeletons.length) return null;
+    enterMaterials(this.scene, container.materials);
     const inst = container.instantiateModelsToScene((n) => `static_${n}`, false, { doNotInstantiate: true });
     const holder = new TransformNode(`static_${path}`, this.scene);
     for (const n of inst.rootNodes) n.parent = holder;
@@ -444,6 +446,7 @@ export class ModelLibrary {
     // A skinned model is its own copy (a skeleton to move), never a GPU instance.
     const skinned = container.skeletons.length > 0;
     if (instanced && !skinned) this.instanceLods(path, container);
+    enterMaterials(this.scene, container.materials);
     const entries = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
     const root = new TransformNode(name, this.scene);
     const fit = FIT_HEIGHTS.get(path);

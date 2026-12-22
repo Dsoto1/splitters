@@ -120,12 +120,21 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   disposed (a disposed scene there is a leak). Its options are at the top of the file. For the leak question of
   2026-11-24 (docs/PERF_EDITOR_IDLE_2026-11-24.md) it also reads every `PROBE_SAMPLE_S` seconds inside a Test,
   counts elements not in the page, Web Audio nodes and Babylon observers in the heap, and with
-  `PROBE_CHECK=<MB>,<nodes>,<listeners>` fails when rounds 2 to the last grow more than that.
+  `PROBE_CHECK=<MB>,<nodes>,<listeners>` fails when rounds 2 to the last grow more than that. `PROBE_EDIT=piece` or
+  `walls` makes each round's edit a set piece moved or its walls made breakable (instead of a prop moved), and
+  `PROBE_SCENES=1` prints what each of the engine's scenes holds.
 - **MapMaker at rest**: `node tools/perf/editor-idle.mjs [map]` opens a map in MapMaker and reports the main thread's
   share, frames drawn and display refreshes a second at rest, and the time a frame takes, frozen or not; with
   `IDLE_SHOTS=<dir>` it takes pictures after common actions (select, drag, place, paint, plan view), each beside the
   same view drawn afresh, and prints how much differs (anything but a toast is something left stale).
   `IDLE_QUERY=&perfoff=editoridle` measures the old every-frame drawing.
+- **MapMaker's edits, build against build**: `node tools/perf/mapmaker-compare.mjs main=<url> mine=<url>` (each a built
+  client being served) times what CI's MapMaker gate times (the redraw after an edit) on St. Jasper's, the builds in turn on
+  one machine, pass after pass: breakable walls on a set piece, a set piece moved, an opening cut with the Build tool, and
+  the Structure Designer's Save undone and done again with ten linked copies and with one. `THROTTLE=2.5` slows the page's
+  script to about CI's runners, `PROFILE=<prefix>` keeps a CPU profile of each edit, `SHOTS=<prefix>` a picture after each
+  kind, and `CHANGED=1` says how much of the map each edit really changed. It prints each build's median and spread. Its
+  options are at the top of the file; its first use: docs/perf/2026-12-22-mapmaker-save.md.
 - **A match's heap and garbage**: `node tools/perf/match-profile.mjs` (after `pnpm build`) plays an offline bot match
   (default Flavius Rule, 64 bots, Medium) and reports, in one page:
   - what the live heap holds by the code that allocated it;

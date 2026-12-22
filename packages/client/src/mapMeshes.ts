@@ -86,6 +86,48 @@ class FaceBuffer {
   }
 }
 
+/**
+ * FaceBuffer's vertex data for a list of faces, written straight into arrays of the right size: MapMaker makes the
+ * meshes an edit touched again (a hundred of them after a structure's Save), and lists grown a number at a time took
+ * several times as long and left as much again for the next garbage collection.
+ */
+function faceVertexData(faces: readonly RenderFace[], uvScale: number, wrap = false): VertexData {
+  let n = 0;
+  for (const f of faces) n += f.corners.length;
+  const positions = new Float32Array(n * 3);
+  const normals = new Float32Array(n * 3);
+  const uvs = new Float32Array(n * 2);
+  const indices = new Uint32Array((n - 2 * faces.length) * 3);
+  let v = 0;
+  let o = 0;
+  for (const { corners, normal, flat, flatNormal: fn } of faces) {
+    const base = v;
+    for (let i = 0; i < corners.length; i++, v++) {
+      const c = corners[i]!;
+      const f = flat[i]!;
+      positions[v * 3] = c[0];
+      positions[v * 3 + 1] = c[1];
+      positions[v * 3 + 2] = c[2];
+      normals[v * 3] = normal[0];
+      normals[v * 3 + 1] = normal[1];
+      normals[v * 3 + 2] = normal[2];
+      uvs[v * 2] = (wrap && fn[1] === 0 ? f[0] + f[2] : fn[0] !== 0 ? f[2] : f[0]) * uvScale;
+      uvs[v * 2 + 1] = (fn[1] !== 0 ? f[2] : f[1]) * uvScale;
+    }
+    for (let k = 1; k < corners.length - 1; k++) {
+      indices[o++] = base;
+      indices[o++] = base + k + 1;
+      indices[o++] = base + k;
+    }
+  }
+  const vd = new VertexData();
+  vd.positions = positions;
+  vd.normals = normals;
+  vd.uvs = uvs;
+  vd.indices = indices;
+  return vd;
+}
+
 /** Plain vertex data for a set of boxes (ghost previews, outlines). */
 export function boxVertexData(boxes: readonly WorldBox[]): VertexData {
   const buf = new FaceBuffer();
@@ -164,17 +206,40 @@ interface BoxGroup {
   h2: number;
 }
 
-/** What buildTerrain keeps for patchTerrainHeights (MapStyler.terrainKeep): the terrain drawn, its heights and normals by vertex, and each mesh's arrays. */
+/**
+ * What buildTerrain keeps for patchTerrainHeights (MapStyler.terrainKeep): the terrain drawn, its heights and normals by
+ * vertex, and each mesh's arrays. Kept, a ground's mesh has a square for every one of its cells, those a cut goes through
+ * too (their triangles shut, nothing drawn), and what is left of those is drawn apart (`pieces`): a cut that comes or
+ * goes (a structure's basement, a buried tunnel) then opens and shuts squares and draws a few dozen cells' pieces, not
+ * the whole ground.
+ */
 interface TerrainKept {
   t: NonNullable<MapDocument['terrain']>;
   name: string;
   hy: Float32Array;
   nrm: Float32Array;
-  /** The buried tunnels' cuts the ground was drawn with. */
+  /** Each cell's ground (cellDrawKeys). */
+  keys: Int32Array;
+  /** The buried tunnels' and basements' cuts the ground was drawn with, and the cells their footprints touch (cellsUnderCuts). */
   cuts: string;
-  ground: { mesh: Mesh; positions: Float32Array; normals: Float32Array; vert: Int32Array }[];
+  under: ReadonlyMap<number, readonly GroundCut[]>;
+  /** A mesh a ground: its cells in the order of its squares. */
+  ground: (KeptMesh & { cells: readonly number[] })[];
   /** The soft paint borders: `list` is each cell's column and row. */
-  blend: { mesh: Mesh; positions: Float32Array; normals: Float32Array; list: number[] }[];
+  blend: (KeptMesh & { list: readonly number[] })[];
+  /** What is left of the cells the cuts go through, a mesh a ground. */
+  pieces: Mesh[];
+  /** Some mesh's bounds were grown with room to spare (growBounds): the next exact patch works them out again. */
+  roomy: boolean;
+}
+
+/** One kept ground mesh's arrays (the mesh's own), and where each cell's square is in it (worked out when a cut first asks). */
+interface KeptMesh {
+  mesh: Mesh;
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  squareOf?: Map<number, number>;
 }
 
 /** Two of a terrain's fields hold the same (arrays by their items, the rest by their JSON). */
@@ -189,30 +254,154 @@ function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Vertices a terrain mesh's upload may run on over unchanged ones, rather than start another (a stroke's rows go up as one run). */
+const UPLOAD_GAP = 2048;
+
+/** The runs of vertices changed in a mesh's arrays, joined where little lies between them. */
+class VertexRuns {
+  readonly runs: [first: number, last: number][] = [];
+  add(first: number, last: number): void {
+    const r = this.runs[this.runs.length - 1];
+    if (r && first - r[1] <= UPLOAD_GAP) r[1] = last;
+    else this.runs.push([first, last]);
+  }
+}
+
 /**
- * Send a terrain mesh's vertices `first` to `last` (changed in its kept arrays, which are the mesh's own) to the
- * graphics card: that run alone, not the whole mesh. Its bounds grow when the ground left them (`yMin`, `yMax`: the
- * changed heights), with room to spare so a stroke rarely grows them twice; the next full build makes them exact.
+ * Send a terrain mesh's changed vertices (changed in its kept arrays, which are the mesh's own) to the graphics card:
+ * those runs alone, not the whole mesh. Whether there were any.
  */
-function sendVertices(g: { mesh: Mesh; positions: Float32Array; normals: Float32Array }, first: number, last: number, yMin: number, yMax: number): void {
-  const from = first * 3;
-  const to = (last + 1) * 3;
+function sendVertices(g: KeptMesh, { runs }: VertexRuns): boolean {
+  if (!runs.length) return false;
   // (Straight to the engine: the buffers keep the arrays they were made from, which already hold the change.)
   const engine = g.mesh.getEngine();
   for (const [kind, data] of [[VertexBuffer.PositionKind, g.positions], [VertexBuffer.NormalKind, g.normals]] as const) {
     const buffer = g.mesh.getVertexBuffer(kind)?.getBuffer();
-    if (buffer) engine.updateDynamicVertexBuffer(buffer, data.subarray(from, to), from * Float32Array.BYTES_PER_ELEMENT);
+    if (!buffer) continue;
+    for (const [first, last] of runs) engine.updateDynamicVertexBuffer(buffer, data.subarray(first * 3, (last + 1) * 3), first * 3 * Float32Array.BYTES_PER_ELEMENT);
   }
+  return true;
+}
+
+/**
+ * A terrain mesh's bounds grown where the ground left them (`yMin`, `yMax`: the changed heights), with room to spare so
+ * a stroke rarely grows them twice; true when they grew (the patch after the stroke makes them exact).
+ */
+function growBounds(g: KeptMesh, yMin: number, yMax: number): boolean {
   const box = g.mesh.getBoundingInfo().boundingBox;
-  if (yMin >= box.minimum.y && yMax <= box.maximum.y) return;
+  if (yMin >= box.minimum.y && yMax <= box.maximum.y) return false;
   const min = box.minimum.clone();
   const max = box.maximum.clone();
   if (yMin < min.y) min.y = yMin - TERRAIN_BOUNDS_ROOM;
   if (yMax > max.y) max.y = yMax + TERRAIN_BOUNDS_ROOM;
   g.mesh.setBoundingInfo(new BoundingInfo(min, max));
+  return true;
 }
 /** How far past a sculpted height a terrain mesh's bounds are grown (m). */
 const TERRAIN_BOUNDS_ROOM = 8;
+
+/** A cell's square in a kept mesh: its two triangles (wound to face up, the collision mesh's diagonal 00-11), or shut (nothing drawn). */
+function setSquare(indices: Uint32Array, square: number, open: boolean): void {
+  const at = square * 6;
+  const base = square * 4;
+  indices[at] = base;
+  indices[at + 1] = open ? base + 1 : base;
+  indices[at + 2] = open ? base + 2 : base;
+  indices[at + 3] = base;
+  indices[at + 4] = open ? base + 2 : base;
+  indices[at + 5] = open ? base + 3 : base;
+}
+
+/** The same for a soft border's cell (BLEND_CUTS × BLEND_CUTS squares, the ground's diagonal and winding in each). */
+function setBlendSquare(indices: Uint32Array, square: number, open: boolean): void {
+  const N = BLEND_CUTS;
+  const side = N + 1;
+  const first = square * side * side;
+  let o = square * N * N * 6;
+  for (let b = 0; b < N; b++) {
+    for (let a = 0; a < N; a++) {
+      const p = open ? first + b * side + a : first;
+      indices[o++] = p;
+      indices[o++] = open ? p + 1 : p;
+      indices[o++] = open ? p + side + 1 : p;
+      indices[o++] = p;
+      indices[o++] = open ? p + side + 1 : p;
+      indices[o++] = open ? p + side : p;
+    }
+  }
+}
+
+/** The drawn cells (row × drawn columns + column) the cuts' footprints touch, each with its cuts (`ci`, `ri`: the vertex columns and rows drawn). */
+function cellsUnderCuts(t: NonNullable<MapDocument['terrain']>, cuts: readonly GroundCut[], ci: readonly number[], ri: readonly number[]): Map<number, GroundCut[]> {
+  const s = t.spacing;
+  const dc = ci.length - 1;
+  const cutBy = new Map<number, GroundCut[]>();
+  const firstPast = (list: readonly number[], v: number) => {
+    let i = 0;
+    while (i < list.length - 1 && list[i + 1]! <= v) i++;
+    return i;
+  };
+  for (const cut of cuts) {
+    const fx0 = (cut.min[0] - t.origin[0]) / s;
+    const fx1 = (cut.max[0] - t.origin[0]) / s;
+    const fz0 = (cut.min[2] - t.origin[1]) / s;
+    const fz1 = (cut.max[2] - t.origin[1]) / s;
+    if (fx1 <= 0 || fz1 <= 0 || fx0 >= t.cols - 1 || fz0 >= t.rows - 1) continue;
+    const c1 = Math.min(dc - 1, firstPast(ci, Math.ceil(fx1) - 1));
+    const r1 = Math.min(ri.length - 2, firstPast(ri, Math.ceil(fz1) - 1));
+    for (let r = firstPast(ri, Math.max(0, Math.floor(fz0))); r <= r1; r++) {
+      for (let c = firstPast(ci, Math.max(0, Math.floor(fx0))); c <= c1; c++) {
+        const list = cutBy.get(r * dc + c);
+        if (list) list.push(cut);
+        else cutBy.set(r * dc + c, [cut]);
+      }
+    }
+  }
+  return cutBy;
+}
+
+/** The pieces left of cut cells: vertices of their own (a mesh's, or after a mesh's whole cells). */
+interface CutPieces {
+  pos: number[];
+  nrm: number[];
+  idx: number[];
+}
+
+/**
+ * What `cuts` leave of a drawn cell (its vertex columns `c0` to `c1` and rows `r0` to `r1`), added to `out` as pieces of
+ * its two triangles; false, and nothing added, where they pass it by and it is drawn whole.
+ */
+function cutCell(t: NonNullable<MapDocument['terrain']>, hy: Float32Array, nrm: Float32Array, c0: number, c1: number, r0: number, r1: number, cuts: readonly GroundCut[], out: () => CutPieces): boolean {
+  const cols = t.cols;
+  const s = t.spacing;
+  const x0 = t.origin[0] + c0 * s;
+  const z0 = t.origin[1] + r0 * s;
+  const x1 = t.origin[0] + c1 * s;
+  const z1 = t.origin[1] + r1 * s;
+  const p00: P3 = [x0, hy[r0 * cols + c0]!, z0];
+  const p10: P3 = [x1, hy[r0 * cols + c1]!, z0];
+  const p01: P3 = [x0, hy[r1 * cols + c0]!, z1];
+  const p11: P3 = [x1, hy[r1 * cols + c1]!, z1];
+  // The collision mesh's two triangles (terrain.ts terrainTriangles), wound to face up here.
+  const ta: P3[] = [p00, p11, p01];
+  const tb: P3[] = [p00, p10, p11];
+  const pa = cutGroundPolygon(ta, cuts);
+  const pb = cutGroundPolygon(tb, cuts);
+  if (pa.length === 1 && pa[0] === ta && pb.length === 1 && pb[0] === tb) return false;
+  const { pos, nrm: normals, idx } = out();
+  const n4 = [r0 * cols + c0, r0 * cols + c1, r1 * cols + c0, r1 * cols + c1];
+  for (const poly of [...pa, ...pb]) {
+    const first = pos.length / 3;
+    for (const p of poly) {
+      pos.push(p[0], p[1], p[2]);
+      const u = (p[0] - x0) / (x1 - x0);
+      const v = (p[2] - z0) / (z1 - z0);
+      for (let d = 0; d < 3; d++) normals.push(nrm[n4[0]! * 3 + d]! * (1 - u) * (1 - v) + nrm[n4[1]! * 3 + d]! * u * (1 - v) + nrm[n4[2]! * 3 + d]! * (1 - u) * v + nrm[n4[3]! * 3 + d]! * u * v);
+    }
+    for (let j = 1; j < poly.length - 1; j++) idx.push(first, first + j, first + j + 1);
+  }
+  return true;
+}
 
 /**
  * The heights and normals of one soft-border cell's vertices (BLEND_CUTS × BLEND_CUTS squares, from `first`): on the
@@ -395,10 +584,8 @@ export class MapStyler {
       into.set(key, had);
       return had.mesh;
     }
-    const buf = new FaceBuffer();
-    for (const f of g.faces) buf.add(f.corners, f.normal, 1 / g.style.material.scale, f.flat, f.flatNormal, g.style.material.wrap);
     const mesh = new Mesh(`${name}_${key}`, this.scene);
-    buf.toVertexData().applyToMesh(mesh);
+    faceVertexData(g.faces, 1 / g.style.material.scale, g.style.material.wrap).applyToMesh(mesh);
     mesh.material = this.material(g.style);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
@@ -478,32 +665,12 @@ export class MapStyler {
     const byMaterial = new Map<number, number[]>();
     const keys = cellDrawKeys(t);
     const dc = ci.length - 1;
-    // Buried tunnels cut their bores out of the ground (shared groundBore.ts): the drawn cells a cut's footprint
-    // touches, each with its cuts; what is left of such a cell is drawn in pieces (below).
-    const cutBy = new Map<number, GroundCut[]>();
-    const firstPast = (list: number[], v: number) => {
-      let i = 0;
-      while (i < list.length - 1 && list[i + 1]! <= v) i++;
-      return i;
-    };
-    for (const cut of mapGroundBores(doc).cuts) {
-      const fx0 = (cut.min[0] - t.origin[0]) / s;
-      const fx1 = (cut.max[0] - t.origin[0]) / s;
-      const fz0 = (cut.min[2] - t.origin[1]) / s;
-      const fz1 = (cut.max[2] - t.origin[1]) / s;
-      if (fx1 <= 0 || fz1 <= 0 || fx0 >= cols - 1 || fz0 >= rows - 1) continue;
-      const c1 = Math.min(dc - 1, firstPast(ci, Math.ceil(fx1) - 1));
-      const r1 = Math.min(ri.length - 2, firstPast(ri, Math.ceil(fz1) - 1));
-      for (let r = firstPast(ri, Math.max(0, Math.floor(fz0))); r <= r1; r++) {
-        for (let c = firstPast(ci, Math.max(0, Math.floor(fx0))); c <= c1; c++) {
-          const list = cutBy.get(r * dc + c);
-          if (list) list.push(cut);
-          else cutBy.set(r * dc + c, [cut]);
-        }
-      }
-    }
+    // Buried tunnels cut their bores out of the ground (shared groundBore.ts), and basements theirs: the drawn cells a
+    // cut's footprint touches, each with its cuts; what is left of such a cell is drawn in pieces (below).
+    const cuts = mapGroundBores(doc).cuts;
+    const cutBy = cellsUnderCuts(t, cuts, ci, ri);
     this.cutCells.clear();
-    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, cuts: JSON.stringify(mapGroundBores(doc).cuts), ground: [], blend: [] } : null;
+    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, keys, cuts: JSON.stringify(cuts), under: cutBy, ground: [], blend: [], pieces: [], roomy: false } : null;
     for (let r = 0; r < ri.length - 1; r++) {
       for (let c = 0; c < dc; c++) {
         const m = keys[ri[r]! * (cols - 1) + ci[c]!]!;
@@ -522,47 +689,18 @@ export class MapStyler {
       const indices = new Uint32Array(n * 6);
       const inv = 1 / def.scale;
       let k = 0;
-      // The pieces left of cut cells: vertices of their own, after the whole cells'.
-      const cutPos: number[] = [];
-      const cutNrm: number[] = [];
-      const cutIdx: number[] = [];
+      // The pieces left of cut cells: vertices of their own, after the whole cells' (kept for MapMaker: a mesh of their
+      // own, TerrainKept `pieces`, the cell's square in this one shut).
+      const pieces: CutPieces = { pos: [], nrm: [], idx: [] };
+      const into = () => (kept ? { pos: [], nrm: [], idx: [] } : pieces);
       for (const i of cells) {
         const cc = i % dc;
         const rr = (i - cc) / dc;
-        const cuts = cutBy.get(i);
-        if (cuts) {
-          const c0 = ci[cc]!;
-          const c1 = ci[cc + 1]!;
-          const r0 = ri[rr]!;
-          const r1 = ri[rr + 1]!;
-          const x0 = t.origin[0] + c0 * s;
-          const z0 = t.origin[1] + r0 * s;
-          const x1 = t.origin[0] + c1 * s;
-          const z1 = t.origin[1] + r1 * s;
-          const p00: P3 = [x0, hy[r0 * cols + c0]!, z0];
-          const p10: P3 = [x1, hy[r0 * cols + c1]!, z0];
-          const p01: P3 = [x0, hy[r1 * cols + c0]!, z1];
-          const p11: P3 = [x1, hy[r1 * cols + c1]!, z1];
-          // The collision mesh's two triangles (terrain.ts terrainTriangles), wound to face up here.
-          const ta: P3[] = [p00, p11, p01];
-          const tb: P3[] = [p00, p10, p11];
-          const pa = cutGroundPolygon(ta, cuts);
-          const pb = cutGroundPolygon(tb, cuts);
-          if (!(pa.length === 1 && pa[0] === ta && pb.length === 1 && pb[0] === tb)) {
-            this.cutCells.add(i);
-            const n4 = [r0 * cols + c0, r0 * cols + c1, r1 * cols + c0, r1 * cols + c1];
-            for (const poly of [...pa, ...pb]) {
-              const first = cutPos.length / 3;
-              for (const p of poly) {
-                cutPos.push(p[0], p[1], p[2]);
-                const u = (p[0] - x0) / (x1 - x0);
-                const v = (p[2] - z0) / (z1 - z0);
-                for (let d = 0; d < 3; d++) cutNrm.push(nrm[n4[0]! * 3 + d]! * (1 - u) * (1 - v) + nrm[n4[1]! * 3 + d]! * u * (1 - v) + nrm[n4[2]! * 3 + d]! * (1 - u) * v + nrm[n4[3]! * 3 + d]! * u * v);
-              }
-              for (let j = 1; j < poly.length - 1; j++) cutIdx.push(first, first + j, first + j + 1);
-            }
-            continue;
-          }
+        const under = cutBy.get(i);
+        const cut = !!under && cutCell(t, hy, nrm, ci[cc]!, ci[cc + 1]!, ri[rr]!, ri[rr + 1]!, under, into);
+        if (cut) {
+          this.cutCells.add(i);
+          if (!kept) continue;
         }
         for (let q = 0; q < 4; q++) {
           // Corners 00, 10, 11, 01.
@@ -581,9 +719,7 @@ export class MapStyler {
           uvs[(k * 4 + q) * 2] = x * inv;
           uvs[(k * 4 + q) * 2 + 1] = z * inv;
         }
-        // Same diagonal as the collision mesh (00-11), wound so the faces point up.
-        const base = k * 4;
-        indices.set([base, base + 1, base + 2, base, base + 2, base + 3], k * 6);
+        setSquare(indices, k, !cut);
         k++;
       }
       const vd = new VertexData();
@@ -594,6 +730,7 @@ export class MapStyler {
         vd.indices = indices;
       } else {
         // Some cells were cut: the whole cells' quads, then the cut cells' pieces.
+        const { pos: cutPos, nrm: cutNrm, idx: cutIdx } = pieces;
         const whole = k * 4;
         const extra = cutPos.length / 3;
         const pos = new Float32Array((whole + extra) * 3);
@@ -617,41 +754,78 @@ export class MapStyler {
         vd.uvs = uv;
         vd.indices = idx;
       }
-      const mesh = new Mesh(`${name}_terrain_${material}`, this.scene);
-      vd.applyToMesh(mesh, !!kept);
-      if (kept) {
-        // Which grid vertex each of the mesh's vertices is (the whole cells' corners; a cut cell's pieces are none).
-        const vert = new Int32Array((vd.positions as Float32Array).length / 3).fill(-1);
-        let q4 = 0;
-        for (const i of cells) {
-          if (this.cutCells.has(i)) continue;
-          const cc = i % dc;
-          const rr = (i - cc) / dc;
-          vert[q4++] = rr * cols + cc;
-          vert[q4++] = rr * cols + cc + 1;
-          vert[q4++] = (rr + 1) * cols + cc + 1;
-          vert[q4++] = (rr + 1) * cols + cc;
-        }
-        kept.ground.push({ mesh, positions: vd.positions as Float32Array, normals: vd.normals as Float32Array, vert });
-      }
-      mesh.material = this.material(style);
-      mesh.isPickable = false;
-      mesh.freezeWorldMatrix();
-      this.styleOf.set(mesh, style);
-      this.terrainMeshes.push(mesh);
+      const mesh = this.terrainMesh(`${name}_terrain_${material}`, vd, style, !!kept);
+      kept?.ground.push({ mesh, positions, normals, indices, cells });
     }
     if (this.terrainBlend && byMaterial.size > 1) this.buildTerrainBlend(t, keys, name, ci, ri, hy, nrm, kept);
     this.terrainKept = kept;
+    if (kept) this.drawCutPieces(kept);
+  }
+
+  /** One of the ground's meshes (`updatable`: MapMaker moves its vertices and shuts its squares in place). */
+  private terrainMesh(name: string, vd: VertexData, style: ResolvedStyle, updatable: boolean): Mesh {
+    const mesh = new Mesh(name, this.scene);
+    vd.applyToMesh(mesh, updatable);
+    mesh.material = this.material(style);
+    mesh.isPickable = false;
+    mesh.freezeWorldMatrix();
+    this.styleOf.set(mesh, style);
+    this.terrainMeshes.push(mesh);
+    return mesh;
   }
 
   /**
-   * A sculpt stroke's frame: the ground as `doc` has it, drawn by moving the vertices whose heights changed since the
-   * terrain was last built or patched (and the normals round them), on the meshes as they are. True when that was
-   * enough; false when the terrain must be built again (buildTerrain): anything but heights changed (the grid, a
-   * ground painted, a buried tunnel's cut), a changed height is on a cell a tunnel cuts, or nothing was kept
-   * (`terrainKeep`). The result is the mesh buildTerrain would make, to the bit.
+   * MapMaker's ground: what is left of the cells the cuts go through, a small mesh a ground, made again whenever a cut
+   * comes, goes or the ground at one moves. `cutCells` is worked out again with them.
    */
-  patchTerrainHeights(doc: MapDocument): boolean {
+  private drawCutPieces(k: TerrainKept): void {
+    if (k.pieces.length) {
+      const gone = new Set(k.pieces);
+      for (const m of k.pieces) {
+        this.styleOf.delete(m);
+        m.dispose();
+      }
+      this.terrainMeshes = this.terrainMeshes.filter((m) => !gone.has(m));
+      k.pieces = [];
+    }
+    this.cutCells.clear();
+    const { t, hy, nrm, keys, under } = k;
+    if (!under.size) return;
+    const dc = t.cols - 1;
+    const byKey = new Map<number, CutPieces>();
+    for (const i of [...under.keys()].sort((a, b) => a - b)) {
+      const c = i % dc;
+      const r = (i - c) / dc;
+      const key = keys[i]!;
+      const out = () => {
+        let p = byKey.get(key);
+        if (!p) byKey.set(key, (p = { pos: [], nrm: [], idx: [] }));
+        return p;
+      };
+      if (cutCell(t, hy, nrm, c, c + 1, r, r + 1, under.get(i)!, out)) this.cutCells.add(i);
+    }
+    for (const [key, { pos, nrm: normals, idx }] of byKey) {
+      if (!idx.length) continue;
+      const { name: material, style } = keyGround(t, keys, key);
+      const inv = 1 / style.material.scale;
+      const vd = new VertexData();
+      vd.positions = pos;
+      vd.normals = normals;
+      vd.uvs = Array.from({ length: (pos.length / 3) * 2 }, (_, j) => pos[(j >> 1) * 3 + (j % 2 ? 2 : 0)]! * inv);
+      vd.indices = idx;
+      k.pieces.push(this.terrainMesh(`${k.name}_terrain_${material}_cut`, vd, style, false));
+    }
+  }
+
+  /**
+   * The ground as `doc` has it, drawn on the meshes as they are: the vertices whose heights changed since the terrain was
+   * last built or patched are moved (and the normals round them), and where a cut (a structure's basement, a buried
+   * tunnel) came or went the cell's square is shut or opened and what is left of the cut cells drawn again. True when
+   * that was enough; false when the terrain must be built again (buildTerrain): anything else changed (the grid, a
+   * ground painted), or nothing was kept (`terrainKeep`). The result is the meshes buildTerrain would make, to the bit.
+   * `exact`: their bounds too (an edit); a sculpt stroke's frames leave them with room to spare.
+   */
+  patchTerrainHeights(doc: MapDocument, exact = false): boolean {
     const k = this.terrainKept;
     const t = doc.terrain;
     if (!k || !t) return false;
@@ -665,101 +839,130 @@ export class MapStyler {
     if ([...k.ground, ...k.blend].some((g) => g.mesh.isDisposed())) return false;
     const cols = t.cols;
     const rows = t.rows;
-    // The vertices whose height changed: their box.
-    let c0 = cols;
-    let c1 = -1;
-    let r0 = rows;
-    let r1 = -1;
-    if (t.heights !== old.heights) {
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (t.heights[r * cols + c] === old.heights[r * cols + c]) continue;
-          if (c < c0) c0 = c;
-          if (c > c1) c1 = c;
-          if (r < r0) r0 = r;
-          if (r > r1) r1 = r;
-        }
-      }
-    }
-    if (JSON.stringify(mapGroundBores(doc).cuts) !== k.cuts) return false;
-    k.t = t;
-    if (c1 < 0) return true;
-    // Normals change one vertex further out; the cells touching those vertices are the ones redrawn.
-    const nc0 = Math.max(0, c0 - 1);
-    const nc1 = Math.min(cols - 1, c1 + 1);
-    const nr0 = Math.max(0, r0 - 1);
-    const nr1 = Math.min(rows - 1, r1 + 1);
     const dc = cols - 1;
-    for (const i of this.cutCells) {
-      const cc = i % dc;
-      const rr = (i - cc) / dc;
-      if (cc + 1 >= nc0 && cc <= nc1 && rr + 1 >= nr0 && rr <= nr1) {
-        k.t = old;
-        return false;
+    const { hy, nrm } = k;
+    // The vertices whose height changed, and those whose normal does with them (a vertex away): 1.
+    const near = new Uint8Array(cols * rows);
+    let moved = false;
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    if (t.heights !== old.heights) {
+      for (let i = 0; i < near.length; i++) {
+        if (t.heights[i] === old.heights[i]) continue;
+        moved = true;
+        const c = i % cols;
+        const r = (i - c) / cols;
+        const y = (hy[i] = vertexY(t, c, r));
+        if (y < yMin) yMin = y;
+        if (y > yMax) yMax = y;
+        near[i] = 1;
+        if (c > 0) near[i - 1] = 1;
+        if (c < cols - 1) near[i + 1] = 1;
+        if (r > 0) near[i - cols] = 1;
+        if (r < rows - 1) near[i + cols] = 1;
       }
     }
-    const { hy, nrm } = k;
-    const s = t.spacing;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) hy[r * cols + c] = vertexY(t, c, r);
-    const at = (c: number, r: number) => hy[Math.max(0, Math.min(rows - 1, r)) * cols + Math.max(0, Math.min(cols - 1, c))]!;
-    for (let r = nr0; r <= nr1; r++) {
-      for (let c = nc0; c <= nc1; c++) {
+    k.t = t;
+    const sent = new Set<KeptMesh>();
+    const cellMoved = (c: number, r: number) => {
+      const v = r * cols + c;
+      return !!(near[v]! | near[v + 1]! | near[v + cols]! | near[v + cols + 1]!);
+    };
+    if (moved) {
+      const s = t.spacing;
+      const at = (c: number, r: number) => hy[Math.max(0, Math.min(rows - 1, r)) * cols + Math.max(0, Math.min(cols - 1, c))]!;
+      for (let v = 0; v < near.length; v++) {
+        if (!near[v]) continue;
+        const c = v % cols;
+        const r = (v - c) / cols;
         const nx = -(at(c + 1, r) - at(c - 1, r)) / (2 * s);
         const nz = -(at(c, r + 1) - at(c, r - 1)) / (2 * s);
         const l = Math.hypot(nx, 1, nz);
-        const i = (r * cols + c) * 3;
-        nrm[i] = nx / l;
-        nrm[i + 1] = 1 / l;
-        nrm[i + 2] = nz / l;
+        nrm[v * 3] = nx / l;
+        nrm[v * 3 + 1] = 1 / l;
+        nrm[v * 3 + 2] = nz / l;
+      }
+      for (const g of k.ground) {
+        const runs = new VertexRuns();
+        const { cells, positions, normals } = g;
+        for (let q = 0; q < cells.length; q++) {
+          const cc = cells[q]! % dc;
+          const rr = (cells[q]! - cc) / dc;
+          if (!cellMoved(cc, rr)) continue;
+          for (let e = 0; e < 4; e++) {
+            // Corners 00, 10, 11, 01.
+            const vi = (rr + (e >= 2 ? 1 : 0)) * cols + cc + (e === 1 || e === 2 ? 1 : 0);
+            const p = (q * 4 + e) * 3;
+            positions[p + 1] = hy[vi]!;
+            normals[p] = nrm[vi * 3]!;
+            normals[p + 1] = nrm[vi * 3 + 1]!;
+            normals[p + 2] = nrm[vi * 3 + 2]!;
+          }
+          runs.add(q * 4, q * 4 + 3);
+        }
+        if (sendVertices(g, runs)) sent.add(g);
+      }
+      const perCell = (BLEND_CUTS + 1) * (BLEND_CUTS + 1);
+      for (const g of k.blend) {
+        const runs = new VertexRuns();
+        const { list, positions, normals } = g;
+        for (let q = 0; q < list.length / 2; q++) {
+          const cc = list[q * 2]!;
+          const rr = list[q * 2 + 1]!;
+          if (!cellMoved(cc, rr)) continue;
+          blendCellSurface(positions, normals, q * perCell, hy, nrm, rr * cols + cc, rr * cols + cc + 1, (rr + 1) * cols + cc, (rr + 1) * cols + cc + 1);
+          runs.add(q * perCell, (q + 1) * perCell - 1);
+        }
+        if (sendVertices(g, runs)) sent.add(g);
       }
     }
-    // The heights now in the box, for the meshes' bounds.
-    let yMin = Infinity;
-    let yMax = -Infinity;
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
-        const y = hy[r * cols + c]!;
-        if (y < yMin) yMin = y;
-        if (y > yMax) yMax = y;
-      }
-    }
-    for (const g of k.ground) {
-      let first = -1;
-      let last = -1;
-      const { vert, positions, normals } = g;
-      for (let v = 0; v < vert.length; v++) {
-        const vi = vert[v]!;
-        if (vi < 0) continue;
-        const c = vi % cols;
-        if (c < nc0 || c > nc1) continue;
-        const r = (vi - c) / cols;
-        if (r < nr0 || r > nr1) continue;
-        positions[v * 3 + 1] = hy[vi]!;
-        normals[v * 3] = nrm[vi * 3]!;
-        normals[v * 3 + 1] = nrm[vi * 3 + 1]!;
-        normals[v * 3 + 2] = nrm[vi * 3 + 2]!;
-        if (first < 0) first = v;
-        last = v;
-      }
-      if (first >= 0) sendVertices(g, first, last, yMin, yMax);
-    }
-    const N = BLEND_CUTS;
-    const side = N + 1;
-    for (const g of k.blend) {
-      let first = -1;
-      let last = -1;
-      const { list, positions, normals } = g;
-      for (let q = 0; q < list.length / 2; q++) {
-        const cc = list[q * 2]!;
-        const rr = list[q * 2 + 1]!;
-        if (cc + 1 < nc0 || cc > nc1 || rr + 1 < nr0 || rr > nr1) continue;
-        blendCellSurface(positions, normals, q * side * side, hy, nrm, rr * cols + cc, rr * cols + cc + 1, (rr + 1) * cols + cc, (rr + 1) * cols + cc + 1);
-        if (first < 0) first = q * side * side;
-        last = (q + 1) * side * side - 1;
-      }
-      if (first >= 0) sendVertices(g, first, last, yMin, yMax);
-    }
+    this.patchCuts(k, mapGroundBores(doc).cuts, (i) => cellMoved(i % dc, Math.floor(i / dc)));
+    // (Their bounds: exact after an edit, so what is drawn is what a build draws; grown with room while a stroke goes on.)
+    if (exact) {
+      // (No picking points: the ground is never picked by its triangles, and they are a Vector3 a vertex.)
+      for (const g of k.roomy ? [...k.ground, ...k.blend] : sent) g.mesh.refreshBoundingInfo({ updatePositionsArray: false });
+      k.roomy = false;
+    } else for (const g of sent) if (growBounds(g, yMin, yMax)) k.roomy = true;
     return true;
+  }
+
+  /**
+   * The cuts through the kept ground as `cuts` has them: the squares they newly pass through shut, those they left
+   * opened, and what is left of the cut cells drawn again; only when a cut changed or the ground moved over one
+   * (`moved`: anywhere on its footprint, for ground dug down into a tunnel that lay under it, or filled back).
+   */
+  private patchCuts(k: TerrainKept, cuts: readonly GroundCut[], moved: (cell: number) => boolean): void {
+    const key = JSON.stringify(cuts);
+    if (key === k.cuts && ![...k.under.keys()].some(moved)) return;
+    const { t } = k;
+    const every = (n: number) => Array.from({ length: n }, (_, i) => i);
+    if (key !== k.cuts) k.under = cellsUnderCuts(t, cuts, every(t.cols), every(t.rows));
+    k.cuts = key;
+    const was = new Set(this.cutCells);
+    this.drawCutPieces(k);
+    const flip = [...was].filter((i) => !this.cutCells.has(i));
+    for (const i of this.cutCells) if (!was.has(i)) flip.push(i);
+    if (!flip.length) return;
+    const dc = t.cols - 1;
+    const turn = (g: KeptMesh, set: typeof setSquare) => {
+      let any = false;
+      for (const i of flip) {
+        const q = g.squareOf!.get(i);
+        if (q === undefined) continue;
+        set(g.indices, q, !this.cutCells.has(i));
+        any = true;
+      }
+      // (The arrays are the geometry's own: only the graphics card's copy is behind.)
+      if (any) g.mesh.geometry?.updateIndices(g.indices, 0, true);
+    };
+    for (const g of k.ground) {
+      g.squareOf ??= new Map(g.cells.map((i, q) => [i, q]));
+      turn(g, setSquare);
+    }
+    for (const g of k.blend) {
+      g.squareOf ??= new Map(every(g.list.length / 2).map((q) => [g.list[q * 2 + 1]! * dc + g.list[q * 2]!, q]));
+      turn(g, setBlendSquare);
+    }
   }
 
   /**
@@ -803,8 +1006,9 @@ export class MapStyler {
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) others.add(cell(c + dx, r + dz));
         others.delete(own);
         others.delete(-1);
-        // A cell a buried tunnel cuts is drawn in pieces (buildTerrain): no fade is laid over the hole.
-        if (this.cutCells.has(r * dc + c)) continue;
+        // A cell a buried tunnel cuts is drawn in pieces (buildTerrain): no fade is laid over the hole. (Kept for
+        // MapMaker it has its square all the same, shut below: the cut may go.)
+        if (!kept && this.cutCells.has(r * dc + c)) continue;
         for (const m of others) {
           let list = quads.get(m);
           if (!list) quads.set(m, (list = []));
@@ -859,19 +1063,8 @@ export class MapStyler {
           }
         }
         blendCellSurface(positions, normals, first, hy, nrm, v00, v10, v01, v11);
-        let o = k * N * N * 6;
-        for (let b = 0; b < N; b++) {
-          for (let a = 0; a < N; a++) {
-            const p = first + b * side + a;
-            // The ground's diagonal and winding in every small square.
-            indices[o++] = p;
-            indices[o++] = p + 1;
-            indices[o++] = p + side + 1;
-            indices[o++] = p;
-            indices[o++] = p + side + 1;
-            indices[o++] = p + side;
-          }
-        }
+        // The ground's diagonal and winding in every small square.
+        setBlendSquare(indices, k, !this.cutCells.has(rr * dc + cc));
       }
       const vd = new VertexData();
       vd.positions = positions;
@@ -881,7 +1074,7 @@ export class MapStyler {
       vd.indices = indices;
       const mesh = new Mesh(`${name}_terrainblend_${material}`, this.scene);
       vd.applyToMesh(mesh, !!kept);
-      kept?.blend.push({ mesh, positions, normals, list });
+      kept?.blend.push({ mesh, positions, normals, indices, list });
       mesh.hasVertexAlpha = true;
       mesh.material = this.blendMaterial(style);
       // Where three paints meet they are laid in the same order from every side.
