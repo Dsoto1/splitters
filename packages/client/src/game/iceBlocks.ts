@@ -5,6 +5,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { IceSnapshot, PhysicsWorld, Vec3 } from '@tiletrigger/shared';
+import { cloudReady } from './cloudShadows.ts';
 
 /** How long a block takes to melt away (s) when its time is up; one that shatters breaks at once. */
 export const ICE_MELT_SECONDS = 0.6;
@@ -78,13 +79,7 @@ export class IceBlocks {
 
   /** A block of ice: a see-through box with a thinner skin inside (a rim of frost at its edges), filling the body's place. */
   private build(id: number, pos: Vec3, hx: number, hy: number): TransformNode {
-    this.material ??= Object.assign(new StandardMaterial('ice_block', this.scene), {
-      diffuseColor: Color3.FromHexString('#cdeeff'),
-      emissiveColor: Color3.FromHexString('#2a4250'),
-      specularColor: new Color3(0.9, 0.95, 1),
-      specularPower: 48,
-      alpha: 0.42,
-    });
+    this.material ??= iceMaterial(this.scene);
     const node = new TransformNode(`ice_${id}`, this.scene);
     node.position.set(pos.x, pos.y, pos.z);
     const outer: Mesh = CreateBox(`ice_${id}_outer`, { width: hx * 2, height: hy * 2, depth: hx * 2 }, this.scene);
@@ -120,4 +115,17 @@ export class IceBlocks {
     }
     this.blocks.clear();
   }
+}
+
+/** The ice blocks' one material, made with the first block a match freezes (mid-match). Exported for test/cloudReadyModes.test.ts. */
+export function iceMaterial(scene: Scene): StandardMaterial {
+  const m = Object.assign(new StandardMaterial('ice_block', scene), {
+    diffuseColor: Color3.FromHexString('#cdeeff'),
+    emissiveColor: Color3.FromHexString('#2a4250'),
+    specularColor: new Color3(0.9, 0.95, 1),
+    specularPower: 48,
+    alpha: 0.42,
+  });
+  cloudReady(m);
+  return m;
 }
