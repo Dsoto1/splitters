@@ -24,6 +24,12 @@ faces at one hour and something lies below. `?perfoff=sunskirts` turns them off.
   frieze houses (High), St. Jasper's with two players (High). The lines are gone; no new thin shadow or acne seen.
 - Pantry Raid alone and merged with lane A's wip/fixes-a-20261222: the same result.
 
+## On the tree it lands on
+Merged with main 0a3a04951 (lane A's MM-SAVE and lane B's batch in it); prepush passed on f4a4d820e. Again there:
+Citadel's hall and St. Jasper's stair (`merged.jpg`), the lines gone, the sun patches kept. A Test from MapMaker on Citadel, in
+the browser with its faces handed over, has the strips a plain match has (8,344 triangles). Shadow triangles stored there:
+Citadel 94,663 → 103,007, St. Jasper's 499,326 → 597,120 (the costs below are from before the merge).
+
 ## Known rest
 **A few faint dots of sun remain**: on St. Jasper's landing and, with two players, on its stair rail. The landing's are gone
 with the sun off and with the pull at 0, so the pull lets them in. The ray trace predicts none there, and the cause is not
@@ -65,4 +71,3 @@ Finding the strips, once per load, on this machine: St. Jasper's 0.80 s, Qasr Me
 
 ## Still open
 - The strips' share of the load on the owner's Mac.
-- Main merged in after lane A's MM-SAVE (it changes mapMeshes.ts too; a trial merge has no conflict), then prepush.
