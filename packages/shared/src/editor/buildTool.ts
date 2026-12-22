@@ -140,7 +140,7 @@ export function atAnchor<P extends SetPiecePlacement>(p: P, bx: number, by: numb
  * A copy of a structure that changed from `was` to `now`, standing where it stood. `moved`: how far the structure's
  * origin moved in its own frame (whole bays: the designer's Save puts it on the south-west bay again). A mirrored copy
  * is turned over about the middle of its footprint (`mirrorWidth`), and that middle moves as the structure gets wider
- * or narrower: its anchor makes up for it, turned with the copy (until 2026-12-22 the copy jumped by up to 16 m).
+ * or narrower: its anchor makes up for it, turned with the copy (until 2026-12-22 the copy jumped, by 8 m or more).
  */
 export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 'footprint'>, now: Pick<SetPieceDefinition, 'footprint'>, moved: readonly [number, number] = [0, 0]): SetPiecePlacement {
   const east = p.mirror ? 2 * (mirrorWidth(was) - mirrorWidth(now)) - moved[0] : moved[0];
