@@ -464,7 +464,9 @@ export class AimModel {
     } else if (def && reacted && lined && (def.kind !== 'melee' || sol.dist < def.range + 0.6)) {
       const mode = def.fireMode ?? 'auto';
       if (def.windupTicks) pull = true; // spin-up and charge weapons: keep the trigger down
-      else if (def.kind === 'melee') pull = true;
+      // A melee weapon: the trigger down while in reach; a semi-automatic one (the Katana, the shields: one strike a press)
+      // is let go every other tick, or it strikes once and never again (BOT-MELEE-SEMI).
+      else if (def.kind === 'melee') pull = mode !== 'semi' || !this.held;
       else if (mode === 'auto' && def.fireIntervalTicks <= 12 && !def.projectile?.splashRadius) {
         // (Asked only when a round would go: a pause between bursts costs no sight line.)
         if ((sol.dist < 9 || ctx.tick >= this.pauseUntil) && (!clear || clear())) pull = this.autoBurst(ctx, sol, def);
