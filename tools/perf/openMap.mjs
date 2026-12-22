@@ -1,5 +1,6 @@
-// MapMaker's File → Open for the measuring tools, in one place. The file buttons are the File menu's items (MapMaker 2a),
-// hidden until the menu is open: a tool that clicked "Open…" straight away waited 30 s and stopped (GPT's audit, E07).
+// MapMaker's File → Open for the measuring tools, in one place, and what they share of starting a match and knowing which
+// one it is. The file buttons are the File menu's items (MapMaker 2a), hidden until the menu is open: a tool that clicked
+// "Open…" straight away waited 30 s and stopped (GPT's audit, E07).
 
 /**
  * Open the map the Open dialog lists as `name`, and wait until MapMaker has it. Resolves to the opened map's name and the
@@ -40,4 +41,28 @@ export function rowOf(labels, name) {
 export function isMap(opened, label) {
   const name = plain(opened).replace(/ remix$/, '');
   return !!name && plain(label).includes(name);
+}
+
+/**
+ * Every Test from here on takes `bots` bots beside you, whatever the map's team sizes: the top bar's own choice stops at
+ * 15 and isn't asked on a team map, which fills its teams.
+ */
+export async function testWithBots(page, bots) {
+  await page.evaluate((fill) => {
+    const host = window.__editor.host;
+    const start = host.startTest.bind(host);
+    host.startTest = (req) => start({ ...req, botFill: fill });
+  }, bots + 1);
+}
+
+/**
+ * Stop unless the match running is the one asked for: `want` is any of its map's id, its mode and the players in it, you
+ * and the bots counted; you must be playing, not watching. A reading of another map or crowd must not carry this one's
+ * label.
+ */
+export async function matchAsAsked(page, want) {
+  const got = await page.evaluate(() => ({ map: window.__cs.map, mode: window.__cs.rules().mode, players: window.__cs.roster()?.length ?? 0, watching: window.__cs.spec().spectator }));
+  const wrong = Object.entries({ ...want, watching: false }).filter(([k, v]) => got[k] !== v);
+  if (wrong.length) throw new Error(`not the match asked for: ${wrong.map(([k, v]) => `${k} is ${got[k]}, not ${v}`).join('; ')}`);
+  return got;
 }

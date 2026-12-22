@@ -2,7 +2,7 @@
 // after 30 s (GPT's audit, E07).
 import { afterEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { isMap, openInMapMaker, rowOf } from '../../perf/openMap.mjs';
+import { isMap, matchAsAsked, openInMapMaker, rowOf, testWithBots } from '../../perf/openMap.mjs';
 
 const LIST = ['Sandgate', 'Rockfall Canyon', 'Iron Maw', 'Iron Coast', "St. Jasper's Military Academy", "St. Jasper's High"];
 
@@ -79,6 +79,38 @@ describe('rowOf', () => {
 it('isMap: no name is no map', () => {
   expect(isMap('', 'Sandgate')).toBe(false);
   expect(isMap(' Remix', 'Sandgate')).toBe(false);
+});
+
+describe('the match a reading is of', () => {
+  const page = { evaluate: async (fn, arg) => fn(arg) };
+  const playing = (over = {}) => {
+    const m = { map: 'maple_court', mode: 'core.tdm', players: 9, watching: false, ...over };
+    globalThis.window = { __cs: { map: m.map, rules: () => ({ mode: m.mode }), roster: () => Array(m.players).fill({}), spec: () => ({ spectator: m.watching }) } };
+  };
+  const want = { map: 'maple_court', mode: 'core.tdm', players: 9 };
+
+  it('goes on when it is the one asked for', async () => {
+    playing();
+    expect(await matchAsAsked(page, want)).toMatchObject(want);
+  });
+
+  it('stops, saying what differs: the crowd, the map, or nobody at the controls', async () => {
+    playing({ players: 16 });
+    await expect(matchAsAsked(page, want)).rejects.toThrow('not the match asked for: players is 16, not 9');
+    playing({ map: 'sandgate', mode: 'core.deathmatch' });
+    await expect(matchAsAsked(page, want)).rejects.toThrow('map is sandgate, not maple_court; mode is core.deathmatch, not core.tdm');
+    playing({ watching: true });
+    await expect(matchAsAsked(page, want)).rejects.toThrow('watching is true, not false');
+  });
+
+  it("a Test takes the bots asked for, not the map's team sizes, and the rest of the request as it was", async () => {
+    const asked = [];
+    const host = { startTest(req) { asked.push(req); } };
+    globalThis.window = { __editor: { host } };
+    await testWithBots(page, 8);
+    host.startTest({ map: 'm', botFill: 16, difficulty: 'hard' });
+    expect(asked).toEqual([{ map: 'm', botFill: 9, difficulty: 'hard' }]);
+  });
 });
 
 it('every measuring tool that opens a map in MapMaker opens the File menu first', () => {

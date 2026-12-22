@@ -29,7 +29,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { openInMapMaker } from './openMap.mjs';
+import { matchAsAsked, openInMapMaker, testWithBots } from './openMap.mjs';
 
 const PORT = process.env.PROBE_PORT ?? '5003';
 const CLIENT = process.env.PROBE_URL ?? `http://localhost:${PORT}`;
@@ -165,16 +165,13 @@ async function heapSnapshot(cdp, name) {
 }
 
 /**
- * A match (Test or plain) fit to be read: you have a seat in it, it plays (past the countdown) and its shaders are warmed
- * up (PROBE_COLD: not waited for). And it is the one asked for, or the run stops here: a reading of another map or crowd
- * must not carry this one's label.
+ * A match (Test or plain) fit to be read: you have a seat in it, it plays (past the countdown), its shaders are warmed up
+ * (PROBE_COLD: not waited for), and it is the one asked for, or the run stops here.
  */
 async function inMatch(page, want) {
   await page.waitForFunction(() => !!window.__cs?.local && !document.getElementById('editor')?.offsetParent && window.__cs.phase() === 'playing', null, { timeout: 240000 });
   if (!COLD) await page.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: 900000, polling: 1000 });
-  const got = await page.evaluate(() => ({ map: window.__cs.map, mode: window.__cs.rules().mode, players: window.__cs.roster()?.length ?? 0, watching: window.__cs.spec().spectator }));
-  const wrong = Object.entries({ ...want, watching: false }).filter(([k, v]) => got[k] !== v);
-  if (wrong.length) throw new Error(`not the match asked for: ${wrong.map(([k, v]) => `${k} is ${got[k]}, not ${v}`).join('; ')}`);
+  await matchAsAsked(page, want);
 }
 
 /** Back out of the match. Resolves to ' (cold)' if its warm-up was still going, else '': for the labels of what follows. */
@@ -206,12 +203,7 @@ async function main() {
   await openInMapMaker(page, MAP);
   console.log(`opened ${await page.evaluate(() => `${window.__editor.doc.metadata.name}: ${window.__editor.doc.entities.length} things`)}`);
   const opened = await page.evaluate(() => window.__editor.doc.metadata.id);
-  // Every Test takes BOTS bots, whatever the map's team sizes.
-  await page.evaluate((bots) => {
-    const host = window.__editor.host;
-    const start = host.startTest.bind(host);
-    host.startTest = (req) => start({ ...req, botFill: bots + 1 });
-  }, BOTS);
+  await testWithBots(page, BOTS);
   await sleep(5000);
   await read(page, cdp, 'MapMaker, map open');
   await heapSnapshot(cdp, 'map-open');
