@@ -1,4 +1,4 @@
-// What the mine rules cost a tick. TREE=<checkout> ARM=none|main|both BOTS=24 SECONDS=120 SEEDS=1,2 npx tsx ticks.ts <map>   (from packages/server)
+// What the mine rules cost a tick. TREE=<checkout> ARM=none|main|both BOTS=24 SECONDS=120 SEEDS=1,2 PASSES=2 npx tsx ticks.ts <map>   (from packages/server)
 // ARM=rank: only the cost of a route search on the maps given. Eight mines at the busiest places (found by a first match without any).
 const TREE = process.env.TREE!, T = `file://${TREE}/packages/shared/src/`, { readFileSync } = await import('node:fs');
 const I: any = await import(`${T}index.ts`), { Match, initNavigation }: any = await import(`${T}match.ts`), { BOT_SWITCHES, BotBrain }: any = await import(`${T}bots/brain.ts`), { THROWABLE_DEFS, throwableWeaponId }: any = await import(`${T}sim/weapons.ts`), { NavWorld }: any = await import(`${T}nav/index.ts`);
@@ -20,16 +20,26 @@ if (ARM === 'rank') for (const id of process.argv.slice(2)) {
   const via = BotBrain.prototype.proxVia, fp = NavWorld.prototype.findPath, way = BotBrain.prototype.proxWay;
   BotBrain.prototype.proxVia = function (...a: any[]) { inVia++; v++; try { return via.apply(this, a); } finally { inVia--; } };
   BotBrain.prototype.proxWay = function (...a: any[]) { const t = performance.now(); try { return way.apply(this, a); } finally { ms += performance.now() - t; } };
+  // The search between the blasts (NavWorld.wayBetween): how many a tick, how long each, found or none.
+  const wb = NavWorld.prototype.wayBetween, WB: [number, boolean][] = [], perTick: number[] = []; let nw = 0; if (wb) NavWorld.prototype.wayBetween = function (...a: any[]) { const t = performance.now(), r = wb.apply(this, a); WB.push([performance.now() - t, !!r]); nw++; return r; };
+  // (On a longer way: its route again, two whole-map searches at most; part of the rules' cost.)
+  const keep = BotBrain.prototype.keepDetour; if (keep) BotBrain.prototype.keepDetour = function (...a: any[]) { const t = performance.now(); inVia++; try { return keep.apply(this, a); } finally { inVia--; ms += performance.now() - t; } };
   NavWorld.prototype.findPath = function (...a: any[]) { if (inVia) n++; return fp.apply(this, a); };
+  // PASSES=2: the same matches again in the same process, each pass counted by itself (what running for the first time costs).
+  for (let pass = 1; pass <= +(process.env.PASSES ?? 1); pass++) {
+  for (const a of [all, own, searches, vias, perTick, WB]) a.length = 0;
   for (const seed of SEEDS) {
     m = make(map, seed); const up = spots.map(() => ({ id: -1, gone: -1e9 })), sides = m.teams.map((t: any) => t.id);
     for (let k = 0; k < SECONDS * 60; k++) {
       if (ARM !== 'none' && k > 300) up.forEach((s, i) => { if (m.projectiles.some((p: any) => p.id === s.id)) return; if (s.id >= 0) { s.id = -1; s.gone = k; } if (k - s.gone < 600) return; const by = m.combatants().find((c: any) => c.faction === sides[i % 2]); if (m.combatants().some((c: any) => c.alive && Math.hypot(c.move.pos.x - spots[i].x, c.move.pos.z - spots[i].z) < 5)) return; s.id = m.nextProjectileId++; m.projectiles.push({ id: s.id, owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS.mine.projectile, weapon: throwableWeaponId('mine'), pos: { ...spots[i] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: m.tick }); });
-      n = v = ms = 0; const t = performance.now(); m.step(); const d = performance.now() - t; m.drainEvents?.();
-      if (k > 600) { all.push(d); own.push(ms); searches.push(n); vias.push(v); }
+      n = v = ms = nw = 0; const t = performance.now(); m.step(); const d = performance.now() - t; m.drainEvents?.();
+      if (k > 600) { all.push(d); own.push(ms); searches.push(n); vias.push(v); perTick.push(nw); }
     }
   }
   const top = all.map((d, i) => [d, own[i]!, searches[i]!, vias[i]!]).sort((a, b) => b[0]! - a[0]!).slice(0, 5);
-  console.log(JSON.stringify({ map: id, arm: ARM, ticks: all.length, tick: { mean: r2(all.reduce((a, b) => a + b) / all.length), p99: r2(q(all, 0.99)), max: r2(Math.max(...all)) }, rules: { mean: r2(own.reduce((a, b) => a + b) / own.length), p99: r2(q(own, 0.99)), max: r2(Math.max(...own)) }, searches: { ticksWithAny: searches.filter(Boolean).length, max: Math.max(...searches), p999: q(searches, 0.999) }, mostBotsATick: Math.max(...vias), top: top.map((x) => x.map(r2)) }));
+  // The ticks the rules took longest in: tick, rules ms, whole ms, route searches in it, bots looking.
+  const topRules = own.map((o, i) => [i, o, all[i]!, searches[i]!, vias[i]!]).sort((a, b) => b[1]! - a[1]!).slice(0, 6);
+  console.log(JSON.stringify({ map: id, arm: ARM, pass, over16: all.filter((x) => x > 16.7).length, over8: all.filter((x) => x > 8.3).length, rulesOver6: own.filter((x) => x > 6).length, topRules: topRules.map((x) => x.map(r2)), between: { calls: WB.length, none: WB.filter((x) => !x[1]).length, medMs: r2(q(WB.map((x) => x[0]), 0.5) ?? 0), p95Ms: r2(q(WB.map((x) => x[0]), 0.95) ?? 0), maxMs: r2(Math.max(0, ...WB.map((x) => x[0]))), over6: WB.filter((x) => x[0] > 6).length, mostATick: Math.max(0, ...perTick), ticksWith2: perTick.filter((x) => x > 1).length }, ticks: all.length, tick: { mean: r2(all.reduce((a, b) => a + b) / all.length), p99: r2(q(all, 0.99)), max: r2(Math.max(...all)) }, rules: { mean: r2(own.reduce((a, b) => a + b) / own.length), p99: r2(q(own, 0.99)), max: r2(Math.max(...own)) }, searches: { ticksWithAny: searches.filter(Boolean).length, max: Math.max(...searches), p999: q(searches, 0.999) }, mostBotsATick: Math.max(...vias), top: top.map((x) => x.map(r2)) }));
+  }
 }
 process.exit(0);
