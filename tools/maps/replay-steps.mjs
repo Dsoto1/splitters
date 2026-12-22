@@ -3,11 +3,15 @@
 // Replays a map's steps file through MapMaker's own UI (docs/map-briefs/<map>/steps-*.json), then Exports the map:
 //   node tools/maps/replay-steps.mjs <client url> <map in> <map out | -> <steps.json>
 // against a running client (`pnpm build` and `vite preview`, or `pnpm dev`). NOTEST=1 opens MapMaker without ?test=1
-// (as maps are made; under test MapMaker repeats ids); CHROMIUM=<path> picks the browser; SHOT=<png> pictures the
-// editor after the import. Each step: `piece` (the palette's search, a click in the 3D view, the inspector's X / Y /
-// Level, facing and options), `option` (a set piece's option in its inspector), `spmove` / `spdelete` (a set piece's
-// inspector X / Y / Level, or its Delete), `move` / `delete` (an entity's inspector X / Y / Z, or Delete), `place` (a
-// prop from the palette), `flatten` (the Terrain tool's Flatten brush, held at each point), `probe` (palette search).
+// (as maps are made; under test MapMaker repeats ids: SEED=<n> starts them elsewhere, for a map already edited that
+// way); CHROMIUM=<path> picks the browser; SHOT=<png> pictures the editor after the import. Each step: `piece` (the
+// palette's search, a click in the 3D view, the inspector's X / Y / Level, facing and options), `option` (a set piece's
+// option in its inspector), `spmove` / `spdelete` (a set piece's inspector X / Y / Level, or its Delete), `move` /
+// `delete` (an entity's inspector X / Y / Z, or Delete), `place` (a prop from the palette, or a light's or block's
+// card: `scenario:light:bulb`), `flatten` (the Terrain tool's Flatten brush, held at each point), `probe` (palette
+// search; with `from` and `at` what a Paint click there would paint), `paint` (a click of Structure paint from the eye
+// `from` at the point `at`; a target named by its part has no click), `set` (a thing's inspector rows), `pathmove` /
+// `pathadd` / `pathdelete` / `pathlength` (the Paths tool) and `time` (Map settings' hour and day cycle).
 // A step names its target by `id`, or finds it in the map being edited (so the file replays on any base): `find`
 // {piece, at: [x, y, z]} for a set piece by its anchor cell, {model | kind, near: [x, z], r} for the entity nearest a
 // point; `findAll` a list of those for `ids`.
@@ -23,13 +27,65 @@ const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, a
 const page = await ctx.newPage();
 page.on('dialog', (d) => d.accept());
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto(`${base}/?mode=editor${process.env.NOTEST ? "" : "&test=1"}`);
+await page.goto(`${base}/?mode=editor${process.env.NOTEST ? "" : `&test=1${process.env.SEED ? `&seed=${process.env.SEED}` : ""}`}`);
 await page.waitForFunction(() => window.__editor, null, { timeout: 600000 });
 await page.setInputFiles('#ed-import-file', mapIn, { timeout: 600000 });
 const id = JSON.parse(readFileSync(mapIn, 'utf8')).metadata.id;
 await page.waitForFunction((i) => window.__editor.doc.metadata.id === i, id, { timeout: 600000 });
 await new Promise((r) => setTimeout(r, 5000));
 await page.screenshot({ path: process.env.SHOT ?? "/dev/null" }).catch(() => {});
+/** The middle of the 3D view on the page. */
+const middle = () => page.evaluate(() => { const c = window.__editor.view.canvas ?? document.querySelector('canvas'); const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+/** The camera at `from` looking at `at`: the middle of the view is that point. */
+const aim = (from, at) => page.evaluate(([f, a]) => {
+  const v = window.__editor.view;
+  const [dx, dy, dz] = [a[0] - f[0], a[1] - f[1], a[2] - f[2]];
+  v.camera.position.set(f[0], f[1], f[2]);
+  v.yaw = Math.atan2(dx, dz);
+  v.pitch = Math.max(-Math.PI / 2 + 0.0005, Math.min(Math.PI / 2 - 0.0005, Math.atan2(dy, Math.hypot(dx, dz))));
+  v.applyCamera();
+  v.gate?.wake?.(5000);
+}, [from, at]);
+/** Straight down on (x, z) from `h` metres. */
+const above = (x, z, h = 40) => aim([x, h, z - 0.001], [x, 0, z - 0.001]);
+/** Every edit drawn, and the view moved on a few frames. */
+const drawn = async (ms = 1200) => {
+  await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 120000 });
+  await new Promise((r) => setTimeout(r, ms));
+};
+const selectEntity = (id) => page.evaluate((eid) => { const ed = window.__editor; ed.setSelection({ ...ed.selection, tiles: [], setPieces: [], entities: [eid] }, true); }, id);
+/** An inspector row by its label's start ("Pitch", "Colour"), the control in it. */
+const rowInput = (label, tag) => page.locator('#ed-inspector .row').filter({ has: page.locator(`text=/^${label.replace(/[()/.*+?^$|[\]\\{}]/g, '\\$&')}/`) }).locator(tag).first();
+/** The rows a step types into and picks from: a label, or a control's own selector (`#ed-block-material`). */
+const typeRows = async (o) => {
+  for (const [label, value] of Object.entries(o.fields ?? {})) {
+    const inp = rowInput(label, 'input');
+    if ((await inp.getAttribute('type')) === 'color') await inp.evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, String(value).toLowerCase());
+    else { await inp.fill(String(value)); await inp.press('Enter'); }
+    await drawn();
+  }
+  for (const [label, value] of Object.entries({ ...o.rowSelects, ...o.selects })) {
+    const sel = label.startsWith('#') ? page.locator(label) : rowInput(label, 'select');
+    const opts = await sel.evaluate((el) => [...el.options].map((x) => ({ v: x.value, t: x.textContent })));
+    const want = opts.find((x) => x.v === value) ?? opts.find((x) => x.t === value);
+    if (!want) throw new Error(`${label} has no ${value}`);
+    await sel.selectOption(want.v);
+    await drawn();
+  }
+};
+const entityNow = (id) => page.evaluate((eid) => window.__editor.doc.entities.find((e) => e.id === eid), id);
+const pathNow = (id) => page.evaluate((pid) => window.__editor.doc.paths?.find((p) => p.id === pid) ?? null, id);
+/** The Paths tool with this path in it, its point's ball where the pointer can take it: straight above (x, z), high enough to see both. */
+const pathTool = async (id) => { await page.evaluate((pid) => { const ed = window.__editor; ed.setTool({ kind: 'path' }); ed.paths.edit(pid); }, id); await drawn(300); };
+const pointOf = (p, o) => {
+  if (o.near) return p.points.reduce((b, q, i) => (Math.hypot(q[0] - o.near[0], q[2] - o.near[1]) < Math.hypot(p.points[b][0] - o.near[0], p.points[b][2] - o.near[1]) ? i : b), 0);
+  return o.point === 'first' ? 0 : o.point === 'last' ? p.points.length - 1 : Number(o.point);
+};
+const ball = async (i) => {
+  const h = await page.evaluate((i) => { const m = window.__editor.view.scene.getMeshByName(`pathPt${i}`); return m && window.__editor.view.project({ x: m.position.x, y: m.position.y, z: m.position.z }); }, i);
+  if (!h) throw new Error(`no ball for point ${i}`);
+  return h;
+};
 for (const o of ops) {
   // Targets found as they stand in the map being edited (any base): a set piece by its piece and anchor cell, an entity
   // by its kind or model nearest a point (within r m). `find` (one) gives o.id, `findAll` (several) o.ids.
@@ -40,6 +96,22 @@ for (const o of ops) {
       return sp?.id ?? null;
     }
     let best = null;
+    if (f.path) {
+      // (By the straight lines between its points: near enough to tell which path is meant.)
+      let near = (f.r ?? 3) + 2;
+      for (const p of d.paths ?? []) {
+        if (f.path !== 'any' && p.style !== f.path) continue;
+        const pts = p.closed ? [...p.points, p.points[0]] : p.points;
+        for (let i = 1; i < pts.length; i++) {
+          const [ax, , az] = pts[i - 1];
+          const [dx, dz] = [pts[i][0] - ax, pts[i][2] - az];
+          const t = Math.max(0, Math.min(1, ((f.near[0] - ax) * dx + (f.near[1] - az) * dz) / (dx * dx + dz * dz || 1)));
+          const dist = Math.hypot(ax + dx * t - f.near[0], az + dz * t - f.near[1]);
+          if (dist < near) { near = dist; best = p.id; }
+        }
+      }
+      return best;
+    }
     let bd = f.r ?? 1;
     for (const e of d.entities) {
       if (f.model && e.model !== f.model) continue;
@@ -63,7 +135,131 @@ for (const o of ops) {
       o.ids.push(id);
     }
   }
-  if (o.op === 'probe') {
+  if (o.op === 'paint' || (o.op === 'probe' && o.from)) {
+    if (!o.from) throw new Error('the browser paints with a click: give `from` and `at` (a headless `probe` there names the target)');
+    // The brush: Dress → Styles, Paint: the material (all of them shown), its tint, and how far a click reaches.
+    await page.evaluate(() => window.__editor.showPane('paint'));
+    if (o.op === 'paint' && o.material) {
+      await page.click('#ed-mat-view [data-mv="all"]', { timeout: 60000 });
+      await page.click(`#ed-materials .mat-btn[data-material="${o.material}"]`, { timeout: 60000 });
+      if (o.tint) await page.evaluate((t) => { const el = document.getElementById('ed-tint-custom'); el.value = t; el.dispatchEvent(new Event('input', { bubbles: true })); }, o.tint);
+      else await page.click('#ed-tints .swatch.none');
+    } else await page.evaluate(() => window.__editor.setTool({ kind: 'paint' }));
+    if (o.scope) await page.selectOption(o.scope === 'part' || o.scope === 'piece' ? '#ed-piece-scope' : '#ed-scope', o.scope);
+    // Every level shown, as a headless click sees the map.
+    const all = await page.evaluate(() => window.__editor.showAll);
+    if (!all) await page.click('#ed-showall');
+    await aim(o.from, o.at);
+    await drawn(2500);
+    const box = await middle();
+    await page.mouse.move(box.x + 2, box.y);
+    await page.mouse.move(box.x, box.y);
+    await new Promise((r) => setTimeout(r, 1500));
+    console.log(o.op, 'over', await page.evaluate(() => document.getElementById('ed-target')?.textContent ?? ''));
+    if (o.op === 'paint') {
+      const rev = await page.evaluate(() => window.__editor.history.revision);
+      await page.mouse.click(box.x, box.y, { button: o.material ? 'left' : 'right' });
+      await drawn();
+      console.log('painted', await page.evaluate((r) => `${window.__editor.history.revision !== r} ${window.__editor.history.undoLabel ?? ''}`, rev));
+    }
+    if (!all) await page.click('#ed-showall');
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'place' && String(o.pick).startsWith('scenario:')) {
+    // A light's or block's palette card, a click straight down on (x, z), then its inspector.
+    await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const pane = el?.closest('.ed-pane');
+      if (pane) window.__editor.showPane(pane.dataset.pane);
+      const group = el?.closest('.ed-group');
+      if (group && !group.classList.contains('open')) group.querySelector('.ed-group-head')?.click();
+    }, `[data-tool="${o.pick}"]`);
+    await page.click(`[data-tool="${o.pick}"]`, { timeout: 60000 });
+    await above(o.x ?? o.pos[0], o.z ?? o.pos[2]);
+    await drawn(2500);
+    const box = await middle();
+    const before = await page.evaluate(() => window.__editor.doc.entities.length);
+    await page.mouse.move(box.x + 2, box.y);
+    await page.mouse.click(box.x, box.y);
+    await drawn();
+    const made = await page.evaluate((n) => window.__editor.doc.entities.slice(n).map((e) => e.id), before);
+    if (!made.length) throw new Error(`${o.pick}: nothing placed`);
+    await page.keyboard.press('Escape');
+    const id = made.at(-1);
+    await selectEntity(id);
+    if (o.facing !== undefined) { await page.click(`#ed-inspector .ed-quick-facings button[data-facing="${o.facing}"]`); await drawn(); }
+    for (const [i, axis] of ['x', 'y', 'z'].entries()) {
+      if (!o.pos || o.pos[i] === null) continue;
+      await page.fill(`#ed-insp-${axis}`, String(o.pos[i]));
+      await page.press(`#ed-insp-${axis}`, 'Enter');
+      await drawn();
+    }
+    await typeRows(o);
+    console.log('placed', JSON.stringify(await entityNow(id)));
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'set') {
+    await selectEntity(o.id);
+    await drawn();
+    await typeRows(o);
+    console.log('set', JSON.stringify(await entityNow(o.id)));
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'pathmove' || o.op === 'pathdelete') {
+    const was = await pathNow(o.id);
+    const i = pointOf(was, o);
+    const q = was.points[i];
+    await pathTool(o.id);
+    // Over where the ball goes, so the pointer lets go exactly there; high enough that the ball is in the view too.
+    const [x, z] = o.to ?? [q[0], q[2]];
+    await above(x, z, q[1] + Math.max(30, Math.hypot(x - q[0], z - q[2]) * 2.2));
+    await drawn(2000);
+    const from = await ball(i);
+    const box = await middle();
+    await page.mouse.move(from.x + 3, from.y);
+    await page.mouse.move(from.x, from.y);
+    await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: 30000 });
+    await page.mouse.down();
+    if (o.op === 'pathmove') await page.mouse.move(box.x, box.y, { steps: 6 });
+    await page.mouse.up();
+    if (o.op === 'pathdelete') await page.keyboard.press('Delete');
+    await drawn();
+    console.log(o.op, i, JSON.stringify((await pathNow(o.id))?.points ?? 'the path is gone'));
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'pathadd') {
+    await pathTool(o.id);
+    await above(o.at[0], o.at[1]);
+    await drawn(2000);
+    if (o.end) { await page.click(`#ed-path-extend-${o.end}`); await drawn(300); }
+    const box = await middle();
+    await page.mouse.move(box.x + 2, box.y);
+    if (!o.end) await page.keyboard.down('Shift');
+    await page.mouse.click(box.x, box.y);
+    if (!o.end) await page.keyboard.up('Shift');
+    await drawn();
+    console.log('pathadd', JSON.stringify((await pathNow(o.id)).points));
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'pathlength') {
+    await pathTool(o.id);
+    await page.waitForSelector('#ed-path-length', { timeout: 30000 });
+    await page.fill('#ed-path-length', String(o.length));
+    await page.dispatchEvent('#ed-path-length', 'change');
+    await drawn();
+    console.log('pathlength', JSON.stringify((await pathNow(o.id)).points));
+    await page.keyboard.press('Escape');
+  } else if (o.op === 'time') {
+    // Map settings (the title opens them): the Time of day slider let go, or its switch off; then a Day cycle button.
+    if (await page.evaluate(() => document.getElementById('ed-map-settings')?.hidden !== false)) await page.click('#ed-title');
+    await page.evaluate(() => { for (const d of document.querySelectorAll('details.ed-mc-sec')) d.open = true; });
+    if (o.hour === null) await page.evaluate(() => { const on = document.getElementById('ed-tod-on'); if (on.checked) on.click(); });
+    else if (o.hour !== undefined) await page.evaluate((h) => { const t = document.getElementById('ed-tod'); t.disabled = false; t.value = String(h); t.dispatchEvent(new Event('input')); t.dispatchEvent(new Event('change')); }, o.hour);
+    await drawn();
+    if (o.cycle !== undefined) {
+      await page.evaluate(() => { for (const d of document.querySelectorAll('details.ed-mc-sec')) d.open = true; });
+      const words = o.cycle === 'off' || o.cycle === 0 ? /^Off/ : o.cycle === null ? /default/ : new RegExp(`^${o.cycle} min`);
+      await page.locator('#ed-map-settings button', { hasText: words }).first().click();
+      await drawn();
+    }
+    console.log('time', JSON.stringify(await page.evaluate(() => ({ timeOfDay: window.__editor.doc.timeOfDay, dayCycle: window.__editor.doc.dayCycle }))));
+    await page.click('#ed-title').catch(() => {});
+  } else if (o.op === 'probe') {
     await page.fill('#ed-search', o.search);
     await new Promise((r) => setTimeout(r, 1500));
     console.log('picks', o.search, JSON.stringify(await page.$$eval('#ed-pal-results [data-pick]', (b) => b.map((x) => x.dataset.pick).slice(0, 12))));

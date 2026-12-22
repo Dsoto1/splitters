@@ -90,7 +90,7 @@ curbs, and optional ambient cars with a pit lane.
 - **Draw.** Click the ground twice to lay a road, then keep clicking: each
   click adds a point after the selected (orange) one, so you can extend
   either end or the middle. Shift-click a stretch of road to add a point
-  there. Drag a point to move it. Right-click a point (or select it and
+  there, also right beside another road's point. Drag a point to move it. Right-click a point (or select it and
   press Del) to delete it; deleting below two points removes the road.
   Points sit on the ground where you click. Every change is one undo step.
 - **Preview.** The road is drawn as in the game (ribbon on the ground,
