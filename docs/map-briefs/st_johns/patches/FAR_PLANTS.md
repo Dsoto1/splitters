@@ -37,7 +37,8 @@ CHROMIUM=/opt/pw-browsers/chromium pnpm content:rebuild
 
 **Checked on that copy** (main 4269f4c93 with the patch; main 4032b904c has the same files): the unit test fails without the fix
 and passes with it; `pnpm content:rebuild` ends clean, `pnpm typecheck` and `pnpm content:check` pass, and so do the tests of the
-content tools and the plants (50 files, 351 tests). **Not run:** the browser flows. `pnpm ci:plan` gives this change the full
+content tools and the plants (50 files, 351 tests). Two browser flows pass on a build with the new models: `environment`, and
+`visual`, so no picture baseline has to be made again. **Not run:** the other flows. `pnpm ci:plan` gives this change the full
 suite (127 flows). Not looked at either: whether a returning player's browser keeps the old plant files, whose names don't change.
 
 ## What changes, and from what distance
