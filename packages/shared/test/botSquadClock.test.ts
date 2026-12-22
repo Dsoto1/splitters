@@ -73,7 +73,8 @@ describe('squad members read their leader on their own clocks (fix 2)', () => {
     const searches = new Map<number, number>();
     const refresh: number[] = [];
     const periods = new Set<number>();
-    for (let t = 0; t < TICK_RATE * 60; t++) {
+    // Three minutes: one gives only 10 to 55 re-routes, too few for a share of them (and any edit of the map plays another match).
+    for (let t = 0; t < TICK_RATE * 180; t++) {
       match.step();
       const tick = match.tick;
       for (const c of match.combatants()) {
