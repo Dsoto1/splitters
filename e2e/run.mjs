@@ -20064,7 +20064,8 @@ async function storyFlow(browser) {
   };
   const playOut = async (us, them, nth, start) => {
     if (start) await next[start]();
-    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.career()?.done === false, null, { timeout: T(start === 'again' ? 120000 : 30000) }).then(() => true, () => false);
+    // (A match that has only just come up says "playing" before its page has heard from it; its clock then still reads 0.)
+    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0 && window.__cs.career()?.done === false, null, { timeout: T(start === 'again' ? 120000 : 30000) }).then(() => true, () => false);
     await page.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
     await sim(
       page,
