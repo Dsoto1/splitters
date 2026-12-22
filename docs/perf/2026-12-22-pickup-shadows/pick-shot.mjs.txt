@@ -1,0 +1,49 @@
+// TRIM-SUN-SLIT's matched set: one load, many views, at several suns. node slit-set.mjs <map> <quality> <on|off> <seats> <tag:cam:at>...
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [MAP, Q, OUTDIR] = process.argv.slice(2), MODE = 'on', SEATS = '1';
+const OUT = `/tmp/claude-0/s/819811973769/scratchpad/slit/set/${OUTDIR}`; mkdirSync(OUT, { recursive: true });
+const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); }, Q);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=${process.env.SS_MODE ?? 'core.deathmatch'}&bots=1&test=1&seed=1&god=1${SEATS === '2' ? '&seats=2' : ''}${MODE === 'off' ? '&perfoff=sunskirts' : ''}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 });
+await sleep(6000);
+
+// PICKUP-SHADOWS: in one load, paused. Programs built once play has begun when the camera first comes near each pickup, and
+// each view drawn twice: only the near copies casting (the change) and every copy casting (as before).
+const r = await page.evaluate(async () => {
+  const v = window.__cs.view, e = v.scene.getEngine(), sc = v.scene, gl = e._gl, pb = v.pickupBatch;
+  e.stopRenderLoop(); const cv = e.getRenderingCanvas(); for (const el of document.body.querySelectorAll('*')) if (el !== cv && !el.contains(cv)) el.style.visibility = 'hidden';
+  const t = performance.now(); performance.now = () => t; const d0 = Date.now(); Date.now = () => d0;
+  for (const a of v.avatars.values()) a.root.setEnabled(false); v.viewRoot?.setEnabled(false);
+  const c = sc.activeCamera; c.parent = null; c.rotationQuaternion = null; c.fov = 1.0;
+  let built = 0; const link = gl.linkProgram.bind(gl); gl.linkProgram = (p) => { built++; return link(p); };
+  const look = (p, q) => { c.position.set(...p); const [x, y, z] = q.map((a, i) => a - p[i]); c.rotation.set(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0); c.computeWorldMatrix(true); };
+  const draw = (all) => { pb.update(all ? undefined : [c.globalPosition]); v.atmosphere.cache?.invalidate(); sc.render(); const px = new Uint8Array(cv.width * cv.height * 4); sc.render(); gl.readPixels(0, 0, cv.width, cv.height, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const url = () => { return cv.toDataURL('image/png'); };
+  const diff = (a, b) => { let n = 0, most = 0; for (let i = 0; i < a.length; i += 4) { const x = Math.abs(0.2126 * (a[i] - b[i]) + 0.7152 * (a[i + 1] - b[i + 1]) + 0.0722 * (a[i + 2] - b[i + 2])); if (x > 8) n++; if (x > most) most = x; } return [n, Math.round(most)]; };
+  // Warm the other things a fresh place shows: first, every place with the pickups' casters put away.
+  const spots = []; for (const b of pb.batches.values()) { if (!b.caster) continue; const n = b.slots.filter((s) => s.isEnabled()).slice(0, 1); for (const s of n) { const p = s.getAbsolutePosition(); spots.push({ kind: b.mesh.name, at: [p.x, p.y, p.z] }); } }
+  const hide = (on) => { for (const b of pb.batches.values()) if (b.caster) b.caster.mesh.visibility = on ? 0 : 1; };
+  const step = Math.max(1, Math.floor(spots.length / 8)); const views = []; for (const s of spots.filter((_, i) => i % step === 0).slice(0, 8)) for (const far of [4, 30]) { const a = (views.length * 2.4) % 6.283; views.push({ ...s, far, cam: [s.at[0] + Math.cos(a) * far, s.at[1] + (far > 10 ? 6 : 1.4), s.at[2] + Math.sin(a) * far] }); }
+  const out = []; const masks = [...pb.batches.values()].filter((b) => b.caster);
+  // Round one: no pickup shadow at all, so what a new place itself builds is counted apart.
+  const setOff = (o) => { for (const b of masks) b.caster.off = o; }; const fill = pb.fillCaster; let none = true; pb.fillCaster = function (b, eyes) { if (none) { b.caster.mesh.setEnabled(false); b.caster.shown = 0; return; } return fill.call(this, b, eyes); };
+  for (const w of views) { look(w.cam, w.at); const b0 = built; w.none = draw(false); w.place = built - b0; }
+  none = false; const keep = [];
+  for (const w of views) { look(w.cam, w.at); let b0 = built; const near = draw(false); const n = masks.reduce((k, b) => k + (b.caster.mesh.isEnabled() ? b.caster.mesh.thinInstanceCount : 0), 0); w.shadow = built - b0; const urlNear = url(); const all = draw(true); const urlAll = url(); const again = draw(false); out.push({ kind: w.kind, far: w.far, programsForPlace: w.place, programsForShadow: w.shadow, castNear: n, change: diff(near, all), shadowSeen: diff(all, w.none), noise: diff(near, again) }); keep.push([urlNear, urlAll]); w.none = null; }
+  return { out, keep, total: masks.length, bytes: masks.reduce((n, b) => n + Object.values(b.caster.mesh.geometry._vertexBuffers).reduce((k, vb) => k + (vb.getBuffer()?.capacity ?? 0) / (/^world/.test(vb.getKind()) ? 4 : 1), 0) + b.caster.mesh.getTotalIndices() * (b.caster.mesh.geometry._indexBuffer?.is32Bits ? 4 : 2), 0) };
+});
+console.log(`${MAP} ${Q}: ${r.total} casters, ${(r.bytes / 1e6).toFixed(2)} MB`);
+r.out.forEach((o, i) => { console.log(i, JSON.stringify(o)); writeFileSync(`${OUT}/v${i}-own-on.png`, Buffer.from(r.keep[i][0].split(',')[1], 'base64')); writeFileSync(`${OUT}/v${i}-own-off.png`, Buffer.from(r.keep[i][1].split(',')[1], 'base64')); });
+await browser.close(); process.exit(0);
