@@ -175,7 +175,8 @@ fit-outs) and 22 (a bay with one closed side, behind the gate tower).
 - **Planting:** 241 of 4,000 plants are used, the one budget with room. Hedges and beds along the foot of each hall,
   leaf litter under the oaks, a hedge round the quad.
 - **Lamps:** the 14 street lanterns in black, and a light at each of the 28 posts, none of which shines today (held list,
-  `draft-lamps.json`; 201 of 256 lights with DeVarne's two). Its cost gets a look on a real machine.
+  `draft-lamps.json`; 201 of 256 lights with DeVarne's two). Whom they show, what they cost to draw and how many lights
+  that leaves for the rebuild: EVIDENCE_2026-12-22.md, section 4. **At most 230 in all,** for the sake of phones.
 
 ## 5. Ways up, and safer spawns
 
@@ -243,7 +244,8 @@ chooses. Until then a piece's Materials in MapMaker can already show another sto
 
 **Time of day.** The whole day in 24 minutes is the owner's choice (2026-11-29) and stays. The map sets no hour to start
 from, so it starts at noon and a ten-minute match ends at 22:00 in the dark. ◆ Proposed: start at 08:00, one setting in
-MapMaker's Map card. A ten-minute match then runs from morning to 18:00, and a long one still sees the whole day.
+MapMaker's Map card. A ten-minute match then runs from morning to 18:00. A fifteen-minute one, which this map suggests at
+12 a side, ends at 23:00 and has the lamps for its last 4 min 37 s.
 
 ## 8. What MapMaker can do now that it couldn't when the campus was built
 

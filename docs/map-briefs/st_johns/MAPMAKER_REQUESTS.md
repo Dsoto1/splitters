@@ -23,7 +23,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 8 | **The street lantern in black,** as a variant | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
 | 24 | **The ground beyond the map's edge meets the map's own ground** (drawing code): today it stands higher in places and the sky shows in between, as a thin bright line in the grass. Section 4. **Ready to take: `patches/MAP_EDGE.md`** | (200, -12); `pictures/map-edge.jpg` | A bright line past the end of the campus drive | 27 of the 49 maps with their own ground have places of more than 10 cm |
-| 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5 | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | every map with walks on hilly ground |
+| 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5 | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | 5 maps, 514 m² in the open, 451 of them on Iron Maw |
 | 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay grey | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
 
 ### For the look the owner's references ask for
@@ -164,15 +164,27 @@ don't show today either. The other maps' edges haven't been looked at.
 
 ## 5. Walks and the ground's creases, in detail (request 25)
 
-How much grass shows through the walks, in square metres, and how far above the walk it stands at the worst place:
+**How much, on all maps** (counted 2026-12-22 from the walks as the game draws them, nothing built): of 90 maps, 6 have
+drawn walks on ground of their own, and grass shows through on 5 of them. In the open it is **514 m² in all, 433 m² of it by
+more than 2 cm.** Seven eighths of that is one map.
 
-| Map | Today | Walk drawn with columns and rows twice as fine (4 times the triangles) | Columns only (twice) |
+| Map | In the open | Of that, more than 2 cm | Worst place | At tunnel mouths, not counted |
+|---|---:|---:|---|---:|
+| Iron Maw | 451 m² | 405 m² | 103 cm at (-41, -78), the haul road | 30 m² |
+| the coverage map | 32 m² | 19 m² | 24 cm at (70, 155) | 17 m² |
+| St. Jasper's | 17.1 m² | 4.3 m² | 8 cm at (30, -36) | |
+| Sandsweep | 7.4 m² | none | 2 cm | |
+| Backwoods | 6.7 m² | 4.8 m² | 27 cm at (-38, -5) | |
+
+What two ways of drawing the walk finer would leave (these counts include the tunnel mouths):
+
+| Map | Today | Columns and rows twice as fine (4 times the triangles) | Columns only (twice) |
 |---|---:|---:|---:|
 | St. Jasper's | 17.1 m², 8 cm | 0.9 m², 3 cm | 7.3 m² |
 | Backwoods | 6.7 m², 27 cm | 1.8 m², 15 cm | 2.2 m² |
 | Sandsweep | 7.4 m², 2 cm | 0 | 7.9 m² |
 | the coverage map | 48.9 m², 24 cm | 16.7 m², 15 cm | 46.7 m² |
-| Iron Maw | 480.9 m², 103 cm (may count its tunnel roads) | 183.8 m², 52 cm | 344.1 m² |
+| Iron Maw | 480.9 m², 103 cm | 183.8 m², 52 cm | 344.1 m² |
 
 A finer walk helps and costs triangles. Better: cut the walk's surface along the ground's own creases, so both bend in the
 same places. On this map the held lists already take it from 17.1 to 11.1 m², by moving walks off the steep spots.
