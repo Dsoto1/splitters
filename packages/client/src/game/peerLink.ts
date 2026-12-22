@@ -81,14 +81,22 @@ function onText(conn: DataConnection, cb: (text: string) => void, o: { limits: R
   conn.on('data', textHandler(conn, cb, o));
 }
 
-/** onText's handler for one link's data, for links that deliver it themselves (linkFor keeps what came early). */
-function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limits: ReassemblyLimits; guard?: MessageGuard; wire?: (bytes: number) => void }): (data: unknown) => void {
+/** onText's handler for one link's data, for links that deliver it themselves (linkFor keeps what came early) and for the tests. */
+export function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limits: ReassemblyLimits; guard?: MessageGuard; wire?: (bytes: number) => void }): (data: unknown) => void {
   const parts = new Reassembler(o.limits);
   let unzip: Unzipper | null = null;
-  const abuse = (why: string) => {
+  const abuse = (why: string, noted = why) => {
     console.warn(`closing a connection: ${why}`);
-    noteLink(`we close it: ${why}`);
+    noteLink(`we close it: ${noted}`);
     conn.close();
+  };
+  /** A whole message to the game. One it can't read closes the link too; its error quotes the message, so the link's record (fixed words only) says just that. */
+  const hand = (text: string) => {
+    try {
+      cb(text);
+    } catch (e) {
+      abuse((e as Error).message, "a message we couldn't read");
+    }
   };
   return (data) => {
     if (!conn.open) return;
@@ -106,13 +114,13 @@ function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limi
           netProbe.recvBytes += bytes.length;
           if (text !== null) netProbe.recvChars += text.length;
         }
-        if (text !== null) cb(text);
+        if (text !== null) hand(text);
         return;
       }
       const text = String(data);
       o.wire?.(text.length);
       const whole = parts.add(text);
-      if (whole !== null) cb(whole);
+      if (whole !== null) hand(whole);
     } catch (e) {
       abuse((e as Error).message);
     }

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LINK_EVENTS, noteLink, watchBroker, watchLink, type WatchedLink } from '../src/game/linkLog.ts';
 import { netProbe } from '../src/game/netProbe.ts';
+import { textHandler } from '../src/game/peerLink.ts';
 
 /** A connection like PeerJS's (its events, its channel, its peer connection), driven by hand. */
 function fake() {
@@ -51,6 +52,34 @@ describe("the record of a hosted match's links (window.__net.links)", () => {
     f.dataChannel.fire('error', { error: { message: 'something else' } });
     f.dataChannel.fire('error', {});
     expect(said()).toEqual(['friend 2: open', 'friend 2: channel error data-channel-failure', 'friend 2: channel error unknown', 'friend 2: channel error unknown']);
+  });
+
+  it("a message this page can't read closes the link, and the record quotes none of it", () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let open = true;
+    const conn = { get open() { return open; }, close: () => void (open = false) } as unknown as Parameters<typeof textHandler>[0];
+    const heard: unknown[] = [];
+    const take = textHandler(conn, (text) => void heard.push(JSON.parse(text)), { limits: { maxBytes: 1000, maxChunks: 4, maxPartials: 2, timeoutMs: 1000 } });
+    take('{"t":"hello"}');
+    take('Sam wrote: meet me at ABC123');
+    expect(heard).toEqual([{ t: 'hello' }]);
+    expect(open).toBe(false);
+    expect(said()).toEqual(["we close it: a message we couldn't read"]);
+    // (The browser's console keeps the reason in full, as before.)
+    expect(warned.mock.calls[0]?.[0]).toMatch(/^closing a connection: /);
+    warned.mockRestore();
+  });
+
+  it('a link that breaks a limit is closed, and the record says which', () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let open = true;
+    const conn = { get open() { return open; }, close: () => void (open = false) } as unknown as Parameters<typeof textHandler>[0];
+    const take = textHandler(conn, () => undefined, { limits: { maxBytes: 10, maxChunks: 4, maxPartials: 2, timeoutMs: 1000 } });
+    take(new Uint8Array([2, ...new TextEncoder().encode('far more than ten bytes')]));
+    expect(open).toBe(false);
+    expect(said()).toHaveLength(1);
+    expect(said()[0]).toMatch(/^we close it: .*10 bytes$/);
+    warned.mockRestore();
   });
 
   it("the broker's word that the other side left is noted, nothing else it says", () => {
