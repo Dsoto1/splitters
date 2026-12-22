@@ -1,0 +1,995 @@
+{
+ "high-deflight-floorS-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "floorS",
+  "quality": "high",
+  "light": "default",
+  "lines": {
+   "south": 2.099,
+   "east": 2.966
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "east",
+    "along": [
+     0.03,
+     0.25
+    ],
+    "across": [
+     2.82,
+     3.11
+    ],
+    "pixels": 28,
+    "most": 18.3,
+    "mean": 12.0
+   }
+  ],
+  "runInView": {
+   "south": 6.6,
+   "east": 1.0
+  },
+  "restOver8": 966,
+  "plainBrighter": 0
+ },
+ "high-deflight-inE-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inE",
+  "quality": "high",
+  "light": "default",
+  "lines": {
+   "south": 2.099,
+   "east": 2.966
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "east",
+    "along": [
+     0.02,
+     0.25
+    ],
+    "across": [
+     2.83,
+     3.11
+    ],
+    "pixels": 65,
+    "most": 19.2,
+    "mean": 12.6
+   }
+  ],
+  "runInView": {
+   "south": 3.4,
+   "east": 7.0
+  },
+  "restOver8": 202,
+  "plainBrighter": 166
+ },
+ "high-deflight-inside-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inside",
+  "quality": "high",
+  "light": "default",
+  "lines": {
+   "south": 2.099,
+   "east": 2.966
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "east",
+    "along": [
+     0.03,
+     0.2
+    ],
+    "across": [
+     2.82,
+     3.06
+    ],
+    "pixels": 10,
+    "most": 16.6,
+    "mean": 13.4
+   }
+  ],
+  "runInView": {
+   "south": 10.8,
+   "east": 3.0
+  },
+  "restOver8": 542,
+  "plainBrighter": 68
+ },
+ "high-floorS-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "floorS",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.08,
+     -5.02
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 33,
+    "most": 20.1,
+    "mean": 11.5
+   },
+   {
+    "line": "south",
+    "along": [
+     -3.12,
+     -3.06
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 35,
+    "most": 22.1,
+    "mean": 13.1
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.28,
+     -2.22
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 35,
+    "most": 22.0,
+    "mean": 12.9
+   }
+  ],
+  "runInView": {
+   "south": 7.2
+  },
+  "restOver8": 628,
+  "plainBrighter": 0
+ },
+ "high-floorS-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "floorS",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.13,
+     -5.07
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 32,
+    "most": 19.4,
+    "mean": 11.5
+   }
+  ],
+  "runInView": {
+   "south": 7.2
+  },
+  "restOver8": 580,
+  "plainBrighter": 0
+ },
+ "high-heads-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "heads",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "high-heads-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "heads",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "high-inE-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inE",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 432,
+  "plainBrighter": 0
+ },
+ "high-inE-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inE",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 462,
+  "plainBrighter": 0
+ },
+ "high-inN-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inN",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "high-inN-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inN",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "high-inW-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inW",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.07,
+     -5.07
+    ],
+    "across": [
+     1.62,
+     1.67
+    ],
+    "pixels": 4,
+    "most": 13.7,
+    "mean": 10.8
+   },
+   {
+    "line": "south",
+    "along": [
+     -3.12,
+     -3.07
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 16,
+    "most": 20.9,
+    "mean": 12.1
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.27,
+     -2.23
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 30,
+    "most": 21.0,
+    "mean": 12.5
+   }
+  ],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 41,
+  "plainBrighter": 0
+ },
+ "high-inW-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inW",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -4.49,
+     -4.49
+    ],
+    "across": [
+     1.63,
+     1.68
+    ],
+    "pixels": 4,
+    "most": 16.3,
+    "mean": 13.1
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.56,
+     -2.5
+    ],
+    "across": [
+     1.62,
+     1.69
+    ],
+    "pixels": 24,
+    "most": 18.7,
+    "mean": 11.5
+   }
+  ],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 200,
+  "plainBrighter": 0
+ },
+ "high-inside-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inside",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 833,
+  "plainBrighter": 0
+ },
+ "high-inside-p3.png": {
+  "house": "p3",
+  "twin": "p0",
+  "stop": "inside",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -4.9,
+     -4.84
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 10,
+    "most": 17.1,
+    "mean": 10.6
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 834,
+  "plainBrighter": 0
+ },
+ "high-inside-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.13,
+     -5.08
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 12,
+    "most": 19.9,
+    "mean": 11.1
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 694,
+  "plainBrighter": 0
+ },
+ "high-inside-qc.png": {
+  "house": "qc",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -4.85,
+     -4.79
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 13,
+    "most": 21.6,
+    "mean": 11.0
+   },
+   {
+    "line": "south",
+    "along": [
+     -3.99,
+     -3.94
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 11,
+    "most": 20.1,
+    "mean": 11.0
+   },
+   {
+    "line": "south",
+    "along": [
+     -3.15,
+     -3.11
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 12,
+    "most": 22.0,
+    "mean": 12.2
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.03,
+     -1.98
+    ],
+    "across": [
+     1.62,
+     1.68
+    ],
+    "pixels": 12,
+    "most": 19.4,
+    "mean": 10.5
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 502,
+  "plainBrighter": 0
+ },
+ "high-out-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "out",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -3.12,
+     -3.06
+    ],
+    "across": [
+     1.64,
+     1.67
+    ],
+    "pixels": 11,
+    "most": 19.0,
+    "mean": 13.4
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.27,
+     -2.22
+    ],
+    "across": [
+     1.64,
+     1.67
+    ],
+    "pixels": 10,
+    "most": 18.9,
+    "mean": 14.0
+   }
+  ],
+  "runInView": {
+   "south": 10.2
+  },
+  "restOver8": 741,
+  "plainBrighter": 0
+ },
+ "high-out-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "out",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -4.49,
+     -4.47
+    ],
+    "across": [
+     1.64,
+     1.64
+    ],
+    "pixels": 3,
+    "most": 15.8,
+    "mean": 12.6
+   },
+   {
+    "line": "south",
+    "along": [
+     -2.55,
+     -2.51
+    ],
+    "across": [
+     1.64,
+     1.67
+    ],
+    "pixels": 10,
+    "most": 18.1,
+    "mean": 13.0
+   },
+   {
+    "line": "south",
+    "along": [
+     -1.71,
+     -1.66
+    ],
+    "across": [
+     1.64,
+     1.67
+    ],
+    "pixels": 10,
+    "most": 17.8,
+    "mean": 14.0
+   }
+  ],
+  "runInView": {
+   "south": 10.2
+  },
+  "restOver8": 967,
+  "plainBrighter": 0
+ },
+ "high-win-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "win",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "high-win-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "win",
+  "quality": "high",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "low-inside-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inside",
+  "quality": "low",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 0,
+  "plainBrighter": 0
+ },
+ "low-inside-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "low",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 0,
+  "plainBrighter": 0
+ },
+ "low-inside-qc.png": {
+  "house": "qc",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "low",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 0,
+  "plainBrighter": 0
+ },
+ "medium-floorS-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "floorS",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.5,
+     -5.19
+    ],
+    "across": [
+     1.55,
+     1.75
+    ],
+    "pixels": 274,
+    "most": 41.7,
+    "mean": 17.4
+   }
+  ],
+  "runInView": {
+   "south": 7.2
+  },
+  "restOver8": 2186,
+  "plainBrighter": 0
+ },
+ "medium-floorS-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "floorS",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 7.2
+  },
+  "restOver8": 3748,
+  "plainBrighter": 0
+ },
+ "medium-inE-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inE",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 934,
+  "plainBrighter": 0
+ },
+ "medium-inE-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inE",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 789,
+  "plainBrighter": 0
+ },
+ "medium-inN-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inN",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": false,
+  "dots": [],
+  "runInView": {}
+ },
+ "medium-inW-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inW",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 738,
+  "plainBrighter": 0
+ },
+ "medium-inW-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inW",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -5.13,
+     -5.01
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 32,
+    "most": 35.8,
+    "mean": 17.0
+   }
+  ],
+  "runInView": {
+   "south": 3.4
+  },
+  "restOver8": 198,
+  "plainBrighter": 0
+ },
+ "medium-inside-j3.png": {
+  "house": "j3",
+  "twin": "j0",
+  "stop": "inside",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -3.08,
+     -2.91
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 86,
+    "most": 39.9,
+    "mean": 16.8
+   },
+   {
+    "line": "south",
+    "along": [
+     5.15,
+     5.32
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 85,
+    "most": 38.9,
+    "mean": 15.8
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 1713,
+  "plainBrighter": 0
+ },
+ "medium-inside-q3.png": {
+  "house": "q3",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     -4.52,
+     -4.34
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 86,
+    "most": 41.6,
+    "mean": 17.3
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 1773,
+  "plainBrighter": 0
+ },
+ "medium-inside-qc.png": {
+  "house": "qc",
+  "twin": "q0",
+  "stop": "inside",
+  "quality": "medium",
+  "light": "map",
+  "lines": {
+   "south": 1.655
+  },
+  "inView": true,
+  "dots": [
+   {
+    "line": "south",
+    "along": [
+     3.32,
+     3.49
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 89,
+    "most": 41.4,
+    "mean": 17.3
+   },
+   {
+    "line": "south",
+    "along": [
+     5.16,
+     5.34
+    ],
+    "across": [
+     1.56,
+     1.74
+    ],
+    "pixels": 89,
+    "most": 41.6,
+    "mean": 17.4
+   }
+  ],
+  "runInView": {
+   "south": 11.0
+  },
+  "restOver8": 2058,
+  "plainBrighter": 0
+ }
+}

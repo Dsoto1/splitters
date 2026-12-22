@@ -1,0 +1,88 @@
+# CRADLE-5: one results.json from the result files of every probe script: each check with what it checked, pass or fail,
+# its data, and the build it ran on.
+#   python3 merge-results.py <out dir> <results.json>
+import json, os, sys, datetime
+OUT, DEST = sys.argv[1], sys.argv[2]
+BUILDS = {
+    'main': {'commit': '104c7b02d', 'what': 'plain main, built', 'served': '/home/user/splitters/packages/client (vite preview, port 4821)'},
+    'own-fix': {'commit': 'd170c5b58', 'what': 'the lost-edits fix (OWN-STRUCTURES), built by its lane', 'served': '/home/user/wt/own/packages/client (vite preview, port 4822)'},
+    'g3': {'commit': '104c7b02d + throwaway picture styles (proto_g3_*, uncommitted, built by the g3-rooms helper)', 'what': 'main with the D look as a throwaway style: proto_g3_j3 (frieze core.jade_band, damp, cornice); proto_g3_j0 is the same look plain', 'served': '/home/user/wt/g3/packages/client (vite preview, port 4820)'},
+}
+BROWSER = [
+    ('a1-kinds-g3', 'A1, A3, A5, D, E: kinds of own structure in D; Materials and "Save as my style" on a D building; a free-standing wall; mixtures; Play test'),
+    ('a2-designer-g3', 'A2, D: a structure made in the Structure Designer, kept in My structures, placed; storeys with their own style'),
+    ('b1-fixed-finishes-main', 'A3, B: every way a finish reaches a part of a fixed piece (four free blocks), on main'),
+    ('b1-fixed-finishes-own-fix', 'A3, B: the same on the lost-edits-fix build'),
+    ('b2-kit-tiles-main', 'A4, B: an own set piece of kit tiles (jungle.terrace, jungle.terrace_stair) and a prop'),
+    ('b3-third-copy-main', 'B, the limit of the routes that edit the piece: one more copy from the palette after "Use style role", on main'),
+    ('b3-third-copy-own-fix', 'B: the same on the lost-edits-fix build'),
+    ('c1-standin-g3-high', 'C, G: the six neutral fixtures (Build-tool wall and room in D; the same as fixed pieces, plain; the stand-in), counts, pictures of the walls (High)'),
+    ('g1-pictures-g3-high-rooms', 'G: pictures of the three rooms, High. (Its four pictures of the stand-in room are superseded: in the exported fixture map that room stood one cell, 8 m, off its stop. The next entry takes them again.)'),
+    ('g1-pictures-g3-high-roomStandin', 'G: the stand-in room\'s four pictures on High, taken again after the room was moved back to its stop (the editor\'s Move command) and every fixture\'s place was checked'),
+    ('g1-pictures-g3-low-rooms', 'G: pictures of the three rooms, Low (the stand-in room moved back to its stop first, and every fixture\'s place checked)'),
+    ('e1-build-limits-g3', 'E: what the Build tool makes and does not make'),
+]
+HEADLESS = [
+    ('h1-headless.json', 'g3', 'shared code asked directly: rooms, free walls, fixed pieces, storeys, Materials, saved looks in D'),
+    ('h3-kit-finishes.json', 'main', 'which drawn boxes of the Jungle kit tiles have a fixed finish and which follow paint'),
+    ('h6-collision.json', 'g3', 'the exported fixture map as played: solid blocks, collision boxes, look-only boxes per fixture'),
+    ('h7-shipped-savelook.json', 'main', '"Save as my style" on a room in each shipped style that gives trim; a free-standing wall in each'),
+    ('h8-unknown-keys.json', 'main', "today's loader and a stored key it does not know; the same file under a higher format number"),
+    ('b2-diff-main.json', 'main', 'the kit-tile pictures before and after paint, compared pixel by pixel'),
+    ('h9-plinth.json', 'g3', 'a room in D with building.plinth = 0.5 set in its data: where the damp pieces stand against the building'),
+    ('h10-standin-style.json', 'g3', 'the exported fixture map with the copies\' style changed in memory (D, plain, Medieval Village): what the Build-tool wall and the stand-in wall keep'),
+]
+# Earlier runs kept beside the final ones (superseded; their failures and why).
+EARLIER = [
+    ('b1-fixed-finishes-main.run1.json', 'b1-fixed-finishes-main', 'first run on main. Its eleven failures were the script\'s: the Paint click was aimed at a point that lay on the ground, not on the wall (MapMaker said "Structure paint doesn\'t paint the ground"), so no paint was stored and every later check that counts on it failed with it.'),
+    ('b1-fixed-finishes-main.run2.json', 'b1-fixed-finishes-main', 'second run on main. Its three failures were the script\'s: the Play test\'s ray probe gave no answer (the probe\'s own fault), everything in MapMaker passed. Run a third time with the probe corrected, the same script as on the fix build.'),
+    ('a1-kinds-g3.run1.json', 'a1-kinds-g3', 'first run. Its one failure was the script\'s expectation, not the product: it looked for the trim boxes among the game view\'s level boxes, which hold collision only (trim is drawn, never solid). The check now expects none there and adds three rays.'),
+    ('a2-designer-g3.run1.json', 'a2-designer-g3', 'first run, all passed; run again only to take Play test pictures of the storey styles (MapMaker\'s level view shows one level).'),
+    ('c1-standin-g3-high.run1-partial.json', 'c1-standin-g3-high', 'first run, stopped by the helper during its pictures (81 s a picture at 1400 x 820 on High under software rendering); its checks up to then passed; its one failed entry is the run itself ending as it was stopped (the browser closed under a screenshot). Run again with fewer frames per picture at 1120 x 660.'),
+    ('e1-build-limits-g3.run1.json', 'e1-build-limits-g3', 'first run. Its three failures were the script\'s: a wrong selector for the Parts tab, a check that did not allow for the 0.6 m posts, and a door pointed at a bay corner (MapMaker refused it with its own message, so the room had no door and 48 pieces, not 52).'),
+]
+TEXT = ['h2-freewall.txt', 'h4-room-parts-open.txt', 'h4-room-parts-door.txt', 'h5-kit-boxes.txt']
+doc = {
+    'item': 'CRADLE-5',
+    'written': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    'rendering': 'software (SwiftShader, Playwright Chromium); hardware not measured',
+    'builds': BUILDS,
+    'totals': {},
+    'browser': [],
+    'headless': [],
+    'notRun': [],
+    'notRunByDecision': ['pictures of the three walls on Low (walls were pictured on High only; the rooms on High and Low)'],
+}
+tp = tf = tn = 0
+for name, what in BROWSER:
+    f = os.path.join(OUT, name + '.json')
+    if not os.path.exists(f):
+        doc['notRun'].append({'script': name, 'what': what})
+        continue
+    r = json.load(open(f))
+    rows = r['results']
+    p, fl, n = sum(1 for x in rows if x['ok'] is True), sum(1 for x in rows if x['ok'] is False), sum(1 for x in rows if x['ok'] is None)
+    tp, tf, tn = tp + p, tf + fl, tn + n
+    doc['browser'].append({'script': name, 'covers': what, 'build': r.get('build'), 'client': r.get('client'), 'at': r.get('at'), 'partial': bool(r.get('partial')), 'pass': p, 'fail': fl, 'notes': n,
+                           'checks': [{'result': 'pass' if x['ok'] is True else 'fail' if x['ok'] is False else 'note', 'what': x['what'], 'build': r.get('build'), **({'data': x['data']} if x.get('data') is not None else {})} for x in rows]})
+for name, build, what in HEADLESS:
+    f = os.path.join(OUT, name)
+    if not os.path.exists(f):
+        doc['notRun'].append({'script': name, 'what': what})
+        continue
+    doc['headless'].append({'file': name, 'build': build, 'covers': what, 'data': json.load(open(f))})
+doc['earlierRuns'] = []
+for name, final, why in EARLIER:
+    f = os.path.join(OUT, name)
+    if not os.path.exists(f): continue
+    r = json.load(open(f))
+    rows = r['results']
+    doc['earlierRuns'].append({'file': name, 'supersededBy': final, 'build': r.get('build'), 'at': r.get('at'), 'pass': sum(1 for x in rows if x['ok'] is True), 'fail': sum(1 for x in rows if x['ok'] is False), 'why': why, 'failed': [x['what'] for x in rows if x['ok'] is False]})
+doc['headlessText'] = [t for t in TEXT if os.path.exists(os.path.join(OUT, t))]
+doc['totals'] = {'browserChecksPass': tp, 'browserChecksFail': tf, 'browserNotes': tn}
+json.dump(doc, open(DEST, 'w'), indent=1)
+print(DEST, os.path.getsize(DEST), 'bytes', doc['totals'], 'not run:', [x['script'] for x in doc['notRun']])
+for b in doc['browser']:
+    print(f"  {b['script']:32} {b['build']:8} pass {b['pass']:3} fail {b['fail']:2} notes {b['notes']:2} {'PARTIAL' if b['partial'] else ''}")
+    for c in b['checks']:
+        if c['result'] == 'fail': print('     FAIL', c['what'][:200])

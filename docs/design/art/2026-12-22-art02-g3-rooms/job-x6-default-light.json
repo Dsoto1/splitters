@@ -1,0 +1,47 @@
+[
+ {
+  "quality": "high",
+  "tag": "high-deflight",
+  "light": "default",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "j3"
+    ],
+    "stops": [
+     "near",
+     "inside",
+     "floorS",
+     "inE"
+    ]
+   }
+  ]
+ },
+ {
+  "quality": "high",
+  "tag": "high-deflight-noskirts",
+  "light": "default",
+  "query": "perfoff=sunskirts",
+  "sets": [
+   {
+    "houses": [
+     "j3"
+    ],
+    "stops": [
+     "inside",
+     "floorS",
+     "inE"
+    ]
+   },
+   {
+    "houses": [
+     "j0"
+    ],
+    "stops": [
+     "inside"
+    ]
+   }
+  ]
+ }
+]

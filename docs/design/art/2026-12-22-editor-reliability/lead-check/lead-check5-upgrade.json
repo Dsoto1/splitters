@@ -1,0 +1,406 @@
+[
+ {
+  "check": "L1",
+  "step": "made on dsave: a new map, a room, 3 s, the first Ctrl+S with a name, 5 s",
+  "expected": "the fault: saved, not dirty, and a draft equal to the save left in storage",
+  "observed": {
+   "said": "Saved \"Lead L1\"",
+   "id": "map_fy3ht90jzi",
+   "onScreen": {
+    "name": "Lead L1",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "dirty": false,
+   "listedInThisTab": 0,
+   "saved": {
+    "name": "Lead L1",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:35:48.486Z",
+   "draftsInStorage": [
+    {
+     "name": "Lead L1",
+     "roof": "flat",
+     "posts": "style",
+     "sameAsTheSave": true
+    }
+   ],
+   "screenSameAsTheSave": true
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "C1",
+  "step": "made on dsave: tab one has an unsaved edit (Roof: gable); tab two opened the map, set Posts: timber and saved",
+  "expected": "tab one dirty with its draft; the save newer and different (posts timber, roof flat)",
+  "observed": {
+   "tabOneBefore": {
+    "id": "map_tt5kv0xett",
+    "onScreen": {
+     "name": "Lead C1",
+     "roof": "gable",
+     "posts": "style"
+    },
+    "dirty": true,
+    "listedInThisTab": 2,
+    "saved": {
+     "name": "Lead C1",
+     "roof": "flat",
+     "posts": "style"
+    },
+    "savedAt": "2026-12-22T21:36:45.592Z",
+    "draftsInStorage": [
+     {
+      "name": "Lead C1",
+      "roof": "gable",
+      "posts": "style",
+      "sameAsTheSave": false
+     }
+    ],
+    "screenSameAsTheSave": false,
+    "screenDiffersFromTheSaveIn": [
+     "setPieceDefs"
+    ]
+   },
+   "tabTwoSaid": "Saved \"Lead C1\"",
+   "tabTwoAfter": {
+    "id": "map_tt5kv0xett",
+    "onScreen": {
+     "name": "Lead C1",
+     "roof": "flat",
+     "posts": "timber"
+    },
+    "dirty": false,
+    "listedInThisTab": 2,
+    "saved": {
+     "name": "Lead C1",
+     "roof": "flat",
+     "posts": "timber"
+    },
+    "savedAt": "2026-12-22T21:37:34.888Z",
+    "draftsInStorage": [
+     {
+      "name": "Lead C1",
+      "roof": "gable",
+      "posts": "style",
+      "sameAsTheSave": false
+     }
+    ],
+    "screenSameAsTheSave": true
+   },
+   "tabOneNow": {
+    "id": "map_tt5kv0xett",
+    "onScreen": {
+     "name": "Lead C1",
+     "roof": "gable",
+     "posts": "style"
+    },
+    "dirty": true,
+    "listedInThisTab": 2,
+    "saved": {
+     "name": "Lead C1",
+     "roof": "flat",
+     "posts": "timber"
+    },
+    "savedAt": "2026-12-22T21:37:34.888Z",
+    "draftsInStorage": [
+     {
+      "name": "Lead C1",
+      "roof": "gable",
+      "posts": "style",
+      "sameAsTheSave": false
+     }
+    ],
+    "screenSameAsTheSave": false,
+    "screenDiffersFromTheSaveIn": [
+     "setPieceDefs"
+    ]
+   }
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "L3",
+  "step": "made on dsave: the quick first Save again, then its tab closed",
+  "expected": "a draft equal to the save left in storage",
+  "observed": {
+   "said": "Saved \"Lead L3\"",
+   "id": "map_0ff4hwtaxy",
+   "onScreen": {
+    "name": "Lead L3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "dirty": false,
+   "listedInThisTab": 2,
+   "saved": {
+    "name": "Lead L3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:38:37.210Z",
+   "draftsInStorage": [
+    {
+     "name": "Lead L3",
+     "roof": "flat",
+     "posts": "style",
+     "sameAsTheSave": true
+    }
+   ],
+   "screenSameAsTheSave": true
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "C3",
+  "step": "made on dsave: a clean save, one unsaved edit (Roof: gable), then its tab closed",
+  "expected": "a draft that differs from the save",
+  "observed": {
+   "id": "map_ghl8n3jjco",
+   "onScreen": {
+    "name": "Lead C3",
+    "roof": "gable",
+    "posts": "style"
+   },
+   "dirty": true,
+   "listedInThisTab": 4,
+   "saved": {
+    "name": "Lead C3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:39:47.543Z",
+   "draftsInStorage": [
+    {
+     "name": "Lead C3",
+     "roof": "gable",
+     "posts": "style",
+     "sameAsTheSave": false
+    }
+   ],
+   "screenSameAsTheSave": false,
+   "screenDiffersFromTheSaveIn": [
+    "setPieceDefs"
+   ]
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "L1",
+  "step": "on dfix: the tab reloaded",
+  "expected": "back as saved, nothing unsaved, no warning, the draft gone",
+  "observed": {
+   "toast": "Back to \"Lead L1\" after the reload",
+   "id": "map_fy3ht90jzi",
+   "onScreen": {
+    "name": "Lead L1",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "dirty": false,
+   "listedInThisTab": 3,
+   "saved": {
+    "name": "Lead L1",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:35:48.486Z",
+   "draftsInStorage": [],
+   "screenSameAsTheSave": true,
+   "draftsInStorageAMomentLater": 0
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "L1",
+  "step": "on dfix: then Ctrl+S",
+  "expected": "no question",
+  "observed": {
+   "asks": false,
+   "toasts": [
+    "Saved \"Lead L1\""
+   ],
+   "dirty": false,
+   "draftsInStorage": 0
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "C1",
+  "step": "on dfix: tab one reloaded (control)",
+  "expected": "the warning stays: unsaved changes here (roof gable) and a newer save; dirty; the draft kept",
+  "observed": {
+   "toast": "[red] Back to \"Lead C1\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+   "id": "map_tt5kv0xett",
+   "onScreen": {
+    "name": "Lead C1",
+    "roof": "gable",
+    "posts": "style"
+   },
+   "dirty": true,
+   "listedInThisTab": 3,
+   "saved": {
+    "name": "Lead C1",
+    "roof": "flat",
+    "posts": "timber"
+   },
+   "savedAt": "2026-12-22T21:37:34.888Z",
+   "draftsInStorage": [
+    {
+     "name": "Lead C1",
+     "roof": "gable",
+     "posts": "style",
+     "sameAsTheSave": false
+    }
+   ],
+   "screenSameAsTheSave": false,
+   "screenDiffersFromTheSaveIn": [
+    "setPieceDefs"
+   ]
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "C1",
+  "step": "on dfix: then Ctrl+S, Cancel (control)",
+  "expected": "it asks \"Saved somewhere else\"; Cancel writes nothing and keeps the draft",
+  "observed": {
+   "asks": {
+    "title": "Saved somewhere else",
+    "choices": [
+     "Save as a copy",
+     "Replace it",
+     "Cancel"
+    ]
+   },
+   "dirty": true,
+   "saved": {
+    "name": "Lead C1",
+    "roof": "flat",
+    "posts": "timber"
+   },
+   "draftsInStorage": 1
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "L3",
+  "step": "on dfix: a fresh tab, File, Open\u2026, the \"Unsaved draft (Lead L3 \u2026)\" row",
+  "expected": "the save opens, it says the save already holds it, nothing unsaved, the draft gone",
+  "observed": {
+   "rowsOffered": [
+    "UNSAVED DRAFT (LEAD C3, 12/22/2026, 9:39:56 PM) CHANGES NOT SAVED TO YOUR SAVED COPY \u00b7 ANOTHER TAB OR AN EARLI",
+    "UNSAVED DRAFT (LEAD L3, 12/22/2026, 9:38:38 PM) CHANGES NOT SAVED TO YOUR SAVED COPY \u00b7 ANOTHER TAB OR AN EARLI",
+    "UNSAVED DRAFT (LEAD C1, 12/22/2026, 9:36:53 PM) CHANGES NOT SAVED TO YOUR SAVED COPY \u00b7 ANOTHER TAB OR AN EARLI",
+    "LEAD L1 SAVED 12/22/2026, 9:40:19 PM",
+    "LEAD C3 SAVED 12/22/2026, 9:39:47 PM",
+    "LEAD L3 SAVED 12/22/2026, 9:38:37 PM",
+    "LEAD C1 SAVED 12/22/2026, 9:37:34 PM"
+   ],
+   "toasts": [
+    "Opened \"Lead L3\": your save already holds what this draft held"
+   ],
+   "id": "map_0ff4hwtaxy",
+   "onScreen": {
+    "name": "Lead L3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "dirty": false,
+   "listedInThisTab": 2,
+   "saved": {
+    "name": "Lead L3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:38:37.210Z",
+   "draftsInStorage": [],
+   "screenSameAsTheSave": true
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "L3",
+  "step": "on dfix: File, Open\u2026 once more",
+  "expected": "no \"Unsaved draft (Lead L3 \u2026)\" row any more",
+  "observed": {
+   "rows": [
+    "UNSAVED DRAFT (LEAD C3, 12/22/2026, 9:39:56 PM) CHANGES NOT SAVED TO YOUR SAVED COPY \u00b7 ANOTHER TAB OR AN EARLI",
+    "UNSAVED DRAFT (LEAD C1, 12/22/2026, 9:36:53 PM) CHANGES NOT SAVED TO YOUR SAVED COPY \u00b7 ANOTHER TAB OR AN EARLI",
+    "LEAD L1 SAVED 12/22/2026, 9:40:19 PM",
+    "LEAD C3 SAVED 12/22/2026, 9:39:47 PM",
+    "LEAD L3 SAVED 12/22/2026, 9:38:37 PM",
+    "LEAD C1 SAVED 12/22/2026, 9:37:34 PM"
+   ]
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "C3",
+  "step": "on dfix: File, Open\u2026, the \"Unsaved draft (Lead C3 \u2026)\" row (control)",
+  "expected": "the draft opens as unsaved changes (roof gable), dirty, and is kept",
+  "observed": {
+   "toasts": [
+    "Opened the unsaved draft of \"Lead C3\""
+   ],
+   "id": "map_ghl8n3jjco",
+   "onScreen": {
+    "name": "Lead C3",
+    "roof": "gable",
+    "posts": "style"
+   },
+   "dirty": true,
+   "listedInThisTab": 2,
+   "saved": {
+    "name": "Lead C3",
+    "roof": "flat",
+    "posts": "style"
+   },
+   "savedAt": "2026-12-22T21:39:47.543Z",
+   "draftsInStorage": [
+    {
+     "name": "Lead C3",
+     "roof": "gable",
+     "posts": "style",
+     "sameAsTheSave": false
+    }
+   ],
+   "screenSameAsTheSave": false,
+   "screenDiffersFromTheSaveIn": [
+    "setPieceDefs"
+   ]
+  },
+  "pass": true,
+  "pageErrors": []
+ },
+ {
+  "check": "all",
+  "step": "drafts in storage at the end, by map",
+  "expected": "L1 0, L3 0; C1 and C3 keep theirs",
+  "observed": {
+   "L1": 0,
+   "L3": 0,
+   "C1": 1,
+   "C3": 1,
+   "freshTabStartedWith": {
+    "name": "Untitled Map",
+    "roof": "flat",
+    "posts": "style"
+   }
+  },
+  "pass": null,
+  "pageErrors": []
+ }
+]

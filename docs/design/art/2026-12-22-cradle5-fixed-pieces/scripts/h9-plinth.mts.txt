@@ -1,0 +1,38 @@
+// CRADLE-5, headless: a Build-tool room of 2 x 1 bays in the D style, plain and on a 0.5 m plinth: where its blocks
+// and its damp pieces stand (the played map's boxes).
+//   node --experimental-transform-types --no-warnings h9-plinth.mts [out.json]
+import { writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const idx = await import(`${S}/index.ts`);
+const { newMapDocument, applyCommand, expandSetPieces, builtInSetPieces, roomCommand, dressBuildingCommand } = idx;
+const lib = builtInSetPieces();
+const run = (doc: any, r: any, what: string) => { if (!r || 'error' in r) throw new Error(`${what}: ${r?.error ?? 'no result'}`); return { doc: applyCommand(doc, r.command ?? r), placement: r.placement as string }; };
+const r2 = (x: number) => Math.round(x * 100) / 100;
+const look = (doc: any) => {
+  const ex = expandSetPieces(doc, lib);
+  const blocks = ex.map.entities.filter((e: any) => e.kind === 'block');
+  const by: Record<string, number> = {};
+  for (const e of blocks) { const k = `${e.size.map(r2).join('x')} from y ${r2(e.position[1])} to ${r2(e.position[1] + e.size[1])}`; by[k] = (by[k] ?? 0) + 1; }
+  const trim = ex.map.setPieceTrim ?? [];
+  const kinds: Record<string, { n: number; from: number; to: number }> = {};
+  for (const b of trim) { const thin = Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]); const k = b.surface?.material === 'core.jade_band' ? 'frieze' : thin < 0.04 ? 'damp' : 'cornice'; const q = (kinds[k] ??= { n: 0, from: 99, to: -99 }); q.n++; q.from = Math.min(q.from, r2(b.min[1])); q.to = Math.max(q.to, r2(b.max[1])); }
+  return { blocks: by, trim: trim.length, kinds };
+};
+let doc = newMapDocument('cradle5 neutral');
+const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: 'proto_g3_j3' }, lib), 'style D').doc;
+const flat = look(doc);
+const def = doc.setPieceDefs.find((d: any) => d.building);
+const withPlinth = { ...doc, setPieceDefs: doc.setPieceDefs.map((d: any) => (d === def ? { ...d, building: { ...d.building, plinth: 0.5 } } : d)) };
+let plinth: unknown;
+try {
+  const { deriveBuilding } = idx;
+  const b = { ...def.building, plinth: 0.5 };
+  const d = deriveBuilding(b);
+  const parts = d.parts;
+  const doc2 = { ...doc, setPieceDefs: doc.setPieceDefs.map((x: any) => (x === def ? { ...x, building: b, parts } : x)) };
+  plinth = look(doc2);
+} catch (e) { plinth = { error: String(e) }; }
+const out = { shared: S, room: '2 x 1 bays, style proto_g3_j3', onTheGround: flat, onPlinth05: plinth, note: 'the plinth case sets building.plinth = 0.5 and re-derives the parts, as the card\'s Plinth choice does' };
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1));
+console.log(JSON.stringify(out, null, 1));

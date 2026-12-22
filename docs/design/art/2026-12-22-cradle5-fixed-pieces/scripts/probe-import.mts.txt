@@ -1,0 +1,5 @@
+import { buildingTrim, TRIM_KINDS } from '/home/user/wt/g3/packages/shared/src/editor/buildingTrim.ts';
+import { builtInSetPieces } from '/home/user/wt/g3/packages/shared/src/map/setPieceLibrary.ts';
+const lib = builtInSetPieces();
+console.log(TRIM_KINDS.join(','), lib.packs.size, [...lib.packs.keys()].filter((k) => k.startsWith('proto')).join(','));
+for (const p of lib.packs.values()) if (p.building?.trim) console.log(p.id, Object.keys(p.building.trim).join(','));

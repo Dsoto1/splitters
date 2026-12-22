@@ -1,0 +1,36 @@
+// Check 7: an own fixed piece (four free blocks). 7a Use style role, then a copy's Style; Save, reload, reopen. 7b a third copy placed from the card afterwards. 7c the same with a structure of the Build tool.
+import { session, makeHouse, feats, canon, plain, snap } from './lib.mjs';
+const s = await session('7-role-and-third-copy');
+try {
+  await s.open(); await s.newMap(96);
+  await s.page.evaluate(() => {
+    const ed = window.__editor; const block = (i) => ({ id: `rw_${i}`, kind: 'block', position: [i * 2, 0, 0], size: [2, 3, 0.4], yaw: 0, material: 'core.red_brick', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    ed.history.execute('Place', { kind: 'addEntities', entities: [0, 1, 2, 3].map(block) }); ed.setTool({ kind: 'select' }); ed.showPane('setpieces'); ed.setSelection({ tiles: [], entities: ['rw_0', 'rw_1', 'rw_2', 'rw_3'], setPieces: [] });
+  }); await s.frames(3);
+  await s.tap('#ed-sp-save'); await s.page.waitForSelector('#ed-sp-save-dialog[open]'); await s.page.fill('#ed-sp-save-name', 'Relia Wall'); await s.page.click('#ed-sp-save-ok'); await s.frames(3);
+  const id = (await s.lib()).find((x) => /relia_wall/.test(x)); const cardSel = `#ed-setpieces [data-tool="setpiece:${id}"]`;
+  await s.page.evaluate(() => { const ed = window.__editor; ed.history.execute('Delete', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('rw_')) }); });
+  const place = async (p) => { await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(cardSel); await s.look([18, 34, -28], [18, 0, 8]); const r = await s.click(p); await s.page.keyboard.press('Escape'); await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' })); return r.ok; };
+  const pl = [await place([8, 0, 8]), await place([24, 0, 8])]; const lib0 = canon(await s.lib(id));
+  const state = async () => { const d = await s.def(id); const cs = await s.copies(); return { pieceInMap: d?.parts.map((q) => (typeof q.material === 'string' ? q.material : `role ${q.material?.role}`)), drawn: await s.page.evaluate((ids) => ids.map((c) => [...new Set(window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${c}_`)).map((e) => e.material ?? 'theme'))].join('+')), cs.map((c) => c.id)), styles: await s.page.evaluate(() => window.__editor.doc.setPieces.map((p) => p.pack ?? null)), libraryUnchanged: canon(await s.lib(id)) === lib0 }; };
+  const [c1, c2] = (await s.copies()).map((c) => c.id);
+  s.row('7a', 'setup: wall of four blocks in red brick, saved as set piece, two copies placed from its card', 'two copies in brick', { placed: pl, ...(await state()) }, pl.every(Boolean));
+  await s.select(c1); await s.toasts(); await s.page.selectOption('#ed-sp-defrole-0', 'stone'); const r0 = await s.rev(); await s.tap('#ed-sp-userole-0'); const ch = await s.changed(r0); let t = await state();
+  s.row('7a', 'copy 1 selected, Materials of its own, role Stone, "Use style role"', 'the map\'s piece holds the role; both copies no longer in brick', { applied: ch, ...t, toasts: await s.toasts() }, t.pieceInMap.every((m) => m === 'role stone') && t.drawn.every((m) => m !== 'core.red_brick'));
+  await s.select(c1); const styles = await s.page.$eval('#ed-sp-insp-look', (e) => [...e.options].map((o) => o.value).filter(Boolean)); let chosen = null; const was = (await state()).drawn[0];
+  for (const v of styles.slice(0, 8)) { await s.select(c1); await s.choose('#ed-sp-insp-look', v); if ((await state()).drawn[0] !== was) { chosen = v; break; } }
+  t = await state(); s.row('7a', `copy 1: Style: ${chosen}`, 'copy 1 changes its material, copy 2 not', { before: was, ...t, toasts: await s.toasts() }, !!chosen && t.drawn[0] !== was && t.drawn[1] === was);
+  await s.page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] })); await s.look([20, 10, -14], [20, 0, 8]); await s.pic('7a-style');
+  const keep = canon(t), said = await s.save('Relia Seven'); const rl = await s.reload(); let u = await state(); s.row('7a', `Ctrl+S (${said}), page reloaded`, 'as before', { same: canon(u) === keep, ...u, toasts: rl }, canon(u) === keep);
+  const on = await s.openInNewTab('Relia Seven'); u = await state(); s.row('7a', 'a new tab, File, Open…', 'as before', { same: canon(u) === keep, toasts: on }, canon(u) === keep);
+  // 7b
+  const before = await snap(s), t0 = await state(); await s.toasts(); const ok3 = await place([24, 0, 24]); const toasts = await s.toasts(); let v = await state();
+  s.row('7b', 'a third copy placed from its card in My set pieces', 'the role edit stays on the two older copies, or the maker is told', { placed: ok3, ...v, toasts }, v.pieceInMap.every((m) => m === 'role stone'));
+  await s.page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] })); await s.look([20, 14, -14], [20, 0, 14]); await s.pic('7b-third-copy');
+  await s.undo(); const ut = await s.toasts(); const w = await state(); s.row('7b', 'Ctrl+Z', 'the third copy goes, the role is back', { exactlyAsBefore: (await snap(s)) === before, ...w, toasts: ut }, (await snap(s)) === before);
+  await s.redo(); const said2 = await s.save(); const op = await s.openInNewTab('Relia Seven'); v = await state(); s.row('7b', `Ctrl+Y, Ctrl+S (${said2}), opened again in a new tab`, 'the role edit is in the saved map', { ...v, toasts: op }, v.pieceInMap.every((m) => m === 'role stone'));
+  // 7c: a structure: one edit (roof), then a third copy from its card.
+  const h = await makeHouse(s, 'Relia Hut'); await s.select(h.copies[0]); await s.choose('#ed-bld-roof', 'gable'); const g = feats(await s.def(h.id)); await s.toasts();
+  await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${h.id}"]`); await s.look([18, 50, -10], [18, 0, 18]); const r3 = await s.click([18, 0, 30]); const g2 = feats(await s.def(h.id));
+  s.row('7c', 'a structure of the Build tool: Roof gable, then a third copy from its card in My structures', 'the roof stays', { placed: r3.ok, copies: (await s.copies()).length, roofBefore: g.roof, roofAfter: g2.roof, libraryRoof: feats(await s.lib(h.id)).roof, toasts: await s.toasts() }, r3.ok && g.roof === 'gable' && g2.roof === 'gable');
+} catch (e) { s.row('7', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('7-crash').catch(() => {}); } finally { await s.end(); }

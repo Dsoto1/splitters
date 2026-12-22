@@ -1,0 +1,24 @@
+// D2: the name given in the designer's inspector. Two linked copies, the structure also in My structures.
+import { session, makeHouse, snap } from './lib.mjs';
+import { openD, saveD, back, cur, key } from './dlib.mjs';
+const s = await session('d2-name');
+try {
+  await s.open(); const { id, copies } = await makeHouse(s);
+  const seen = async () => { await s.select(copies[0]); const card = await s.page.$eval('#ed-bld-name', (e) => e.value); const o = await s.page.evaluate((id) => { const ed = window.__editor; const l = JSON.parse(localStorage.getItem('cs.setpieces') ?? '[]'); return { defs: ed.doc.setPieceDefs.map((d) => [d.id, d.displayName]), library: l.map((x) => [x.def.id, x.def.displayName]), copiesOf: ed.doc.setPieces.map((p) => p.piece), card: document.querySelector(`.ed-struct-card[data-structure="${id}"]`)?.innerText.replace(/\s+/g, ' ').slice(0, 60) ?? null }; }, id); return { ...o, inspector: card }; };
+  const ok = (o, n) => o.inspector === n && o.defs.length === 1 && o.defs[0][0] === id && o.defs[0][1] === n && o.library.some((x) => x[0] === id && x[1] === n) && o.library.length === 1 && o.copiesOf.length === 2 && o.copiesOf.every((x) => x === id) && !!o.card?.includes(n);
+  const type = async (n) => { await s.select((await cur(s)).p.id); await s.page.fill('#ed-bld-name', n); await s.page.press('#ed-bld-name', 'Enter'); await s.page.evaluate(() => document.activeElement?.blur?.()); await s.frames(3); return s.page.evaluate(() => ({ field: document.getElementById('ed-bld-name')?.value, bar: document.getElementById('ed-design-name').textContent, dirty: window.__editor.designer.dirty })); };
+  await openD(s, copies[0]); const g = await type('Relia Hall');
+  s.row('d2', 'Open in designer, inspector Name: Relia Hall, Enter', 'the field and the top bar say Relia Hall; unsaved', g, g.field === 'Relia Hall' && g.bar === 'Relia Hall' && g.dirty);
+  const t = await saveD(s); const b = await back(s); let o = await seen();
+  s.row('d2', 'Ctrl+S, Back to map', `Relia Hall on the map, in My structures and on its card; id ${id}; both copies linked`, { ...o, toasts: t, back: b }, ok(o, 'Relia Hall'));
+  const said = await s.save('Relia Name'); const rl = await s.reload(); o = await seen(); s.row('d2', `map saved (${said}), page reloaded`, 'as before', { ...o, toasts: rl }, ok(o, 'Relia Hall'));
+  await s.openInNewTab('Relia Name'); o = await seen(); s.row('d2', 'a new tab, File, Open…', 'as before', o, ok(o, 'Relia Hall'));
+  // Undo in the designer after a rename: a change of another kind, the name, then Ctrl+Z.
+  await openD(s, copies[0]); await s.select((await cur(s)).p.id); await s.choose('#ed-bld-roof', 'gable'); await type('Relia Barn'); await key(s, 'Control+KeyZ'); await s.select((await cur(s)).p.id);
+  const z = await s.page.evaluate(() => ({ field: document.getElementById('ed-bld-name')?.value, bar: document.getElementById('ed-design-name').textContent, roof: document.getElementById('ed-bld-roof')?.value }));
+  s.row('d2', 'in the designer: Roof gable, Name Relia Barn, Ctrl+Z once', 'the last change (the name) is undone, the roof stays gable', z, z.roof === 'gable' && z.field !== 'Relia Barn');
+  const b2 = await back(s); o = await seen(); s.row('d2', 'Back to map without saving, Discard', 'it asks; the map keeps the name it had', { asked: b2.asked, name: o.defs, library: o.library }, !!b2.asked && !o.defs[0][1].includes('Barn'));
+  // Undo of the designer's Save on the map.
+  await openD(s, copies[0]); await type('Relia Shed'); await saveD(s); await back(s); const after = await seen(); await key(s, 'Control+KeyZ'); await s.frames(3); const u = await seen(); const tt = await s.toasts();
+  s.row('d2', 'Name Relia Shed saved in the designer; on the map Ctrl+Z', 'the map has the earlier name again; My structures keeps the saved one (or the maker is told)', { afterSave: after.defs, afterUndo: u.defs, library: u.library, copies: u.copiesOf, toasts: tt }, null);
+} catch (e) { s.row('d2', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('d2-crash').catch(() => {}); } finally { await s.end(); }
