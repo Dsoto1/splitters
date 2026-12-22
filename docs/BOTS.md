@@ -1019,6 +1019,11 @@ What they know of mines is as before: every armed one. They still never lay one,
 - **Its own side's** (or its own): no hazard, it walks over it. A mine stays with the side it was laid for.
 - **An enemy's within about 7 m along its route:** round it, outside its blast (reach 4 m, plus its body and 0.6 m), on a
   circle over the navmesh or by a place off to the side. It keeps to one side for a while, so it doesn't dither.
+- **What counts as no way round:** no circle round it, and none of 16 places 7 or 13 m off with a way there and on that keeps
+  out of every blast and is at most 2.5 times the rest of its route plus 12 m. If only a longer way exists, it shoots. It looks a
+  few route searches a tick (`PROX_SEARCHES`), and shoots only after a finished look for this mine, from about here, in the last 2 s,
+  that found none; a look skipped (a fight, a ladder, in the air) or not finished doesn't count.
+- **A teammate who comes into the blast** while it is shooting: it holds its fire and waits.
 - **No way round:** it stands outside the blast, stepping back to there first, and shoots the mine: only with nobody to
   fight in sight, a gun in hand that can (`canPop`), a clear line, and no teammate in the blast. It aims from its own
   body's eye (a small or large body missed from close up).

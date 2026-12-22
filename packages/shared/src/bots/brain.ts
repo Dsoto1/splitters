@@ -3766,6 +3766,9 @@ export class BotBrain {
 
     // (A mine gone while it was looking for a way round it, shot, set off or run out: no more looking.)
     if (this.viaSearch && !view.prox?.some((m) => m.id === this.viaSearch!.id)) this.viaSearch = null;
+    // (A teammate come into the blast of the one it is shooting: it holds its fire, and waits as before setting out to.)
+    const shooting = this.popPlan && view.prox?.find((m) => m.id === this.popPlan!.id);
+    if (shooting && this.allyNear(view, shooting.pos.x, shooting.pos.y + 0.9, shooting.pos.z, shooting.blast + 0.5)) this.popPlan = null;
     // An enemy's Proximity Mine on its way: round it, or shot from outside its blast.
     if (view.prox?.length && moveYaw !== null && !this.popPlan) {
       const way = this.proxWay(view, moveYaw, !!target);
@@ -7956,6 +7959,8 @@ export class BotBrain {
   private proxTry = -Infinity;
   /** Its search for a place off to the side (proxVia), a few route searches a tick: from where, how far it got, the best so far. */
   private viaSearch: { id: number; at: Vec3; goal: Vec3; since: number; k: number; best: Vec3 | null; bestLen: number } | null = null;
+  /** The last finished look for a way round that found none: which mine, from where, to where, when. Only then it may shoot it. */
+  private noWayRound: { id: number; at: Vec3; goal: Vec3; tick: number } | null = null;
   /** The side it last went round a mine on: it keeps to it a while. */
   private proxSide: { id: number; side: number; until: number } | null = null;
 
@@ -8032,9 +8037,14 @@ export class BotBrain {
           return undefined;
         }
         this.proxTry = tick + TICK_RATE;
+        this.noWayRound = { id: m.id, at: { ...me }, goal: { ...goal }, tick };
       }
     }
     if (!BOT_SWITCHES.minePop || fighting || this.sidestep) return undefined;
+    // Shot only where a finished look for a way round this mine, from about here and just now, found none. One that was
+    // skipped (a fight, a ladder, in the air) or isn't finished says nothing: it looks first.
+    const none = this.noWayRound;
+    if (BOT_SWITCHES.mineRound && !(none && goal && none.id === m.id && tick - none.tick <= TICK_RATE * 2 && horizontalDistance(none.at, me) < 3 && Math.abs(none.at.y - me.y) < 1.5 && horizontalDistance(none.goal, goal) < 2)) return undefined;
     const eye = ownEye(view.self);
     if (!this.canPop(view, m.pos) || !view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) return undefined;
     if (dist < m.blast + PLAYER.radius + 0.2) {
