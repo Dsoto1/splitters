@@ -1,3 +1,4 @@
+import { clearWay, type Disc } from './clearWay.ts';
 import { createNavMeshData, exportNavMesh, freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail, getNavMeshPositionsAndIndices, importNavMesh, init as initRecast, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter } from 'recast-navigation';
 import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
@@ -242,6 +243,24 @@ export interface NavExport {
  * Navigation mesh generated from map geometry, so bots work on any Classic
  * Grid layout without authored waypoints (MASTER_SPEC_V2 §7, MULTIPLAYER_AI_SCALE).
  */
+/** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). */
+function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!;
+    const b = p[i]!;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz || 1e-9;
+    for (const d of discs) {
+      const t = Math.max(0, Math.min(1, ((d.pos.x - a.x) * dx + (d.pos.z - a.z) * dz) / l2));
+      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
+      if (Math.abs(y - d.pos.y) > 1.5 || (i === 1 && hypot(a.x - d.pos.x, a.z - d.pos.z) < d.r)) continue;
+      if (hypot(a.x + dx * t - d.pos.x, a.z + dz * t - d.pos.z) < d.r) return false;
+    }
+  }
+  return true;
+}
+
 export class NavWorld {
   private constructor(
     readonly navMesh: NavMesh,
@@ -738,9 +757,8 @@ export class NavWorld {
 
   /**
    * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
-   * keeps off every polygon that comes that near one, or null. Whole polygons are closed, so in the open it can miss a way
-   * that goes round inside a large one (the caller looks for those near by), and the start's and goal's own stay open: the
-   * caller checks the route found.
+   * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
+   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it.
    */
   findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false): Vec3[] | null {
     const ext = { x: 2, y: 3, z: 2 };
@@ -757,12 +775,42 @@ export class NavWorld {
       }
     }
     this.closedKey = `:${discs.map((d) => `${d.pos.x.toFixed(1)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(1)}`).sort().join(';')}`;
+    let p: Vec3[] | null;
     try {
-      return this.findPath(a, b, shut, false, open, agile, tall);
+      p = this.findPath(a, b, shut, false, open, agile, tall);
     } finally {
       this.closedKey = '';
       for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
     }
+    return p && outside(p, discs) ? p : this.wayBetween(a, b, discs, shut, open, agile, tall);
+  }
+
+  /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
+  private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
+    const g = this.graph();
+    const ext = { x: 2, y: 3, z: 2 };
+    const s = this.query.findNearestPoly(a, { halfExtents: ext });
+    const e = this.query.findNearestPoly(b, { halfExtents: ext });
+    if (!s.success || !e.success || !s.nearestRef || !e.nearestRef || !this.routable(s.nearestRef - g.base, e.nearestRef - g.base)) return null;
+    // (Gone ground: as findPathNow.)
+    if (this.goneOn && !((g.flags[s.nearestRef - g.base]! | g.flags[e.nearestRef - g.base]!) & this.goneFlag)) shut |= this.goneFlag;
+    const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
+    if (!way) return null;
+    const filter = this.filterFor(shut, open, agile, tall);
+    const out = [way[0]!];
+    for (let i = 0; i < way.length - 1; ) {
+      const from = way[i]!;
+      const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
+      let j = i + 1;
+      while (ref.success && ref.nearestRef && j + 1 < way.length && Math.abs(way[j + 1]!.y - from.y) < 6 && outside([from, way[j + 1]!], discs)) {
+        const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, way[j + 1]!, { filter });
+        if (!hit.success || hit.t < 1) break;
+        j++;
+      }
+      out.push(way[j]!);
+      i = j;
+    }
+    return out;
   }
 
   /** While findPathClear searches: what is closed, for the routes known not to exist. */
@@ -799,7 +847,7 @@ export class NavWorld {
         const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1e-9)));
         if (hypot(ax + dx * t - p.x, az + dz * t - p.z) < r) near = true;
       }
-      if ((near || inside) && p.y > low - 1.5 && p.y < high + 1.5) out.push(g.base + i);
+      if ((near || inside) && p.y > low - 1.55 && p.y < high + 1.55) out.push(g.base + i);
     }
     if (this.nearCache.size >= 256) this.nearCache.clear();
     this.nearCache.set(key, out);

@@ -433,8 +433,11 @@ describe('bots and Proximity Mines', () => {
     let shots = 0;
     let laid = false;
     const row: Any[] = [];
+    let near = Infinity;
     const r = walk(7, 'foe', 40, (m) => {
       shots = brainOf(m).proxPopped;
+      const { x, z } = m.combatants().find((c: Any) => c.name === 'bot').move.pos;
+      for (const p of row) near = Math.min(near, Math.hypot(x - p.pos.x, z - p.pos.z));
       if (laid) return;
       laid = true;
       const far = m.combatants().find((c: Any) => c.name === 'far');
@@ -442,7 +445,7 @@ describe('bots and Proximity Mines', () => {
     });
     expect(shots).toBe(0);
     expect(r.goneAt).toBe(Infinity);
-    expect(r.near).toBeGreaterThan(30);
+    expect(Math.min(near, r.near)).toBeGreaterThan(4);
     expect(r.there).toBeLessThan(25);
     expect(r.unhurt).toBe(true);
   });
