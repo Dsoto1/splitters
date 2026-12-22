@@ -21,7 +21,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a thin bright upright line no longer comes and goes in the sky due west (strongest at dusk).
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
-- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
+- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
