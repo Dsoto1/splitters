@@ -14889,8 +14889,11 @@ async function glassChecks(browser) {
  * `keyboard.press` sends the key-up only once the page has handled the key-down, so on a slow page (a frame of 200 ms
  * or more) the press is a hold past WHEEL_HOLD_MS by the keys' own timestamps: the wheel opens, no board (the flake
  * "your row is visible on the scoreboard (row 0–0, list 0–0)": the board still hidden).
+ * Both events are made before the first is sent: an event is stamped as it is made, and a page's first key press starts
+ * the sound (0.3 to 2 s to handle, by the machine's speed), so a key-up made after that counted as a long hold: no
+ * board, no wheel (ctf, where this tap is the page's first key).
  */
-const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].map((type) => new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true })).forEach((e) => window.dispatchEvent(e)));
 
 /**
  * Scoreboard open: is the local player's row on screen, inside its list's
@@ -16867,7 +16870,14 @@ async function breakthroughFlow(browser) {
       const d = m.combatants().find((c) => m.mode.sideOf(c) === 'defend' && c.alive && c.slot !== window.__cs.slot);
       // Its 10 s from now (one caught behind the line as the sector fell has already had some of them).
       m.mode.behind.delete(d.slot);
-      // Far from the attackers' spawn and their way to the guns, so only the fall-back hurts it.
+      // Everyone else keeps still meanwhile: far from the attackers' way as it stands, one who sees it shoots at it (22 of
+      // its 115 health before the 10 s were over, CI run 51040937005), and a target destroyed moves the line on, which
+      // starts its 10 s again.
+      const bots = m.slots.filter((c) => c?.bot).map((c) => c.bot);
+      for (const bot of bots) {
+        const think = bot.think.bind(bot);
+        bot.think = (v) => ({ ...think(v), forward: 0, right: 0, buttons: 0 });
+      }
       const hold = () => (d.move = { pos: { x: 70, y: 0.2, z: -72 }, velY: 0, grounded: false });
       hold();
       m.step();
@@ -16876,6 +16886,7 @@ async function breakthroughFlow(browser) {
       for (let i = 0; i < 60 * 9; i++) (hold(), m.step());
       const at9 = d.health;
       for (let i = 0; i < 60 * 2 && d.alive; i++) (hold(), m.step());
+      for (const bot of bots) delete bot.think;
       return { warned, health, at9, at11: d.alive ? d.health : 0 };
     });
     check(fallback.warned && fallback.at9 >= fallback.health && fallback.at11 < fallback.at9, `a defender left behind the new line is warned, then hurt (${JSON.stringify(fallback)})`);
@@ -17143,7 +17154,7 @@ async function arsenalFlow(browser) {
   check(/•/.test(bar ?? ''), `the weapon bar shows several weapons in a slot (${bar}${kit})`);
   // The host's "Mix up weapon pickups" (pause menu → Host): a fixed weapon pickup turns into another weapon of
   // its category (its roll pool is the category's pickups, holding both), at once, and the client draws it.
-  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id]));
+  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id, p.rolls]));
   // Their guns loaded first (drawing one again must not take the shared gun materials with it).
   await page.waitForFunction((ids) => ids.every(([id]) => window.__cs.view.pickupPartDrawn(id, '_gun')), fixed, { timeout: T(15000) }).catch(() => {});
   await page.evaluate(() => {
@@ -17153,10 +17164,13 @@ async function arsenalFlow(browser) {
     // It applies live: Apply now, in the Host tab's foot.
     document.getElementById('hc-apply')?.click();
   });
-  const mixed = await simWait(page, (m, _me, ids) => ids.every(([id, was]) => {
+  // (The mix-up's own roll is always another weapon; one a bot has taken since rolled again, and may have come back as
+  // what was placed. With bots walking about that is soon true of one of them.)
+  const unmixed = (m, _me, ids) => ids.filter(([id, was, rolls]) => {
     const p = m.pickups.find((q) => q.id === id);
-    return p.item.id !== was && p.pool?.includes(p.item) && p.pool.includes(p.placed);
-  }), fixed, T(10000));
+    return !(p.pool?.includes(p.item) && p.pool.includes(p.placed) && (p.item.id !== was || p.rolls > rolls + 1));
+  }).map(([id]) => id);
+  const mixed = await until(async () => !(await sim(page, unmixed, fixed)).length, T(10000));
   const [firstId] = fixed[0] ?? [];
   // What it holds now, as the match has it each time asked: a bot taking it rolls it again (it comes back as
   // something new), so the client is waited on for the match's current roll, not the first one.
@@ -17166,7 +17180,7 @@ async function arsenalFlow(browser) {
     now = await lies();
     return (await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)) === now;
   }, T(10000));
-  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now})`);
+  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now}${mixed ? '' : `; not mixed: ${await sim(page, unmixed, fixed)}`}${drawn ? '' : `; drawn as ${await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)}`})`);
   // A pickup drawn again as another gun leaves the shared gun materials alone: your own first-person gun keeps its textures.
   const fpTex = await page.evaluate(() => {
     const v = window.__cs.view;
@@ -17365,12 +17379,20 @@ async function arsenalFlow(browser) {
       const before = Math.max(0, ...m.drops.map((x) => x.id));
       m.kill(bot, me, a.gun);
       const d = m.drops.find((x) => x.id > before && x.def.id === a.gun);
-      return d ? { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve } : null;
+      if (!d) return null;
+      // Kept for you until you have walked onto it: a bot standing within reach of the body took it in the same tick,
+      // before any picture had it, and it lies for 30 s, which is also how long the wait below runs on a slow runner
+      // (docs/FLAKES.md, `arsenal`). `reach`: who else stood there.
+      d.until = Infinity;
+      m.takeDrop = function (c, w) { return (w !== d || c === me) && Object.getPrototypeOf(this).takeDrop.call(this, c, w); };
+      const reach = m.combatants().filter((c) => c !== me && c !== bot && c.alive && Math.hypot(c.move.pos.x - d.pos.x, c.move.pos.z - d.pos.z) < 1.5).map((c) => c.slot);
+      return { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve, reach };
     }, { slot: target.slot, gun });
     const near = !!fell && Math.hypot(fell.pos.x - fell.at.x, fell.pos.z - fell.at.z) < 0.5 && Math.abs(fell.pos.y - fell.at.y) < 2;
     const shown = !!fell && await page.waitForFunction((id) => window.__cs.view.dropsDrawn().some(([d]) => d === id) && window.__cs.view.scene.meshes.some((x) => x.name.startsWith(`drop_${id}_gun`) && x.getTotalVertices() > 0), fell.id, { timeout: T(10000) }).then(() => true, () => false);
     const seen = !fell || shown ? '' : await page.evaluate((id) => `; drawn drops ${JSON.stringify(window.__cs.view.dropsDrawn())}, meshes ${window.__cs.view.scene.meshes.filter((x) => x.name.startsWith(`drop_${id}`)).map((x) => `${x.name}:${x.getTotalVertices()}`).join(' ')}`, fell.id);
-    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen})`);
+    const lies = !fell || shown ? '' : await sim(page, (m, _me, id) => `; the match (${m.phase}) ${m.drops.some((d) => d.id === id) ? 'still has it' : 'has it no more'}`, fell.id);
+    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen}${lies})`);
     if (fell) {
       await sim(page, (m, me, d) => {
         me.move = { ...me.move, pos: { ...d.pos }, velY: 0 };
@@ -17378,6 +17400,7 @@ async function arsenalFlow(browser) {
       const took = await meWait(page, (m, me, a) => [...me.weapons.values()].some((w) => w.def.id === a.gun && w.mag === 7 && w.reserve === 23) && !m.drops.some((d) => d.id === a.id), { gun, id: fell.id }, 2);
       const gone = await page.waitForFunction((id) => !window.__cs.view.dropsDrawn().some(([d]) => d === id), fell.id, { timeout: T(8000) }).then(() => true, () => false);
       check(took && gone, `walking onto the drop gives you the ${gun} with exactly its ammo (7 + 23), and the drop goes (taken ${took}, gone on the client ${gone})`);
+      await sim(page, (m) => void delete m.takeDrop);
     }
   }
   // The Spear: held in first person as its model (the owner's obsidian spear, guns/obsidian_spear.glb; not the boxes it falls back
