@@ -21,7 +21,7 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -685,6 +685,58 @@ export interface StoreyPost {
   joint: boolean;
 }
 
+/** The rules whose parts come out differently beside a wall left to a neighbour: the wall across it, the corner's post, the parapet over it. */
+const BESIDE: ReadonlySet<PartRule> = new Set(['wall', 'opening', 'corner', 'parapet']);
+const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
+/** The blocks these rules make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
+function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
+  const kept = aloneCache.get(b);
+  if (kept) return kept;
+  const { paint, hide, ...bare } = b;
+  const d = paint || hide ? deriveBuilding(bare) : derivationOf({ building: b })!;
+  const sites = new Map<string, BlockPart[]>();
+  d.parts.forEach((q, i) => {
+    if (q.kind !== 'block' || !BESIDE.has(d.rules[i]!)) return;
+    const [site, number] = d.addresses[i]![0]!.split('#') as [string, string?];
+    const n = Number(number ?? 0);
+    const there = sites.get(site) ?? [];
+    // (A parapet over 64 m is laid in several blocks under one number, blockLengths: one again here, as `add` numbers it.)
+    there[n] = there[n] ? together(there[n]!, q) : q;
+    sites.set(site, there);
+  });
+  aloneCache.set(b, sites);
+  return sites;
+}
+type Room = { min: number[]; max: number[] };
+const roomOf = ({ position: [x, y, z], size: [w, h, d] }: BlockPart): Room => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2] });
+/** Two blocks laid end to end, as the one they were cut from. */
+const together = (p: BlockPart, q: BlockPart): BlockPart => {
+  const [a, b] = [roomOf(p), roomOf(q)];
+  const [x0, y0, z0] = a.min.map((v, k) => Math.min(v, b.min[k]!)) as [number, number, number];
+  const [x1, y1, z1] = a.max.map((v, k) => Math.max(v, b.max[k]!)) as [number, number, number];
+  return { ...p, position: [(x0 + x1) / 2, y0, (z0 + z1) / 2], size: [x1 - x0, y1 - y0, z1 - z0] };
+};
+const volume = (r: Room): number => r.min.reduce((v, lo, k) => v * Math.max(0, r.max[k]! - lo), 1);
+/**
+ * Which of a site's blocks in the structure standing alone (`there`) a block `q` of a copy that leaves walls stands
+ * for: its number, so both answer to one address. The one it shares the most room with, an opening's block before a
+ * plain one (two may stand for one: a parapet with a neighbour along its middle). Nothing there where it stands (the
+ * post at a wall's end that is free only on this copy): it counts on from the last; `i`: how many were made here before it.
+ */
+function numberAlone(there: readonly BlockPart[], q: BlockPart, i: number): number {
+  const a = roomOf(q);
+  let best = there.length + i;
+  let most = 0;
+  there.forEach((w, n) => {
+    const b = roomOf(w);
+    const common = volume({ min: a.min.map((v, k) => Math.max(v, b.min[k]!)), max: a.max.map((v, k) => Math.min(v, b.max[k]!)) });
+    if (common < Math.min(volume(a), volume(b)) / 2) return;
+    const like = common / (volume(a) + volume(b) - common) + (!q.doorways === !w.doorways && (q.yaw ?? 0) === (w.yaw ?? 0) ? 1 : 0);
+    if (like > most + 1e-9) [best, most] = [n, like];
+  });
+  return best;
+}
+
 /**
  * Derive a building's parts, footprint and ports from its stored choices (pure, deterministic, per building). Parts:
  * floor slabs (bays merged into rectangles; stairwells left open), walls on every edge that has one (a block each; an
@@ -701,11 +753,15 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const hidden = new Set(b.hide ?? []);
   const paintAt = b.paint ?? {};
   const styledStoreys = new Set(b.storeys.filter((s) => s.style).map((s) => s.z));
+  // On a copy that leaves walls to its neighbours a part keeps the number it has in the structure standing alone, so
+  // paint and a part left out are on the same part of every copy.
+  const alone = leave?.size ? blocksAlone(b) : null;
   const add = (rule: PartRule, site: string | readonly string[], ...ps: SetPiecePart[]) => {
     const [first, ...more] = typeof site === 'string' ? [site] : site;
     for (const q of ps) {
-      const n = made.get(first!) ?? 0;
-      made.set(first!, n + 1);
+      const i = made.get(first!) ?? 0;
+      made.set(first!, i + 1);
+      const n = alone && q.kind === 'block' && BESIDE.has(rule) ? numberAlone(alone.get(first!) ?? [], q, i) : i;
       const at = n ? `${first}#${n}` : first!;
       if (hidden.has(at)) continue;
       const paint = paintAt[at];
@@ -719,9 +775,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         const z = Number(first!.slice(0, first!.indexOf(':')));
         if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
       }
-      parts.push(q);
-      rules.push(rule);
-      addresses.push(n ? [at] : [at, ...more]);
+      // (A block too long for a map is laid in several: one part still, each of them answering to its addresses.)
+      for (const piece of q.kind === 'block' ? blockLengths(q) : [q]) {
+        parts.push(piece);
+        rules.push(rule);
+        addresses.push(n ? [at] : [at, ...more]);
+      }
     }
   };
   // (v69) Slabs are painted a bay at a time: bays with the same paint merge into rectangles, so a slab splits only
@@ -1138,17 +1197,44 @@ export interface PartDress {
   paint: SurfaceStyle | null;
   role: SetPieceMaterialRole | null;
 }
-const dressCache = new WeakMap<BuildingData, { d: DerivedBuilding; bare: DerivedBuilding | null }>();
+/** The derivation behind a definition: the walls it was made without, what it made, and (once asked for) the same with no paint. */
+interface Derivation {
+  left?: ReadonlyMap<number, ReadonlySet<string>>;
+  d: DerivedBuilding;
+  bare: DerivedBuilding | null;
+}
+/** By the building (its own, whichever definition holds it), or by the definition made without some walls. */
+const derivations = new WeakMap<object, Derivation>();
+function derivation(def: Pick<SetPieceDefinition, 'building'>): Derivation | null {
+  const b = def.building;
+  if (!b) return null;
+  let c = derivations.get(def) ?? derivations.get(b);
+  if (!c) derivations.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  return c;
+}
+/** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
+export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
+  const d = deriveBuilding(building, left);
+  const out = { ...def, parts: d.parts };
+  derivations.set(out, { left, d, bare: null });
+  return out;
+}
+/**
+ * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
+ * for the structure's own definition and for the piece as a copy stands (buildingJoins.ts pieceAsItStands). Worked out
+ * once a definition. Null: not a building.
+ */
+export const derivationOf = (def: Pick<SetPieceDefinition, 'building'>): DerivedBuilding | null => derivation(def)?.d ?? null;
 /**
  * (v69) A building piece's part `index` as paint sees it: the addresses its paint is stored by, its paint, and the
- * role it wears with no paint. Null: not a building, or its stored parts are not the ones derivation makes now (a map
- * older than the rules, until its next edit).
+ * role it wears with no paint. `def` is the piece the number counts in: for a copy on a map, the piece as it stands.
+ * Null: not a building, or its stored parts are not the ones derivation makes now (a map older than the rules, until
+ * its next edit).
  */
 export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'building'>, index: number): PartDress | null {
   const b = def.building;
-  if (!b) return null;
-  let c = dressCache.get(b);
-  if (!c) dressCache.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  const c = derivation(def);
+  if (!b || !c) return null;
   const [q, w] = [c.d.parts[index], def.parts[index]];
   if (!q || !w || q.kind !== w.kind || JSON.stringify((q as BlockPart).position) !== JSON.stringify((w as BlockPart).position) || JSON.stringify((q as BlockPart).size ?? null) !== JSON.stringify((w as BlockPart).size ?? null)) return null;
   const addresses = c.d.addresses[index]!;
@@ -1159,7 +1245,7 @@ export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'build
     if (!c.bare) {
       const { paint: _p, ...rest } = b;
       void _p;
-      c.bare = deriveBuilding(rest);
+      c.bare = deriveBuilding(rest, c.left);
     }
     under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
   }
@@ -1665,6 +1751,30 @@ export function buildingDefinition(id: string, displayName: string, building: Bu
     building,
   };
 }
+
+type Held = Pick<SetPieceDefinition, 'footprint' | 'ports' | 'parts' | 'building'>;
+const mostOnAStorey = (of: (s: BuildingStorey) => readonly unknown[] | undefined) => (d: Held) => Math.max(0, ...(d.building?.storeys ?? []).map((s) => of(s)?.length ?? 0));
+/**
+ * What a map holds of one building, and the words a bigger one is refused with. The numbers are the map format's
+ * (map/schema.ts SetPieceDefinition), counted here by hand: this is asked as the pointer moves in a drag, and the
+ * format's whole check takes about 5 ms on a building of 1,000 parts. longBuildings.test.ts holds the two together.
+ */
+export const BUILDING_LIMITS: readonly { most: number; count: (d: Held) => number; refused: string }[] = [
+  { most: 32, count: (d) => Math.max(...d.footprint.cells.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), refused: 'Too long: a building reaches at most 256 m from where it was started' },
+  { most: 256, count: (d) => d.footprint.cells.length, refused: 'Too big: a building covers at most 256 cells (1,024 bays)' },
+  { most: 8, count: (d) => Math.max(-d.footprint.levels[0], d.footprint.levels[1]), refused: 'Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down' },
+  { most: 16, count: (d) => d.building?.storeys.length ?? 0, refused: 'Too tall: a building has at most 16 storeys' },
+  { most: 256, count: (d) => d.ports.length, refused: 'Too many ways in: a building has at most 256 doors and openings in its outer walls' },
+  { most: MAX_PARTS, count: (d) => d.parts.length, refused: 'Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one)' },
+  { most: 32, count: mostOnAStorey((s) => s.stairs), refused: 'Too many stairs and ladders: a storey has at most 32' },
+  { most: 256, count: mostOnAStorey((s) => s.decks), refused: 'Too many decks and steps: a storey has at most 256 bays of them' },
+  { most: 256, count: mostOnAStorey((s) => s.holes), refused: 'Too many floor holes: a storey has at most 256' },
+];
+/**
+ * Why a map can't hold a building, in plain words; null when it can. The Build tool and the Structure Designer refuse
+ * such a one: it would be drawn, but the map could then be neither saved nor opened again.
+ */
+export const buildingRefusal = (d: Held): string | null => BUILDING_LIMITS.find((l) => l.count(d) > l.most)?.refused ?? null;
 
 /** Whether a set piece is a building made of parts. */
 export const isBuilding = (def: Pick<SetPieceDefinition, 'building'> | undefined): def is SetPieceDefinition & { building: BuildingData } => !!def?.building;

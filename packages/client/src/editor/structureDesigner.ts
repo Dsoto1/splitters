@@ -196,6 +196,7 @@ export class StructureDesigner {
     const moved: [number, number] = [Math.round((d.origin[0] - s.origin[0]) / 4), Math.round((d.origin[1] - s.origin[1]) / 4)];
     const map = this.mapHistory;
     const r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved, ...(s.thumb ? { thumb: s.thumb } : {}) });
+    if (r.refused) return this.app.toast(`Can't save: ${r.refused}`, true);
     try {
       map.execute(r.label, r.command);
     } catch (e) {

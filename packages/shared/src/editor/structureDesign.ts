@@ -8,7 +8,7 @@
  * The designer edits the scratch map with the same shared commands as a map (editor/buildTool.ts); everything built on
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
-import { BAY, bayKey, shiftAddress, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
+import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
 import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -17,7 +17,7 @@ import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
-import type { BuildingData, BuildingEdge, BuildingStorey, MapDocument, MapEntity, Rotation, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import { SetPieceDefinition, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement } from '../map/schema.ts';
 
 /** The scratch ground's least size (m): 16 bays a side (section 2). */
 export const DESIGN_GROUND = 64;
@@ -169,7 +169,8 @@ export function designedBuilding(doc: MapDocument, library: SetPieceLibrary = bu
 /**
  * A command on the scratch map with every building it leaves joined into one (the structure): a room drawn apart, or a
  * basement drawn under the ground storey, joins it in the same undo step (the join rule of section 11 holds for parts
- * that touch; the designer holds one structure). The ground grows when the structure nears its edge.
+ * that touch; the designer holds one structure). The ground grows when the structure nears its edge. Throws, with the
+ * reason in plain words, when they can't be one (more than a map holds): left apart, Save would take only the first.
  */
 export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: SetPieceLibrary = builtInSetPieces()): EditCommand {
   let after: MapDocument;
@@ -183,10 +184,9 @@ export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: Se
   if (all.length > 1) {
     const main = all.find((b) => b.placement.id === DESIGN_PLACEMENT) ?? all[0]!;
     const joined = mergeCommand(after, main, all.filter((b) => b !== main), library);
-    if (!('error' in joined)) {
-      commands.push(joined.command);
-      after = applyCommand(after, joined.command);
-    }
+    if ('error' in joined) throw new Error(joined.error);
+    commands.push(joined.command);
+    after = applyCommand(after, joined.command);
   }
   const grown = grownGround(after, library);
   if (grown) commands.push({ kind: 'setTerrain', before: after.terrain, after: grown });
@@ -267,6 +267,8 @@ export interface StructureSave {
   /** The undo label: "Gatehouse changed: 3 copies". */
   label: string;
   copies: number;
+  /** Why a map can't hold it, in plain words (it is measured from its south-west bay now, so it may be too long); null when it can. */
+  refused: string | null;
 }
 
 /**
@@ -304,7 +306,10 @@ export function saveStructureCommand(
   }
   const n = copies.length;
   const label = n ? `${def.displayName} changed: ${n} cop${n === 1 ? 'y' : 'ies'}` : `${def.displayName} saved`;
-  return { def, command: { kind: 'batch', commands }, label, copies: n };
+  // (Once a Save: what is counted as every step counts it, then the format's own check of all of it.)
+  const checked = SetPieceDefinition.safeParse(def);
+  const refused = buildingRefusal(def) ?? (checked.success ? null : `a map can't hold it (${checked.error.issues[0]!.path.join('.')}: ${checked.error.issues[0]!.message})`);
+  return { def, command: { kind: 'batch', commands }, label, copies: n, refused };
 }
 
 /** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are). */

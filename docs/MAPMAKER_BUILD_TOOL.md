@@ -570,6 +570,12 @@ went into one building's wall and the other wall still stood behind it, so it wa
   room: no wall across where it meets them, the outline walls round the union; an opening that stood there keeps its
   wall. A room drawn wholly inside a building says so ("Already part of …"). The hover card says what it joins
   ("joins 2 buildings into one", "takes in the building's bays (one room)").
+- **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
+  first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
+  copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
+  Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A roof, a
+  base or a deck that becomes one piece over both has the look of the building its south-west bay came from. Not carried:
+  a parapet and the rails round a stairwell, which are numbered along the whole outline, and that is another one now.
 - **Maps whose buildings already touch** (built before this, or a building moved against another) draw one wall on
   each shared edge, at derive time (`editor/buildingJoins.ts`, called as set pieces expand): the side with an opening
   draws it, else the building placed first; the other leaves its wall and its parapet there out. Nothing in the map
@@ -809,3 +815,34 @@ through what is under the pointer.
   the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
   Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
   above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).
+
+## 16. Long buildings, and the most a map holds of one (`wip/fix-long-building`, 2026-12-22)
+
+**A part over 64 m.** A map's block is at most 64 m along and across. In a building more than 16 bays long the floor,
+the ceiling, a parapet, the roof, the base or a deck came out as one longer block: the Build tool's ghost vanished and
+release built nothing. Such a block is laid as several equal ones now, end to end (`blockLengths`,
+`editor/buildingShapes.ts`). It is one part still, with one address (a floor: one per bay it covers), so a click
+paints it whole, in one step, and leaving it out takes it all. Its texture lies in world metres and runs on over the
+joint, and no face is drawn there. A building up to 16 bays a side is made as before, part for part.
+
+**The limits.** Every step that writes a building refuses one a map can't hold, in these words (`BUILDING_LIMITS`,
+`editor/building.ts`); before, most were built and the map could then be neither saved nor opened again. The numbers
+are the format's, counted by hand: a drag asks at every move, and the format's own check takes about 5 ms on a building
+of 1,000 parts (counting: 0.01 ms). The Structure Designer refuses a part that can't join the structure, and a Save, the
+same way; Save runs the format's check too.
+
+| What | The most | Refused with |
+| --- | --- | --- |
+| Reach, each way from the cell it was started in | 32 cells (256 m) | Too long: a building reaches at most 256 m from where it was started |
+| Ground it covers, all storeys together | 256 cells | Too big: a building covers at most 256 cells (1,024 bays) |
+| Levels up (its roof counts as one) and down | 8 and 8 | Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down |
+| Storeys | 16 | Too tall: a building has at most 16 storeys |
+| Ways in, one per side of a cell and storey | 256 | Too many ways in: a building has at most 256 doors and openings in its outer walls |
+| Parts | 1,024 | Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one) |
+| Stairs and ladders on a storey | 32 | Too many stairs and ladders: a storey has at most 32 |
+| Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
+| Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
+
+A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
+The Room tool's card says so (`ownLevel` in what `roomCommand` returns).
+Checks: `packages/shared/test/longBuildings.test.ts`.

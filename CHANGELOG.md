@@ -44,12 +44,18 @@ made only on a commit that passed CI on a check branch.
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
 - Fixed: in big matches (more than 40 bots), bots waiting to respawn no longer take thinking time from the ones still fighting, which could answer a tick late while many were down.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
+- Fixed: in MapMaker, linked copies of a structure that touch each other: painting "This surface only" colours the part you click, on every copy (on one of the two, most clicks coloured another part or nothing), "Keep current look" keeps the look of every part, and "Explode to tiles" no longer puts the wall they share there twice.
+- Fixed: in MapMaker, after a theme change with "Keep current look", the first click with Paint on a building now shows (it took two), Reset puts a part in the new theme's look (it did nothing), and "Clear its paint too" clears the building at once, every linked copy with it.
+- Fixed: in MapMaker, after a theme change with "Keep current look", drawing a room between two buildings (which joins them into one) keeps the second one's look too: its walls, floors, ceilings, posts, stairs and decks turned to the new theme's.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
 - Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
 - Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
+- Fixed: in MapMaker a room or a building can be longer than 64 m (16 bays). Before, dragging a Room past that, or joining rooms into as much, showed no ghost and built nothing, without a word.
+- MapMaker: a building bigger than a map can hold (over 256 m from where it was started, more than 8 levels up or down, more than 1,024 parts) is now refused with the reason. It used to be built, and the map could then not be saved until you undid it.
+- Fixed: in MapMaker the Room tool's hint no longer says that supports carry a room down where it stands at its own level with none (32 m up or higher, or drawn apart from the building you are editing in place).
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

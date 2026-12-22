@@ -6,11 +6,11 @@
  * Walkable and headroom checks. Pure; nothing stored.
  */
 import { SIDE_DIRS } from '../map/catalog.ts';
-import { edgesLeftToNeighbours, withEdgesLeft } from './buildingJoins.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
-import { bayKey, buildingPostLook, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
+import { bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
 import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
 import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
@@ -106,24 +106,14 @@ export function partRuleOf(doc: MapDocument, entityId: string, library: SetPiece
   const m = /^sp_(.+)_(d?)(\d+)$/.exec(entityId);
   if (!m) return null;
   const p = doc.setPieces?.find((q) => q.id === m[1]);
-  const pieces = piecesFor(doc, library);
-  const def = p && pieces.get(p.piece);
-  if (!p || !def?.building) return null;
-  // (One derive per building as placed on this map: the hover asks on every pointer move.)
-  let byId = RULES.get(doc);
-  if (!byId) RULES.set(doc, (byId = new Map()));
-  let hit = byId.get(p.id);
-  if (!hit) {
-    const left = edgesLeftToNeighbours(doc.setPieces ?? [], pieces).get(p.id);
-    const played = withEdgesLeft(def, left);
-    const d = deriveBuilding(def.building, left);
-    byId.set(p.id, (hit = { rules: d.rules, stale: d.parts.length !== played.parts.length }));
-  }
-  const rule = m[2] ? 'door' : hit.rules[Number(m[3])];
+  const def = p && pieceAsItStands(doc, piecesFor(doc, library), p);
+  // (Both keep what they work out, one derive per building as it stands: the hover asks on every pointer move.)
+  const d = def && derivationOf(def);
+  if (!def?.building || !d) return null;
+  const rule = m[2] ? 'door' : d.rules[Number(m[3])];
   if (!rule) return null;
-  return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: hit.stale };
+  return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: d.parts.length !== def.parts.length };
 }
-const RULES = new WeakMap<MapDocument, Map<string, { rules: PartRule[]; stale: boolean }>>();
 
 // ---------------------------------------------------------------- the Walkable and headroom checks
 

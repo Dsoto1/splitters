@@ -15,6 +15,7 @@ import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
 import { buildingPartDress } from './building.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { expandSetPieces, piecesFor, placementPack, setPieceParts, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
 import { faceSlot, resolveSurface, styleKey, type ResolvedStyle } from '../map/surfaces.ts';
 import { cellGround, cellPainted, groundBase, groundIndex, groundThemeDef, terrainGroundTheme, type TerrainData } from '../map/terrain.ts';
@@ -275,7 +276,8 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   const piecesBefore: SetPiecePlacement[] = [];
   const piecesAfter: SetPiecePlacement[] = [];
   for (const p of doc.setPieces ?? []) {
-    const def = pieces.get(p.piece);
+    // (As it stands: the pins are held by the parts' numbers, and a copy that leaves a wall to its neighbour has its own.)
+    const def = pieceAsItStands(doc, pieces, p);
     if (!def) continue;
     const oldPack = placementPack(p, doc.classicStructure.theme, library, def);
     const newPack = placementPack(p, to, library, def);
