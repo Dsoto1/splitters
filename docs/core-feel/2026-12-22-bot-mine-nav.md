@@ -83,6 +83,19 @@ sides swapped, 32 matches an arm, 180 s. Bots don't lay Proximity Mines themselv
 - A first count on an older commit without NPC-COVER-RANGE and BOT-OWN-EYE gave 1, 7 and 8 (the last with the rules' first version); it recorded no causes and isn't comparable.
 - To run it: `ff.sh` and `run.ts` in docs/core-feel/2026-12-22-bot-mine-nav/.
 
+## What it costs a tick
+Commit `58c3cb951`, on a quiet machine (4 cores; one typecheck ran during it, in which cell wasn't noted), two maps, seeds 1 and 2, 13,198 ticks a cell; milliseconds. The old search is `dbe1d885c`.
+
+| | rules off | friendly rule only | both rules | both, old search |
+|---|---|---|---|---|
+| Sandfall Colosseum: tick mean / 99th / longest | 2.28 / 4.32 / 13.3 | 2.24 / 4.33 / 15.8 | 2.41 / 4.50 / 9.1 | 2.46 / 4.85 / 14.7 |
+| Iron Coast: tick mean / 99th / longest | 2.36 / 4.18 / 17.5 | 2.31 / 4.61 / 16.7 | 2.37 / 4.42 / 19.8 | 2.20 / 4.02 / 13.1 |
+| the rules alone, mean / 99th / longest | | | 0.04 / 0.21 / 6.1 and 0.03 / 0.20 / 2.1 | 0.04 / 0.35 / 2.1 and 0.02 / 0.08 / 1.6 |
+| most path searches in a tick | 0 | 0 | 8 | 30 |
+
+The rules cost 0.03 to 0.04 ms a tick on average. The longest ticks come with the rules off too (17.5 ms), and in the 19.8 ms one the rules took 0.04 ms. Once in 26,396 ticks
+the rules themselves took 6.1 ms, with two path searches for one bot in it; not known whether that is the work or the machine being interrupted (to be timed again). A tick has 16.7 ms.
+
 ## The full bot scorecard
 **All 368 matches come out the same, field for field (timings left out), and every one of the 20 limits held.** Commit `dbe1d885c` (the two rules on
 top of NPC-COVER-RANGE and BOT-OWN-EYE) against `42e546290` (the same without them); 75 maps, seeds 1 and 2, 180 s.
