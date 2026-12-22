@@ -1,0 +1,251 @@
+// CRADLE-5, questions A1, A3, A5 and D on the build with the throwaway D style (proto_g3_j3; proto_g3_j0 is the same
+// look plain): which kinds of own structure take trim, by kind, in MapMaker's view and in a PLAY TEST.
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 /home/user/bin/heavy node a1-kinds.mjs
+import { BUILD, RAW, at, blockEntity, build, changed, check, copies, edShot, editor, endTest, frames, look, newMap, note, open, playShot, playTest, playedTrim, rev, sameKinds, saveSelectionAs, select, status, strike, trimOf, writeResults } from './c5lib.mjs';
+
+const D = 'proto_g3_j3';
+const PLAIN = 'proto_g3_j0';
+const NAME = `a1-kinds-${BUILD}`;
+const { browser, page, errors } = await open({ graphics: 'medium' });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+const section = async (name, fn) => { try { await fn(); } catch (e) { check(false, `${name}: the step threw`, String(e?.stack ?? e).slice(0, 600)); } lap(name); };
+const buildings = async () => (await copies(page)).filter((c) => c.building);
+const styleOn = (id, style, scope = 'copy', level) =>
+  page.evaluate(([id, style, scope, level]) => {
+    const ed = window.__editor;
+    if (level !== undefined) ed.setLevel(level, true);
+    ed.styles.scope = scope;
+    ed.styles.styleTool(style);
+    const ok = ed.styles.applyAt(id);
+    ed.styles.scope = 'copy';
+    ed.setTool({ kind: 'select' });
+    ed.setLevel(0, true);
+    return ok;
+  }, [id, style, scope, level]);
+try {
+  await editor(page);
+  const map0 = await newMap(page);
+  note('a new empty 96 m map', map0);
+  const Y = 0; // level 0's floor (the ground itself lies at the terrain's base, -0.15 m)
+  const hasD = await page.evaluate(([d, p]) => { const l = window.__editor.pieces.pickLib.packs; return { D: l.get(d)?.building?.trim ?? null, plain: l.get(p)?.building?.trim ?? null, shipped: [...l.values()].filter((x) => !x.id.startsWith('proto_') && x.building?.trim).map((x) => `${x.id}: ${Object.keys(x.building.trim).join(' ')}`) }; }, [D, PLAIN]);
+  check(!!hasD.D && Object.keys(hasD.D).sort().join() === 'cornice,damp,frieze', 'this build has the throwaway D style: frieze (jade band), damp, cornice', hasD);
+
+  let R = null, W = null;
+  // ---- A1: a room of 2 x 1 bays with the Build tool, drawn with the pointer (a drag over two bays).
+  await section('A1 room', async () => {
+    await page.evaluate(() => { const ed = window.__editor; ed.setLevel(0, true); ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' }); });
+    await look(page, [8, 30, -14], [8, 0, 6]);
+    const from = [6, Y, 6], to = [10, Y, 6];
+    const a = await at(page, ...from), b = await at(page, ...to);
+    const pointAt = async (p, q) => { for (let i = 0; i < 12; i++) { await page.mouse.move(q.x + (i % 2), q.y); await frames(page, 3); if (await page.evaluate(([x, z]) => { const h = window.__editor.hoverPoint; return !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1; }, [p[0], p[2]])) return true; } return false; };
+    const r0 = await rev(page);
+    const over = await pointAt(from, a);
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await pointAt(to, b);
+    const card = await status(page);
+    await page.mouse.up();
+    let drawn = await changed(page, r0);
+    let how = 'the pointer (a drag over two bays)';
+    if (!drawn) { const r = await build(page, [{ part: 'room', from: [6, 6], to: [10, 6] }]); drawn = r[0].ok; how = `the Build tool's own code at two points (the pointer drag did not land: hover ${over}); ${JSON.stringify(r[0])}`; }
+    await frames(page, 3);
+    const bs = await buildings();
+    R = bs[0]?.id ?? null;
+    check(drawn && bs.length === 1 && bs[0].storeys?.[0]?.bays === 2, `A1: a room of 2 x 1 bays drawn with ${how}: one building with building data`, { card, building: bs[0] });
+    const t0 = await trimOf(page, R);
+    check(t0.total === 0, 'A1: in the map theme\'s style (core.prototype: no style of its own) the room has 0 trim pieces', t0);
+    // Change style with the pointer: C, the D style's card, a click on the room's wall.
+    await page.evaluate((d) => { const ed = window.__editor; ed.setSelection({ tiles: [], entities: [], setPieces: [] }); ed.styles.scope = 'copy'; ed.styles.styleTool(d); }, D);
+    await look(page, [8, 9, -8], [8, 2, 4]);
+    let line = '', clicked = false;
+    for (const p of [[6, Y + 2, 4], [10, Y + 2, 4], [8, Y + 1.2, 4], [6, Y + 3, 4]]) {
+      const q = await at(page, ...p);
+      await page.mouse.move(q.x, q.y); await frames(page, 3); await page.mouse.move(q.x + 1, q.y); await frames(page, 3);
+      line = await status(page);
+      if (!/^Change style: .*→/.test(line)) continue;
+      const r1 = await rev(page);
+      await page.mouse.click(q.x, q.y);
+      clicked = await changed(page, r1);
+      if (clicked) break;
+    }
+    if (!clicked) { const ok = await styleOn(R, D); note('A1: the pointer click with Change style did not land; the tool\'s own applyAt was used', { line, ok }); }
+    await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+    await frames(page, 4);
+    const b1 = (await buildings())[0];
+    const t1 = await trimOf(page, R);
+    check(b1.style === D && b1.pack === null, `A1/D: Change style (C) puts the room in the D style${clicked ? ' with one click on its wall' : ''}; the style is stored with the building, not on the copy`, { line, style: b1.style, pack: b1.pack });
+    check(t1.total === 48 && t1.kinds.frieze === 12 && t1.kinds.damp === 24 && t1.kinds.cornice === 12, 'A1: the room of 2 x 1 bays in D has 48 trim pieces in MapMaker\'s view: 12 frieze, 24 damp, 12 cornice', t1);
+    await edShot(page, `${RAW}/a1-room-D-editor.jpg`);
+    // The plain style of the same look: no trim.
+    await styleOn(R, PLAIN);
+    const t2 = await trimOf(page, R);
+    check(t2.total === 0, 'A1: the same room in the plain style of the same look (no trim section) has 0 trim pieces', t2);
+    await styleOn(R, D);
+  });
+
+  // ---- D: Materials on top of the D style; Save as my style; a storey's own style is in a2.
+  await section('D materials and my style', async () => {
+    const before = await trimOf(page, R);
+    await select(page, { setPieces: [R] });
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#ed-inspector select[data-role]')].map((s) => `${s.dataset.role}:${s.dataset.layer}`));
+    let r0 = await rev(page);
+    await page.selectOption('#ed-inspector select[data-role="stone"]', 'core.pbr_brick_red');
+    const c1 = await changed(page, r0);
+    await frames(page, 3);
+    await select(page, { setPieces: [R] });
+    r0 = await rev(page);
+    await page.selectOption('#ed-inspector select[data-role="trim"]', 'core.quay_granite');
+    const c2 = await changed(page, r0);
+    await frames(page, 3);
+    const after = await trimOf(page, R);
+    const mats = (t) => Object.keys(t.materials).map((k) => k.split('|')[0]).filter((v, i, a) => a.indexOf(v) === i).sort();
+    check(c1 && c2 && after.total === 48 && mats(after).join() === 'core.jade_band,core.pbr_brick_red,core.quay_granite' && mats(before).join() === 'core.jade_band,core.pbr_limestone,core.plaster', 'D: the building\'s Materials changed on top of the D style (Stone to red brick, Trim to quay granite): the damp foot follows Stone (24 pieces, brick, shaded), the cornice follows Trim (12, granite), the frieze stays jade (12)', { rows, before: before.materials, after: after.materials });
+    await edShot(page, `${RAW}/a1-room-D-materials-editor.jpg`);
+    await page.evaluate(() => { window.__editor.undo(); window.__editor.undo(); });
+    await frames(page, 3);
+    const back = await trimOf(page, R);
+    check(JSON.stringify(back.materials) === JSON.stringify(before.materials), 'D: two Undo steps put the D style\'s own materials back on the trim', back.materials);
+    // Save as my style on the D building.
+    await select(page, { setPieces: [R] });
+    await page.$eval('#ed-sp-save-look', (el) => el.click());
+    await page.waitForSelector('#ed-look-dialog[open]', { timeout: 10000 });
+    const said = await page.evaluate(() => document.getElementById('ed-look-note')?.textContent ?? '');
+    await page.fill('#ed-look-name', 'Neutral D copy');
+    r0 = await rev(page);
+    await page.$eval('#ed-look-ok', (el) => el.click());
+    const saved = await changed(page, r0);
+    await frames(page, 4);
+    const b = (await buildings()).find((x) => x.id === R);
+    const t = await trimOf(page, R);
+    const lookDef = await page.evaluate(() => (window.__editor.doc.lookDefs ?? []).map((l) => ({ id: l.id, keys: Object.keys(l), roles: Object.keys(l.roles) })));
+    check(saved && /^my_/.test(b.style ?? '') && t.total === 0, 'D: "Save as my style…" on the D room: the building now wears the saved style of your own, and its trim is gone: 48 pieces before, 0 after (a style of your own holds roles only)', { dialog: said.slice(0, 160), style: b.style, lookDef, trim: t });
+    await edShot(page, `${RAW}/a1-room-mystyle-editor.jpg`);
+    await page.evaluate(() => window.__editor.undo());
+    await frames(page, 3);
+    const t3 = await trimOf(page, R);
+    check(t3.total === 48, 'D: Undo brings the D style and its 48 trim pieces back', t3.kinds);
+  });
+
+  // ---- E/A: a free-standing wall (two bay edges on open ground) with the Build tool, in D.
+  await section('free wall', async () => {
+    const r = await build(page, [{ part: 'wall', from: [22, 7.6], to: [26, 7.6] }]);
+    const bs = await buildings();
+    W = bs.find((x) => x.id !== R)?.id ?? null;
+    check(r[0].ok && !!W, 'E: the Build tool\'s Wall dragged along two bay edges on open ground makes a wall standing on its own (a building of its own)', { card: r[0], building: bs.find((x) => x.id === W) });
+    await styleOn(W, D);
+    const t = await trimOf(page, W);
+    const boxes = await page.evaluate((id) => { const ed = window.__editor; return { blocks: ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block').map((e) => ({ at: e.position.map((v) => +v.toFixed(2)), size: e.size.map((v) => +v.toFixed(2)) })), trim: (ed.viewDoc.setPieceTrim ?? []).filter((b) => (b.sourceId ?? '').startsWith(`sp_${id}_`)).map((b) => ({ min: b.min.map((v) => +v.toFixed(3)), max: b.max.map((v) => +v.toFixed(3)), m: b.surface?.material })) }; }, W);
+    const zs = (kind) => [...new Set(boxes.trim.filter((b) => (kind === 'frieze') === (b.m === 'core.jade_band')).map((b) => (b.max[2] - b.min[2] < 0.1 ? +((b.min[2] + b.max[2]) / 2).toFixed(2) : null)))];
+    check(t.total === 12 && t.kinds.frieze === 4 && t.kinds.damp === 8 && !t.kinds.cornice, 'E: the free-standing wall in D has 12 trim pieces: 4 frieze, 8 damp, no cornice (a cornice needs a roofed bay behind the wall)', { ...t, friezeFacesZ: zs('frieze'), dampFacesZ: zs('damp') });
+    note('E: the free wall\'s blocks and where its trim lies (the frieze on both faces, the damp foot on one face only)', { blocks: boxes.blocks, friezeFacesZ: zs('frieze'), dampFacesZ: zs('damp') });
+    await look(page, [24, 5, -4], [24, 2, 8]);
+    await edShot(page, `${RAW}/a1-freewall-south-editor.jpg`);
+    await look(page, [24, 5, 20], [24, 2, 8]);
+    await edShot(page, `${RAW}/a1-freewall-north-editor.jpg`);
+  });
+
+  // ---- A3: the fixed wall (four free blocks saved as a set piece), placed in the D style.
+  let F = null, PIDF = null;
+  await section('A3 fixed wall in D', async () => {
+    await page.evaluate(([blocks]) => window.__editor.history.execute('Place blocks', { kind: 'addEntities', entities: blocks }), [[0, 1, 2, 3].map((i) => blockEntity(`fw_${i}`, [13 + 2 * i, Y, 24.25], [2, 4, 0.5], 'core.plaster', '#e8c078'))]);
+    await select(page, { entities: ['fw_0', 'fw_1', 'fw_2', 'fw_3'] });
+    const saved = await saveSelectionAs(page, 'Neutral wall D');
+    PIDF = saved.id;
+    check(!!saved.id && saved.building === false, 'A3: four free blocks (plaster in the D look\'s ochre) saved as a set piece: no building data', saved);
+    F = await page.evaluate(([pid, d]) => {
+      const ed = window.__editor;
+      ed.history.execute('Delete', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('fw_')) });
+      ed.pieces.pieceLook = d;
+      ed.pieces.placeSetPiece(pid, 2, 2, 0);
+      ed.pieces.pieceLook = '';
+      return (ed.doc.setPieces ?? []).find((p) => p.piece === pid)?.id ?? null;
+    }, [PIDF, D]);
+    const c = (await copies(page)).find((x) => x.id === F);
+    const t = await trimOf(page, F);
+    const shown = await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`)).map((e) => `${e.material}|${e.tint ?? ''}`), F);
+    check(!!F && c.pack === D && c.building === false && t.total === 0, 'A3: the fixed wall placed in the D style (the style is on the copy): 0 trim pieces', { copy: c, trim: t, shown });
+    // Change style on it with the tool as well (from the theme's to D): still nothing.
+    await styleOn(F, PLAIN);
+    await styleOn(F, D);
+    const t2 = await trimOf(page, F);
+    check(t2.total === 0, 'A3: Change style to plain and back to D on the fixed wall: still 0 trim pieces', t2);
+  });
+
+  // ---- A5: mixtures. (i) a building and a free block saved together; (ii) a D building exploded.
+  let MIX = null;
+  await section('A5 mixtures', async () => {
+    const r = await build(page, [{ part: 'room', from: [38, 18], to: [38, 18] }]);
+    const bs = await buildings();
+    const R4 = bs.find((x) => x.id !== R && x.id !== W)?.id ?? null;
+    check(r[0].ok && !!R4, 'A5: a second room (1 x 1 bay) with the Build tool', bs.find((x) => x.id === R4));
+    await styleOn(R4, D);
+    const t4 = await trimOf(page, R4);
+    check(t4.total === 32 && t4.kinds.frieze === 8 && t4.kinds.damp === 16 && t4.kinds.cornice === 8, 'A5: the room of 1 x 1 bay in D: 32 trim pieces (8 frieze, 16 damp, 8 cornice)', t4);
+    // One building alone: Save as set piece keeps it a building.
+    await select(page, { setPieces: [R4] });
+    const alone = await saveSelectionAs(page, 'Neutral room alone');
+    check(alone.building === true, 'A5: one building alone, "Save as set piece…": saved as a building (its building data kept; it goes to My structures too)', alone);
+    // The building and one free block: saved as its parts.
+    await page.evaluate(([b]) => window.__editor.history.execute('Place block', { kind: 'addEntities', entities: [b] }), [blockEntity('mix_blk', [38, Y, 22], [1, 1, 1], 'core.plaster', '#e8c078')]);
+    await select(page, { setPieces: [R4], entities: ['mix_blk'] });
+    const mix = await saveSelectionAs(page, 'Neutral mix');
+    check(!!mix.id && mix.building === false && mix.parts.filter((k) => k === 'block').length === 19, 'A5: a selection of the building and one free block, "Save as set piece…": one piece of 19 block parts (the room\'s 18 and the block), without building data', mix);
+    let placedAt = null;
+    for (const cell of [[1, 5], [3, 5], [5, 5], [1, 7]]) {
+      MIX = await page.evaluate(([pid, d, cell]) => { const ed = window.__editor; const n0 = (ed.doc.setPieces ?? []).length; ed.pieces.pieceLook = d; ed.pieces.placeSetPiece(pid, cell[0], cell[1], 0); ed.pieces.pieceLook = ''; const all = ed.doc.setPieces ?? []; return all.length > n0 ? all[all.length - 1].id : null; }, [mix.id, D, cell]);
+      if (MIX) { placedAt = cell; break; }
+    }
+    const tm = MIX ? await trimOf(page, MIX) : null;
+    const cm = (await copies(page)).find((x) => x.id === MIX);
+    check(!!MIX && tm.total === 0 && cm.pack === D, 'A5: a copy of that mixed piece placed in the D style: 0 trim pieces (the building inside it is blocks now and takes no trim)', { placedAt, copy: cm, trim: tm });
+    const tOrig = await trimOf(page, R4);
+    check(tOrig.total === 32, 'A5: the building it was saved from still has its 32', tOrig.kinds);
+    // Explode (the right-click menu's "Explode to tiles") on the D building.
+    const before = await trimOf(page, null);
+    await page.evaluate((id) => window.__editor.pieces.explode(id), R4);
+    await frames(page, 4);
+    const after = await trimOf(page, null);
+    const left = await page.evaluate((id) => ({ pieces: (window.__editor.doc.setPieces ?? []).some((p) => p.id === id), blocks: window.__editor.doc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block').length }), R4);
+    check(!left.pieces && left.blocks === 18 && before.mapTotal - after.mapTotal === 32, 'A5: "Explode to tiles" on the D building: 18 ordinary blocks stay, its 32 trim pieces go (frieze, damp and cornice are not parts)', { left, trimBefore: before.mapTotal, trimAfter: after.mapTotal });
+    await page.evaluate(() => window.__editor.undo());
+    await frames(page, 4);
+    const undone = await trimOf(page, R4);
+    check(undone.total === 32, 'A5: Undo puts the building and its trim back', undone.kinds);
+  });
+
+  // ---- The Structure Designer cannot hold a free block: tried in a2. PLAY TEST of what stands here.
+  await section('play', async () => {
+    const all = await copies(page);
+    const expect = {};
+    for (const c of all) expect[c.id] = (await trimOf(page, c.id)).kinds;
+    const mapTotal = (await trimOf(page, null)).mapTotal;
+    note('before PLAY TEST: every copy on the map and its trim in MapMaker\'s view', { copies: all.map((c) => ({ id: c.id, name: c.name, building: c.building, style: c.style, pack: c.pack })), trim: expect, mapTotal });
+    await look(page, [20, 26, -16], [20, 0, 14]);
+    await edShot(page, `${RAW}/a1-all-editor.jpg`);
+    const started = await playTest(page);
+    check(started, 'PLAY TEST starts');
+    if (!started) return;
+    const pt = await playedTrim(page);
+    const same = all.every((c) => sameKinds(pt.byCopy[c.id], expect[c.id]));
+    check(pt.total === mapTotal && same, `PLAY TEST: the played map carries ${pt.total} trim pieces, the same as MapMaker's view, copy by copy and kind by kind`, { played: pt, editor: expect });
+    check(pt.viewTrimBoxes === 0 && pt.viewLevelBoxes > 0, `PLAY TEST: none of the ${pt.total} trim pieces is among the ${pt.viewLevelBoxes} boxes the game builds its level from (what shots and effects meet): trim is drawn only`, { viewTrimBoxes: pt.viewTrimBoxes, viewLevelBoxes: pt.viewLevelBoxes });
+    // A ray at the room's south wall (its outer face at z 4.0): at the frieze's height (3.25 m; the band stands 3 cm
+    // proud) and at the cornice cap's (3.95 m; 21 cm proud). Solid trim would stop the ray 3 or 21 cm early.
+    const rays = await strike(page, [['at the frieze, 3.25 m up', [6, 3.25, 0], [0, 0, 1], 8], ['at the cornice cap, 3.95 m up', [6, 3.95, 0], [0, 0, 1], 8], ['at the damp foot, 0.3 m up', [6, 0.3, 0], [0, 0, 1], 8]]);
+    check(rays.every((r) => r.dist !== null && Math.abs(r.dist - 4) < 0.002), 'PLAY TEST: a ray at the D room\'s south wall meets the wall itself 4.000 m away at the frieze, the cornice and the damp foot: the trim in front of it stops nothing', rays.map((r) => `${r.label}: ${r.dist} m, ${r.wall?.source ?? ''}`));
+    await playShot(page, `${RAW}/a1-play-room.jpg`, [8, Y + 0.05, -4], 0, 0.05);
+    await playShot(page, `${RAW}/a1-play-freewall-south.jpg`, [24, Y + 0.05, 0], 0, 0.05);
+    await playShot(page, `${RAW}/a1-play-freewall-north.jpg`, [24, Y + 0.05, 16], Math.PI, 0.05);
+    await playShot(page, `${RAW}/a1-play-fixedwall.jpg`, [16, Y + 0.05, 9], 0, 0.05);
+    await endTest(page);
+  });
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/a1-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

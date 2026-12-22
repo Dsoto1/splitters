@@ -1,0 +1,24 @@
+// D4: a plain copy, a mirrored one and one turned once and mirrored; in the designer the structure grows west, then east. Does a copy move?
+import { session, makeHouse } from './lib.mjs';
+import { openD, saveD, back, corner, key, geom, shift, cur } from './dlib.mjs';
+// (Heights left out: a plinth lifts everything. A wall's middle shifts by up to 13 cm where it meets a new wall.)
+const flat = (q) => [q[0], 0, q[2]];
+const s = await session('d4-mirrored-copies');
+try {
+  await s.open(); const { id, copies } = await makeHouse(s);
+  await openD(s, copies[0]); let [ox, oz] = await corner(s); await s.look([ox + 6, 20, oz - 18], [ox + 6, 0, oz + 1]); await s.part('buildopen:door'); await s.click([ox + 2, 0, oz + 0.4]); await saveD(s); await back(s);
+  await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); await s.look([32, 60, -4], [32, 0, 36]); const c3 = await s.click([32, 0, 38]); await s.page.keyboard.press('Escape');
+  const all = (await s.copies()).map((c) => c.id); await s.select(copies[1]); await key(s, 'KeyM'); await s.select(all[2]); await key(s, 'KeyR'); await key(s, 'KeyM');
+  let was = await geom(s); s.row('d4', 'three linked copies: plain, mirrored (M), turned once and mirrored (R, M)', 'three', { third: c3.ok, at: was.map((g) => g.at), doorways: was.map((g) => g.doorway) }, was.length === 3 && was[1].at.mirror && was[2].at.mirror && was[2].at.rotation === 1);
+  const pic = async (n) => { await s.page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] })); await s.look([19, 62, 0], [19, 0, 21]); await s.pic(n); };
+  await pic('d4-before');
+  const say = async (how, toasts) => { const now = await geom(s); const m = now.map((g, i) => ({ copy: `rotation ${g.at.rotation}${g.at.mirror ? ', mirrored' : ''}`, anchorBefore: was[i].at, anchorAfter: g.at, doorwayBefore: was[i].doorway, doorwayAfter: g.doorway, moved: shift(was[i].blocks.map(flat), g.blocks.map(flat)) })); s.row('d4', how, 'no copy moves: every wall that was there stays in its place', { copies: m, toasts }, m.every((x) => !x.moved.east && !x.moved.north && [0, 2].every((k) => Math.abs(x.doorwayBefore[k] - x.doorwayAfter[k]) < 0.3))); was = now; };
+  const grow = async (how, a, b, n) => { await openD(s, copies[0]); [ox, oz] = await corner(s); await s.look([ox + 6, 40, oz - 14], [ox + 6, 0, oz + 6]); const bays = (await cur(s)).def.building.storeys[0].bays.length; await s.part('build:room'); await s.drag([ox + a[0], 0, oz + a[1]], [ox + b[0], 0, oz + b[1]]); const nb = (await cur(s)).def.building.storeys[0].bays.length; const t = await saveD(s); await back(s); await say(`${how} (${bays} to ${nb} bays), Ctrl+S, Back to map`, t); await pic(n); };
+  await grow('designer: a room of 1 x 3 bays against the west wall', [-2, 2], [-2, 10], 'd4-west');
+  await grow('designer: a room of 2 x 3 bays against the east wall', [18, 2], [22, 10], 'd4-east');
+  const wide = was; await key(s, 'Control+KeyZ'); const u = await geom(s); await key(s, 'Control+KeyY'); const r = await geom(s);
+  s.row('d4', "on the map: Ctrl+Z of the designer's last Save, Ctrl+Y", 'back one Save, every copy whole, then forward again', { undone: u.map((g, i) => shift(g.blocks, wide[i].blocks)), blocksAfterUndo: u.map((g) => g.blocks.length), redoSame: JSON.stringify(r) === JSON.stringify(wide), libraryRev: (await s.lib(id))?.building.rev, mapRev: (await s.def(id)).building.rev, toasts: await s.toasts() }, JSON.stringify(r) === JSON.stringify(wide) && u.every((g, i) => g.blocks.length < wide[i].blocks.length));
+  // The same on the map itself (no designer): a room joined to the plain copy's east wall there.
+  await s.look([14, 40, -10], [14, 0, 6]); was = await geom(s); const p = await s.select(copies[0]); await s.choose('#ed-bld-plinth', '0.5'); await say('on the map: inspector, Plinth 0.5 m', await s.toasts());
+  const last = await geom(s); const said = await s.save('Relia Wide'); await s.reload(); const x = await geom(s); await s.openInNewTab('Relia Wide'); const y = await geom(s); s.row('d4', `map saved (${said}), reloaded, opened in a new tab`, 'as before both times', { reload: JSON.stringify(x) === JSON.stringify(last), open: JSON.stringify(y) === JSON.stringify(last) }, JSON.stringify(x) === JSON.stringify(last) && JSON.stringify(y) === JSON.stringify(last));
+} catch (e) { s.row('d4', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('d4-crash').catch(() => {}); } finally { await s.end(); }

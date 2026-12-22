@@ -1,0 +1,3 @@
+// PROTO ART02-G3 (g3-rooms): runs only tools/proto/art02-g3-counts.test.ts (trim boxes by kind), never part of the suite.
+import { defineConfig } from 'vitest/config';
+export default defineConfig({ test: { include: ['tools/proto/art02-g3-counts.test.ts'], testTimeout: 60000 } });

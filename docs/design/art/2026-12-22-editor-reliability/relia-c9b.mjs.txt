@@ -1,0 +1,27 @@
+// Stage 3, LONG-BUILDING's limits: a room one below and at the highest level, a tall stack under a roof; Save each time.
+import { session, canon } from './lib.mjs';
+const s = await session('9b-limits');
+try {
+  await s.open(); await s.newMap(96); await s.page.evaluate(() => window.__editor.showPane('parts'));
+  const levels = () => s.page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).map((d) => ({ piece: d.id, levels: d.building?.storeys.map((x) => x.z), parts: d.parts.length })));
+  for (let z = 0; z <= 9; z++) {
+    await s.page.evaluate((z) => window.__editor.setLevel(z, true), z); const y = z * 4; await s.look([4, y + 26, -14], [4, y, 4]); await s.part('build:room'); await s.toasts(); const ok = await s.drag([2, y, 2], [6, y, 6]); const t = await s.toasts();
+    if (z < 7) { if (!ok) s.row('L (limits)', `Room on level ${z}`, 'built', { ok, t, levels: await levels() }, false); continue; }
+    const l = await levels(); const said = await s.save(z === 7 ? 'Relia Tall' : undefined); const told = [...t].some((x) => /Too tall|too tall|at most 8/.test(x)) || /Too tall/.test(await s.status());
+    s.row('L (limits)', `2 x 2 bay room on level ${z} on top of the others, then Ctrl+S`, 'built and saved, or refused with the reason; never built and then not savable', { built: ok, pieces: l, toasts: t, card: await s.status(), save: said }, ok ? /^Saved/.test(said) : told);
+    if (ok && !/^Saved/.test(said)) await s.undo();
+  }
+  const end = await levels(), dr = canon(await s.drawn()); const said = await s.save();
+  const again = async (how, toast) => s.row('L (limits)', `${end.map((x) => x.levels?.length).join(' + ')} storeys: ${how}`, 'the same buildings, drawn the same', { save: said, toast, levels: await levels(), sameDrawing: canon(await s.drawn()) === dr }, /^Saved/.test(said) && canon(await levels()) === canon(end) && canon(await s.drawn()) === dr);
+  await again('Ctrl+S, reload', await s.reload()); await again('a new tab, File, Open…', await s.openInNewTab('Relia Tall'));
+  // Nine storeys in one building: eight up and a basement; then, on a second map, a building without a roof and a room on level 8.
+  const nine = async (name, how, act) => {
+    await s.toasts(); const done = await act(); const said0 = await s.toasts(); const l = await levels(), d = canon(await s.drawn()); const said1 = await s.save(name); const r = await s.reload(); const l1 = await levels(), d1 = canon(await s.drawn()); const o = await s.openInNewTab(name ?? 'Relia Tall'); const l2 = await levels(), d2 = canon(await s.drawn()); const n = Math.max(...l.map((x) => x.levels.length));
+    s.row('L (limits)', `${how}; Ctrl+S, reload, a new tab, File, Open…`, 'nine storeys, saved, the same after the reload and the reopening', { done, toasts: said0, levels: l, save: said1, reload: r, sameAfterReload: canon(l1) === canon(l) && d1 === d, open: o, sameAfterOpening: canon(l2) === canon(l) && d2 === d }, n === 9 && /^Saved/.test(said1) && canon(l1) === canon(l) && d1 === d && canon(l2) === canon(l) && d2 === d);
+  };
+  await nine(undefined, 'eight storeys (levels 0 to 7) and "Dig basement"', async () => { const id = await s.page.evaluate(() => window.__editor.doc.setPieces[0].id); await s.select(id); const r = await s.rev(); await s.tap('#ed-bld-dig'); return s.changed(r); });
+  await s.page.evaluate(() => window.__editor.setLevel(7, true)); await s.look([50, 50, -40], [4, 14, 4]); await s.pic('9b-nine-storeys');
+  await s.newMap(96);
+  const lv = async (z) => { await s.page.evaluate((z) => window.__editor.setLevel(z, true), z); const y = z * 4; await s.look([4, y + 26, -14], [4, y, 4]); await s.part('build:room'); return s.drag([2, y, 2], [6, y, 6]); };
+  await nine('Relia Nine', 'rooms on levels 0 to 7, Roof: none, a room on level 8', async () => { for (let z = 0; z <= 7; z++) if (!(await lv(z))) return `no room on level ${z}`; await s.select((await s.copies())[0].id); const o = await s.page.$eval('#ed-bld-roof', (e) => [...e.options].map((x) => x.value)); const rf = o.includes('none') ? await s.choose('#ed-bld-roof', 'none') : `no such roof: ${o}`; return { roofNone: rf, level8: await lv(8) }; });
+} catch (e) { s.row('L (limits)', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('9b-crash').catch(() => {}); } finally { await s.end(); }

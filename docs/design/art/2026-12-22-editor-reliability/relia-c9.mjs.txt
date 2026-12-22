@@ -1,0 +1,38 @@
+// Stage 3, LONG-BUILDING. Rooms of 16 and 17 bays, rooms joined past 64 m, Esc in a drag, roof, paint on a long part, a level too high; on the map (WHERE=map) or in the Structure Designer (WHERE=designer).
+import { session, canon } from './lib.mjs';
+const W = process.env.WHERE ?? 'map', D = W === 'designer';
+const s = await session(`9-long-${W}`);
+const id9 = `L (${W})`;
+try {
+  await s.open(); await s.newMap(240);
+  if (D) { await s.page.evaluate(() => window.__editor.showPane('parts')); await s.tap('#ed-parts-new-structure'); await s.page.waitForFunction(() => window.__editor.designer.on); }
+  const st = () => s.page.evaluate(() => { const ed = window.__editor; const cs = ed.doc.setPieces ?? []; return cs.map((p) => { const d = ed.doc.setPieceDefs?.find((x) => x.id === p.piece); const bl = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`) && e.kind === 'block'); return { bays: d?.building?.storeys.reduce((n, x) => n + x.bays.length, 0), levels: d?.building?.storeys.map((x) => x.z), roof: d?.building?.roof, drawn: bl.length, longest: bl.length ? Math.max(...bl.flatMap((e) => [e.size[0], e.size[2]])) : 0, thinnest: bl.length ? Math.min(...bl.flatMap((e) => e.size)) : 0 }; }); });
+  const clear = async () => { for (let i = 0; i < 12 && (await st()).length; i++) await s.undo(); };
+  const cam = (x) => s.look([x, 78, -52], [x, 0, 6]);
+  const room = async (bays, x0 = -34, z = 2) => { await s.part('build:room'); await s.toasts(); await cam(x0 + bays * 2); const ok = await s.drag([x0, 0, z], [x0 + (bays - 1) * 4, 0, z + 4]); const inHand = await s.page.evaluate(() => { const b = window.__editor.build; return !!(b.drag ?? b.dragging ?? b.start ?? null); }); return { ok, inHand, status: await s.status(), toasts: await s.toasts() }; };
+  for (const n of [16, 17]) {
+    const r = await room(n); const b = await st(); s.row(id9, `Room card, drag ${n} x 2 bays (${n * 4} m)`, 'a building of that length, drawn, no block over 64 m', { ...r, buildings: b }, b.length === 1 && b[0].bays === n * 2 && b[0].drawn > 0 && b[0].longest <= 64.001);
+    if (n === 17) await s.pic(`9-${W}-17-bays`);
+    await s.page.keyboard.press('Escape'); await s.frames(2); await clear();
+  }
+  // Esc in the middle of a drag of 17 bays, then a small room.
+  { await s.part('build:room'); await cam(0); const a = await s.point([-34, 0, 2]); const b = await s.at([30, 0, 6]); await s.page.mouse.down(); await s.page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 }); await s.page.mouse.move(b.x, b.y, { steps: 4 }); await s.frames(3); await s.page.keyboard.press('Escape'); await s.frames(2); await s.page.mouse.up(); await s.frames(3); const none = await st(); await s.part('build:room'); const r = await s.drag([-2, 0, 2], [2, 0, 6]); const one = await st(); s.row(id9, 'Esc in the middle of a drag of 17 bays, button let go; then a room of 2 x 2 bays', 'nothing from the first; the second is built', { afterEsc: none, then: one, applied: r }, none.length === 0 && one.length === 1 && one[0].bays === 4); await clear(); }
+  // Two rooms of 10 bays side by side: one building of 80 m.
+  const j1 = await room(10, -42); const j2 = await room(10, -2); let b = await st(); s.row(id9, 'two rooms of 10 x 2 bays, the second against the first', 'one building of 40 bays (80 m), drawn', { second: j2, buildings: b }, b.length === 1 && b[0].bays === 40 && b[0].drawn > 0 && b[0].longest <= 64.001);
+  if (b.length === 1 && b[0].bays === 40) {
+    const pid = (await s.copies())[0].id;
+    // Paint: a click far along on the floor and on the south wall: the part clicked is the part coloured.
+    for (const [name, p, mat] of [['the south wall 70 m along', [30, 1.5, 0], 'core.red_brick'], ['the floor 70 m along', [30, 0, 4], 'core.concrete']]) {
+      await s.page.evaluate((m) => { window.__editor.showPane('paint'); document.querySelector(`.mat-btn[data-material="${m}"]`).click(); }, mat); await s.page.selectOption('#ed-piece-scope', 'part');
+      await s.look(name.includes('floor') ? [30, 16, -4] : [30, 4, -14], p); const q = await s.at(p); await s.page.mouse.move(q.x, q.y); await s.frames(4); await s.page.mouse.move(q.x + 1, q.y); await s.frames(3); const r = await s.rev(); await s.page.mouse.click(q.x + 1, q.y); const ok = await s.changed(r);
+      const got = await s.page.evaluate(([pid, mat, p]) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${pid}_`) && e.material === mat).map((e) => ({ x: [e.position[0] - e.size[0] / 2, e.position[0] + e.size[0] / 2], covers: Math.abs(e.position[0] - p[0]) <= e.size[0] / 2 + 0.01 && Math.abs(e.position[2] - p[2]) <= e.size[2] / 2 + 0.6 })), [pid, mat, p]);
+      s.row(id9, `Paint, this surface only, click ${name}`, 'the clicked part takes it', { applied: ok, painted: got }, ok && got.some((g) => g.covers));
+    }
+    await s.select(pid); const rf = await s.choose('#ed-bld-roof', 'gable'); b = await st(); s.row(id9, 'Roof: gable on the 80 m building', 'drawn, no block over 64 m', { applied: rf, buildings: b, toasts: await s.toasts() }, rf && b[0].roof === 'gable' && b[0].longest <= 64.001);
+    await s.page.evaluate(() => { window.__editor.setTool({ kind: 'select' }); window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }); }); await s.look([0, 34, -46], [0, 0, 4]); await s.pic(`9-${W}-joined-gable`);
+  }
+  // Reopen.
+  if (D) { await s.page.keyboard.press('Control+KeyS'); const dlg = await s.page.waitForSelector('#ed-design-name-dialog[open]', { timeout: 6000 }).catch(() => null); if (dlg) { await s.page.fill('#ed-design-name-input', 'Relia Long'); await s.tap('#ed-design-name-ok'); } s.row(id9, "the designer's Save", 'saved', await s.toasts(), !!dlg); await s.tap('#ed-design-back'); if (await s.page.$('#ed-design-back-dialog[open]')) await s.tap('#ed-design-discard');
+    const id = (await s.lib()).find((x) => /relia_long/.test(x)); if (id) { await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); await s.look([0, 78, -52], [0, 0, 6]); await s.click([0, 0, 6]); await s.page.keyboard.press('Escape'); } }
+  if ((await s.copies()).length) { const want = canon(await st()), dr = canon(await s.drawn()); const said = await s.save(`Relia Long ${W}`); const op = await s.openInNewTab(`Relia Long ${W}`); const now = await st(); s.row(id9, `Ctrl+S (${said}), a new tab, File, Open…`, 'as before, the paint on the same parts', { said: op, same: canon(now) === want, sameDrawing: canon(await s.drawn()) === dr, buildings: now }, now.length > 0 && canon(now) === want && canon(await s.drawn()) === dr); }
+} catch (e) { s.row(id9, 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic(`9-${W}-crash`).catch(() => {}); } finally { await s.end(); }

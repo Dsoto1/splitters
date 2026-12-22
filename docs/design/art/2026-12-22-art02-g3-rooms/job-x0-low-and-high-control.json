@@ -1,0 +1,45 @@
+[
+ {
+  "quality": "low",
+  "tag": "low",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "jc",
+     "j3",
+     "q0",
+     "qc",
+     "q3"
+    ],
+    "stops": [
+     "near",
+     "far",
+     "inside"
+    ]
+   }
+  ]
+ },
+ {
+  "quality": "high",
+  "tag": "high-noskirts",
+  "query": "perfoff=sunskirts",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "jc",
+     "j3",
+     "q3"
+    ],
+    "stops": [
+     "inside",
+     "inN",
+     "inE",
+     "inW",
+     "floorS"
+    ]
+   }
+  ]
+ }
+]

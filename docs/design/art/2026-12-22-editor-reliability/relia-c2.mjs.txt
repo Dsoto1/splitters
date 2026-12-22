@@ -1,0 +1,42 @@
+// Check 2: the advice for main (QUEUE line 93): take the structure out of My structures, edit it, put it back afterwards.
+import { session, makeHouse, feats, plain, canon } from './lib.mjs';
+const s = await session('2-advice');
+try {
+  await s.open();
+  const { id, copies } = await makeHouse(s);
+  const card = async () => { await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); };
+  const libOf = async () => feats(await s.lib(id));
+  const f0 = await s.drawn();
+  await card(); await s.toasts(); await s.tap('#ed-sp-delete');
+  s.row('2', 'take it out: its card in My structures, "Delete from my pieces", OK', 'gone from My structures; the map keeps its version and both copies', { library: await s.lib(id), asked: s.dialogs, map: feats(await s.def(id)), copies: (await s.copies()).length, sameDrawing: JSON.stringify(await s.drawn()) === JSON.stringify(f0), cardStillListed: !!(await s.page.$(`.ed-struct-card[data-structure="${id}"]`)), toasts: await s.toasts() }, (await s.lib(id)) === null && (await s.copies()).length === 2 && !!(await s.def(id)));
+  await s.page.keyboard.press('Escape');
+  const south = async () => s.look([6, 16, -16], [6, 0, 4]);
+  const has = { window: (f) => (f.openings.window ?? 0) >= 1, door: (f) => (f.openings.door ?? 0) >= 1, roof: (f) => f.roof === 'gable', posts: (f) => f.posts === 'timber', arch: (f) => (f.openings.arch ?? 0) >= 1, window2: (f) => (f.openings.window_arched ?? 0) >= 1, posts2: (f) => f.posts === 'pillar' };
+  const done = [];
+  const report = async (step, get = () => s.def(id)) => { const f = feats(await get()); const kept = done.filter((k) => has[k](f)); s.row('2', step, `there: ${done.join(', ')}`, { kept, lost: done.filter((k) => !kept.includes(k)), version: f, library: await libOf(), toasts: await s.toasts() }, kept.length === done.length); };
+  await south(); await s.part('buildopen:window'); await s.click([2, 0, 0.4]); done.push('window');
+  await south(); await s.part('buildopen:door'); await s.click([6, 0, 0.4]); done.push('door');
+  await s.select(copies[0]); await s.choose('#ed-bld-roof', 'gable'); done.push('roof');
+  await s.select(copies[0]); await s.choose('#ed-bld-posts', 'timber'); done.push('posts');
+  await south(); await s.part('buildopen:arch'); await s.click([10, 0, 0.4]); done.push('arch');
+  await report('five edits on the map while it is out of My structures');
+  const d5 = canon(await s.def(id)); const dr = canon(await s.drawn());
+  await card(); await s.toasts(); await s.tap('#ed-sp-keep'); await s.page.keyboard.press('Escape');
+  s.row('2', 'put it back: its card, "Save to my pieces"', 'My structures holds the edited version; map and copies as they were', { librarySameAsMap: canon(await s.lib(id)) === d5, mapSame: canon(await s.def(id)) === d5, drawnSame: canon(await s.drawn()) === dr, library: await libOf(), toasts: await s.toasts() }, canon(await s.lib(id)) === d5 && canon(await s.def(id)) === d5 && canon(await s.drawn()) === dr);
+  await s.save('Relia Three'); const said = await s.reload(); await s.toasts(); await report(`saved, reloaded (${said})`);
+  // The trap: the Structure Designer's own Save puts it back in My structures.
+  await card(); await s.tap('#ed-sp-delete'); await s.page.keyboard.press('Escape');
+  await s.select(copies[0]); await s.tap('#ed-struct-designer'); await s.page.waitForFunction(() => window.__editor.designer.on);
+  const p = await s.page.evaluate(() => window.__editor.doc.setPieces[0]); const ox = p.x * 8 + (p.bay?.[0] ?? 0) * 4 - 4, oz = p.y * 8 + (p.bay?.[1] ?? 0) * 4 - 4;
+  const inDes = () => s.page.evaluate(() => { const ed = window.__editor; const q = ed.doc.setPieces?.[0]; return JSON.parse(JSON.stringify(ed.doc.setPieceDefs.find((d) => d.id === q.piece))); });
+  const north = () => s.look([ox + 6, 18, oz + 29], [ox + 6, 0, oz + 9]);
+  await north(); await s.part('buildopen:window_arched'); const w2 = await s.click([ox + 2, 0, oz + 11.6]); done.push('window2');
+  await s.select(p.id); done[done.indexOf('posts')] = 'posts2'; await s.choose('#ed-bld-posts', 'pillar');
+  await report(`taken out again, Open in designer, two edits (applied ${w2.ok})`, inDes);
+  await s.page.keyboard.press('Control+KeyS'); await s.frames(4);
+  s.row('2', "the designer's Save", 'as advised, the structure stays out of My structures until put back by hand', { libraryNow: await libOf(), toasts: await s.toasts() }, (await s.lib(id)) === null);
+  has.window3 = (f) => (f.openings.window_sash ?? 0) >= 1; has.window4 = (f) => (f.openings.slit ?? 0) >= 1;
+  await north(); await s.part('buildopen:window_sash'); await s.click([ox + 6, 0, oz + 11.6]); done.push('window3');
+  await north(); await s.part('buildopen:slit'); await s.click([ox + 10, 0, oz + 11.6]); done.push('window4');
+  await report('two more edits in the designer after that Save', inDes);
+} catch (e) { s.row('2', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('2-crash').catch(() => {}); } finally { await s.end(); }

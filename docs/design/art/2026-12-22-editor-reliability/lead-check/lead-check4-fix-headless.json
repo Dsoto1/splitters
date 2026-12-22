@@ -1,0 +1,72 @@
+{
+  "control": {
+    "dirty": false,
+    "listedInTab": [],
+    "freshPage": {
+      "saved": "Mine",
+      "drafts": []
+    }
+  },
+  "case": {
+    "draftRowsBeforeTheLastEdit": [
+      {
+        "name": "First",
+        "editRev": 1
+      }
+    ],
+    "afterSave": {
+      "dirty": false,
+      "listedInTab": []
+    },
+    "freshPage": {
+      "saved": "Mine",
+      "drafts": []
+    },
+    "reload": {
+      "resumed": true,
+      "shows": "Mine",
+      "dirty": false,
+      "toasts": [
+        "Back to \"Mine\" after the reload"
+      ]
+    }
+  },
+  "nothingHeld": [
+    {
+      "saveAfterLastEditMs": 390,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    },
+    {
+      "saveAfterLastEditMs": 398,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    },
+    {
+      "saveAfterLastEditMs": 399,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    },
+    {
+      "saveAfterLastEditMs": 400,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    }
+  ]
+}

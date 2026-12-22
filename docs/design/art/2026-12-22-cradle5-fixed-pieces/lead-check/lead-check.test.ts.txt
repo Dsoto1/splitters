@@ -1,0 +1,93 @@
+// LEAD CHECK (lane A's second session, 22 Dec 2026; evidence only, never part of the suite, never committed as code:
+// kept as a .txt beside the notes). Headless, with the shared code itself and a look-D style made up in memory (no
+// style file, no map file): which of a map maker's own structures get look D's trim (jade frieze, damp foot, cornice).
+//   npx vitest run --config tools/proto/lead-check.vitest.config.ts
+import { expect, test } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import {
+  addSetPieceDefCommand, applyCommand, buildingTrim, builtInSetPieces, deriveBuilding, lookAsPack, mapAsPlayed, newMapDocument, placeSetPieceCommand, roomCommand,
+  setPieceFromSelection, setPieceParts, setPieceTrim, withMapLooks,
+  type MapDocument, type SetPieceLibrary, type SetPieceRolePack, type TrimKind, type WorldBox,
+} from '../../packages/shared/src/index.ts';
+
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
+  return r as T;
+};
+const D = { frieze: { material: 'core.jade_band' }, damp: { role: 'stone' as const }, cornice: { role: 'trim' as const } };
+const ochre = {
+  stone: { material: 'core.plaster', tint: '#e8c078' }, trim: { material: 'core.pbr_limestone', tint: null }, floor: { material: 'core.pbr_limestone', tint: null },
+  paving: { material: 'core.pbr_limestone', tint: null }, roof: { material: 'core.plaster', tint: null }, wood: { material: 'core.cedar', tint: null }, metal: { material: 'core.brass', tint: null },
+  facade: 'temple', door: 'oak', glass: 'none',
+};
+const base = builtInSetPieces();
+const packD = { id: 'lead_d', displayName: 'Lead check: look D', themes: [], roles: ochre, building: { trim: D } } as unknown as SetPieceRolePack;
+const packPlain = { id: 'lead_plain', displayName: 'Lead check: plain', themes: [], roles: ochre } as unknown as SetPieceRolePack;
+const lib: SetPieceLibrary = { pieces: base.pieces, packs: new Map([...base.packs, ['lead_d', packD], ['lead_plain', packPlain]]) };
+const block = (id: string, position: [number, number, number], size: [number, number, number], material = 'core.plaster', tint: string | null = '#e8c078') =>
+  ({ id, kind: 'block', position, size, yaw: 0, material, tint, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }) as unknown as MapDocument['entities'][number];
+const kinds = (pieces: readonly { kind: TrimKind }[]) => {
+  const out: Partial<Record<TrimKind, number>> = {};
+  for (const t of pieces) out[t.kind] = (out[t.kind] ?? 0) + 1;
+  return out;
+};
+const result: Record<string, unknown> = {};
+
+test('look D: a Build-tool room gets it, a fixed piece of blocks gets none, a saved look cannot carry it', () => {
+  const d0 = newMapDocument('Lead check (never saved)', new Date('2026-12-22T00:00:00Z'));
+  let doc: MapDocument = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [], theme: 'core.prototype' }, entities: [] };
+
+  // 1. A room of 2 x 1 bays from the Build tool, in the D style.
+  const made = ok(roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 0 }, 0, 'room', lib));
+  doc = applyCommand(doc, made.command);
+  doc = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === made.placement ? { ...p, pack: 'lead_d' } : p)) };
+  const room = doc.setPieces!.find((p) => p.id === made.placement)!;
+  const roomDef = doc.setPieceDefs!.find((x) => x.id === room.piece)!;
+  expect(roomDef.building).toBeTruthy();
+  const roomTrim = setPieceTrim(room, roomDef, doc.classicStructure.theme, lib);
+  const roomKinds = kinds(buildingTrim(roomDef.building!, deriveBuilding(roomDef.building!), () => D));
+  result.room2x1 = { hasBuildingData: true, trimBoxes: roomTrim.length, kinds: roomKinds, parts: roomDef.parts.length };
+  expect(roomTrim.length).toBeGreaterThan(0);
+
+  // The same room in the plain style, and in a saved look of the map's own made from the D style's roles.
+  const plain = setPieceTrim({ ...room, pack: 'lead_plain' }, roomDef, doc.classicStructure.theme, lib);
+  const saved = lookAsPack({ id: 'my_lead_d', displayName: 'Saved from D', roles: packD.roles } as never);
+  const withLook = withMapLooks({ lookDefs: [{ id: 'my_lead_d', displayName: 'Saved from D', roles: packD.roles }] } as never, lib);
+  const inSavedLook = setPieceTrim({ ...room, pack: 'my_lead_d' }, roomDef, doc.classicStructure.theme, withLook);
+  result.roomPlain = { trimBoxes: plain.length };
+  result.roomInSavedLook = { packHasBuilding: 'building' in saved, trimBoxes: inSavedLook.length };
+  expect(plain.length).toBe(0);
+  expect(inSavedLook.length).toBe(0);
+
+  // 2. A fixed piece: four free blocks (a wall 8 x 4 x 0.5 m in four pieces), saved as a set piece of the map's own.
+  const ids = ['w1', 'w2', 'w3', 'w4'];
+  doc = { ...doc, entities: [...doc.entities, ...ids.map((id, i) => block(id, [40 + 1 + 2 * i, 0, 4], [2, 4, 0.5]))] };
+  const from = ok(setPieceFromSelection(doc, { tiles: [], entities: ids, setPieces: [] } as never, [5, 0, 0], { id: 'local.lead_wall', displayName: 'Lead wall', library: lib }));
+  result.fixedDefinition = {
+    hasBuildingData: !!from.definition.building, family: (from.definition as { family?: string }).family ?? null, parts: from.definition.parts.length,
+    partMaterials: from.definition.parts.map((p) => (p as { material?: unknown }).material ?? null), packMatched: from.pack, problems: from.problems,
+  };
+  doc = applyCommand(doc, ok(addSetPieceDefCommand(doc, from.definition)));
+  doc = { ...doc, entities: doc.entities.filter((e) => !ids.includes(e.id)) };
+  const placed = ok(placeSetPieceCommand(doc, 'local.lead_wall', 5, 0, 0, 0, { pack: 'lead_d', library: lib }));
+  doc = applyCommand(doc, placed.command);
+  const wall = doc.setPieces!.find((p) => p.id === placed.placement.id)!;
+  const wallTrim = setPieceTrim(wall, from.definition, doc.classicStructure.theme, lib);
+  const wallParts = setPieceParts(wall, from.definition, doc.classicStructure.theme, lib);
+  result.fixedWallInD = { trimBoxes: wallTrim.length, blocks: wallParts.entities.length, materials: [...new Set(wallParts.entities.map((e) => `${(e as { material?: string }).material} ${(e as { tint?: string | null }).tint}`))] };
+  expect(wallTrim.length).toBe(0);
+
+  // 3. The whole map as a match plays it: only the room's boxes are there.
+  const played = mapAsPlayed(doc, lib) as MapDocument & { setPieceTrim?: WorldBox[] };
+  result.asPlayed = { trimBoxes: played.setPieceTrim?.length ?? 0 };
+  expect(played.setPieceTrim?.length ?? 0).toBe(roomTrim.length);
+
+  // 4. No shipped style gives the frieze, the damp foot or the salt line.
+  const shipped = [...base.packs.values()].filter((p) => p.building?.trim).map((p) => ({ id: p.id, kinds: Object.keys(p.building!.trim!) }));
+  result.shippedStylesWithTrim = shipped;
+  result.shippedStylesWithFriezeDampSalt = shipped.filter((s) => s.kinds.some((k) => k === 'frieze' || k === 'damp' || k === 'salt')).map((s) => s.id);
+  expect(result.shippedStylesWithFriezeDampSalt).toEqual([]);
+
+  if (process.env.LEAD_CHECK_OUT) writeFileSync(process.env.LEAD_CHECK_OUT, JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify(result));
+});

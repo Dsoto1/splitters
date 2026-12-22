@@ -1,0 +1,14 @@
+// Check 8 (found on the way): after a Save, does a reload come back as saved, or as "unsaved changes"?
+import { session, plain, snap } from './lib.mjs';
+const s = await session('8-reload-after-save');
+const info = () => s.page.evaluate(async () => { const ed = window.__editor; const r = await new Promise((res) => { const q = indexedDB.databases ? indexedDB.databases() : Promise.resolve([]); q.then(res); }); return { dirty: ed.saving.isDirty(), rev: ed.history.revision, savedRev: ed.saving.savedRevision, drafts: ed.draftIds(), dbs: r.map((x) => x.name) }; });
+try {
+  for (const [label, edits, undo, wait] of [['one edit, Save, 5 s, reload', 1, 0, 5000], ['one edit, wait 4 s, Save, 5 s, reload', 1, 0, 5000, 4000], ['five edits, five undos, five redos, Save, 5 s, reload', 5, 5, 5000], ['one edit, Save, reload at once', 1, 0, 0]]) {
+    await s.page.goto('about:blank'); await s.newPage(); await s.open(); await s.newMap(96); await s.look([14, 40, -20], [14, 0, 8]);
+    for (let i = 0; i < edits; i++) { await s.part('build:room'); await s.drag([i * 12 - 22, 0, 2], [i * 12 - 18, 0, 6]); }
+    for (let i = 0; i < undo; i++) await s.undo(); for (let i = 0; i < undo; i++) await s.redo();
+    if (/wait 4/.test(label)) await s.page.waitForTimeout(4000);
+    const a = await info(); const said = await s.save(`Relia R${label.length}`); const at0 = await info(); await s.page.waitForTimeout(wait); const at1 = await info(); const doc = await snap(s);
+    const back = await s.reload(0); s.row('8', label, 'back as the saved map, nothing unsaved', { said, beforeSave: a, afterSave: at0, beforeReload: at1, afterReload: await info(), toast: back, sameContent: (await snap(s)) === doc }, !/unsaved changes/.test(back));
+  }
+} catch (e) { s.row('8', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); } finally { await s.end(); }

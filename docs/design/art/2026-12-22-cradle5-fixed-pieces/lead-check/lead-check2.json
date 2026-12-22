@@ -1,0 +1,20 @@
+{
+  "formatVersion": 79,
+  "sameNumber": {
+    "loads": true,
+    "partKeptKey": false,
+    "lookKeptKey": false,
+    "blockKeptKey": false,
+    "issuesSaid": [
+      "warning spawn.few: 1 spawn point for up to 8 players; spawns will be shared (matches of 12+ players add spawn points of their own on open ground, but placed one",
+      "suggestion pickup.no_health: no health pickups: fights will snowball"
+    ],
+    "writtenAgainHasKeys": false
+  },
+  "nextNumber": {
+    "loads": false,
+    "said": [
+      "format.version: map format v80 is newer than this game supports (v79)"
+    ]
+  }
+}
