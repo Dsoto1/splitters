@@ -689,8 +689,21 @@ export function glassIssues(map: MapDocument, catalog: TileCatalog = coreCatalog
   return out;
 }
 
+/** A map file's sections, in the order they are written. */
+const SECTIONS = Object.keys(MapDocument.shape);
+
+/**
+ * The map with its sections in the file's order. An edit that sets one (its walks, its set pieces) leaves it last in the
+ * document (editor/commands.ts): written so, one walk moved showed as thousands of lines moved in the file.
+ */
+function inFileOrder(map: MapDocument): MapDocument {
+  const at = (k: string) => (SECTIONS.includes(k) ? SECTIONS.indexOf(k) : SECTIONS.length);
+  return Object.fromEntries(Object.entries(map).sort(([a], [b]) => at(a) - at(b))) as MapDocument;
+}
+
 /** Serialise with stable key order and trailing newline so map files diff cleanly. */
-export function serializeMap(map: MapDocument): string {
+export function serializeMap(doc: MapDocument): string {
+  const map = inFileOrder(doc);
   const t = map.terrain;
   if (!t) return `${JSON.stringify(map, null, 2)}\n`;
   // The terrain's grids are written a grid row to a line (a 321 × 321 terrain is 100,000 heights: one to a line, as

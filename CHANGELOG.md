@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
 - **Bots no longer get trapped behind a jump:** a bot that came back to a jump it had just made was counted as held up there, and the jump was then closed to every bot for the rest of the match. On Iron Coast that shut the only way out of a sunken floor, and bots piled up in it. And a bot that falls short of a jump counts as one miss: every hop it made down in the gap was a miss of its own, and three misses shut the jump too.
