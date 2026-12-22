@@ -5,6 +5,12 @@ standstill at Rail Stockyard's tile seam. That was my mistake: the 28 of 150 run
 without it none stops. This is the real one, found while checking that. **No game code is changed here:** a count, a failing test and
 what it depends on.
 
+> **The cause is found and the cure is built (movement lane, 20:12 UTC; branch `wip/fix-diagonal-stop` def7bb005, not on main yet).**
+> On that line the physics package's snap to the ground misses the floor's face and ends the move inside the floor; the game's own room
+> test then puts the player back, every tick the same. With the cure such a move keeps its step at the height it had. This page's count
+> on it, as lane B's lead reports: 0 of 19,744 runs at the start points, 0 of 24,207 on the line. The branch has its own test
+> (`diagonalStop.test.ts`), so the one below is no longer needed.
+
 ## What happens
 
 **A body that runs exactly along a floor's corner-to-corner line can stand still in the middle of the flat, empty floor, and it stays
@@ -31,7 +37,7 @@ stand on (to a millimetre), 487 of them also face along the grid, and two keys t
 ## What it depends on
 
 - **Not on a seam or a prop.** One floor of 8 x 8 m and nothing else is enough: with its middle at (72, 8), 12 of 17 starts stop.
-- **On rounding, it seems:** with the floor's middle at (0, 0), (4, 4) or (20, 20), where x and z are always the same number, none of
+- **On rounding:** with the floor's middle at (0, 0), (4, 4) or (20, 20), where x and z are always the same number, none of
   the 17 stops.
 - **Seldom on the ground.** On Rail Stockyard's `tile_032` the same 62 of 211 stop with the ground taken out. Only two start points on
   Coldwater Gulch (`spawn_025`, `spawn_072`) need the ground 15 cm under their floor; those run straight across it, not along the line.

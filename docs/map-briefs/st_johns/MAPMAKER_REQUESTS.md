@@ -110,7 +110,10 @@ Three things this page said before were wrong (corrected 2026-12-22):
 ## 3. When requests 2 to 7 land: which copies on the map take what
 
 **Lane A's 2 to 5 and 7 are on main** since 2026-12-22 (f6962206d); 6 was no fault of the piece. What is plainly a fault is mended in the piece and shows on the map by itself. What adds a choice
-needs a step here: `draft-campus-pieces.json`, held, seven steps, with lane A's own names.
+needs a step here: `draft-campus-pieces.json`, **held for the owner**, seven steps, with lane A's own names.
+
+**Lane A calls the pieces finished (22 Dec 2026, 20:55 UTC) and names the same seven steps.** They wait for the owner's yes and for lane
+A's next round on main, which brings the arch's two stone feet. Lane A's count: 3,074 solid blocks today, 3,077 with the seven.
 
 **Tried with that branch on a scratch copy (2026-12-22):** all seven steps apply. The new pieces alone took the map from
 3,093 to 3,074 solid blocks (so it is on main now), the seven steps make it 3,076. `validate-map` has nothing new, there are no traps, and every spawn
@@ -136,6 +139,7 @@ lane A's check commit 587b97e1e, 22 pictures on High:
 | 4 | Brennock east, `setpiece_a3c0dpzi2u` | **Windows**, together with its First-floor door "Double" for the skyway: no wide window there, the top one over it yes |
 | 4 | Brennock west, `setpiece_w2p496421w` | **Windows over the door only** (see below) |
 | 4 | the Wexcombe and DeVarne corner, `setpiece_ag9260atkh` | as today: that end is inside Wexcombe on all three floors |
+| 4, the same bay with the roof stair | DeVarne's north end, `setpiece_xcgqnhf6qe` | **Lane A's suggestion, not in the list and not tried: End front: Paired.** The plan for that front asks for paired windows, and it takes three blocks fewer |
 | 7, Gable Annex | Lantern Hall's north end, `setpiece_hgx183rbia` | **West wall: a blind arch**, so nothing new looks in or out |
 | 3, 5 and the rest of 7 | one copy each | nothing: mended in the piece |
 
