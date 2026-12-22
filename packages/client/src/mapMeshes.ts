@@ -86,6 +86,48 @@ class FaceBuffer {
   }
 }
 
+/**
+ * FaceBuffer's vertex data for a list of faces, written straight into arrays of the right size: MapMaker makes the
+ * meshes an edit touched again (a hundred of them after a structure's Save), and lists grown a number at a time took
+ * several times as long and left as much again for the next garbage collection.
+ */
+function faceVertexData(faces: readonly RenderFace[], uvScale: number, wrap = false): VertexData {
+  let n = 0;
+  for (const f of faces) n += f.corners.length;
+  const positions = new Float32Array(n * 3);
+  const normals = new Float32Array(n * 3);
+  const uvs = new Float32Array(n * 2);
+  const indices = new Uint32Array((n - 2 * faces.length) * 3);
+  let v = 0;
+  let o = 0;
+  for (const { corners, normal, flat, flatNormal: fn } of faces) {
+    const base = v;
+    for (let i = 0; i < corners.length; i++, v++) {
+      const c = corners[i]!;
+      const f = flat[i]!;
+      positions[v * 3] = c[0];
+      positions[v * 3 + 1] = c[1];
+      positions[v * 3 + 2] = c[2];
+      normals[v * 3] = normal[0];
+      normals[v * 3 + 1] = normal[1];
+      normals[v * 3 + 2] = normal[2];
+      uvs[v * 2] = (wrap && fn[1] === 0 ? f[0] + f[2] : fn[0] !== 0 ? f[2] : f[0]) * uvScale;
+      uvs[v * 2 + 1] = (fn[1] !== 0 ? f[2] : f[1]) * uvScale;
+    }
+    for (let k = 1; k < corners.length - 1; k++) {
+      indices[o++] = base;
+      indices[o++] = base + k + 1;
+      indices[o++] = base + k;
+    }
+  }
+  const vd = new VertexData();
+  vd.positions = positions;
+  vd.normals = normals;
+  vd.uvs = uvs;
+  vd.indices = indices;
+  return vd;
+}
+
 /** Plain vertex data for a set of boxes (ghost previews, outlines). */
 export function boxVertexData(boxes: readonly WorldBox[]): VertexData {
   const buf = new FaceBuffer();
@@ -541,10 +583,8 @@ export class MapStyler {
       into.set(key, had);
       return had.mesh;
     }
-    const buf = new FaceBuffer();
-    for (const f of g.faces) buf.add(f.corners, f.normal, 1 / g.style.material.scale, f.flat, f.flatNormal, g.style.material.wrap);
     const mesh = new Mesh(`${name}_${key}`, this.scene);
-    buf.toVertexData().applyToMesh(mesh);
+    faceVertexData(g.faces, 1 / g.style.material.scale, g.style.material.wrap).applyToMesh(mesh);
     mesh.material = this.material(g.style);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
