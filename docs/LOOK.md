@@ -189,6 +189,14 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
   changed mid-match applies from the next map). The normal-map lookup is taken on every pixel and then chosen (it sat
   in a branch: undefined mip level on some phone GPUs). WebGL2 (the merged level); WebGPU draws the level unmerged.
 
+### The sky's join
+
+The sky is one picture wrapped round, its two ends meeting due west. In a 2 x 2 pixel block across the join the picture
+coordinate jumps by the whole width, and Babylon's default anisotropic filter (4) then averages four places all round the
+sky: a bright upright line two pixels wide, strongest at dusk, that came and went as the view turned. The sky's pictures
+(and the stars of space) have that filter at 1 (`backdrop.ts`), which also covers the water, as it reads the same picture.
+Any new sky picture needs the same. Test: `packages/client/test/skySeam.test.ts`.
+
 ### Lamps' tiles: no dark band at the view's edge
 
 Map lamps light a pixel only if the lamp mask says the lamp reaches that pixel's screen tile (Babylon's clustered
