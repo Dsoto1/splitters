@@ -29,7 +29,7 @@ describe("the record of a hosted match's links (window.__net.links)", () => {
     f.dataChannel.fire('error', { error: { errorDetail: 'sctp-failure', sctpCauseCode: 12, message: 'User-Initiated Abort, reason=Close called' } });
     f.dataChannel.fire('close');
     f.emit('close');
-    expect(said()).toEqual(['host: connection connected', 'host: open', 'host: channel error sctp-failure 12 User-Initiated Abort, reason=Close called', 'host: channel closed', 'host: closed, N s after it opened']);
+    expect(said()).toEqual(['host: connection connected', 'host: open', 'host: channel error sctp-failure 12, the far page closed it', 'host: channel closed', 'host: closed, N s after it opened']);
   });
 
   it('a link whose network path failed says so, and one that never opened', () => {
@@ -41,6 +41,16 @@ describe("the record of a hosted match's links (window.__net.links)", () => {
     f.emit('close');
     // (The library's own words name the game's code: only the error's type is kept.)
     expect(said()).toEqual(['friend 1: path failed', 'friend 1: error negotiation-failed', 'friend 1: closed before it opened']);
+  });
+
+  it("a channel error keeps its kind and number, never the browser's own words", () => {
+    const f = fake();
+    watchLink('friend 2', f.conn);
+    f.emit('open');
+    f.dataChannel.fire('error', { error: { errorDetail: 'data-channel-failure', sctpCauseCode: null, message: 'Failure from 192.0.2.7 for tiletrigger-ABC123' } });
+    f.dataChannel.fire('error', { error: { message: 'something else' } });
+    f.dataChannel.fire('error', {});
+    expect(said()).toEqual(['friend 2: open', 'friend 2: channel error data-channel-failure', 'friend 2: channel error unknown', 'friend 2: channel error unknown']);
   });
 
   it("the broker's word that the other side left is noted, nothing else it says", () => {

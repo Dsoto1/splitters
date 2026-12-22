@@ -25,7 +25,7 @@ export type WatchedLink = Pick<DataConnection, 'on'> & {
 
 /**
  * Notes a link's life under `who` ("host", "friend 2"): its connection's states, its channel's opening, error and
- * close, and PeerJS's own close. A far page that closed it shows as a channel error ("User-Initiated Abort") and a
+ * close, and PeerJS's own close. A far page that closed it shows as a channel error ("the far page closed it") and a
  * closed channel before "closed"; a dead network path as "path failed". "closed" with neither before it was this
  * page's doing: peerLink.ts notes its own closes and a refused send, watchBroker the broker's word.
  */
@@ -41,7 +41,9 @@ export function watchLink(who: string, conn: WatchedLink): void {
     noteLink(`${who}: open`);
     conn.dataChannel?.addEventListener('error', (ev) => {
       const e = (ev as RTCErrorEvent).error as RTCError | undefined;
-      noteLink(`${who}: channel error ${[e?.errorDetail, e?.sctpCauseCode, e?.message].filter((v) => v !== undefined && v !== null && v !== '').join(' ') || 'unknown'}`);
+      // (The browser's own message is free text: only whether it says the far page closed the link is kept.)
+      const what = [e?.errorDetail, e?.sctpCauseCode].filter((v) => v !== undefined && v !== null).join(' ') || 'unknown';
+      noteLink(`${who}: channel error ${what}${/User-Initiated Abort/i.test(e?.message ?? '') ? ', the far page closed it' : ''}`);
     }, { capture: true });
     // (Capturing: before PeerJS's own handler, which closes the connection.)
     conn.dataChannel?.addEventListener('close', () => noteLink(`${who}: channel closed`), { capture: true });

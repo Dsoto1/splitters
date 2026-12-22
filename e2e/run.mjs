@@ -268,7 +268,8 @@ function joinWatch(page) {
   if (joinLogs.has(page)) return page;
   const lines = [];
   const began = Date.now();
-  const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.slice(0, 160)}`) > 40 && lines.shift();
+  // (PeerJS's words name the game by its join code: left out.)
+  const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.replace(/tiletrigger-\w+/gi, 'the game').slice(0, 160)}`) > 40 && lines.shift();
   joinLogs.set(page, lines);
   page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && add(m.text()));
   // (Which file, without its query: a join link's carries the game's code and party.)
