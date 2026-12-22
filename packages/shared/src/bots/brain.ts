@@ -199,6 +199,12 @@ export interface MineView {
   lifts: boolean;
 }
 
+/** A body's own eye, where its rounds and throws start (Match.eyeOf): it scales with its size, and leans out with it. */
+function ownEye(me: CombatantView): Vec3 {
+  const stance = me.stance ?? 0;
+  return me.lean ? eyePoint(me.pos, me.yaw ?? 0, stance, me.lean, me.size ?? 1) : { x: me.pos.x, y: me.pos.y + STANCES[stance].eye * eyeScaleOf(me.size ?? 1, !!me.mounted), z: me.pos.z };
+}
+
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
   tick: number;
@@ -2005,7 +2011,7 @@ export class BotBrain {
     return {
       tick: view.tick,
       // Where its rounds start: the sim fires from the eye, which scales with body size.
-      eye: me.lean ? eyePoint(me.pos, me.yaw ?? 0, stance, me.lean, me.size ?? 1) : { x: me.pos.x, y: me.pos.y + STANCES[stance].eye * eyeScaleOf(me.size ?? 1, !!me.mounted), z: me.pos.z },
+      eye: ownEye(me),
       speed: this.speed,
       airborne: false,
       stance,
@@ -2640,11 +2646,17 @@ export class BotBrain {
     else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
-      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
+      const npc = this.slot >= NPC_ID_BASE;
+      // (An NPC's gun of two or three shells is low when empty: one shot from a Sawed-Off isn't a reason to hide.)
+      const lowAt = npc && BOT_SWITCHES.npcFewShells && !!held && held.def.magazine < 4 ? 0 : Math.ceil((held?.def.magazine ?? 0) * 0.25);
+      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= lowAt;
+      // (An NPC whose gun doesn't reach the threat closes in: a fight at range is no reason for cover it can't fight from.)
+      const outOfReach = npc && BOT_SWITCHES.npcCloseIn && !!held && held.def.magazine > 0 && dist > held.def.botRange[1];
       // (On the way to an objective, not for a fight at range or only for being shot at: it fights on the move instead,
       // unless it bounds: then in cover while its half covers, and from cover to cover further on while its half moves.)
-      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push) || this.state === 'retreat' || outgunned || this.bound !== null;
+      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push && !outOfReach) || this.state === 'retreat' || outgunned || this.bound !== null;
       const threatEye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
+      if (this.cover && outOfReach && !wantCover) this.cover = null;
       if (this.cover && (horizontalDistance(this.cover.threat, threatEye) > 4 || (tick % 30 < DECIDE_TICKS && !stillCovered(view.physics, this.cover.pos, threatEye, me.size ?? 1)))) {
         // Threat moved round our cover: find another.
         this.cover = null;
@@ -3920,7 +3932,7 @@ export class BotBrain {
       right = 0;
       sprint = false;
       doing = 'hazard';
-      const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
+      const a = lookAngles(ctx.eye, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
       this.yaw = yaw0;
       this.pitch = pitch0;
       this.turnToward(a.yaw, a.pitch);
@@ -5291,7 +5303,7 @@ export class BotBrain {
     if (this.throwPlan || tick < this.nextThrow || !(view.throwables ?? 0) || !view.throwable || view.throwable === 'mine' || view.throwable === 'inverter' || view.throwable === 'sandbag' || view.throwable === 'smoke') return;
     if (this.rng() > 0.25 + this.tactical * 0.5) return;
     const me = view.self;
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     // A walker (the sheep) goes its own way: thrown short, it waddles the rest of the way to them.
     const walking = THROWABLE_DEFS[view.throwable].projectile;
     if (walking.walker) return this.considerWalker(view, target, eye, walking);
@@ -5399,7 +5411,7 @@ export class BotBrain {
     if (view.throwable !== 'smoke' || !(view.throwables ?? 0) || d < 10 || d > 45) return false;
     const k = 5.5 / d;
     const at = { x: me.pos.x + (threat.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (threat.z - me.pos.z) * k };
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     const sol = solveThrow(view.physics, eye, at, THROWABLE_DEFS.smoke.projectile, 2.5);
     if (!sol) {
       this.nextThrow = view.tick + TICK_RATE;
@@ -5423,7 +5435,7 @@ export class BotBrain {
     this.chase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
     if (view.throwable !== 'inverter' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
     const spec = THROWABLE_DEFS.inverter.projectile;
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     let at: Vec3 | null = null;
     let backOff = false;
     if (target && was && was.slot === target.slot && tick - was.tick < TICK_RATE) {
@@ -8327,8 +8339,10 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing),
  * and the core-feel pass's three (docs/BOTS.md, "How bots feel"): travelRun (running between fights), holdTarget (a
  * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
+ * NPCs only: npcCloseIn (no cover for a fight at range out of the held gun's reach) and npcFewShells (a gun of two or
+ * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

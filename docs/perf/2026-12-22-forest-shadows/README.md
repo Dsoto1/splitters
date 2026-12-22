@@ -1,0 +1,61 @@
+# FOREST-SHADOWS, first form: a negative result (perf session, 2026-12-22)
+
+**Closed in this form (lead, 11:34 UTC): split screen gets much heavier.** `wip/fix-forest-shadows` 78fcc6c99 and its test stay
+as evidence; nothing of it goes into a check. **Software rendering: triangle counts, no times.** Tool: `shadow-names2.mjs.txt`
+(10 s standing, 30 s walking and turning, day cycle on, one bot).
+
+## What was tried
+The forest border cast through the static shadow sets the map's own trees use (`environmentVisuals.ts` `shadowSets`), so the
+still-shadow cache could keep it. The unit test failed on main and passes on the branch: the sets don't change as the camera
+walks, and the cache takes them.
+
+## Market Town, High, two players (million shadow triangles a frame; the switch off and on in one build)
+| | Before | After |
+|---|---|---|
+| First player, average | 1.42 | 0.55 |
+| First player, heaviest frame | 1.60 | **3.97** |
+| Second player, average | 1.91 | **13.97** |
+| Both, typical frame | 3.32 | 14.47 |
+| Both, heaviest frame | 3.53 | 18.00 |
+| Second player's forest alone, walking | 0.98 (197 draws) | 13.12 (858 draws) |
+
+The sets add 260 meshes and 17.4 MB of buffers for 1,898 trees and bushes. Not measured: one player after the change, Medium,
+build time, other maps, pictures.
+
+## Why
+- **The second seat has no cache.** It draws every still caster in full every frame. Today's batches carry each tree at the
+  detail its distance calls for; the static sets hold every tree at full detail in the near cascades.
+- **The first seat's worst frame is a redraw**: when its cascades draw their still casters again, the whole forest comes at
+  full detail.
+
+A cache for the second seat would take the first cost away, not the second.
+
+## Second form: every border tree casts from its lightest shape (`wip/fix-forest-light` a179b5c2b): stopped too
+One static set, the lightest level that casts, in every cascade. The lead's rule was to stop if the second player came out
+above today; it does, by 6 %.
+
+| Market Town, thousand shadow triangles a frame | Before: average | After: average | Before: heaviest | After: heaviest |
+|---|---|---|---|---|
+| High, two players: first | 1,418 | 504 | 1,599 | 959 |
+| High, two players: **second** | 1,911 | **2,029** | 1,953 | 2,088 |
+| High, one player | 1,379 | 468 | 1,531 | 867 |
+| Medium, two players (one shared map) | 397 | 208 | 505 | **661** |
+| Medium, one player | 361 | 172 | 465 | **570** |
+
+High, two players, both maps: typical frame 3,321 → 2,525, heaviest 3,534 → 3,047. The second player's forest alone, walking:
+1,047 → 1,177 thousand triangles and 275 → 762 draws (these count the map's own few static trees too). The sets: 228 meshes,
+2.8 MB. Medium's heaviest frame rises because its one map redraws the whole forest at once.
+
+Not measured: swapped seats, a map with a thin border, build time; no pictures, so nothing is known yet about how a shadow on
+playable ground would change.
+
+What it would take: fewer, wider squares for the draws, and for the second player either today's batches or a cache.
+
+## Which border trees can shade the map at all (headless; `forest-reach.txt`)
+Seven maps with a forest border (four more, Iron Coast, Norman Shores, Primeval Park and Shingle Point, could not be worked out
+without a renderer). With the map's own sun, 56-88 % of the trees and bushes throw no shadow into the map's bounds (Market Town 83 %, the
+furthest that does stands 20 m out); over the day cycle's hours, 24-59 % never do, and trees up to about 80 m out can.
+Heights are taken from flat ground. Leaving them out would still show: their shadows on the forest floor are seen from inside.
+
+## Next
+Pickups: only the near copies cast (lead).

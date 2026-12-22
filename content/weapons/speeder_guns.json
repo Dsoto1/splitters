@@ -33,6 +33,6 @@
     "sound": "fire.launcher.b"
   },
   "notes": {
-    "design": "A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat, so a gunner never reloads but has to pace the trigger."
+    "design": "A gun on a turret or vehicle (slot 0: never carried or picked up). It runs on heat and never reloads. Holding the trigger never overheats it (each shot heats it less than it cools before the next); only Rapid Fire does (measured 2026-12-22, docs/core-feel/2026-12-22-heat-never.md)."
   }
 }
