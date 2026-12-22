@@ -956,8 +956,9 @@ of the repo).
   on the ground floor), bands over doorways and under windows, a cornice
   where nothing is built above and columns on the outer corners, which go on
   12 cm past the cornices over the roof line. The facade
-  stands 0.32 m proud of the wall (past a neighbouring courtyard's own wall)
-  with frames round the openings; it is only visual, so doorways and windows
+  stands 0.32 m proud of the wall (past a neighbouring courtyard's own wall;
+  the corner's column stands there too, and the wall round the corner is
+  dressed up to it) with frames round the openings; it is only visual, so doorways and windows
   are exactly our own. Stack rooms with the same facade for taller buildings.
   Downtown (`maps/downtown.json`) shows all of it.
 

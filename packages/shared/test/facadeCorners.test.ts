@@ -141,6 +141,30 @@ describe('a facade drawn from models is shut where it ends', () => {
     expect(open.slice(0, 5), `${open.length} of ${looks} looks get out`).toEqual([]);
   });
 
+  it.each(SKINS)('%s: goes on to a corner column that stands farther out, outside the own wall of open ground next door', (facade) => {
+    // (A yard builds its own wall against the house, so the facade on that side stands 50 cm farther out and the column with it.)
+    const yard = (id: string, x: number, y: number, z: number): Tile => ({ id, tile: 'core.yard', x, y, z, rotation: 0 });
+    for (const [ax, ay] of WAYS) {
+      const triangles = drawn(makeMap([room('a', 0, 0, 0, facade), room('b', 0, 0, 1, facade), yard('c', ax, ay, 0), yard('d', ax, ay, 1)]));
+      for (const [ox, oz] of [[ay, ax], [-ay, -ax]] as const) {
+        const place = (u: number, v: number, y: number): P3 => [ax * u + ox * v, y, ay * u + oz * v];
+        const corner = near(triangles, place(4, 4, 0), 3.2);
+        const open: string[] = [];
+        // From the end of the wall to the middle of the column, up to the top of the parapet: looks from 3 m off, all round
+        // the front, at a place 3 cm before our wall.
+        for (let y = 0.07; y < 8 + 4 / 3; y += 0.23) {
+          for (let u = 4.02; u < 4.66; u += 0.07) {
+            for (let turn = -75; turn <= 75; turn += 25) {
+              const [across, off] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+              if (reach(corner, place(u + across * 3, 4.03 + off * 3, y), [-ax * across - ox * off, 0, -ay * across - oz * off]) > 2.99) open.push(`${y.toFixed(2)} m up, ${(u - 4).toFixed(2)} m past the end, from ${turn} degrees`);
+            }
+          }
+        }
+        expect(open.slice(0, 5), `along ${ax}, ${ay} on side ${ox}, ${oz}: ${open.length} looks get to our wall`).toEqual([]);
+      }
+    }
+  });
+
   it.each(SKINS)('%s: an end shares no plane with the trim on the wall behind it', (facade) => {
     // A courtyard's own wall stands behind the facade to the north, and ends with it where the open part begins.
     const yard = (id: string, x: number, edges?: Edges): Tile => ({ id, tile: 'core.yard', x, y: 1, z: 0, rotation: 0, ...(edges ? { edges } : {}) });
