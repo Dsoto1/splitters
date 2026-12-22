@@ -587,10 +587,15 @@ export class BackdropVisuals {
     const dpt = 8 + rand() * 8;
     const h = (6 + rand() * 16) * Math.min(1.8, far);
     const paint = pick3(rand, squarePaints(doc, x, z));
-    // The glass front's picture is eight storeys of fourteen windows: 3.5 m a storey, 2 m a window.
-    const tile = paint === 'core.pbr_glass_facade' ? 28 : 4;
-    const uv = (a: number, b: number) => new Vector4(0, 0, a / tile, b / tile);
-    const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), uv(w, dpt), uv(w, dpt)], wrap: true }, this.scene);
+    let uv = (a: number, b: number) => new Vector4(0, 0, a / 4, b / 4);
+    let roof = uv(w, dpt);
+    if (paint === 'core.pbr_glass_facade') {
+      // Its picture is a whole front, eight storeys of fourteen windows: a storey about 3.5 m and a window about 2 m, always a
+      // whole number of both on a wall (stretched to fit), and the roof plain, the middle of one dark pane.
+      uv = (a, b) => new Vector4(0, 0, Math.max(1, Math.round(a / 2)) / 14, Math.max(1, Math.round(b / 3.5)) / 8);
+      roof = new Vector4(10 / 512, 402 / 512, 26 / 512, 422 / 512);
+    }
+    const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), roof, roof], wrap: true }, this.scene);
     box.position.set(x, y + h / 2 - 0.3, z);
     box.rotation.y = yaw;
     box.material = this.styler.surfaceMaterial(doc, paint, null);
