@@ -17,8 +17,8 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
+import { editRegion, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -27,7 +27,7 @@ import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
+import { buildGuideLines, buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
@@ -71,6 +71,8 @@ interface EntityMarker {
   placed?: MapEntity;
   placedEpoch?: number;
   placedLift?: number;
+  /** A light's: how far its fixture was made to reach up to the ceiling over it (settle.ts fixtureGap). */
+  gap?: number;
 }
 
 /** A set piece as MapMaker outlines it (placing or selected): the grid cells it claims and its ports. */
@@ -163,10 +165,16 @@ export class EditorView {
   private drawnCuts = '';
   /** Those cuts themselves (where they changed, the paths there are drawn again). */
   private drawnBores: readonly GroundCut[] = [];
-  /** Paths drawn again, and paths kept when the ground changed (tools/perf/mapmaker-times). */
-  readonly redraws = { paths: 0, pathsKept: 0 };
-  /** The paths the last ground change reached (drawn again on the new ground), or null. */
+  /**
+   * What edits made again and what they kept, since MapMaker opened (tests, tools/perf/mapmaker-times): paths drawn
+   * again and kept when the ground changed; the ground's meshes built, and moved where they are; entities' visuals made,
+   * and brought back as they were.
+   */
+  readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0, nodes: 0, nodesKept: 0 };
+  /** The paths the last ground change reached (moved with the ground), or null. */
   private pathsUnder: Set<string> | null = null;
+  /** Where that change was. */
+  private pathsMoved: EditRect[] | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
@@ -524,7 +532,7 @@ export class EditorView {
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the levels above the one being edited are cut away (a
     // building's upper storeys too), drawn only as faint outlines; Show all levels draws them ghosted, as before.
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
-    this.outlineAbove(showAll ? [] : all, cut, levelOf, level, levelHeight);
+    this.outlineAbove(showAll ? [] : all, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
     let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
@@ -542,7 +550,8 @@ export class EditorView {
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
     // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
-    this.faceCache = updateVisibleFaces(this.faceCache, drawn, true);
+    // (Not of the levels cut away over the one being edited: nothing of theirs is drawn until it is wanted.)
+    this.faceCache = updateVisibleFaces(this.faceCache, drawn, true, showAll ? undefined : (i) => !cut(drawn[i]!));
     handFaces(this.faceCache);
     if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, cut, restyled);
     // The ground as played (what loadMap plays, settle.ts withGroundAsPlayed): the paths laid in (paths.ts) and the
@@ -580,14 +589,16 @@ export class EditorView {
     // heights changed round its copies. Only the props near those are re-bedded, not all of the map's; a new ground of
     // another size, or a first one, re-beds them all.)
     const made = doc.terrain === this.groundMade ? [] : groundRegion(this.groundMade ?? null, doc.terrain ?? null, PROP_REACH);
-    if (made === null || moved === null || region === null) this.rebedCache = new WeakMap();
-    else if (region.length || moved.length || made.length) {
-      const where = [...region, ...moved, ...made];
-      for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(where, e.position[0], e.position[2])) this.rebedCache.delete(e);
+    // (Null: anywhere.)
+    const under = made === null || moved === null || region === null ? null : [...region, ...moved, ...made];
+    if (!under) this.rebedCache = new WeakMap();
+    else if (under.length) {
+      const inside = regionTest(under);
+      for (const e of doc.entities) if (e.kind === 'prop' && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
     }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
-    this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? region : null;
+    this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? under : null;
     this.shownAll = showAll;
     const shown = this.shownTerrain === doc.terrain ? doc : { ...doc, terrain: this.shownTerrain };
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
@@ -604,6 +615,7 @@ export class EditorView {
         const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
         if (changed) {
           const where = [...changed, ...cutsRegion(this.drawnBores, shownBores)];
+          this.pathsMoved = changed;
           only = new Set();
           // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
           for (const p of doc.paths ?? []) {
@@ -612,13 +624,22 @@ export class EditorView {
           }
         }
       }
+      // (The ground's own meshes stay, moved and cut where they are, unless more than heights and cuts changed.)
+      const moves = doc.classicStructure.theme === this.builtTheme;
       this.drawnCuts = cutsKey;
       this.drawnBores = shownBores;
       this.drawnTerrain = this.shownTerrain;
       this.builtTheme = doc.classicStructure.theme;
-      this.styler.buildTerrain(shown, 'edmap');
+      if (moves && this.styler.patchTerrainHeights(shown, true)) this.redraws.groundMoved++;
+      else {
+        this.styler.buildTerrain(shown, 'edmap');
+        this.redraws.ground++;
+      }
       if (only) this.pathsUnder = only;
-      else this.drawnPaths = null;
+      else {
+        this.drawnPaths = null;
+        this.pathsMoved = null;
+      }
     }
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
@@ -626,6 +647,7 @@ export class EditorView {
     if (doc.paths !== this.drawnPaths) {
       this.drawnPaths = doc.paths;
       this.pathsUnder = null;
+      this.pathsMoved = null;
       this.redraws.paths += doc.paths?.length ?? 0;
       disposeRoadMeshes(this.roadMeshes);
       disposePathMeshes(this.pathMeshes);
@@ -636,9 +658,11 @@ export class EditorView {
       // (Rivers' water: read from the ground as made, where their paths still lay.)
       this.scenario.rivers(doc, doc.terrain, 'edriver');
     } else if (this.pathsUnder) {
-      // Only the paths the ground changed under, drawn again on it; the rest keep their meshes.
+      // Only the paths the ground changed under are moved with it; the rest stay as they are.
       const ids = this.pathsUnder;
+      const inside = regionTest(this.pathsMoved);
       this.pathsUnder = null;
+      this.pathsMoved = null;
       this.redraws.paths += ids.size;
       this.redraws.pathsKept += (doc.paths?.length ?? 0) - ids.size;
       if (ids.size) {
@@ -647,11 +671,7 @@ export class EditorView {
           disposeRoadMeshes(this.roadMeshes);
           this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
         }
-        const keep: Mesh[] = [];
-        const gone: Mesh[] = [];
-        for (const m of this.pathMeshes) (ids.has(pathOfMesh(m) ?? '') ? gone : keep).push(m);
-        disposePathMeshes(gone);
-        this.pathMeshes = [...keep, ...buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', ids)];
+        if (this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => ids.has(pathOfMesh(m) ?? '')), this.shownTerrain, inside);
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
           for (const m of this.guideLines) m.dispose();
@@ -763,45 +783,68 @@ export class EditorView {
     return true;
   }
 
-  /** The faint outlines of what stands above the level being edited, and what they were drawn for. */
+  /** The faint outlines of what stands above the level being edited. */
   private above: LinesMesh | null = null;
   /** Below ground: a faint wash on the floor being edited, under what stands on the level over it and on Ground. */
   private aboveFill: Mesh | null = null;
   private aboveFillMat?: StandardMaterial;
-  private aboveKey = '';
+  /** What stands above by what made it (a set piece, a tile, a block, a prop): its lines as drawn, and the level they were drawn for. */
+  private aboveParts = new Map<Maker, AbovePart>();
+  private aboveFor = '';
+  /** The bays washed, and the height they are washed at. */
+  private aboveBays: ReadonlySet<number> = new Set();
+  private aboveBaysY = 0;
 
   /**
    * The levels above the one being edited, cut away, as one faint line system (aboveOutline: a building's one footprint
    * outline per level, anything else one box per level; owner, 2026-12-11: "make the upper level cages fainter"), the
-   * level right above a little clearer than those higher up. Made again only when what stands above changed (a sum over
-   * the boxes, cheap next to drawing them).
+   * level right above a little clearer than those higher up. Worked out again only for the pieces whose boxes above
+   * changed (a sum over each one's says so), and the lines put together again only then.
    */
-  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
-    const boxes: AboveBox[] = [];
-    let h = 0;
+  private outlineAbove(all: readonly WorldBox[], levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
+    const now = new Map<Maker, { n: number; h: number }>();
     for (const b of all) {
-      if (b.kind === 'barrier' || !cut(b)) continue;
+      if (b.kind === 'barrier') continue;
+      const z = levelOf(b);
+      if (z <= level) continue;
+      const who = makerOf(b.sourceId);
+      let g = now.get(who);
+      if (!g) now.set(who, (g = { n: 0, h: 0 }));
       const w = worldBoxBounds(b);
-      boxes.push({ min: w.min, max: w.max, sourceId: b.sourceId, level: levelOf(b) });
-      h = (h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17) % 1e9;
+      g.n++;
+      g.h = mixed(g.h, z);
+      for (let i = 0; i < 3; i++) g.h = mixed(mixed(g.h, w.min[i]!), w.max[i]!);
     }
-    const key = `${level}|${boxes.length}|${h}`;
-    if (key === this.aboveKey) return;
-    this.aboveKey = key;
-    this.above?.dispose();
-    this.above = null;
-    this.aboveFill?.dispose();
-    this.aboveFill = null;
-    if (!boxes.length) return;
+    const from = `${level}|${levelHeight}`;
+    const kept = from === this.aboveFor ? this.aboveParts : new Map<Maker, AbovePart>();
+    const again = new Map<Maker, AboveBox[]>();
+    for (const [who, g] of now) {
+      const k = kept.get(who);
+      if (!k || k.n !== g.n || k.h !== g.h) again.set(who, []);
+    }
+    if (from === this.aboveFor && !again.size && kept.size === now.size) return;
+    this.aboveFor = from;
+    if (again.size)
+      for (const b of all) {
+        const list = b.kind === 'barrier' ? undefined : again.get(makerOf(b.sourceId));
+        const z = list ? levelOf(b) : 0;
+        if (list && z > level) list.push({ ...worldBoxBounds(b), sourceId: b.sourceId, level: z });
+      }
+    this.aboveParts = new Map();
+    for (const [who, g] of now) this.aboveParts.set(who, again.has(who) ? { ...g, ...this.abovePart(again.get(who)!, level, levelHeight) } : kept.get(who)!);
+    this.drawAbove(level * levelHeight);
+  }
+
+  /** One piece's lines above the level (their ends and colours, two a line), and the bays it stands over there (below ground: `fillUnder`). */
+  private abovePart(boxes: readonly AboveBox[], level: number, levelHeight: number): Pick<AbovePart, 'positions' | 'colors' | 'bays'> {
     const lines = aboveOutline(boxes, level, levelHeight, (id) => this.pieceBays?.(id) ?? null);
-    if (!lines.length) return;
     // Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor structures
     // or the grid itself"): what stands on the level over this one and on Ground reads clearly, and its outline at
     // its floor is traced on the floor being edited too, so a room below can be lined up under it.
     const under = level < 0;
     const near = (l: AboveLine) => l.level === level + 1 || (under && l.level === 0);
+    const bays = under ? baysUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0)) : [];
     if (under) {
-      this.fillUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0), level * levelHeight + 0.05);
       const y = level * levelHeight + 0.06;
       for (const l of [...lines]) {
         if (!near(l) || l.a[1] !== l.b[1] || l.a[1] - l.level * levelHeight > levelHeight / 2) continue;
@@ -810,43 +853,54 @@ export class EditorView {
     }
     const positions = new Float32Array(lines.length * 6);
     const colors = new Float32Array(lines.length * 8);
-    const indices = new Uint32Array(lines.length * 2);
     const { r, g, b } = ABOVE_COLOUR;
     lines.forEach((l, i) => {
       positions.set(l.a, i * 6);
       positions.set(l.b, i * 6 + 3);
       const alpha = under ? (near(l) ? ABOVE_ALPHA_UNDER : ABOVE_ALPHA) : l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
       colors.set([r, g, b, alpha, r, g, b, alpha], i * 8);
-      indices[i * 2] = i * 2;
-      indices[i * 2 + 1] = i * 2 + 1;
     });
-    const vd = new VertexData();
-    vd.positions = positions;
-    vd.colors = colors;
-    vd.indices = indices;
-    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
-    const m = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
-    vd.applyToMesh(m);
-    m.isPickable = false;
-    this.above = m;
+    return { positions, colors, bays };
   }
 
-  /** The bays (4 m) under these boxes, washed a faint pale blue at height y: where the structures above stand. */
-  private fillUnder(boxes: readonly AboveBox[], y: number): void {
-    const bays = new Set<string>();
-    // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
-    const IN = 0.35;
-    for (const b of boxes) {
-      const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
-      const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
-      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
-      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(`${x},${z}`);
+  /** Every piece's lines (abovePart) as one line system, and the bays they stand over washed at the level's floor `y`. */
+  private drawAbove(y: number): void {
+    const parts = [...this.aboveParts.values()];
+    const n = parts.reduce((a, p) => a + p.positions.length / 6, 0);
+    this.fillUnder(parts, y + 0.05);
+    if (!n) {
+      this.above?.dispose();
+      this.above = null;
+      return;
     }
+    const vd = new VertexData();
+    vd.positions = joined(parts.map((p) => p.positions));
+    vd.colors = joined(parts.map((p) => p.colors));
+    vd.indices = Uint32Array.from({ length: n * 2 }, (_, i) => i);
+    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
+    if (!this.above) {
+      this.above = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
+      this.above.isPickable = false;
+    }
+    vd.applyToMesh(this.above);
+  }
+
+  /** The bays (4 m) the pieces above stand over, washed a faint pale blue at height y (above ground they have none). */
+  private fillUnder(parts: readonly AbovePart[], y: number): void {
+    const bays = new Set<number>();
+    for (const p of parts) for (const k of p.bays) bays.add(k);
+    // (Bay by bay: a plain sum over a long house's bays is the same once it is turned about its middle.)
+    const was = this.aboveBays;
+    if (y === this.aboveBaysY && bays.size === was.size && [...bays].every((k) => was.has(k))) return;
+    this.aboveBays = bays;
+    this.aboveBaysY = y;
+    this.aboveFill?.dispose();
+    this.aboveFill = null;
     if (!bays.size) return;
     const positions: number[] = [];
     const indices: number[] = [];
     for (const k of bays) {
-      const [x, z] = k.split(',').map(Number) as [number, number];
+      const [x, z] = bayOf(k);
       const i = positions.length / 3;
       positions.push(x * BAY, y, z * BAY, (x + 1) * BAY, y, z * BAY, (x + 1) * BAY, y, (z + 1) * BAY, x * BAY, y, (z + 1) * BAY);
       indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -1047,6 +1101,8 @@ export class EditorView {
   private flushFor: { entities: readonly MapEntity[]; ceilings: readonly WorldBox[] } | null = null;
 
   private readonly flushKeys = new WeakMap<MapEntity, string>();
+  /** Each prop's contact faces as last worked out: only the props an edit moved are worked out again. */
+  private readonly propFlats: PropFlats = new WeakMap();
 
   private flushLifts(doc: MapDocument): Map<string, [number, number, number]> {
     if (this.flushFor?.entities === doc.entities && this.flushFor.ceilings === this.scenario.ceilings) return this.flush.lifts;
@@ -1064,7 +1120,7 @@ export class EditorView {
         if (hung) key += `^${hung}`;
       }
     }
-    if (key !== this.flush.key) this.flush = { key, lifts: propFlushLifts(doc, PROP_CONTACTS, this.scenario.ceilings) };
+    if (key !== this.flush.key) this.flush = { key, lifts: propFlushLifts(doc, PROP_CONTACTS, this.scenario.ceilings, this.propFlats) };
     return this.flush.lifts;
   }
 
@@ -1098,18 +1154,24 @@ export class EditorView {
     this.selectedShown = selected;
     const lifts = this.flushLifts(doc);
     const on = this.placedOn;
-    // An edit's new boxes (ceilings to hang from, floors to stand on) move only the entities where it changed them.
+    // An edit's new boxes (ceilings to hang from, floors to stand on) and the ground it moved (a structure's Fit pads:
+    // what is bedded there or leans with it) put only the entities there again.
     const region = this.boxRegion;
     this.boxRegion = undefined;
+    // (A light's fixture is made to reach the ceiling over it: where ceilings may have changed (all over when another level
+    // is drawn), the lights are asked again, there among the boxes over the edit alone.)
+    const overhead = on?.ceilings === this.scenario.ceilings ? null : region ? regionTest(region) : () => true;
+    let overEdit: readonly WorldBox[] | null = null;
+    const ceilingsAt = (x: number, z: number) => (region && overhead?.(x, z) ? (overEdit ??= boxesRound(this.scenario.ceilings, region)) : this.scenario.ceilings);
     let again: readonly EditRect[] | null = null;
-    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || (on.ceilings !== this.scenario.ceilings && !region)) {
+    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || on.ceilings !== this.scenario.ceilings) {
+      // (The ground asked for is the one the map was last drawn with: `region` is what that drawing changed.)
+      if (!on || !region || on.rebed !== this.rebedCache || doc.terrain !== this.groundMade) this.placeEpoch++;
+      else if (region.length) again = region;
       this.placedOn = { ground: this.shownTerrain, made: this.groundMade, docGround: doc.terrain, ceilings: this.scenario.ceilings, rebed: this.rebedCache };
-      this.placeEpoch++;
-    } else if (on.ceilings !== this.scenario.ceilings) {
-      on.ceilings = this.scenario.ceilings;
-      if (region!.length) again = region!;
     }
     const epoch = this.placeEpoch;
+    const placeAgain = again && regionTest(again);
     const seen = new Set<string>();
     const factions = mapFactions(doc);
     const factionColor = (id: string) => factions.find((f) => f.id === id)?.color ?? '#888888';
@@ -1130,23 +1192,27 @@ export class EditorView {
       let m = this.markers.get(e.id);
       // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
       if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
+      const gap = e.kind !== 'light' ? 0 : m?.placed === e && !overhead?.(e.position[0], e.position[2]) ? m.gap! : fixtureGap(ceilingsAt(e.position[0], e.position[2]), e);
+      if (gap) key += `|gap:${gap}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
-        disposePropNode(m.node);
         m.ring?.dispose();
+        this.retire(e.id, m);
         m = undefined;
       }
       if (!m) {
         // One taken away by the last edits comes back as it was (an undo and redo of a structure's Save takes away and
         // puts back the same parts: building their visuals again was a tenth of the redo).
-        const back = this.retired.get(e.id);
-        if (back) this.retired.delete(e.id);
-        if (back && back.key === key) m = { key, node: back.node };
-        else {
-          if (back) disposePropNode(back.node);
+        const kept = this.unretire(e.id, key);
+        if (kept) {
+          this.redraws.nodesKept++;
+          m = { key, node: kept.node };
+        } else {
+          this.redraws.nodes++;
           m = e.kind === 'spawn' ? this.createSpawnMarker(e.id) : { key, node: this.entityNode(e, e.id, teams) };
         }
         m.key = key;
+        m.gap = gap;
         this.markers.set(e.id, m);
         this.nodeEntity.set(m.node, e.id);
       }
@@ -1164,7 +1230,7 @@ export class EditorView {
       } else {
         const lift = lifts.get(e.id);
         const liftKey = lift ? lift[0] * 1e6 + lift[1] * 1e3 + lift[2] : 0;
-        if (m.placed !== e || m.placedEpoch !== epoch || m.placedLift !== liftKey || (again && inEditRegion(again, e.position[0], e.position[2]))) {
+        if (m.placed !== e || m.placedEpoch !== epoch || m.placedLift !== liftKey || placeAgain?.(e.position[0], e.position[2])) {
           this.placeEntityNode(m.node as TransformNode, e, doc);
           m.placed = e;
           m.placedEpoch = epoch;
@@ -1193,22 +1259,41 @@ export class EditorView {
   }
 
   /**
-   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back (by id; used
-   * again only for the same key), at most RETIRED_MAX: the oldest beyond it are let go.
+   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back as it was: by
+   * its id, its last RETIRED_EACH looks (their key: a structure's Save hands its parts' ids to other parts, so one id has
+   * a marker of either revision; a slider dragged through a hundred steps keeps no more), at most RETIRED_MAX of them:
+   * the oldest beyond it are let go. Never water: a lake's is made from the ground, so an old one rarely fits again.
    */
-  private readonly retired = new Map<string, EntityMarker>();
+  private readonly retired = new Map<string, EntityMarker[]>();
+  private retiredCount = 0;
 
   private retire(id: string, m: EntityMarker): void {
-    const old = this.retired.get(id);
-    if (old) disposePropNode(old.node);
+    if (m.placed?.kind === 'water') return disposePropNode(m.node);
+    this.unretire(id, m.key, true);
+    const list = this.retired.get(id) ?? [];
+    // (Put last: the oldest go first.)
     this.retired.delete(id);
+    this.retired.set(id, list);
     m.node.setEnabled(false);
-    this.retired.set(id, { key: m.key, node: m.node });
-    for (const [k, r] of this.retired) {
-      if (this.retired.size <= RETIRED_MAX) break;
-      disposePropNode(r.node);
-      this.retired.delete(k);
+    list.push({ key: m.key, node: m.node });
+    this.retiredCount++;
+    if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
+    for (const [o, l] of this.retired) {
+      if (this.retiredCount <= RETIRED_MAX) break;
+      for (const r of [...l]) this.unretire(o, r.key, true);
     }
+  }
+
+  /** The marker kept of this entity as it was drawn from `key`, no longer kept (`drop`: thrown away), if there is one. */
+  private unretire(id: string, key: string, drop = false): EntityMarker | undefined {
+    const list = this.retired.get(id);
+    const i = list ? list.findIndex((r) => r.key === key) : -1;
+    if (i < 0) return undefined;
+    const [m] = list!.splice(i, 1) as [EntityMarker];
+    if (!list!.length) this.retired.delete(id);
+    this.retiredCount--;
+    if (drop) disposePropNode(m.node);
+    return m;
   }
 
   /** An entity's visual in MapMaker (spawns have their own marker). */
@@ -1974,6 +2059,8 @@ export class EditorView {
     // A sculpt stroke moves the ground's vertices where they are; anything else (a ground painted) builds it again.
     if (this.styler.patchTerrainHeights(doc)) {
       this.drawnTerrain = undefined;
+      // (What is left of the cells a tunnel cuts is drawn again when the ground moves there: glass too, below ground.)
+      if (this.glass.active) this.glassBelow(this.shownLevel);
       return;
     }
     this.styler.buildTerrain(doc, 'edmap');
@@ -2123,8 +2210,30 @@ function selectionSize(e: MapEntity): number {
  */
 /** How far from its middle a prop's footprint reads the ground it is bedded on (m; the biggest props, a truck's). */
 const PROP_REACH = 6;
-/** Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire). */
-const RETIRED_MAX = 512;
+/**
+ * Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire):
+ * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
+ */
+const RETIRED_MAX = 1024;
+const RETIRED_EACH = 2;
+
+/** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */
+function boxesRound(boxes: readonly WorldBox[], region: readonly EditRect[]): WorldBox[] {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const r of region) {
+    x0 = Math.min(x0, r[0]);
+    z0 = Math.min(z0, r[1]);
+    x1 = Math.max(x1, r[2]);
+    z1 = Math.max(z1, r[3]);
+  }
+  const out: WorldBox[] = [];
+  for (const b of boxes) {
+    const { min, max } = b.yaw || b.pitch || b.roll ? worldBoxBounds(b) : b;
+    if (min[0]! <= x1 && max[0]! >= x0 && min[2]! <= z1 && max[2]! >= z0) out.push(b);
+  }
+  return out;
+}
+
 /** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
 const PATH_KEEP_MARGIN = 6;
 
@@ -2203,31 +2312,91 @@ function seeThrough(node: TransformNode): void {
   node.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(each));
 }
 
+/** What made a box: a set piece (its parts' ids end in their number), a tile, a free block or a prop. `n`: its id as a number. */
+interface Maker {
+  id: string;
+  n: number;
+}
+const makers = new Map<string, Maker>();
+const makersById = new Map<string, Maker>();
+/** The maker of a box, by its source: one object each, kept between edits (the view asks for every box after every edit). */
+function makerOf(sourceId: string): Maker {
+  let m = makers.get(sourceId);
+  if (m) return m;
+  if (makers.size > 200_000) {
+    makers.clear();
+    makersById.clear();
+  }
+  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_d?\d+$/, '') : sourceId;
+  m = makersById.get(id);
+  if (!m) {
+    let n = 2166136261;
+    for (let i = 0; i < id.length; i++) n = Math.imul(n ^ id.charCodeAt(i), 16777619);
+    makersById.set(id, (m = { id, n }));
+  }
+  makers.set(sourceId, m);
+  return m;
+}
+
+/** What one piece adds to the outlines of the levels above (EditorView.outlineAbove), and what it was worked out from: its boxes there, counted and summed. */
+interface AbovePart {
+  n: number;
+  h: number;
+  positions: Float32Array;
+  colors: Float32Array;
+  bays: readonly number[];
+}
+
+/** A number (m, to the millimetre) worked into a sum by mixing, not adding: a move whose parts would cancel out in a plain sum shows. */
+const mixed = (h: number, v: number): number => {
+  const k = Math.imul(h ^ Math.round(v * 1000), 2654435761);
+  return k ^ (k >>> 15);
+};
+
+/** A bay (4 m; by its low corner) as one number, and back. */
+const bayNumber = (x: number, z: number): number => (x + 1024) * 2048 + (z + 1024);
+const bayOf = (k: number): [number, number] => [Math.floor(k / 2048) - 1024, (k % 2048) - 1024];
+
+/** The bays (bayNumber) under these boxes. */
+function baysUnder(boxes: readonly AboveBox[]): number[] {
+  const bays = new Set<number>();
+  // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
+  const IN = 0.35;
+  for (const b of boxes) {
+    const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
+    const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(bayNumber(x, z));
+  }
+  return [...bays];
+}
+
+/** Arrays put end to end. */
+function joined(lists: readonly Float32Array[]): Float32Array {
+  const out = new Float32Array(lists.reduce((n, l) => n + l.length, 0));
+  let at = 0;
+  for (const l of lists) {
+    out.set(l, at);
+    at += l.length;
+  }
+  return out;
+}
+
 /**
  * Where the map's pieces stand, for the plants (foliage.ts grows round boxes near the ground): each piece's ground
  * outline, a tile or placement as one (a set piece's parts by their placement), so a change inside a piece keeps it.
+ * A count and two sums over the outlines (whatever order the pieces come in).
  */
-/** Part ids to their set piece's (standingKey). */
-const pieceOf = new Map<string, string>();
-
 export function standingKey(boxes: readonly WorldBox[]): string {
-  const outline = new Map<string, [number, number, number, number, number]>();
-  // (A set piece's part ids to the piece's, kept between edits: this runs over every box after every edit.)
-  if (pieceOf.size > 200_000) pieceOf.clear();
+  const outline = new Map<Maker, [number, number, number, number, number]>();
   let loose = 0;
   for (const b of boxes) {
     // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
     if (b.kind === 'barrier' || b.kind === 'trim') continue;
-    let id: string;
-    if (!b.sourceId) id = `#${loose++}`;
-    else {
-      let p = pieceOf.get(b.sourceId);
-      if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_d?\d+$/, '') : b.sourceId));
-      id = p;
-    }
+    const who = makerOf(b.sourceId || `#${loose++}`);
     const bb = worldBoxBounds(b);
-    const o = outline.get(id);
-    if (!o) outline.set(id, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
+    const o = outline.get(who);
+    if (!o) outline.set(who, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
     else {
       if (bb.min[0] < o[0]) o[0] = bb.min[0];
       if (bb.max[0] > o[1]) o[1] = bb.max[0];
@@ -2236,8 +2405,20 @@ export function standingKey(boxes: readonly WorldBox[]): string {
       if (bb.min[1] < o[4]) o[4] = bb.min[1];
     }
   }
-  const q = (v: number) => Math.round(v);
-  return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
+  let a = 0;
+  let c = 0;
+  for (const [who, o] of outline) {
+    let h = who.n;
+    let k = Math.imul(who.n ^ 0x9e3779b9, 2246822519);
+    for (const v of o) {
+      const q = Math.round(v);
+      h = Math.imul(h ^ q, 16777619);
+      k = Math.imul(k + q, 3266489917) ^ (k >>> 15);
+    }
+    a = (a + h) | 0;
+    c = (c + k) | 0;
+  }
+  return `${outline.size}:${a}:${c}`;
 }
 
 /**
