@@ -3,6 +3,8 @@
 // cornice under the roof (over the roof slab's edge), pilasters on long walls; ART03-G1 (2026-12-21) damp at the
 // foot, up to the tide line 0.6 m over the ground, and a salt line just above it. Drawn only: never in collision or the
 // navmesh, never stored in the map; a style that gives none (every shipped style but those that opt in) makes nothing.
+// ART02-G2 (2026-12-21): the frieze, a band from the door head to the ceiling (3.0 to 3.5 m over each floor), outside
+// and inside, its texture starting at its own foot and start (so a 0.5 m pattern shows whole repeats).
 import { describe, expect, it } from 'vitest';
 import {
   TRIM_KINDS,
@@ -13,11 +15,13 @@ import {
   builtInSetPieces,
   deriveBuilding,
   expandSetPieces,
+  flatOf,
   loadMap,
   mapAsPlayed,
   newMapDocument,
   openingCommand,
   roomCommand,
+  serializeMap,
   setPieceTrim,
   styleHoles,
   TRIM,
@@ -28,6 +32,7 @@ import {
   type SetPieceRolePack,
   type TrimKind,
   type WorldBox,
+  visibleFaces,
 } from '../src/index.ts';
 
 const lib = builtInSetPieces();
@@ -53,8 +58,12 @@ const house = (theme?: string): MapDocument => {
 const ALL: BuildingTrimStyle = Object.fromEntries(TRIM_KINDS.map((k) => [k, { role: 'trim' }]));
 /** Every kind but the wear bands (ART03-G1), as the styles had them before. */
 const ALL_BUT_WEAR: BuildingTrimStyle = Object.fromEntries(TRIM_KINDS.filter((k) => k !== 'damp' && k !== 'salt').map((k) => [k, { role: 'trim' }]));
+/** Every kind as the styles had them before ART03-G1 and ART02-G2. */
+const ALL_BUT_WEAR_FRIEZE: BuildingTrimStyle = Object.fromEntries(TRIM_KINDS.filter((k) => k !== 'damp' && k !== 'salt' && k !== 'frieze').map((k) => [k, { role: 'trim' }]));
 /** The shipped styles that give damp and salt (none yet: the owner picks; docs/design/art/2026-12-21-art03-g1.md). */
 const WEAR_STYLES: string[] = [];
+/** The shipped styles that give a frieze (none yet: first use is Jade Empire and Sunken Dynasty, ART02-G3 picture review). */
+const FRIEZE_STYLES: string[] = [];
 /** The library with one style given a trim (Suburban Chaos, the style of the test maps' theme). */
 const withTrim = (trim: BuildingTrimStyle | undefined, id = 'suburban'): SetPieceLibrary => {
   const packs = new Map<string, SetPieceRolePack>(lib.packs);
@@ -336,5 +345,149 @@ describe('MapMaker 3b: trim from the style', () => {
       const t = pack.building?.trim ?? {};
       expect(!!(t.damp || t.salt), pack.id).toBe(WEAR_STYLES.includes(pack.id));
     }
+  });
+
+  describe('the frieze (ART02-G2)', () => {
+    const F = TRIM.frieze;
+    const top = (t: { block: { position: number[]; size: number[] } }) => t.block.position[1]! + t.block.size[1]!;
+    /** Outside: on the outline (x -4 or 12, z -4 or 4), proud of it; inside: anywhere else (the walls' inner faces). */
+    const outside = (t: { block: { position: number[]; size: number[] } }) => {
+      const [x, , z] = t.block.position;
+      const [w, , d] = t.block.size;
+      return w! < d! ? Math.min(Math.abs(x! + 4), Math.abs(x! - 12)) < 0.04 : Math.min(Math.abs(z! + 4), Math.abs(z! - 4)) < 0.04;
+    };
+
+    it('a band from the door head to the ceiling, 3.0 to 3.5 m over each floor, outside and inside', () => {
+      const { out, n } = kinds({ frieze: { role: 'trim' } });
+      expect(Object.keys(n)).toEqual(['frieze']);
+      expect(F.from).toBe(3);
+      expect(F.to).toBe(3.5);
+      for (const z of [0, 1]) {
+        const mine = out.filter((t) => t.storey === z);
+        expect(mine.filter(outside).length, `storey ${z} outside`).toBeGreaterThanOrEqual(12);
+        expect(mine.filter((t) => !outside(t)).length, `storey ${z} inside`).toBeGreaterThanOrEqual(6);
+        for (const t of mine) {
+          // (Drawn a few millimetres inside 3.0..3.5, so none of its faces lies on a lintel's foot or a cornice's.)
+          expect(F.inset).toBeLessThanOrEqual(0.005);
+          expect(t.block.position[1]).toBeCloseTo(z * 4 + F.from + F.inset, 6);
+          expect(top(t)).toBeGreaterThan(z * 4 + F.to - 0.011);
+          expect(top(t)).toBeLessThanOrEqual(z * 4 + F.to - F.inset + 1e-6);
+          // A thin band: a few centimetres proud of its wall.
+          expect(Math.min(t.block.size[0], t.block.size[2])).toBeLessThanOrEqual(F.proud + 0.011);
+        }
+      }
+      // Over the door (bay 1's south side, x 0..4, its head at 3 m): the band runs on over the door head, outside and in.
+      const overDoor = out.filter((t) => t.storey === 0 && t.block.size[0] > t.block.size[2] && Math.abs(t.block.position[2] + 4) < 0.6);
+      const spans = (list: typeof out) => list.some((t) => t.block.position[0] - t.block.size[0] / 2 <= 0.5 && t.block.position[0] + t.block.size[0] / 2 >= 3.5);
+      expect(spans(overDoor.filter(outside))).toBe(true);
+      expect(spans(overDoor.filter((t) => !outside(t)))).toBe(true);
+    });
+
+    it('stops at an opening that reaches it (an arch), outside and inside, and leaves the doorway clear', () => {
+      let doc = house();
+      // An arch 3.4 m high on bay 2's south side (x 4..8, the arch 4.75..7.25): into the band.
+      doc = run(doc, openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'arch'));
+      const { def } = pieceOf(doc);
+      const out = buildingTrim(def.building!, deriveBuilding(def.building!), () => ({ frieze: { role: 'trim' } }));
+      const south = out.filter((t) => t.storey === 0 && t.block.size[0] > t.block.size[2] && Math.abs(t.block.position[2] + 4) < 0.6);
+      expect(south.length).toBeGreaterThan(1);
+      for (const t of south) {
+        const [x] = t.block.position;
+        const [w] = t.block.size;
+        expect(x + w / 2 <= 4.75 + 1e-6 || x - w / 2 >= 7.25 - 1e-6, `frieze at ${x - w / 2}..${x + w / 2}`).toBe(true);
+      }
+      // Nothing of it comes below the door head: the doorways keep their clearance.
+      for (const t of out) expect(t.block.position[1]).toBeGreaterThanOrEqual(t.storey * 4 + 3 - 1e-6);
+    });
+
+    it('stands on the floor, not the ground: a raised floor keeps it 3.0 m over the floor', () => {
+      const doc = house();
+      const { def } = pieceOf(doc);
+      const b = { ...def.building!, plinth: 1 };
+      const out = buildingTrim(b, deriveBuilding(b), () => ({ frieze: { role: 'trim' } }));
+      expect(out.length).toBeGreaterThan(0);
+      for (const t of out) expect(t.block.position[1]).toBeCloseTo(t.storey * 4 + F.from + F.inset, 6);
+    });
+
+    it('lays its texture from its own foot and start: whole repeats from the start of each span', () => {
+      // A copy lifted 3.2 m (a terrace): the ground storey's band stands at 6.20 m, 0.4 of a 0.5 m repeat off the
+      // world's own repeat (the span lintel's case, docs/design/art/2026-12-21-art02-prep.md).
+      const doc = house();
+      const { p, def } = pieceOf(doc);
+      const trim = setPieceTrim({ ...p, lift: 3.2 }, def, doc.classicStructure.theme, withTrim({ frieze: { material: 'core.jade_band' }, lintels: { role: 'trim' } }));
+      const frieze = trim.filter((b) => b.surface?.material === 'core.jade_band');
+      expect(frieze.length).toBeGreaterThan(0);
+      expect(frieze.every((b) => !!b.texOrigin)).toBe(true);
+      // Every other kind keeps the world's texture as before.
+      expect(trim.filter((b) => b.surface?.material !== 'core.jade_band').some((b) => b.texOrigin)).toBe(false);
+      const low = frieze.filter((b) => b.min[1] < 7);
+      expect(low.length).toBeGreaterThan(0);
+      for (const b of low) {
+        expect(b.min[1]).toBeCloseTo(6.2 + F.inset, 6);
+        // The texture's v is 0 at the band's foot (6.20 m, a few millimetres under the box) and one 0.5 m repeat at
+        // its head; u is 0 at its start.
+        expect(b.texOrigin![1]).toBeCloseTo(6.2, 6);
+        const f0 = flatOf(b, b.min);
+        expect(f0[0]).toBeCloseTo(0, 9);
+        expect(f0[1]).toBeCloseTo(F.inset, 6);
+        expect(f0[2]).toBeCloseTo(0, 9);
+        const head = flatOf(b, [b.max[0], b.max[1], b.max[2]])[1];
+        expect(head).toBeGreaterThan(F.to - F.from - 0.011);
+        expect(head).toBeLessThanOrEqual(F.to - F.from - F.inset + 1e-6);
+        // Without it, the foot would sit 0.4 of a repeat into the pattern (6.2 / 0.5 = 12.4).
+        const { texOrigin: _o, ...plain } = b;
+        void _o;
+        expect(((flatOf(plain, b.min)[1] - F.inset) / 0.5) % 1).toBeCloseTo(0.4, 6);
+      }
+      // A copy turned a quarter or half turn (and mirrored) lays it from its own foot and start too.
+      for (const turn of [{ rotation: 1 as const }, { rotation: 2 as const, mirror: true }]) {
+        const t2 = setPieceTrim({ ...p, ...turn, lift: 3.2 }, def, doc.classicStructure.theme, withTrim({ frieze: { material: 'core.jade_band' } }));
+        for (const b of t2.filter((q) => q.min[1] < 7)) {
+          const f = flatOf(b, b.min);
+          expect(f[1]).toBeCloseTo(F.inset, 6);
+          expect(Math.abs(f[0]) + Math.abs(f[2])).toBeLessThan(1e-6);
+        }
+      }
+      // The faces drawn carry it (the texture coordinates come from `flat`).
+      const faces = visibleFaces(low);
+      expect(faces.length).toBeGreaterThan(0);
+      for (const f of faces) for (const q of f.flat) expect(q[1]).toBeGreaterThanOrEqual(-1e-9);
+      // A joining player gets it with the trim (the map as played, read back).
+      const doc2 = { ...doc, setPieces: [{ ...p, lift: 3.2 }] };
+      const ex = expandSetPieces(doc2, withTrim({ frieze: { material: "core.jade_band" } }));
+      expect(ex.issues).toEqual([]);
+      const played = ex.map as MapDocument & { setPieceTrim?: WorldBox[] };
+      const welcome = loadMap(JSON.parse(JSON.stringify(played)), undefined, { played: true });
+      expect(welcome.ok).toBe(true);
+      if (!welcome.ok) return;
+      const back = (welcome.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
+      expect(back.filter((b) => b.texOrigin).length).toBe(played.setPieceTrim!.filter((b) => b.texOrigin).length);
+      expect(back.filter((b) => b.texOrigin).length).toBeGreaterThan(0);
+    });
+
+    it('a saved map carries none of it, and opened again it is laid the same, box for box', () => {
+      const doc = house();
+      const lifted = { ...doc, setPieces: [{ ...pieceOf(doc).p, lift: 3.2 }] };
+      const style = withTrim({ frieze: { material: 'core.jade_band' }, damp: { role: 'stone' }, lintels: { role: 'trim' } });
+      const trimOf = (m: MapDocument) => (expandSetPieces(m, style).map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
+      const before = trimOf(lifted);
+      expect(before.filter((b) => b.texOrigin).length).toBeGreaterThan(10);
+      const text = serializeMap(lifted);
+      for (const word of ['setPieceTrim', 'texOrigin', 'frieze', 'jade_band']) expect(text.includes(word), word).toBe(false);
+      const again = loadMap(text, undefined, { forEditing: true });
+      expect(again.ok).toBe(true);
+      if (!again.ok) return;
+      expect(trimOf(again.map)).toEqual(before);
+      expect(JSON.parse(serializeMap(again.map))).toEqual(JSON.parse(text));
+      // Only drawn: the solid geometry is the same as with a style that gives no trim at all.
+      expect(buildMapGeometry(expandSetPieces(lifted, style).map)).toEqual(buildMapGeometry(expandSetPieces(lifted, withTrim(undefined)).map));
+    });
+
+    it('no shipped style gives it, and the others are as they were', () => {
+      for (const pack of lib.packs.values()) expect(!!pack.building?.trim?.frieze, pack.id).toBe(FRIEZE_STYLES.includes(pack.id));
+      const before = kinds(ALL_BUT_WEAR_FRIEZE).out;
+      const after = kinds({ ...ALL_BUT_WEAR_FRIEZE, frieze: { role: 'trim' } }).out;
+      expect(after.filter((t) => t.kind !== 'frieze')).toEqual(before);
+    });
   });
 });
