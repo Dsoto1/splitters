@@ -87,4 +87,12 @@ describe('an electric fence', () => {
     // The plate is one block: five faces, no bottom.
     expect(faces(sign, 30)).toEqual({ out: 10, in: 0 });
   });
+
+  it("shows a sign's black bolt on both sides of its plate", () => {
+    const scene = makeScene();
+    const { meshes } = buildFence(scene, 'fence', [{ a: [0, 0], b: [30, 0], ground: () => 0 }]);
+    const sign = meshes[1] as Mesh;
+    // The plate's ten triangles, then the bolt's three on each side.
+    expect(faces(sign)).toEqual({ out: 16, in: 0 });
+  });
 });
