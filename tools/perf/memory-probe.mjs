@@ -7,10 +7,12 @@
 //   node tools/perf/memory-probe.mjs                      (after `pnpm build`; serves the build on PROBE_PORT)
 //   PROBE_MAP="Iron Maw"      the map as the Open dialog lists it (its remix is opened)
 //   PROBE_ROUNDS=10           Test rounds;  PROBE_MATCHES=10  plain matches (0: none)
-//   PROBE_EDIT=prop           each round's edit: `prop` (a prop moved 1 m and back), `piece` (the map's last set piece moved a
-//                             cell and back) or `walls` (breakable walls on its first set piece, on and off)
+//   PROBE_EDIT=prop           each round's edit: `prop` (a prop moved 1 m and back), `piece` (a set piece moved a cell and back:
+//                             the map's last one with room beside it) or `walls` (breakable walls on its first set piece, on and off)
+//   PROBE_PIECE=<id>          the set piece `piece` moves
 //   PROBE_SCENES=1            also what each of the engine's scenes holds (MapMaker's, the match's, the rest)
-//   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15
+//   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15 (in the plain matches: two teams of you and them)
+//   PROBE_ARCADE_MAP=iron_maw the plain matches' map, by its key
 //   PROBE_JSON=<file>         every reading as JSON
 //   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory)
 //   PROBE_URL=<url>           a client already being served;  CHROMIUM=<path>  another Chromium
@@ -18,6 +20,14 @@
 //                             itself leaves (the owner's trace of 2026-11-24 rose in a Test; docs/PERF_EDITOR_IDLE_2026-11-24.md)
 //   PROBE_LATER_S=0           also read this many seconds after each Back (what a Test's loading waits still hold)
 //   PROBE_QUERY=<query>       more of the page's query (`&perfoff=…`)
+//   PROBE_PLAYER=1            the page as a player has it: no test mode, and a browser that doesn't say a script drives it.
+//                             On a page a script drives the game leaves out "Leave this game?", the tips, the key card,
+//                             the music, the career, the day's passing and the frame governor: what one of those holds
+//                             shows in no other reading ("Leave this game?" kept every match from the menu, for a month)
+//   PROBE_GRAPHICS=medium     the graphics level: low, medium or high (medium is what every page here has; without it a
+//                             PROBE_PLAYER page's first launch would pick Low for this renderer)
+//   PROBE_COLD=1              don't wait for a match's shader warm-up (minutes here) before its PROBE_TEST_S begin: every
+//                             reading after a match left before its warm-up ended says "(cold)", a different series
 //   PROBE_CHECK=<MB>,<nodes>,<listeners>   fail (exit 1) if, from the second round back in MapMaker to the last, the
 //                             script heap grew more than <MB>, or DOM nodes or listeners more than those counts
 //
@@ -26,6 +36,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { mapErrors, matchAsAsked, openInMapMaker, startTest, testWithBots } from './openMap.mjs';
 
 const PORT = process.env.PROBE_PORT ?? '5003';
 const CLIENT = process.env.PROBE_URL ?? `http://localhost:${PORT}`;
@@ -40,6 +51,12 @@ const SAMPLE_S = Number(process.env.PROBE_SAMPLE_S ?? 0);
 const LATER_S = Number(process.env.PROBE_LATER_S ?? 0);
 const QUERY = process.env.PROBE_QUERY ?? '';
 const EDIT = process.env.PROBE_EDIT ?? 'prop';
+const PIECE = process.env.PROBE_PIECE;
+const COLD = process.env.PROBE_COLD === '1';
+const PLAYER = process.env.PROBE_PLAYER === '1';
+const GRAPHICS = process.env.PROBE_GRAPHICS ?? 'medium';
+/** The plain matches' setup, whole: without `teams` a match takes the map's own team sizes, whatever the bots. */
+const ARCADE = { map: ARCADE_MAP, mode: 'core.tdm', bots: BOTS, teams: [Math.ceil((BOTS + 1) / 2), Math.floor((BOTS + 1) / 2)], skill: 'normal', scoreLimit: 999, minutes: 20 };
 const CHECK = process.env.PROBE_CHECK ? process.env.PROBE_CHECK.split(',').map(Number) : null;
 if (HEAP) mkdirSync(HEAP, { recursive: true });
 
@@ -157,17 +174,57 @@ async function heapSnapshot(cdp, name) {
   await new Promise((r) => out.end(r));
 }
 
-/** A match running (Test or plain): you are in, past the countdown. */
-const inMatch = (page) => page.waitForFunction(() => !!window.__cs?.local && !document.getElementById('editor')?.offsetParent, null, { timeout: 240000 });
+/**
+ * A match (Test or plain) fit to be read: you have a seat in it, it plays (past the countdown), its shaders are warmed up
+ * (PROBE_COLD: not waited for), and it is the one asked for, or the run stops here.
+ */
+async function inMatch(page, want) {
+  await page.waitForFunction(() => !!window.__cs?.local && !document.getElementById('editor')?.offsetParent && window.__cs.phase() === 'playing', null, { timeout: 240000 });
+  if (!COLD) await page.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: 900000, polling: 1000 });
+  await matchAsAsked(page, want);
+}
 
+/** The set piece PROBE_EDIT=piece moves: the one named, else the map's last one that can go a cell over without an error. */
+async function pieceWithRoom(page) {
+  const ids = PIECE ? [PIECE] : await page.evaluate(() => (window.__editor.doc.setPieces ?? []).map((p) => p.id).reverse());
+  let why = 'it has none';
+  for (const id of ids) {
+    if (!(await movePiece(page, id, 1))) throw new Error(`this map has no set piece ${id}`);
+    const errors = await mapErrors(page);
+    await page.evaluate(() => window.__editor.undo());
+    if (!errors.length) return id;
+    why = `${id}: ${errors[0]}`;
+  }
+  throw new Error(`no set piece of this map can be moved a cell (${why})`);
+}
+
+/** Move a set piece `by` cells, as one edit. False when the map has no such piece. */
+const movePiece = (page, id, by) =>
+  page.evaluate(([id, by]) => {
+    const ed = window.__editor;
+    const p = (ed.doc.setPieces ?? []).find((x) => x.id === id);
+    if (p) ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + by }] });
+    return !!p;
+  }, [id, by]);
+
+/** Back out of the match. Resolves to ' (cold)' if its warm-up was still going, else '': for the labels of what follows. */
 async function leave(page) {
-  await page.evaluate(() => document.getElementById('exitmatch').click());
+  return page.evaluate(() => {
+    const cold = !window.__cs?.view?.prewarmed;
+    document.getElementById('exitmatch').click();
+    return cold ? ' (cold)' : '';
+  });
 }
 
 async function main() {
   await waitForHttp(CLIENT);
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc', ...(PLAYER ? ['--disable-blink-features=AutomationControlled'] : [])], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  // The plain matches' setup, there before the page starts: the menu reads the saved setup once, as it is made.
+  await context.addInitScript(([setup, graphics]) => {
+    localStorage.setItem('cs.arcade', JSON.stringify(setup));
+    localStorage.setItem('tiletrigger.graphics', graphics);
+  }, [ARCADE, GRAPHICS]);
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   page.on('crash', () => console.log('  PAGE CRASHED'));
@@ -176,37 +233,28 @@ async function main() {
   await cdp.send('HeapProfiler.enable');
 
   // MapMaker on the map's remix.
-  await page.goto(`${CLIENT}/?mode=editor&test=1${QUERY}`);
+  await page.goto(`${CLIENT}/?mode=editor${PLAYER ? '' : '&test=1'}${QUERY}`);
+  if (PLAYER && (await page.evaluate(() => navigator.webdriver))) throw new Error('this browser still says a script drives it: not the page a player has');
   await page.waitForFunction(() => !!(window.__editor && window.__memory), null, { timeout: 120000 });
   await read(page, cdp, 'MapMaker, blank');
-  // File → Open… (MapMaker 2a: the file buttons are the File menu's items).
-  await page.click('#ed-file-btn');
-  await page.click('#ed-open');
-  const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
-  await page.waitForSelector(rowSel, { timeout: 30000 });
-  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-  await page.locator(rowSel).first().locator('button').first().click();
-  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+  await openInMapMaker(page, MAP);
   console.log(`opened ${await page.evaluate(() => `${window.__editor.doc.metadata.name}: ${window.__editor.doc.entities.length} things`)}`);
-  // Every Test takes BOTS bots, whatever the map's team sizes.
-  await page.evaluate((bots) => {
-    const host = window.__editor.host;
-    const start = host.startTest.bind(host);
-    host.startTest = (req) => start({ ...req, botFill: bots + 1 });
-  }, BOTS);
+  const opened = await page.evaluate(() => window.__editor.doc.metadata.id);
+  await testWithBots(page, BOTS);
   await sleep(5000);
   await read(page, cdp, 'MapMaker, map open');
   await heapSnapshot(cdp, 'map-open');
 
+  const piece = EDIT === 'piece' && ROUNDS ? await pieceWithRoom(page) : null;
+  if (piece) console.log(`each round moves the set piece ${piece} a cell`);
+
   for (let i = 1; i <= ROUNDS; i++) {
     // An edit, taken back by the next round's (PROBE_EDIT).
-    await page.evaluate(([i, kind]) => {
+    if (piece) await movePiece(page, piece, i % 2 ? 1 : -1);
+    else await page.evaluate(([i, kind]) => {
       const ed = window.__editor;
       const pieces = ed.doc.setPieces ?? [];
-      if (kind === 'piece' && pieces.length) {
-        const p = pieces[pieces.length - 1];
-        ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? 1 : -1) }] });
-      } else if (kind === 'walls' && pieces.length) {
+      if (kind === 'walls' && pieces.length) {
         const { breakWalls, ...rest } = pieces[0];
         ed.run('Breakable walls', { kind: 'updateSetPieces', before: [pieces[0]], after: [breakWalls ? rest : { ...pieces[0], breakWalls: {} }] });
       } else {
@@ -216,8 +264,8 @@ async function main() {
     }, [i, EDIT]);
     await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 60000 }).catch(() => {});
     await sleep(1000);
-    await page.evaluate(() => window.__editor.test());
-    await inMatch(page);
+    await startTest(page);
+    await inMatch(page, { map: opened, players: BOTS + 1 });
     if (SAMPLE_S > 0) {
       for (let t = SAMPLE_S; t <= PLAY_S; t += SAMPLE_S) {
         await sleep(SAMPLE_S * 1000);
@@ -227,13 +275,13 @@ async function main() {
       await sleep(PLAY_S * 1000);
       if (i === 1 || i === ROUNDS) await read(page, cdp, `test ${i}, playing`);
     }
-    await leave(page);
+    const cold = await leave(page);
     await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: 60000 });
     await sleep(3000);
-    await read(page, cdp, `round ${i}, back in MapMaker`);
+    await read(page, cdp, `round ${i}, back in MapMaker${cold}`);
     if (LATER_S > 0) {
       await sleep(LATER_S * 1000);
-      await read(page, cdp, `round ${i}, ${LATER_S} s later`);
+      await read(page, cdp, `round ${i}, ${LATER_S} s later${cold}`);
     }
     if (i === 1) await heapSnapshot(cdp, 'after-round-1');
   }
@@ -243,19 +291,18 @@ async function main() {
     // Plain matches: to the menu, then Play → Start, back to back.
     await page.evaluate(() => window.__editor.host.goHome());
     await page.waitForFunction(() => !!window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
-    await page.evaluate((m) => localStorage.setItem('cs.arcade', JSON.stringify({ map: m.map, mode: 'core.tdm', bots: m.bots, skill: 'normal', scoreLimit: 999, minutes: 20 })), { map: ARCADE_MAP, bots: BOTS });
     await read(page, cdp, 'menu');
     for (let i = 1; i <= MATCHES; i++) {
       await page.evaluate(() => document.getElementById('nav-play').click());
       // (Every wait returns a boolean: a handle to a page object would keep it, and what it holds, alive.)
       await page.waitForFunction(() => !!document.getElementById('arcade-start'), null, { timeout: 30000 });
       await page.evaluate(() => document.getElementById('arcade-start').click());
-      await inMatch(page);
+      await inMatch(page, { map: ARCADE.map, mode: ARCADE.mode, players: BOTS + 1 });
       await sleep(PLAY_S * 1000);
-      await leave(page);
+      const cold = await leave(page);
       await page.waitForFunction(() => !!window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
       await sleep(3000);
-      await read(page, cdp, `match ${i}, back at the menu`);
+      await read(page, cdp, `match ${i}, back at the menu${cold}`);
       if (i === 1) await heapSnapshot(cdp, 'after-match-1');
     }
     await heapSnapshot(cdp, `after-match-${MATCHES}`);

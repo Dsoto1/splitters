@@ -475,6 +475,8 @@ export interface Travel {
   carry?: CarryOver;
   /** The host changed map (offline, Host game): play `map` with these rules, players and bot skill. */
   host?: { map: MapDocument; rules: MatchRules; fill: number; skill: HostState['skill']; botSet?: HostState['botSet'] };
+  /** The card's Play again: the match just played once more (a Story stage is still that stage: main.ts). */
+  again?: boolean;
   /** Host game: the join code, handed on to the next match (friends were sent `travel` and rejoin it). */
   hosting?: { peer: HostLink; listing?: string };
 }
@@ -2469,7 +2471,7 @@ export class GameSession {
     if (!map || !mode || this.closed) return;
     this.travel = null;
     this.cardHold = false;
-    this.changeMap(map, mode);
+    this.changeMap(map, mode, true);
   }
 
   /**
@@ -2670,7 +2672,7 @@ export class GameSession {
    * and sends everyone `travel`). In the browser: tell everyone, then restart
    * the match there with the same rules and players; Host game friends follow.
    */
-  private changeMap(map: MapDocument, mode: GameMode): void {
+  private changeMap(map: MapDocument, mode: GameMode, again = false): void {
     const s = this.hostState;
     const t = this.opts.transport;
     if (!s || this.travel) return;
@@ -2684,7 +2686,7 @@ export class GameSession {
     // A new match there: the rules the host saved for the next match go along.
     const next = rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
     t.notice(travelNotice(map.metadata.name, next.rules.mode));
-    this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) } };
+    this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) }, again };
     window.setTimeout(() => this.exit('travel'), 1200);
   }
 
