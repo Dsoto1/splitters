@@ -214,6 +214,8 @@ export interface ProxMine {
 }
 /** Clear of a mine's blast by this much, going round it (m). */
 const BLAST_MARGIN = 0.6;
+/** Route searches a bot makes a tick at most, looking for a place off to the side of a mine (proxVia). */
+const PROX_SEARCHES = 4;
 
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
@@ -7950,6 +7952,8 @@ export class BotBrain {
   proxPopped = 0;
   /** When it next looks for a way round (a search a third of a second; one that found none, a second). */
   private proxTry = -Infinity;
+  /** Its search for a place off to the side (proxVia), a few route searches a tick: from where, how far it got, the best so far. */
+  private viaSearch: { id: number; at: Vec3; goal: Vec3; since: number; k: number; best: Vec3 | null; bestLen: number } | null = null;
   /** The side it last went round a mine on: it keeps to it a while. */
   private proxSide: { id: number; side: number; until: number } | null = null;
 
@@ -8004,17 +8008,21 @@ export class BotBrain {
     if (dist < trip(m)) return undefined;
     const clearR = m.blast + PLAYER.radius + BLAST_MARGIN;
     const goal = this.path[this.path.length - 1];
-    if (BOT_SWITCHES.mineRound && goal && !this.sidestep && !view.self.climbing && view.self.grounded !== false && tick >= this.proxTry) {
-      this.proxTry = tick + 20;
-      const round = this.proxRound(view, m, clearR);
+    if (BOT_SWITCHES.mineRound && goal && !this.sidestep && !view.self.climbing && view.self.grounded !== false && (tick >= this.proxTry || this.viaSearch)) {
+      const due = tick >= this.proxTry;
+      if (due) this.proxTry = tick + 20;
+      const round = due ? this.proxRound(view, m, clearR) : null;
       if (round) {
         this.minesRounded++;
+        this.viaSearch = null;
         this.path = round;
         this.pathIndex = 1;
         return Math.atan2(round[1]!.x - me.x, round[1]!.z - me.z);
       }
       if (!fighting) {
-        const via = this.proxVia(view, goal);
+        const via = this.proxVia(view, goal, m.id);
+        // (Still looking: on with it next tick.)
+        if (via === undefined) return undefined;
         if (via) {
           this.minesRounded++;
           this.sidestep = { pos: via, until: tick + TICK_RATE * 8 };
@@ -8079,35 +8087,43 @@ export class BotBrain {
     return null;
   }
 
-  /** A place 7 or 13 m off whose way there and on to `goal` keep out of every enemy mine's blast, by the shortest way, or null. */
-  private proxVia(view: BotWorldView, goal: Vec3): Vec3 | null {
+  /**
+   * A place 7 or 13 m off whose way there and on to `goal` keep out of every enemy mine's blast, by the shortest way; null
+   * when there is none, undefined while it is still looking: PROX_SEARCHES route searches a tick at most, out of the
+   * tick's budget (NavWorld.takeSearch).
+   */
+  private proxVia(view: BotWorldView, goal: Vec3, id: number): Vec3 | null | undefined {
     const me = view.self.pos;
     const clear = (p: readonly Vec3[]) => {
       for (let i = 1; i < p.length; i++) if (this.proxOn(view.prox!, p[i - 1]!, p[i]!, (o) => (i === 1 && horizontalDistance(p[0]!, o.pos) < o.blast + PLAYER.radius ? o.reach : o.blast) + PLAYER.radius)) return false;
       return true;
     };
     const len = (p: readonly Vec3[]) => p.reduce((a, q, i) => (i ? a + horizontalDistance(p[i - 1]!, q) : 0), 0);
-    const straight = len([me, ...this.path.slice(this.pathIndex)]);
-    let best: Vec3 | null = null;
-    let bestLen = straight * 2.5 + 12;
-    for (const r of [7, 13]) {
-      for (let k = 0; k < 8; k++) {
-        const a = (k * Math.PI) / 4;
-        const p = view.nav.closestPoint({ x: me.x + Math.sin(a) * r, y: me.y, z: me.z + Math.cos(a) * r }, { x: 1.5, y: 2, z: 1.5 });
-        if (!p) continue;
-        const there = view.nav.findPath(me, p);
-        if (!there || !clear(there)) continue;
-        const on = view.nav.findPath(p, goal);
-        if (!on || !clear(on)) continue;
-        const l = len(there) + len(on);
-        if (l < bestLen) {
-          bestLen = l;
-          best = p;
-        }
+    let s = this.viaSearch;
+    if (!s || s.id !== id || horizontalDistance(s.goal, goal) > 2 || view.tick - s.since > TICK_RATE) s = this.viaSearch = { id, at: { ...me }, goal: { ...goal }, since: view.tick, k: 0, best: null, bestLen: len([me, ...this.path.slice(this.pathIndex)]) * 2.5 + 12 };
+    let left = PROX_SEARCHES;
+    // Eight places 7 m off, then eight 13 m off if none of those will do.
+    for (; s.k < (s.best ? 8 : 16); s.k++) {
+      const a = (s.k * Math.PI) / 4;
+      const r = s.k < 8 ? 7 : 13;
+      const p = view.nav.closestPoint({ x: s.at.x + Math.sin(a) * r, y: s.at.y, z: s.at.z + Math.cos(a) * r }, { x: 1.5, y: 2, z: 1.5 });
+      if (!p) continue;
+      // (A place takes two searches: there, and on from it.)
+      if (left < 2 || !view.nav.takeSearch()) return undefined;
+      left -= 2;
+      const there = view.nav.findPath(me, p);
+      if (!there || !clear(there)) continue;
+      view.nav.takeSearch();
+      const on = view.nav.findPath(p, goal);
+      if (!on || !clear(on)) continue;
+      const l = len(there) + len(on);
+      if (l < s.bestLen) {
+        s.bestLen = l;
+        s.best = p;
       }
-      if (best) break;
     }
-    return best;
+    this.viaSearch = null;
+    return s.best;
   }
 
   /** Enemy Gravity Inverters it sees now (within MINE_SPOT m, a clear line to it) go on the list it steps round (knownMines). */
