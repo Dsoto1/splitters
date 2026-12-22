@@ -437,6 +437,21 @@ function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly 
   return { command: { kind: 'batch', commands }, placement: main };
 }
 
+/**
+ * Why no change to a building can be written as it stands, or null when one can: what writeBuilding and commandFor answer
+ * whatever the change, for a tool whose own answer is only that nothing changed (Paint). It holds both a plinth and a
+ * basement (joined so before 2026-12-22), or a copy of it stands in something else: a Snap copy goes up with ground
+ * raised under it, also into what stands on the level above (structures.ts withStructuresReseated doesn't ask).
+ */
+export function buildingStuck(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): string | null {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return null;
+  if (b.def.building.plinth && b.def.building.storeys.some((s) => s.z < 0)) return PLINTH_ON_BASEMENT;
+  const copies = structureCopies(doc, b.def.id);
+  const check = checkLayout(doc, { setPieces: copies }, copies.map((p) => p.id), coreCatalog, library);
+  return check.ok ? null : `This building can't be changed where ${copies.length > 1 ? 'its copies stand' : 'it stands'}: ${check.reason}`;
+}
+
 /** A building's last bay gone: every copy of it goes (the structure is empty), and its definition. */
 function removeBuilding(doc: MapDocument, b: PlacedBuilding): Result {
   const defsBefore = doc.setPieceDefs ?? null;

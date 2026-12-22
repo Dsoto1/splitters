@@ -285,8 +285,11 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
   toast say "Structure paint doesn't paint the ground. Use Ground paint (Shift+B)."; a prop says "Prop: its own model,
   not paintable", glass that it stays glass, a kit tile's part in its own finish that it has one (2026-12-22; until
   then paint there was kept and marked as shown, and nothing changed: `structurePaintTarget` refuses exactly the boxes
-  `paintLayers.ts` counts as showing no paint). A miss never paints the ground; `terrainMaterialFor` is gone from the
-  paint path. The status line says what is under the cursor, its look now, and what a click paints where (the
+  `paintLayers.ts` counts as showing no paint). On a building that can't be changed where it stands, a click and a
+  right-click say why, as every other tool does (`changeRefusal`, 2026-12-22; they did nothing without a word): one of
+  its copies stands in something else, as when the ground under a Snap copy is raised into the level above, or it was
+  joined onto a plinth over a basement before that was refused. A miss never paints the ground; `terrainMaterialFor` is
+  gone from the paint path. The status line says what is under the cursor, its look now, and what a click paints where (the
   three-layer chain is Phase 2).
 - **2a**: a Ground material goes on a tile's floor and roof (and a block: slabs and ramps, as the Parking Deck Ramp's
   asphalt), never on walls, trim, pillars, the underside or metal: refused with the reason, left out of the tile

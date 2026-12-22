@@ -52,6 +52,7 @@ import {
   type PostLook,
   lookAsPack,
   lookIdFor,
+  lookLossNote,
   lookUses,
   renameLookCommand,
   saveLookCommand,
@@ -1245,6 +1246,7 @@ export class SetPieceTools {
       swatches: $('ed-look-swatches'),
       updateRow: $('ed-look-update-row'),
       update: $<HTMLInputElement>('ed-look-update'),
+      loses: $('ed-look-loses'),
       ok: $<HTMLButtonElement>('ed-look-ok'),
       cancel: $<HTMLButtonElement>('ed-look-cancel'),
     };
@@ -1252,8 +1254,9 @@ export class SetPieceTools {
 
   /**
    * Save as my look… (painting plan, "Saved looks"): the piece's look as it shows, named; kept in your looks and worn
-   * by the piece (its paint across the piece folded in, so nothing changes on screen). When it wears a look of yours
-   * already, Update it is offered: every piece wearing it changes with it.
+   * by the piece (its paint across the piece folded in, so nothing changes on screen, but for what a building's style
+   * gives that yours can't hold: said before you save). When it wears a look of yours already, Update it is offered:
+   * every piece wearing it changes with it.
    */
   saveLookDialog(id: string): void {
     const p = this.app.placementOf(id);
@@ -1269,6 +1272,9 @@ export class SetPieceTools {
     d.name.value = current ? current.displayName : `${pack?.displayName ?? def.displayName} (mine)`;
     const preview = take(current?.id ?? 'my_preview');
     d.swatches.replaceChildren('error' in preview ? small(preview.error) : this.lookSwatches(preview.look.roles));
+    const loses = 'error' in preview ? null : lookLossNote(this.app.doc, id, preview, this.app.setPieceLib);
+    d.loses.textContent = loses;
+    d.loses.hidden = !loses;
     d.updateRow.hidden = !current;
     d.update.checked = false;
     if (current) {
@@ -1307,6 +1313,7 @@ export class SetPieceTools {
     d.note.textContent = 'Pieces wearing it keep it: only its name changes, in your library and in this map.';
     d.swatches.replaceChildren(this.lookSwatches(look.roles));
     d.updateRow.hidden = true;
+    d.loses.hidden = true;
     d.name.value = look.displayName;
     d.ok.textContent = 'Rename';
     d.ok.disabled = false;
