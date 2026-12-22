@@ -893,7 +893,7 @@ export class MapActions {
       case 'ramp': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
         const i = this.ramp({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], width: Number(s.width ?? 8), fromY: num(s.fromY), toY: num(s.toY), blend: num(s.blend) });
-        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
+        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.bots ? '' : i.walkable ? ' (bots may find no way up)' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
       }
       case 'plateau': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
