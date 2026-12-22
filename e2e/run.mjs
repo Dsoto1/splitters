@@ -17376,12 +17376,20 @@ async function arsenalFlow(browser) {
       const before = Math.max(0, ...m.drops.map((x) => x.id));
       m.kill(bot, me, a.gun);
       const d = m.drops.find((x) => x.id > before && x.def.id === a.gun);
-      return d ? { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve } : null;
+      if (!d) return null;
+      // Kept for you until you have walked onto it: a bot standing within reach of the body took it in the same tick,
+      // before any picture had it, and it lies for 30 s, which is also how long the wait below runs on a slow runner
+      // (docs/FLAKES.md, `arsenal`). `reach`: who else stood there.
+      d.until = Infinity;
+      m.takeDrop = function (c, w) { return (w !== d || c === me) && Object.getPrototypeOf(this).takeDrop.call(this, c, w); };
+      const reach = m.combatants().filter((c) => c !== me && c !== bot && c.alive && Math.hypot(c.move.pos.x - d.pos.x, c.move.pos.z - d.pos.z) < 1.5).map((c) => c.slot);
+      return { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve, reach };
     }, { slot: target.slot, gun });
     const near = !!fell && Math.hypot(fell.pos.x - fell.at.x, fell.pos.z - fell.at.z) < 0.5 && Math.abs(fell.pos.y - fell.at.y) < 2;
     const shown = !!fell && await page.waitForFunction((id) => window.__cs.view.dropsDrawn().some(([d]) => d === id) && window.__cs.view.scene.meshes.some((x) => x.name.startsWith(`drop_${id}_gun`) && x.getTotalVertices() > 0), fell.id, { timeout: T(10000) }).then(() => true, () => false);
     const seen = !fell || shown ? '' : await page.evaluate((id) => `; drawn drops ${JSON.stringify(window.__cs.view.dropsDrawn())}, meshes ${window.__cs.view.scene.meshes.filter((x) => x.name.startsWith(`drop_${id}`)).map((x) => `${x.name}:${x.getTotalVertices()}`).join(' ')}`, fell.id);
-    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen})`);
+    const lies = !fell || shown ? '' : await sim(page, (m, _me, id) => `; the match (${m.phase}) ${m.drops.some((d) => d.id === id) ? 'still has it' : 'has it no more'}`, fell.id);
+    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen}${lies})`);
     if (fell) {
       await sim(page, (m, me, d) => {
         me.move = { ...me.move, pos: { ...d.pos }, velY: 0 };
@@ -17389,6 +17397,7 @@ async function arsenalFlow(browser) {
       const took = await meWait(page, (m, me, a) => [...me.weapons.values()].some((w) => w.def.id === a.gun && w.mag === 7 && w.reserve === 23) && !m.drops.some((d) => d.id === a.id), { gun, id: fell.id }, 2);
       const gone = await page.waitForFunction((id) => !window.__cs.view.dropsDrawn().some(([d]) => d === id), fell.id, { timeout: T(8000) }).then(() => true, () => false);
       check(took && gone, `walking onto the drop gives you the ${gun} with exactly its ammo (7 + 23), and the drop goes (taken ${took}, gone on the client ${gone})`);
+      await sim(page, (m) => void delete m.takeDrop);
     }
   }
   // The Spear: held in first person as its model (the owner's obsidian spear, guns/obsidian_spear.glb; not the boxes it falls back
