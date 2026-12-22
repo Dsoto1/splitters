@@ -282,16 +282,16 @@ describe('the library: no roof shingles indoors', () => {
     return [[x, z, -d, d], [8 - x, z, d, d]];
   });
   /** Each piece and plan: lines to look along square to its walls, and the room between the walls' inner faces. */
-  const PLANS: { id: string; options: Options; looks: Look[]; room: { x: [number, number]; z: [number, number]; slants?: boolean }; stair?: [number, number] }[] = [
+  const PLANS: { id: string; options: Options; looks: Look[]; room: { x: [number, number]; z: [number, number]; slants?: boolean } }[] = [
     { id: 'setpiece.library_bay_2', options: {}, looks: rows(step(-3.9, 3.9), [4], [[0, 1], [0, -1]]), room: { x: [-4, 4], z: [-3.5, 11.5] } },
     { id: 'setpiece.library_end_bay_2', options: { plan: 'square' }, looks: [...rows(step(-3.3, 3.9), [6], [[0, 1]]), ...rows([1], step(4.2, 11.3), [[-1, 0]]), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
     { id: 'setpiece.library_end_bay_2', options: { plan: 'rounded' }, looks: [...rows(step(0.1, 3.9), [6], [[0, 1]]), ...rows([1], step(3.8, 7.9), [[-1, 0]]), ...fan(0, 8, 90, 180), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
-    // (Its stair's treads and post are the shingle too: the tile has one material for them and its walls.)
-    { id: 'setpiece.library_faceted_end', options: { plan: 'faceted' }, looks: [...rows([4], step(-3.9, 5.6), [[1, 0], [-1, 0]]), ...rows(step(1, 7), [9], [[0, 1]]), ...slants], room: { x: [-3.5, 11.5], z: [-4, 11.5], slants: true }, stair: [4, 8.25] },
+    // (Its spiral stair in the middle too: treads and post in the drum's own stone.)
+    { id: 'setpiece.library_faceted_end', options: { plan: 'faceted' }, looks: [...rows([4], step(-3.9, 5.6), [[1, 0], [-1, 0]]), ...rows(step(1, 7), [9], [[0, 1]]), ...slants], room: { x: [-3.5, 11.5], z: [-4, 11.5], slants: true } },
     { id: 'setpiece.library_faceted_end', options: { plan: 'rounded' }, looks: [...rows([4], step(-3.9, 7.9), [[1, 0], [-1, 0]]), ...rows(step(0.1, 7.9), [6], [[0, 1]]), ...fan(0, 8, 90, 180), ...fan(8, 8, 0, 90)], room: { x: [-3.5, 11.5], z: [-4, 11.5] } },
     { id: 'setpiece.library_faceted_end', options: { plan: 'rounded', door: 'west', annex: 'north', bench: 'east' }, looks: rows([4], step(-3.9, 7.9), [[1, 0], [-1, 0]]), room: { x: [-3.5, 11.5], z: [-4, 11.5] } },
   ];
-  for (const { id, options, looks, room, stair } of PLANS) {
+  for (const { id, options, looks, room } of PLANS) {
     it(`${id} ${JSON.stringify(options)}: square to each wall, plaster from floor to roof but for the windows`, () => {
       const map = withPiece(id, options);
       const eye = eyeOf(map);
@@ -335,8 +335,7 @@ describe('the library: no roof shingles indoors', () => {
               const seen = eye([x, 5.65, z], dir);
               if (seen?.material !== SHINGLE) continue;
               const at: P3 = [x + dir[0] * seen.dist, 5.65 + dir[1] * seen.dist, z + dir[2] * seen.dist];
-              if (framed(at) || (stair && Math.hypot(at[0] - stair[0], at[2] - stair[1]) < 3.3)) continue;
-              bad.push({ seen, at });
+              if (!framed(at)) bad.push({ seen, at });
             }
           }
         }
