@@ -24,8 +24,11 @@ export const SKIRT = 0.02;
 const NEAR = 1.2e-3;
 /** Lines are found by cells of this size (m): an odd one, so that round measures don't lie on the cells' edges. */
 const GRID = 0.01171;
-/** Meetings shorter than this (m) are left: what comes through is a speck, under a texel or two of the shadow map. */
-const SHORT = 0.1;
+/**
+ * Meetings shorter than this (m) are left: the line that comes through is a speck. On St. Jasper's it saves a third of the
+ * strips for a twentieth of their length.
+ */
+const SHORT = 0.25;
 /** Edges are kept by stretches of this length (m) along their line, and what lies under a corner by squares of it. */
 const REACH = 8;
 
