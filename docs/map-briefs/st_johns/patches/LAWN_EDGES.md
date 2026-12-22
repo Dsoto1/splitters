@@ -64,3 +64,44 @@ Jasper's, nearly all along the gym's south front. On the same map the foot of 39
 - **The cost:** 2 to 3 ms more when a map loads (St. Jasper's 5.3 to 7.9 ms). Nothing while playing.
 - **Not run:** the browser flows, the client's typecheck, and nothing on a real graphics card. Screenshot baselines that show
   a floor's edge may need making again.
+
+## An older page with a newer host
+
+**Joining does not need the same build.** A host compares two numbers with the page: the protocol (5) and the map format (79).
+The cure changes neither, so a page left open since before it lands joins a host that has it, and the other way round. Each works
+the ground out for itself.
+
+Tried on Iron Maw: the browser's own prediction on one ground, the host's match on the other, 50 ms each way. Eight walls, half a
+metre off them, at a run and at a sprint (330 m), and eight times up to a wall and back, three times over (128 m).
+
+| | Along a wall: corrections a minute | Usual size, biggest | The view trembles, usually, at most | Up to a wall and back: a minute |
+|---|---:|---:|---:|---:|
+| Same version on both sides | 8, all by one wall | - | 1 cm, 4 cm | 0 |
+| **Page older, host newer** | **1,015** | 8 cm, 24 cm | 3 cm, 12 cm | 101 |
+| Page newer, host older | 751 | 7 cm, 22 cm | 5 cm, 9 cm | 123 |
+
+**So the view trembles beside such a wall,** as long as you stay within about two metres of it. Nobody falls through or gets
+stuck: every walk ends where it ends with one version. No correction is a jump, the game eases them all. Other players there
+are drawn up to 23 cm above the grass, or in it. Away from the walls nothing changes, and a reload ends it.
+
+For whoever lands it, two ways:
+
+- **Let it be,** as with every change of this rule so far. The mix lasts as long as pages stay open across the landing.
+- **Land it with the next map format number.** A host then turns an older page away before it takes a place: "This game runs a
+  newer map format (...). Reload the page to update, or pick another game." No new code. A newer page at an older host still
+  gets in.
+
+## What changes in play
+
+- **Nobody can hide in a ditch today.** Iron Maw's are up to 34 cm deep at the wall, 17 to 23 cm where a body fits. From 150
+  places in them, seen by eyes 1.6 m up at 10, 20 and 40 m all round (9,063 lines of sight), nobody was hidden: not standing, not
+  crouched, not lying. **Lying there is some cover:** at 40 m 47 % of the body shows instead of 72 %, at the least 24 %. With
+  the cure it is plain lawn.
+- **On Bunker Cross and Rail Stockyard the ditches are out of bounds:** 283 of 288 m and 260 of 294 m run outside the outer
+  wall, where the game puts a player back inside after six seconds.
+- **What stands in one, on all 49 maps: four spawns and two weapon pickups, all on Iron Maw** (`spawn_embers_002`, `_003`,
+  `_018`, `_019`, `pickup_005`, `pickup_014`). No flag, no hill, no bomb site, on any map.
+- **Those four spawns** were bedded on the low lawn. With the cure a new player starts 14 cm in the grass, is lifted out within
+  half a second and walks off as today (tried on all four). Bedding the six again in MapMaker would tidy it: a change to Iron
+  Maw, not made here.
+- **Else** nine props and one door rest on ground that moves, by 6 to 16 cm.

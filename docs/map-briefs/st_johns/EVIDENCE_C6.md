@@ -173,6 +173,10 @@ On main an oak, a maple, a light post and two laurels stood on the drive's east 
 after from this map, both on main `9b636f39a`'s code, the same cameras, noon, High graphics with all its effects (the game's own camera).
 The last row of each is on Low.
 
+**One thing about these High pictures:** they were taken before the near and far versions of things followed the picture's own camera, so
+some distant things show their far version. It changes nothing on the map and none of the measurements. The two or three pictures where it
+shows are taken again once both lanes' next rounds are on main.
+
 ## 4. The solid-block warning
 
 `pnpm validate-map` says the same as for main, one warning: 3,093 solid blocks where 3,000 are recommended (3,092 on main). The one more is the
