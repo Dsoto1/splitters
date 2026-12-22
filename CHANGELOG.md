@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
 
 ## 0.12.0 (2026-12-21)
+- Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
 - Fixed: match setup's **Random teams** now leaves every card a team of its own to roll to, so a card's Random right after it no longer lands on a colour or team group close to another card's (up to six teams; five with the red-green Colour vision setting).
 - MapMaker styles can give buildings two weathering bands, look only: rising **damp** a little darker on the wall's own finish up to 0.6 m over the ground, fading out at the top, and a faint broken **salt** line just above it (no shipped style uses them yet).
