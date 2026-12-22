@@ -465,6 +465,15 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(() => m.step({ op: 'pathadd', id: 'path_a', at: [20, 25] })).toThrow(/doesn't pass near 20, 25/);
     });
 
+    it('adds a point beside another path\'s point, never beside one of its own (a click there takes hold of it)', () => {
+      const m = withPath();
+      m.step({ op: 'pathadd', id: 'path_a', at: [40.5, 29.8], end: 'end' });
+      expect(points(m).at(-1)).toEqual([40.5, 0, 29.8]);
+      expect(points(m, 'path_b')).toEqual([[0, 0, 30], [40, 0, 30]]);
+      expect(() => m.step({ op: 'pathadd', id: 'path_a', at: [20.6, 0.7] })).toThrow(/has a point there already \(its point 1, at 20, 0\): move that one with pathmove/);
+      expect(points(m)).toHaveLength(4);
+    });
+
     it('deletes a point, the path with its last two, and opens a loop of three', () => {
       const m = withPath({ closed: true, points: [[0, 0, 0], [20, 0, 0], [10, 0, 15]] });
       m.step({ op: 'pathdelete', id: 'path_a', point: 'last' });

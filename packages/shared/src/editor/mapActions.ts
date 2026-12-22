@@ -47,7 +47,7 @@ import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
 import { emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
-import { pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
+import { PATH_GRAB_M, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
@@ -634,6 +634,9 @@ export class MapActions {
   /** A new point at (x, z): in the stretch it lies by (Shift-click: the path bends there), or a new `start` or `end`. */
   addPathPoint(id: string, x: number, z: number, where: 'stretch' | 'start' | 'end' = 'stretch'): number {
     const p = this.path(id);
+    // (A click there takes hold of that point in MapMaker, so no list can put a second one beside it either.)
+    const by = p.points.findIndex((q) => Math.hypot(q[0] - x, q[2] - z) <= PATH_GRAB_M);
+    if (by >= 0) throw new Error(`path ${id} has a point there already (its point ${by}, at ${r2(p.points[by]![0])}, ${r2(p.points[by]![2])}): move that one with pathmove`);
     const index = where === 'start' ? 0 : where === 'end' ? p.points.length : pathStretchAt(p, x, z);
     if (index === null) throw new Error(`path ${id} doesn't pass near ${x}, ${z} (to lengthen it to there, give \`end\`: "start" or "end")`);
     const y = where === 'stretch' ? (pathGeometry(p).nearest(x, z, Math.max(3, p.width))?.sample.y ?? p.points[0]![1]) : p.points[where === 'start' ? 0 : p.points.length - 1]![1];

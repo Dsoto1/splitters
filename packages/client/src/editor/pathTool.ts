@@ -14,6 +14,7 @@ import {
   fitGroundToPathCommand,
   settlePathOnGroundCommand,
   MapPath as PathSchema,
+  PATH_GRAB_M,
   PATH_LOOKS,
   PATH_STYLES,
   RACE_VEHICLES,
@@ -66,7 +67,7 @@ export interface PathToolHost {
 
 /** A handle is grabbed within this many pixels of where it is drawn, or this many metres of its point (close up). */
 const GRAB_PX = 18;
-const GRAB_M = 1;
+const GRAB_M = PATH_GRAB_M;
 /** Handle sizes (m): the edited path's, other paths'. */
 const HANDLE = 1;
 const HANDLE_OTHER = 0.7;
@@ -112,7 +113,8 @@ export function pathLabel(p: MapPath, i: number): string {
  * the AI. Click to add a point after the selected one (the first two clicks
  * start a path), drag a point to move it, Shift-click a path to put a point
  * in it, right-click or Delete removes one (a path's last two points remove
- * the path). Clicking another path's point or ribbon picks that path.
+ * the path). Clicking another path's point or ribbon picks that path (not
+ * with Shift: that always adds to the edited one).
  * Clicking the first point while the last is selected (or the last while
  * the first is) joins the ends into a loop; the pane's Close loop / Open and
  * Reverse direction do the same by button. The pane lists the paths and sets
@@ -213,14 +215,16 @@ export class PathTool {
   /**
    * The point under the pointer: its path and index. A handle counts within
    * a few pixels of where it is drawn (easy to grab at any zoom) or a metre
-   * of its point; the nearest wins, the edited path's on a tie.
+   * of its point; the nearest wins, the edited path's on a tie. `only`: that
+   * path's points alone.
    */
-  private pointAt(p: Vec3): { id: string; index: number } | null {
+  private pointAt(p: Vec3, only?: string): { id: string; index: number } | null {
     let best: { id: string; index: number } | null = null;
     let bestD = Infinity;
     const ptr = this.host.pointer();
     const order = [...this.paths].sort((a, b) => Number(b.id === this.current) - Number(a.id === this.current));
     for (const path of order) {
+      if (only && path.id !== only) continue;
       const size = path.id === this.current ? HANDLE : HANDLE_OTHER;
       path.points.forEach((q, i) => {
         const world = Math.hypot(q[0] - p.x, q[2] - p.z);
@@ -339,7 +343,8 @@ export class PathTool {
     const doc = this.host.doc();
     // (On the ground as shown: a tunnel mouth's cutting is dug there, and a point on a buried tunnel's floor stays on it.)
     const at = trackPointAt(this.host.ground() ?? doc.terrain, p.x, p.y, p.z);
-    const hit = this.pointAt(p);
+    // (Shift-click puts a point in the edited path, also beside another path's point: only its own points are taken hold of then.)
+    const hit = this.pointAt(p, shift ? this.path?.id : undefined);
     if (hit) {
       // Its first point with the last selected (or the reverse): a click (no drag) joins the ends.
       const mine = this.path;

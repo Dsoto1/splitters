@@ -26,6 +26,9 @@ export function withoutPathPoint(path: MapPath, index: number): MapPath | null {
   return { ...path, closed: path.closed && path.points.length > 3, points: path.points.filter((_, i) => i !== index) };
 }
 
+/** A click this near one of a path's points (m) takes hold of that point: no new one goes in beside it. */
+export const PATH_GRAB_M = 1;
+
 /** Where a new point at (x, z) goes in the path (Shift-click): in the stretch it lies on, or null when the path doesn't pass near it. */
 export function pathStretchAt(path: MapPath, x: number, z: number): number | null {
   const g = pathGeometry(path);
