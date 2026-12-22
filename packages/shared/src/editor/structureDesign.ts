@@ -94,11 +94,28 @@ const frameOrigin = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, nu
   return [bx * BAY, by * BAY];
 };
 
-export interface DesignStart {
+/** Where the structure stands on the scratch map, as it was opened or saved. */
+export interface DesignPlace {
+  /** Where its frame's metre 0 lies on the scratch ground (world x, z). */
+  origin: [number, number];
+  /** The placement it is there, and that point in this one's own frame (whole bays); null: a new structure. */
+  at: { id: string; bay: [number, number] } | null;
+}
+
+export interface DesignStart extends DesignPlace {
   /** The scratch map (its own history in MapMaker). */
   doc: MapDocument;
-  /** Where the map's frame of the structure lies on the scratch ground (world x, z of its metre 0). */
-  origin: [number, number];
+}
+
+/**
+ * How far a structure's origin moved in its own frame since `was` (opened, or its last Save), in whole bays: what Save
+ * makes up for on every copy, so that no wall of theirs jumps as it grows west or south or is cut back there. Moved
+ * about the scratch ground as a whole (an arrow key, a drag; until 2026-12-22 every copy went along) it hasn't moved in
+ * its frame. One built anew, the old one deleted, goes by where it stands on that ground.
+ */
+export function movedInFrame(was: DesignPlace, now: DesignPlace): [number, number] {
+  if (was.at && now.at && was.at.id === now.at.id) return [now.at.bay[0] - was.at.bay[0], now.at.bay[1] - was.at.bay[1]];
+  return [Math.round((now.origin[0] - was.origin[0]) / BAY), Math.round((now.origin[1] - was.origin[1]) / BAY)];
 }
 
 /**
@@ -147,7 +164,7 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
     const lookDefs = looksOf(def, opts.looks ?? []);
     doc = { ...doc, setPieceDefs: [inner], ...(lookDefs.length ? { lookDefs } : {}), setPieces: [placement], entities: [...doc.entities, ...entities] };
   }
-  return { doc, origin };
+  return { doc, origin, at: def && b ? { id: placement.id, bay: [0, 0] } : null };
 }
 
 /**
@@ -287,11 +304,9 @@ export function grownGround(doc: MapDocument, library: SetPieceLibrary = builtIn
 }
 
 /** What Save makes of the scratch map. */
-export interface DesignedStructure {
+export interface DesignedStructure extends DesignPlace {
   /** The structure's building: storeys from its datum (level 0 of the scratch map), its origin at the ground storey's south-west bay, its things in its frame. */
   building: BuildingData;
-  /** Where its frame's metre 0 now lies on the scratch ground (world x, z). */
-  origin: [number, number];
 }
 
 /** The structure as Save takes it from the scratch map: null when nothing is built. */
@@ -321,7 +336,7 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
     const r = (v: number) => Math.round(v * 1000) / 1000 + 0;
     return { ...t, position: [r(t.position[0] - mx * BAY), r(t.position[1]), r(t.position[2] - my * BAY)] };
   });
-  return { building: { ...building, ...(things.length ? { things } : {}) }, origin };
+  return { building: { ...building, ...(things.length ? { things } : {}) }, origin, at: { id: P.id, bay: [mx, my] } };
 }
 
 export interface StructureSave {

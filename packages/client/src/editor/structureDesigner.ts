@@ -6,10 +6,12 @@ import {
   designerMap,
   emptySelection,
   isBuilding,
+  movedInFrame,
   pruneSelection,
   saveStructureCommand,
   structureIdFor,
   type BuildingData,
+  type DesignPlace,
   type MapDocument,
   type SetPieceDefinition,
   type Selection,
@@ -41,8 +43,8 @@ interface Session {
   /** Its name and id once saved (or as opened, when saved before). */
   name: string | null;
   id: string | null;
-  /** Where the map's frame of the structure lies on the scratch ground (world x, z of its metre 0). */
-  origin: [number, number];
+  /** Where it stood on the scratch ground as it was opened, or at the last Save. */
+  place: DesignPlace;
   /** A name given in the inspector (its Name row) since the last Save: a new structure's first Save suggests it. */
   renamed?: string;
   /** The thumbnail's camera angle (Use this view), or undefined to keep the one it had. */
@@ -154,7 +156,7 @@ export class StructureDesigner {
     this.map.listener?.({ reset: start.doc });
     // Saved before (it has a rev): its name and id stay; a building never saved is named at its first Save (question 8a).
     const saved = !!prev && prev.building.rev !== undefined && prev.id.startsWith('local.');
-    this.session = { prev, name: saved ? prev!.displayName : null, id: saved ? prev!.id : null, origin: start.origin, cleanRevision: scratch.revision, saves: 0 };
+    this.session = { prev, name: saved ? prev!.displayName : null, id: saved ? prev!.id : null, place: { origin: start.origin, at: start.at }, cleanRevision: scratch.revision, saves: 0 };
     this.on = true;
     $('editor').classList.add('designing');
     this.syncBar();
@@ -215,12 +217,11 @@ export class StructureDesigner {
     const t0 = performance.now();
     const d = designedStructure(this.app.doc, this.app.placeLib)!;
     const id = s.id ?? this.freeId(name);
-    const moved: [number, number] = [Math.round((d.origin[0] - s.origin[0]) / 4), Math.round((d.origin[1] - s.origin[1]) / 4)];
     const map = this.mapHistory;
     const looks = this.app.doc.lookDefs ?? [];
     let r: StructureSave;
     try {
-      r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved, looks, ...(s.thumb ? { thumb: s.thumb } : {}) });
+      r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved: movedInFrame(s.place, d), looks, ...(s.thumb ? { thumb: s.thumb } : {}) });
       if (r.refused) return this.app.toast(`Can't save: ${r.refused}`, true);
       map.execute(r.label, r.command);
     } catch (e) {
@@ -230,7 +231,7 @@ export class StructureDesigner {
     s.name = name;
     s.renamed = undefined;
     s.id = id;
-    s.origin = d.origin;
+    s.place = { origin: d.origin, at: d.at };
     s.thumb = undefined;
     s.cleanRevision = this.app.history.revision;
     s.saves++;

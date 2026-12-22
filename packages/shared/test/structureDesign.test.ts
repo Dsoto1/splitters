@@ -24,6 +24,7 @@ import {
   invertCommand,
   keepCurrentLookCommand,
   mirrorSetPieceCommand,
+  movedInFrame,
   newMapDocument,
   newScenarioEntities,
   newTerrain,
@@ -49,6 +50,7 @@ import {
   updateStructureCommand,
   withDesignJoined,
   type BuildingData,
+  type DesignPlace,
   type EditCommand,
   type MapDocument,
   type MapEntity,
@@ -468,6 +470,59 @@ describe('every copy stays where it stands as its structure grows or is cut back
 
 // Question 7: a structure holds its parts, props and lights. Until 2026-12-22 the designer took whatever its palettes
 // and the clipboard gave it, and Save dropped the rest: tiles without a word, the others "left out (they stay on the map)".
+describe('a structure moved about in the designer (arrow keys, a drag)', () => {
+  const shift = (doc: MapDocument, x: number, y: number, bay?: [number, number]): MapDocument => {
+    const p = doc.setPieces![0]!;
+    return run(doc, { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + x, y: p.y + y, ...(bay ? { bay } : {}) }] });
+  };
+  /** The copies' parts on the map before that are still there after, and all of those before. */
+  const still = (before: MapDocument, after: MapDocument): [number, number] => {
+    const ids = before.setPieces!.map((p) => p.id);
+    const now = new Set(ids.flatMap((id) => blocksOf(after, id).map((b) => `${id} ${b}`)));
+    const was = ids.flatMap((id) => blocksOf(before, id).map((b) => `${id} ${b}`));
+    return [was.filter((b) => now.has(b)).length, was.length];
+  };
+  const save = (map: MapDocument, place: DesignPlace, doc: MapDocument) => {
+    const d = designedStructure(doc, lib)!;
+    const def = map.setPieceDefs![0]! as Built;
+    return { place: { origin: d.origin, at: d.at }, map: applyCommand(map, saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: movedInFrame(place, d) }).command) };
+  };
+
+  it('its copies on the map stay where they are, also when it grows to the west after it, and at the next Save', () => {
+    const map = mapWithCopies();
+    const start = designerMap(map.setPieceDefs![0]! as Built, { map });
+    const [, all] = still(map, map);
+    for (const by of [[1, 0], [0, -1], [-2, 1]] as const) expect(still(map, save(map, start, shift(start.doc, by[0], by[1])).map), `${by}`).toEqual([all, all]);
+    expect(still(map, save(map, start, shift(start.doc, 0, 0, [1, 1])).map), 'half a cell').toEqual([all, all]);
+    // Moved, then a room drawn on its west side: what stands stays, as when it isn't moved.
+    const west = (doc: MapDocument) => {
+      const p = designedBuilding(doc, lib)!.placement;
+      const [x, y] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+      return run(doc, roomCommand(doc, { x0: x - 2, y0: y, x1: x - 1, y1: y }, 0, 'room', lib));
+    };
+    const unmoved = still(map, save(map, start, west(start.doc)).map);
+    expect(unmoved[0]).toBeGreaterThan(all / 2);
+    const moved = shift(start.doc, 1, -1);
+    const first = save(map, start, west(moved));
+    expect(still(map, first.map)).toEqual(unmoved);
+    // Moved once more and saved again: nothing on the map moves at all.
+    const second = save(first.map, first.place, shift(west(moved), -2, 0));
+    expect(still(first.map, second.map)).toEqual(still(first.map, first.map));
+  });
+
+  it('built anew beside where it stood, its copies go by where it stands now', () => {
+    const map = mapWithCopies();
+    const start = designerMap(map.setPieceDefs![0]! as Built, { map });
+    const p = start.doc.setPieces![0]!;
+    const [x, y] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+    const empty = applyCommand(start.doc, { kind: 'removeSetPieces', setPieces: [p] });
+    const anew = save(map, start, run(empty, roomCommand(empty, { x0: x + 1, y0: y, x1: x + 2, y1: y + 1 }, 0, 'room', lib))).map;
+    const before = map.setPieces![0]!;
+    const after = anew.setPieces!.find((q) => q.id === before.id)!;
+    expect(after.x * 2 + (after.bay?.[0] ?? 0) - (before.x * 2 + (before.bay?.[0] ?? 0))).toBe(1);
+  });
+});
+
 describe('what a structure can\'t hold is refused as it is placed', () => {
   const crate = (i: number): MapEntity => ({ id: `crate${i}`, kind: 'prop', model: 'prop.cargo_wooden_crate', position: [i % 20, 0, Math.floor(i / 20)], yaw: 0, scale: 1, solid: true, tint: null }) as never;
   const entity = (e: object): EditCommand => ({ kind: 'addEntities', entities: [{ id: 'e1', position: [10, 0, 10], ...e } as never] });
