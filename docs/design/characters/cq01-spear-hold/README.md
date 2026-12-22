@@ -7,6 +7,27 @@ and animator without a browser. It gives lane A's numbers on Balam exactly (10.9
 - **A, the guard's numbers only:** ahead 0.2, down 0.6, out 0.05, tip 0.35, inward 0.45.
 - **B, reach-in** (off by default, `__spearReach`): ahead 0.2, down 0.6, tip 0.3, inward 0.4, and the spear brought in by what the left arm falls short, 25 cm at most.
 
+## The game's own two steps for the left hand (lane B's lead's idea, 22 December)
+A long gun brings the left shoulder forward (`reachShoulder`), then slides the hand back until the arm reaches; the spear does neither. Added in
+`characterAnimator.ts` behind `__spearSlide` (off; lane A's file, this branch only): 1 as a long gun does it, 2 no further back than the
+shaft's nearest point. **D** is 2 with ahead 0.28, down 0.68, tip 0.35, inward 0.45: nearly today's right hand (1.3 cm moved), the shaft raised and turned a little.
+
+| at rest, 195 bodies | today | A | C (step 1) | A and C | C (step 2) | A and C (step 2) | **D** |
+|---|---|---|---|---|---|---|---|
+| gap, median / worst, cm | 10.9 / 29.1 | 3.5 / 17.5 | 2.9 / 22.2 | 3.6 / 13.7 | 2.4 / 17.7 | 3.4 / 8.7 | **2.6 / 9.9** |
+| over 5 cm | 181 | 22 | 60 | 18 | 38 | 8 | **13** |
+| over 5 cm looking up | 195 | 114 | 178 | 95 | 174 | 55 | **76** |
+| shaft through the body / newly | 21 / 0 | 34 / 18 | 21 / 0 | 34 / 18 | 21 / 0 | 34 / 18 | **17 / 1** |
+| hands apart, median / least, cm | 40 / 31 | 41 / 31 | 28 / 1 | 40 / 16 | 32 / 13 | 41 / 27 | least **27** |
+| hands under 25 cm apart | 0 | 0 | 81 | 20 | 29 | 0 | **0** |
+| slid the whole way and still short | | | 92 | 41 | 0 | 0 | not taken |
+| right elbow, median | 134° | 105° | 134° | 105° | 134° | 105° | **129°** |
+
+D's worst: Snowman 9.9, Brickman 9.8, Ignatius Slagg 8.5, Axel Gainz 8.1, Gorilla G 7.5. Newly crossed: Ansel. Walking 24 over 5 cm (today 160). In a strike the
+point goes out to 140 cm against today's 148, from 102 at rest against 123. Every body: [all-195-reach.md](all-195-reach.md).
+
+## The first table: the guard's numbers, and the reach-in (B, dropped)
+
 | | today | A | B |
 |---|---|---|---|
 | gap at rest, median / worst, cm | 10.9 / 29.1 | 3.5 / 17.5 | 3.1 / 9.0 |

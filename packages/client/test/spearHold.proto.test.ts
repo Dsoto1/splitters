@@ -23,6 +23,8 @@ type Any = any;
 const deg = (r: number) => +((r * 180) / Math.PI).toFixed(1);
 const ang = (a: Vector3, b: Vector3) => deg(Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(a.normalizeToNew(), b.normalizeToNew())))));
 
+const mid0 = (at: (n: string) => Vector3) => at('pelvis');
+
 /** How far ahead of `p` along `d` the weapon's foremost vertex is (world m). */
 function tipAt(node: Any, p: Vector3, d: Vector3): number {
   let far = 0;
@@ -151,6 +153,11 @@ it('measures the spear hold', async () => {
       row.handAhead = Math.round((Vector3.Dot(at('hand_r').subtract(mid), fwd) / s) * 100);
       // The rear hand from its own hip joint (the owner's "rear hand by the hip").
       row.handHip = +((Vector3.Distance(at('hand_r'), at('thigh_r')) / s) * 100).toFixed(1);
+      // How far apart the hands are along the shaft (their drawn middles), and what the slide did.
+      if (d?.atL && d?.atR) row.apart = Math.round((def.view.hold.support![2] - def.view.hold.grip[2] + d.atL[2] - d.atR[2] - (def.view.hold.support![2] - hold.support[2])) * 100);
+      if (anim.supportHold) [row.slid, row.short] = [Math.round(anim.supportHold.slid * 100), +(anim.supportHold.short * 100).toFixed(1)];
+      // Where the right hand and the spear are, model cm, to compare with today's.
+      row.at = [...at('hand_r').subtract(mid0(at)).asArray(), ...shaft.scale(s).asArray()].map((v) => Math.round((v / s) * 1000) / 10);
       // Where the shaft goes through the body (arms and hands left out): the length of it inside the drawn skin, cm.
       if (body && moment !== 'strike') row.inside = +(insideBody(ch.meshes, p, shaft, s) * 100).toFixed(1);
       rows.push(row);
@@ -160,11 +167,13 @@ it('measures the spear hold', async () => {
     for (const [name, g] of guards) {
       Object.assign(guard, shipped, g);
       hold.support[2] = point - (g.slide ?? 0);
+      (globalThis as Any).__spearSlide = g.slideOn;
+      anim.supportHold = null;
       (globalThis as Any).__spearReach = g.fill ? { fill: g.fill, most: g.most ?? 0.25 } : undefined;
       run(40);
       read('idle', name);
       if (process.env.IDLE === 'only') continue;
-      for (const [mv, st] of (process.env.MOVES === 'off' ? [] : [['walk', { speed: 3 }], ['run', { speed: 6 }], ['strafe', { speed: 3, moveAngle: Math.PI / 2 }], ['crouch', { stance: 1 }], ['up', { pitch: 0.7 }], ['down', { pitch: -0.7 }]]) as [string, Any][]) {
+      for (const [mv, st] of (process.env.MOVES === 'off' ? [] : ([['walk', { speed: 3 }], ['run', { speed: 6 }], ['strafe', { speed: 3, moveAngle: Math.PI / 2 }], ['crouch', { stance: 1 }], ['up', { pitch: 0.7 }], ['down', { pitch: -0.7 }]] as [string, Any][]).filter(([m]) => !process.env.MOVES || process.env.MOVES.split(',').includes(m))) as [string, Any][]) {
         run(60, st);
         const w: Any[] = [];
         for (let i = 0; i < 8; i++) {
@@ -187,6 +196,7 @@ it('measures the spear hold', async () => {
     Object.assign(guard, shipped);
     hold.support[2] = point;
     (globalThis as Any).__spearReach = undefined;
+    (globalThis as Any).__spearSlide = false;
     if (process.env.SHIELD) {
       const sd = getWeapon(process.env.SHIELD);
       shieldNode = await models.instantiate(sd.view.model, `sh_${look}`);

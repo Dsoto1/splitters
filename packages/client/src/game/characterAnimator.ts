@@ -2738,6 +2738,23 @@ export class CharacterAnimator {
       const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon);
       ({ gripped, thumb } = held);
       if (!held.support) support = undefined;
+      // (CQ01-SPEAR-HOLD study C, off unless set: the spear's left hand as a long gun's, just below: the shoulder comes
+      // forward toward the point, then the hand slides back along the shaft until the arm reaches it.)
+      else if ((globalThis as { __spearSlide?: 1 | 2 }).__spearSlide && grip.support && this.ik > 0) {
+        const g = gripped!;
+        const on = (z: number) => point(g.pos, g.rot, [grip.support![0], grip.support![1], z]);
+        const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
+        this.reachShoulder(arms.l, on(grip.support[2]), reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
+        const from = pos(arms.l.upper);
+        const room = Math.max(0, grip.support[2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+        let back = 0;
+        // (2: no further back than the shaft comes nearer; a longer slide only brings the hands together.)
+        const nearest = (globalThis as { __spearSlide?: 1 | 2 }).__spearSlide === 2;
+        const far = (b: number) => Vector3.Distance(from, on(grip.support![2] - b));
+        while (back < room && far(back) > reachL && !(nearest && far(back + 0.01) >= far(back))) back = Math.min(room, back + 0.01);
+        support = [grip.support[0], grip.support[1], grip.support[2] - back];
+        this.supportHold = { slid: back, back: null, under: null, short: Math.max(0, Vector3.Distance(from, on(support[2])) - reachL) / scale };
+      }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
