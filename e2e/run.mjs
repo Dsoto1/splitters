@@ -5292,6 +5292,22 @@ async function editorstructureFlow(browser) {
   await drag([2, 0, -6], [6, 0, 2], 'designer: Room B against it');
   sc = await scratch();
   check(sc.pieces === 1 && storey(sc, 0)?.bays === 15, `touching rooms are one structure (${JSON.stringify(sc.storeys)})`);
+  // What a structure can't hold isn't offered (tiles, set pieces, liquids), nor taken (until 2026-12-22 Save left it out).
+  {
+    const offered = await page.evaluate(() => ({
+      tabs: [...document.querySelectorAll('#ed-pal-tabs .tab[data-ws="build"]')].filter((t) => t.checkVisibility()).map((t) => t.dataset.pane).join(),
+      liquids: getComputedStyle(document.querySelector('#ed-lights .ed-group[data-group="lights:Liquids"]')).display,
+    }));
+    await page.evaluate(() => window.__editor.setTool({ kind: 'pickup', item: 'core.health_small' }));
+    const q = await at(-6, 0, -12);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    await settle();
+    const said = (await page.textContent('#ed-toast')) ?? '';
+    check(offered.tabs === 'parts' && offered.liquids === 'none' && (await rev()) === r0 && /a structure holds only its parts, props and lights/.test(said), `the designer offers only what a structure holds, and refuses a pickup (${JSON.stringify(offered)}; ${said})`);
+  }
   await tool('opening', { style: 'door' });
   await click([-6, 0, -7.6], 'designer: a door on the south wall');
   await tool('stair');

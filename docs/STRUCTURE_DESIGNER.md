@@ -68,6 +68,12 @@ the mode tabs. It opens:
     (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
   - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
     material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+  - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
+    pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
+    the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
+    blocks of cover, and says so. A structure pasted there joins with its props and lights. A mirrored structure takes no
+    more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
+    the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
   They land on the edited level's floor (1d's rule), never on the roof above.
 - **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
@@ -325,7 +331,7 @@ Each has a recommendation (✓); "recs" takes them all. **Decided (owner, 2026-1
    b) Any angle in 15° steps (off the grid: no joins or ports with neighbours).
 7. **What a structure can hold.**
    a) ✓ Its parts, props and lights (doors come from its openings). Spawns, pickups, flags, logic, NPCs and bot hints
-   stay on the map.
+   stay on the map: the designer refuses them (section 2).
    b) Everything, gameplay pieces too (each copy brings its own spawns and pickups).
 8. **The buildings already on maps** (phase 1's `local.building_N`, joined buildings, presets).
    a) ✓ Each already is a structure: Open in designer works on any; its first Save names it and puts it in My
