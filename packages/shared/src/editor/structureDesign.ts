@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
+import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
@@ -85,20 +85,6 @@ export function buildingOrigin(b: Pick<BuildingData, 'storeys'>): [number, numbe
   const bays = (ground ? [ground] : b.storeys).flatMap((s) => s.bays.map(parseBay));
   if (!bays.length) return [0, 0];
   return [Math.min(...bays.map((p) => p[0])), Math.min(...bays.map((p) => p[1]))];
-}
-
-/** A placement's anchor in whole bays from the map's origin (its cell, two bays a cell, and its `bay` offset). */
-export const anchorBays = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
-
-/** A placement at an anchor in whole bays (its cell and `bay` offset). */
-export function atAnchor<P extends SetPiecePlacement>(p: P, bx: number, by: number): P {
-  const x = Math.floor(bx / 2);
-  const y = Math.floor(by / 2);
-  const { bay: _b, ...rest } = p;
-  void _b;
-  const ox = bx - 2 * x;
-  const oy = by - 2 * y;
-  return { ...rest, x, y, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) } as P;
 }
 
 /** The world point (x, z) of a placement's frame origin (unturned: metre 0 of its frame). */
@@ -288,7 +274,8 @@ export interface StructureSave {
  * Save (section 3): the designed structure as definition `id` (its name, its rev one more than `prev`'s, the thumbnail
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
  * every copy's anchor moved by how far the structure's origin moved (`moved`, in the structure's frame, whole bays),
- * turned with the copy, so none jumps. Snap copies are re-seated on the ground under their new footprint.
+ * turned with the copy, so none jumps, a mirrored one included (`copyInPlace`). Snap copies are re-seated on the
+ * ground under their new footprint.
  */
 export function saveStructureCommand(
   map: MapDocument,
@@ -308,13 +295,8 @@ export function saveStructureCommand(
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   const copies = prevId ? structureCopies(map, prevId) : [];
   if (copies.length) {
-    const [dx, dy] = opts.moved;
-    const after = copies.map((p) => {
-      const [rx, ry] = rotateXZ(dx, dy, p.rotation);
-      const [ax, ay] = anchorBays(p);
-      const moved = atAnchor({ ...p, piece: def.id }, ax + (p.mirror ? -rx : rx), ay + ry);
-      return reseated(map.terrain, moved, def);
-    });
+    const was = defsBefore?.find((d) => d.id === prevId) ?? opts.prev!;
+    const after = copies.map((p) => reseated(map.terrain, { ...copyInPlace(p, was, def, opts.moved), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after });
   }
   const n = copies.length;
@@ -330,7 +312,7 @@ export function updateStructureCommand(map: MapDocument, from: Built): EditComma
   const defsAfter = defsBefore!.map((d) => (d.id === from.id ? from : d));
   const copies = structureCopies(map, from.id);
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, p, from)) });
+  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, copyInPlace(p, was, from), from)) });
   return { kind: 'batch', commands };
 }
 
