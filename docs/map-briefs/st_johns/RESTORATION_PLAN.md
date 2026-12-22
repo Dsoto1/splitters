@@ -38,7 +38,7 @@ One landing each. The reasons are what the owner asked for first, what frees bud
 
 | # | Landing | Why here |
 |---|---|---|
-| 0 | **Visible repairs** ◆ (section 6) | Small, ready, no route changes. Needs only the owner's release. |
+| 0 | **Visible repairs** (section 6) | Small, no route changes. Released by the owner on 2026-12-22 and made: step 17. |
 | 1 | **The stone and the light** ◆ (section 7) | It changes every picture after it, so it goes before the halls. |
 | 2 | **DeVarne** | The owner's next hall. It holds the most solid blocks (596) while the map is over its block budget, so it frees room for the rest. |
 | 3 | **Harlan Pryce and Ravelstone** | Two approved things are missing: the officers' floor and the west wing. |
@@ -67,6 +67,28 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
 - **Play:** the only large roof on the map is reached here alone. A second way up (section 5) goes with this landing.
 - **Look from:** `ref/n2-devarne-north`, `ref/n5-gate-tower`, `ref/n1-corner-court`, `around/devarne-*`,
   `inside/devarne-*`.
+
+**Drafted on a scratch copy (2026-12-22), not applied** (`pictures/devarne-draft.jpg`). What today's MapMaker can
+already do:
+
+- **`draft-devarne-shell.json`, 14 steps:** empties the 14 hall bays. Partitions, office fronts, furniture and ceiling
+  lights go; walls, windows, roof, turrets and all the stairs stay. It frees 342 solid blocks, 150 props, 14 lights and
+  3 prop models, so the whole map falls from 3,092 solid blocks to 2,750, under its limit of 3,000. Every route holds,
+  with no traps for bots. **It lands only together with the fit-outs,** or DeVarne stands empty.
+- **`draft-devarne-outside.json`, 3 steps:** two lamps beside the way into the gate tower, ready as they are, and the
+  walk along the court front in brick. The walk waits: its brick has to end at the terrace, and a step list can't move
+  the end of a path yet (request 18).
+
+What the draft showed about the fit-outs:
+
+- **They have to bring the hall's walls.** The Build tool draws walls on 4 m lines only, and the walls of these halls
+  stand 1.35 m to either side of one. So partitions and office fronts belong in the fit-out, not in the shell.
+- **An office bay may use 20 solid blocks; today it uses 32.** With that, and the cadet rooms and the entry bays as they
+  are, the map ends just under its limit. It works if the office's posts, sills, caps and rails are drawn only, as the
+  trim of a style already is.
+
+Still missing for the rest of this hall's list: requests 4 (paired windows), 6 (the stair's floor), 16 (the small office
+things), 20 (groups and fit-outs) and 22 (a bay with one closed side, behind the gate tower).
 
 ### Harlan Pryce and Ravelstone, the long dorm
 
@@ -174,21 +196,24 @@ entities. Roof with a way up goes from 1,635 to 3,177 of about 6,600 m². No new
 
 Not tried yet: how bots use the opened roofs, and what a full match does with them. That is part of the landing's checks.
 
-**Spawns come first ◆.** The west team starts on open grass: six of its twelve spawns see 88 % or more of the ground
-within 80 m, with cover 8 to 30 m away. Proposed: training cover that belongs on a drill field (low sandbag walls, an
-obstacle course wall, hedges), 3 to 8 m from the spawns, placed so no hill or flag can be watched from behind it.
+**Spawns come first ◆.** The west team starts on open lawn. From 60 to 100 m away a new player's body is in view from
+53 % of the ground, against 29 % for the east team, and the game's spawn choice looks for enemies within 50 m only.
+Proposed: **two grass banks 1.5 m high along the two walks, three hedges by the chapel's front and Harlan Pryce, and six
+spawns moved to stand behind them or at the edge of the marked square** (`draft-c3-banks.json`). That brings 53 % down to
+25 % and leaves the square clear. It was measured beside a hedge at each spawn, with bot matches and pictures:
+EVIDENCE_2026-12-22.md, section 1. Sandbags are out: the map holds no more prop models.
 
-## 6. The repair pack, ready and held ◆
+## 6. The visible repairs, made (step 17)
 
-`steps-17-repairs-HELD.json` was run on a scratch copy of the map only. It has 15 steps: 13 moves (four trees, five
-shrubs, four lamps off the walks and roads), the hanging armour pickup down to the ground, and the ground raised to
-Wexcombe's floor along Tamarack Street. Before and after: `pictures/held-repairs.jpg`.
+The owner released them on 2026-12-22. `steps-17-repairs.json` has 15 steps: 13 moves (four trees, five shrubs, four
+lamps off the walks and roads), the hanging armour pickup down to the ground, and the ground raised to Wexcombe's floor
+along Tamarack Street. Before and after: `pictures/step17-repairs.jpg`.
 
-Checked on the scratch copy: `validate-map` gives the same single warning; navigation has 0 traps and the same islands;
+Checked on the map: `validate-map` gives the same single warning; navigation has 0 traps and the same islands;
 every spawn's route to every flag and hill is unchanged; no budget moves.
 
-It builds nothing and changes no route, so it does not touch the reasons for the hold. It is still held: the flagpole is
-the only map edit the owner has released. My recommendation is to release it and land it on its own after the flagpole.
+It builds nothing and changes no route, so it does not touch the reasons for the hold. It lands alone, after the
+flagpole.
 
 The other visible faults need a shared piece first (MAPMAKER_REQUESTS.md): the chapel's white wall, the three open
 stairs, the hall ends, the pool link's brick, the annex wall, the grass in DeVarne's stair.
@@ -204,8 +229,10 @@ file of the game was changed.
 | **B. The same rubble,** without its grey tint and with twice the light in the shade (`shadeLift` 0.24) | light buff, near the references; every stone still shows | brown-buff; windows, buttresses and turrets can be read |
 | **C. Dressed limestone** (`core.pbr_limestone`), same light in the shade | burns out to cream-white, the stones hardly show | the clearest, a pale grey |
 
-**Recommended: B.** It keeps the rubble the owner picked, works in sun and shade, and needs no new texture. Lane A builds
-it as a lighter finish beside today's stone, not a recolour, because any other building may use the stone. The owner
+**Recommended: B, with its trim lifted too.** It keeps the rubble the owner picked, works in sun and shade, and needs no
+new texture. Compared wall by wall on Low and High in EVIDENCE_2026-12-22.md, section 2: with the stone alone, plinths
+and string courses turn darker than the wall in the shade, so the dressed stone needs the same lift. Lane A builds it
+as a lighter finish beside today's stone, not a recolour, because any other building may use the stone. The owner
 chooses. Until then a piece's Materials in MapMaker can already show another stone on one hall, without code.
 
 **Time of day.** The whole day in 24 minutes is the owner's choice (2026-11-29) and stays. The map sets no hour to start
