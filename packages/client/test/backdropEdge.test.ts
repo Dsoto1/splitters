@@ -1,8 +1,9 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { buildMapGeometry, groundKind, newTerrain, terrainHeightAt, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { buildMapGeometry, groundKind, loadMap, newTerrain, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BackdropVisuals } from '../src/backdrop.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -12,7 +13,7 @@ afterEach(() => {
   for (const e of engines.splice(0)) e.dispose();
 });
 
-const styler = (s: Scene): MapStyler => ({ groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8 }) as unknown as MapStyler;
+const styler = (s: Scene): MapStyler => ({ groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) }) as unknown as MapStyler;
 
 // Where a map's own ground ends, the land outside starts. If its first line bends anywhere the map's edge doesn't, it
 // stands over the edge in places and the sky shows underneath: a thin bright line in the grass (docs/LOOK.md, "Where the
@@ -38,6 +39,7 @@ interface Outside {
   /** Where the belt's trees and rocks are stood: the ground's height `d` metres out from the edge's place `i`. */
   stands(i: number, d: number): { x: number; z: number; y: number };
   places: number;
+  mesh: { p: number[]; ix: number[] };
 }
 
 function outside(doc: MapDocument): Outside {
@@ -57,6 +59,7 @@ function outside(doc: MapDocument): Outside {
     if ((p[a + 2]! - p[b + 2]!) * (p[c]! - p[b]!) - (p[a]! - p[b]!) * (p[c + 2]! - p[b + 2]!) < 1e-6) notUp++;
   }
   return {
+    mesh: { p: [...p], ix: [...ix] },
     triangles: ix.length / 3,
     notUp,
     places: inner.ground.per.length,
@@ -84,6 +87,43 @@ function outside(doc: MapDocument): Outside {
       return best;
     },
   };
+}
+
+/**
+ * The sides of the outside ground's triangles that only one triangle has, but for the two lines it ends on: along the map
+ * and at the far rim. (A line it ends on goes round: every point on it has two such sides, and there are two such lines.)
+ */
+function looseSides({ mesh: { p, ix } }: Outside): string[] {
+  // (By place, not by number: the strip's two points are one where the area ends with the ground.)
+  const at = (i: number) => `${p[i * 3]!.toFixed(3)},${p[i * 3 + 1]!.toFixed(3)},${p[i * 3 + 2]!.toFixed(3)}`;
+  const sides = new Map<string, { n: number; ends: [string, string] }>();
+  for (let i = 0; i < ix.length; i += 3) {
+    for (const [a, b] of [[ix[i]!, ix[i + 1]!], [ix[i + 1]!, ix[i + 2]!], [ix[i + 2]!, ix[i]!]] as const) {
+      const ends = [at(a), at(b)].sort() as [string, string];
+      const key = ends.join(' ');
+      const side = sides.get(key) ?? { n: 0, ends };
+      side.n++;
+      sides.set(key, side);
+    }
+  }
+  const single = [...sides.values()].filter((s) => s.n === 1);
+  const next = new Map<string, string[]>();
+  for (const { ends: [a, b] } of single) for (const [x, y] of [[a, b], [b, a]] as const) next.set(x, [...(next.get(x) ?? []), y]);
+  // The two lines, the innermost and the outermost place walked from; a side on neither is loose.
+  const reach = (k: string) => Math.hypot(...k.split(',').map(Number).filter((_, i) => i !== 1));
+  const places = [...next.keys()].sort((a, b) => reach(a) - reach(b));
+  const seen = new Set<string>();
+  for (const start of [places[0]!, places.at(-1)!]) {
+    const todo = [start];
+    for (let k = todo.pop(); k; k = todo.pop()) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      todo.push(...next.get(k)!);
+    }
+  }
+  const loose = [...sides.values()].filter((s) => s.n > 2 || (s.n === 1 && !(seen.has(s.ends[0]) && seen.has(s.ends[1]))));
+  const forks = [...next].filter(([, to]) => to.length !== 2).map(([k]) => k);
+  return [...loose.map((s) => s.ends.join(' ')), ...forks];
 }
 
 /** Places a hand's width past the ground's edge, all round, with the ground's height at the edge there. */
@@ -138,6 +178,26 @@ describe('the ground past the edge of a map meets the map', () => {
     const edge = 2 * (cols - 1 + rows - 1);
     const far = 2 * (Math.ceil((cols - 1) / 3) + Math.ceil((rows - 1) / 3));
     expect(outside(doc).triangles).toBe(edge + far + far * 2 * 13);
+  });
+
+  // No point may lie loose on another triangle's side: the crack would show the sky as a dotted line.
+  const dir = new URL('../../../maps/', import.meta.url);
+  const ours = readdirSync(dir).filter((f) => f.endsWith('.json') && JSON.parse(readFileSync(new URL(f, dir), 'utf8')).terrain);
+  it.each(ours)('has no crack past the edge of %s', (f) => {
+    const read = loadMap(readFileSync(new URL(f, dir), 'utf8'));
+    if (!read.ok) throw new Error(`${f} doesn't load`);
+    expect(looseSides(outside({ ...read.map, terrain: withPathsLaid(read.map, []).terrain }))).toEqual([]);
+  });
+  it('would find a crack: one side cut in two by a point of its own', () => {
+    expect(ours.length).toBeGreaterThan(40);
+    expect(looseSides(outside(bumpy(2)))).toEqual([]);
+    const cut = outside(bumpy(2));
+    const { p, ix } = cut.mesh;
+    const [a, b, c] = [ix[0]!, ix[1]!, ix[2]!];
+    p.push(...[0, 1, 2].map((k) => (p[a * 3 + k]! + p[b * 3 + k]!) / 2));
+    const m = p.length / 3 - 1;
+    ix.splice(0, 3, a, m, c, m, b, c);
+    expect(looseSides(cut).length).toBeGreaterThan(0);
   });
 
   it('carries the trees and rocks near the edge: they stand on the ground that is drawn', () => {
