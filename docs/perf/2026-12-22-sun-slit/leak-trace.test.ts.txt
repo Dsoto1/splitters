@@ -1,0 +1,56 @@
+import { test } from 'vitest';
+import { writeFileSync, appendFileSync, readFileSync, readdirSync } from 'node:fs';
+import * as shared from '../../packages/shared/src/index.ts';
+const { buildMapDecor, buildMapGeometry, loadMap, visibleFaces, resolveBackdrop, mapTimeOfDay, sunAt, presetDirection, SKIES } = shared as any;
+const sunOf = (doc: any): number[] => { const b = resolveBackdrop(doc), h = mapTimeOfDay(doc, b.sky); return h !== null ? sunAt(h, b.sky).direction : presetDirection(SKIES.get(b.sky)); };
+// TRIM-SUN-SLIT: where two sunlit faces meet in an inside corner (a ledge against a wall), the shadow map draws each
+// pulled inwards (normalBias 0.014) and a slit opens. Follow the sun through every such slit of every shipped map: where
+// it lands on a drawn face that the unpulled faces shade, a player inside can see a line of sun.
+import { sunSkirts } from '../../packages/client/src/game/sunSkirts.ts';
+const OUT = process.env.ZZ_OUT!, BIAS = 0.014, CELL = 4;
+type F = { a: number; n: number[]; lo: number[]; hi: number[]; nl: number; box: number };
+test('scan', () => {
+  for (const file of (process.env.ZZ_MAPS ? process.env.ZZ_MAPS.split(',').map((m) => `${m}.json`) : readdirSync('maps').filter((f) => f.endsWith('.json')))) {
+    const raw = JSON.parse(readFileSync(`maps/${file}`, 'utf8')); delete raw.metadata.release; delete raw.release; const r = loadMap(raw); if (false) writeFileSync(`/tmp/claude-0/s/819811973769/scratchpad/slit/${file.slice(0, -5)}-break.json`, JSON.stringify(raw));
+    if (!r.ok) { appendFileSync(OUT, `${file} not loaded\n`); continue; }
+    const sd = (process.env.ZZ_DIR ? process.env.ZZ_DIR.split(',').map(Number) : sunOf(r.map));
+    const L = Math.hypot(...sd as [number, number, number]), d = sd.map((x: number) => x / L);
+    const boxes = [...buildMapGeometry(r.map), ...buildMapDecor(r.map)].filter((b: any) => b.kind !== 'barrier' && b.kind !== 'prop');
+    // The faces as play builds them: the level without the breakable walls (with the strips), and each wall section against the level near it.
+    const rest = boxes.map((b: any, i: number) => ({ b, i })).filter((q: any) => q.b.breakWall === undefined), secs = new Map<any, any[]>(); boxes.forEach((b: any, i: number) => { if (b.breakWall !== undefined) (secs.get(b.breakWall) ?? secs.set(b.breakWall, []).get(b.breakWall)!).push({ b, i }); });
+    const lvl = visibleFaces(rest.map((q: any) => q.b)); const sk = sunSkirts(lvl), extra: any[] = []; for (let i = 0; i < sk.positions.length; i += 12) extra.push({ corners: [0, 3, 6, 9].map((k) => sk.positions.slice(i + k, i + k + 3)), normal: sk.normals.slice(i, i + 3), box: 0, strip: true });
+    { let m = 0; for (let i = 0; i < sk.positions.length; i += 12) m += Math.hypot(sk.positions[i + 3]! - sk.positions[i]!, sk.positions[i + 4]! - sk.positions[i + 1]!, sk.positions[i + 5]! - sk.positions[i + 2]!); appendFileSync(OUT, `[${lvl.length} faces, ${sk.indices.length / 3} strip triangles, ${m.toFixed(1)} m of strips] `); }
+    const played: any[] = [...lvl.map((f: any) => ({ ...f, box: rest[f.box].i })), ...extra];
+    for (const own of secs.values()) { const lo = [0, 1, 2].map((a) => Math.min(...own.map((q: any) => q.b.min[a])) - 0.5), hi = [0, 1, 2].map((a) => Math.max(...own.map((q: any) => q.b.max[a])) + 0.5); const near = rest.filter((q: any) => [0, 1, 2].every((a) => q.b.min[a] <= hi[a]! && q.b.max[a] >= lo[a]!)); const list = [...own, ...near]; for (const f of visibleFaces(list.map((q: any) => q.b), (i: number) => i < own.length)) played.push({ ...f, box: list[f.box].i }); }
+    const make = (bias: number): F[] => played.map((f: any) => { const n = f.normal, nl = -(n[0] * d[0]! + n[1] * d[1]! + n[2] * d[2]!), k = bias * Math.sqrt(Math.max(0, 1 - nl * nl)); const q = f.corners.map((p: number[]) => [0, 1, 2].map((i) => p[i]! - n[i] * k)); return { a: n.findIndex((x: number) => Math.abs(x) > 0.9999), n, nl, lo: [0, 1, 2].map((i) => Math.min(...q.map((p: number[]) => p[i]!))), hi: [0, 1, 2].map((i) => Math.max(...q.map((p: number[]) => p[i]!))), box: f.box }; }).filter((f: F) => f.a >= 0 && f.nl > 1e-3);
+    const grid = (fs: F[]) => { const g = new Map<string, F[]>(); for (const f of fs) for (let x = Math.floor(f.lo[0]! / CELL); x <= Math.floor(f.hi[0]! / CELL); x++) for (let z = Math.floor(f.lo[2]! / CELL); z <= Math.floor(f.hi[2]! / CELL); z++) { const k = `${x},${z}`; (g.get(k) ?? g.set(k, []).get(k)!).push(f); } return g; };
+    const whole = make(0), pulled = make(BIAS), gw = grid(whole), gp = grid(pulled);
+    // First sunlit face along o + s*dir (s=+1 with the light, -1 towards the sun), past t0.
+    const cast = (g: Map<string, F[]>, o: number[], s: number, t0: number, max: number): { t: number; f: F } | null => {
+      let best: { t: number; f: F } | null = null; const seen = new Set<string>();
+      for (let t = 0; t <= max; t += 1) { const x = Math.floor((o[0]! + s * d[0]! * t) / CELL), z = Math.floor((o[2]! + s * d[2]! * t) / CELL);
+        for (const k of [`${x},${z}`]) { if (seen.has(k)) continue; seen.add(k); for (const f of g.get(k) ?? []) { const u = (f.lo[f.a]! - o[f.a]!) / (s * d[f.a]!); if (u < t0 || u > max || (best && u >= best.t)) continue; let ok = true; for (let i = 0; i < 3 && ok; i++) if (i !== f.a) { const q = o[i]! + s * d[i]! * u; if (q < f.lo[i]! || q > f.hi[i]!) ok = false; } if (ok) best = { t: u, f }; } }
+        if (best && best.t < t - CELL) break; }
+      return best; };
+    let metres = 0, corners = 0; const spots = new Map<string, { m: number; at: number[]; from: number[]; kind: string }>();
+    const inSec = (f: F) => boxes[f.box].breakWall !== undefined; const ups = whole.filter((f) => f.a === 1 && f.n[1]! > 0); const gu = grid(ups);
+    for (const f of whole) { if (f.a === 1) continue; const P = f.lo[f.a]!, yb = f.lo[1]!, out = f.n[f.a]!, b = f.a === 0 ? 2 : 0; const kw = BIAS * Math.sqrt(1 - f.nl * f.nl);
+      for (let u = f.lo[b]! + 0.05; u < f.hi[b]!; u += 0.1) { const e = [0, yb, 0]; e[f.a] = P + out * 0.006; e[b] = u; const ledge = (gu.get(`${Math.floor(e[0]! / CELL)},${Math.floor(e[2]! / CELL)}`) ?? []).find((g) => Math.abs(g.lo[1]! - yb) < 2.5e-3 && g.lo[0]! <= e[0]! && g.hi[0]! >= e[0]! && g.lo[2]! <= e[2]! && g.hi[2]! >= e[2]!); if (!ledge) continue; corners += 0.1;
+        const kt = BIAS * Math.sqrt(1 - ledge.nl * ledge.nl); const s = [0, yb - kt / 2, 0]; s[f.a] = P - out * kw / 2; s[b] = u;
+        if (cast(gp, s, -1, 1e-5, 150)) continue; const hit = cast(gp, s, 1, 1e-5, 40); if (!hit) continue;
+        const H = s.map((v, i) => v + d[i]! * (hit.t - 0.03)); if (hit.t < 0.35 || !cast(gw, H, -1, 1e-5, 150)) continue;
+        metres += 0.1; const key = `${Math.round(H[0]! / 4)},${Math.round(H[1]! / 3)},${Math.round(H[2]! / 4)}`; const q = spots.get(key) ?? spots.set(key, { m: 0, at: H.map((v) => +v.toFixed(2)), from: s.map((v) => +v.toFixed(2)), kind: `${boxes[f.box].kind}/${boxes[ledge.box].kind} lands on ${boxes[hit.f.box].kind} ${hit.f.a === 1 ? 'floor' : 'wall'} ${boxes[ledge.box].sourceId}` }).get(key)!; q.m += 0.1; } }
+    // Views for the pictures: places under a roof, seen from eye height 2.5 m off with nothing between.
+    if (process.env.ZZ_VIEWS) {
+      const all = visibleFaces(boxes).map((f: any) => ({ a: f.normal.findIndex((x: number) => Math.abs(x) > 0.9999), lo: [0, 1, 2].map((i) => Math.min(...f.corners.map((p: number[]) => p[i]!))), hi: [0, 1, 2].map((i) => Math.max(...f.corners.map((p: number[]) => p[i]!))) })).filter((f: any) => f.a >= 0);
+      const blocked = (o: number[], e: number[]) => { const v = e.map((x, i) => x - o[i]!); return all.some((f: any) => { if (Math.abs(v[f.a]!) < 1e-9) return false; const u = (f.lo[f.a]! - o[f.a]!) / v[f.a]!; if (u <= 1e-3 || u >= 0.999) return false; return [0, 1, 2].every((i) => i === f.a || (o[i]! + v[i]! * u >= f.lo[i]! - 1e-6 && o[i]! + v[i]! * u <= f.hi[i]! + 1e-6)); }); };
+      const out: string[] = [];
+      for (const s of [...spots.values()].filter((s) => s.kind.includes(' floor ')).sort((a, b) => b.m - a.m)) { const h = s.at; if (!blocked(h, [h[0]!, h[1]! + 9, h[2]!])) continue;
+        for (let k = 0; k < 8; k++) { const q = (k * Math.PI) / 4, c = [h[0]! + Math.cos(q) * 2.5, h[1]! + 1.6, h[2]! + Math.sin(q) * 2.5]; if (blocked(h, c) || blocked(c, [c[0]!, c[1]! - 1.5, c[2]!])) continue; out.push(`i${out.length}:${c.map((v) => v.toFixed(2))}:${h}`); break; }
+        if (out.length >= 5) break; }
+      appendFileSync(process.env.ZZ_VIEWS, `${file.slice(0, -5)} ${out.join(' ')}\n`);
+    }
+    const top = [...spots.values()].sort((a, b) => b.m - a.m).slice(0, Number(process.env.ZZ_TOP ?? 5));
+    appendFileSync(OUT, `${file.slice(0, -5)}: ${corners.toFixed(0)} m of sunlit inside corners, ${metres.toFixed(1)} m let sun in where it is shade, ${spots.size} places; ${top.map((s) => `${s.m.toFixed(1)} m at ${s.at} (${s.kind}) from ${s.from}`).join(' | ')}\n`);
+  }
+}, 1500000);
