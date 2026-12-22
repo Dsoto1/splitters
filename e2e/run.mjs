@@ -28157,6 +28157,26 @@ async function sceneretentionFlow(browser) {
       }
       return left;
     };
+    /** The page's workers now, by kind: a match's, or a texture decoder (Babylon's KTX2 pool makes them from a blob). */
+    const workerKinds = () => page.workers().map((w) => (/simWorker/.test(w.url()) ? 'match worker' : w.url().startsWith('blob:') ? 'texture decoder' : w.url().split('/').pop()));
+    /**
+     * The workers left at Home, by kind: none may be. Anything but a texture decoder must be gone already. A decoder ends
+     * by itself 1 s after its last texture, so one made just before the match was left may still be at work
+     * (SCENERET-DECODER, 0.12.0's check, 21 Dec: "(1,0,0)"; docs/ci/2026-12-22-release-worker-id): it gets the wait the
+     * scenes get above, then must be gone too.
+     */
+    const workersLeft = async () => {
+      let left = workerKinds();
+      if (left.some((k) => k !== 'texture decoder')) return left;
+      const t0 = Date.now();
+      const some = left.length;
+      for (let i = 0; i < 8 && left.length; i++) {
+        await sleep(1000);
+        left = workerKinds();
+      }
+      if (some) console.log(`sceneretention: ${label}: ${some} texture decoder(s) still at work at Home, ${left.length ? `still there (${left.join(', ')})` : 'gone'} after ${Date.now() - t0} ms`);
+      return left;
+    };
     const holders = async () => {
       mkdirSync(ARTIFACTS, { recursive: true });
       const dir = mkdtempSync(join(tmpdir(), 'sceneretention-'));
@@ -28241,7 +28261,7 @@ async function sceneretentionFlow(browser) {
         console.log(`sceneretention: ${label}: a texture decoder was still starting as the match was left`);
       }
       const left = await settle();
-      return { ...left, workers: page.workers().length };
+      return { ...left, workers: await workersLeft() };
     };
     const atHome = [];
     const hudKids = [];
@@ -28308,7 +28328,7 @@ async function sceneretentionFlow(browser) {
       check(late.freed && late.threw === null, `${label}: left from inside a frame: the world freed after it, a message for the closed match touches nothing (${JSON.stringify(late)})`);
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      atHome.push({ ...(await settle()), workers: page.workers().length });
+      atHome.push({ ...(await settle()), workers: await workersLeft() });
     } else if (hooks) {
       // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
       check(await play(), `${label}: a match from the menu, in play`);
@@ -28454,7 +28474,7 @@ async function sceneretentionFlow(browser) {
     const none = atHome.every((h) => h.visits.length === 0);
     if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
     check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
-    check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(atHome.every((h) => h.workers.length === 0), `${label}: no worker left at Home (${atHome.map((h) => (h.workers.length ? `${h.workers.length}: ${h.workers.join(' + ')}` : 0)).join()})`);
     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
     await cdp.detach().catch(() => {});
