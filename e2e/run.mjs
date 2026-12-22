@@ -321,8 +321,12 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
       return /^(Disconnected:|Couldn't rejoin)/.test(status) ? { ok: false, why: status } : null;
     }, null, { timeout, ...(polling ? { polling } : {}) })
     .then((h) => h.jsonValue(), () => null);
-  if (out?.ok) return out;
   const after = `after ${Math.round((Date.now() - t0) / 1000)} s`;
+  if (out?.ok) {
+    // One line of a good join too, to lay beside a failed one's (is a 404 in it part of every join?).
+    console.log(`joined ${after}${await said()}`);
+    return out;
+  }
   if (out) return { ok: false, why: `${out.why}, ${after}${await said()}` };
   const stood = await page
     .evaluate(() => {
