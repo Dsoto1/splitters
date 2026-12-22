@@ -316,7 +316,7 @@ describe('bots and Proximity Mines', () => {
       far = Math.max(far, bot.move.pos.z);
       // (Its route asked for afresh twice a second, as when its goal moves.)
       if (k % 30 === 0) brain.lastPathTick = -Infinity, (brain.goal = null);
-      if (far > 12 && far < 47 && bot.move.pos.z < far - 3) turnedBack++;
+      if (far > 12 && bot.move.pos.x < 16 && bot.move.pos.z < far - 3) turnedBack++;
     });
     expect(shots).toBe(0);
     expect(r.goneAt).toBe(Infinity);
@@ -325,6 +325,17 @@ describe('bots and Proximity Mines', () => {
     expect(far).toBeGreaterThan(44);
     expect(r.there).toBeLessThan(45);
     expect(r.unhurt).toBe(true);
+  });
+  it('a route with the mines\' ground closed leaves every other route as it was', () => {
+    const m: Any = new Match(loop(), { ...DEFAULT_RULES['core.tdm'], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 1);
+    const a = { x: 0, y: 0, z: 0 }, b = { x: 28, y: 0, z: 0 };
+    const len = (p: Vec3[]) => p.reduce((n, q, i) => (i ? n + Math.hypot(q.x - p[i - 1]!.x, q.z - p[i - 1]!.z) : 0), 0);
+    const plain = m.nav.findPath(a, b);
+    const one = { pos: { x: 14, y: 0, z: 0 }, r: 4.4 };
+    expect(len(m.nav.findPathClear(a, b, [one])!)).toBeGreaterThan(100);
+    expect(m.nav.findPathClear(a, b, [one, { pos: { x: 16, y: 0, z: 48 }, r: 4.4 }])).toBeNull();
+    expect(m.nav.findPath(a, b)).toEqual(plain);
+    expect(len(m.nav.findPathClear(a, b, [one])!)).toBeGreaterThan(100);
   });
   it('doesn\'t shoot while the search for a longer way waits for the tick\'s budget', () => {
     let shots = 0;
