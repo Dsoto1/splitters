@@ -3,6 +3,7 @@
 // worker and frame cap, for the drill's working parts rather than its numbers.
 //   TODAY=http://127.0.0.1:<port> B1=http://127.0.0.1:<port> CHROMIUM=<chrome> OUT=<dir> node …/trial/prove.mjs
 // Optional: BUILDS=today,b1 FPS=30,60 SHOOTERS=1,2 ROUNDS=60 SEED=1
+//   EDGE=<x>: shoot only from there on, on the way into cover (its edge is at 65.32): the rounds that come after cover.
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 const here = new URL('../../../../e2e/', import.meta.url);
@@ -45,13 +46,14 @@ for (const fps of list('FPS', '30,60').map(Number)) for (const shooter of list('
       const x = dx + (dz / h) * a.aim[0], z = dz - (dx / h) * a.aim[0];
       Object.assign(input, { yaw: Math.atan2(x, z), pitch: Math.atan2(f.at[1] + a.aim[1] - f.cam[1], Math.hypot(x, z)) });
     }
-    window.__was = f?.at?.[0];
     if (ms) window.__frameClock.step(ms);
-    return { moving: !!f?.moving && f.at[0] < 65.4, done: window.__drill.done && window.__drill.sent !== undefined, n: window.__drill.rounds.length };
-  }, [REAL ? 0 : 1000 / fps, shooter - 1, a]);
-  const wait = REAL ? 6 : Math.round(fps / 4);
+    const answer = { moving: !!f?.moving && f.at[0] < 65.4 && f.at[0] > a.from && (!a.from || f.at[0] > (window.__was ?? 0)), done: window.__drill.done && window.__drill.sent !== undefined, n: window.__drill.rounds.length };
+    window.__was = f?.at?.[0];
+    return answer;
+  }, [REAL ? 0 : 1000 / fps, shooter - 1, { from: Number(process.env.EDGE ?? 0), ...a }]);
+  const wait = REAL ? 6 : Math.round(fps / (process.env.EDGE ? 7 : 4));
   let r = { moving: false, done: false, n: 0 };
-  for (let i = 0, since = 0; !r.done && Date.now() - t0 < 1500000; i++, since++) {
+  for (let i = 0, since = 0; !r.done && Date.now() - t0 < 5400000; i++, since++) {
     if (since >= wait && r.moving) { r = await step({ aim: [Math.random() * 0.9 - 0.45, 0.5 + Math.random() * 1.2] }); if (REAL) await page.evaluate(() => new Promise((s) => requestAnimationFrame(s))); r = await step({ fire: true }); since = 0; if (REAL) await page.evaluate(() => new Promise((s) => requestAnimationFrame(s))); }
     r = await step({});
     if (process.env.DEBUG && i % 200 === 0) console.log(i, Math.round((Date.now() - t0) / 1000), JSON.stringify(r), JSON.stringify(await page.evaluate(async () => ({ lost: window.__drill.lost, x: window.__drill.frame().at?.[0], shots: await window.__sim.eval('() => [globalThis.__drillShots.length, globalThis.__drillShots.at(-1)?.seq ?? null]') }))), errs.join('|'));
@@ -59,6 +61,8 @@ for (const fps of list('FPS', '30,60').map(Number)) for (const shooter of list('
     if (i === 30) await page.screenshot({ path: `${OUT}/drill-${build}-${shooter}-${fps}.png` });
   }
   await page.screenshot({ path: `${OUT}/drill-${build}-${shooter}-${fps}-end.png` });
+  // (Cut short: what there is still counts, and its `fired` says how many.)
+  if (!posted) { await page.keyboard.press('Backspace'); await page.waitForTimeout(3000); }
   const { rounds, ...sum } = posted ?? { rounds: [] };
   console.log(JSON.stringify({ ...sum, took: Math.round((Date.now() - t0) / 1000), errs }));
   writeFileSync(`${OUT}/drill-${build}-${shooter}-${fps}.json`, JSON.stringify({ ...sum, rounds }));

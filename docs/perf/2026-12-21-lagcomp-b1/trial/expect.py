@@ -31,8 +31,14 @@ for fps, ds in sorted(runs.items()):
             for r in d['rounds']:
                 if not r['onBody'] or not r['moving'] or r['gone']: continue
                 # (Which way it ran: the report's runner only ran in. Out, the lag is on the body's other side.)
-                p = at(t[key], r['side'] if r.get('dir', 1) > 0 else -r['side'], r['up'])
+                p = at(t[key], r['side'] if r['step'] > 0 else -r['side'], r['up'])
                 n += 1; got += r[hit] != '-'; want += p; var += p * (1 - p)
         print(f"{fps} fps {key:5}: {n} rounds in sight, counted {got}, the report gives {want:.1f} +- {math.sqrt(var):.1f}")
     late = [r for d in ds for r in d['rounds'] if r['gone'] and r['onBody']]
     print(f"{fps} fps after cover: {len(late)} rounds, today {sum(r['hitToday'] != '-' for r in late)}, B1 {sum(r['hitB1'] != '-' for r in late)} | unlike {sum(d['unlike'] for d in ds)} lost {sum(d['lost'] for d in ds)} stampOff {sum(d.get('stampOff', 0) for d in ds)} of {sum(d['fired'] for d in ds)} | at today's stamp only {sum(r['hitToday'] != '-' and r['hitB1'] == '-' for d in ds for r in d['rounds'])}, at B1's only {sum(r['hitB1'] != '-' and r['hitToday'] == '-' for d in ds for r in d['rounds'])}")
+    # At the edge the two depend on each other through the frame, so beside the report only as shares of 100.
+    h = tables(fps, True)
+    if late:
+        for key, hit in (('today', 'hitToday'), ('b1', 'hitB1')):
+            want = sum(at(h[key], r['side'] if r['step'] > 0 else -r['side'], r['up']) for r in late)
+            print(f"{fps} fps after cover {key:5}: {len(late)} rounds on what was still to be seen, counted {sum(r[hit] != '-' for r in late)}, the report gives {want:.1f}")

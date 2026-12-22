@@ -16,6 +16,9 @@
 // game's own. The drill reads the page's own debug handles (__cs, __couch, __sim), which every build has, and changes
 // this in the match, the same in both builds: no time or score limit, both players' health filled each tick, the
 // shooter's spare ammunition kept full, and the shooter put back in place as each run starts.
+// AIM ASSIST IS OFF for both seats while the drill runs. The game gives it to a player on a controller, and it takes the
+// second seat for one even while the mouse drives it: it would turn that seat's crosshair onto the runner and not the
+// first seat's, and the two seat orders could not be compared.
 //
 // WHAT IT COUNTS, by the match's own code:
 //   fired, hit          the shooter's rounds; those that struck the runner.
@@ -194,7 +197,7 @@
       for (const r of await sim(() => globalThis.__drillShots.splice(0))) waiting.set(r.tick, r);
       const ready = [];
       for (const [k, r] of waiting) {
-        const f = madeIn.get(r.seq), was = frames.get(f - 1), is = frames.get(f), next = frames.get(f + 1);
+        const f = madeIn.get(r.seq), was = frames.get(f - 1), before = frames.get(f - 2), is = frames.get(f), next = frames.get(f + 1);
         if (f !== undefined && !next && n - f < 3) continue;
         waiting.delete(k);
         const today = isB1() ? next?.stamp : is?.stamp, b1 = isB1() ? is?.stamp : was?.stamp;
@@ -204,13 +207,13 @@
         const h = Math.hypot(bx - cx, bz - cz), nx = (bx - cx) / h, nz = (bz - cz) / h, along = ux * nx + uz * nz, t = h / along;
         const side = (cx + ux * t - bx) * nz - (cz + uz * t - bz) * nx, up = cy + uy * t - by;
         const on = along > 0 && Math.abs(side) <= 0.4 && up >= 0.45 && up <= 1.7;
-        ready.push({ r, today, b1, stamp: is?.stamp, side, up, on, moving: was.moving, line: [was.cam, [cx + ux * t, cy + uy * t, cz + uz * t]] });
+        ready.push({ r, today, b1, stamp: is?.stamp, side, up, on, x: bx, step: before?.at ? bx - before.at[0] : 0, moving: was.moving, line: [was.cam, [cx + ux * t, cy + uy * t, cz + uz * t]] });
       }
       if (!ready.length) return;
       const clear = await sim((m, me, pairs) => globalThis.__drillClear(pairs), ready.map((x) => x.line));
       ready.forEach((x, i) => {
         const at = (stamp) => x.r.by[Math.max(0, Math.min(18, x.r.tick - stamp))];
-        rounds.push({ tick: x.r.tick, sent: x.r.sent, today: x.today, b1: x.b1, hitToday: at(x.today), hitB1: at(x.b1), struck: x.r.struck, asSent: at(x.r.sent), onBody: x.on && clear[i], side: +x.side.toFixed(3), up: +x.up.toFixed(3), gone: x.r.gone, moving: x.moving, stamp: x.stamp });
+        rounds.push({ tick: x.r.tick, sent: x.r.sent, today: x.today, b1: x.b1, hitToday: at(x.today), hitB1: at(x.b1), struck: x.r.struck, asSent: at(x.r.sent), onBody: x.on && clear[i], side: +x.side.toFixed(3), up: +x.up.toFixed(3), gone: x.r.gone, moving: x.moving, stamp: x.stamp, x: +x.x.toFixed(2), step: +x.step.toFixed(3) });
       });
       if (rounds.length >= ROUNDS) finish();
     } finally {
@@ -299,6 +302,12 @@
   if (HAND || q.get('pad') === '1') setInterval(pad, 250);
 
   const ready = () => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat?.local?.alive && window.__sim;
+  const plainAim = () => {
+    for (const i of [0, 1]) {
+      const { input } = seatOf(i);
+      if (input.mouse.aimAssist !== 'off') input.mouse = { ...input.mouse, aimAssist: 'off' };
+    }
+  };
   const wait = setInterval(async () => {
     if (!document.body) return;
     // (An unnamed build would give wrong pairs: say so instead.)
@@ -313,6 +322,7 @@
     const view = cs.view, seat = seats[0].seat;
     Object.assign(seatOf(SHOOTER).input, { yaw: Math.atan2(62 - EYE[0], LANE - EYE[1]), pitch: 0 });
     let now = performance.now(), wasAt = null;
+    plainAim();
     // The second seat's part of every frame: it is handed the frame's own stamp, the one both seats' inputs carry.
     const player = seats[0], frame = player.frame;
     player.frame = function (dt, at, stamp) {
@@ -345,6 +355,7 @@
       drew++;
       if (n % 600 === 0) for (const [k, f] of madeIn) if (f < n - 600) madeIn.delete(k);
       if (api.done) return;
+      plainAim();
       if (!HAND) drive(now);
       if (n % Math.round(FPS / 3) === 0) void settle();
     });
