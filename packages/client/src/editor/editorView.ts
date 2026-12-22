@@ -528,7 +528,7 @@ export class EditorView {
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the levels above the one being edited are cut away (a
     // building's upper storeys too), drawn only as faint outlines; Show all levels draws them ghosted, as before.
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
-    this.outlineAbove(showAll ? [] : all, cut, levelOf, level, levelHeight);
+    this.outlineAbove(showAll ? [] : all, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
     let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
@@ -774,45 +774,66 @@ export class EditorView {
     return true;
   }
 
-  /** The faint outlines of what stands above the level being edited, and what they were drawn for. */
+  /** The faint outlines of what stands above the level being edited. */
   private above: LinesMesh | null = null;
   /** Below ground: a faint wash on the floor being edited, under what stands on the level over it and on Ground. */
   private aboveFill: Mesh | null = null;
   private aboveFillMat?: StandardMaterial;
-  private aboveKey = '';
+  /** What stands above by what made it (a set piece, a tile, a block, a prop): its lines as drawn, and the level they were drawn for. */
+  private aboveParts = new Map<Maker, AbovePart>();
+  private aboveFor = '';
+  /** The bays washed, as a sum over them. */
+  private aboveBays = '';
 
   /**
    * The levels above the one being edited, cut away, as one faint line system (aboveOutline: a building's one footprint
    * outline per level, anything else one box per level; owner, 2026-12-11: "make the upper level cages fainter"), the
-   * level right above a little clearer than those higher up. Made again only when what stands above changed (a sum over
-   * the boxes, cheap next to drawing them).
+   * level right above a little clearer than those higher up. Worked out again only for the pieces whose boxes above
+   * changed (a sum over each one's says so), and the lines put together again only then.
    */
-  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
-    const boxes: AboveBox[] = [];
-    let h = 0;
+  private outlineAbove(all: readonly WorldBox[], levelOf: (b: WorldBox) => number, level: number, levelHeight: number): void {
+    const now = new Map<Maker, { n: number; h: number }>();
     for (const b of all) {
-      if (b.kind === 'barrier' || !cut(b)) continue;
+      if (b.kind === 'barrier') continue;
+      const z = levelOf(b);
+      if (z <= level) continue;
+      const who = makerOf(b.sourceId);
+      let g = now.get(who);
+      if (!g) now.set(who, (g = { n: 0, h: 0 }));
       const w = worldBoxBounds(b);
-      boxes.push({ min: w.min, max: w.max, sourceId: b.sourceId, level: levelOf(b) });
-      h = (h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17) % 1e9;
+      g.n++;
+      g.h = (g.h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17 + z * 19) % 1e9;
     }
-    const key = `${level}|${boxes.length}|${h}`;
-    if (key === this.aboveKey) return;
-    this.aboveKey = key;
-    this.above?.dispose();
-    this.above = null;
-    this.aboveFill?.dispose();
-    this.aboveFill = null;
-    if (!boxes.length) return;
+    const from = `${level}|${levelHeight}`;
+    const kept = from === this.aboveFor ? this.aboveParts : new Map<Maker, AbovePart>();
+    const again = new Map<Maker, AboveBox[]>();
+    for (const [who, g] of now) {
+      const k = kept.get(who);
+      if (!k || k.n !== g.n || k.h !== g.h) again.set(who, []);
+    }
+    if (from === this.aboveFor && !again.size && kept.size === now.size) return;
+    this.aboveFor = from;
+    if (again.size)
+      for (const b of all) {
+        const list = b.kind === 'barrier' ? undefined : again.get(makerOf(b.sourceId));
+        const z = list ? levelOf(b) : 0;
+        if (list && z > level) list.push({ ...worldBoxBounds(b), sourceId: b.sourceId, level: z });
+      }
+    this.aboveParts = new Map();
+    for (const [who, g] of now) this.aboveParts.set(who, again.has(who) ? { ...g, ...this.abovePart(again.get(who)!, level, levelHeight) } : kept.get(who)!);
+    this.drawAbove(level * levelHeight);
+  }
+
+  /** One piece's lines above the level (their ends and colours, two a line), and the bays it stands over there (below ground: `fillUnder`). */
+  private abovePart(boxes: readonly AboveBox[], level: number, levelHeight: number): Pick<AbovePart, 'positions' | 'colors' | 'bays'> {
     const lines = aboveOutline(boxes, level, levelHeight, (id) => this.pieceBays?.(id) ?? null);
-    if (!lines.length) return;
     // Below ground (owner, 2026-12-12: "hard to build in basement and below when unable to see ground floor structures
     // or the grid itself"): what stands on the level over this one and on Ground reads clearly, and its outline at
     // its floor is traced on the floor being edited too, so a room below can be lined up under it.
     const under = level < 0;
     const near = (l: AboveLine) => l.level === level + 1 || (under && l.level === 0);
+    const bays = under ? baysUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0)) : [];
     if (under) {
-      this.fillUnder(boxes.filter((b) => b.level === level + 1 || b.level === 0), level * levelHeight + 0.05);
       const y = level * levelHeight + 0.06;
       for (const l of [...lines]) {
         if (!near(l) || l.a[1] !== l.b[1] || l.a[1] - l.level * levelHeight > levelHeight / 2) continue;
@@ -821,43 +842,54 @@ export class EditorView {
     }
     const positions = new Float32Array(lines.length * 6);
     const colors = new Float32Array(lines.length * 8);
-    const indices = new Uint32Array(lines.length * 2);
     const { r, g, b } = ABOVE_COLOUR;
     lines.forEach((l, i) => {
       positions.set(l.a, i * 6);
       positions.set(l.b, i * 6 + 3);
       const alpha = under ? (near(l) ? ABOVE_ALPHA_UNDER : ABOVE_ALPHA) : l.level <= level + 1 ? ABOVE_ALPHA : ABOVE_ALPHA_HIGHER;
       colors.set([r, g, b, alpha, r, g, b, alpha], i * 8);
-      indices[i * 2] = i * 2;
-      indices[i * 2 + 1] = i * 2 + 1;
     });
-    const vd = new VertexData();
-    vd.positions = positions;
-    vd.colors = colors;
-    vd.indices = indices;
-    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
-    const m = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
-    vd.applyToMesh(m);
-    m.isPickable = false;
-    this.above = m;
+    return { positions, colors, bays };
   }
 
-  /** The bays (4 m) under these boxes, washed a faint pale blue at height y: where the structures above stand. */
-  private fillUnder(boxes: readonly AboveBox[], y: number): void {
-    const bays = new Set<string>();
-    // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
-    const IN = 0.35;
-    for (const b of boxes) {
-      const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
-      const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
-      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
-      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(`${x},${z}`);
+  /** Every piece's lines (abovePart) as one line system, and the bays they stand over washed at the level's floor `y`. */
+  private drawAbove(y: number): void {
+    const parts = [...this.aboveParts.values()];
+    const n = parts.reduce((a, p) => a + p.positions.length / 6, 0);
+    this.fillUnder(parts, y + 0.05);
+    if (!n) {
+      this.above?.dispose();
+      this.above = null;
+      return;
     }
+    const vd = new VertexData();
+    vd.positions = joined(parts.map((p) => p.positions));
+    vd.colors = joined(parts.map((p) => p.colors));
+    vd.indices = Uint32Array.from({ length: n * 2 }, (_, i) => i);
+    // (Vertex alpha: a line system's own alpha is drawn without blending, so it showed as solid lines.)
+    if (!this.above) {
+      this.above = new LinesMesh('edAbove', this.scene, null, null, undefined, true, true);
+      this.above.isPickable = false;
+    }
+    vd.applyToMesh(this.above);
+  }
+
+  /** The bays (4 m) the pieces above stand over, washed a faint pale blue at height y (above ground they have none). */
+  private fillUnder(parts: readonly AbovePart[], y: number): void {
+    const bays = new Set<number>();
+    for (const p of parts) for (const k of p.bays) bays.add(k);
+    let sum = 0;
+    for (const k of bays) sum = (sum + Math.imul(k, 2654435761)) | 0;
+    const key = bays.size ? `${bays.size}|${sum}|${y}` : '';
+    if (key === this.aboveBays) return;
+    this.aboveBays = key;
+    this.aboveFill?.dispose();
+    this.aboveFill = null;
     if (!bays.size) return;
     const positions: number[] = [];
     const indices: number[] = [];
     for (const k of bays) {
-      const [x, z] = k.split(',').map(Number) as [number, number];
+      const [x, z] = bayOf(k);
       const i = positions.length / 3;
       positions.push(x * BAY, y, z * BAY, (x + 1) * BAY, y, z * BAY, (x + 1) * BAY, y, (z + 1) * BAY, x * BAY, y, (z + 1) * BAY);
       indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -2226,31 +2258,85 @@ function seeThrough(node: TransformNode): void {
   node.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(each));
 }
 
+/** What made a box: a set piece (its parts' ids end in their number), a tile, a free block or a prop. `n`: its id as a number. */
+interface Maker {
+  id: string;
+  n: number;
+}
+const makers = new Map<string, Maker>();
+const makersById = new Map<string, Maker>();
+/** The maker of a box, by its source: one object each, kept between edits (the view asks for every box after every edit). */
+function makerOf(sourceId: string): Maker {
+  let m = makers.get(sourceId);
+  if (m) return m;
+  if (makers.size > 200_000) {
+    makers.clear();
+    makersById.clear();
+  }
+  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_d?\d+$/, '') : sourceId;
+  m = makersById.get(id);
+  if (!m) {
+    let n = 2166136261;
+    for (let i = 0; i < id.length; i++) n = Math.imul(n ^ id.charCodeAt(i), 16777619);
+    makersById.set(id, (m = { id, n }));
+  }
+  makers.set(sourceId, m);
+  return m;
+}
+
+/** What one piece adds to the outlines of the levels above (EditorView.outlineAbove), and what it was worked out from: its boxes there, counted and summed. */
+interface AbovePart {
+  n: number;
+  h: number;
+  positions: Float32Array;
+  colors: Float32Array;
+  bays: readonly number[];
+}
+
+/** A bay (4 m; by its low corner) as one number, and back. */
+const bayNumber = (x: number, z: number): number => (x + 1024) * 2048 + (z + 1024);
+const bayOf = (k: number): [number, number] => [Math.floor(k / 2048) - 1024, (k % 2048) - 1024];
+
+/** The bays (bayNumber) under these boxes. */
+function baysUnder(boxes: readonly AboveBox[]): number[] {
+  const bays = new Set<number>();
+  // (A box counts for the bays it really covers: a wall on a bay line doesn't wash the bay outside it.)
+  const IN = 0.35;
+  for (const b of boxes) {
+    const [x0, x1] = [Math.floor((b.min[0]! + IN) / BAY), Math.floor((b.max[0]! - IN) / BAY)];
+    const [z0, z1] = [Math.floor((b.min[2]! + IN) / BAY), Math.floor((b.max[2]! - IN) / BAY)];
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) continue;
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) bays.add(bayNumber(x, z));
+  }
+  return [...bays];
+}
+
+/** Arrays put end to end. */
+function joined(lists: readonly Float32Array[]): Float32Array {
+  const out = new Float32Array(lists.reduce((n, l) => n + l.length, 0));
+  let at = 0;
+  for (const l of lists) {
+    out.set(l, at);
+    at += l.length;
+  }
+  return out;
+}
+
 /**
  * Where the map's pieces stand, for the plants (foliage.ts grows round boxes near the ground): each piece's ground
  * outline, a tile or placement as one (a set piece's parts by their placement), so a change inside a piece keeps it.
+ * A count and two sums over the outlines (whatever order the pieces come in).
  */
-/** Part ids to their set piece's (standingKey). */
-const pieceOf = new Map<string, string>();
-
 export function standingKey(boxes: readonly WorldBox[]): string {
-  const outline = new Map<string, [number, number, number, number, number]>();
-  // (A set piece's part ids to the piece's, kept between edits: this runs over every box after every edit.)
-  if (pieceOf.size > 200_000) pieceOf.clear();
+  const outline = new Map<Maker, [number, number, number, number, number]>();
   let loose = 0;
   for (const b of boxes) {
     // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
     if (b.kind === 'barrier' || b.kind === 'trim') continue;
-    let id: string;
-    if (!b.sourceId) id = `#${loose++}`;
-    else {
-      let p = pieceOf.get(b.sourceId);
-      if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_d?\d+$/, '') : b.sourceId));
-      id = p;
-    }
+    const who = makerOf(b.sourceId || `#${loose++}`);
     const bb = worldBoxBounds(b);
-    const o = outline.get(id);
-    if (!o) outline.set(id, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
+    const o = outline.get(who);
+    if (!o) outline.set(who, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
     else {
       if (bb.min[0] < o[0]) o[0] = bb.min[0];
       if (bb.max[0] > o[1]) o[1] = bb.max[0];
@@ -2259,8 +2345,20 @@ export function standingKey(boxes: readonly WorldBox[]): string {
       if (bb.min[1] < o[4]) o[4] = bb.min[1];
     }
   }
-  const q = (v: number) => Math.round(v);
-  return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
+  let a = 0;
+  let c = 0;
+  for (const [who, o] of outline) {
+    let h = who.n;
+    let k = Math.imul(who.n ^ 0x9e3779b9, 2246822519);
+    for (const v of o) {
+      const q = Math.round(v);
+      h = Math.imul(h ^ q, 16777619);
+      k = Math.imul(k + q, 3266489917) ^ (k >>> 15);
+    }
+    a = (a + h) | 0;
+    c = (c + k) | 0;
+  }
+  return `${outline.size}:${a}:${c}`;
 }
 
 /**
