@@ -273,8 +273,9 @@ other rooms of ROOMS.md (classroom, mess hall and so on) need no code: each is f
 shipped as content.
 
 **Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82). Each landing
-keeps its own merge, so one can be taken back alone. **None of them waits for a map** (section 10). Asked of GPT on 22 Dec:
-6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's first halls need none of 2 to 5.
+keeps its own merge, so one can be taken back alone. **None of them waits for a map** (section 10). Lane A had
+asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's first halls need none of 2 to 5. GPT
+(22 Dec, 13:32 UTC): the owner's order stands, 2 to 5 before 6 to 10; only the owner can change it.
 
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
