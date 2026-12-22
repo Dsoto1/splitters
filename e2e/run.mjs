@@ -28102,7 +28102,7 @@ async function sceneretentionFlow(browser) {
     });
     // SCENERET-DECODER: the key card's match is left the moment play starts, and on a loaded machine a texture decoder made
     // just before is still at work then. So that decoder's own script (the page's fifth: two for the menu, two for the
-    // loading screen) is answered at Home, 15 s at most after it was asked for.
+    // loading screen) is answered once it has been seen at Home (settle's first look), 15 s at most after it was asked for.
     const lateDecoder = { asked: 0, go: null };
     if (hooks)
       await context.route(/babylon\.ktx2Decoder\.js/, async (route) => {
@@ -28170,6 +28170,8 @@ async function sceneretentionFlow(browser) {
     const settle = async () => {
       let left = await held();
       let workers = await workerKinds();
+      lateDecoder.go?.();
+      lateDecoder.go = null;
       const stayed = workers.filter((k) => k !== 'texture decoder');
       const decoders = workers.length - stayed.length;
       const t0 = Date.now();
@@ -28259,11 +28261,6 @@ async function sceneretentionFlow(browser) {
       await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      if (lateDecoder.go) {
-        lateDecoder.go();
-        lateDecoder.go = null;
-        console.log(`sceneretention: ${label}: a texture decoder was still starting as the match was left`);
-      }
       return settle();
     };
     const atHome = [];
