@@ -230,19 +230,21 @@ node tools/ci/cutVersion.mjs --dry-run
 
 **What it does.** From main: `packages/client/package.json` gets the next version, CHANGELOG's Unreleased becomes `## X.Y.Z (date)` under an empty Unreleased, and the menu's picture (`e2e/baselines/menu.png`; the menu shows the version) is made again from that build, the other scenes' pictures left alone. One commit on `wip/release-X.Y.Z`, pushed to `check/release-X.Y.Z` as well, so CI checks it.
 
+**Its check starts only when a check may start** (`tools/ci/cutPush.mjs`; on 2026-12-21 a cut begun with the lock free pushed its check into a train's run). Right before it pushes it asks `canCheck.mjs`. WAIT (a train holds the lock, or four checks are running), or main moved while the version was cut: only `wip/release-X.Y.Z` is pushed, the reason in its commit message and the run's summary. The lead then brings main in, runs `pnpm prepush` and pushes `check/release-X.Y.Z` between trains. When the gate can't tell, nothing is pushed and the run fails. It never waits, tries again or replaces a branch by itself.
+
 **What it never does.** It doesn't touch main, tag or release. The branch lands like any other: on QUEUE's Ready to land list for the next train once its run is green, or alone (`train.mjs --lock --branch check/release-X.Y.Z --holder X`). When main reaches it, CI releases `vX.Y.Z` as for a version cut by hand (tools/ci/client-release.sh). The lead still looks at the menu picture before it lands (CLAUDE.md, "Pictures").
 
 **When it does nothing** (the run's summary says which):
 - main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
 - Unreleased is empty;
 - docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
-- `check/release-X.Y.Z` is already there, waiting to land.
+- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first).
 
 **Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
 
 A long section is fine for the release page: client-release.sh keeps the first 110,000 characters and links the full list.
 
-Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
+Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files) and cutPush.test.mjs (which branches are pushed, in a scratch repository).
 
 ## A change to the e2e runner runs the flows it touches
 
