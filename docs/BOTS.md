@@ -1015,7 +1015,9 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
 
 ### Past Proximity Mines (December 2026)
 What bots do about an armed Proximity Mine on their way (`BotBrain.proxWay`, the view's `prox`, `Match.minesAgainst`).
-What they know of mines is as before: every armed one. They still never lay one, and Gravity Inverters keep their rules.
+What they know of mines is as before: every armed one. A mine is on a bot's way only where the route would set it off (its
+trigger, plus the body and 0.15 m): one whose blast reaches the route but whose trigger doesn't, it walks past. Once it goes
+round a mine, it keeps out of the whole blast. They still never lay one, and Gravity Inverters keep their rules.
 - **Its own side's** (or its own): no hazard, it walks over it. A mine stays with the side it was laid for.
 - **An enemy's within about 7 m along its route:** round it, outside its blast (reach 4 m, plus its body and 0.6 m), on a
   circle over the navmesh or by a place off to the side. It keeps to one side for a while, so it doesn't dither.
@@ -1035,7 +1037,7 @@ What they know of mines is as before: every armed one. They still never lay one,
 - **Otherwise it stops** at the mine's trigger circle, as before: in a fight, out of ammunition, a teammate in the blast.
 - **A mine at a ladder's foot** is on the way of whoever climbs it (it was judged by the ladder's top, and missed).
 - **For a player:** a mine no longer holds a doorway against bots by itself. In a one-tile lane with a defender, one mine
-  let 1.1 attackers through in 2 minutes before and 9.1 now (10.3 with no mine); two let 1.5 through, three 0.8.
+  let 1.1 attackers through in 2 minutes before and 10.5 now (10.3 with no mine); two let 8.9 through now, three 9.4 (before: none).
 - **Measuring:** `BOT_SWITCHES` minePass, mineRound, minePop (`BOT_OFF=…`); `BotBrain.minesRounded`, `proxPopped`; the
   study is docs/core-feel/2026-12-22-bot-mine-nav.md. Tests: `botMineNav.test.ts`.
 
