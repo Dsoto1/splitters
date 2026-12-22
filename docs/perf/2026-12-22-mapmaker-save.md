@@ -153,15 +153,15 @@ every redraw after that: undoing the Save, doing it again, editing the structure
 before, with, with, before, each in a browser of its own, the page's script at full speed. ▢ rounds of edits and ▢ of
 Tests.
 
-| ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | Do the ranges meet |
-|---|---|---|---|---|---|
-| **Save pressed in the designer and back on the map, one copy** | ▢ | ▢ | ▢ | ▢ | ▢ |
-| **The same, ten copies** | ▢ | ▢ | ▢ | ▢ | ▢ |
-| That Save undone and done again, one copy | ▢ | ▢ | ▢ | ▢ | ▢ |
-| That Save undone and done again, ten copies (what the gate times) | ▢ | ▢ | ▢ | ▢ | ▢ |
-| Test pressed to the match ready | ▢ | ▢ | ▢ | ▢ | ▢ |
-| Back from a Test to MapMaker drawn | ▢ | ▢ | ▢ | ▢ | ▢ |
-| The first edit after a return (a set piece moved) | ▢ | ▢ | ▢ | ▢ | ▢ |
+| ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | With it less before, round by round | Do the ranges meet |
+|---|---|---|---|---|---|---|
+| **Save pressed in the designer and back on the map, one copy** | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| **The same, ten copies** | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| That Save undone and done again, one copy | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| That Save undone and done again, ten copies (what the gate times) | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| Test pressed to the match ready | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| Back from a Test to MapMaker drawn | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| The first edit after a return (a set piece moved) | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
 
 **18 December, 22 December and this change**, on the map before its repairs (ms; the page's script slowed 2.5 times; six
 edits each: the middle, least to most):
@@ -345,14 +345,16 @@ collection). What one more return leaves, from the second on:
 | The graphics process | ▢ | ▢ |
 | The rest | ▢ | ▢ |
 
-**Seven Tests and returns in one session, with the change only** (lane A's lead, 22 December, build `853afde93`, one run).
-Script heap after a forced collection, MB: MapMaker empty 72, the map open 392, back from each Test 469, 568, 538, 539,
-540, 540, 615. The page's process at rest: 1.48 to 1.51 GB after returns 2 to 6, 1.62 after the seventh. One ended
+**Seven Tests and returns in one session, with the change only** (lane A's lead, 22 December, build `853afde93`, one
+run). Script heap after a forced collection, MB: MapMaker empty 72, the map open 392, back from each Test 469, 568, 538,
+539, 540, 540, 615. The page's process at rest: 1.48 to 1.51 GB after returns 2 to 6, 1.62 after the seventh. One ended
 match's scene stays held from the second return on, never two. By reading, nothing this change keeps can hold it:
 MapMaker's view is parked for a Test, not thrown away, and what the change keeps there is MapMaker's own; the four
 stores it added outside the view hold ids and numbers (`editorView.ts` `makers`, `makersById`; `pathMeshes.ts` `liftOf`
-and `paths.ts` `layPlans`, both weak); it added no listener, observer or timer. Whether the main before it does the same:
-the table above. (Between two versions the heap alone misleads: the level's vertices are now arrays outside it.)
+and `paths.ts` `layPlans`, both weak); it added no listener, observer or timer. Older than this change: the faces
+MapMaker hands to the match it tests (`facesUpdate.ts` `handed`, lines 365 and 386; 264 and 285 before it), a second
+full set, no meshes, from the match's start until the return. Whether the main before it does the same: the table above.
+(Between two versions the heap alone misleads: the level's vertices are now arrays outside it, `mapMeshes.ts:94`.)
 
 **What a long drag leaves in the undo history** (St. Jasper's; the heap let go when the steps are dropped, after forced
 collections, in Node; the history's own code was not touched). However long the drag, it is one step, and the
@@ -424,10 +426,11 @@ First what a map maker would notice most, then what each would give a moved set 
 | Memory (6) | `ab42c360f` | `e15482852` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
-notes. Both clients were built here, from exactly those commits' files (compared by hash) but for one: both carry St.
-Jasper's as it is on main since 22 December, 13:30 UTC (map file `bff8777e5`, with that day's walks and the level way in
-to the pool). What the view holds in Node (6) was read on that morning's map (`78ca6b16d`); the profiles and the first
-pass were made on the map as it was from 18 December until then.
+notes. The two clients are CI's own builds of those commits (release page `main-latest`, their checksums compared),
+alike in every file that is no script. One file was exchanged in both, the same bytes in each: St. Jasper's, as it is on
+main since 22 December, 13:30 UTC (map file `bff8777e5`, with that day's walks and the level way in to the pool). What
+the view holds in Node (6) was read on that morning's map (`78ca6b16d`); the profiles and the first pass were made on
+the map as it was from 18 December until then.
 
 - **Both mains in turn** (GPT's ask): a one-off script. A round opens the two one after the other, each in a browser of
   its own, the order turned round every round; it reads the browser's memory while the map opens and its navigation
