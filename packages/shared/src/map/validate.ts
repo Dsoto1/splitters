@@ -31,7 +31,8 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceLibrary } from './setPieces.ts';
+import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
@@ -440,6 +441,13 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     }
     if (library.packs.has(look.id)) issues.push({ severity: 'error', code: 'setpiece.look_id', message: `the map's look ${look.id} has the id of a shipped look` });
   }
+  // (v69) A building in a style the map hasn't got (maps lost styles of your own until 2026-12-22: editor/mapLooks.ts) shows the theme's.
+  const styles = withMapLooks(map, library).packs;
+  for (const def of map.setPieceDefs ?? []) {
+    const lost = [...new Set(buildingStyles(def))].filter((id) => !styles.has(id));
+    const copy = (map.setPieces ?? []).find((p) => p.piece === def.id);
+    if (lost.length) issues.push({ severity: 'warning', code: 'setpiece.style', message: `${def.displayName} wears a style this map hasn't got (${lost.join(', ')}): it shows the theme's. Pick the style in My styles and click the building to put it back`, ...(copy ? { targetId: copy.id } : {}) });
+  }
   for (const i of validateExpanded(ex.map, map, catalog)) {
     const placement = i.targetId ? ex.partOf.get(i.targetId) : undefined;
     issues.push(placement ? { ...i, targetId: placement } : i);
@@ -689,8 +697,21 @@ export function glassIssues(map: MapDocument, catalog: TileCatalog = coreCatalog
   return out;
 }
 
+/** A map file's sections, in the order they are written. */
+const SECTIONS = Object.keys(MapDocument.shape);
+
+/**
+ * The map with its sections in the file's order. An edit that sets one (its walks, its set pieces) leaves it last in the
+ * document (editor/commands.ts): written so, one walk moved showed as thousands of lines moved in the file.
+ */
+function inFileOrder(map: MapDocument): MapDocument {
+  const at = (k: string) => (SECTIONS.includes(k) ? SECTIONS.indexOf(k) : SECTIONS.length);
+  return Object.fromEntries(Object.entries(map).sort(([a], [b]) => at(a) - at(b))) as MapDocument;
+}
+
 /** Serialise with stable key order and trailing newline so map files diff cleanly. */
-export function serializeMap(map: MapDocument): string {
+export function serializeMap(doc: MapDocument): string {
+  const map = inFileOrder(doc);
   const t = map.terrain;
   if (!t) return `${JSON.stringify(map, null, 2)}\n`;
   // The terrain's grids are written a grid row to a line (a 321 × 321 terrain is 100,000 heights: one to a line, as

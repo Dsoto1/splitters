@@ -51,8 +51,9 @@ the mode tabs. It opens:
   (level 0). A dashed amber line marks it on the cutaway earth under the ground, labelled "datum 0.00 m". Everything is
   measured from it; on a map the datum is what Snap and Free set (section 4).
 - **The ground.** A scratch map of 64 × 64 m (16 bays; it grows when the structure nears an edge), grass on top, the
-  earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) so the
-  structure looks as it will; time of day from View.
+  earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) and the
+  styles of your own the structure wears, so it looks as it will; Save brings those styles onto the map with it
+  (docs/MAPMAKER_DRESS.md section 6). Time of day from View.
 - **Levels.** The level strip as on a map, from the deepest basement to the top storey and one past each (the schema
   allows −8 to +8). Levels below 0 are **basements**: Basement 1, Basement 2. On a basement level the ground turns
   see-through by itself (phase 0's see-through ground) and the basement is drawn over it.
@@ -67,12 +68,22 @@ the mode tabs. It opens:
     (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
   - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
     material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+  - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
+    pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
+    the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
+    blocks of cover, and says so. So is any change to what is the map's own: the scratch ground (T and Shift+B say so
+    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins with its props and lights. A mirrored structure takes no
+    more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
+    the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
   They land on the edited level's floor (1d's rule), never on the roof above.
 - **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
   no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
 - **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
   the map's Test (section 8). Bots on request.
+- **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
+  mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
+  (2026-12-22: they were, and what one set in them was lost).
 - **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
   ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
 
@@ -83,6 +94,16 @@ the mode tabs. It opens:
   `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
   64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
   ships one (that export must keep `building`: `officialSetPiece` drops it today).
+- **What it writes** is the structure as it stands in the designer: storeys, walls, stairs, roof, style, Materials and
+  paint, posts, plinth, its props and lights, and its name (the inspector's Name row; the first Save suggests it, and a
+  later one keeps the id, so the copies stay linked). Turning or mirroring it there (R, M) only shows it from another
+  side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
+  (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
+  structure turned there.)
+- **What its copies hold by part number** ("Keep current look", maps from before v69) is the structure's own once it is
+  opened from that map: the designer shows it, it stays with its parts through every change there, and Save takes it off
+  the copies (docs/MAPMAKER_DRESS.md, "Old data"). Before, the numbers stayed on the copies and pointed at other parts
+  after a Save, and paint given in the designer did not show on the map.
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -91,7 +112,10 @@ the mode tabs. It opens:
 - **Back to map** with unsaved changes asks: Save and go back, Discard, Keep designing. The map's copies change only
   on Save.
 - **The structure's origin** is its ground storey's south-west bay. If a change grows it west or south, Save moves each
-  copy's anchor so the copies stay where they stand (none jumps).
+  copy's anchor so the copies stay where they stand (none jumps). A mirrored copy is turned over about the middle of
+  its footprint, which moves as the structure gets wider or narrower; its anchor makes up for that too, on Save, on
+  Edit in place, a room joined, a plinth's steps and Update to a newer version (`copyInPlace`, editor/buildTool.ts;
+  until 2026-12-22 it jumped, by 8 m or more).
 
 ## 4. Placing it on a map
 
@@ -156,6 +180,10 @@ inspector as disabled buttons until then.
 
 - **Linked by default:** every copy placed from My structures shares one definition in the map (`setPieces[].piece`
   is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
+- **Which version counts:** a structure in My structures stands there as it was last saved, under the same id. On the
+  map, and on the designer's scratch map, the map's own version is the one that is drawn, checked and changed
+  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A shipped piece is never
+  replaced by a map's.
 - **How a copy shows it:**
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.
@@ -311,7 +339,7 @@ Each has a recommendation (✓); "recs" takes them all. **Decided (owner, 2026-1
    b) Any angle in 15° steps (off the grid: no joins or ports with neighbours).
 7. **What a structure can hold.**
    a) ✓ Its parts, props and lights (doors come from its openings). Spawns, pickups, flags, logic, NPCs and bot hints
-   stay on the map.
+   stay on the map: the designer refuses them (section 2).
    b) Everything, gameplay pieces too (each copy brings its own spawns and pickups).
 8. **The buildings already on maps** (phase 1's `local.building_N`, joined buildings, presets).
    a) ✓ Each already is a structure: Open in designer works on any; its first Save names it and puts it in My
@@ -425,7 +453,8 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them).
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
+  part number moves to the new version, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues

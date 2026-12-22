@@ -411,7 +411,10 @@ crossing wall just far enough for its trim (frames, the ring as turned), or to t
 arch's ring is 4 m across, an inside wall cut back at the outline wall 3.5 m), the run's block is split where the
 trim would meet such a wall: plain blocks either side, and the opening's block draws only the trim whose middle is on
 it, so the ring ends at the crossing wall's face instead of standing out over it (the same for an arched door between
-an inside wall and the outline corner). Tests in `building.test.ts`. No map format change.
+an inside wall and the outline corner). Each of those blocks is 5 cm along at least, the least a map holds
+(2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
+neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
+Tests in `building.test.ts`. No map format change.
 
 ## 10. Phase 1 step 3: MapMaker's actions without the browser, tile presets, the bay inspector, the tour (`wip/mapmaker-1c`, 2026-12-04)
 
@@ -567,6 +570,14 @@ went into one building's wall and the other wall still stood behind it, so it wa
   room: no wall across where it meets them, the outline walls round the union; an opening that stood there keeps its
   wall. A room drawn wholly inside a building says so ("Already part of …"). The hover card says what it joins
   ("joins 2 buildings into one", "takes in the building's bays (one room)").
+- **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
+  first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
+  copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
+  Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A base or a
+  deck that becomes one piece over both has the look of the building its south-west bay came from. Roofs go along by
+  place (`roofsKept`; docs/MAPMAKER_DRESS.md, "A roof's paint"): where a side of the parapet or a sloped roof goes on over
+  both, it has the look of the one it covers most. Not carried: the rails round a stairwell, which are numbered along all
+  of a storey's.
 - **Maps whose buildings already touch** (built before this, or a building moved against another) draw one wall on
   each shared edge, at derive time (`editor/buildingJoins.ts`, called as set pieces expand): the side with an opening
   draws it, else the building placed first; the other leaves its wall and its parapet there out. Nothing in the map
@@ -806,3 +817,34 @@ through what is under the pointer.
   the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
   Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
   above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).
+
+## 16. Long buildings, and the most a map holds of one (`wip/fix-long-building`, 2026-12-22)
+
+**A part over 64 m.** A map's block is at most 64 m along and across. In a building more than 16 bays long the floor,
+the ceiling, a parapet, the roof, the base or a deck came out as one longer block: the Build tool's ghost vanished and
+release built nothing. Such a block is laid as several equal ones now, end to end (`blockLengths`,
+`editor/buildingShapes.ts`). It is one part still, with one address (a floor: one per bay it covers), so a click
+paints it whole, in one step, and leaving it out takes it all. Its texture lies in world metres and runs on over the
+joint, and no face is drawn there. A building up to 16 bays a side is made as before, part for part.
+
+**The limits.** Every step that writes a building refuses one a map can't hold, in these words (`BUILDING_LIMITS`,
+`editor/building.ts`); before, most were built and the map could then be neither saved nor opened again. The numbers
+are the format's, counted by hand: a drag asks at every move, and the format's own check takes about 5 ms on a building
+of 1,000 parts (counting: 0.01 ms). The Structure Designer refuses a part that can't join the structure, and a Save, the
+same way; Save runs the format's check too.
+
+| What | The most | Refused with |
+| --- | --- | --- |
+| Reach, each way from the cell it was started in | 32 cells (256 m) | Too long: a building reaches at most 256 m from where it was started |
+| Ground it covers, all storeys together | 256 cells | Too big: a building covers at most 256 cells (1,024 bays) |
+| Levels up (its roof counts as one) and down | 8 and 8 | Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down |
+| Storeys | 16 | Too tall: a building has at most 16 storeys |
+| Ways in, one per side of a cell and storey | 256 | Too many ways in: a building has at most 256 doors and openings in its outer walls |
+| Parts | 1,024 | Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one) |
+| Stairs and ladders on a storey | 32 | Too many stairs and ladders: a storey has at most 32 |
+| Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
+| Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
+
+A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
+The Room tool's card says so (`ownLevel` in what `roomCommand` returns).
+Checks: `packages/shared/test/longBuildings.test.ts`.

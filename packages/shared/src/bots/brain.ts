@@ -199,6 +199,12 @@ export interface MineView {
   lifts: boolean;
 }
 
+/** A body's own eye, where its rounds and throws start (Match.eyeOf): it scales with its size, and leans out with it. */
+function ownEye(me: CombatantView): Vec3 {
+  const stance = me.stance ?? 0;
+  return me.lean ? eyePoint(me.pos, me.yaw ?? 0, stance, me.lean, me.size ?? 1) : { x: me.pos.x, y: me.pos.y + STANCES[stance].eye * eyeScaleOf(me.size ?? 1, !!me.mounted), z: me.pos.z };
+}
+
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
   tick: number;
@@ -1008,9 +1014,10 @@ export class BotBrain {
   private readonly failedCrossings: { at: Vec3; until: number }[] = [];
   /**
    * On a parkour link of its route (nav/parkour.ts: a drop, a gap jump, a jump up): the link, the route and corner it
-   * was found at, when it started on it, and when it jumped (-1: not yet) or went over the edge (a drop).
+   * was found at, when it started on it, whether it has been at it, and when it jumped (-1: not yet) or went over the edge
+   * (a drop).
    */
-  private link: { l: ParkourLink; path: Vec3[]; index: number; since: number; jumped: number; left: number } | null = null;
+  private link: { l: ParkourLink; path: Vec3[]; index: number; since: number; on: boolean; jumped: number; left: number } | null = null;
   /** Going round a still hull (hulls.ts): the corner, till when it stands before a fresh look, and the side kept for that hull. */
   private hullPass: (HullPass & { until: number }) | null = null;
   private hullSide: { index: number; side: number; until: number } | null = null;
@@ -1023,8 +1030,8 @@ export class BotBrain {
   /** Parkour moves it made, by kind, and gave up on (measuring: bot-report). */
   readonly parkourDone: Record<ParkourKind, number> = { drop: 0, gap: 0, up: 0 };
   parkourGaveUp = 0;
-  /** The link it was last on and since when (kept between routes: watchLink). */
-  private linkClock: { l: ParkourLink; since: number; at: number } | null = null;
+  /** The link it is held up at: for how many ticks in all, and when last (parkourMove; kept between routes until it goes). */
+  private linkClock: { l: ParkourLink; held: number; at: number } | null = null;
   /** The navmesh's goneVersion its route was planned against. */
   private goneSeen = 0;
   parkourMissed = 0;
@@ -2005,7 +2012,7 @@ export class BotBrain {
     return {
       tick: view.tick,
       // Where its rounds start: the sim fires from the eye, which scales with body size.
-      eye: me.lean ? eyePoint(me.pos, me.yaw ?? 0, stance, me.lean, me.size ?? 1) : { x: me.pos.x, y: me.pos.y + STANCES[stance].eye * eyeScaleOf(me.size ?? 1, !!me.mounted), z: me.pos.z },
+      eye: ownEye(me),
       speed: this.speed,
       airborne: false,
       stance,
@@ -2640,11 +2647,17 @@ export class BotBrain {
     else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
-      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
+      const npc = this.slot >= NPC_ID_BASE;
+      // (An NPC's gun of two or three shells is low when empty: one shot from a Sawed-Off isn't a reason to hide.)
+      const lowAt = npc && BOT_SWITCHES.npcFewShells && !!held && held.def.magazine < 4 ? 0 : Math.ceil((held?.def.magazine ?? 0) * 0.25);
+      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= lowAt;
+      // (An NPC whose gun doesn't reach the threat closes in: a fight at range is no reason for cover it can't fight from.)
+      const outOfReach = npc && BOT_SWITCHES.npcCloseIn && !!held && held.def.magazine > 0 && dist > held.def.botRange[1];
       // (On the way to an objective, not for a fight at range or only for being shot at: it fights on the move instead,
       // unless it bounds: then in cover while its half covers, and from cover to cover further on while its half moves.)
-      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push) || this.state === 'retreat' || outgunned || this.bound !== null;
+      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push && !outOfReach) || this.state === 'retreat' || outgunned || this.bound !== null;
       const threatEye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
+      if (this.cover && outOfReach && !wantCover) this.cover = null;
       if (this.cover && (horizontalDistance(this.cover.threat, threatEye) > 4 || (tick % 30 < DECIDE_TICKS && !stillCovered(view.physics, this.cover.pos, threatEye, me.size ?? 1)))) {
         // Threat moved round our cover: find another.
         this.cover = null;
@@ -3920,7 +3933,7 @@ export class BotBrain {
       right = 0;
       sprint = false;
       doing = 'hazard';
-      const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
+      const a = lookAngles(ctx.eye, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
       this.yaw = yaw0;
       this.pitch = pitch0;
       this.turnToward(a.yaw, a.pitch);
@@ -5291,7 +5304,7 @@ export class BotBrain {
     if (this.throwPlan || tick < this.nextThrow || !(view.throwables ?? 0) || !view.throwable || view.throwable === 'mine' || view.throwable === 'inverter' || view.throwable === 'sandbag' || view.throwable === 'smoke') return;
     if (this.rng() > 0.25 + this.tactical * 0.5) return;
     const me = view.self;
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     // A walker (the sheep) goes its own way: thrown short, it waddles the rest of the way to them.
     const walking = THROWABLE_DEFS[view.throwable].projectile;
     if (walking.walker) return this.considerWalker(view, target, eye, walking);
@@ -5399,7 +5412,7 @@ export class BotBrain {
     if (view.throwable !== 'smoke' || !(view.throwables ?? 0) || d < 10 || d > 45) return false;
     const k = 5.5 / d;
     const at = { x: me.pos.x + (threat.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (threat.z - me.pos.z) * k };
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     const sol = solveThrow(view.physics, eye, at, THROWABLE_DEFS.smoke.projectile, 2.5);
     if (!sol) {
       this.nextThrow = view.tick + TICK_RATE;
@@ -5423,7 +5436,7 @@ export class BotBrain {
     this.chase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
     if (view.throwable !== 'inverter' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
     const spec = THROWABLE_DEFS.inverter.projectile;
-    const eye = { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+    const eye = ownEye(me);
     let at: Vec3 | null = null;
     let backOff = false;
     if (target && was && was.slot === target.slot && tick - was.tick < TICK_RATE) {
@@ -7589,17 +7602,7 @@ export class BotBrain {
     if (k && k.path === this.path && k.index === this.pathIndex) return;
     const prev = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
     const l = prev ? view.nav.parkourAt(prev, corner) : null;
-    // (The same link again on a new route, after a stuck recovery cleared the last and the bot walked back to the link's
-    // start: its clock goes on, so a link the bot can't make is given up in the end. On Qasr Medina one stood at a drop for
-    // minutes, the character controller stalled at the end of a wall top it stood on, re-finding the link every second.)
-    if (!l) {
-      this.link = null;
-      return;
-    }
-    const clock = this.linkClock;
-    const since = clock && clock.l === l && view.tick - clock.at < TICK_RATE * 20 ? clock.since : view.tick;
-    this.linkClock = { l, since, at: view.tick };
-    this.link = { l, path: this.path, index: this.pathIndex, since, jumped: -1, left: -1 };
+    this.link = l && { l, path: this.path, index: this.pathIndex, since: view.tick, on: false, jumped: -1, left: -1 };
   }
 
   /**
@@ -7613,17 +7616,20 @@ export class BotBrain {
     const l = k.l;
     const tick = view.tick;
     const grounded = me.grounded !== false;
-    if (k.left < 0 && !grounded && me.pos.y < l.start.y - 0.4) k.left = tick;
+    if (k.left < 0 && k.on && !grounded && me.pos.y < l.start.y - 0.4) k.left = tick;
     const off = k.jumped >= 0 ? k.jumped : k.left;
     if (off >= 0) {
       // Down again: done.
       if (grounded && tick - off > 3) {
-        // (Down by its end: made; anywhere else, missed: short, or knocked off it.)
-        if (horizontalDistance(me.pos, l.end) < 4.5 && Math.abs(me.pos.y - l.end.y) < 0.8) this.parkourDone[l.kind]++;
+        // (Down by its end: made; anywhere else, missed: short, or knocked off it. Where both ends are as high, the near
+        // side is by its end too: past the middle, then.)
+        const past = Math.abs(l.end.y - l.start.y) >= 0.8 || parkourAlong(l, me.pos) > horizontalDistance(l.start, l.end) / 2;
+        if (past && horizontalDistance(me.pos, l.end) < 4.5 && Math.abs(me.pos.y - l.end.y) < 0.8) this.parkourDone[l.kind]++;
         else {
           this.parkourMissed++;
           view.nav.linkFailed(l, false);
         }
+        this.linkClock = null;
         this.link = null;
         return null;
       }
@@ -7636,17 +7642,29 @@ export class BotBrain {
       const along = parkourAlong(l, me.pos);
       const len = horizontalDistance(l.start, l.end);
       const side = Math.abs((me.pos.x - l.start.x) * Math.cos(l.yaw) - (me.pos.z - l.start.z) * Math.sin(l.yaw));
-      // Not at it yet (on the way to its start) or off its line: walk on as the route says.
-      if (along < -0.8 || side > 0.9 || along > len + 1) {
+      // Not at it yet (on the way to its start), off its line, or down below it (it fell short, and its route still says the
+      // link: every hop down there was a miss of its own, and three shut the link for everyone): walk on as the route says.
+      // (A gap is a metre deep at least.)
+      if (along < -0.8 || side > 0.9 || along > len + 1 || me.pos.y < l.start.y - 0.7) {
         if (tick - k.since > TICK_RATE * 6) {
           this.parkourGaveUp++;
           this.link = null;
         }
         return null;
       }
+      // (Standing at its height: a hop from down in the gap can reach that too.)
+      if (grounded) k.on = true;
       // Too long at it without going (held up: something the build didn't have in the way): give up on it, and the link is
-      // switched off for everyone (NavWorld.linkFailed); the route is planned again without it.
-      if (tick - k.since > TICK_RATE * (l.sprint ? 8 : 4)) {
+      // switched off for everyone (NavWorld.linkFailed); the route is planned again without it. The time at the link counts,
+      // over every route that brings the bot back to it before it goes (on Qasr Medina one stood at a drop for minutes, the
+      // character controller stalled at the end of a wall top it stood on, a stuck recovery clearing the link every second).
+      // Not the way to it, and not the time since an earlier try: with those in, a bot back at a link it had just made was
+      // held up from its first step there, and Iron Coast's only way out of a sunken floor was shut for the whole match.
+      const last = this.linkClock;
+      const clock = last && last.l === l && tick - last.at < TICK_RATE * 20 ? last : (this.linkClock = { l, held: 0, at: tick });
+      if (grounded) clock.held += Math.min(tick - clock.at, 3);
+      clock.at = tick;
+      if (clock.held > TICK_RATE * (l.sprint ? 8 : 4)) {
         this.parkourGaveUp++;
         view.nav.linkFailed(l, true);
         this.link = null;
@@ -8327,8 +8345,10 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing),
  * and the core-feel pass's three (docs/BOTS.md, "How bots feel"): travelRun (running between fights), holdTarget (a
  * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
+ * NPCs only: npcCloseIn (no cover for a fight at range out of the held gun's reach) and npcFewShells (a gun of two or
+ * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

@@ -3,6 +3,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { buildFacades, tileModels, type MapDocument } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { thinCopies } from '../content/thinCopies.ts';
 
 /**
  * The city kit in a map: facade pieces on rooms with a `facade` option (one
@@ -111,21 +112,11 @@ export class CityVisuals {
         for (const mesh of meshes) {
           if (!list) continue;
           // The piece's own transform (the glTF axis change) comes first, then each bay's.
-          const base = mesh.computeWorldMatrix(true).clone();
-          mesh.parent = null;
-          mesh.position.setAll(0);
-          mesh.rotationQuaternion = null;
-          mesh.rotation.setAll(0);
-          mesh.scaling.setAll(1);
-          const buf = new Float32Array(list.length * 16);
-          list.forEach((p, i) => {
-            const m = Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at));
-            base.multiply(m).copyToArray(buf, i * 16);
-          });
-          mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
-          mesh.isPickable = false;
+          thinCopies(
+            mesh,
+            list.map((p) => Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))),
+          );
           mesh.alwaysSelectAsActiveMesh = false;
-          mesh.thinInstanceRefreshBoundingInfo(false);
           this.meshes.push(mesh);
         }
       }

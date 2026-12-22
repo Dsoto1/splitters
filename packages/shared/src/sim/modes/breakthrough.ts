@@ -28,6 +28,7 @@ import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, type PlayerInp
 import { BREAKTHROUGH_POOL, BREAKTHROUGH_SECTOR_SECONDS } from '../rules.ts';
 import type { SpawnSpot } from '../spawns.ts';
 import { THROWABLE_DEFS } from '../weapons.ts';
+import { respawnEveryone } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /**
@@ -694,7 +695,7 @@ export class BreakthroughMode implements ModeLogic {
   private nextRound(): void {
     this.round++;
     this.startRound();
-    for (const c of this.host.combatants()) this.host.respawn(c);
+    respawnEveryone(this.host);
     this.host.emit({ e: 'bt', a: 'start', n: this.round, team: this.attackers });
   }
 

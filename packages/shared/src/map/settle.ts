@@ -26,6 +26,8 @@ export const TILTED_PROP_CATEGORIES: ReadonlySet<string> = new Set(['Plants & Fl
 export const MAX_PROP_TILT = (25 * Math.PI) / 180;
 /** How far above the ground under it a prop may sit before the validator calls it floating (metres). */
 export const FLOAT_TOLERANCE = 0.2;
+/** How far a prop's base may be sunk into what it stands on (metres). */
+const SUNK = 0.1;
 
 /** The centre and the four corners of a prop's footprint (corners pulled in a little: models rarely fill their box). */
 export function propFootprint(e: Pick<PropEntity, 'model' | 'position' | 'yaw' | 'scale'>): [number, number][] {
@@ -89,28 +91,54 @@ export function propTilts(model: string): boolean {
   return !!def && TILTED_PROP_CATEGORIES.has(def.category);
 }
 
-/** Top of whatever stands under (x, z) no higher than `y` + a little: floors, blocks, other props. */
-export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y: number, skip: string): number {
+/** Whether a point is over a box (5 cm to spare; a turned box by its own sides). */
+function isOver(b: WorldBox, x: number, z: number): boolean {
+  let px = x;
+  let pz = z;
+  if (b.yaw) {
+    const cx = (b.min[0] + b.max[0]) / 2;
+    const cz = (b.min[2] + b.max[2]) / 2;
+    const c = Math.cos(-b.yaw);
+    const s = Math.sin(-b.yaw);
+    const dx = x - cx;
+    const dz = z - cz;
+    px = cx + dx * c + dz * s;
+    pz = cz - dx * s + dz * c;
+  }
+  return px >= b.min[0] - 0.05 && px <= b.max[0] + 0.05 && pz >= b.min[2] - 0.05 && pz <= b.max[2] + 0.05;
+}
+
+/** Top of whatever stands under (x, z) no higher than `y` + a little: floors, blocks, other props (`may`: only those it lets). */
+export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y: number, skip: string, may?: (b: WorldBox) => boolean): number {
   let best = -Infinity;
   for (const b of boxes) {
-    if (b.sourceId === skip || b.kind === 'barrier') continue;
     const top = b.max[1];
-    if (top > y + 0.1 || top <= best) continue;
-    let px = x;
-    let pz = z;
-    if (b.yaw) {
-      const cx = (b.min[0] + b.max[0]) / 2;
-      const cz = (b.min[2] + b.max[2]) / 2;
-      const c = Math.cos(-b.yaw);
-      const s = Math.sin(-b.yaw);
-      const dx = x - cx;
-      const dz = z - cz;
-      px = cx + dx * c + dz * s;
-      pz = cz - dx * s + dz * c;
-    }
-    if (px >= b.min[0] - 0.05 && px <= b.max[0] + 0.05 && pz >= b.min[2] - 0.05 && pz <= b.max[2] + 0.05) best = top;
+    if (top > y + SUNK || top <= best || b.kind === 'barrier' || b.sourceId === skip) continue;
+    if (isOver(b, x, z) && (!may || may(b))) best = top;
   }
   return best;
+}
+
+/**
+ * The top of what carries a prop: the highest floor, block or other prop under it that stands above the ground there
+ * (`bed`, where the prop would settle) and no more than FLOAT_TOLERANCE below its base (`may`: only what it lets carry it).
+ * Null on the ground, or on nothing.
+ */
+export function carriedOn(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number, may?: (b: WorldBox) => boolean): number | null {
+  const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id, may);
+  return top > bed + 0.05 && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
+}
+
+/**
+ * All that is under a prop by the same measures (or that it is sunk into a little), the top nearest its base first: a
+ * parasol stands on the terrace, not on its table's foot.
+ */
+export function underfoot(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number): WorldBox[] {
+  const [x, y, z] = e.position;
+  const off = (b: WorldBox) => Math.abs(b.max[1] - y);
+  return boxes
+    .filter((b) => b.sourceId !== e.id && b.kind !== 'barrier' && b.max[1] <= y + SUNK && b.max[1] >= y - FLOAT_TOLERANCE && b.max[1] > bed + 0.05 && isOver(b, x, z))
+    .sort((a, b) => off(a) - off(b));
 }
 
 /**
@@ -120,9 +148,49 @@ export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y
  * above the ground (more than 3 m) are taken to be deliberate (hung lamps,
  * signs) and left alone.
  */
-/** Everything a prop can stand on: floors, blocks and other props. */
+/** Everything a prop can stand on: floors, blocks and other props (a set piece's floors: only of the map with its set pieces expanded). */
 export function supportBoxes(map: MapDocument): WorldBox[] {
   return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true)];
+}
+
+/** Side of a cell of the lookup below (metres). */
+const PLACE = 8;
+const placeKey = (i: number, j: number) => (i + 4096) * 8192 + j + 4096;
+
+/** Boxes by where they stand: those that can be over a point, without a look at every box of the map (a drag asks for each prop at every step). */
+export class BoxesByPlace {
+  private asked = 0;
+  private cells: Map<number, WorldBox[]> | null = null;
+  constructor(private readonly boxes: readonly WorldBox[]) {}
+
+  at(x: number, z: number): readonly WorldBox[] {
+    // (A look or two, as an arrow key's press asks for: all of them, sooner than sorting them.)
+    if (!this.cells && ++this.asked <= 8) return this.boxes;
+    this.cells ??= this.sorted();
+    return this.cells.get(placeKey(Math.floor(x / PLACE), Math.floor(z / PLACE))) ?? [];
+  }
+
+  private sorted(): Map<number, WorldBox[]> {
+    const cells = new Map<number, WorldBox[]>();
+    for (const b of this.boxes) {
+      if (b.kind === 'barrier') continue;
+      const w = (b.max[0] - b.min[0]) / 2;
+      const d = (b.max[2] - b.min[2]) / 2;
+      const rx = (b.yaw ? Math.hypot(w, d) : w) + 0.05;
+      const rz = (b.yaw ? Math.hypot(w, d) : d) + 0.05;
+      const x = (b.min[0] + b.max[0]) / 2;
+      const z = (b.min[2] + b.max[2]) / 2;
+      for (let i = Math.floor((x - rx) / PLACE); i <= Math.floor((x + rx) / PLACE); i++) {
+        for (let j = Math.floor((z - rz) / PLACE); j <= Math.floor((z + rz) / PLACE); j++) {
+          const key = placeKey(i, j);
+          const cell = cells.get(key);
+          if (cell) cell.push(b);
+          else cells.set(key, [b]);
+        }
+      }
+    }
+    return cells;
+  }
 }
 
 export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map)): { id: string; gap: number }[] {

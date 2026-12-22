@@ -3,7 +3,7 @@
 Requests from the campus session to lane A, through lane B's lead (splitters22), one line each with its place on the
 map and its picture. Nothing here is built by the campus session. State of 2026-12-22.
 
-**The map is at 120 of 120 prop models** and over its solid block budget (3,092 of 3,000). So a new look is best as a
+**The map is at 120 of 120 prop models** and over its solid block budget (3,093 of 3,000). So a new look is best as a
 variant of a family the map already has, or in place of one, and a new wall part should replace blocks, not add them.
 
 `faults` = `pictures/audit-2026-12-21-faults.jpg`; other names are views in `viewpoints.json`.
@@ -13,23 +13,26 @@ variant of a family the map already has, or in place of one, and a new wall part
 | # | What | Where (x, z) and picture | What it unlocks | Also useful on |
 |---|---|---|---|---|
 | 1 | **A better in-house Flagpole. Built** by lane A as the Tall Flagpole (`wip/kit-flagpole`), tried on its spot, waiting for the owner: section 1 | (-128, -2.3); `flagpole-new.jpg` | Its flag is the Embers' orange over the Embers' flag; its steps are snow white; it has no collision. | parade grounds, town halls, forts, stadiums |
-| 2 | **Basement Stair Bay: a closed stone end** ("End: open / stone wall"), its outside walls in the stone role instead of white plaster | the chapel's east end (28, 52 to 68); `faults` 1 | The worst outside wall on the map | any cellar with an outside end |
-| 3 | **A roof slab over the stair** in the Pool Locker Wing (its 4th cell) and in the Chapel Narthex, wide (its 1st and 4th cells) | (160, 32), (-24, 48), (-24, 72); `faults` 2 | Three stairs open to the sky | every map with those pieces |
-| 4 | **"End front: Windows" for the Stair End Bay (3 floors)**, as its roof-stair sister has; on both, paired windows as a second choice | both ends of Harlan Pryce, Brennock's west, Wexcombe's east; `around/pryce-2E` | Four blank three-storey walls | every hall made of these bays |
-| 5 | **Pool Locker Wing and Gym Front: outside walls in the hall's brick,** not `core.pbr_brick_old`; the lower part of the stone corner that hangs in the air | (160, 36), (108, 24); `close/x18-pool-link-north` | Orange brick beside dark red | |
-| 6 | **Stair End Bay (roof stair): its floor out to the east wall** | DeVarne's south stair (51.4, -32); `close/x09-devarne-stair-grass` | Grass inside a building | |
-| 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Low hedges from 54 m on Low, 72 m on Medium, 90 m on High; trees from 84, 112 and 140 m; bushes from 36, 48 and 60 m; `pictures/far-standins.jpg` | A low hedge, or the trunk of an oak, maple or acacia, that hides a player near by doesn't from afar (C3's hedges need this). **Ready to take: `patches/FAR_PLANTS.md`.** Lane A has it (`wip/fix-far-plants`) | every map with plants |
-| 7 | **Library End Bays: plaster inside the upper walls; the annex's west wall with a window or blind arch** | (-44, -52), (-52, -32); `close/x19-annex-west` | Roof shingle seen indoors; one blank wall | |
-| 8 | **The street lantern in black,** as a variant | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
+| 2 | **Built** (`wip/campus-pieces`, not on main yet): End, open or stone. **Basement Stair Bay: a stone end with its doorway kept** ("End: open / stone wall"), its outside walls in the stone role instead of white plaster. The doorway, 2.4 m wide, is a real way in: section 3 | the chapel's east end (28, 52 to 68); `faults` 1 | The worst outside wall on the map | any cellar with an outside end |
+| 3 | **Built** (`wip/campus-pieces`, not on main yet). **A roof slab over the stair** in the Pool Locker Wing (its 4th cell) and in the Chapel Narthex, wide (its 1st and 4th cells) | (160, 32), (-24, 48), (-24, 72); `faults` 2 | Three stairs open to the sky | every map with those pieces |
+| 4 | **Built** (`wip/campus-pieces`, not on main yet): End front, solid, windows, paired or over the door, with any first-floor door and no block more. **"End front: Windows" for the Stair End Bay (3 floors)**, as its roof-stair sister has; on both, paired windows as a second choice | both ends of Harlan Pryce, Brennock's west, Wexcombe's east; `around/pryce-2E` | Four blank three-storey walls | every hall made of these bays |
+| 5 | **Built** (`wip/campus-pieces`, not on main yet). **Pool Locker Wing and Gym Front: outside walls in the hall's brick,** not `core.pbr_brick_old`; the lower part of the stone corner that hangs in the air | (160, 36), (108, 24); `close/x18-pool-link-north` | Orange brick beside dark red | |
+| 6 | **Withdrawn (2026-12-22): it was the map, not the piece.** The ground just outside that wall stands higher than the floor inside, so the lawn's slope came up through the floor's edge. Repaired by step 19; the gym's front hall had the same, worse | DeVarne's north stair (51.4, -32) | | |
+| 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Low hedges from 54 m on Low, 72 m on Medium, 90 m on High; trees from 84, 112 and 140 m; bushes from 36, 48 and 60 m; `pictures/far-standins.jpg` | A low hedge, or the trunk of an oak, maple or acacia, that hides a player near by doesn't from afar (C3's hedges need this). **Done, on main** since 2026-12-22 (9b636f39a), from `patches/FAR_PLANTS.md` | every map with plants |
+| 7 | **Built** (`wip/campus-pieces`, not on main yet): plaster from floor to roof, and West wall, plain, blind arch or window. **Library End Bays: plaster inside the upper walls; the annex's west wall with a window or blind arch** | (-44, -52), (-52, -32); `close/x19-annex-west` | Roof shingle seen indoors; one blank wall | |
+| 8 | **The street lantern in black,** as a variant. With 26 it is CAMPUS-LAMPS in lane A's queue | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
+| 24 | **The ground beyond the map's edge meets the map's own ground** (drawing code): today it stands higher in places and the sky shows in between, as a thin bright line in the grass. Section 4. **Core-feel builds it on `wip/fix-map-edge`** from `patches/MAP_EDGE.md` | (200, -6); `pictures/map-edge.jpg` | A bright line past the end of the campus drive | 24 of the 49 maps with their own ground have places of more than 10 cm |
+| 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5. **Built by lane A:** walks and roads are cut along the ground's folds, wherever it bends by more than 1 cm. No map needs an edit | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | 5 maps, 514 m² in the open, 451 of them on Iron Maw |
+| 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay as they are. **The lantern post first:** its glass is as grey as its post. The banner lamp's cream panes, the light post's amber ones and the globes on the piers look dimly lit at night as they are. CAMPUS-LAMPS in lane A's queue; it waits for LAMP-FADE's pictures | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
 
 ### For the look the owner's references ask for
 
 | # | What | Where | What it unlocks | Also useful on |
 |---|---|---|---|---|
-| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade, **and the same lift for the dressed stone beside it** (`core.stone_trim`), or plinths and string courses turn darker than the wall (EVIDENCE_2026-12-22.md, section 2); second choice, a coursed limestone. The owner picks from `audit-2026-12-21-stone.jpg` | every hall | The biggest difference from the references | castles, cathedrals, city halls |
-| 11 | **Hall Centre (3 floors): an "Officers' floor" option.** On every floor the office and the bathrooms take the rooms north of the hall, the officer's door stands on the landing, and the stairs run straight. The Dorm Office Bay has all of this already, for two floors only | the middle of Harlan Pryce (-100, -72); `inside/pryce-hall_centre-*` | An approved request never built | barracks, hotels, hospitals |
-| 12 | **A low hall end with large round arches** and a double door | Harlan Pryce's west end (-140, -76) | Reference 18's wing, approved and never built | cloisters, markets, stables |
+| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade, **and the same lift for the dressed stone beside it** (`core.stone_trim`), or plinths and string courses turn darker than the wall (EVIDENCE_2026-12-22.md, section 2); second choice, a coursed limestone. The owner picks from `c2-stone-18m.jpg` and `c2-stone-6m.jpg`; lane A then builds the finishes (CAMPUS-STONE in its queue) | every hall | The biggest difference from the references | castles, cathedrals, city halls |
+| 11 | **Harlan Pryce's front, in the middle:** the arch, a band of small windows over it, a wide bay window on the top floor. **Smaller than first asked (2026-12-22):** the officers' floor itself needs no new piece. Today's tools can build it (`draft-pryce-officers.json`; `pictures/pryce-draft.jpg`), and fit-outs will do it better | the middle of Harlan Pryce (-100, -72); `inside/pryce-hall_centre-*` | The last thing missing from that front | barracks, hotels, hospitals |
+| 12 | **Withdrawn (2026-12-22): the Build tool can make it.** A low hall end with large round arches and a double door: `draft-pryce-wing.json`, 18 steps; `pictures/pryce-draft.jpg` | Harlan Pryce's west end (-140, -76) | | |
 | 13 | **A two-storey traceried window with a stepped buttress,** one bay wide, with a repeat rule | the chapel's long sides; Aldergrove's long front | Five tall windows a side | churches, castles |
 | 14 | **Chapel lights and furnishing:** hanging lantern, wall lamp with a candle, hymn board, hanging flags of our own | the nave (-4, 60) | Office ceiling panels in a chapel | any church, crypt or hall |
 | 15 | **A roof stair for the Stair End Bay (tower front)** | Aldergrove (56, 0) | A roof for the east team | |
@@ -41,10 +44,28 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 | # | What | Why |
 |---|---|---|
-| 18 | **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. Painting alone would turn the chapel's white wall to stone today; lights would light the 28 dark lamp posts; a path's end lets DeVarne's brick walk stop at its terrace. |
+| 18 | **Built, on main** since 2026-12-22 (9b636f39a), **and used here** for steps 18 and 19. Tried before: 87 steps in four held lists, headless and in the browser, the same map (EVIDENCE_2026-12-22.md, section 3). **Headless steps (`apply-steps`) for: painting one part of a piece, placing a light, bending a path or moving its end, placing or resizing a block, the hour a match starts** | The editor can do them all; a step list can't, so those repairs can't be replayed or reviewed. The 28 dark lamp posts, the curved wall and DeVarne's brick walk are ready with them. The one difference found, a Shift-click beside another walk's point, is mended: Shift now always adds to the walk being edited |
 | 19 | **The memory fixes 2 to 5 on this map** (QUEUE) | The rebuild is long editor sessions on the largest map. |
-| 20 | **Prop groups, room fit-outs, repeat rules, per-copy changes** (phase 4) | Every interior of the rebuild waits for them. What the first ones have to hold: `ROOMS.md`. **A fit-out must be able to hold walls, not only props:** the Build tool can't draw these halls' partitions (they stand 1.35 m off its 4 m lines). Room for DeVarne's offices: 20 solid blocks a bay, 32 today (RESTORATION_PLAN.md, section 4). |
+| 20 | **Prop groups, room fit-outs, repeat rules, per-copy changes** (phase 4) | Every interior of the rebuild waits for them. What the first ones have to hold: `ROOMS.md`. **A fit-out must be able to hold walls, not only props:** the Build tool can't draw these halls' partitions (they stand 1.35 m off its 4 m lines). Room for DeVarne's offices: 20 solid blocks a bay, 34 today (RESTORATION_PLAN.md, section 4). **Lane A's plan is written** (docs/MAPMAKER_BLOCKS.md on `wip/notes-lead`); what these rooms need from it: `BLOCKS_PLAN_REVIEW.md` |
 | 21 | **Breakable single walls on set pieces, faced walls too** (QUEUE; owner, 2026-11-29) | Asked for on this map: a classroom's outside wall. |
+
+**Found while drafting Harlan Pryce (2026-12-22):**
+
+| # | What | Why |
+|---|---|---|
+| 27 | **A prop on a ground floor sinks 3 cm when it is moved sideways.** `moveEntitiesCommand` (`packages/shared/src/editor/operations.ts:500`) takes any prop within 20 cm of the ground for one that rests on it, also when a floor carries it, and beds it into the ground again. `settlePropsCommand`, just below it, leaves those alone; the same look at what is under the prop would do | Moving a desk by hand, or typing its X or Z after its Height, puts its feet into the floor. Until then: X and Z first, Height last |
+| 28 | **Walls thinner than 20 cm by hand.** The inspector stops at 20 cm for a block's width and depth (`entityInspector.ts`, 5 cm for glass); a map file may hold 5 | The halls' own partitions are 6 and 12 cm, so a wall added by hand stands out beside them |
+| 29 | **The shower's curtain is drawn on one side only** (`prop.hm_shower`) | Seen from behind it isn't there, so a shower has to stand with its curtain to the door |
+| 30 | **The roof of a built room shows its slates from below** | A room one floor high needs a thin block as its ceiling |
+| 31 | **After a walk is edited, the saved file has its `paths` section last;** the next save without a walk edit puts it back in its place, in the browser and headless alike | Nothing in the map changes, but the commit shows 3,000 lines moved for 33 small steps (step 18), so a reader can't see what was done |
+
+**Found while looking at lane A's pieces (2026-12-22):**
+
+| # | What | Why |
+|---|---|---|
+| 32 | **A foot for walls on uneven ground,** 50 cm deep, as a choice: under the whole Square Corner Tower, and under the base course of the Stair End Bay (arched door). Lane A takes it up (PIECE-FOOT) | Any ground lower than the lawn leaves a gap under them. One solid block more where it is chosen. Section 3 says why and where |
+| 33 | **The solid part under the Pool Locker Wing's stair in brick,** not pale terrazzo ("Under the stair (solid)") | It stands between brick walls, in view of the new door |
+| 34 | **The lawn meets the floors, on every map** (`settle.ts`, `terrainUnderFloors`). **A ready patch:** `patches/LAWN_EDGES.md` | A floor's edge seldom lies on a row of the ground's points, so the lawn dips into a ditch beside it, or climbs over it: 2,448 m of ditches on 19 maps, 465 m with the patch. It cures three of the five faults in section 3 with no map edit |
 
 ## 1. The Flagpole, in detail
 
@@ -87,13 +108,27 @@ Three things this page said before were wrong (corrected 2026-12-22):
 
 ## 3. When requests 2 to 7 land: which copies on the map take what
 
-Lane A builds these on `wip/campus-pieces` (claimed 2026-12-22, 05:40 UTC). What is plainly a fault is mended in the
-piece and shows on the map by itself. What adds a choice needs a step here: `draft-campus-pieces.json`, held, seven
-steps. The names in it are the ones asked for; they follow lane A's if those differ.
+Lane A builds these on `wip/campus-pieces`. **2 to 5 and 7 are built there** (seen at f386bd9c9; not on main yet); 6 was
+no fault of the piece. What is plainly a fault is mended in the piece and shows on the map by itself. What adds a choice
+needs a step here: `draft-campus-pieces.json`, held, seven steps, with lane A's own names.
+
+**Tried with that branch on a scratch copy (2026-12-22):** all seven steps apply. The new pieces alone take the map from
+3,093 to 3,074 solid blocks, the seven steps make it 3,076. `validate-map` has nothing new, there are no traps, and every spawn
+still reaches both flags and all three hills (no way changes by more than 2 m).
+
+**The pictures are right** (`pictures/pieces-tried.jpg`; 40 matched pairs looked at, inside and out). Looked at once more on
+lane A's check commit 587b97e1e, 22 pictures on High:
+
+- **Lantern Hall's new upstairs wall is mended.** The thin dark dashes at its joints are gone: every wall and corner is clean from 6, 10 and
+  14 m. One hairline is left where two boards of the north wall meet towards the north-east corner, one pixel wide and 15 high, and only when
+  one looks flat along the wall from about 11 m on. A lining that runs a centimetre past that joint would close it.
+- **The annex's blind arch stays as it is,** without stones below its two ends. Nothing is broken there.
+- **The pool stair's door** and the new brick pier fit the doorstep of step 19. The white wall end beside the door is closed by a
+  brick pier with a base. One wish: the solid part under that stair is still pale terrazzo between brick walls (request 33).
 
 | Request | Copy on the map | Takes |
 |---|---|---|
-| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall** |
+| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall;** its doorway stays, as a round arch about 3.2 m wide (see below) |
 | 2 | inside DeVarne, `setpiece_7vevd6fa7q` | as today: the hall's next bay stands at that end |
 | 4, Stair End Bay (3 floors) | Harlan Pryce west, `setpiece_4tw978dgz3` | **End front: Windows** |
 | 4 | Harlan Pryce east, `setpiece_58q7mf5eb8` | **Windows** |
@@ -102,14 +137,138 @@ steps. The names in it are the ones asked for; they follow lane A's if those dif
 | 4 | Brennock west, `setpiece_w2p496421w` | **Windows over the door only** (see below) |
 | 4 | the Wexcombe and DeVarne corner, `setpiece_ag9260atkh` | as today: that end is inside Wexcombe on all three floors |
 | 7, Gable Annex | Lantern Hall's north end, `setpiece_hgx183rbia` | **West wall: a blind arch**, so nothing new looks in or out |
-| 3, 5, 6 and the rest of 7 | one copy each | nothing: mended in the piece |
+| 3, 5 and the rest of 7 | one copy each | nothing: mended in the piece |
 
-Three things for lane A, found by trying the roof stair bay's end windows on all six copies:
+Four things found by trying these choices on the map's own copies. Lane A's version has all four:
 
+- **The stone end keeps the doorway.** This page first asked for a closed end; that was wrong. The doorway in the white
+  wall is a way in from the east lawn. Shut on a scratch copy, the way to the stair goes from 12 to 35 m, to the basement
+  from 26 to 51 m, to the nave from 59 to 64 m. No route from a spawn to a flag or a hill needs it.
 - **A third choice, "Over the door only".** On Brennock's west end the stair's column of windows lies flat against the
   square corner tower, on every floor. Today's top window there already looks into the tower's stone; this choice would
   close it.
 - **The First-floor door "Double" needs its own version** of the end with windows (the roof stair bay has versions for
   "None" and "At the hall's end" only).
 - **The wide window's two mullions and its transom are solid blocks.** Four copies would add 12, and the map is over
-  that budget already (3,092 of 3,000). A window side that needs no extra blocks would be better.
+  that budget already (3,093 of 3,000). A window side that needs no extra blocks would be better.
+
+### One small floor repair (a proposal; nothing here is approved or applied)
+
+Five faults where a floor meets the lawn. Two lists, both held, mend them in MapMaker's own steps; only one of them is ever
+needed. `pictures/floor-repair.jpg` shows today beside both.
+
+- **`draft-floor-repair.json`, three steps: proposed,** together with the shared cure (request 34, `patches/LAWN_EDGES.md`).
+- `draft-floor-repair-alone.json`, ten steps: if the cure does not come.
+
+| Where | What is wrong | How it is mended |
+|---|---|---|
+| East of the chapel (x 28 to 36, z 52 to 68) | A field of dark roof slates, 8 x 16 m, lies in the lawn: the cellar's ceiling | 1 step: its roof looks like the lawn. Paving was tried: too bright beside the white wall |
+| The chapel walk by the porch (-32.3, 57) | Its line runs under the porch, through a pier | 2 steps: two points of the walk move. With the cure it touches the paving and leads to the door. Without it, it has to stay 1.5 m away, or its own bed lifts the lawn onto the paving |
+| The porch's paving | It stands up to 52 cm over the lawn on three sides, about 35 cm where one walks | the cure, or 5 steps for the ground under its edge |
+| DeVarne's stair by its foot (41.9, -28.5) | Lawn comes through the floor's edge: 5.6 cm high, 0.08 m² | the cure, or 1 step |
+| Aldergrove's corner room (59.5, 43.5) | The same: 5.2 cm high, 0.02 m², behind the potted cactus | the cure, or 1 step |
+
+The last three faults, and two more below, are the same thing: the ground bends only every 2.5 m, so the lawn dips or climbs
+beside a floor. That is why the cure is better than steps: it mends them here and on 18 other maps.
+
+| Measured | Today | Three steps and the cure | Ten steps |
+|---|---|---|---|
+| All 208 ways from the 41 spawns | arrive | arrive, longest change 2.5 m | arrive, longest change 2.5 m |
+| Solid blocks | 3,093 | 3,093 | 3,093 |
+| Paving over the lawn, worst place | 52 cm | 35 cm, in one corner by the wall; up to 11 cm along the front and 19 cm on the south side | 10 cm |
+
+**The two that no ground step cures.** Lane A proposed one step for each of four places. For DeVarne's stair and the corner
+room they work as well as ours, but reach further into the lawn. The other two trade a strip of grass in a dark corner for a
+gap outside, whoever writes the step (`pictures/ground-steps-tried.jpg`):
+
+| Where | Today | Lane A's step | A step under the building only | The shared cure |
+|---|---|---|---|---|
+| Aldergrove's square tower (31, 33) | a strip of grass inside, 6.5 cm high, 0.46 m² | clean inside; the foot hangs up to 10 cm over the lawn, and it shows | clean inside; a thin dark line under the foot | **0.06 m² left, in one corner; no gap outside** |
+| Aldergrove's arched door (36.5, 43.5) | a triangle of grass inside, 20 x 20 cm | clean inside; a dark wedge of the slab outside, west of the door | clean inside; a short dark strip left of the sill | nearly as today, 16 x 16 cm; no wedge outside |
+
+So: no ground step for these two. The cure, and request 32.
+
+**Request 32 in full: a foot for walls on uneven ground.** Lane A takes it up (PIECE-FOOT, 22 December): a choice "Foot: none, 50 cm
+deep", today's piece as the default. Here are why and where.
+
+**Why.** The halls' floors are 50 cm thick and reach the outer face of the walls. So the ground under them can go down, and outside one
+sees the slab, never a gap. Two pieces differ, and at both grass stands on the floor indoors. A ground step takes the grass away, but
+opens a gap under the wall outside.
+
+| Piece | Where | Today | What the 50 cm must cover |
+|---|---|---|---|
+| **Square Corner Tower** (`setpiece.corner_tower_square`) | `setpiece_qxfg57rgtu`, Aldergrove, x 30.4 to 35.9, z 28.1 to 33.7 | Grass over the floor along the west wall, 6.4 cm high, 0.46 m². No gap yet: outside, the lawn stands 8 to 21 cm over the walls' foot. Its floor is 10 cm thick and lies between the walls, with nothing below | **The whole tower, room and walls,** out to the plinth's face: 5.48 x 5.56 m |
+| **Stair End Bay (arched door)** (`setpiece.stair_end_bay_arched`), not the Dorm Entry Bay | `setpiece_on330x7tqt`, Aldergrove, x 36 to 44, z 28 to 44; the only copy | Grass in the corner by the door (36.6, 43.4), 20 x 20 cm, 6 cm high. The base course hangs 12 cm over the lawn beside the tower | **The base course,** 24 cm in front of the slab along the three outer sides. The slab itself is right |
+
+**The tower's foot has to fill the room too, not only run under the walls.** Tried on a scratch copy with plain blocks, today's game:
+
+- One block under the whole tower: the ground under it goes down by itself and the grass is gone, with no ground step. Outside, the lawn
+  lies at most 28 cm below the walls, always in front of the block (18 cm with the shared cure).
+- A ring under the four walls: nothing changes, the grass stays. The ground bends only at its own points, and here they lie under the
+  room, none under a wall.
+- In the doorway the block's top shows as a stone sill, 10 cm below the room's floor.
+
+**At the arched door** the grass still needs one ground step, because the lawn's fold crosses the slab's corner. With lane A's step the
+base course hangs up to 16 cm over the lawn; the foot hides that.
+
+**No foot needed:** the other tower (`setpiece_2nh2c4huvp`, Harlan Pryce) stands on level lawn, with no grass inside. Of the three Dorm
+Entry Bays two are upstairs in Harlan Pryce. The third (`setpiece_tb0jpttlgd`, Aldergrove, x 44 to 60, z 12 to 20) has no grass inside;
+its base course hangs up to 15 cm on the west side and 6 cm on the east. All the halls' base courses are made this way: that is for the
+building-blocks plan.
+
+Request 3's roof slabs take nothing away: nobody climbs out of those three stairs today. The pool stair's rim is 4 m above
+its highest footing. By the chapel's spirals a simulated player, 19,000 tries, never stood higher than 5.0 m; the roof's
+edge is at 8.0 m. How such a search has to count: **a place is reached only when the player has let go of every key and
+stands still there for half a second.** Counting every moment the game says "on the ground" found a way out that does not
+exist.
+
+## 4. The ground beyond the edge, in detail (request 24)
+
+`buildGround` in `packages/client/src/backdrop.ts` starts the outside ground at the map's edge. It takes the height every
+4 m, from the **nearest** point of the ground's grid, and draws straight lines between. The map's own edge bends at every
+grid point, 2 to 3 m apart. Where the straight line runs above the bend, a player looks under it at the sky.
+
+Measured on every map with its own ground (49): how many metres of the edge show more than 10 cm, and the worst place.
+**24 maps have such places.** What stands on the edge (cliffs, walls) hides some of it. Maps with water outside don't count:
+it lies flat, below the edge.
+
+| Map | Over 10 cm | Worst |
+|---|---:|---:|
+| Iron Maw | 324 m | 75 cm |
+| Step Temple | 209 m | 125 cm |
+| The Spillway | 205 m | 435 cm |
+| Cinder Foundry | 197 m | 54 cm |
+| Jungle Steps | 135 m | 115 cm |
+| Crossroads | 118 m | 37 cm |
+| St. Jasper's | 8 m (39 m over 2 cm) | 36 cm |
+
+**The fix is being built** on `wip/fix-map-edge` (core-feel), from `patches/MAP_EDGE.md`: the patch, its test and what it costs. In the pictures the
+gaps are gone on St. Jasper's, Iron Maw and Step Temple (`pictures/map-edge.jpg`). The Spillway's lie behind cliffs, so they
+don't show today either. The other maps' edges haven't been looked at.
+
+## 5. Walks and the ground's creases, in detail (request 25)
+
+**How much, on all maps** (counted 2026-12-22 from the walks as the game draws them, nothing built): of 90 maps, 6 have
+drawn walks on ground of their own, and grass shows through on 5 of them. In the open it is **514 m² in all, 433 m² of it by
+more than 2 cm.** Seven eighths of that is one map.
+
+| Map | In the open | Of that, more than 2 cm | Worst place | At tunnel mouths, not counted |
+|---|---:|---:|---|---:|
+| Iron Maw | 451 m² | 405 m² | 103 cm at (-41, -78), the haul road | 30 m² |
+| the coverage map | 32 m² | 19 m² | 24 cm at (70, 155) | 17 m² |
+| St. Jasper's | 17.1 m² | 4.3 m² | 8 cm at (30, -36) | |
+| Sandsweep | 7.4 m² | none | 2 cm | |
+| Backwoods | 6.7 m² | 4.8 m² | 27 cm at (-38, -5) | |
+
+What two ways of drawing the walk finer would leave (these counts include the tunnel mouths):
+
+| Map | Today | Columns and rows twice as fine (4 times the triangles) | Columns only (twice) |
+|---|---:|---:|---:|
+| St. Jasper's | 17.1 m², 8 cm | 0.9 m², 3 cm | 7.3 m² |
+| Backwoods | 6.7 m², 27 cm | 1.8 m², 15 cm | 2.2 m² |
+| Sandsweep | 7.4 m², 2 cm | 0 | 7.9 m² |
+| the coverage map | 48.9 m², 24 cm | 16.7 m², 15 cm | 46.7 m² |
+| Iron Maw | 480.9 m², 103 cm | 183.8 m², 52 cm | 344.1 m² |
+
+A finer walk helps and costs triangles. Better: cut the walk's surface along the ground's own creases, so both bend in the
+same places. On this map the held lists already take it from 17.1 to 7.9 m², by moving walks off the steep spots.

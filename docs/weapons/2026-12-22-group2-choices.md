@@ -1,0 +1,197 @@
+# Group 2 (Barrier Foam, Rewind Mine, EMP): what is really the owner's to choose
+
+For the lead (lane B weapons session, 22 December 2026). Read only: nothing built. From [G2-DESIGN](2026-12-20-group2-design.md)'s 14 questions, GPT's three rows (MASTER,
+"Group 2 gameplay") and main f2d779bb1. GPT and G2-DESIGN agree on every starting value. Already decided by the owner: the order, pickups first, shot mines pop, the Rewind
+Mine takes anyone who steps on it.
+
+## Five choices
+
+**1. Barrier Foam: does your own side shoot through it?** **APPROVED by the owner, 22 December 2026, 21:15 UTC.**
+- **Recommended: no.** It is cover, like the sandbags: it stops everybody's shots, and everybody's shots break it.
+- **The rule as approved** ([MASTER](https://github.com/Dsoto1/splitters/blob/158cb35a7/docs/audits/gpt/MASTER.md), "Group 2 gameplay"): "Stops shots from both teams. Either team can destroy it." [Cases](#cases-for-choice-1-barrier-foam).
+- If yes: a one-way wall you fire from in safety, much stronger, and shown clearly enough that an enemy sees why they can't hit back. It also costs a new rule in every kind of shot and in what
+  bots can see; the recommended way uses the sandbags' code as it is.
+
+**2. Rewind Mine: does health come back too, or only the place?** **APPROVED by the owner, 22 December 2026, 21:15 UTC.**
+- **Recommended: place and health, not ammo.** Then it is a trap (whoever just healed loses it) and a way out for the one who laid it.
+- **The rule as approved** ([MASTER](https://github.com/Dsoto1/splitters/blob/158cb35a7/docs/audits/gpt/MASTER.md), "Group 2 gameplay"): "Restore position and health from 3 s ago. Leave ammunition unchanged." [Cases](#cases-for-choice-2-health-and-the-place).
+- What that brings: an enemy you hurt a second ago gets that health back if they step on your mine. If that sounds wrong, choose place only: simpler to build, weaker, never
+  helps an enemy's health.
+
+**3. Rewind Mine and the flag: what if you took it less than 3 s ago?** **APPROVED by the owner, 22 December 2026, 20:46 UTC.** (New: neither G2-DESIGN nor GPT's row settles it.)
+- The gap: lay your mine by the enemy's flag, sprint in, take the flag, step on the mine. You are back where you were 3 s ago, up to about 23 m away, flag in hand.
+- **Recommended: you keep the flag only if you already had it 3 s ago.** Else it drops where you stepped on the mine. A carrier on the run is pulled back with it, as proposed.
+- **The rule as approved** ([MASTER, "Group 2 gameplay"](https://github.com/Dsoto1/splitters/blob/a54c7de2d1/docs/audits/gpt/MASTER.md)): "A carrier keeps the flag only if they also held that same flag 3 s ago. A flag picked up less than 3 s ago drops where the mine triggered. Never restore a flag the player has dropped." [Cases](#cases-for-choice-3-the-flag).
+- If the flag always comes along: a trick some will love, and the best way to steal a flag. If it never does: every rewind of a carrier is a free stop for the defenders.
+
+**4. EMP: does it hit your own side's things?** **APPROVED by the owner, 22 December 2026, 21:15 UTC.**
+- **Recommended: vehicles, turrets and mines yes, your teammates' screens no.** Where you fire it then matters.
+- **The rule as approved** ([MASTER](https://github.com/Dsoto1/splitters/blob/158cb35a7/docs/audits/gpt/MASTER.md), "Group 2 gameplay"): "Disable both teams' vehicles, turrets and mines. Mines rearm without detonating. Friendly displays stay usable." [Cases](#cases-for-choice-4-the-emps-targets).
+- The cost: somebody can stop their own team's tank on purpose, 4 s at a time. If enemies only: no griefing, easier to use, and nothing to think about before firing.
+
+**5. EMP: what goes dark for the player it hits, for 3 s?** **APPROVED by the owner, 22 December 2026, 20:46 UTC.**
+- **Recommended, changed from G2-DESIGN: map, hit markers and ammo count; the sights stay.** G2-DESIGN and GPT's row also darken sights. But many guns have none of their own to fall back on: the Laser
+  Rifle, Flak Cannon, Sawed-Off and others, and since 28 November the scoped guns' new models. Those players couldn't aim at all; the ones with iron sights would hardly notice.
+- **The rule as approved** ([MASTER, "Group 2 gameplay"](https://github.com/Dsoto1/splitters/blob/a54c7de2d1/docs/audits/gpt/MASTER.md)): "For 3 s, hide only the affected enemy's minimap, hit markers and ammo count. Keep sights and scopes usable." [Cases](#cases-for-choice-5-the-emps-display).
+- If sights too: strongest against snipers, but uneven between guns; it needs a fallback mark for every gun without iron sights, and one more flicker check.
+
+## Not worth a question: starting values, changed after playing
+| Kind | Value |
+|---|---|
+| Barrier Foam | 2 m wide, 1 m high (the sandbags: 1.9 by 1 m), 120 health (the sandbags: 300). 4 charges, one back every 8 s. 2 standing per player; a third removes your oldest |
+| Rewind Mine | 3 s back, 1.5 m, armed after 1 s, and not for its layer before that. 2 down; a third removes your oldest |
+| EMP | Charged in 0.6 s, 3 to 6 m. 5 damage. Vehicles 4 s, turrets 6 s. Mines are switched off and arm again, they don't go off |
+
+The limit of 2 barriers matters more than it looks: sandbags and planted shields share one limit of 16 for the whole match, so without it one player's foam would remove other
+players' cover.
+
+## Engineering, not the owner's
+- Fire burning foam twice as fast waits for lane A's zone damage; the foam can ship without it.
+- The rewind needs its own 3 s memory of places and health: today's shot history is 18 ticks (0.3 s) and stays as it is. A place that is gone or shut: the newest one that is still good, else no move.
+- A repeated EMP: the time starts again, it doesn't add up (to be tested, GPT's check). Everything comes back at once when it ends.
+- Bots walk into placed cover today, sandbags included. A way round it is its own piece of work.
+
+# Cases to test, written before anything is built (22 December 2026)
+
+On paper only, against main d9a44c17c. Nothing is built: all five choices are approved, and building still waits for the core gameplay work and the feature conditions, one feature at a time. Every case is **written, not played**. **Approved** means the case follows from the
+owner's words; **proposed** means it's my reading, for the lead and GPT to agree or change.
+
+**Settled:** F2 (exactly 3 s stays), F5 (one unbroken hold; MASTER now says "continuously") and F6 (the teammate's own hold). **Open with the owner, so written as the game does it today:** F12 (taking the
+dropped flag again) and E18 (the big map). Damage numbers stay as they are.
+
+## Cases for choice 3: the flag
+
+How time is counted. A second is 60 ticks, so 3 s is 180. In a tick, players move first, then mines act, then the flags are taken, returned and scored (`Match` step: `stepProjectiles`, later
+`mode.step`). So the memory of 3 s ago is written at the end of each tick, after the flags. A flag taken in tick K is "held 3 s ago" for a mine that triggers in tick K + 180, and not in K + 179.
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| F1 | Taken 179 ticks before the mine triggers | It drops where the mine triggered; the player goes back without it | Approved |
+| F2 | Taken exactly 180 ticks before | The player goes back with it | Approved ("held 3 s ago") |
+| F3 | Taken 181 ticks before, or long ago | The player goes back with it | Approved |
+| F4 | Held 3 s ago, lost since, not carrying now | The player goes back without it. The flag stays where it is: lying, home or with somebody else | Approved ("never restore") |
+| F5 | Held 3 s ago, lost, taken again 1 s ago | It drops: what counts is one unbroken hold of 3 s | Approved |
+| F6 | Passed to a teammate. There is no key for it: the carrier loses it and a teammate touches it | The teammate's own hold counts, from their own touch. The first carrier's time is never handed on | Approved ("they also held") |
+| F7 | The first carrier steps on a mine while the teammate carries it | Only the first carrier moves; the teammate keeps the flag | Approved |
+| F8 | Scored in between, then the mine | The point stays, the flag stays home, the player goes back without it | Approved |
+| F9 | The mine at the scoring base, carrier for 3 s or more, stepped on before the touch that would score | Back with the flag, no point. The mine acts before scoring in the same tick | Proposed |
+| F10 | The carrier's place 3 s ago is their own base and their own flag is home by now | It scores at once in the same tick, by today's rule | Proposed |
+| F11 | The mine at the enemy flag's stand: taken and triggered at once | The flag drops there, lying (not home), with its usual return timer. A defender's touch sends it home, an attacker's takes it | Approved |
+| F12 | As F11, but the player stood still for 3 s, so their old place is within the 1.3 m touch | As today: the touch hands them the flag again in the same tick. **Open with the owner:** must they first leave the 1.3 m once? The lead and GPT recommend yes | **Open** |
+| F13 | Dropped over the void or in lava | Home at once, as any drop today | Today's rule |
+| F14 | No valid place to go back to, so no move | The flag stays with the carrier: nobody gained any ground | Proposed |
+| F15 | Died and came back within the 3 s | The memory begins again with each life: nobody goes back into a life that ended | Proposed |
+| F16 | Two mines within 3 s | The second counts from the memory as it is; a rewind doesn't lengthen a hold | Proposed |
+| F17 | Overtime's tie-break (time with the flag) | Time already counted stays | Proposed |
+| F18 | Forts, which runs the same flags inside it | The same cases F1, F2 and F11 once more there | Proposed |
+| F19 | The host leaves and another player's machine takes over | The checkpoint keeps scores and carry times, not flag places. The 3 s memory starts empty; with no memory there is no move (F14) | Proposed |
+
+Each case with the slots both ways round, so the players' order never decides one.
+
+## Cases for choice 5: the EMP's display
+
+The match decides who is affected and until when, and tells only that player, as it does for the Counter-UAV today (`jm` in the player's own state). The screen only hides and shows.
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| E1 | An enemy is hit | Their minimap, hit markers and ammo count go; crosshair, health, armour, messages and score stay | Approved |
+| E2 | A teammate, or the one who fired | Nothing on their screen changes | Approved ("only the affected enemy") |
+| E3 | A gun without backup sights (Laser Rifle, Flak Cannon, Sawed-Off) and a scoped gun, aimed | Optic, scope and reticle exactly as without the EMP | Approved |
+| E4 | A second EMP after 1 s | 3 s from the second: 4 s in all, not 6. No display comes back in between, not for one frame | Engineering (above) |
+| E5 | Two EMPs in the same tick | 3 s | Engineering |
+| E6 | The end: ticks 179, 180 and 181 | Hidden, then all three back in the same frame, never one by one | Approved |
+| E7 | What comes back | The ammo count of now, after shots, a reload or a change of gun in between; no old hit marker; the minimap as the player had set it (off stays off, as in four-player split) | Proposed |
+| E8 | Death during it | It ends with the life; the new life starts with all three | Proposed |
+| E9 | The match or round ends | Ended | Proposed |
+| E10 | Leaving, and joining another match or map | Nothing left over on the page or in the slot; whoever gets that slot next is not affected | Proposed |
+| E11 | Split screen, one seat hit | Only that seat's part of the screen; the other seats unchanged | Approved ("only the affected") |
+| E12 | A Counter-UAV at the same time | Each runs its own time; the EMP ending doesn't end the static, nor the other way round | Proposed |
+| E13 | In a vehicle or on a turret | Its gun's rounds or heat use the same readout, so they go too | Proposed |
+| E14 | An empty magazine meanwhile | Reloading, by itself or by key, works as always | Proposed |
+| E15 | A bot is hit | Bots read no display, so nothing changes for them. To be said plainly on the weapon's page | Proposed |
+| E16 | Reduce flashing on | The displays just go and return: no flicker, no static, no flash. A moment in the flicker check | CLAUDE.md |
+| E17 | Someone watching the affected player | The watcher's own display stays whole | Proposed |
+| E18 | The big map (M) opened meanwhile | As today: it opens and shows its dots, the same ones as the minimap. **Open with the owner:** does it lose them too for the 3 s? The lead and GPT recommend yes | **Open** |
+| E19 | Damage numbers, the kill mark, the sound of a hit | Damage numbers and sound stay (approved: "only" the three). The kill mark is drawn by the hit marker itself, so it goes with it | Approved, the kill mark proposed |
+
+## Cases for choice 1: Barrier Foam
+
+Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter, which doesn't ask whose shot it is.
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| B1 | A shot from the owner's side, and the same from the enemy's; from the front and from behind | Stopped, and the foam loses the same health in all four | Approved |
+| B2 | The owner shoots their own foam, a teammate's too | It stops the shot and takes the damage | Approved |
+| B3 | 119 damage, then 1 more, from either side | Stands, then crumbles once, for everybody in the same tick | Approved, 120 is the starting value |
+| B4 | Damage from both teams added up | One health for everybody | Approved |
+| B5 | Every kind of shot: bullet, pellet, projectile, beam, blast, melee | None passes to whoever stands behind it, except where a gun goes through sandbags today | Proposed |
+| B6 | A blast behind it | Hurts the foam as it hurts sandbags today (1.5 times); a player behind it as behind sandbags | Proposed |
+| B7 | A teammate's only way out blocked (a corridor, a room with one door) | They can shoot it down with their own gun, or get over it if a 1 m sandbag wall can be got over there. To be tried on foot and with the slowest gun | Approved ("either team can destroy it"); the way over is to be measured |
+| B8 | Two foams from one player, a third fired | The owner's oldest goes; nobody else's foam, sandbags or planted shield does | Engineering (above) |
+| B9 | Many players' foam, sandbags and shields: more than 16 in all | The shared limit of 16 takes the oldest, as today | Today's rule |
+| B10 | A doorway filled, open door | It may stand there, and both sides can break it. The door doesn't shut through it: as with sandbags in a doorway today, to be looked at first | Proposed |
+| B11 | A doorway with the door shut, foam against it | The door opens as it does against sandbags today; nobody is pushed into a wall | Proposed |
+| B12 | A bomb site, a flag stand, the hill | It may stand there; flag, bomb and hill work with it beside or on the spot, or it doesn't set there. Which of the two: to be measured, nothing may become unreachable | Proposed |
+| B13 | Foam on a start point | Nobody starts inside it. The start is put beside it or elsewhere, or the foam doesn't set there | Proposed |
+| B14 | Foam right in front of a start point, enemy's or own | Whoever starts there can move and shoot at once and has another way or can break it | Proposed |
+| B15 | It lands where somebody stands (friend, enemy, bot) | It doesn't set, and the charge comes back, as the sandbag does | Today's rule |
+| B16 | It lands on a vehicle, a lift, a moving platform, over the void | Only where solid ground stands still under it, else the charge comes back | Proposed |
+| B17 | The owner leaves or changes team | The foam stays as it is, for everybody | Proposed |
+| B18 | A new round | All gone, as all placed cover today | Today's rule |
+| B19 | Bots | They walk into it, as into sandbags today; the way round is separate work | Today's rule |
+
+## Cases for choice 2: health and the place
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| R1 | 100 health 3 s ago, 40 now | Back there with 100 | Approved |
+| R2 | An enemy wounded 1 s ago steps on it | Gets that health back | Approved, the known cost |
+| R3 | 40 three seconds ago, healed to 100 since | Back there with 40 | Approved, the known cost |
+| R4 | 1 health three seconds ago, 100 now | 1 health, alive: the mine itself never kills | Approved |
+| R5 | The same health then and now | Only the place changes | Approved |
+| R6 | Magazine, reserve and charges spent or picked up since | Exactly as now | Approved |
+| R7 | A gun picked up, dropped or changed since; a reload under way | Weapons as now; the reload goes on | Proposed |
+| R8 | Armour, shields, burning, slowing | As now. The owner's words name place and health only | Proposed |
+| R9 | More health then than the player may have now | Up to today's most, not over it | Proposed |
+| R10 | Whoever wounded them, and the player dies soon after | Kill and assist as the credit rules give them today; the rewind wipes nothing | Proposed |
+| R11 | Its own layer, a teammate, an enemy | All three go back by the same rule | Approved (earlier) |
+| R12 | Two players step on it in the same tick | Each back to their own place, whatever the slot order | Proposed |
+| R13 | The place 3 s ago is now inside foam or sandbags | The newest place in their 3 s that is still free. None: no move | Engineering (above) |
+| R14 | A vehicle stands there now | The same | Engineering |
+| R15 | A door has shut there since | The same: never inside the door. Behind it, on the other side, is allowed: they were there | Engineering, the last part proposed |
+| R16 | Another player or a bot stands there now | The same: never one inside the other (a body is 0.8 m wide) | Engineering |
+| R17 | The floor there has gone, or a lift has left | The same: never into the air | Engineering |
+| R18 | No free place at all | No move. **Not said by anybody yet:** whether health still goes back. Proposed: no, a rewind happens whole or not at all | Proposed |
+| R19 | Alive for less than 3 s | Back to the start of this life, and its health | Proposed |
+| R20 | In a vehicle, on a zipline, frozen in ice | It isn't triggered, as the Gravity Inverter isn't in a vehicle or in ice today; the zipline is mine | Proposed |
+| R21 | In a vehicle 3 s ago, on foot now | The vehicle's place counts as not free while it stands there, then as R13; nobody is put back in a seat | Proposed |
+| R22 | A place in a fire, or in a zone that hurts | Allowed: they stood there, and it burns them as it burns anyone | Proposed |
+
+## Cases for choice 4: the EMP's targets
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| T1 | An enemy's, a teammate's and the shooter's own vehicle in reach | All three stop for 4 s | Approved |
+| T2 | The same three turrets | All three off for 6 s | Approved |
+| T3 | The same three mines: Proximity, Gravity Inverter, Rewind | Off, then arming again. None goes off or lifts anybody | Approved |
+| T4 | Just inside and just outside the radius, 3 m uncharged and 6 m full | In: off. Out: nothing | Starting values |
+| T5 | Vehicle: a second hit after 2 s, a third after 4 s | Off until 4 s after the last one (8 s in all, not 12), with no moment of running in between | Engineering (above) |
+| T6 | Turret: the same | Off until 6 s after the last one | Engineering |
+| T7 | A hit in the very tick the time ends | Off again without a tick of running or firing, whatever the order | Proposed |
+| T8 | A teammate keeps their own team's tank off on purpose | It can be done, by the approved rule: 4 s for every charge spent. To be measured: how long one player can keep it up with a full gun | Approved, the known cost |
+| T9 | A mine comes back | It arms again for its full arming time (1 s for the Rewind Mine), and only then can it go off | Approved ("rearm without detonating") |
+| T10 | A second hit while it arms | The arming begins again; it doesn't add up | Engineering |
+| T11 | Somebody stands on it while it is off | Nothing. If they still stand there when it is armed again, it goes off as any armed mine does today | Proposed |
+| T12 | A Proximity Mine's own time runs out while it is off | Today that sets it off. Under an EMP it mustn't: its time waits | Follows from "without detonating"; how is proposed |
+| T13 | A mine shot while it is off | It pops, as decided earlier for shot mines | Approved (earlier) |
+| T14 | Whose mine it is afterwards | Still its layer's, with the same credit and side | Proposed |
+| T15 | The driver gets out while it is off | They can get out at once; the vehicle stays off for the rest of its time | Proposed |
+| T16 | Somebody gets in while it is off, friend or enemy | They can get in; it stays off for the rest, not from the start again | Proposed |
+| T17 | The driver changes seats, or a gunner stays aboard | The time belongs to the vehicle, not to who sits in it. Its gun: off with it | Proposed |
+| T18 | Hit while flying, in a jump or on a slope | It gets no drive, but moves on and falls as physics has it. Harm and credit as for a crash today | Proposed |
+| T19 | A vehicle destroyed while off, then a new one | The new one runs | Proposed |
+| T20 | An enemy driver in the reach | The vehicle 4 s; their own display 3 s (E1), each on its own time | Approved |
+| T21 | A teammate driving | The vehicle stops, their display stays whole | Approved |
+| T22 | A turret with a player at it, and an automatic one | Both off for 6 s; the player can let go | Approved, letting go proposed |
+| T23 | The one who fired leaves meanwhile | The times run on | Proposed |
+| T24 | A new round | Everything runs | Proposed |

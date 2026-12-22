@@ -202,7 +202,8 @@ export class Inspector {
       const parts = [...this.app.expansion.partOf].filter(([, piece]) => piece === pieces[0]).map(([id]) => id);
       const tunnel = parts.length ? tunnelPanel(doc, parts, (label, cmd) => this.app.run(label, cmd), pieces[0], () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
-      const breakWalls = breakWallPanel(doc, [], pieces, (label, cmd) => this.app.run(label, cmd));
+      // (A copy's breakable walls are the map's, copy by copy: not in the Structure Designer, whose Save doesn't take them.)
+      const breakWalls = this.app.designer.on ? null : breakWallPanel(doc, [], pieces, (label, cmd) => this.app.run(label, cmd));
       if (breakWalls) el.append(breakWalls);
     } else if (tiles.length === 1 && entities.length === 0 && !pieces.length) {
       this.tileInspector(el, doc.classicStructure.tiles.find((x) => x.id === tiles[0])!);
@@ -221,7 +222,7 @@ export class Inspector {
       if (tileOpts) el.append(tileOpts);
       const tunnel = tiles.length ? tunnelPanel(doc, tiles, (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
-      const breakWalls = breakWallPanel(doc, tiles, pieces, (label, cmd) => this.app.run(label, cmd));
+      const breakWalls = breakWallPanel(doc, tiles, this.app.designer.on ? [] : pieces, (label, cmd) => this.app.run(label, cmd));
       if (breakWalls) el.append(breakWalls);
       // Groups (MapMaker overhaul Phase 3 item 3): its name and Ungroup, or Group.
       el.append(groupSection(this.groupHost));

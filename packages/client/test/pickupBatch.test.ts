@@ -50,7 +50,7 @@ describe('PickupBatch', () => {
     expect(a.getChildMeshes().length).toBe(0);
     expect(b.getChildMeshes().length).toBe(0);
     expect(source.instances.length).toBe(0);
-    const meshes = scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'));
+    const meshes = scene.meshes.filter((m) => m.name.startsWith('pickupBatch_') && m.layerMask !== 0);
     expect(meshes.length).toBe(1);
     const mesh = meshes[0] as Mesh;
     expect(mesh.thinInstanceCount).toBe(2);
@@ -157,5 +157,62 @@ describe('PickupBatch', () => {
     };
     for (let f = 0; f < 16; f++) batch.update(eyes);
     expect(uploads).toBe(2);
+  });
+
+  describe('casts shadows only from the copies near a player (every copy of a kind was drawn, wherever it lay)', () => {
+    const casters = (scene: Scene) => (scene.meshes as Mesh[]).filter((m) => m.name.startsWith('pickupBatch_') && m.isEnabled() && !(m.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow);
+    // (The buffer itself: thinInstanceGetWorldMatrices keeps what it read first.)
+    const data = (m: Mesh) => (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+    const cast = (scene: Scene) => casters(scene).flatMap((m) => Array.from({ length: m.thinInstanceCount }, (_, i) => Math.round(data(m)[i * 16 + 12]!))).sort((a, b) => a - b);
+    const drawn = (scene: Scene) => (scene.meshes as Mesh[]).filter((m) => m.name.startsWith('pickupBatch_') && m.layerMask !== 0).reduce((n, m) => n + m.thinInstanceCount, 0);
+
+    it('in within 20 m, out past 24 m, in between as it was; all still drawn', () => {
+      const { scene, pickup, batch } = setup();
+      for (const x of [0, 22, 60]) batch.adopt(pickup(`p${x}`, x));
+      const at = (x: number) => batch.update([new Vector3(x, 1, 0)]);
+      at(0);
+      expect(cast(scene)).toEqual([0]);
+      at(5);
+      expect(cast(scene)).toEqual([0, 22]);
+      at(0);
+      expect(cast(scene)).toEqual([0, 22]);
+      at(-10);
+      expect(cast(scene)).toEqual([0]);
+      at(200);
+      expect(cast(scene)).toEqual([]);
+      expect(drawn(scene)).toBe(3);
+    });
+
+    it('near either player in split screen, and only while it is there', () => {
+      const { scene, pickup, batch } = setup();
+      const near = pickup('a', 0);
+      for (const n of [near, pickup('b', 60), pickup('c', 120)]) batch.adopt(n);
+      const eyes = [new Vector3(1, 1, 0), new Vector3(118, 1, 0)];
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([0, 120]);
+      near.setEnabled(false);
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([120]);
+      near.setEnabled(true);
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([0, 120]);
+    });
+
+    it('through a mesh no camera draws, that turns with the pickup and goes with the batch', () => {
+      const { scene, pickup, batch } = setup();
+      const root = pickup('a', 0);
+      batch.adopt(root);
+      const eyes = [new Vector3(1, 1, 0)];
+      batch.update(eyes);
+      const [caster] = casters(scene);
+      expect(caster!.layerMask).toBe(0);
+      root.rotation.y = 1;
+      batch.update(eyes);
+      expect(data(caster!)[0]).toBeCloseTo(Math.cos(1), 4);
+      // Its bounds are the near copies': Atmosphere asks them how far off it is.
+      expect(caster!.getBoundingInfo().boundingSphere.radiusWorld).toBeLessThan(1);
+      batch.dispose();
+      expect(scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'))).toHaveLength(0);
+    });
   });
 });

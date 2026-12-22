@@ -11,6 +11,7 @@ import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { TILE_ALIASES, placementsForTiles } from '../map/setPieceAliases.ts';
 import { ROLE_THEME_SLOT, SET_PIECE_GRID, piecesFor, placementPack, setPieceMirrorProblem, setPieceParts, setPiecePorts, tileMirrorAxis, withMapLooks, type SetPieceLibrary, type SetPieceRolePack } from '../map/setPieces.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { checkLayout, unusedDefsCommand, unusedLooksCommand, type PlacementCheck, type Selection } from './operations.ts';
 
@@ -108,12 +109,13 @@ export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]):
 
 /**
  * "Explode to tiles": the placement replaced by its parts as ordinary, editable tiles and entities, keeping their ids
- * (`sp_<id>_<index>`, so logic that named a part still finds it). One undo step puts the placement back.
+ * (`sp_<id>_<index>`, so logic that named a part still finds it): the parts it draws where it stands, so without a
+ * wall it leaves to the building beside it. One undo step puts the placement back.
  */
 export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
   const p = placementOf(doc, id);
   if (!p) return { error: `no set piece ${id}` };
-  const def = piecesFor(doc, library).get(p.piece);
+  const def = pieceAsItStands(doc, piecesFor(doc, library), p);
   if (!def) return { error: `unknown set piece ${p.piece}` };
   const { tiles, entities } = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
   const taken = new Set([...doc.classicStructure.tiles.map((t) => t.id), ...doc.entities.map((e) => e.id)]);
@@ -217,11 +219,12 @@ export function setPieceFromSelection(
   const pieceIds = new Set(sel.setPieces ?? []);
   const tiles: TilePlacement[] = doc.classicStructure.tiles.filter((t) => tileIds.has(t.id));
   const entities: MapEntity[] = doc.entities.filter((e) => entityIds.has(e.id));
-  // Set pieces in the selection count as what they are made of.
+  // Set pieces in the selection count as what they are made of (buildings side by side in it have one wall between them;
+  // one whose neighbour stays behind has all its own).
   const pieces = piecesFor(doc, library);
-  for (const p of doc.setPieces ?? []) {
-    if (!pieceIds.has(p.id)) continue;
-    const def = pieces.get(p.piece);
+  const among = { setPieces: (doc.setPieces ?? []).filter((p) => pieceIds.has(p.id)) };
+  for (const p of among.setPieces) {
+    const def = pieceAsItStands(among, pieces, p);
     if (!def) return { error: `unknown set piece ${p.piece}` };
     const parts = setPieceParts(p, def, doc.classicStructure.theme, withMapLooks(doc, library), catalog);
     tiles.push(...parts.tiles);

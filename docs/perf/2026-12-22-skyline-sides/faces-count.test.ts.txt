@@ -1,0 +1,31 @@
+import { it, vi, beforeAll } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { newMapDocument } from '@tiletrigger/shared';
+import { BorderVisuals } from '../src/borderVisuals.ts';
+const ctx2d = new Proxy({}, { get: (_t, k) => (k === 'getImageData' || k === 'createImageData' ? (_a: number, _b: number, w = 1, h = 1) => ({ data: new Uint8ClampedArray(4 * Math.max(1, (w || 1) * (h || 1)) * 64) }) : k === 'measureText' ? () => ({ width: 1 }) : () => ({ addColorStop() {} })), set: () => true });
+beforeAll(() => { vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => ctx2d }), addEventListener: () => {}, removeEventListener: () => {} }); });
+it('counts', async () => {
+  const rows: string[] = [];
+  const run = async (label: string, doc: any) => {
+    const scene = new Scene(new NullEngine()); const mat = new StandardMaterial('m', scene);
+    const styler = { surfaceMaterial: () => mat, groundMaterial: () => mat, groundScale: () => 1 };
+    let err = '';
+    const b = new BorderVisuals(scene, styler as never, { load: () => Promise.reject(new Error('no')) } as never);
+    try { b.update(doc, []); await Promise.race([b.ready, new Promise((r) => setTimeout(r, 3000))]); } catch (e) { err = String(e).slice(0, 120); }
+    for (const m of scene.meshes) {
+      const p = m.getVerticesData('position'), n = m.getVerticesData('normal'), ix = m.getIndices(); if (!p || !ix?.length) continue;
+      let out = 0, inn = 0, flat = 0;
+      if (n) for (let t = 0; t + 2 < ix.length; t += 3) { const [a, c, d] = [ix[t]! * 3, ix[t + 1]! * 3, ix[t + 2]! * 3]; const e = [0, 1, 2].map((k) => p[c + k]! - p[a + k]!), f = [0, 1, 2].map((k) => p[d + k]! - p[a + k]!); const N = [0, 1, 2].map((k) => n[a + k]! + n[c + k]! + n[d + k]!); const x = (e[1]! * f[2]! - e[2]! * f[1]!) * N[0]! + (e[2]! * f[0]! - e[0]! * f[2]!) * N[1]! + (e[0]! * f[1]! - e[1]! * f[0]!) * N[2]!; if (Math.abs(x) < 1e-9) flat++; else if (x < 0) out++; else inn++; }
+      const M = m.material as StandardMaterial | null; rows.push(`${label}\t${m.name}\tright ${out}\twrong ${inn}\tflat ${flat}\t${n ? '' : 'no normals '}culls ${M?.backFaceCulling} twoSided ${(M as any)?.twoSidedLighting} side ${m.sideOrientation} emissiveOnly ${(M as any)?.disableLighting}`);
+    }
+    if (err) rows.push(`${label}\tERR ${err}`);
+    b.dispose();
+  };
+  const base = newMapDocument('Town') as any;
+  for (const kind of ['cliffs', 'forest', 'coast', 'water', 'skyline', 'fence']) for (const side of ['north', 'east', 'south', 'west']) await run(`${kind} ${side}`, { ...base, bounds: { ...base.bounds, min: [-40, -30], max: [40, 30] }, backdrop: { ...base.backdrop, border: 'none', borderSides: { [side]: kind } } });
+  for (const f of ['iron_coast', 'shingle_point', 'canyon', 'glacier_line', 'coldwater_gulch', 'cedar_lane', 'norman_shores', 'saltmarsh_harbor', 'capitol_mall', 'iron_compound', 'primeval_park']) await run(`MAP ${f}`, JSON.parse(readFileSync(`maps/${f}.json`, 'utf8')));
+  writeFileSync('/tmp/claude-0/s/819811973769/scratchpad/r03/faces-count.txt', rows.join('\n'));
+}, 300000);

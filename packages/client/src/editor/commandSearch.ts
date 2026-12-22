@@ -54,7 +54,8 @@ export function commandHits(app: EditorApp, query: string): CommandHit[] {
     const s = score(c.label, c.tags);
     if (s > 0) out.push({ kind: 'tool', label: c.label, detail: c.detail, score: s + TOOL_BONUS, run: () => c.run(app) });
   }
-  for (const f of MAP_SETTING_FIELDS) {
+  // (Not in the Structure Designer: the map is put away there.)
+  for (const f of app.designer.on ? [] : MAP_SETTING_FIELDS) {
     const s = score(f, 'map settings');
     if (s > 0) out.push({ kind: 'setting', label: f, detail: 'Map card', score: s + TOOL_BONUS / 2, run: () => openSettingField(app, f) });
   }

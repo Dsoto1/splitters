@@ -1,0 +1,68 @@
+// TRIM-SUN-SLIT's cost as drawn: 30 s of play at 60 frames a second by a made clock (the page's time moves 16.67 ms a frame,
+// however long a frame takes here), walking and turning with the day cycle running; every shadow-map draw counted, none
+// carried out (counts only). node shadow-walk.mjs <map> <quality> <on|off> <seats>
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [MAP, Q, MODE, SEATS] = process.argv.slice(2);
+const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.frameCap', '0'); }, Q);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=core.deathmatch&bots=1&test=1&seed=1&god=1&daycycle=24${SEATS === '2' ? '&seats=2' : ''}&perfoff=${[MODE === 'off' ? 'sunskirts' : '', process.env.OFF ?? ''].filter(Boolean).join(',') || 'none'}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 });
+await sleep(5000);
+const out = await page.evaluate(async (swap) => {
+  const v = window.__cs.view, at = v.atmosphere, sc = v.scene, gl = sc.getEngine()._gl;
+  let inShadow = 0, tris = 0, draws = 0, per = [0, 0, 0, 0], perRows = [], seatNow = 0, frame = { tris: 0, draws: 0 };
+  const hooked = new Set();
+  // By kind: what each shadow map draws, the mesh known as Babylon draws it.
+  const kinds = {}; let who = null, phase = 'stand'; const seen = new Map();
+  // Every caster drawn, by group: its name without numbers, and the clause of shadowCache.ts `stillable` that refuses it.
+  const owner = new Map(); const own = () => { for (const [tag, list] of [['border', v.border?.scatters], ['backdrop', v.backdropVisuals?.scatters]]) for (const s of list ?? []) for (const b of s.env?.batches?.values?.() ?? []) for (const m of b.meshes) owner.set(m, `${tag} ${s.options?.prefix ?? ''}`); };
+  const src = (m) => (m.isAnInstance ? m.sourceMesh : m);
+  const why = (m) => { const md = m.metadata ?? {}, s = src(m), sm = s.metadata ?? {}; if (md.shadowProxy || md.staticCaster) return 'kept: static'; if (m.isAnInstance && typeof sm.instancesVersion !== 'function') return 'refused: an instance whose source gives no version'; if (m.isAnInstance) return at.cache.isStatic(m) ? 'kept: instance' : 'waiting: its instances move'; if (m.skeleton) return 'refused: skeleton'; if (m.morphTargetManager) return 'refused: morphs'; if (m.hasInstances && typeof md.instancesVersion !== 'function') return 'refused: a source of instances without a version'; if (m.hasThinInstances && typeof md.thinVersion !== 'number') return 'refused: copies without a version'; if (md.smallCaster) return 'refused: small caster'; for (let n = m; n; n = n.parent) if (n.metadata?.neverStill) return 'refused: never still'; return at.cache.isStatic(m) ? 'kept: stood still' : 'waiting: moved or changed in the last 60 frames'; };
+  const group = (m) => { const n = src(m).name; if (/^env_/.test(n) && !owner.has(src(m))) own(); return (owner.has(src(m)) ? `[${owner.get(src(m))}] ` : '') + (m.isAnInstance ? 'instance of ' : '') + n.replace(/-?\d+,-?\d+/g, '#').replace(/\d+/g, '#').slice(0, 60); };
+  const memo = new Map(); let memoAt = -1, frameNo = 0;
+  const kindOf = (m) => { if (memoAt !== frameNo) { memo.clear(); memoAt = frameNo; } let k = memo.get(m); if (!k) { k = `${group(m)} | ${why(m)}`; memo.set(m, k); if (!seen.has(m)) seen.set(m, { k, changes: { stand: 0, walk: 0 }, hash: null }); } return k; };
+  const hash = (m) => { const s = src(m); let h = s.getWorldMatrix().updateFlag | 0; if (m.isAnInstance) h = m.getWorldMatrix().updateFlag | 0; const b = s._thinInstanceDataStorage?.matrixData; if (b) { h = (h * 31 + s.thinInstanceCount) | 0; for (let i = 0; i < s.thinInstanceCount * 16; i += 4) h = (Math.imul(h, 31) + Math.round(b[i] * 1000)) | 0; } return h; };
+  const hook = () => { for (const gen of [at.shadows, ...(at.seatShadows?.values() ?? [])]) { const m = gen?.getShadowMap(); if (!m || hooked.has(m)) continue; hooked.add(m); { const seat = hooked.size, was = gen._renderSubMeshForShadowMap; gen._renderSubMeshForShadowMap = function (sm, ...a) { seatNow = seat - 1; who = `${phase} | P${seat} | ${kindOf(sm.getMesh())}`; try { return was.call(this, sm, ...a); } finally { who = null; } }; } m.onBeforeRenderObservable.add(() => inShadow++); m.onAfterRenderObservable.add(() => inShadow--); } };
+  hook();
+  const count = (n, mode, inst) => { if (inShadow > 0 && mode === gl.TRIANGLES) { tris += (n / 3) * inst; draws++; per[seatNow] += (n / 3) * inst; const k = (kinds[who ?? 'unknown'] ??= [0, 0]); k[0] += (n / 3) * inst; k[1]++; } };
+  gl.drawElements = (mode, n) => count(n, mode, 1); gl.drawArrays = (mode, _f, n) => count(n, mode, 1);
+  gl.drawElementsInstanced = (mode, n, _t, _o, i) => count(n, mode, i); gl.drawArraysInstanced = (mode, _f, n, i) => count(n, mode, i);
+  let now = performance.now(); const d0 = Date.now() - now; performance.now = () => now; Date.now = () => Math.round(d0 + now);
+  let queue = []; window.requestAnimationFrame = (f) => (queue.push(f), queue.length); window.cancelAnimationFrame = () => {};
+  await new Promise((r) => setTimeout(r, 300)); // the frame already asked for joins the made clock
+  const start = { ...window.__cs.local.state.pos }, sun0 = at.sun.direction.asArray(), rows = []; let walked = 0, last = { ...start };
+  const T = 40 * 60, y0 = window.__cs.input.yaw;
+  for (let f = 0; f < T; f++) {
+    frameNo = f; phase = f < 600 ? 'stand' : 'walk'; window.__autoInput = { forward: f < 600 ? 0 : 1 }; window.__autoInput1 = { forward: f < 600 ? 0 : 1 };
+    const pa = y0 + Math.sin(f / 240) * 1.6 + f / 900, pb = -f / 700 + Math.cos(f / 200); if (f >= 600) window.__cs.input.yaw = swap ? pb : pa; const s1 = window.__couch?.seats?.[0]?.seat; if (f >= 600 && s1?.input) s1.input.yaw = swap ? pa : pb;
+    now += 1000 / 60; hook(); tris = draws = 0; per = [0, 0, 0, 0]; const q = queue; queue = []; for (const fn of q) fn(now);
+    if (f % 6 === 0) for (const [m, r] of seen) { if (m.isDisposed()) continue; const h = hash(m); if (r.hash !== null && r.hash !== h) r.changes[phase]++; r.hash = h; }
+    rows.push([tris, draws]); perRows.push(per); const p = window.__cs.local.state.pos; walked += Math.min(1, Math.hypot(p.x - last.x, p.z - last.z)); last = { ...p };
+    if (f % 2 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  const t = rows.slice(60).map((r) => r[0]), sorted = [...t].sort((a, b) => a - b);
+  const out = {}; for (const [k, [n, d]] of Object.entries(kinds)) { const [ph, p, g, w] = k.split(' | '); const N = ph === 'stand' ? 600 : T - 600; const r = (out[`${g} | ${w}`] ??= { meshes: 0, changed: { stand: 0, walk: 0 } }); r[`${ph} ${p}`] = [Math.round(n / N), +(d / N).toFixed(1)]; }
+  for (const r of seen.values()) { const o = out[r.k]; if (!o) continue; o.meshes++; o.changed.stand += r.changes.stand; o.changed.walk += r.changes.walk; }
+  // Can a border tree's shadow fall in the map? Its foot moved along the light by its height.
+  const d = at.sun.direction.asArray(), reach = {}; const B = sc.metadata?.bounds ?? null;
+  for (const [m, r] of seen) { const s = src(m); if (!s.hasThinInstances) continue; const bb = m.getBoundingInfo().boundingBox; const q = (reach[r.k] ??= { minX: 1e9, maxX: -1e9, minZ: 1e9, maxZ: -1e9, copies: 0 }); q.minX = Math.min(q.minX, bb.minimumWorld.x); q.maxX = Math.max(q.maxX, bb.maximumWorld.x); q.minZ = Math.min(q.minZ, bb.minimumWorld.z); q.maxZ = Math.max(q.maxZ, bb.maximumWorld.z); q.copies += s.thinInstanceCount; }
+  const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return Math.round(s[Math.min(s.length - 1, Math.floor(s.length * p))]); };
+  const maps = [0, 1].map((i) => { const a = perRows.slice(60).map((r) => r[i]), st = a.slice(0, 540), w = a.slice(540); return { average: Math.round(a.reduce((x, y) => x + y, 0) / a.length), stand: pct(st, 0.5), walk: pct(w, 0.5), p99: pct(a, 0.99), heaviest: pct(a, 1) }; });
+  const sets = [0].map(() => { const e = null; const ms = [...(v.pickupBatch?.batches?.values?.() ?? [])].flatMap((b) => b.caster ? [b.caster.mesh] : []); const seenB = new Set(); let bytes = 0; const add = (b, n) => { if (b && !seenB.has(b)) { seenB.add(b); bytes += n; } };
+    for (const m of ms) { const g = m.geometry; if (!g) continue; for (const vb of Object.values(g._vertexBuffers ?? {})) { const b = vb.getBuffer?.(); add(b, b?.capacity ?? 0); } add(g._indexBuffer, g._indexBuffer?.capacity ?? m.getTotalIndices() * (g._indexBuffer?.is32Bits ? 4 : 2)); }
+    return { copies: (e?.groups ?? []).reduce((n, g) => n + g.copies.length, 0), meshes: ms.length, buffers: seenB.size, trianglesStored: ms.reduce((n, m) => n + m.getTotalIndices() / 3, 0), thin: ms.reduce((n, m) => n + m.thinInstanceCount, 0), geometryMB: +(bytes / 1e6).toFixed(2) }; });
+  return { maps, sets, groups: Object.entries(out).sort((a, b) => ((b[1]['walk P1']?.[0] ?? 0) + (b[1]['walk P2']?.[0] ?? 0)) - ((a[1]['walk P1']?.[0] ?? 0) + (a[1]['walk P2']?.[0] ?? 0))), light: d, reach, p50: sorted[t.length >> 1], heaviest: sorted.at(-1), walked: +walked.toFixed(0) };
+}, !!process.env.SWAP);
+import { writeFileSync } from 'node:fs'; writeFileSync(`/tmp/claude-0/s/819811973769/scratchpad/r03/names-${MAP}-${Q}-x${SEATS}${process.env.SWAP ? '-swap' : ''}${process.env.TAG ?? ''}.json`, JSON.stringify(out, null, 1));
+console.log(`${MAP} ${Q} x${SEATS} ${MODE}: ${process.env.TAG ?? ''} typical ${out.p50}, heaviest ${out.heaviest}; maps ${JSON.stringify(out.maps)}; sets ${JSON.stringify(out.sets)}`);
+await browser.close(); process.exit(0);

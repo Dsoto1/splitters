@@ -325,7 +325,11 @@ allocations reach them):
 - Think budget: at most an even share (thinking bots / 3) + 6 full thinks a
   tick; the rest of those due wait one tick (steering, or holding their move
   and trigger) and go first on the next. The loop starts at a different bot
-  every tick (round robin) and nobody waits two ticks running.
+  every tick (round robin) and nobody waits two ticks running. The budget is the
+  living bots' alone: one waiting to respawn thinks one tick in three as they do
+  and takes nobody's turn (S01, `botThinkBudget.test.ts`; until then each fallen
+  bot thought every tick and counted, so with half a team down the living ones
+  were put off a tick for nothing).
 - Perception casts sight lines nearest first (sticking with the current
   target): at most 16 while looking for a target, 6 once it has one. Enemies
   it had no ray for stay tracked (reaction time kept) for half a second.

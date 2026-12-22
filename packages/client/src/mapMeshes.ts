@@ -11,6 +11,8 @@ import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGround
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
+import { sunSkirtMesh } from './game/sunSkirts.ts';
+import { perfOn } from './game/perfSwitches.ts';
 
 /**
  * The level is drawn a hair behind whatever lies in its planes (docs/LOOK.md, "No flicker: props"): a rug's cloth on a
@@ -420,6 +422,13 @@ function blendCellSurface(positions: Float32Array, normals: Float32Array, first:
   }
 }
 
+/** The terrain's vertices, in world space (none without terrain). */
+function* groundPoints(doc: MapDocument): Iterable<[number, number, number]> {
+  const t = doc.terrain;
+  if (!t) return;
+  for (let j = 0; j < t.rows; j++) for (let i = 0; i < t.cols; i++) yield [t.origin[0] + i * t.spacing, vertexY(t, i, j), t.origin[1] + j * t.spacing];
+}
+
 export class MapStyler {
   private readonly textures: Map<string, RawTexture>;
   private readonly materials: Map<string, StandardMaterial>;
@@ -445,10 +454,26 @@ export class MapStyler {
     const all = [...boxes, ...buildMapDecor(doc)];
     const list = apart ? all.filter((b) => !apart(b)) : all;
     // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
-    this.buildBoxes(doc, list, name, facesFromHanded(list, all));
+    const faces = facesFromHanded(list, all);
+    this.buildBoxes(doc, list, name, faces);
+    this.buildSkirts(name, doc);
     this.buildTerrain(doc, name);
     return this.meshes;
   }
+
+  /** The level's sun skirts (game/sunSkirts.ts), where the sun casts shadows (Medium and High). */
+  private skirts: Mesh | null = null;
+  private buildSkirts(name: string, doc: MapDocument): void {
+    this.skirts?.dispose();
+    this.skirts = null;
+    if (!this.scene.getLightByName('sun')?.getShadowGenerator() || !perfOn('sunskirts')) return;
+    // (See-through faces cast nothing: atmosphere.ts sortPending.)
+    const like = this.meshes[0];
+    if (like) this.skirts = sunSkirtMesh(this.scene, this.built.filter((g) => g.solid).flatMap((g) => g.faces), `${name}_skirts`, like, groundPoints(doc));
+    this.built = [];
+  }
+  /** The faces last built, by mesh, and whether its material casts (buildSkirts). */
+  private built: { faces: readonly RenderFace[]; solid: boolean }[] = [];
 
   /**
    * Style exactly these boxes (no trim, no terrain), replacing this styler's previous box meshes.
@@ -482,6 +507,7 @@ export class MapStyler {
     const kept = new Map<string, { mesh: Mesh; sig: string }>();
     const old = this.meshes;
     this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
+    this.built = keep === false ? [...groups.values()].map((g, i) => ({ faces: g.faces, solid: (this.meshes[i]!.material?.alpha ?? 1) >= 0.99 })) : [];
     const staying = new Set(this.meshes);
     for (const m of old) if (!staying.has(m)) m.dispose();
     this.boxMeshes = kept;
@@ -1092,7 +1118,8 @@ export class MapStyler {
     const key = `blend:${styleKey(style)}`;
     let mat = this.materials.get(key);
     if (!mat) {
-      mat = this.material(style).clone(`mat_${key}`);
+      // (Not a clone: Babylon's copy of a pattern's texture doesn't repeat, so the border was the pattern's edge pixel alone.)
+      mat = this.styled(style, `mat_${key}`);
       // Half the level's depth bias: in front of the ground (merged or not), still behind what lies on it (a rug, a crate's base).
       mat.zOffset = LEVEL_DEPTH_BIAS.factor / 2;
       mat.zOffsetUnits = LEVEL_DEPTH_BIAS.units / 2;
@@ -1222,29 +1249,32 @@ export class MapStyler {
   private material(style: ResolvedStyle): StandardMaterial {
     const key = styleKey(style);
     let mat = this.materials.get(key);
-    if (!mat) {
-      const def = style.material;
-      mat = new StandardMaterial(`mat_${key}`, this.scene);
-      levelDepthBias(mat);
-      if (def.texture) {
-        mat.diffuseTexture = this.image(def.texture, 'color');
-        mat.bumpTexture = this.image(def.texture, 'normal');
-        // OpenGL-convention normal maps in Babylon's left-handed space.
-        mat.invertNormalMapY = true;
-      } else mat.diffuseTexture = this.texture(def);
-      mat.diffuseColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      mat.specularColor = new Color3(def.shine * 0.6, def.shine * 0.6, def.shine * 0.6);
-      mat.specularPower = 16 + def.shine * 96;
-      // Shade lift: emissive is added to the light before the colour texture multiplies it (StandardMaterial).
-      if (def.shadeLift && !def.emissive) mat.emissiveColor = mat.diffuseColor.scale(def.shadeLift);
-      if (def.emissive && def.texture) {
-        mat.emissiveTexture = this.image(def.texture, 'emission');
-        mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      } else if (def.emissive) {
-        mat.emissiveTexture = this.texture(def);
-        mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      }
-      this.materials.set(key, mat);
+    if (!mat) this.materials.set(key, (mat = this.styled(style, `mat_${key}`)));
+    return mat;
+  }
+
+  /** A material of its own in a style's look, on the styler's shared textures. */
+  private styled(style: ResolvedStyle, name: string): StandardMaterial {
+    const def = style.material;
+    const mat = new StandardMaterial(name, this.scene);
+    levelDepthBias(mat);
+    if (def.texture) {
+      mat.diffuseTexture = this.image(def.texture, 'color');
+      mat.bumpTexture = this.image(def.texture, 'normal');
+      // OpenGL-convention normal maps in Babylon's left-handed space.
+      mat.invertNormalMapY = true;
+    } else mat.diffuseTexture = this.texture(def);
+    mat.diffuseColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+    mat.specularColor = new Color3(def.shine * 0.6, def.shine * 0.6, def.shine * 0.6);
+    mat.specularPower = 16 + def.shine * 96;
+    // Shade lift: emissive is added to the light before the colour texture multiplies it (StandardMaterial).
+    if (def.shadeLift && !def.emissive) mat.emissiveColor = mat.diffuseColor.scale(def.shadeLift);
+    if (def.emissive && def.texture) {
+      mat.emissiveTexture = this.image(def.texture, 'emission');
+      mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+    } else if (def.emissive) {
+      mat.emissiveTexture = this.texture(def);
+      mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
     }
     return mat;
   }

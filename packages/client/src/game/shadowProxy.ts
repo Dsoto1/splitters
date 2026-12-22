@@ -81,11 +81,12 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
     const idx = g?.getIndices();
     if (!g || !pos || !idx) continue;
     merged++;
-    // Each thin instance is a copy at its own matrix (then the mesh's own); a plain mesh is one copy.
+    // Each thin instance is a copy at its own matrix (then the mesh's own); a plain mesh is one copy. Faces are turned
+    // for a mirrored mesh, never for a mirrored copy, as the engine draws them (content/thinCopies.ts).
     const own = m.getWorldMatrix();
+    const flip = own.determinant() < 0;
     const thin = (g.hasThinInstances ? g.thinInstanceGetWorldMatrices() : []).map((t) => t.multiply(own));
     for (const world of thin.length ? thin : [own]) {
-      const flip = world.determinant() < 0;
       const mat = g.material as { backFaceCulling?: boolean; _getEffectiveOrientation?: (mesh: Mesh) => number } | null;
       const cull = mat?.backFaceCulling !== false ? 'cull' : 'both';
       const orientation = mat?._getEffectiveOrientation?.(g) ?? 0;
@@ -125,6 +126,19 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
   return { cells, merged };
 }
 
+/** The plain material the shadow map's stand-ins draw with (one a scene for each culling and winding). */
+export function shadowProxyMaterial(scene: Scene, cull: 'cull' | 'both', orientation: number): StandardMaterial {
+  const matName = `shadowProxyMat_${cull}_${orientation}`;
+  let mat = scene.getMaterialByName(matName) as StandardMaterial | null;
+  if (!mat) {
+    mat = new StandardMaterial(matName, scene);
+    mat.backFaceCulling = cull === 'cull';
+    mat.sideOrientation = orientation;
+    mat.disableLighting = true;
+  }
+  return mat;
+}
+
 /**
  * Build the proxies for `meshes` (those that aren't proxyable are left out and returned in neither list): one mesh per
  * square and culling mode, drawn by no camera (layer mask 0; the shadow map's list is set by hand, without a layer
@@ -138,14 +152,7 @@ export function buildShadowProxies(scene: Scene, meshes: readonly AbstractMesh[]
   for (const [key, cell] of cells) {
     if (!cell.indices.length) continue;
     const [cull, orientation] = key.split(':');
-    const matName = `shadowProxyMat_${cull}_${orientation}`;
-    let mat = scene.getMaterialByName(matName) as StandardMaterial | null;
-    if (!mat) {
-      mat = new StandardMaterial(matName, scene);
-      mat.backFaceCulling = cull === 'cull';
-      mat.sideOrientation = Number(orientation);
-      mat.disableLighting = true;
-    }
+    const mat = shadowProxyMaterial(scene, cull as 'cull' | 'both', Number(orientation));
     const mesh = new Mesh(`shadowProxy_${tag}_${key}`, scene);
     const vd = new VertexData();
     vd.positions = cell.positions;

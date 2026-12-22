@@ -3,6 +3,7 @@ import { boxBounds, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument } from '../map/schema.ts';
+import { supportBoxes } from '../map/settle.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { isRetiredItem } from '../sim/items.ts';
 import type { ValidationIssue } from '../map/validate.ts';
@@ -157,7 +158,7 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
     return {
       label: 'Settle them on the ground',
       run: () => {
-        const cmd = settlePropsCommand(doc);
+        const cmd = settlePropsCommand(doc, undefined, supportBoxes(expandSetPieces(doc, library, catalog).map));
         const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
         return n ? { command: cmd, note: `Settled ${n} prop${n === 1 ? '' : 's'} on the ground` } : { error: 'they are on the ground already' };
       },

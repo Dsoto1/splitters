@@ -6,10 +6,11 @@
  * paint. A role no layer gives is left out of a saved look, so it keeps following the theme: saving and switching to
  * the look never changes how the piece looks (no silent swaps).
  */
-import { MAX_MAP_LOOK_DEFS, SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement, type SetPieceRoleValues } from '../map/schema.ts';
+import { SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement, type SetPieceRoleValues } from '../map/schema.ts';
 import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { dressBuildingCommand } from './buildTool.ts';
+import { buildingStyles, mapLooksCommand } from './mapLooks.ts';
 
 /** Your own looks' ids start with this (shipped role packs never do). */
 export const MY_LOOK_PREFIX = 'my_';
@@ -52,32 +53,17 @@ export const lookUses = (doc: Pick<MapDocument, 'setPieces' | 'setPieceDefs'>, i
   const styled = new Set((doc.setPieceDefs ?? []).filter((d) => buildingStyles(d).includes(id)).map((d) => d.id));
   return (doc.setPieces ?? []).filter((p) => p.pack === id || (!p.pack && styled.has(p.piece))).length;
 };
-/** (v69) The styles a building's definition names: its own and its storeys'. */
-const buildingStyles = (d: Pick<SetPieceDefinition, 'building'>): string[] => (d.building ? [d.building.style, ...d.building.storeys.map((s) => s.style)].filter((x): x is string => !!x) : []);
 
 /**
- * The map's looks after `placements` are what they will be, with `look` put in (replacing a copy of the same id): only
- * the looks some placement names stay (a look travels with a map only so its pieces play anywhere). Null: none.
+ * The commands that make the map's placements `after` (replacing those with the same ids) and its looks fit them, with
+ * `look` put in (replacing a copy of the same id): only the looks something in the map names stay.
  */
-function lookDefsFor(doc: MapDocument, placements: readonly SetPiecePlacement[], look?: SetPieceLookDef): SetPieceLookDef[] | null {
-  const used = new Set<string | undefined>(placements.map((p) => p.pack));
-  // (v69) A building's own style and its storeys' are worn by every copy of it on the map.
-  const placed = new Set(placements.map((p) => p.piece));
-  for (const d of doc.setPieceDefs ?? []) if (placed.has(d.id)) for (const id of buildingStyles(d)) used.add(id);
-  const list = (doc.lookDefs ?? []).filter((l) => l.id !== look?.id);
-  if (look) list.push(look);
-  const out = list.filter((l) => used.has(l.id));
-  return out.length ? out : null;
-}
-
-/** The commands that make the map's placements `after` (replacing those with the same ids) and its looks fit them. */
 function placementsAndLooks(doc: MapDocument, before: SetPiecePlacement[], after: SetPiecePlacement[], look?: SetPieceLookDef): EditCommand | { error: string } {
   const byId = new Map(after.map((p) => [p.id, p]));
   const all = (doc.setPieces ?? []).map((p) => byId.get(p.id) ?? p);
-  const looks = lookDefsFor(doc, all, look);
-  if ((looks?.length ?? 0) > MAX_MAP_LOOK_DEFS) return { error: `a map holds at most ${MAX_MAP_LOOK_DEFS} looks of its own` };
-  const commands: EditCommand[] = [];
-  if (JSON.stringify(looks) !== JSON.stringify(doc.lookDefs ?? null)) commands.push({ kind: 'setLookDefs', before: doc.lookDefs ?? null, after: looks });
+  const looks = mapLooksCommand(doc, { setPieces: all, setPieceDefs: doc.setPieceDefs }, look ? [look] : []);
+  if (looks && 'error' in looks) return looks;
+  const commands: EditCommand[] = looks ? [looks] : [];
   if (before.length) commands.push({ kind: 'updateSetPieces', before, after });
   return { kind: 'batch', commands };
 }
