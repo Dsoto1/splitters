@@ -46,6 +46,9 @@ Returning players get the new files at once: each model's address carries the bu
 
 Distances are from the camera, with one view on the screen; with two views they are three quarters of these, with three or
 four half. A scope doesn't change them, so a scoped player sees the far picture enlarged. Heights are at size 1.
+A plant keeps the picture it has for 15 % past the line, so that it doesn't flicker (`PROP_LOD_HYSTERESIS`): on High you see
+the far picture of an oak down to 119 m when you walk towards it, and the whole tree up to 161 m when you walk away. Take a
+picture meant to show the fault from more than 1.15 times the distance in the table.
 
 | Plant | Stops shots | Far picture from: Low / Medium / High | Drawn today | With the fix | Shows today, of a crouched player's height |
 |---|---|---:|---:|---:|---:|

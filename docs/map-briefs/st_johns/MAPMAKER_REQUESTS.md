@@ -84,3 +84,32 @@ Three things this page said before were wrong (corrected 2026-12-22):
   and bushes were hardly affected.
 - The rebuild is `pnpm content:rebuild`. `pnpm content:environment` alone leaves the palette pictures and the provenance file
   out of date, and the content check fails.
+
+## 3. When requests 2 to 7 land: which copies on the map take what
+
+Lane A builds these on `wip/campus-pieces` (claimed 2026-12-22, 05:40 UTC). What is plainly a fault is mended in the
+piece and shows on the map by itself. What adds a choice needs a step here: `draft-campus-pieces.json`, held, seven
+steps. The names in it are the ones asked for; they follow lane A's if those differ.
+
+| Request | Copy on the map | Takes |
+|---|---|---|
+| 2, Basement Stair Bay | the chapel's east end, `setpiece_no4w7k02dt` | **End: stone wall** |
+| 2 | inside DeVarne, `setpiece_7vevd6fa7q` | as today: the hall's next bay stands at that end |
+| 4, Stair End Bay (3 floors) | Harlan Pryce west, `setpiece_4tw978dgz3` | **End front: Windows** |
+| 4 | Harlan Pryce east, `setpiece_58q7mf5eb8` | **Windows** |
+| 4 | Wexcombe east, `setpiece_6yo07jalgv` | **Windows** |
+| 4 | Brennock east, `setpiece_a3c0dpzi2u` | **Windows**, together with its First-floor door "Double" for the skyway: no wide window there, the top one over it yes |
+| 4 | Brennock west, `setpiece_w2p496421w` | **Windows over the door only** (see below) |
+| 4 | the Wexcombe and DeVarne corner, `setpiece_ag9260atkh` | as today: that end is inside Wexcombe on all three floors |
+| 7, Gable Annex | Lantern Hall's north end, `setpiece_hgx183rbia` | **West wall: a blind arch**, so nothing new looks in or out |
+| 3, 5, 6 and the rest of 7 | one copy each | nothing: mended in the piece |
+
+Three things for lane A, found by trying the roof stair bay's end windows on all six copies:
+
+- **A third choice, "Over the door only".** On Brennock's west end the stair's column of windows lies flat against the
+  square corner tower, on every floor. Today's top window there already looks into the tower's stone; this choice would
+  close it.
+- **The First-floor door "Double" needs its own version** of the end with windows (the roof stair bay has versions for
+  "None" and "At the hall's end" only).
+- **The wide window's two mullions and its transom are solid blocks.** Four copies would add 12, and the map is over
+  that budget already (3,092 of 3,000). A window side that needs no extra blocks would be better.
