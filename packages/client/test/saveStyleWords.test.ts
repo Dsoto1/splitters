@@ -105,13 +105,13 @@ function maker(start: MapDocument) {
   };
 }
 
-/** What a map shows of the house: how many pieces of trim, and each part by its address: its shape and what it is drawn in. */
+/** What a map shows of the house: how many pieces of trim, and each part by its address: where it stands, its shape (size, turn, tilt, openings) and what it is drawn in. */
 const shows = (doc: MapDocument) => {
   const map: MapDocument & { setPieceTrim?: unknown[] } = expandSetPieces(doc, lib).map;
   const def = piecesFor(doc, lib).get(doc.setPieces!.find((p) => p.id === HOUSE)!.piece)!;
   const parts = new Map<string, { at: string; in: string }>();
   for (const e of map.entities) {
-    if (e.kind === 'block' && e.id.startsWith(`sp_${HOUSE}_`)) parts.set(buildingPartDress(def, Number(e.id.split('_').pop()))!.addresses[0]!, { at: JSON.stringify([e.position, e.size, e.shape]), in: `${e.material} ${e.tint}` });
+    if (e.kind === 'block' && e.id.startsWith(`sp_${HOUSE}_`)) parts.set(buildingPartDress(def, Number(e.id.split('_').pop()))!.addresses[0]!, { at: JSON.stringify([e.position, e.size, e.yaw, e.pitch, e.roll, e.doorways]), in: `${e.material} ${e.tint}` });
   }
   return { trim: map.setPieceTrim?.length ?? 0, parts };
 };
