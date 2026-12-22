@@ -1199,9 +1199,8 @@ export class EditorView {
       if (!m) {
         // One taken away by the last edits comes back as it was (an undo and redo of a structure's Save takes away and
         // puts back the same parts: building their visuals again was a tenth of the redo).
-        const kept = this.retired.get(retiredKey(e.id, key));
+        const kept = this.unretire(e.id, key);
         if (kept) {
-          this.retired.delete(retiredKey(e.id, key));
           this.redraws.nodesKept++;
           m = { key, node: kept.node };
         } else {
@@ -1256,24 +1255,41 @@ export class EditorView {
   }
 
   /**
-   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back as it was (by
-   * its id and what it is drawn from: a structure's Save hands its parts' ids to other parts, so one id's marker of
-   * either revision is here), at most RETIRED_MAX: the oldest beyond it are let go.
+   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back as it was: by
+   * its id, its last RETIRED_EACH looks (their key: a structure's Save hands its parts' ids to other parts, so one id has
+   * a marker of either revision; a slider dragged through a hundred steps keeps no more), at most RETIRED_MAX of them:
+   * the oldest beyond it are let go. Never water: a lake's is made from the ground, so an old one rarely fits again.
    */
-  private readonly retired = new Map<string, EntityMarker>();
+  private readonly retired = new Map<string, EntityMarker[]>();
+  private retiredCount = 0;
 
   private retire(id: string, m: EntityMarker): void {
-    const k = retiredKey(id, m.key);
-    const old = this.retired.get(k);
-    if (old) disposePropNode(old.node);
-    this.retired.delete(k);
+    if (m.placed?.kind === 'water') return disposePropNode(m.node);
+    this.unretire(id, m.key, true);
+    const list = this.retired.get(id) ?? [];
+    // (Put last: the oldest go first.)
+    this.retired.delete(id);
+    this.retired.set(id, list);
     m.node.setEnabled(false);
-    this.retired.set(k, { key: m.key, node: m.node });
-    for (const [o, r] of this.retired) {
-      if (this.retired.size <= RETIRED_MAX) break;
-      disposePropNode(r.node);
-      this.retired.delete(o);
+    list.push({ key: m.key, node: m.node });
+    this.retiredCount++;
+    if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
+    for (const [o, l] of this.retired) {
+      if (this.retiredCount <= RETIRED_MAX) break;
+      for (const r of [...l]) this.unretire(o, r.key, true);
     }
+  }
+
+  /** The marker kept of this entity as it was drawn from `key`, no longer kept (`drop`: thrown away), if there is one. */
+  private unretire(id: string, key: string, drop = false): EntityMarker | undefined {
+    const list = this.retired.get(id);
+    const i = list ? list.findIndex((r) => r.key === key) : -1;
+    if (i < 0) return undefined;
+    const [m] = list!.splice(i, 1) as [EntityMarker];
+    if (!list!.length) this.retired.delete(id);
+    this.retiredCount--;
+    if (drop) disposePropNode(m.node);
+    return m;
   }
 
   /** An entity's visual in MapMaker (spawns have their own marker). */
@@ -2192,11 +2208,10 @@ function selectionSize(e: MapEntity): number {
 const PROP_REACH = 6;
 /**
  * Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire):
- * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180).
+ * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
  */
 const RETIRED_MAX = 1024;
-/** What a kept marker is found by: its entity's id and what it was drawn from. */
-const retiredKey = (id: string, key: string): string => `${id}|${key}`;
+const RETIRED_EACH = 2;
 /** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
 const PATH_KEEP_MARGIN = 6;
 
