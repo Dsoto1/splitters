@@ -305,6 +305,9 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- `wip/fixes-b-corefeel2-20261221 · 604be4fdb · 50895310579` (lane B, core-feel: RECUR-SS10, BOT-MELEE-SEMI; green as d625dc166, only CHANGELOG.md differs)
+- `wip/fixes-b-client-20261222 · a1a812cc0 · 50923489650` (lane B: WARM-CLOUD-2, CQ01-RECOIL R1; green as b133a86ac, only CHANGELOG.md differs)
+- `wip/ci-sched-review · c56ff9e59 · 50873167733` (lane A: the timing-table fix; back on the list now 0.12.0 has landed)
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
