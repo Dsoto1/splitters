@@ -29,7 +29,7 @@ A tick has 16.7 ms, so this match has about ten times the room it needs on this 
 
 ## 2. A host that can't keep up (cause A)
 
-Harness, 60 fps page. Host's own player and a guest (60 ms round trip) are within 0.1 m of each other in the typical size, so one column serves both.
+Harness, 60 fps page. Host's own player and a guest (60 ms round trip) are within 0.2 m of each other in the typical size (the host's shown), so one column serves both.
 
 | Match ticks/s | Inputs dropped | Input waits (mean) | Driving: typical / largest | On foot: typical / largest |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ One stall of the match on an otherwise healthy host: 0.4 s gives nothing (browse
 | 1.0 s | 13.4 m | not run | 0 |
 
 - A guest's link stalling: from 0.25 s the buggy is shoved up to 0.6 m a frame while it lasts. From 0.7 s cause A joins in (up to 3 m; 8 m at 1 s).
-- Steady low frame rates: nothing down to 4 fps, 0.3 m at 3, 1.2 m at 2.5, 3 m at 2 (harness). Drawn in the browser at 1-3 fps: up to 4.0 m alone on the road, and 12.9 m after a 3.2 s frame.
+- Steady low frame rates: nothing down to 4 fps, 0.3 m at 3, 1.2 m at 2.5, 3 m at 2 (harness). Drawn in the browser at 1-3 fps: up to 4.0 m alone on the road, and 12.9 m once, in a run whose worst frame took 3.2 s.
 - Two buggies meeting head-on at 60 fps: 0.98 m at most in three crashes.
 
 ## What a player would see
