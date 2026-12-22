@@ -253,7 +253,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Measured before any landing:** every variant on the same seeds, CTF's long stops, a third map, the ladder, teammates in the blast, the full scorecard, and what it costs a player who holds a route with mines. No check run without the lead's word.
 - **Also mine now, measurement only:** HEAT-NEVER (`proto/heat-never`, never merges; no tuning, no text change).
 
-## Claim (2026-12-22 11:40 UTC, lane B weapons session): GR-B2-DOORS, measurement only (lead 11:30; QUEUE GR-B2's open part)
+## Claim (2026-12-22 11:32 UTC, lane B weapons session): GR-B2-DOORS, measurement only (lead 11:30; QUEUE GR-B2's open part)
 - **Files:** none of the game's. A study tool and its report: docs/core-feel/2026-12-22-gr-b2-doors/ on `proto/gr-b2-doors` (never merges), the report on wip/notes-b. packages/shared/src/nav is only read.
 - **Question:** routes know a map's first 14 doors and boards only. How many past the 14th can ever be shut to a bot (locked, one team's, opened only by logic, boarded), on each of the ten maps; and in matches, how often a route goes through one that is shut, and how long the bot stands there. Near zero: closed with that reason.
 
