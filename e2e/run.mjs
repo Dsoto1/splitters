@@ -28457,8 +28457,10 @@ async function sceneretentionFlow(browser) {
           },
         });
       });
-    // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise.)
-    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0${hooks ? '&keycard=1' : ''}`);
+    // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise. `leaveprompt=1`:
+    // "Leave this game?", which every player's match has and automation leaves out: made anew for each match and left on
+    // the window, it held every match played until the page was closed, and no test or probe saw it.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0&leaveprompt=1${hooks ? '&keycard=1' : ''}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
     const cdp = await context.newCDPSession(page);
     await page.evaluate(() => {
