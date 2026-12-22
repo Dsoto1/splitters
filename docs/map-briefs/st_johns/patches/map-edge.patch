@@ -1,0 +1,205 @@
+diff --git a/packages/client/src/backdrop.ts b/packages/client/src/backdrop.ts
+index dfc24ca7c..f1a3a1561 100644
+--- a/packages/client/src/backdrop.ts
++++ b/packages/client/src/backdrop.ts
+@@ -11,7 +11,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+ import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+ import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+ import '@babylonjs/core/Meshes/thinInstanceMesh';
+-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
++import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, terrainHeightAt, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+ import { applySkyGrade } from './skyGradeView.ts';
+ import type { ModelLibrary } from './content/models.ts';
+ import { createPropNode } from './game/propVisuals.ts';
+@@ -325,28 +325,37 @@ export class BackdropVisuals {
+     const sorted = [...edgeHeights].sort((a, b) => a - b);
+     const plain = t ? sorted[Math.floor(sorted.length / 2)]! - 0.5 : area.floor;
+     this.ground = { per, edgeHeights, plain };
+-    const rings = [0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
++    // On terrain the mesh starts at the grid's own edge points, where the map's ground bends too: a straight line between
++    // other points stands over it in places, and the sky shows underneath. Where walls reach a little past the ground, a
++    // level strip (ring -1 to 0) fills what lies between; buildings far off it keep the land past them, as before.
++    const own = t && pastTerrain(area, t) <= 12 ? terrainEdge(t) : null;
++    const rim = own ?? per;
++    const rimHeights = own ? own.map(([x, z]) => edgeHeight(doc, x, z, area.floor)) : edgeHeights;
++    const out = rim.map(([x, z]) => (own ? wayOut(area, x, z) : 0));
++    const rings = [...(out.some((o) => o > 0.01) ? [-1] : []), 0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+     const positions: number[] = [];
+     const uvs: number[] = [];
+     const indices: number[] = [];
+     const water = ground === 'water';
+     const scale = water ? 8 : this.styler.groundScale(ground);
+     // A shoreline border: the land past it drops under the border's sea.
+-    const shore = per.map(([x, z]) => borderStyleAt(doc, x, z) === 'water');
+-    const sea = Math.min(...edgeHeights.filter((_, i) => shore[i])) - 1.1;
++    const shore = rim.map(([x, z]) => borderStyleAt(doc, x, z) === 'water');
++    const sea = Math.min(...rimHeights.filter((_, i) => shore[i])) - 1.1;
+     // A coast side draws its own land past the line (borderCoast.ts): the ground here keeps under it.
+     const coasts = coastSides(doc, area.floor);
+-    per.forEach(([x, z], i) => {
++    rim.forEach(([x, z], i) => {
+       const dx = x - area.centre[0];
+       const dz = z - area.centre[1];
+       const l = Math.hypot(dx, dz) || 1;
+-      for (const d of rings) {
+-        const px = x + (dx / l) * d;
+-        const pz = z + (dz / l) * d;
++      for (const ring of rings) {
++        const d = Math.max(0, ring);
++        const from = ring < 0 ? 0 : out[i]! + d;
++        const px = x + (dx / l) * from;
++        const pz = z + (dz / l) * from;
+         const k = Math.min(1, d / 60);
+         const swell = water ? 0 : Math.sin(px * 0.013) * Math.cos(pz * 0.011) * 2.5 * Math.min(1, d / 200);
+         // Water sits flat; land leaves the map's edge and settles to the plain.
+-        let y = water ? Math.min(area.floor, plain) - 0.4 : edgeHeights[i]! * (1 - k) + plain * k + swell + this.rise(px, pz, d) - (d === 0 ? 0.02 : 0);
++        let y = water ? Math.min(area.floor, plain) - 0.4 : rimHeights[i]! * (1 - k) + plain * k + swell + this.rise(px, pz, d) - (d === 0 ? 0.02 : 0);
+         if (shore[i] && d > 0) y = Math.min(y, sea - 1.5);
+         const coast = coasts.length && d > 0 ? coastHeightAt(coasts, px, pz) : null;
+         if (coast !== null) y = Math.min(y, coast - 0.6);
+@@ -355,9 +364,9 @@ export class BackdropVisuals {
+       }
+     });
+     const n = rings.length;
+-    for (let i = 0; i < per.length; i++) {
++    for (let i = 0; i < rim.length; i++) {
+       const a = i * n;
+-      const b = ((i + 1) % per.length) * n;
++      const b = ((i + 1) % rim.length) * n;
+       for (let r = 0; r < n - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+     }
+     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
+@@ -971,13 +980,36 @@ function perimeter(min: [number, number], max: [number, number], step: number):
+   return out;
+ }
+ 
++/** The far corner of a map's own ground. */
++function terrainEnd(t: TerrainData): [number, number] {
++  return [t.origin[0] + (t.cols - 1) * t.spacing, t.origin[1] + (t.rows - 1) * t.spacing];
++}
++
++/** The terrain's own edge points, going round once. */
++function terrainEdge(t: TerrainData): [number, number][] {
++  return perimeter([t.origin[0], t.origin[1]], terrainEnd(t), t.spacing);
++}
++
++/** How far the play area reaches past the terrain at most (walls or bounds beyond the ground). */
++function pastTerrain(area: PlayArea, t: TerrainData): number {
++  const end = terrainEnd(t);
++  return Math.max(t.origin[0] - area.min[0], t.origin[1] - area.min[1], area.max[0] - end[0], area.max[1] - end[1]);
++}
++
++/** How far it is from (x, z), going away from the area's middle, to the area's edge. */
++function wayOut(area: PlayArea, x: number, z: number): number {
++  const dx = x - area.centre[0];
++  const dz = z - area.centre[1];
++  const side = (d: number, at: number, lo: number, hi: number) => (d > 0 ? (hi - at) / d : d < 0 ? (lo - at) / d : Infinity);
++  return Math.max(0, Math.min(side(dx, x, area.min[0], area.max[0]), side(dz, z, area.min[1], area.max[1]))) * Math.hypot(dx, dz);
++}
++
+ /** Ground height where the map ends: the terrain's edge there, or the lowest floor. */
+ function edgeHeight(doc: MapDocument, x: number, z: number, floor: number): number {
+   const t = doc.terrain;
+   if (!t) return floor - 0.05;
+-  const c = Math.max(0, Math.min(t.cols - 1, Math.round((x - t.origin[0]) / t.spacing)));
+-  const r = Math.max(0, Math.min(t.rows - 1, Math.round((z - t.origin[1]) / t.spacing)));
+-  return vertexY(t, c, r);
++  const end = terrainEnd(t);
++  return terrainHeightAt(t, Math.max(t.origin[0], Math.min(end[0], x)), Math.max(t.origin[1], Math.min(end[1], z))) ?? floor;
+ }
+ 
+ function skyFor(backdrop: Backdrop, doc: MapDocument): SkyDefinition {
+diff --git a/packages/client/test/backdropEdge.test.ts b/packages/client/test/backdropEdge.test.ts
+new file mode 100644
+index 000000000..8cc386c43
+--- /dev/null
++++ b/packages/client/test/backdropEdge.test.ts
+@@ -0,0 +1,88 @@
++import { afterEach, describe, expect, it } from 'vitest';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
++import { buildMapGeometry, newTerrain, terrainHeightAt, type MapDocument, type TerrainData } from '@tiletrigger/shared';
++import { BackdropVisuals } from '../src/backdrop.ts';
++import type { MapStyler } from '../src/mapMeshes.ts';
++import { makeMap } from '../../shared/test/helpers.ts';
++
++const engines: NullEngine[] = [];
++afterEach(() => {
++  for (const e of engines.splice(0)) e.dispose();
++});
++
++const styler = (s: Scene): MapStyler => ({ groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8 }) as unknown as MapStyler;
++
++/** A map whose ground is bumpy right up to its edge, its points `spacing` metres apart. */
++function bumpy(spacing: number, wallsPast = 0): MapDocument {
++  const m = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
++  const t = newTerrain(160, spacing, [0, 0], 'grass');
++  for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) t.heights[r * t.cols + c] = Math.round(90 * Math.sin(c * 1.9 + r * 0.7) + 60 * Math.cos(r * 2.3 - c * 0.4));
++  m.terrain = t;
++  m.backdrop = { sky: 'plain', scenery: 'none', ground: 'grass', haze: 0 };
++  if (wallsPast) m.entities.push({ id: 'block_1', kind: 'block', position: [t.origin[0] - wallsPast + 1, 0, 0], size: [2, 3, 2], yaw: 0, material: 'core.pbr_plaster_white' } as never);
++  return m;
++}
++
++/** The outside ground's mesh, as triangles. */
++function outside(doc: MapDocument): { at(x: number, z: number): number | null } {
++  const engine = new NullEngine();
++  engines.push(engine);
++  const s = new Scene(engine);
++  new BackdropVisuals(s, styler(s)).build(doc, buildMapGeometry(doc));
++  const mesh = s.getMeshByName('backdrop_ground')!;
++  const p = mesh.getVerticesData('position')!;
++  const ix = mesh.getIndices()!;
++  return {
++    /** The highest place of the outside ground straight over or under (x, z), or null where there is none. */
++    at(x, z) {
++      let best: number | null = null;
++      for (let i = 0; i < ix.length; i += 3) {
++        const [a, b, c] = [ix[i]! * 3, ix[i + 1]! * 3, ix[i + 2]! * 3];
++        const den = (p[b + 2]! - p[c + 2]!) * (p[a]! - p[c]!) + (p[c]! - p[b]!) * (p[a + 2]! - p[c + 2]!);
++        if (Math.abs(den) < 1e-9) continue;
++        const u = ((p[b + 2]! - p[c + 2]!) * (x - p[c]!) + (p[c]! - p[b]!) * (z - p[c + 2]!)) / den;
++        const v = ((p[c + 2]! - p[a + 2]!) * (x - p[c]!) + (p[a]! - p[c]!) * (z - p[c + 2]!)) / den;
++        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
++        const y = u * p[a + 1]! + v * p[b + 1]! + (1 - u - v) * p[c + 1]!;
++        if (best === null || y > best) best = y;
++      }
++      return best;
++    },
++  };
++}
++
++/** Places a hand's width past the ground's edge, all round, with the ground's height at the edge there. */
++function* pastEdge(t: TerrainData): Generator<{ x: number; z: number; edge: number }> {
++  const [x0, z0] = t.origin;
++  const x1 = x0 + (t.cols - 1) * t.spacing;
++  const z1 = z0 + (t.rows - 1) * t.spacing;
++  for (let s = 5.3; s < x1 - x0 - 5; s += 0.7) {
++    for (const [x, z, ox, oz] of [[x0 + s, z0, 0, -1], [x0 + s, z1, 0, 1], [x0, z0 + s, -1, 0], [x1, z0 + s, 1, 0]] as const) yield { x: x + ox * 0.01, z: z + oz * 0.01, edge: terrainHeightAt(t, x, z)! };
++  }
++}
++
++describe('the ground past the edge of a map meets the map', () => {
++  for (const [name, spacing, walls] of [['points 2 m apart', 2, 0], ['points 2.5 m apart', 2.5, 0], ['walls that reach 4 m past the ground', 2, 4]] as const) {
++    it(`never stands over the map's own edge, where the sky would show under it, and never leaves a hole (${name})`, () => {
++      const doc = bumpy(spacing, walls);
++      const out = outside(doc);
++      let worst = 0;
++      let deepest = 0;
++      let holes = 0;
++      for (const { x, z, edge } of pastEdge(doc.terrain!)) {
++        const y = out.at(x, z);
++        if (y === null) {
++          holes++;
++          continue;
++        }
++        worst = Math.max(worst, y - edge);
++        deepest = Math.max(deepest, edge - y);
++      }
++      expect(holes).toBe(0);
++      expect(worst).toBeLessThan(0.005);
++      expect(deepest).toBeLessThan(0.05);
++    });
++  }
++});
