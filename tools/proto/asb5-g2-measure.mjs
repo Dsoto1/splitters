@@ -1,10 +1,11 @@
-// PROTO AS-B5-WEAR-G2 (lane B core-feel, never merged): weathering (damp, salt) and friezes together on four houses
-// (tools/proto/asb5-g2-fixture.mjs on; maps/asb5_g2.json): ochre plaster + jade (p), sandstone + jade (s), ivory tile
-// + lapis (l), and p's twin on a 3.2 m terrace (u: the frieze's foot at 6.20 m). One map id: the built map chunk is
-// served with every house's style clean (c), weathered (w), with its frieze (f) or both (b). Software (SwiftShader).
+// PROTO AS-B5-WEAR-G2 (lane B core-feel, never merged): weathering (damp, salt) and friezes together
+// (tools/proto/asb5-g2-fixture.mjs on; maps/asb5_g2.json): AS-B5-WEAR's controls, ochre plaster (p) and sandstone (s),
+// p's twin on a 3.2 m terrace (u: the frieze's foot at 6.20 m), and lane A's G3 houses, Jade Empire (j) and Sunken
+// Dynasty (k). One map id: the built map chunk is served with every house's style clean (c), weathered (w), with its
+// frieze (f), both (b), or both with a cornice (e). Software (SwiftShader).
 //   node tools/proto/asb5-g2-fixture.mjs on && pnpm build
 //   CHROMIUM=<chromium> node tools/proto/asb5-g2-measure.mjs <out> [--only low,medium,high] [--seats 1,2] [--strafe]
-// Solo loads go c b w f f w b c (each version at the same mean place); two seats in both orders, the versions rotated by
+// Solo loads go c b w f f w b c, then e (each of the four version at the same mean place); two seats in both orders, the versions rotated by
 // quality. --strafe: only the shimmer pass (18 m, 24 steps of 4 cm: each region's mean and sd, step by step).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -22,8 +23,8 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const ASSETS = `${ROOT}packages/client/dist/assets/`;
 const CHUNK = ASSETS + readdirSync(ASSETS).find((f) => /^asb5_g2-.*\.js$/.test(f));
 const BOTH = readFileSync(CHUNK, 'utf8');
-const serve = (v) => writeFileSync(CHUNK, BOTH.replace(/proto_g2x_([psl])_[cwfb]/g, `proto_g2x_$1_${v}`));
-if ((BOTH.match(/proto_g2x_[psl]_b/g) ?? []).length !== 4) throw new Error('the map chunk does not hold the four houses');
+const serve = (v) => writeFileSync(CHUNK, BOTH.replace(/proto_g2x_([psjk])_[cwfbe]/g, `proto_g2x_$1_${v}`));
+if ((BOTH.match(/proto_g2x_[psjk]_b/g) ?? []).length !== 5) throw new Error('the map chunk does not hold the five houses');
 process.on('exit', () => writeFileSync(CHUNK, BOTH));
 process.on('SIGTERM', () => process.exit(143));
 mkdirSync(OUT, { recursive: true });
@@ -147,7 +148,7 @@ const FILE = `${OUT}/${STRAFE ? 'strafe' : 'results'}-${QUALITIES.join('_')}-${S
 const results = [];
 const stop = (h, name) => STOPS[h].find((s) => s.name === name);
 const SPLIT = { low: 'cwfb', medium: 'bfwc', high: 'wcbf' };
-for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [...(STRAFE ? 'cb' : seats === 1 ? 'cbwffwbc' : SPLIT[q])].entries()) {
+for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [...(STRAFE ? 'cb' : seats === 1 ? 'cbwffwbce' : SPLIT[q])].entries()) {
   serve(v);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1'); } catch {} }, q);
@@ -166,7 +167,7 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [..
   const views = [];
   const read = async (h) => stats(await page.screenshot({ type: 'png' }), await page.evaluate(pageBoxes, rects(h)));
   if (STRAFE) {
-    for (const h of ['p', 'l']) {
+    for (const h of ['p', 'k']) {
       const s = stop(h, 'far'), steps = [];
       for (let k = 0; k < 24; k++) {
         await page.evaluate(pagePlace, [0, { ...s, pos: [s.pos[0] - 0.46 + k * 0.04, s.pos[1], s.pos[2]] }]);
@@ -185,14 +186,14 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [..
   }
   const places = seats === 1
     ? Object.keys(STOPS).flatMap((h) => STOPS[h].map((s) => ({ name: `${h}-${s.name}`, at: [[h, s.name]] })))
-    : [{ name: 'p-near_l-far', at: [['p', 'near'], ['l', 'far']] }, { name: 'l-near_p-far', at: [['l', 'near'], ['p', 'far']] }];
+    : [{ name: 'j-near_k-far', at: [['j', 'near'], ['k', 'far']] }, { name: 'k-near_j-far', at: [['k', 'near'], ['j', 'far']] }];
   for (const pl of places) {
     for (const [i, [h, n]] of pl.at.entries()) await page.evaluate(pagePlace, [i, stop(h, n)]);
     await sleep(2000);
     await page.evaluate(frames, 4);
     const row = { stop: pl.name, ...(await page.evaluate(pageDraws, 8)) };
     if (seats === 1 && pl.at[0][1] !== 'inside') row.read = Object.fromEntries((await read(pl.at[0][0])).map((r) => [r.id, r]));
-    if (rep < 4) writeFileSync(`${OUT}/${q}-${v}-${seats > 1 ? 'split-' : ''}${pl.name}.png`, await page.screenshot({ type: 'png' }));
+    if (rep < 4 || v === 'e') writeFileSync(`${OUT}/${q}-${v}-${seats > 1 ? 'split-' : ''}${pl.name}.png`, await page.screenshot({ type: 'png' }));
     views.push(row);
     log(`${pl.name} draws ${row.draws} tris ${row.triangles}`);
   }

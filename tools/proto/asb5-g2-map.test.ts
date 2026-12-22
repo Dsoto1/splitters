@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { applyCommand, buildMapDecor, buildingDefinition, loadMap, newMapDocument, openingCommand, roomCommand, type MapDocument } from '../../packages/shared/src/index.ts';
 const ROOT = new URL('../../', import.meta.url).pathname;
 const LIFT = 3.2;
-const MAPS: [string, [string, string, number][]][] = [['asb5_g2', [['p', 'proto_g2x_p_b', 0], ['s', 'proto_g2x_s_b', 0], ['l', 'proto_g2x_l_b', 0], ['u', 'proto_g2x_p_b', LIFT]]]];
+const MAPS: [string, [string, string, number][]][] = [['asb5_g2', [['p', 'proto_g2x_p_b', 0], ['s', 'proto_g2x_s_b', 0], ['u', 'proto_g2x_p_b', LIFT], ['j', 'proto_g2x_j_b', 0], ['k', 'proto_g2x_k_b', 0]]]];
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
   return r as T;
@@ -21,10 +21,12 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
   const packs = new Map<string, [string, number]>();
   for (const [c, [key, style, lift]] of HOUSES.entries()) {
     const bx = c * 10;
-    const made = ok(roomCommand(doc, { x0: bx, y0: 0, x1: bx + 3, y1: 1 }, 0));
+    const laneA = key === 'j' || key === 'k'; // (lane A's G3 house: 3 × 2 bays, window, door, arch)
+    const made = ok(roomCommand(doc, { x0: bx, y0: 0, x1: bx + (laneA ? 2 : 3), y1: 1 }, 0));
     doc = applyCommand(doc, made.command);
     packs.set(made.placement, [style, lift]);
-    doc = applyCommand(doc, ok(openingCommand(doc, { bay: [bx + 1, 0], side: 'S' }, 0, 'door_room')).command);
+    doc = applyCommand(doc, ok(openingCommand(doc, { bay: [bx + 1, 0], side: 'S' }, 0, laneA ? 'door' : 'door_room')).command);
+    if (laneA) doc = applyCommand(doc, ok(openingCommand(doc, { bay: [bx + 2, 0], side: 'S' }, 0, 'arch')).command);
     doc = applyCommand(doc, ok(openingCommand(doc, { bay: [bx, 0], side: 'S' }, 0, 'window')).command);
     doors[key] = [bx * 4 + 2, lift, -4];
   }
@@ -35,11 +37,11 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
     setPieceDefs: doc.setPieceDefs!.map((def) => buildingDefinition(def.id, def.displayName, { ...def.building!, posts: 'none' as const })),
   };
   // Flat ground 5 cm under the floors, a paved path 4 m wide to each door.
-  const [OX, OZ, SP, COLS, ROWS] = [-40, -60, 2, 100, 50];
+  const [OX, OZ, SP, COLS, ROWS] = [-40, -60, 2, 125, 50];
   const heights: number[] = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const [x, z] = [OX + c * SP, OZ + r * SP];
-    heights.push(x >= 98 && x <= 150 && z >= -34 && z <= 14 ? Math.round((LIFT - 0.05 + 1) * 100) : 95);
+    heights.push(x >= 64 && x <= 106 && z >= -34 && z <= 14 ? Math.round((LIFT - 0.05 + 1) * 100) : 95);
   }
   const entities: MapDocument['entities'] = [];
   let n = 0;
@@ -47,7 +49,7 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
     entities.push({ id: `path_${String(++n).padStart(3, '0')}`, kind: 'block', position: [x, y - 0.1, z - 12], size: [4, 0.1, 24], yaw: 0, material: 'core.pbr_limestone', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as MapDocument['entities'][number]);
   }
   entities.push({ id: 'spawn_a', kind: 'spawn', position: [-30, 0, -50], yaw: 0, faction: null } as MapDocument['entities'][number]);
-  entities.push({ id: 'spawn_b', kind: 'spawn', position: [80, 0, -50], yaw: 0, faction: null } as MapDocument['entities'][number]);
+  entities.push({ id: 'spawn_b', kind: 'spawn', position: [180, 0, -50], yaw: 0, faction: null } as MapDocument['entities'][number]);
   doc = {
     ...doc,
     metadata: { ...doc.metadata, id: MAPID, description: 'Throwaway measuring map (AS-B5-WEAR), never committed.', recommendedPlayers: { min: 1, max: 4 }, supportedModes: ['core.tdm'], testOnly: true } as MapDocument['metadata'],
@@ -60,10 +62,13 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
   writeFileSync(`${ROOT}maps/${MAPID}.json`, JSON.stringify(doc) + '\n');
   const stops: Record<string, unknown[]> = {};
   for (const [k, [x, y, z]] of Object.entries(doors)) {
-    stops[k] = [
+    stops[k] = k === 'j' || k === 'k' ? [
+      { name: 'near', pos: [r3(x - 1), y, r3(z - 6)], yaw: 0, pitch: 0.14, note: "lane A's G3 stop" },
+      { name: 'far', pos: [r3(x), y, r3(z - 18)], yaw: 0, pitch: 0.02, note: "lane A's G3 stop" },
+      { name: 'inside', pos: [r3(x), y, r3(z + 7.2)], yaw: Math.PI, pitch: 0.2, note: "lane A's G3 stop" },
+    ] : [
       { name: 'near', pos: [r3(x + 3), y, r3(z - 6)], yaw: 0, pitch: 0.02, note: '6 m from the south wall: foot to eaves' },
       { name: 'far', pos: [r3(x + 2), y, r3(z - 18)], yaw: 0, pitch: 0.02, note: '18 m from the south wall: the whole house' },
-      ...(k === 'p' ? [{ name: 'inside', pos: [r3(x + 3), y, r3(z + 6.5)], yaw: Math.PI, pitch: 0.12, note: 'inside, looking at the south wall' }] : []),
     ];
   }
   // The bands' own boxes on each house's south face, and the wall regions beside the door the numbers are read from.
@@ -73,8 +78,13 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
     const mine = trim.filter((b) => b.max[0] > x - 5 && b.min[0] < x + 18);
     const z0 = Math.min(...mine.map((b) => b.min[2]));
     const front = mine.filter((b) => b.min[2] < z0 + 0.06 && b.max[2] < z0 + 1 && b.max[0] - b.min[0] > 0.05).map((b) => ({ x0: r3(b.min[0]), x1: r3(b.max[0]), y0: r3(b.min[1] - y), y1: r3(b.max[1] - y), z: r3(b.min[2]), m: b.surface?.material, t: b.surface?.tint, tex: b.texOrigin }));
-    const damp = front.filter((b) => b.y1 < 0.45 && b.x1 - b.x0 > 1).sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0))[0]!;
-    regions[k] = { all: mine.length, front, lift: y, x0: r3(damp.x0 + 0.3), x1: r3(damp.x1 - 0.3), z: z0 };
+    const damps = front.filter((b) => b.y1 < 0.45).sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0));
+    // A plain bay's middle; on lane A's houses (no plain bay) the strip between the window and the door.
+    const plain = damps.find((b) => b.x1 - b.x0 > 2 && b.x0 > x + 0.5);
+    const strip = damps.find((b) => Math.abs(b.x0 - (x - 2)) < 0.05);
+    const [a0, a1] = k === 'j' || k === 'k' ? [x - 2.55, (strip?.x1 ?? x - 2) - 0.2] : [plain!.x0 + 0.3, plain!.x1 - 0.3];
+    console.log(k, 'damp pieces', damps.map((b) => `${r3(b.x0 - x)}..${r3(b.x1 - x)}`).join(' '), 'region', a0 - x, a1 - x);
+    regions[k] = { all: mine.length, front, lift: y, x0: r3(a0), x1: r3(a1), z: z0 };
   }
   mkdirSync(`${ROOT}tools/proto/asb5-out`, { recursive: true });
   writeFileSync(`${ROOT}tools/proto/asb5-out/regions-${MAPID}.json`, JSON.stringify(regions, null, 1) + '\n');

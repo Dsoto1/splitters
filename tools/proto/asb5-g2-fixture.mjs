@@ -16,16 +16,27 @@ const plasterRoles = {
   paving: { material: 'core.pbr_limestone' }, roof: { material: 'core.plaster' }, wood: { material: 'core.cedar' }, metal: { material: 'core.brass' },
   facade: 'temple', door: 'oak', glass: 'none',
 };
-const ivory = { ...plasterRoles, stone: { material: 'core.white_tiles', tint: '#ffeec7' }, floor: { material: 'core.sandstone_tiles' }, paving: { material: 'core.sandstone_tiles' }, roof: { material: 'core.white_tiles', tint: '#ffeec7' } };
-// AS-B5-WEAR-G2: each finish clean (c), weathered (w), with its frieze (f) and with both (b). The weathering looks are
-// AS-B5-WEAR's (the ivory's salt: Whitewash, warm); the friezes lane A's (jade on plaster, lapis on ivory), jade on the sandstone.
-const WEAR = { p: { damp: { role: 'stone' }, salt: { material: 'core.plaster', tint: '#f4d49a' } }, s: { damp: { role: 'stone' }, salt: { material: 'core.whitewash', tint: '#e8d4ae' } }, l: { damp: { role: 'stone' }, salt: { material: 'core.whitewash', tint: '#fff8e6' } } };
-const FRIEZE = { p: { frieze: { material: 'core.jade_band' } }, s: { frieze: { material: 'core.jade_band' } }, l: { frieze: { material: 'core.lapis_fan' } } };
-export const STYLES = Object.fromEntries(Object.entries({ p: plasterRoles, s: desert.roles, l: ivory }).flatMap(([k, roles]) => [
+// AS-B5-WEAR-G2: each house clean (c), weathered (w), with its frieze (f), with both (b), and both with a cornice (e).
+// p and s: AS-B5-WEAR's two controls (jade friezes; no cornice of their own, so e is b). j and k: lane A's Jade Empire
+// and Sunken Dynasty houses, roles and looks from proto/art02-g3 cc0c40b2d tools/proto/art02-g3-fixture.mjs, unchanged
+// (j: c = their j0, f = j1, b = j2, damp only, e = j3; k: c = s0, f = s1, b = s2, e = s3, on plain ivory plaster).
+const jade = { ...plasterRoles, trim: { material: 'core.pbr_limestone' } };
+const ivoryTile = { ...jade, stone: { material: 'core.white_tiles', tint: '#ffeec7' }, trim: { material: 'core.temple_sandstone' }, floor: { material: 'core.sandstone_tiles' }, paving: { material: 'core.sandstone_tiles' }, roof: { material: 'core.white_tiles', tint: '#ffeec7' } };
+const ivoryPlaster = { ...ivoryTile, stone: { material: 'core.plaster', tint: '#f1dab2' }, roof: { material: 'core.plaster', tint: '#f1dab2' } };
+const DAMP = { damp: { role: 'stone' } }, EDGE = { cornice: { role: 'trim' } };
+const JB = { frieze: { material: 'core.jade_band' } }, LB = { frieze: { material: 'core.lapis_fan' } };
+const HOUSES = {
+  p: [plasterRoles, { ...DAMP, salt: { material: 'core.plaster', tint: '#f4d49a' } }, JB],
+  s: [desert.roles, { ...DAMP, salt: { material: 'core.whitewash', tint: '#e8d4ae' } }, JB],
+  j: [jade, DAMP, JB, jade, { ...JB, ...DAMP, ...EDGE }],
+  k: [ivoryTile, { ...DAMP, salt: { material: 'core.whitewash', tint: '#fff6e0' } }, LB, ivoryPlaster, { ...LB, ...DAMP, salt: { material: 'core.plaster', tint: '#fbeccd' }, ...EDGE }],
+};
+export const STYLES = Object.fromEntries(Object.entries(HOUSES).flatMap(([k, [roles, wear, frieze, eRoles, e]]) => [
   [`proto_g2x_${k}_c`, [`PROTO G2X ${k} clean`, roles, {}]],
-  [`proto_g2x_${k}_w`, [`PROTO G2X ${k} weathered`, roles, WEAR[k]]],
-  [`proto_g2x_${k}_f`, [`PROTO G2X ${k} frieze`, roles, FRIEZE[k]]],
-  [`proto_g2x_${k}_b`, [`PROTO G2X ${k} both`, roles, { ...WEAR[k], ...FRIEZE[k] }]],
+  [`proto_g2x_${k}_w`, [`PROTO G2X ${k} weathered`, roles, wear]],
+  [`proto_g2x_${k}_f`, [`PROTO G2X ${k} frieze`, roles, frieze]],
+  [`proto_g2x_${k}_b`, [`PROTO G2X ${k} both`, roles, { ...wear, ...frieze }]],
+  [`proto_g2x_${k}_e`, [`PROTO G2X ${k} both, cornice`, eRoles ?? roles, e ?? { ...wear, ...frieze }]],
 ]));
 const file = (id) => `${ROOT}content/styles/${id}.json`;
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit' });
