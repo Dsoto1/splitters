@@ -32,7 +32,8 @@ describe('city kit', () => {
     const west = pieces.filter((p) => p.at[0] < -4 && p.at[1] === 0 && p.piece !== 'Trim_Column_Center');
     expect(west.map((p) => p.piece)).toEqual(['Brick_Window_Trim_Single', 'Brick_BottomTrim', 'Brick_Window_Trim_Single']);
     expect(pieces.some((p) => p.piece === 'Cornice_Brick_Center' && p.at[1] === 4)).toBe(true);
-    expect(pieces.filter((p) => p.piece === 'Trim_Column_Center').length).toBe(2);
+    // Two outer corners: a column up to the roof line, and on it the pier the two cornices end at.
+    expect(pieces.filter((p) => p.piece === 'Trim_Column_Center').map((p) => p.at[1])).toEqual([0, 4, 0, 4]);
     // Upstairs gets the upper-floor pieces, and the ground floor no cornice once something is built on top.
     const two = buildFacades(makeMap([t('a', 'core.room', 0, 0, 0, 0, { options: { facade: 'brick' } }), t('b', 'core.room', 0, 0, 1, 0, { options: { facade: 'brick' } })]));
     expect(two.some((p) => p.at[1] === 4 && p.piece === 'Brick_Plain_3')).toBe(true);

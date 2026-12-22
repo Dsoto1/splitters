@@ -1640,14 +1640,14 @@ interface FacadeEnd {
   cornice?: readonly [piece: string, behind: number, before: number];
 }
 /** Facades drawn from models (the city kit, and the Orbital and Neon packs' own pieces); the box-built Style Pack facades are packFacadeBoxes. */
-const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; column: string; end?: FacadeEnd; file: string }>> = {
-  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', column: 'Trim_Column_Center', end: { ground: ['Brick_Plain_3', 4], upper: ['Brick_Plain_3', 4], cornice: ['Brick_Plain_1', 0.533, 0] }, file: CITY_FACADE_FILE },
-  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', column: 'Metal_Column_Center', end: { ground: ['Metal_Plain_1', BAND], upper: ['Brick_Plain_3', 4], cornice: ['Metal_Plain_1', 0.133, 0.133] }, file: CITY_FACADE_FILE },
-  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', column: 'Trim_Column_Center', end: { ground: ['Trim_Plain_3', 4], upper: ['Trim_Plain_3', 4] }, file: CITY_FACADE_FILE },
+const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; crown: number; column: string; cap?: string; end?: FacadeEnd; file: string }>> = {
+  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', crown: BAND, column: 'Trim_Column_Center', end: { ground: ['Brick_Plain_3', 4], upper: ['Brick_Plain_3', 4], cornice: ['Brick_Plain_1', 0.533, 0] }, file: CITY_FACADE_FILE },
+  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', crown: BAND, column: 'Metal_Column_Center', cap: 'Trim_Column_Center', end: { ground: ['Metal_Plain_1', BAND], upper: ['Brick_Plain_3', 4], cornice: ['Metal_Plain_1', 0.133, 0.133] }, file: CITY_FACADE_FILE },
+  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', crown: BAND, column: 'Trim_Column_Center', end: { ground: ['Trim_Plain_3', 4], upper: ['Trim_Plain_3', 4] }, file: CITY_FACADE_FILE },
   // Style Packs: our own pieces (tools/content/prepare-packs.mjs), on the same 8/3 m bays and 4 m storeys.
-  hull: { ground: ['Hull_Viewport', 'Hull_Panel'], upper: ['Hull_Viewport', 'Hull_Panel'], band: 'Hull_Band', cornice: 'Hull_Cornice', column: 'Hull_Column', file: 'packs/facades_orbital.glb' },
-  glass: { ground: ['Glass_Lobby', 'Glass_Pane'], upper: ['Glass_Lit', 'Glass_Pane'], band: 'Glass_Band', cornice: 'Glass_Cornice', column: 'Glass_Column', file: 'packs/facades_neon.glb' },
-  neon: { ground: ['Neon_Shop', 'Neon_ShopWall'], upper: ['Neon_Window', 'Neon_Wall'], band: 'Neon_Band', cornice: 'Neon_Cornice', column: 'Neon_Column', file: 'packs/facades_neon.glb' },
+  hull: { ground: ['Hull_Viewport', 'Hull_Panel'], upper: ['Hull_Viewport', 'Hull_Panel'], band: 'Hull_Band', cornice: 'Hull_Cornice', crown: 0.45, column: 'Hull_Column', file: 'packs/facades_orbital.glb' },
+  glass: { ground: ['Glass_Lobby', 'Glass_Pane'], upper: ['Glass_Lit', 'Glass_Pane'], band: 'Glass_Band', cornice: 'Glass_Cornice', crown: 0.6, column: 'Glass_Column', file: 'packs/facades_neon.glb' },
+  neon: { ground: ['Neon_Shop', 'Neon_ShopWall'], upper: ['Neon_Window', 'Neon_Wall'], band: 'Neon_Band', cornice: 'Neon_Cornice', crown: 0.7, column: 'Neon_Column', file: 'packs/facades_neon.glb' },
 };
 type FacadeSet = NonNullable<(typeof FACADE_SETS)[Facade]>;
 const piecesOf = (f: FacadeSet) => [...f.ground, ...f.upper, f.band, f.cornice, f.column];
@@ -1783,7 +1783,12 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
       const top = Math.max(...[sides.get(a)!, sides.get(b)!].map((st) => Math.max(...edgeSegments(st, half, levelHeight).map((g) => g[3]))));
       const ca = standOff(gx, gy, gz, sx > 0 ? 'E' : 'W') - FACADE_OUT / 2;
       const cb = standOff(gx, gy, gz, sz > 0 ? 'N' : 'S') - FACADE_OUT / 2;
-      for (let y = 0; y < top - 1e-6; y += levelHeight) out.push({ piece: set.column, file: set.file, at: [cx + sx * (half + ca), baseY + y, cz + sz * (half + cb)], yaw: 0, sx: 1, sy: Math.min(levelHeight, top - y) / 4 });
+      const pillar = (piece: string, y: number, tall: number) => out.push({ piece, file: set.file, at: [cx + sx * (half + ca), baseY + y, cz + sz * (half + cb)], yaw: 0, sx: 1, sy: tall / 4 });
+      for (let y = 0; y < top - 1e-6; y += levelHeight) pillar(set.column, y, Math.min(levelHeight, top - y));
+      // Over the roof line the two cornices stop at our wall's corner: the column goes on, a little past them, round their ends.
+      if (roofed || top < levelHeight - 1e-6) continue;
+      pillar(set.column, top, set.crown + 0.12);
+      if (set.cap) pillar(set.cap, top + set.crown + 0.06, 0.12);
     }
   }
   return out;

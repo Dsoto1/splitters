@@ -156,3 +156,34 @@ describe('a facade drawn from models is shut where it ends', () => {
     }
   });
 });
+
+describe('the corner of a facade drawn from models is shut over the roof line', () => {
+  it.each(KITS)('%s: no look past the corner column, between the two cornices or down into it', (facade) => {
+    const triangles = drawn(makeMap([room('a', 0, 0, 0, facade)]));
+    // How tall the cornice is: what a look straight down meets over the middle of the north wall.
+    const tall = 3 - reach(triangles, [0.1, 7, 4.25], [0, -1, 0]);
+    expect(tall).toBeGreaterThan(0.4);
+    for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const) {
+      const corner = near(triangles, [cx * 4, 0, cz * 4], 3.2);
+      const open: string[] = [];
+      // From 3 m off, all round the corner's outside, at the middle of what is over the column: stopped by our wall's corner at the latest.
+      for (let turn = 4; turn < 90; turn += 6) {
+        const [dx, dz] = [cx * Math.cos((turn * Math.PI) / 180), cz * Math.sin((turn * Math.PI) / 180)];
+        for (let y = 4.05; y < 4 + tall - 0.04; y += 0.09) if (reach(corner, [cx * 4.16 + dx * 3, y, cz * 4.16 + dz * 3], [-dx, 0, -dz]) > 3.3) open.push(`${turn} degrees round, ${(y - 4).toFixed(2)} m over the roof line`);
+      }
+      // And from above, over the square the two facades leave.
+      for (let u = 4.03; u < 4.32; u += 0.05) for (let v = 4.03; v < 4.32; v += 0.05) if (reach(corner, [cx * u, 8, cz * v], [0, -1, 0]) > 4 - tall + 0.05) open.push(`down at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+      expect(open.slice(0, 5), `corner ${cx}, ${cz}: ${open.length} looks get past`).toEqual([]);
+    }
+  });
+
+  it.each(KITS)('%s: nothing goes up under a storey above, at an inner corner or over a low wall', (facade) => {
+    const dressed = (id: string, x: number, y: number, z = 0, edges?: Edges) => room(id, x, y, z, facade, edges);
+    /** Which corners a column goes on over, by its foot on the roof line (the columns below stand a whole storey high). */
+    const over = (...tiles: Tile[]) =>
+      buildFacades(makeMap(tiles)).filter((f) => /Column/.test(f.piece) && f.sy < 0.5 && f.at[1] > 0 && f.at[1] % 4 === 0).map((f) => `${Math.round(f.at[0] / 4) * 4} ${f.at[1]} ${Math.round(f.at[2] / 4) * 4}`).sort();
+    expect(over(dressed('a', 0, 0), dressed('b', 0, 0, 1)), 'two storeys').toEqual(['-4 8 -4', '-4 8 4', '4 8 -4', '4 8 4']);
+    expect(over(dressed('a', 0, 0), dressed('b', 1, 0), dressed('c', 1, 1)), 'an L of three rooms, its inner corner at 4, 4').toEqual(['-4 4 -4', '-4 4 4', '12 4 -4', '12 4 12', '4 4 12']);
+    expect(over(dressed('a', 0, 0, 0, { '0,0,0:N': 'half', '0,0,0:E': 'half' })), 'two low walls').toEqual(['-4 4 -4', '-4 4 4', '4 4 -4']);
+  });
+});

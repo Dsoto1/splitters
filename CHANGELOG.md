@@ -28,6 +28,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the Pool Locker Wing's outside walls and the Gym Front's two side walls are the gym's dark brick; they showed patches of the orange brick kept for indoors.
 - Fixed: the two-storey library set pieces are plaster indoors from floor to roof upstairs, and the Faceted Hall End's spiral stair is stone; the outside's roof shingles no longer show round the windows, in the corners or on the steps.
 - Fixed: a building's brick, shop or plaster front (the Facade option) no longer shows its hollow inside, in a strip 32 cm wide, where it ends beside a plain wall (Riot Junction, Hollowmere Manor, St. Jasper's gym and six more maps).
+- Fixed: at a building's corners the parapet of a front from the Facade option (brick, shop, plaster, hull, glass, neon) no longer has a notch in it: the corner column goes on past the roof line (Riot Junction, Halcyon Station, St. Jasper's gym and nine more maps).
 - MapMaker: the Stair End Bay (3 floors) can have windows in its end wall (option **End front**): on every floor, in pairs, or over the lobby's door only. The one with the roof stair has the paired set too.
 - MapMaker: the Basement Stair Bay can end a hall (option **End**, Stone wall): a stone wall with a round-arched doorway to the outside.
 - MapMaker: the Gable Annex's bare west wall can have a blind stone arch or the tall leaded window of its other side (option **West wall**).
