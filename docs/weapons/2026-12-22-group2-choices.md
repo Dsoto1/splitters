@@ -72,8 +72,8 @@ The common pickup sounds (`pickup.weapon`, `pickup.throwable`) are Kenney's toda
 On paper only, against main d9a44c17c. Nothing is built: all five choices are approved, and building still waits for the core gameplay work and the feature conditions, one feature at a time. Every case is **written, not played**. **Approved** means the case follows from the
 owner's words; **proposed** means it's my reading, for the lead and GPT to agree or change.
 
-**Settled:** F2 (exactly 3 s stays), F5 (one unbroken hold; MASTER now says "continuously") and F6 (the teammate's own hold). **Open with the owner, so written as the game does it today:** F12 (taking the
-dropped flag again) and E18 (the big map). Damage numbers stay as they are.
+**Settled by the owner at 21:49 UTC** ([MASTER](https://github.com/Dsoto1/splitters/blob/f12f38a941/docs/audits/gpt/MASTER.md), "Group 2 gameplay"): F12 (taking the dropped flag again), E18 (the big map), and rule 3's words: "Keep
+the same flag after at least 3 s of continuous possession. A shorter carry drops it at the trigger. Never restore a lost flag." No question of these pages is open with the owner. "Proposed" rows stay proposed.
 
 ## Cases for choice 3: the flag
 
@@ -83,21 +83,30 @@ How time is counted. A second is 60 ticks, so 3 s is 180. In a tick, players mov
 | # | Case | Expected | Basis |
 |---|---|---|---|
 | F1 | Taken 179 ticks before the mine triggers | It drops where the mine triggered; the player goes back without it | Approved |
-| F2 | Taken exactly 180 ticks before | The player goes back with it | Approved ("held 3 s ago") |
+| F2 | Taken exactly 180 ticks before | The player goes back with it | Approved ("at least 3 s") |
 | F3 | Taken 181 ticks before, or long ago | The player goes back with it | Approved |
-| F4 | Held 3 s ago, lost since, not carrying now | The player goes back without it. The flag stays where it is: lying, home or with somebody else | Approved ("never restore") |
-| F5 | Held 3 s ago, lost, taken again 1 s ago | It drops: what counts is one unbroken hold of 3 s | Approved |
-| F6 | Passed to a teammate. There is no key for it: the carrier loses it and a teammate touches it | The teammate's own hold counts, from their own touch. The first carrier's time is never handed on | Approved ("they also held") |
+| F4 | Held for 3 s or more, lost since, not carrying now | The player goes back without it. The flag stays where it is: lying, home or with somebody else | Approved ("never restore") |
+| F5 | Held 3 s ago, lost, taken again 1 s ago, even by the same player and the same flag | It drops. Losing it ends the carry; the new touch starts a new one from 0 | Approved ("continuous") |
+| F6 | Passed to a teammate. There is no key for it: the carrier loses it and a teammate touches it | The teammate's own hold counts, from their own touch. The first carrier's time is never handed on | Approved ("continuous possession") |
 | F7 | The first carrier steps on a mine while the teammate carries it | Only the first carrier moves; the teammate keeps the flag | Approved |
 | F8 | Scored in between, then the mine | The point stays, the flag stays home, the player goes back without it | Approved |
 | F9 | The mine at the scoring base, carrier for 3 s or more, stepped on before the touch that would score | Back with the flag, no point. The mine acts before scoring in the same tick | Proposed |
 | F10 | The carrier's place 3 s ago is their own base and their own flag is home by now | It scores at once in the same tick, by today's rule | Proposed |
 | F11 | The mine at the enemy flag's stand: taken and triggered at once | The flag drops there, lying (not home), with its usual return timer. A defender's touch sends it home, an attacker's takes it | Approved |
-| F12 | As F11, but the player stood still for 3 s, so their old place is within the 1.3 m touch | As today: the touch hands them the flag again in the same tick. **Open with the owner:** must they first leave the 1.3 m once? The lead and GPT recommend yes | **Open** |
+| F12 | As F11, but the rewind ends within 1.3 m of the dropped flag (the player hardly moved) | They don't get it in the same tick. Only they must leave the pickup radius once before they can take it again. No cooldown | Approved |
+| F12a | They step out of the radius and straight back in | They take it on the first tick back inside | Approved |
+| F12b | They stay inside, however long | They never get it that way | Approved |
+| F12c | The rewind already ends outside the radius | Nothing more to leave: walking to it takes it at once | Approved |
+| F12d | A teammate touches it, in the same tick too | Theirs at once, whatever the slot order | Approved |
+| F12e | A defender touches it while the first carrier stands there | It goes home as today. Dropped at its stand, it then stands within that player's reach again: they must still leave once | The first part today's rule, the second proposed |
+| F12f | A teammate took it and lost it again, right beside the first carrier, who hasn't left the radius since | They must still leave once; "left" is measured from wherever that flag now is | Proposed |
+| F12g | They leave, take it again, and trigger a second mine 179 or 180 ticks after that touch | 179: it drops, and the radius counts again. 180: it goes back with them | Approved |
+| F12h | They leave, take it again and score | It counts, with nothing left over for the next flag | Approved |
+| F12i | They stand on the edge: 1.3 m level and 2 m in height, as a touch is measured today | Inside is inside for both: what lets you take it is what you must leave | Proposed |
 | F13 | Dropped over the void or in lava | Home at once, as any drop today | Today's rule |
-| F14 | No valid place to go back to, so no move | The flag stays with the carrier: nobody gained any ground | Proposed |
+| F14 | No valid place to go back to, so no move | The flag stays with the carrier, a short carry too: nobody gained any ground. (Read to the letter, "a shorter carry drops it at the trigger" would drop it here; to be agreed before building) | Proposed |
 | F15 | Died and came back within the 3 s | The memory begins again with each life: nobody goes back into a life that ended | Proposed |
-| F16 | Two mines within 3 s | The second counts from the memory as it is; a rewind doesn't lengthen a hold | Proposed |
+| F16 | Two mines within 3 s | The second counts from the memory as it is. A carrier who kept the flag through the first is still carrying without a break; the rewind itself doesn't lengthen the carry | Proposed |
 | F17 | Overtime's tie-break (time with the flag) | Time already counted stays | Proposed |
 | F18 | Forts, which runs the same flags inside it | The same cases F1, F2 and F11 once more there | Proposed |
 | F19 | The host leaves and another player's machine takes over | The checkpoint keeps scores and carry times, not flag places. The 3 s memory starts empty; with no memory there is no move (F14) | Proposed |
@@ -115,7 +124,7 @@ The match decides who is affected and until when, and tells only that player, as
 | E3 | A gun without backup sights (Laser Rifle, Flak Cannon, Sawed-Off) and a scoped gun, aimed | Optic, scope and reticle exactly as without the EMP | Approved |
 | E4 | A second EMP after 1 s | 3 s from the second: 4 s in all, not 6. No display comes back in between, not for one frame | Engineering (above) |
 | E5 | Two EMPs in the same tick | 3 s | Engineering |
-| E6 | The end: ticks 179, 180 and 181 | Hidden, then all three back in the same frame, never one by one | Approved |
+| E6 | The end: ticks 179, 180 and 181 | Hidden, then everything back in the same frame, the big map's markers too, never one by one | Approved |
 | E7 | What comes back | The ammo count of now, after shots, a reload or a change of gun in between; no old hit marker; the minimap as the player had set it (off stays off, as in four-player split) | Proposed |
 | E8 | Death during it | It ends with the life; the new life starts with all three | Proposed |
 | E9 | The match or round ends | Ended | Proposed |
@@ -127,8 +136,15 @@ The match decides who is affected and until when, and tells only that player, as
 | E15 | A bot is hit | Bots read no display, so nothing changes for them. To be said plainly on the weapon's page | Proposed |
 | E16 | Reduce flashing on | The displays just go and return: no flicker, no static, no flash. A moment in the flicker check | CLAUDE.md |
 | E17 | Someone watching the affected player | The watcher's own display stays whole | Proposed |
-| E18 | The big map (M) opened meanwhile | As today: it opens and shows its dots, the same ones as the minimap. **Open with the owner:** does it lose them too for the 3 s? The lead and GPT recommend yes | **Open** |
-| E19 | Damage numbers, the kill mark, the sound of a hit | Damage numbers and sound stay (approved: "only" the three). The kill mark is drawn by the hit marker itself, so it goes with it | Approved, the kill mark proposed |
+| E18 | The big map (M) opened meanwhile | It opens, with its fixed layout readable, and no live player markers | Approved |
+| E18a | It is already open when the EMP hits | It stays open; the markers go in the same frame as the minimap | Approved |
+| E18b | Closed and opened again half-way, several times | No marker at any opening, not for one frame. (Today the map draws again only when something on it changed: the hiding must count as a change) | Approved |
+| E18c | Open when it ends | The markers come back in the same frame as the minimap, hit markers and ammo count | Approved |
+| E18d | A teammate's big map, and the shooter's | Every marker as always, the affected player's too | Approved |
+| E18e | Which markers are "live player markers" | Teammates, squadmates and the enemies a UAV shows. Also a ping that follows an enemy, and your own arrow, since it is a live marker as well | The first three approved, the last two proposed |
+| E18f | Objectives, and pings on a place | They stay. An objective that a player carries (a flag) moves with them and so gives them away: its marker goes while it is carried | Proposed |
+| E18g | Split screen's shared panel, one seat hit | It belongs to all seats: only the affected seat's own arrow goes | Proposed |
+| E19 | Damage numbers, sights and scopes, the kill mark, the sound of a hit | Damage numbers, sights and scopes stay usable. The hit's sound stays. The kill mark is drawn by the hit marker itself, so it goes with it | Approved, the sound and the kill mark proposed |
 
 ## Cases for choice 1: Barrier Foam
 
