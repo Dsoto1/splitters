@@ -92,8 +92,11 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     this step picks the upper rule up at its next edit. Kit set pieces and every shipped map are unchanged.
   - **Ladder** (section 3), proved level by level: paint, Materials, a storey's style, the structure's style with its
     upper rule, the theme's; a copy's own style (old data) stays on top of the building's storey styles, as in 3.1.
-  - **Left out:** My styles' `building` section (posts, the upper rule) needs a field in the map's `lookDefs`, a format
-    change (v80), so it waits for the lead's call; My styles still hold roles only. A storey's post look (timber,
+  - **Left out:** My styles' `building` section (posts, the upper rule; the trim too, since 3b) needs a field in the map's
+    `lookDefs`, a format change (v80), so it waits for the lead's call; My styles still hold roles only. The building
+    wears the style as it is saved, so what its style gives beyond the roles goes from it: since 2026-12-22 "Save as my
+    style…" names it before you save (`lookLossNote`, shared editor/myLooks.ts: read off the building before and after,
+    so the words go by themselves once My styles hold it). A storey's post look (timber,
     quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape). The
     roof slab over the top storey stays the roof's (its edge shows as a band of the building's roof material between
     a restyled top storey's walls and its parapet or gable ends, as it does under any style): a storey's style is its

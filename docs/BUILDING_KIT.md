@@ -585,7 +585,10 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   map's themes** (the looks of the packs for the map's Structure theme), **My looks**, **All looks** (those made for the
   piece first). **Save as my look…** (under Look) names the piece's look as it shows, your paint across the piece
   included, and keeps it in this browser; the piece then wears it and looks exactly the same (a role no layer gives is
-  left out, so it keeps following the theme). On a piece wearing one of your looks the dialog offers **Update** it:
+  left out, so it keeps following the theme). A building in a style that gives more than materials doesn't: its trim, its
+  posts' look and its upper storeys' own materials aren't held by a style of your own, and the dialog names those that go
+  before you save (2026-12-22; `lookLossNote`, shared `editor/myLooks.ts`; docs/MAPMAKER_DRESS.md, 3.3 "Left out"). On a
+  piece wearing one of your looks the dialog offers **Update** it:
   every piece wearing it changes with it. **My looks** (Set pieces tab) lists your looks and the map's own: **Apply**
   puts the selected set pieces in one (with none selected, **Place in it** makes it the look new pieces are placed in),
   **Rename…**, **Delete** (maps keep their copy), and **Save to my looks** for a look that came with a map. Several
