@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type MapPath } from '../src/index.ts';
+import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, TrackGeometry, type MapDocument, type MapPath } from '../src/index.ts';
 
 /** A map on a slope (rising 1 m every 4 m east) with one dirt path across it, west to east. */
 function sloped(path: Partial<MapPath> = {}): MapDocument {
@@ -45,6 +45,37 @@ describe('paths', () => {
     expect(keptCount).toBeGreaterThan(from.heights.length / 3);
     // Another grid: lay it again.
     expect(relaidPaths(from, laid, { ...far, spacing: far.spacing * 2 }, doc.paths!)).toBeNull();
+  });
+
+  // (docs/perf/2026-12-22-mapmaker-save.md: a structure's Save moves the ground near a road, and every road is laid again.)
+  it('laid again on a ground that moved: no point looks for its nearest road again, and the ground is as if laid for the first time', () => {
+    const doc = sloped({ points: [[-12, 0, -6], [0, 0, 4], [12, 0, 2]] });
+    const one = doc.paths![0]!;
+    const paths: MapPath[] = [
+      one,
+      { ...one, id: 'path_b', style: 'asphalt', width: 6, points: [[2, 0, -14], [-3, 0, 14]] },
+      { ...one, id: 'ring', width: 2, closed: true, points: [[-8, 0, -8], [8, 0, -9], [0, 0, 9]] },
+      { ...one, id: 'brook', width: 3, uses: ['river'], points: [[-15, 0, 12], [14, 0, 9]] },
+    ];
+    const t = { ...doc.terrain!, foliage: doc.terrain!.materials.map(() => 3) };
+    /** The same paths as new objects: nothing kept from an earlier laying. */
+    const afresh = (g: typeof t) => layPathsIntoTerrain(g, JSON.parse(JSON.stringify(paths)) as MapPath[]);
+    expect(layPathsIntoTerrain(t, paths)).toEqual(afresh(t));
+    const nearest = vi.spyOn(TrackGeometry.prototype, 'nearest');
+    const moved = { ...t, heights: t.heights.map((h, i) => h + (i % 7) * 30) };
+    const again = layPathsIntoTerrain(moved, paths);
+    expect(nearest).not.toHaveBeenCalled();
+    nearest.mockRestore();
+    expect(again).toEqual(afresh(moved));
+    // Another grid (Change grid), and back.
+    const fine = newTerrain(40, 1);
+    const finer = { ...fine, heights: fine.heights.map((_, i) => (i * 13) % 90) };
+    expect(layPathsIntoTerrain(finer, paths)).toEqual(afresh(finer));
+    expect(layPathsIntoTerrain(t, paths)).toEqual(afresh(t));
+    // A road through a hill's tunnel leaves the ground over it alone, wherever the hill is by then.
+    const cut = [{ min: [-20, -5, -20] as [number, number, number], max: [20, 5, 20] as [number, number, number] }];
+    const hill = { ...t, heights: t.heights.map(() => 900) };
+    expect(layPathsIntoTerrain(hill, paths, cut).heights).toEqual(layPathsIntoTerrain(hill, JSON.parse(JSON.stringify(paths)) as MapPath[], cut).heights);
   });
 
   it('lay into the ground: level across, painted, and only near the path', () => {
