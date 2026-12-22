@@ -10,6 +10,6 @@ git checkout --quiet --detach "$1"
 echo "HEAD $(git rev-parse HEAD) (short $(git rev-parse --short HEAD)), clean: $(git status --porcelain | wc -l) changes"
 time pnpm build
 [ -z "$(git status --porcelain)" ] || { echo "the build changed the worktree"; git status --short; }
-rm -rf "$OUT"
+rm -rf "$OUT"; mkdir -p "$(dirname "$OUT")"
 mv packages/client/dist "$OUT"
 du -sh "$OUT"; find "$OUT" -type f | wc -l

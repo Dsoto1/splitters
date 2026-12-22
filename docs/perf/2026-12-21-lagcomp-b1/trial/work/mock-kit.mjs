@@ -1,4 +1,4 @@
-// A kit with a stand-in for the game AND for the drill, to try test-kit.mjs itself in a minute: node work/mock-kit.mjs <folder> → <folder>/mock.zip
+// A kit with a stand-in for the game AND for the drill, to try test-kit.mjs itself in a minute: node work/mock-kit.mjs <folder> → <folder>/mock.zip   (after a pack: it takes kit.json from kit/)
 // It keeps to what the walk touches: the page's handles (__cs, __couch, __sim), the drill's (__drill, its card, Backspace, its post), a mouse that is taken by a click.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

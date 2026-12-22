@@ -36,7 +36,7 @@ const LOOKS = list(need('looks'));
 const ALSO = list(args.also);
 const OUT = path.resolve(args.out ?? path.join(HERE, 'kit'));
 const ZIP = path.resolve(args.zip ?? path.join(HERE, 'b1-evening.zip'));
-const DRILL = path.resolve(args.drill ?? path.join(HERE, 'drill/drill.js'));
+const DRILL = path.resolve(args.drill ?? path.join(HERE, 'drill.js'));
 if (OUT === path.parse(OUT).root || OUT === HERE) die(`won't write a kit over ${OUT}`);
 
 const traces = list(need('trace')).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
@@ -173,6 +173,7 @@ const BELONGS = ['README.txt', 'b1', 'common', 'drill.js', 'kit.json', 'start.mj
 const strange = (names) => names.filter((n) => !BELONGS.includes(n));
 const inFolder = strange(fs.readdirSync(OUT));
 if (inFolder.length) die(`${OUT} holds ${inFolder.join(', ')}, which must not go into the zip: nothing was packed`);
+fs.mkdirSync(path.join(HERE, 'tmp'), { recursive: true });
 const stage = fs.mkdtempSync(path.join(HERE, 'tmp', 'zip-'));
 fs.symlinkSync(OUT, path.join(stage, NAME));
 fs.rmSync(ZIP, { force: true });

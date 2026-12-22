@@ -2,7 +2,7 @@
 # The kit from the two builds and the traces: pack.sh [drill.js] [more pack.mjs options]. One command, for a newer drill too.
 # With everything the full match asked for as well, unless that takes the zip past 100 MB: then the drill's own files, and the rest is named.
 D=$(cd "$(dirname "$0")/.." && pwd)
-DRILL=${1:-$D/drill/drill.js}; shift
+DRILL=${1:-$D/drill.js}; shift
 # (OUT and ZIP: elsewhere, for a rehearsal.)
 OUT=${OUT:-$D/kit}; ZIP=${ZIP:-$D/b1-evening.zip}
 pack() {

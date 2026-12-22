@@ -3,7 +3,7 @@
  * The finished kit, tried as its owner will: the zip unpacked into an empty folder, started with a bare environment,
  * and played in a browser that isn't driven as far as the page can tell. Kept outside the kit.
  *
- *   heavy.sh work/no-network.sh node test-kit.mjs --zip b1-evening.zip --shots <dir> [--node18 <a Node 18>] [--size 640x360] [--only b1-60-2] [--full 1]
+ *   work/no-network.sh node test-kit.mjs --zip b1-evening.zip --shots <dir> [--node18 <a Node 18>] [--size 640x360] [--only b1-60-2] [--full 1]
  *
  * (`no-network.sh`: with no network at all but this machine's own 127.0.0.1.)
  *
@@ -60,7 +60,7 @@ const KIT = path.join(room, tops[0]);
 console.log(`       ${KIT}: ${fs.readdirSync(KIT).join(', ')}`);
 const ABSENT = JSON.parse(fs.readFileSync(path.join(KIT, 'kit.json'), 'utf8')).absent ?? [];
 if (ABSENT.length) console.log(`       in neither full build, though the game asks: ${ABSENT.join(' ')}`);
-const BARE = { PATH: '/opt/node22/bin:/usr/bin:/bin' };
+const BARE = { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin` };
 const running = new Set();
 /** The Node the kit is started with: the one in PATH, or by turns that and the oldest one README.txt allows. */
 const NODES = ['node', ...(args.node18 ? [path.resolve(args.node18)] : [])];
@@ -97,7 +97,7 @@ else check(outside === 'ENETUNREACH', 'the network is off for this whole run: th
 
 const netlog = path.join(room, 'netlog.json');
 const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
+  executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium',
   ignoreDefaultArgs: ['--enable-automation'],
   args: ['--disable-blink-features=AutomationControlled', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--log-net-log=${netlog}`],
 });

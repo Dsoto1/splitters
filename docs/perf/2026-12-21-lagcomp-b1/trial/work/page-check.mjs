@@ -1,5 +1,5 @@
 // The start page's own logic, quickly: the real start.mjs and drill.js with a stand-in for the game, so no match starts.
-//   node work/page-check.mjs
+//   node work/page-check.mjs   (after a pack: it takes kit.json and the icon from kit/)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,10 +15,15 @@ let bad = 0;
 const check = (ok, what, more = '') => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`); };
 
 fs.rmSync(KIT, { recursive: true, force: true });
-fs.cpSync(path.join(HERE, 'tmp', 'fake'), KIT, { recursive: true });
-fs.rmSync(path.join(KIT, 'results.json'), { force: true });
+// (The stand-in: a page that asks for nothing, and the revision in its code, where start.mjs looks for it.)
+for (const [b, sha] of [['today', '3dcd041de7'], ['b1', 'b29237fb81']]) {
+  fs.mkdirSync(path.join(KIT, b, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(KIT, b, 'index.html'), '<!doctype html><html><head><!-- a comment with <script> in it --><title>x</title><script>window.first=1</script></head><body></body></html>\n');
+  fs.writeFileSync(path.join(KIT, b, 'assets', `index-${b}.js`), `const v="${sha}";\n`);
+}
+fs.mkdirSync(path.join(KIT, 'common'));
 fs.copyFileSync(path.join(HERE, 'src', 'start.mjs'), path.join(KIT, 'start.mjs'));
-fs.copyFileSync(path.join(HERE, 'drill', 'drill.js'), path.join(KIT, 'drill.js'));
+fs.copyFileSync(path.join(HERE, 'drill.js'), path.join(KIT, 'drill.js'));
 // (The packed kit's own facts: its match, its revisions; and the game's icon, which a browser asks for by itself.)
 fs.copyFileSync(path.join(HERE, 'kit', 'kit.json'), path.join(KIT, 'kit.json'));
 fs.copyFileSync(path.join(HERE, 'kit', 'common', 'favicon.ico'), path.join(KIT, 'common', 'favicon.ico'));
@@ -39,11 +44,21 @@ const NONE = '– | – | – | – | –';
 const post = (block, build, r) => fetch(`${HOME}${block ? `/${block}` : ''}/result`, { method: 'POST', headers: { 'content-type': 'text/plain', origin: `http://127.0.0.1:${PORT + (build === 'today' ? 1 : 2)}` }, body: JSON.stringify(r) }).then((x) => x.status);
 const onDisk = () => fs.readFileSync(path.join(KIT, 'results.json'), 'utf8');
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium' });
 const context = await browser.newContext({ viewport: { width: 1440, height: 760 } });
-const errors = [], questions = [];
+const errors = [], questions = [], away = [];
+/** Stopped and started again. The start page asks for its numbers every 3 seconds, so it may be refused in between, and only then. */
+const restart = async (meanwhile = () => {}) => {
+  const from = Date.now();
+  kitUp.kill('SIGINT');
+  await kitUp.over;
+  meanwhile();
+  kitUp = await start();
+  away.push([from, Date.now() + 500]);
+};
+const inBetween = (e) => /ERR_CONNECTION_REFUSED/.test(e.text) && e.text.endsWith(` ${HOME}/results`) && away.some(([a, b]) => e.at >= a && e.at <= b);
 let yes = true;
-const hear = (p) => { p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} ${m.location().url}`)); p.on('dialog', (d) => { questions.push(d.message()); return yes ? d.accept() : d.dismiss(); }); };
+const hear = (p) => { p.on('pageerror', (e) => errors.push({ at: Date.now(), text: e.message })); p.on('console', (m) => m.type() === 'error' && errors.push({ at: Date.now(), text: `${m.text()} ${m.location().url}` })); p.on('dialog', (d) => { questions.push(d.message()); return yes ? d.accept() : d.dismiss(); }); };
 const page = await context.newPage();
 hear(page);
 const picked = (p = page) => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.set input:checked')].map((i) => [i.name, i.value])));
@@ -114,10 +129,7 @@ try {
   await tab.close();
 
   // ---- every setting for both, each in its own row
-  kitUp.kill('SIGINT');
-  await kitUp.over;
-  fs.rmSync(path.join(KIT, 'results.json'));
-  kitUp = await start();
+  await restart(() => fs.rmSync(path.join(KIT, 'results.json')));
   for (const n of names) want[n] = NONE;
   let all = true;
   const runs = [];
@@ -149,9 +161,7 @@ try {
   sum.fpsMeasured = 0;
   want['A-b1-60-2'] = row('A', sum).replace(/ \| [^|]+$/, ` | ${[before.fpsMeasured, again.fpsMeasured].sort((a, b) => a - b).map((x) => x.toFixed(1)).join('–')}`);
   check(same(await tables(), want), 'a second run for A is added to the first of A, and B\'s empty row stays empty', want['A-b1-60-2']);
-  kitUp.kill('SIGINT');
-  await kitUp.over;
-  kitUp = await start();
+  await restart();
   await page.reload();
   await page.waitForSelector('#A-today-30-1');
   check(same(await tables(), want), 'stopped and started again: both tables as they were');
@@ -179,7 +189,8 @@ try {
     check(same(got, [HOME, 2]), `opened by hand with "${more}": the drill's card as it is, the result for neither`, got.join(', '));
     await t.close();
   }
-  check(!errors.length, 'no error in any page\'s console', errors.join(' | '));
+  const real = errors.filter((e) => !inBetween(e));
+  check(!real.length, 'no error in any page\'s console', real.map((e) => e.text).join(' | '));
 } finally {
   await browser.close();
   kitUp.kill('SIGINT');

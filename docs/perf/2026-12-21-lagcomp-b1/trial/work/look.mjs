@@ -1,5 +1,5 @@
 // The start page alone, for a look at it: made-up results in both tables, light, dark and narrow, and two tabs of it side by side.
-//   node look.mjs <kit folder (a fake one)> <shots folder>
+//   node look.mjs <kit folder> <shots folder>   (never the real kit: work/mock-kit.mjs makes one to use here)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,7 +20,7 @@ const write = (r) => fs.writeFileSync(path.join(KIT, 'results.json'), JSON.strin
 write(runs);
 const p = spawn('node', ['start.mjs', '--port', '5500'], { cwd: KIT, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((r) => p.stdout.on('data', (d) => /Ctrl/.test(d) && r()));
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium' });
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
