@@ -1,0 +1,16 @@
+flatpack_depot core.tdm 3 holds 269 short 51 of special 24 / 85 rule matches 34886 / 34886
+flatpack_depot core.tdm 4 holds 323 short 58 of special 38 / 134 rule matches 69683 / 69683
+flatpack_depot core.tdm 5 holds 263 short 36 of special 18 / 109 rule matches 104494 / 104494
+flatpack_depot core.tdm 6 holds 356 short 53 of special 33 / 162 rule matches 138871 / 138871
+cinder_foundry core.deathmatch 3 holds 460 short 90 of special 49 / 178 rule matches 166166 / 166166
+cinder_foundry core.deathmatch 4 holds 447 short 73 of special 50 / 179 rule matches 193421 / 193421
+cinder_foundry core.deathmatch 5 holds 503 short 92 of special 51 / 209 rule matches 220980 / 220980
+cinder_foundry core.deathmatch 6 holds 547 short 106 of special 53 / 223 rule matches 247908 / 247908
+pantry_raid core.tdm 3 holds 301 short 69 of special 39 / 118 rule matches 268547 / 268547
+pantry_raid core.tdm 4 holds 344 short 68 of special 41 / 139 rule matches 289023 / 289023
+pantry_raid core.tdm 5 holds 237 short 47 of special 29 / 97 rule matches 309803 / 309803
+pantry_raid core.tdm 6 holds 347 short 61 of special 37 / 166 rule matches 330377 / 330377
+erosion core.deathmatch 3 holds 1018 short 349 of special 228 / 369 rule matches 353688 / 353688
+erosion core.deathmatch 4 holds 925 short 290 of special 204 / 352 rule matches 376889 / 376889
+erosion core.deathmatch 5 holds 1024 short 359 of special 233 / 377 rule matches 400354 / 400354
+erosion core.deathmatch 6 holds 1078 short 347 of special 204 / 382 rule matches 423298 / 423298

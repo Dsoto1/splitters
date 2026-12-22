@@ -1,0 +1,2 @@
+erosion core.deathmatch 5 holds 1104 short 393 of special 266 / 355 rule matches 21400 / 21400
+erosion core.deathmatch 6 holds 1224 short 436 of special 267 / 413 rule matches 42774 / 42774

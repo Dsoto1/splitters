@@ -1,0 +1,14 @@
+flatpack_depot core.tdm 1 holds 364 short 104 of special 71 / 150 rule matches 0 / 0
+flatpack_depot core.tdm 2 holds 293 short 73 of special 42 / 111 rule matches 0 / 0
+cinder_foundry core.deathmatch 1 holds 501 short 140 of special 89 / 195 rule matches 0 / 0
+cinder_foundry core.deathmatch 2 holds 670 short 194 of special 129 / 236 rule matches 0 / 0
+pantry_raid core.tdm 1 holds 336 short 94 of special 56 / 133 rule matches 0 / 0
+pantry_raid core.tdm 2 holds 401 short 115 of special 75 / 146 rule matches 0 / 0
+erosion core.deathmatch 1 holds 996 short 365 of special 218 / 330 rule matches 0 / 0
+erosion core.deathmatch 2 holds 1040 short 383 of special 251 / 358 rule matches 0 / 0
+grand_marquee core.tdm 1 holds 228 short 40 of special 9 / 24 rule matches 0 / 0
+grand_marquee core.tdm 2 holds 294 short 58 of special 22 / 50 rule matches 0 / 0
+neon_galleria core.tdm 1 holds 249 short 48 of special 14 / 37 rule matches 0 / 0
+neon_galleria core.tdm 2 holds 299 short 45 of special 24 / 60 rule matches 0 / 0
+primeval_park core.coop 1 holds 72 short 10 of special 1 / 6 rule matches 0 / 0
+primeval_park core.coop 2 holds 104 short 10 of special 8 / 23 rule matches 0 / 0

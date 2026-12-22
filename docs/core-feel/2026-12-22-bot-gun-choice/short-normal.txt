@@ -1,0 +1,5 @@
+apex_ring core.deathmatch 1 holds 104 short 4 of special 0 / 12 rule matches 28183 / 28183
+atomic_court core.tdm 1 holds 73 short 14 of special 0 / 0 rule matches 48709 / 48709
+backwoods core.tdm 1 holds 104 short 8 of special 1 / 5 rule matches 77087 / 77087
+blackout core.coop 1 holds 23 short 1 of special 0 / 1 rule matches 107767 / 107767
+breakyard core.deathmatch 1 holds 231 short 22 of special 0 / 0 rule matches 132989 / 132989
