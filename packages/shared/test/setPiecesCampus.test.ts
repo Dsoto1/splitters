@@ -469,7 +469,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.chapel_aisle')).toMatchObject({ tiles: 1, props: 0, lights: 0, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 0, lights: 1, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_narthex')).toMatchObject({ tiles: 2, blocks: 9, props: 2, lights: 2, entities: 13, tileIds: ['core.stair_spiral'] });
-    expect(made('setpiece.chapel_narthex', { height: 'two' })).toMatchObject({ tiles: 2, blocks: 3, props: 2, lights: 2, entities: 7, tileIds: ['core.stair_spiral'] });
+    expect(made('setpiece.chapel_narthex', { height: 'two' })).toMatchObject({ tiles: 2, blocks: 4, props: 2, lights: 2, entities: 8, tileIds: ['core.stair_spiral'] });
+    // (Both its stairs' roofs, and no more blocks than before it had them: the front wall is one, its doorway cut in it.)
+    expect(made('setpiece.chapel_narthex_wide')).toMatchObject({ tiles: 6, blocks: 9, props: 2, lights: 2, entities: 13 });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });
     expect(made('setpiece.gym_bay', { look: 'trusses', court: 'none' })).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
     expect(made('setpiece.gym_bay', { scoreboard: 'hung' })).toMatchObject({ blocks: 15, entities: 17 });
@@ -481,8 +483,8 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
     expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 118, props: 19, lights: 5, entities: 142 });
     expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 138 });
-    expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 30 });
-    expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 15, props: 14, lights: 4, entities: 33, tileIds: ['core.room', 'core.stairwell'] });
+    expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 32 });
+    expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 17, props: 14, lights: 4, entities: 35, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
   });
   it("the pool's water fills its basin (turned with the piece) and the deck stands over it", () => {
