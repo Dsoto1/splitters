@@ -586,7 +586,7 @@ export class BackdropVisuals {
     const w = (8 + rand() * 10) * Math.min(1.6, far);
     const dpt = 8 + rand() * 8;
     const h = (6 + rand() * 16) * Math.min(1.8, far);
-    const paint = pick3(rand, squarePaints(doc, x, z));
+    const paint = pick3(rand, squarePaints(doc, this.profile.paints ?? BLOCK_PAINTS, x, z));
     let uv = (a: number, b: number) => new Vector4(0, 0, a / 4, b / 4);
     let roof = uv(w, dpt);
     if (paint === 'core.pbr_glass_facade') {
@@ -1229,6 +1229,8 @@ interface BeltProfile {
   props: readonly string[];
   buildings: boolean;
   density: number;
+  /** What the city blocks past the border are painted with (BLOCK_PAINTS). */
+  paints?: readonly string[];
 }
 
 /**
@@ -1263,6 +1265,8 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
   'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, 'rock_large', 'kit.wall.stone_broken', LAUREL, OAK] },
+  // Cool glass and concrete: no brick among the neon.
+  'core.neon_megacity': { paints: ['core.pbr_glass_facade', 'core.pbr_concrete_dark'] },
   'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', 'rocks_tall', OAK, MAPLE, LAUREL] },
   'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
   'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },
@@ -1276,11 +1280,12 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  */
 export const BELT_SQUARES = 4;
 /** What the city blocks past the border are painted with: few, as most maps load each only for these blocks (about 2.7 MB a paint on High). */
-const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_glass_facade', 'core.pbr_concrete'];
+const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_glass_facade', 'core.pbr_concrete_dark'];
 /** The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
-function squarePaints(doc: MapDocument, x: number, z: number): string[] {
-  const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * BLOCK_PAINTS.length);
-  return BLOCK_PAINTS.filter((_, i) => i !== without);
+function squarePaints(doc: MapDocument, paints: readonly string[], x: number, z: number): readonly string[] {
+  if (paints.length <= 2) return paints;
+  const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * paints.length);
+  return paints.filter((_, i) => i !== without);
 }
 
 /** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
