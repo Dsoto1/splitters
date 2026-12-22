@@ -34,6 +34,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
 - Fixed: in MapMaker a room or a building can be longer than 64 m (16 bays). Before, dragging a Room past that, or joining rooms into as much, showed no ghost and built nothing, without a word.
+- MapMaker: a building bigger than a map can hold (over 256 m from where it was started, more than 8 levels up or down, more than 1,024 parts) is now refused with the reason. It used to be built, and the map could then not be saved until you undid it.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

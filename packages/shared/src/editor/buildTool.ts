@@ -18,7 +18,7 @@ import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
-import { STEPS_MAX_RISE } from './building.ts';
+import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
@@ -306,6 +306,8 @@ function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly 
   const stillUsed = (id: string) => (doc.setPieces ?? []).some((p) => p.piece === id && !moving.has(p.id)) || after.some((p) => p.piece === id);
   const left = new Set(before.map((p) => p.piece).filter((id) => id !== def.id && !stillUsed(id)));
   const defsAfter = [...keep.filter((d) => !left.has(d.id)), def];
+  const refused = buildingRefusal(def);
+  if (refused) return { error: refused };
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter };
   const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
   if (!check.ok) return { error: check.reason };
@@ -874,6 +876,8 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
+  const refused = buildingRefusal(def);
+  if (refused) return { error: refused };
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter, setPieces: [...staying, b.placement] };
   const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
   if (!check.ok) return { error: check.reason };

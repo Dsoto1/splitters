@@ -1663,6 +1663,30 @@ export function buildingDefinition(id: string, displayName: string, building: Bu
   };
 }
 
+type Held = Pick<SetPieceDefinition, 'footprint' | 'ports' | 'parts' | 'building'>;
+const mostOnAStorey = (of: (s: BuildingStorey) => readonly unknown[] | undefined) => (d: Held) => Math.max(0, ...(d.building?.storeys ?? []).map((s) => of(s)?.length ?? 0));
+/**
+ * What a map holds of one building, and the words a bigger one is refused with. The numbers are the map format's
+ * (map/schema.ts SetPieceDefinition), counted here by hand: this is asked as the pointer moves in a drag, and the
+ * format's whole check takes about 5 ms on a building of 1,000 parts. longBuildings.test.ts holds the two together.
+ */
+export const BUILDING_LIMITS: readonly { most: number; count: (d: Held) => number; refused: string }[] = [
+  { most: 32, count: (d) => Math.max(...d.footprint.cells.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), refused: 'Too long: a building reaches at most 256 m from where it was started' },
+  { most: 256, count: (d) => d.footprint.cells.length, refused: 'Too big: a building covers at most 256 cells (1,024 bays)' },
+  { most: 8, count: (d) => Math.max(-d.footprint.levels[0], d.footprint.levels[1]), refused: 'Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down' },
+  { most: 16, count: (d) => d.building?.storeys.length ?? 0, refused: 'Too tall: a building has at most 16 storeys' },
+  { most: 256, count: (d) => d.ports.length, refused: 'Too many ways in: a building has at most 256 doors and openings in its outer walls' },
+  { most: MAX_PARTS, count: (d) => d.parts.length, refused: 'Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one)' },
+  { most: 32, count: mostOnAStorey((s) => s.stairs), refused: 'Too many stairs and ladders: a storey has at most 32' },
+  { most: 256, count: mostOnAStorey((s) => s.decks), refused: 'Too many decks and steps: a storey has at most 256 bays of them' },
+  { most: 256, count: mostOnAStorey((s) => s.holes), refused: 'Too many floor holes: a storey has at most 256' },
+];
+/**
+ * Why a map can't hold a building, in plain words; null when it can. The Build tool and the Structure Designer refuse
+ * such a one: it would be drawn, but the map could then be neither saved nor opened again.
+ */
+export const buildingRefusal = (d: Held): string | null => BUILDING_LIMITS.find((l) => l.count(d) > l.most)?.refused ?? null;
+
 /** Whether a set piece is a building made of parts. */
 export const isBuilding = (def: Pick<SetPieceDefinition, 'building'> | undefined): def is SetPieceDefinition & { building: BuildingData } => !!def?.building;
 

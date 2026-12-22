@@ -7,32 +7,45 @@ import {
   applyCommand,
   blockBox,
   boxQuat,
+  BUILDING_LIMITS,
+  buildingDefinition,
+  buildingPartDress,
+  buildingRefusal,
+  buildingsOn,
   buildMapDecor,
   buildMapGeometry,
-  buildingPartDress,
-  buildingsOn,
   builtInSetPieces,
   checkSetPieceDefinition,
   coplanarOverlaps,
   deckCommand,
   deriveBuilding,
+  designedStructure,
+  designerMap,
   dressBuildingCommand,
   expandSetPieces,
   flatOf,
+  holeCommand,
   invertCommand,
   loadMap,
   newMapDocument,
+  openingCommand,
   plinthCommand,
   quatRotate,
   roomCommand,
+  saveStructureCommand,
   serializeMap,
+  SetPieceDefinition,
   setRoofCommand,
+  stairCommand,
   structurePaintCommand,
   structurePaintTarget,
   visibleFaces,
+  wallCommand,
+  withDesignJoined,
   type BuildingData,
   type EditCommand,
   type MapDocument,
+  type MapEdge,
   type MapEntity,
   type SurfaceStyle,
 } from '../src/index.ts';
@@ -131,11 +144,15 @@ describe('a building longer than 64 m', () => {
     expect(coplanarOverlaps(boxes, { faces })).toEqual([]);
     const id = [...partOf.values()][0]!;
     for (const is of cut) {
-      const mine = new Map(is.map((i) => [`sp_${id}_${i}`, i] as const));
-      const ends = is.flatMap((i) => boxes.filter((b) => b.sourceId === `sp_${id}_${i}`)).flatMap((b) => [b.min[0], b.max[0]].map((v) => [0, v] as const).concat([b.min[2], b.max[2]].map((v) => [2, v] as const)));
-      const inner = ends.filter(([k, v], i) => ends.some(([k2, v2], j) => j !== i && k2 === k && Math.abs(v2 - v) < 1e-3 && (i % 2) !== (j % 2)));
+      const mine = new Set<string | undefined>(is.map((i) => `sp_${id}_${i}`));
+      const own = boxes.filter((b) => mine.has(b.sourceId));
+      const level = own.every((b) => !b.pitch && !b.roll);
+      // Where one piece ends and another starts: no upright face of theirs is drawn there.
+      const joints = ([0, 2] as const).flatMap((k) => own.map((b) => b.max[k]).filter((v) => own.some((b) => Math.abs(b.min[k] - v) < 1e-3)).map((v) => [k, v] as const));
+      // (Not where a board runs down a slope: the boxes round its tilted pieces overlap.)
+      if (level) expect(joints.length).toBeGreaterThan(0);
       const drawn = faces.filter((f) => mine.has(boxes[f.box]!.sourceId) && Math.abs(f.normal[1]) < 0.5);
-      for (const f of drawn) for (const [k, v] of inner) expect(f.corners.every((c) => Math.abs(c[k]! - v) < 1e-3)).toBe(false);
+      for (const f of drawn) for (const [k, v] of joints) expect(f.corners.every((c) => Math.abs(c[k] - v) < 1e-3)).toBe(false);
     }
   });
 
@@ -168,5 +185,141 @@ describe('a building longer than 64 m', () => {
 
   it('up to 16 bays each part is one block, as ever', () => {
     for (const doc of [room(blank(), 0, 0, 16, 3), roofed(room(blank(), 0, 0, 3, 16), 'gable'), roofed(room(blank(), 0, 0, 16, 16), 'hip')]) expect(parts(doc).cut).toEqual([]);
+  });
+});
+
+// What a map holds of one building (map/schema.ts SetPieceDefinition): a step past it was drawn, and the map could then
+// be neither saved nor opened again.
+describe('a building bigger than a map can hold is refused, in plain words', () => {
+  const TOO_LONG = 'Too long: a building reaches at most 256 m from where it was started';
+  const TOO_BIG = 'Too big: a building covers at most 256 cells (1,024 bays)';
+  const TOO_TALL = 'Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down';
+  const TOO_MANY_STOREYS = 'Too tall: a building has at most 16 storeys';
+  const TOO_MANY_WAYS_IN = 'Too many ways in: a building has at most 256 doors and openings in its outer walls';
+  const TOO_MANY_PARTS = 'Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one)';
+  const TOO_MANY_STAIRS = 'Too many stairs and ladders: a storey has at most 32';
+  const TOO_MANY_DECKS = 'Too many decks and steps: a storey has at most 256 bays of them';
+  const TOO_MANY_HOLES = 'Too many floor holes: a storey has at most 256';
+  const limit = (words: string) => BUILDING_LIMITS.find((l) => l.refused === words)!;
+
+  /** Drawn, and what loading says of it, saved (nothing: it opens). */
+  const opens = (doc: MapDocument): string[] => {
+    expandSetPieces(doc, lib);
+    const r = loadMap(serializeMap(doc));
+    return r.ok ? [] : r.issues.map((q) => q.message);
+  };
+  type Step = (doc: MapDocument) => { command: EditCommand } | { error: string };
+  const steps = (list: Step[], from = blank()): MapDocument => list.reduce((d, step) => run(d, step(d)), from);
+  const upTo = (n: number, step: (i: number) => Step): Step[] => Array.from({ length: n }, (_, i) => step(i));
+  const drag = (x: number, y: number, w: number, h: number, level = 0): Step => (doc) => roomCommand(doc, { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }, level);
+  const deck = (x: number, y: number, size: number): Step => (doc) => deckCommand(doc, { x0: x, y0: y, x1: x + size - 1, y1: y + size - 1 }, 0, 1);
+  const ladder = (x: number, y: number): Step => (doc) => stairCommand(doc, x, y, 0, 'ladder', 'N');
+  const noRoof: Step = (doc) => setRoofCommand(doc, doc.setPieces![0]!.id, 'none');
+  /** The bay edges inside 16 × 16 bays, and a wall on all of them, or on the nth. */
+  const inside: MapEdge[] = Array.from({ length: 16 * 15 }, (_, i): MapEdge[] => [{ bay: [i % 15, Math.floor(i / 15)], side: 'E' }, { bay: [Math.floor(i / 15), i % 15], side: 'N' }]).flat();
+  const smallRooms = (level: number): Step => (doc) => wallCommand(doc, inside, level);
+  const wall = (level: number, i: number): Step => (doc) => wallCommand(doc, [inside[i]!], level);
+  // (Where a limit is a few hundred clicks away the building starts nearly there, from its data; the last clicks are the tool's.)
+  const bays = (w: number, h: number) => Array.from({ length: w * h }, (_, i) => `${i % w},${Math.floor(i / w)}`);
+  const standing = (building: BuildingData): MapDocument => ({
+    ...blank(),
+    setPieceDefs: [buildingDefinition('local.hall', 'Hall', building)],
+    setPieces: [{ id: 'bld_hall', piece: 'local.hall', x: 0, y: 0, z: 0, rotation: 0, mirror: false }],
+  });
+  /** Four open storeys, a door on every cell of both long sides but for the last nine. */
+  const colonnade = (): MapDocument => {
+    const sides = Array.from({ length: 33 * 2 }, (_, i) => `${2 * (i >> 1)},0:${i % 2 ? 'N' : 'S'}`);
+    const edges = (z: number) => Object.fromEntries(bays(66, 1).flatMap((k) => ['N', 'S'].map((side) => [`${k}:${side}`, 'open' as 'open' | 'door'])).concat(sides.slice(0, z === 3 ? 57 : 66).map((k) => [k, 'door'])));
+    return standing({ roof: 'none', posts: 'none', storeys: [0, 1, 2, 3].map((z) => ({ z, bays: bays(66, 1), edges: edges(z) })) });
+  };
+  const door = (x: number, side: 'N' | 'S'): Step => (doc) => openingCommand(doc, { bay: [x, 0], side }, 3, 'door');
+  const holed = (): MapDocument => standing({ roof: 'flat', storeys: [{ z: 0, bays: bays(17, 16), holes: bays(17, 16).slice(0, 255).map((bay) => ({ bay, at: ['SW'] })) }] });
+  const hole = (x: number, y: number): Step => (doc) => holeCommand(doc, 2 * x - 2, 2 * y - 2, 0);
+
+  /** By line of BUILDING_LIMITS: a building the tools bring just up to it, and the step past it. */
+  const REACHED: [string, string, () => MapDocument, Step][] = [
+    [TOO_LONG, 'a bay past 66 in a row', () => steps([drag(0, 0, 66, 1)]), drag(66, 0, 1, 1)],
+    [TOO_LONG, 'a bay past 64 west of where it was started', () => steps([drag(0, 0, 3, 3), drag(-64, 0, 64, 1)]), drag(-65, 0, 1, 1)],
+    [TOO_BIG, 'a bay beside four rooms of 16 × 16', () => steps([drag(0, 0, 16, 16), drag(16, 0, 16, 16), drag(0, 16, 16, 16), drag(16, 16, 16, 16)]), drag(32, 0, 1, 1)],
+    [TOO_TALL, 'a ninth storey under a roof', () => steps(upTo(8, (z) => drag(0, 0, 2, 2, z))), drag(0, 0, 2, 2, 8)],
+    [TOO_TALL, 'a ninth level down', () => steps(upTo(9, (z) => drag(0, 0, 2, 2, -z))), drag(0, 0, 2, 2, -9)],
+    [TOO_MANY_STOREYS, 'a storey more than 16, with no roof', () => steps([drag(0, 0, 2, 2), noRoof, ...upTo(7, (z) => drag(0, 0, 2, 2, z + 1)), ...upTo(8, (z) => drag(0, 0, 2, 2, -z - 1))]), drag(0, 0, 2, 2, 8)],
+    [TOO_MANY_WAYS_IN, 'a door more than 256', () => steps([door(58, 'N')], colonnade()), door(60, 'S')],
+    [TOO_MANY_STAIRS, 'a 33rd ladder', () => steps([drag(0, 0, 9, 8), drag(0, 0, 9, 8, 1), ...upTo(32, (i) => ladder(2 * (i % 4) + 1, Math.floor(i / 4)))]), ladder(8, 0)],
+    [TOO_MANY_DECKS, 'a deck past 256 bays', () => steps([drag(0, 0, 16, 16), drag(16, 0, 8, 8), deck(0, 0, 8), deck(8, 0, 8), deck(0, 8, 8), deck(8, 8, 8)]), deck(16, 0, 1)],
+    [TOO_MANY_HOLES, 'a hole more than 256', () => steps([hole(0, 15)], holed()), hole(1, 15)],
+  ];
+  it.each(REACHED)('%s (%s)', (words, _what, make, next) => {
+    const doc = make();
+    expect(doc.setPieces).toHaveLength(1);
+    // (At the limit it builds, saves and opens.)
+    expect(limit(words).count(doc.setPieceDefs![0]!)).toBe(limit(words).most);
+    expect(opens(doc)).toEqual([]);
+    expect(next(doc)).toEqual({ error: words });
+  });
+
+  it(`${TOO_MANY_PARTS} (walls one by one round 512 small rooms)`, () => {
+    let doc = steps([drag(0, 0, 16, 16), smallRooms(0), drag(0, 0, 16, 16, 1)]);
+    let refused = '';
+    for (let i = 0; i < inside.length && !refused; i++) {
+      const r = wall(1, i)(doc);
+      if ('error' in r) refused = r.error;
+      else doc = run(doc, r);
+    }
+    expect(refused).toBe(TOO_MANY_PARTS);
+    // (A wall may bring a post or two with it: the last one taken comes within a few parts of the limit.)
+    const { count, most } = limit(TOO_MANY_PARTS);
+    expect(count(doc.setPieceDefs![0]!)).toBeLessThanOrEqual(most);
+    expect(count(doc.setPieceDefs![0]!)).toBeGreaterThan(most - 8);
+    expect(opens(doc)).toEqual([]);
+  });
+
+  it('every limit is tried above, and each says what the map format says: held at the most, refused one past it', () => {
+    /** One more of what each limit counts, put in a small house by hand. */
+    const ONE_MORE: Record<string, (d: SetPieceDefinition & { building: BuildingData }) => unknown> = {
+      [TOO_LONG]: (d) => d.footprint.cells.push([d.footprint.cells.at(-1)![0] + 1, 0]),
+      [TOO_BIG]: (d) => d.footprint.cells.push([d.footprint.cells.length % 33, Math.floor(d.footprint.cells.length / 33)]),
+      [TOO_TALL]: (d) => d.footprint.levels[1]++,
+      [TOO_MANY_STOREYS]: (d) => d.building.storeys.push({ z: 0, bays: ['0,0'] }),
+      [TOO_MANY_WAYS_IN]: (d) => d.ports.push(d.ports[0]!),
+      [TOO_MANY_PARTS]: (d) => d.parts.push(d.parts[0]!),
+      [TOO_MANY_STAIRS]: (d) => (d.building.storeys[0]!.stairs ??= []).push({ kind: 'ladder', bay: '0,0', dir: 'N', storeys: 1 }),
+      [TOO_MANY_DECKS]: (d) => (d.building.storeys[0]!.decks ??= []).push({ bay: '0,0', height: 1 }),
+      [TOO_MANY_HOLES]: (d) => (d.building.storeys[0]!.holes ??= []).push({ bay: '0,0', at: ['SW'] }),
+    };
+    expect(Object.keys(ONE_MORE)).toEqual(BUILDING_LIMITS.map((l) => l.refused));
+    expect(new Set([...REACHED.map(([words]) => words), TOO_MANY_PARTS])).toEqual(new Set(Object.keys(ONE_MORE)));
+    for (const { most, count, refused } of BUILDING_LIMITS) {
+      const def = structuredClone(buildingDefinition('local.house', 'House', { roof: 'none', storeys: [{ z: 0, bays: ['0,0'], edges: { '0,0:S': 'door' } }] })) as SetPieceDefinition & { building: BuildingData };
+      while (count(def) < most) ONE_MORE[refused]!(def);
+      expect([refused, buildingRefusal(def), SetPieceDefinition.safeParse(def).success]).toEqual([refused, null, true]);
+      ONE_MORE[refused]!(def);
+      expect(count(def)).toBe(most + 1);
+      expect([refused, buildingRefusal(def), SetPieceDefinition.safeParse(def).success]).toEqual([refused, refused, false]);
+    }
+  });
+
+  it('a room 32 m up or higher over open ground stands at its own level (on supports it would be too tall)', () => {
+    for (const level of [7, 8, 12, 16]) {
+      const doc = room(blank(), 0, 0, 3, 3, level);
+      expect(opens(doc)).toEqual([]);
+      expect(doc.setPieces![0]!.z).toBe(level < 8 ? 0 : level);
+    }
+  });
+
+  it('in the Structure Designer: a part drawn apart that can’t join the structure is refused, and so is saving one too long from its corner', () => {
+    const step = (doc: MapDocument, one: Step): MapDocument => applyCommand(doc, withDesignJoined(doc, ok(one(doc)).command, lib));
+    const start = step(designerMap(null).doc, drag(0, 0, 3, 3));
+    expect(buildingsOn(step(start, drag(20, 0, 3, 3)))).toHaveLength(1);
+    // (MapMaker shows the words: EditorApp.run catches them. Left apart, Save took only the first and said nothing.)
+    expect(() => step(start, drag(70, 0, 3, 3))).toThrow(TOO_LONG);
+    // 60 bays each way from where it was started is a structure; from its south-west bay, where Save puts its start, too long.
+    const save = (doc: MapDocument) => saveStructureCommand(newMapDocument('Town'), designedStructure(doc)!, { id: 'local.hall', displayName: 'Hall', prev: null, moved: [0, 0] });
+    const long = [drag(3, 0, 57, 3), drag(-60, 0, 60, 3)].reduce(step, start);
+    expect(opens(long)).toEqual([]);
+    expect(save(long).refused).toBe(TOO_LONG);
+    const right = step(start, drag(3, 0, 57, 3));
+    expect(save(right).refused).toBeNull();
+    expect(opens(applyCommand(newMapDocument('Town'), save(right).command))).toEqual([]);
   });
 });

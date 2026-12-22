@@ -806,3 +806,33 @@ through what is under the pointer.
   the middle four floors of Level 1; Delete takes them and the ceiling under them out; the building stays; one undo).
   Picture: docs/pictures/mapmaker-box-select-before-after.jpg (left: the box's four floors picked, marked red, from
   above on Level 1; right: after Delete, the edge left and the ground floor seen through the opening).
+
+## 16. Long buildings, and the most a map holds of one (`wip/fix-long-building`, 2026-12-22)
+
+**A part over 64 m.** A map's block is at most 64 m along and across. In a building more than 16 bays long the floor,
+the ceiling, a parapet, the roof, the base or a deck came out as one longer block: the Build tool's ghost vanished and
+release built nothing. Such a block is laid as several equal ones now, end to end (`blockLengths`,
+`editor/buildingShapes.ts`). It is one part still, with one address (a floor: one per bay it covers), so a click
+paints it whole, in one step, and leaving it out takes it all. Its texture lies in world metres and runs on over the
+joint, and no face is drawn there. A building up to 16 bays a side is made as before, part for part.
+
+**The limits.** Every step that writes a building refuses one a map can't hold, in these words (`BUILDING_LIMITS`,
+`editor/building.ts`); before, most were built and the map could then be neither saved nor opened again. The numbers
+are the format's, counted by hand: a drag asks at every move, and the format's own check takes about 5 ms on a building
+of 1,000 parts (counting: 0.01 ms). The Structure Designer refuses a part that can't join the structure, and a Save, the
+same way; Save runs the format's check too.
+
+| What | The most | Refused with |
+| --- | --- | --- |
+| Reach, each way from the cell it was started in | 32 cells (256 m) | Too long: a building reaches at most 256 m from where it was started |
+| Ground it covers, all storeys together | 256 cells | Too big: a building covers at most 256 cells (1,024 bays) |
+| Levels up (its roof counts as one) and down | 8 and 8 | Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down |
+| Storeys | 16 | Too tall: a building has at most 16 storeys |
+| Ways in, one per side of a cell and storey | 256 | Too many ways in: a building has at most 256 doors and openings in its outer walls |
+| Parts | 1,024 | Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one) |
+| Stairs and ladders on a storey | 32 | Too many stairs and ladders: a storey has at most 32 |
+| Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
+| Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
+
+A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
+Checks: `packages/shared/test/longBuildings.test.ts`.
