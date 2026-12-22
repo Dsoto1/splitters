@@ -1277,7 +1277,10 @@ export class SetPieceTools {
   pieceInspector(el: HTMLElement, id: string): void {
     const p = this.app.placementOf(id)!;
     const def = this.app.pieceDef(p.piece);
-    el.append(h2(this.app.designer.on ? this.app.designer.givenName : (def?.displayName ?? p.piece)));
+    // In the Structure Designer the structure stands there to be drawn: where a copy stands, its ground, mirror and turn
+    // are the map's, one copy at a time. Save takes none of them, so their rows aren't shown (until 2026-12-22 they were).
+    const designing = this.app.designer.on;
+    el.append(h2(designing ? this.app.designer.givenName : (def?.displayName ?? p.piece)));
     if (!def) {
       el.append(small(`This map places a set piece MapMaker doesn't know (${p.piece}): it can't be drawn or played. Delete it.`));
       return;
@@ -1287,7 +1290,7 @@ export class SetPieceTools {
       // The building first (name, roof, plinth, stairs, checks), then where this copy stands (the house walkthrough,
       // 2026-12-12: the roof's shape was a screen down the card, under the copy's placing rows).
       this.buildingRows(el, p.id, def);
-      this.structureRows(el, p, def);
+      if (!designing) this.structureRows(el, p, def);
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
@@ -1299,21 +1302,24 @@ export class SetPieceTools {
     saveLook.id = 'ed-sp-save-look';
     saveLook.title = 'Name this style as it shows (its style with your paint across the piece) and keep it in My styles, for other pieces and maps';
     el.append(saveLook);
-    const mirror = document.createElement('input');
-    mirror.type = 'checkbox';
-    mirror.id = 'ed-sp-insp-mirror';
-    mirror.checked = p.mirror;
-    const why = setPieceMirrorRefusal(def);
-    mirror.disabled = !!why && !p.mirror;
-    mirror.title = why ?? 'East and west swapped, over the same cells (M)';
-    mirror.addEventListener('change', () => this.app.run('Mirror', mirrorSetPieceCommand(this.app.doc, p.id, coreCatalog, this.app.placeLib)));
-    el.append(row('Mirror', mirror));
-    if (why) el.append(small(why));
-    el.append(
-      ...this.app.inspector.cellFields(p.id, [p.x, p.y, p.z], 'Move set piece'),
-      row('Rotation', text(`${p.rotation * 90}° (R turns it)`)),
-      this.app.inspector.quickFacings(p.id, (p.rotation * Math.PI) / 2),
-    );
+    if (designing) el.append(small('Where a copy stands, its ground, mirror and turn are set on the map, copy by copy.'));
+    else {
+      const mirror = document.createElement('input');
+      mirror.type = 'checkbox';
+      mirror.id = 'ed-sp-insp-mirror';
+      mirror.checked = p.mirror;
+      const why = setPieceMirrorRefusal(def);
+      mirror.disabled = !!why && !p.mirror;
+      mirror.title = why ?? 'East and west swapped, over the same cells (M)';
+      mirror.addEventListener('change', () => this.app.run('Mirror', mirrorSetPieceCommand(this.app.doc, p.id, coreCatalog, this.app.placeLib)));
+      el.append(row('Mirror', mirror));
+      if (why) el.append(small(why));
+      el.append(
+        ...this.app.inspector.cellFields(p.id, [p.x, p.y, p.z], 'Move set piece'),
+        row('Rotation', text(`${p.rotation * 90}° (R turns it)`)),
+        this.app.inspector.quickFacings(p.id, (p.rotation * Math.PI) / 2),
+      );
+    }
     // Ports: where it meets what's round it; one a wall stands in is a warning (and red on its outline).
     const states = setPiecePortStates(p, def, this.app.mapBoxes());
     const portsHead = document.createElement('h3');

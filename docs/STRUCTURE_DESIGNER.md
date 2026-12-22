@@ -73,6 +73,9 @@ the mode tabs. It opens:
   no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
 - **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
   the map's Test (section 8). Bots on request.
+- **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
+  mirror and turn belong to that copy and are set on the map; their rows aren't shown here (2026-12-22: they were, and
+  what one set in them was lost).
 - **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
   ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
 
