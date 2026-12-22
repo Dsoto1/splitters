@@ -145,7 +145,9 @@ async function mr06EqualTime() {
   }
   {
     const f = await equalTime({ when: 'none', note: 'strip' });
-    record('MR06 control: a note without a token (an older build\'s) deletes by time and length', f.saved === null, `saved ${f.saved}`);
+    // Since MR06-L (ecd9e89c4): such a note can't tell the copy from a Save of the same time and length, so a copy that
+    // has a token is kept (a deleted map can come back rather than a Save be lost).
+    record('MR06-L control: a note without a token (an older build\'s) keeps a copy that has one, exact bytes', !!f.firstRev && f.saved === 'First' && f.text === f.firstText, `saved ${f.saved}, its token ${f.firstRev ? 'there' : 'missing'}`);
   }
   {
     const f = await equalTime({ when: 'none', note: 'other' });
@@ -258,7 +260,7 @@ async function move(when, what) {
   const found = await fresh(ctx, wrote.id);
   const other = what === 'new' ? await fresh(ctx, 'map_x') : null;
   const ok = wrote.ok && found.text === wrote.text && (!other || other.saved === 'Rev 1');
-  record(`MR06 move: ${what === 'overwrite' ? 'an overwrite' : 'a new map'} saved ${when} the move is what a fresh page opens, exact bytes`, ok, `save ${wrote.ok}, fresh ${found.saved}, versions [${found.versionNames}]${other ? `, map_x ${other.saved}` : ''}`);
+  record(`MR06 move: ${what === 'overwrite' ? 'an overwrite' : 'a new map'} saved ${when} the move is what a fresh page opens, exact bytes`, ok, `save ${wrote.ok}, fresh ${found.saved}, versions [${found.versionNames}], drafts [${found.drafts.map((d) => (d.text === wrote.text ? 'this save, exact bytes' : d.id ?? d.key))}]${other ? `, map_x ${other.saved}` : ''}`);
   await ctx.close();
 }
 
