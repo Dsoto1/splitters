@@ -207,7 +207,9 @@ async function pageStop([stop, settleS, targets]) {
       }
       return { kind: t.kind, name: t.name, dist: Math.round(dist * 10) / 10, onScreen, clear, x: Math.round(s.x), y: Math.round(s.y), px: Math.round(Math.abs(top.y - s.y)) };
     });
-    return { viewport: { x: Math.round(vp.x * k), y: Math.round((engine.getRenderHeight() - vp.y - vp.height) * k), w: Math.round(vp.width * k), h: Math.round(vp.height * k) }, seen: seen.filter((s) => s.onScreen || s.dist < 40) };
+    // A patch of ground given by its corners on the map (stop.patch): where it lies in this view.
+    const patch = stop.patch?.map((q) => proj(q)).map((q) => [Math.round(q.x), Math.round(q.y)]) ?? null;
+    return { patch, viewport: { x: Math.round(vp.x * k), y: Math.round((engine.getRenderHeight() - vp.y - vp.height) * k), w: Math.round(vp.width * k), h: Math.round(vp.height * k) }, seen: seen.filter((s) => s.onScreen || s.dist < 40) };
   });
   const pos = window.__cs.view.seats.map((x) => x.camera.globalPosition);
   return { views, camY: Math.round(pos[0].y * 10) / 10, found: stop.found ?? null, off: Math.round(Math.hypot(pos[0].x - stop.pos[0], pos[0].z - stop.pos[2]) * 10) / 10 };

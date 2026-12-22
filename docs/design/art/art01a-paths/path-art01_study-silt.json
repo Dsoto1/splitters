@@ -1,0 +1,113 @@
+[
+ {
+  "name": "silt",
+  "pos": [
+   19.5,
+   0.1,
+   -44
+  ],
+  "yaw": 1.2,
+  "pitch": -0.3,
+  "note": "on the silt at the water's edge, looking across it to the clay and the path; the lower-left patch lies on silt"
+ },
+ {
+  "name": "bank6",
+  "pos": [
+   20.9,
+   0.1,
+   -56
+  ],
+  "yaw": 0,
+  "pitch": -0.27,
+  "patch": [
+   [
+    19.6,
+    0,
+    -51.2
+   ],
+   [
+    22.4,
+    0,
+    -51.2
+   ],
+   [
+    22.4,
+    0,
+    -48.8
+   ],
+   [
+    19.6,
+    0,
+    -48.8
+   ]
+  ],
+  "note": "on the bank looking along it: silt alone from 5 to 7 m ahead"
+ },
+ {
+  "name": "bank12",
+  "pos": [
+   20.9,
+   0.1,
+   -56
+  ],
+  "yaw": 0,
+  "pitch": -0.14,
+  "patch": [
+   [
+    19.6,
+    0,
+    -46
+   ],
+   [
+    22.4,
+    0,
+    -46
+   ],
+   [
+    22.4,
+    0,
+    -42
+   ],
+   [
+    19.6,
+    0,
+    -42
+   ]
+  ],
+  "note": "the same, 10 to 14 m ahead (a grazing look)"
+ },
+ {
+  "name": "top",
+  "pos": [
+   21,
+   14,
+   -46
+  ],
+  "yaw": 0,
+  "pitch": -1.45,
+  "hold": true,
+  "patch": [
+   [
+    19.4,
+    0,
+    -49
+   ],
+   [
+    22.4,
+    0,
+    -49
+   ],
+   [
+    22.4,
+    0,
+    -40
+   ],
+   [
+    19.4,
+    0,
+    -40
+   ]
+  ],
+  "note": "14 m over the bank, looking down: does the 4 m repeat show"
+ }
+]
