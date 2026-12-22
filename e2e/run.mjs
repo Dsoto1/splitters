@@ -19963,7 +19963,8 @@ async function storyFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const menu = async (q = '') => {
-    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1${q}`);
+    // (With the vote on the next map, as a player has it: test pages leave it out.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1&vote=1${q}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   };
   await menu();
@@ -20020,6 +20021,14 @@ async function storyFlow(browser) {
   };
   const lost = playing && (await playOut(3, 9, 1));
   check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
+  // It ends on its card alone, and the card waits for you: a vote on ordinary maps led out of Story (STORY-VOTE).
+  const card = playing && (await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    const next = document.getElementById('am-next');
+    return el?.hidden === false && next ? { next: next.textContent, vote: document.getElementById('map-vote')?.hidden === false } : null;
+  }, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null));
+  const waits = card && (await sim(page, (m) => Math.round((m.phaseEndTick - m.tick) / 60)));
+  check(!!card && !card.vote && card.next === 'Next map' && waits > 60, `a Story match ends on its card, which waits for you: no vote on other maps (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   const again = playing && (await playOut(9, 3, 3, 'restart'));
@@ -27800,7 +27809,8 @@ async function progressionFlow(browser) {
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
- * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own.
+ * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own. While both are up,
+ * the card stands above the vote and each of its choices can be clicked.
  */
 async function intermissionvoteFlow(browser) {
   const errors = [];
@@ -27828,7 +27838,29 @@ async function intermissionvoteFlow(browser) {
     return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
+  // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
+  // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
+  await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
+  for (const [w, h] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const seen = await page.waitForFunction((width) => {
+      const card = document.getElementById('match-progress');
+      const vote = document.getElementById('map-vote');
+      const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
+      if (innerWidth !== width || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
+      const under = (b) => {
+        const r = b.getBoundingClientRect();
+        const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+      };
+      return { card: Math.round(card.getBoundingClientRect().bottom), vote: Math.round(vote.getBoundingClientRect().top), buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
+    }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+    check(!!seen && seen.card <= seen.vote && Object.values(seen.buttons).every((x) => x === 'itself'), `${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press('1');
+  await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
