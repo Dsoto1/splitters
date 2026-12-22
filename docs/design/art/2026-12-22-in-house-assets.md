@@ -11,14 +11,15 @@ Counts are from origin/main f2d779bb1; main d9a44c17c changes no map, prop or pa
 | No Kenney or Quaternius assets. Missing pieces are modular additions or built in-house | "we dont want kenny or quaternius assets used. we want modular additions if needed or build them in house" |
 | The rule covers the whole game | "Whole game" |
 | Eagle Spires keeps its 36 jump pads and gives them a timber look | "Keep pads, timber look" |
+| The shared character skeleton with its base clips, and the existing sounds, stay for now | "Keep both for now" |
 
 The rule line in `CLAUDE.md` ("Content rules") changes with this note.
 
 **Not decided yet:**
 
-1. **The shared character skeleton.** Every character loads `characters/rig.glb`, the skeleton and base animations from Quaternius' Universal Animation Library. Replacing it means redoing those animations for the whole roster. Recommendation: leave it out of this plan and treat it as its own project.
-2. **When the game-wide work is scheduled** (section 5).
-3. **Eagle Spires' other sci-fi items** (section 3), and the per-map questions in section 4.
+1. **When the game-wide work is scheduled** (section 5).
+2. **Eagle Spires' other sci-fi items** (section 3), and the per-map questions in section 4.
+3. **Whether the skeleton and the sounds go later.** Every character loads `characters/rig.glb`, the skeleton and base animations from Quaternius' Universal Animation Library, so replacing it means redoing those animations for the whole roster: its own project if it ever comes. The 37 sounds are Kenney's and much easier to replace.
 
 ## 2. Where the two makers' assets are
 
@@ -32,8 +33,8 @@ The rule line in `CLAUDE.md` ("Content rules") changes with this note.
 | Guns | 93 weapon files, as `fallback` only | Drawn only if the main model fails to load |
 | Vehicles | Main model of the Sky Fighter, the Speeder's guns and the Tank's cannon; `fallback` in 9 more entries | |
 | Creatures | cyclops, imp, oculus, puglin, scolitex, zombie | |
-| Sounds | 37: announcer lines, pickups, power-ups, traps, impacts, menu and objective cues | Sonniss or our own can replace them |
-| Characters | Bodies, two outfits (peasant, ranger), hair, heads, first-person arms, and the rig | See the open question above |
+| Sounds | 37: announcer lines, pickups, power-ups, traps, impacts, menu and objective cues | These stay for now. Sonniss or our own could replace them later |
+| Characters | Bodies, two outfits (peasant, ranger), hair, heads, first-person arms, and the rig | The rig stays for now |
 
 Five packs hold 64 % of the placements: Quaternius House Interior alone has 1,303.
 
@@ -129,9 +130,9 @@ Market Town's Loafbrr fence and its two CC0 Meshy community models (fountain, we
 3. **Build the Broken Crown sets** (section 4).
 4. **House interiors:** the biggest gain. `prop.hm_chair_wood` (191 placements, 0.41 × 0.95 × 0.44) is nearly the size of `kit.seat.chair` (0.40 × 0.95 × 0.40). The office chair, bookshelves, bunk and armchair differ more from their in-house counterparts and need a cover check.
 5. **The rest by family:** graveyard, space station, sci-fi, train, street. Swap them as each map comes up for rework, so holds and active work aren't cut across.
-6. **Buildings, creatures, vehicles, sounds and backup guns** last. Backup guns need an in-house stand-in before the old files go.
+6. **Buildings, creatures, vehicles, the old body and outfit parts and backup guns** last. The rig and the sounds are not in this order (section 1). Backup guns need an in-house stand-in before the old files go.
 
-Ancient Suns can stay first: Qasr Medina holds three of these props (two `tent`, one `cart`) and Sunken Kingdom three (`fountain`, `rn_urn`, `rn_urn_broken`).
+**Ancient Suns** stays first, and one of its maps needs real work. Qasr Medina holds three of these props (two `tent`, one `cart`) and Sunken Kingdom three (`fountain`, `rn_urn`, `rn_urn_broken`), but Sunstone Crag holds 99 from 28 models. A first showcase free of both makers means building replacements for that map early.
 
 ## 6. What this note doesn't show
 
