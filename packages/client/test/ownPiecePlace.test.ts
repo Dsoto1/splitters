@@ -134,8 +134,8 @@ const solid = (doc: MapDocument, id: string): number[][] => {
     .map((b) => [b.min[0] - 8 * p.x, b.min[1], b.min[2] - 8 * p.y, b.max[0] - 8 * p.x, b.max[1], b.max[2] - 8 * p.y].map((v) => Math.round(v * 1e3) / 1e3 + 0));
 };
 
-/** MapMaker with the shrine in hand, this map open and these pieces in your library. */
-function maker(doc: MapDocument, library: SetPieceDefinition[]) {
+/** MapMaker with the shrine (or another piece) in hand, this map open and these pieces in your library. */
+function maker(doc: MapDocument, library: SetPieceDefinition[], held = ID) {
   page = new El('body');
   const [info, inspector, editor, grid] = [new El('div'), new El('div'), new El('div'), new El('div')];
   Object.assign(info, { id: 'ed-sp-info' });
@@ -143,10 +143,18 @@ function maker(doc: MapDocument, library: SetPieceDefinition[]) {
   page.append(info, inspector, editor, grid);
   for (const def of library) saveSetPiece(def);
   const history = new EditHistory(doc);
+  /** The copy whose inspector is open. */
+  let shown: string | null = null;
+  const inspect = (id: string): El => {
+    shown = id;
+    inspector.replaceChildren();
+    pieces.pieceInspector(inspector as unknown as HTMLElement, id);
+    return inspector;
+  };
   /** What the view shows (built once per key, as the view does it) and what was last said. */
   const now = { key: null as string | null, ghost: null as ReturnType<typeof from> | null, ok: true, said: '' };
   const stands = {
-    tool: { kind: 'setpiece', piece: ID },
+    tool: { kind: 'setpiece', piece: held },
     history,
     setPieceLib: lib,
     level: 0,
@@ -161,7 +169,7 @@ function maker(doc: MapDocument, library: SetPieceDefinition[]) {
     styles: { render: () => undefined },
     palette: { register: () => undefined, unregister: () => undefined, refresh: () => undefined },
     palettes: { stylePack: '' },
-    inspector: { cellFields: () => [], quickFacings: () => new El('div') },
+    inspector: { cellFields: () => [], quickFacings: () => new El('div'), renderInspector: () => void (shown && inspect(shown)) },
     hover: { updateHover: () => pieces.updatePieceGhost() },
     setPartPick: () => undefined,
     setSelection: () => undefined,
@@ -180,7 +188,8 @@ function maker(doc: MapDocument, library: SetPieceDefinition[]) {
   pieces.mineGrid = grid as unknown as HTMLElement;
   pieces.loadMyPieces();
   pieces.renderPieceInfo();
-  const frame = () => {
+  /** What MapMaker draws again after a change (EditorApp.refresh). */
+  const redraw = () => {
     pieces.renderMyPieces();
     app.hover.updateHover();
   };
@@ -189,9 +198,10 @@ function maker(doc: MapDocument, library: SetPieceDefinition[]) {
     pieces,
     now,
     history,
-    info,
-    editor,
     grid,
+    /** The button in the panel of the piece in hand that offers your library's version, or null. */
+    offer: () => info.byId('ed-sp-library'),
+    panel: () => info.textContent,
     /** The pointer over a cell: is the ghost green? */
     over(x: number, y: number): boolean {
       app.hoverCell = [x, y, 0];
@@ -203,23 +213,20 @@ function maker(doc: MapDocument, library: SetPieceDefinition[]) {
       this.over(x, y);
       const were = new Set((history.doc.setPieces ?? []).map((p) => p.id));
       pieces.placeSetPiece(ID, x, y, 0);
-      frame();
+      redraw();
       return (history.doc.setPieces ?? []).find((p) => !were.has(p.id))?.id ?? null;
     },
+    redraw,
     undo(): void {
       history.undo();
-      frame();
+      redraw();
     },
     redo(): void {
       history.redo();
-      frame();
+      redraw();
     },
     /** The inspector of a copy, drawn now. */
-    inspect(id: string): El {
-      inspector.replaceChildren();
-      pieces.pieceInspector(inspector as unknown as HTMLElement, id);
-      return inspector;
-    },
+    inspect,
   };
 }
 
@@ -312,5 +319,118 @@ describe('one more copy of a piece of your own, your library holding another ver
     expect(m.history.undoLabels()).toEqual(['Place Shrine']);
     m.undo();
     expect(serializeMap(m.app.doc)).toBe(was);
+  });
+});
+
+describe('your library’s version, a step of its own', () => {
+  const two = (def: SetPieceDefinition, rooms: [number, number][] = []) => map(def, [copy('copya', 2, 2), copy('copyb', 5, 2)], rooms);
+
+  it('offered where the piece in hand is another one on this map, with the copies it changes, and in a copy’s inspector', () => {
+    const m = maker(two(SHRINE), [MORE]);
+    expect(m.offer()!.textContent).toBe("Use your library's version (2 copies)");
+    expect(m.panel()).toContain("This map has its own version of it, not the same as your library's: this map's is the one you place.");
+    const c = m.click(8, 2)!;
+    expect(m.offer()!.textContent).toBe("Use your library's version (3 copies)");
+    expect(m.inspect(c).byId('ed-sp-insp-library')!.textContent).toBe("Use your library's version (3 copies)");
+    m.undo();
+    expect(m.offer()!.textContent).toBe("Use your library's version (2 copies)");
+    m.app.run('Delete', { kind: 'removeSetPieces', setPieces: [m.app.doc.setPieces![0]!] });
+    m.redraw();
+    expect(m.offer()!.textContent).toBe("Use your library's version (1 copy)");
+  });
+
+  it('offered at once when a file brings your library another version of it', async () => {
+    const m = maker(two(SHRINE), [SHRINE]);
+    const inspector = m.inspect('copya');
+    expect([m.offer(), inspector.byId('ed-sp-insp-library')]).toEqual([null, null]);
+    const text = JSON.stringify(MORE);
+    await m.pieces.importSetPieces({ size: text.length, text: async () => text } as File);
+    expect(m.now.said).toBe('Imported 1 of 1 set piece into My set pieces');
+    expect([m.offer()?.textContent, inspector.byId('ed-sp-insp-library')?.textContent]).toEqual(Array(2).fill("Use your library's version (2 copies)"));
+    expect(m.app.doc.setPieceDefs).toEqual([SHRINE]);
+  });
+
+  it('not offered where there is nothing to choose: the same piece (its keys in another order), one of them missing, a building, the designer open', () => {
+    const turned = Object.fromEntries(Object.entries(SHRINE).reverse()) as unknown as SetPieceDefinition;
+    const none = (doc: MapDocument, library: SetPieceDefinition[], held?: string) => {
+      const m = maker(doc, library, held);
+      expect(m.offer()).toBeNull();
+      expect(m.panel()).not.toContain('version');
+      return m;
+    };
+    expect(none(two(SHRINE), [turned]).inspect('copya').byId('ed-sp-insp-library')).toBeNull();
+    expect(none(two(SHRINE), []).inspect('copya').byId('ed-sp-insp-library')).toBeNull();
+    none(map(null, []), [MORE]);
+    none(two(SHRINE), [MORE], 'setpiece.dorm_bay');
+    const m = maker(two(SHRINE), [MORE]);
+    (m.app.designer as unknown as { on: boolean }).on = true;
+    m.redraw();
+    expect(m.offer()).toBeNull();
+  });
+
+  it.each([
+    ['a part more', SHRINE, MORE],
+    ['a part less', MORE, LESS],
+    ['a cell more', SHRINE, WIDE],
+    ['a cell less', WIDE, SHRINE],
+  ])('%s: every copy takes it in one undo step, the ghost and what is placed next with them; saved and opened again it is there', (_what, here, mine) => {
+    const m = maker(two(here), [mine]);
+    m.over(8, 2);
+    const before = m.app.doc;
+    const was = drawn(before, 'copya');
+    const now = drawn(two(mine), 'copya');
+    m.offer()!.click();
+    m.redraw();
+    expect(m.app.doc.setPieceDefs).toEqual([mine]);
+    expect([drawn(m.app.doc, 'copya'), drawn(m.app.doc, 'copyb'), m.now.ghost]).toEqual([now, now, now]);
+    expect(m.now.said).toBe("Shrine (2 copies) is your library's version now · Ctrl+Z puts this map's own back");
+    expect(m.offer()).toBeNull();
+    expect(m.history.undoLabels()).toEqual(["Use your library's version of Shrine (2 copies)"]);
+    const c = m.click(8, 2)!;
+    expect(drawn(m.app.doc, c)).toEqual(now);
+    const back = reopened(m.app.doc);
+    expect([drawn(back, 'copya'), drawn(back, c)]).toEqual([now, now]);
+    m.undo();
+    m.undo();
+    expect(m.app.doc).toEqual(before);
+    expect([drawn(m.app.doc, 'copyb'), m.now.ghost]).toEqual([was, was]);
+    expect(m.offer()!.textContent).toBe("Use your library's version (2 copies)");
+    m.redo();
+    expect(drawn(m.app.doc, 'copyb')).toEqual(now);
+    expect(m.offer()).toBeNull();
+    // (The saved map opened: this browser's library still holds the piece.)
+    expect(maker(back, []).offer()).toBeNull();
+    expect(maker(reopened(before), []).offer()!.textContent).toBe("Use your library's version (2 copies)");
+  });
+
+  it('refused, with the copy and the reason, where one wouldn’t fit any more: the map stays as it is', () => {
+    const m = maker(two(SHRINE, [[6, 2]]), [WIDE]);
+    const before = m.app.doc;
+    m.inspect('copya').byId('ed-sp-insp-library')!.click();
+    m.redraw();
+    expect(m.now.said).toBe("Can't use your library's version of shrine (2 copies): the copy at 5, 2 on Ground wouldn't fit: its footprint overlaps Room on Ground: pick a free spot, or move or delete the Room first");
+    expect(m.app.doc).toBe(before);
+    expect(m.history.undoLabels()).toEqual([]);
+    expect(m.offer()!.textContent).toBe("Use your library's version (2 copies)");
+  });
+
+  it('held mirrored, and your library’s can’t be: it goes on unmirrored', () => {
+    const m = maker(two(SHRINE), [{ ...MORE, mirror: 'none' }]);
+    m.app.pieceMirror = true;
+    m.offer()!.click();
+    m.redraw();
+    expect(m.app.pieceMirror).toBe(false);
+    expect(m.over(8, 2)).toBe(true);
+  });
+
+  it('the card in My set pieces is this map’s version, and says so', () => {
+    const card = (m: ReturnType<typeof maker>) => m.grid.children.map((c) => c.title.split('\n').slice(-2));
+    const m = maker(two(WIDE), [SHRINE]);
+    expect(card(m)).toEqual([['Yours (this browser)', 'This map has its own version of it: the one you place here']]);
+    expect(m.grid.children[0]!.title).toContain('2 × 1 cells');
+    m.offer()!.click();
+    m.redraw();
+    expect(card(m)[0]![1]).toBe('Yours (this browser)');
+    expect(m.grid.children[0]!.title).toContain('1 × 1 cells');
   });
 });

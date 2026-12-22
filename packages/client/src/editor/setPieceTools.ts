@@ -65,6 +65,8 @@ import {
   placeSetPieceCommand,
   placementWithOption,
   placementWithPart,
+  otherInLibrary,
+  useLibraryPieceCommand,
   replaceTilesWithSetPieceCommand,
   SET_PIECE_MATERIAL_ROLES,
   roleTakesGround,
@@ -506,7 +508,7 @@ export class SetPieceTools {
     const span = (i: 0 | 1) => Math.max(...def.footprint.cells.map((c) => c[i])) - Math.min(...def.footprint.cells.map((c) => c[i])) + 1;
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const looks = def.packs.map((id) => this.app.setPieceLib.packs.get(id)?.displayName ?? id);
-    const whose = where === 'mine' ? '\nYours (this browser)' : where === 'map' ? "\nThis map's own (not in your library)" : '';
+    const whose = where === 'mine' ? `\nYours (this browser)${this.libraryOffer(def.id) ? "\nThis map has its own version of it: the one you place here" : ''}` : where === 'map' ? "\nThis map's own (not in your library)" : '';
     b.title = `${def.displayName}\n${def.blurb ?? ''}\n${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'} · ${def.ports.length} ports${def.mirror === 'none' ? ' · turns, no mirror' : ''}${looks.length ? `\nStyles: ${looks.join(', ')}` : ''}${whose}`.replace(/\n+/g, '\n').trim();
     b.append(document.createTextNode(def.displayName));
     b.addEventListener('click', () => this.app.setTool({ kind: 'setpiece', piece: def.id }));
@@ -658,15 +660,24 @@ export class SetPieceTools {
   renderMyPieces(force = false): void {
     this.renderMyLooks();
     this.renderStructures(force);
+    const held = this.heldPiece();
+    if (this.infoKeyOf(held) !== this.infoKey) {
+      // (Another version of it now: one that can't be mirrored is placed unmirrored, as when it is picked.)
+      if (held && setPieceMirrorRefusal(held)) this.app.pieceMirror = false;
+      this.renderPieceInfo();
+    }
     const grid = this.mineGrid;
     if (!grid) return;
-    const inMap = (this.app.doc.setPieceDefs ?? []).filter((d) => !this.myPieces.has(d.id));
-    const key = `${this.myPiecesRev}|${inMap.map((d) => `${d.id}:${JSON.stringify(d).length}`).join(',')}`;
+    const here = new Map((this.app.doc.setPieceDefs ?? []).map((d) => [d.id, d]));
+    const inMap = [...here.values()].filter((d) => !this.myPieces.has(d.id));
+    // A fixed piece of yours that this map has already: the card is this map's version, the one a click places here.
+    const mine = [...this.myPieces.values()].map((d) => (isBuilding(d) ? d : (here.get(d.id) ?? d)));
+    const key = `${this.myPiecesRev}|${mine.map((d) => (isBuilding(d) ? '' : this.versionOf(d))).join()}|${inMap.map((d) => `${d.id}:${JSON.stringify(d).length}`).join(',')}`;
     if (!force && key === this.mineKey) return;
     this.mineKey = key;
     for (const k of this.mineKeys) this.app.palette.unregister(k);
     grid.replaceChildren();
-    this.mineKeys = [...this.myPieces.values()].map((def) => this.setPieceButton(grid, def, 'mine').dataset.key!);
+    this.mineKeys = mine.map((def) => this.setPieceButton(grid, def, 'mine').dataset.key!);
     for (const def of inMap) {
       const b = this.setPieceButton(grid, def, 'map');
       b.classList.add('in-map');
@@ -675,6 +686,48 @@ export class SetPieceTools {
     for (const b of grid.querySelectorAll<HTMLElement>('[data-tool]')) b.classList.toggle('active', this.app.tool.kind === 'setpiece' && b.dataset.tool === `setpiece:${this.app.tool.piece}`);
     this.app.palette.refresh();
     if (this.app.palettes.stylePack) this.app.palettes.filterPalette();
+  }
+
+  /**
+   * Your library's version of a fixed piece of your own, where this map has another one of it (which of the two is newer
+   * nothing says: a fixed piece has no rev, as a structure has), and the copies that would take it. Null where the two
+   * are the same or one is missing, and in the Structure Designer, whose ground isn't the map.
+   */
+  private libraryOffer(id: string): { def: SetPieceDefinition; copies: string } | null {
+    const def = this.app.designer.on ? undefined : otherInLibrary(this.app.doc, this.myPieces).get(id);
+    if (!def) return null;
+    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
+    return { def, copies: n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : '' };
+  }
+
+  /** The offer as a button: over the Set pieces tab while the piece is in hand, and in a copy's inspector. */
+  private libraryButton(id: string, elId: string): HTMLButtonElement | null {
+    const offer = this.libraryOffer(id);
+    if (!offer) return null;
+    const b = button(`Use your library's version${offer.copies}`, () => this.useLibraryVersion(id));
+    b.id = elId;
+    b.title = `Every copy on this map becomes ${offer.def.displayName} as it is in your library (one undo step). Each stays where it is and keeps its own style, paint and left-out parts`;
+    return b;
+  }
+
+  /** "Use your library's version" of a fixed piece of your own: every copy on this map takes it, one undo step; refused, with the reason, where a copy wouldn't fit. */
+  useLibraryVersion(id: string): void {
+    const offer = this.libraryOffer(id);
+    if (!offer) return;
+    const name = `${offer.def.displayName}${offer.copies}`;
+    if (this.app.run(`Use your library's version of ${name}`, useLibraryPieceCommand(this.app.doc, offer.def, coreCatalog, this.app.placeLib))) this.app.toast(`${name} is your library's version now · Ctrl+Z puts this map's own back`);
+  }
+
+  /** The piece in hand: what it is on this map. */
+  private heldPiece(): SetPieceDefinition | undefined {
+    const t = this.app.tool;
+    return t.kind === 'setpiece' ? this.app.pieceDef(t.piece) : undefined;
+  }
+
+  /** What the panel of the piece in hand shows that an edit, an undo or your library changes, and what it was drawn for. */
+  private infoKey = '';
+  private infoKeyOf(def: SetPieceDefinition | undefined): string {
+    return def ? `${this.versionOf(def)}:${this.myPieces.has(def.id)}:${this.libraryOffer(def.id)?.copies}` : '';
   }
 
   /**
@@ -750,8 +803,8 @@ export class SetPieceTools {
     const el = document.getElementById('ed-sp-info');
     if (!el) return;
     el.replaceChildren();
-    const t = this.app.tool;
-    const def = t.kind === 'setpiece' ? this.app.pieceDef(t.piece) : undefined;
+    const def = this.heldPiece();
+    this.infoKey = this.infoKeyOf(def);
     if (!def) {
       el.append(small('Pick a set piece, then click the map: a ghost of the whole piece shows where it goes, green where it fits, red (and why) where not. R turns it, M mirrors it.'));
       return;
@@ -762,6 +815,13 @@ export class SetPieceTools {
     head.querySelector('b')!.textContent = def.displayName;
     head.querySelector('small')!.textContent = `${setPieceFamilyLabel(def.family)} · ${def.category}`;
     el.append(head);
+    const library = this.libraryButton(def.id, 'ed-sp-library');
+    if (library) {
+      const bar = document.createElement('div');
+      bar.className = 'buttons';
+      bar.append(library);
+      el.append(small("This map has its own version of it, not the same as your library's: this map's is the one you place."), bar);
+    }
     if (isBuilding(def)) {
       // Placing a structure (section 4): Snap or Free, and how the ground meets it; R turns it.
       el.append(small('Click the map to place a linked copy (keep clicking for more; Esc stops). Every copy changes together.'));
@@ -1001,6 +1061,8 @@ export class SetPieceTools {
       return missing[0] ?? null;
     });
     this.loadMyPieces();
+    // (A selected copy's inspector offers the version a file brought.)
+    this.app.inspector.renderInspector();
     this.app.toast(done.note, !done.ok);
   }
 
@@ -1304,6 +1366,8 @@ export class SetPieceTools {
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
+    const library = this.libraryButton(def.id, 'ed-sp-insp-library');
+    if (library) el.append(library);
     const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
     el.append(row('Style', look));

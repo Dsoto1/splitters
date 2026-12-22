@@ -10538,6 +10538,38 @@ async function editorSetPieceChecks(browser) {
   await page.mouse.click((await at(32, 0, 24)).x, (await at(32, 0, 24)).y);
   d = await doc();
   check(d.setPieces.some((p) => p.piece === 'local.guard_room') && d.setPieceDefs?.some((x) => x.id === 'local.guard_room'), 'your piece places like any other, and the map carries its definition');
+  // Your library gets another version of it (a file with a gold block more): the next copy is still this map's version,
+  // and Use your library's version gives it to both, as a step of its own.
+  writeFileSync(file, JSON.stringify({ ...exported, parts: [...exported.parts, { kind: 'block', position: [0, 0, 0], size: [1, 2, 1], yaw: 0, material: 'core.gold_leaf', tint: null }] }));
+  await page.setInputFiles('#ed-sp-import-file', file);
+  await page.waitForSelector('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  const own = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const text = (id) => document.getElementById(id)?.textContent ?? null;
+    return { copies: ed.doc.setPieces.filter((p) => p.piece === 'local.guard_room').length, gold: ed.expansion.map.entities.filter((e) => e.material === 'core.gold_leaf').length, parts: ed.doc.setPieceDefs.find((x) => x.id === 'local.guard_room').parts.length, panel: text('ed-sp-library'), inspector: text('ed-sp-insp-library') };
+  });
+  const versions = [await own()];
+  await page.evaluate(() => window.__editor.view.focus({ x: 40, y: 0, z: 24 }));
+  await settle();
+  await hover(40, 0, 24);
+  await page.mouse.click((await at(40, 0, 24)).x, (await at(40, 0, 24)).y);
+  await page.waitForFunction(() => /2 copies/.test(document.getElementById('ed-sp-insp-library')?.textContent ?? ''), null, { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await shot('own-other-version');
+  await page.click('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('ed-sp-library') && !document.getElementById('ed-sp-insp-library'), null, { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await shot('own-library-version');
+  await page.keyboard.press('Control+KeyZ');
+  await page.waitForSelector('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await page.keyboard.press('Control+KeyZ');
+  const [one, two] = ['(1 copy)', '(2 copies)'].map((n) => `Use your library's version ${n}`);
+  const parts = exported.parts.length;
+  check(
+    JSON.stringify(versions.map((v) => [v.copies, v.gold, v.parts, v.panel])) === JSON.stringify([[1, 0, parts, one], [2, 0, parts, two], [2, 2, parts + 1, null], [2, 0, parts, two]]) && versions[0].inspector === one && versions[1].inspector === two && (await own()).copies === 1,
+    `one more copy of your piece is this map's version of it, whatever your library holds; Use your library's version changes both, and one undo takes it back (${JSON.stringify(versions)})`,
+  );
 
   // Ports: a room with a solid wall against the carriageway's west door: a warning, and the port red on its outline.
   await page.evaluate(() => {

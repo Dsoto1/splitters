@@ -614,6 +614,13 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
 - **Which version of your own piece counts:** the map's, once the map has the piece. Placing it again from My set pieces
   shows, checks and places the map's version, and the copies that stand keep it (until 2026-12-22 your library's went
   into the map with it, under every copy). Only a piece the map doesn't have yet brings the one in My set pieces with it.
+  Where the two differ, **Use your library's version (3 copies)** gives every copy the one in My set pieces, as one undo
+  step: it stands over the Set pieces tab while the piece is in hand, and in a copy's inspector. MapMaker compares what
+  the two are, not which is newer (a fixed piece has no rev, as a structure has). Each copy stays where it stands and
+  keeps its style, its materials, and its paint and left-out parts on the parts that stand in the same place in the
+  other version; what sat on a part that is gone, and a choice of an option it hasn't got, goes. Where a copy wouldn't
+  fit, nothing changes, and MapMaker names the copy and what is in its way (`setPieceAuthor.ts` `otherInLibrary`,
+  `useLibraryPieceCommand`).
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
