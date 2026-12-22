@@ -144,7 +144,8 @@ describe('updateVisibleFaces', () => {
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
   });
 
-  // MapMaker's level view cuts the levels above the one being edited away: their faces wait until they are shown.
+  // MapMaker's level view cuts the levels above the one being edited away: what an edit touches there waits until it is
+  // shown.
   describe('boxes whose faces are not wanted', () => {
     const levelOf = (b: WorldBox) => Math.floor((b.min[1] + 0.6) / 4);
     /** Rooms of a floor and four walls, `storeys` high, `n` in a row, and a crate in each. */
@@ -165,41 +166,56 @@ describe('updateVisibleFaces', () => {
       ).flat();
     const upTo = (list: readonly WorldBox[], level: number) => (i: number) => levelOf(list[i]!) <= level;
 
-    it('are left out, still hiding and cutting the others, until they are wanted', () => {
+    const waiting = (c: FaceCache) => (c.left ? [...c.left.keys()].filter((i) => c.left![i]) : []);
+    /** Everything but the boxes left waiting is as a full pass gives it, and so is every box shown. */
+    const holds = (c: FaceCache, list: readonly WorldBox[], level: number) => {
+      const left = new Set(waiting(c));
+      expect(text(c.faces)).toEqual(text(visibleFaces(list).filter((f) => !left.has(f.box))));
+      expect([...left].filter(upTo(list, level))).toEqual([]);
+    };
+
+    it('wait when an edit touches them, still hiding and cutting the others, until they are wanted', () => {
       const a = block(12, 3);
       let c = updateVisibleFaces(null, a, true, upTo(a, 0));
-      expect(text(c.faces)).toEqual(text(visibleFaces(a, upTo(a, 0))));
-      expect(c.left!.reduce((n, v) => n + v, 0)).toBe(a.filter((b) => levelOf(b) > 0).length);
+      // (A whole pass is of every level: a level up is drawn from it at once.)
+      expect(waiting(c)).toEqual([]);
       // An edit to a level cut away clips what it touches on the levels shown: nothing here.
       const crate = a.findIndex((b) => b.kind === 'solid' && levelOf(b) === 2);
       const b = a.map((x, i) => (i === crate ? moved(x, [0.5, 0, 0]) : x));
       c = updateVisibleFaces(c, b, true, upTo(b, 0));
       expect(c.full).toBe(false);
       expect(c.redone).toBe(0);
-      expect(text(c.faces)).toEqual(text(visibleFaces(b, upTo(b, 0))));
-      // An edit on the level shown.
+      expect(waiting(c)).toEqual([crate - 5, crate]);
+      holds(c, b, 0);
+      // An edit on the level shown, that touches the floor over it too.
       const wall = b.findIndex((x) => x.kind === 'wall' && levelOf(x) === 0);
       const d = b.map((x, i) => (i === wall ? moved(x, [0, 0, 0.25]) : x));
       c = updateVisibleFaces(c, d, true, upTo(d, 0));
       expect(c.full).toBe(false);
-      expect(text(c.faces)).toEqual(text(visibleFaces(d, upTo(d, 0))));
-      // Up a level with nothing edited (the same list): that level's boxes alone are clipped.
+      expect(waiting(c).map((i) => levelOf(d[i]!)).sort()).toEqual([1, 2, 2]);
+      holds(c, d, 0);
+      // Up a level with nothing edited (the same list): that level's box alone is clipped.
       c = updateVisibleFaces(c, d, true, upTo(d, 1));
-      expect(c.redone).toBe(d.filter((x) => levelOf(x) === 1).length);
-      expect(text(c.faces)).toEqual(text(visibleFaces(d, upTo(d, 1))));
+      expect(c.redone).toBe(1);
+      expect(waiting(c)).toHaveLength(2);
+      holds(c, d, 1);
       // Down again: nothing to do; every level: the rest.
       expect(updateVisibleFaces(c, d, true, upTo(d, 0))).toBe(c);
       c = updateVisibleFaces(c, d, true);
-      expect(c.left).toBeNull();
+      expect(waiting(c)).toEqual([]);
       expect(text(c.faces)).toEqual(text(visibleFaces(d)));
     });
 
     it('a match started from them has every face (facesFromHanded)', () => {
       const a = block(6, 3);
-      handFaces(updateVisibleFaces(null, a, true, upTo(a, 0)));
-      const all = facesFromHanded(a);
+      const crate = a.findIndex((b) => b.kind === 'solid' && levelOf(b) === 1);
+      const b = a.map((x, i) => (i === crate ? moved(x, [0.5, 0, 0]) : x));
+      const c = updateVisibleFaces(updateVisibleFaces(null, a, true, upTo(a, 0)), b, true, upTo(b, 0));
+      expect(waiting(c)).toContain(crate);
+      handFaces(c);
+      const all = facesFromHanded(b);
       handFaces(null);
-      expect(text(all)).toEqual(text(visibleFaces(a)));
+      expect(text(all)).toEqual(text(visibleFaces(b)));
     });
 
     it('come out as a full pass gives them through a run of edits and levels on st_johns', () => {

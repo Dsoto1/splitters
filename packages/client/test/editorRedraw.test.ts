@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { AssetContainer } from '@babylonjs/core/assetContainer';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import type { Material } from '@babylonjs/core/Materials/material';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Scene } from '@babylonjs/core/scene';
@@ -41,6 +43,9 @@ class NoCanvas {
 }
 vi.stubGlobal('OffscreenCanvas', NoCanvas);
 vi.stubGlobal('document', { createElement: () => new NoCanvas(), getElementById: () => null, hasFocus: () => true, addEventListener: () => undefined, removeEventListener: () => undefined });
+// (The built-in maps' index is made by the client's build.)
+vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
+vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 // Every model file is one box.
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
   ...((await orig()) as object),
@@ -91,6 +96,8 @@ const hash = (s: string): number => {
   return h;
 };
 const r3 = (v: number) => Math.round(v * 1e3) / 1e3 + 0;
+/** A material: its name, or its colours where the name is a number or chance (the parts of lamps, doors, switches). */
+const look = (m: Material | null): string => (m instanceof StandardMaterial && /^sc(mat|own)_/.test(m.name) ? `${[m.diffuseColor, m.specularColor, m.emissiveColor].map((c) => c.toHexString()).join(' ')} ${m.alpha}` : (m?.name ?? ''));
 /**
  * A mesh as it is drawn: its name, material, visibility and place, how many corners and triangles, a sum over its
  * corners (place, normal, texture place, colour) and its triangles' area, whatever order they come in (a mesh with
@@ -120,7 +127,7 @@ function shape(m: AbstractMesh): string {
   const own = m instanceof Mesh && m.thinInstanceCount > 0 ? `${m.thinInstanceCount}:${m.thinInstanceGetWorldMatrices().map((x) => hash(x.asArray().map(r3).join(','))).reduce((a, b) => (a + b) | 0, 0)}` : '';
   // (Meshes numbered in the order they were made: the same whatever the number.)
   const name = m.name.replace(/^(glass_panes|glass_bars)_\d+$/, '$1');
-  return `${name}|${m.material?.name ?? ''}|${r3(m.visibility)}|${m.computeWorldMatrix(true).asArray().map(r3).join(',')}|${n}|${idx.length}|${sum}|${area.toFixed(1)}|${own}`;
+  return `${name}|${look(m.material)}|${r3(m.visibility)}|${m.computeWorldMatrix(true).asArray().map(r3).join(',')}|${n}|${idx.length}|${sum}|${area.toFixed(1)}|${own}`;
 }
 /** Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out). */
 const shown = (view: View): string[] => view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape).sort();
@@ -249,4 +256,68 @@ describe('the view after edits is what a fresh view draws', () => {
       ['an edit in place', (h, show) => (h.undo(), show)],
       ['done editing in place', () => ({ level: 0, showAll: false })],
     ]), 180_000);
+});
+
+/** The parts of the map as drawn, by their meshes' names. */
+const PARTS: readonly (readonly [string, RegExp])[] = [
+  ['ground', /^edmap_terrain(?!.*_cut$)/],
+  ['cuts', /^edmap_terrain.*_cut$/],
+  ['level', /^edmap(dim)?_/],
+  ['around', /^(buildLimit|bounds|sceneryBand|edLabel_|edBayNames)/],
+  ['plants', /^foliage_/],
+  ['paths', /^(edpath|edroad|edguide)/],
+];
+/** How many meshes of each part a step makes. */
+async function made(view: View, step: () => Promise<void>): Promise<Record<string, number>> {
+  const n: Record<string, number> = {};
+  const seen = view.scene.onNewMeshAddedObservable.add((m) => {
+    const part = PARTS.find(([, re]) => re.test(m.name))?.[0] ?? 'things';
+    n[part] = (n[part] ?? 0) + 1;
+  });
+  await step();
+  view.scene.onNewMeshAddedObservable.remove(seen);
+  return n;
+}
+
+describe('only what an edit changed is made again', () => {
+  const show: Show = { level: 0, showAll: false };
+  /** A view of the campus after `first`, which is undone and done again; what each of the three made, and a fresh view. */
+  const thrice = async (first: (doc: MapDocument) => EditCommand, name: string) => {
+    const h = new EditHistory(campus());
+    const view = newView();
+    await draw(view, h.doc, show);
+    h.execute(name, first(h.doc));
+    const once = await made(view, () => draw(view, h.doc, show));
+    h.undo();
+    const undone = await made(view, () => draw(view, h.doc, show));
+    h.redo();
+    const redone = await made(view, () => draw(view, h.doc, show));
+    const fresh = newView();
+    const all = await made(fresh, () => draw(fresh, h.doc, show));
+    return { once, undone, redone, all };
+  };
+
+  it("a structure saved with its linked copies: the ground, the roads and the map's outlines stay, and the plants away from it; undone and done again, its parts come back as they were", async () => {
+    const { once, undone, redone, all } = await thrice(save, 'Save');
+    for (const [name, n] of Object.entries({ once, undone, redone })) {
+      expect(n.ground ?? 0, `${name}: the ground`).toBe(0);
+      expect(n.paths ?? 0, `${name}: the roads`).toBe(0);
+      expect(n.around ?? 0, `${name}: the outlines round the map`).toBe(0);
+      expect(n.plants ?? 0, `${name}: the plants`).toBeLessThan(all.plants! / 2);
+      expect(n.level ?? 0, `${name}: the level's meshes`).toBeLessThan(all.level! / 2);
+    }
+    expect(undone.things ?? 0, 'undone: parts').toBeLessThan(all.things! / 10);
+    expect(redone.things ?? 0, 'done again: parts').toBeLessThan(all.things! / 10);
+  }, 120_000);
+
+  it('a set piece moved: the ground, the roads and the outlines stay, and the plants away from it', async () => {
+    const { once, undone, redone, all } = await thrice((doc) => update(doc, 'locker', { x: -5 }), 'Move');
+    for (const [name, n] of Object.entries({ once, undone, redone })) {
+      expect(n.ground ?? 0, `${name}: the ground`).toBe(0);
+      expect(n.paths ?? 0, `${name}: the roads`).toBe(0);
+      expect(n.around ?? 0, `${name}: the outlines round the map`).toBe(0);
+      expect(n.plants ?? 0, `${name}: the plants`).toBeLessThan(all.plants! / 2);
+      expect(n.things ?? 0, `${name}: parts`).toBeLessThan(all.things! / 10);
+    }
+  }, 120_000);
 });
