@@ -27,7 +27,7 @@ import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
+import { buildGuideLines, buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
@@ -169,8 +169,10 @@ export class EditorView {
    * and brought back as they were.
    */
   readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0, nodes: 0, nodesKept: 0 };
-  /** The paths the last ground change reached (drawn again on the new ground), or null. */
+  /** The paths the last ground change reached (moved with the ground), or null. */
   private pathsUnder: Set<string> | null = null;
+  /** Where that change was. */
+  private pathsMoved: EditRect[] | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
@@ -609,6 +611,7 @@ export class EditorView {
         const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
         if (changed) {
           const where = [...changed, ...cutsRegion(this.drawnBores, shownBores)];
+          this.pathsMoved = changed;
           only = new Set();
           // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
           for (const p of doc.paths ?? []) {
@@ -629,7 +632,10 @@ export class EditorView {
         this.redraws.ground++;
       }
       if (only) this.pathsUnder = only;
-      else this.drawnPaths = null;
+      else {
+        this.drawnPaths = null;
+        this.pathsMoved = null;
+      }
     }
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
@@ -637,6 +643,7 @@ export class EditorView {
     if (doc.paths !== this.drawnPaths) {
       this.drawnPaths = doc.paths;
       this.pathsUnder = null;
+      this.pathsMoved = null;
       this.redraws.paths += doc.paths?.length ?? 0;
       disposeRoadMeshes(this.roadMeshes);
       disposePathMeshes(this.pathMeshes);
@@ -647,9 +654,11 @@ export class EditorView {
       // (Rivers' water: read from the ground as made, where their paths still lay.)
       this.scenario.rivers(doc, doc.terrain, 'edriver');
     } else if (this.pathsUnder) {
-      // Only the paths the ground changed under, drawn again on it; the rest keep their meshes.
+      // Only the paths the ground changed under are moved with it; the rest stay as they are.
       const ids = this.pathsUnder;
+      const inside = regionTest(this.pathsMoved);
       this.pathsUnder = null;
+      this.pathsMoved = null;
       this.redraws.paths += ids.size;
       this.redraws.pathsKept += (doc.paths?.length ?? 0) - ids.size;
       if (ids.size) {
@@ -658,11 +667,7 @@ export class EditorView {
           disposeRoadMeshes(this.roadMeshes);
           this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
         }
-        const keep: Mesh[] = [];
-        const gone: Mesh[] = [];
-        for (const m of this.pathMeshes) (ids.has(pathOfMesh(m) ?? '') ? gone : keep).push(m);
-        disposePathMeshes(gone);
-        this.pathMeshes = [...keep, ...buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', ids)];
+        if (this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => ids.has(pathOfMesh(m) ?? '')), this.shownTerrain, inside);
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
         if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
           for (const m of this.guideLines) m.dispose();
