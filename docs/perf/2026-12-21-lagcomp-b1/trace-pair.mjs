@@ -50,7 +50,7 @@ for (const [k, g] of groups) console.log(`${k}: heads ${g.filter((r) => r.zone =
 await browser.close();
 
 async function one(shooterSeat, fps, delay, phase, run) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
   const page = await context.newPage();
   if (process.env.E2E_THROTTLE) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.E2E_THROTTLE });
   await page.addInitScript(() => { const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; localStorage.setItem('tiletrigger.aimAssist.seat2', 'off'); localStorage.setItem('tiletrigger.sim', 'main'); });
