@@ -164,23 +164,22 @@ function adoptCopyPaint(doc: MapDocument, b: PlacedBuilding, copies: readonly Se
   for (const p of [...copies.filter((q) => q.id !== b.placement.id), ...copies.filter((q) => q.id === b.placement.id)]) {
     const o = p.overrides;
     if (!o?.paint && !o?.hide?.length) continue;
-    const def = pieceAsItStands(doc, pieces, doc.setPieces?.find((q) => q.id === p.id) ?? p) ?? b.def;
+    const def = pieceAsItStands(doc, pieces, p) ?? b.def;
     const d = derivationOf(def)!;
-    /** The addresses of the copy's part `i` (undefined: not to be trusted). */
-    const addressesOf = (i: number): string[] | undefined => {
+    const same = (i: number): boolean => {
       const [q, w] = [d.parts[i], def.parts[i]];
-      return q?.kind === 'block' && w?.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]) ? d.addresses[i] : undefined;
+      return !!q && !!w && q.kind === 'block' && w.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]);
     };
     const keptPaint: NonNullable<typeof o.paint> = {};
     for (const [k, v] of Object.entries(o.paint ?? {})) {
-      const at = 'material' in v ? addressesOf(Number(k)) : undefined;
-      if (at && 'material' in v) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
+      const at = d.addresses[Number(k)];
+      if (at && 'material' in v && same(Number(k))) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
       else keptPaint[k] = v;
     }
     const keptHide: number[] = [];
     for (const i of o.hide ?? []) {
-      const at = addressesOf(i);
-      if (at) for (const a of at) hide.add(a);
+      const at = d.addresses[i];
+      if (at && same(i)) for (const a of at) hide.add(a);
       else keptHide.push(i);
     }
     const { paint: _p, hide: _h, ...rest } = o;
@@ -2323,8 +2322,9 @@ export function deckPartLevels(doc: MapDocument): ReadonlyMap<string, number> {
   const m = new Map<string, number>();
   const pieces = piecesFor(doc, builtInSetPieces());
   for (const p of doc.setPieces ?? []) {
-    if (!pieces.get(p.piece)?.building?.storeys.some((st) => st.decks?.length)) continue;
-    derivationOf(pieceAsItStands(doc, pieces, p)!)!.addresses.forEach((at, i) => {
+    const def = pieceAsItStands(doc, pieces, p);
+    if (!def?.building?.storeys.some((st) => st.decks?.length)) continue;
+    derivationOf(def)!.addresses.forEach((at, i) => {
       const hit = /^(-?\d+):(?:deck|deckleg|deckrail|steps):/.exec(at[0] ?? '');
       if (hit) m.set(setPiecePartId(p.id, i), p.z + Number(hit[1]));
     });

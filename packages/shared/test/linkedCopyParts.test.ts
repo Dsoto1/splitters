@@ -4,10 +4,13 @@
 // style by click, "Keep current look", what the cursor says of a surface, the decks of the level view, paint an older
 // map holds by number) must read the copy as it stands (pieceAsItStands). They looked the number up in the structure's
 // list: on the second of two rooms side by side, 13 of 18 clicks with "this part only" painted another part or none,
-// and Explode put the shared wall there twice.
+// and Explode put the shared wall there twice. A structure's paint is held by address (`0:parapet:0#3`), and a part has
+// the same address on every copy: those of a flat roof's parapet, a corner's stones and a wall split beside a corner
+// were counted among what each copy drew, so paint on the north parapet was on the west one of the copy beside it.
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  buildingPartDress,
   buildingsOn,
   builtInSetPieces,
   coreThemes,
@@ -25,6 +28,7 @@ import {
   piecesFor,
   roomCommand,
   setPieceFromSelection,
+  setPostsCommand,
   storeyOfPart,
   structurePaintCommand,
   structurePaintTarget,
@@ -43,7 +47,7 @@ const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
   return r as T;
 };
-const blank = (theme = 'core.urban'): MapDocument => {
+const blank = (theme = 'core.city'): MapDocument => {
   const d = newMapDocument('Linked copies');
   return { ...d, classicStructure: { ...d.classicStructure, tiles: [], theme }, terrain: null };
 };
@@ -62,9 +66,9 @@ const house = (): MapDocument => {
   doc = run(doc, openingCommand(doc, { bay: [0, 1], side: 'W' }, 1, 'window'));
   return run(doc, wallCommand(doc, [{ bay: [0, 0], side: 'E' }], 0));
 };
-/** The structure of the map's one building standing as these linked copies, named a, b, c… in the order they were placed. */
-const linked = (doc: MapDocument, ...at: Partial<SetPiecePlacement>[]): MapDocument => ({ ...doc, setPieces: at.map((q, i) => ({ ...doc.setPieces![0]!, id: 'abcdef'[i]!, ...q })) });
-/** Two of them side by side: b's west side against a's east side. */
+/** The structure of the map's one building standing as these linked copies, named copyA, copyB… in the order they were placed. */
+const linked = (doc: MapDocument, ...at: Partial<SetPiecePlacement>[]): MapDocument => ({ ...doc, setPieces: at.map((q, i) => ({ ...doc.setPieces![0]!, id: `copy${'ABCDEF'[i]!}`, ...q })) });
+/** Two of them side by side: B's west side against A's east side. */
 const pair = (doc: MapDocument): MapDocument => linked(doc, {}, { x: 1 });
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
@@ -76,6 +80,8 @@ const drawn = (doc: MapDocument, id?: string): Block[] => {
 const mm = (n: number): string => (Math.round(n * 1000) / 1000 + 0).toFixed(3);
 /** Where a block stands and how big it is; `dx`: moved that far east first. */
 const where = (e: Block, dx = 0): string => [e.position[0] + dx, e.position[1], e.position[2], ...e.size].map(mm).join();
+/** Painted by these tests (a theme's own bricks have no such tint). */
+const painted = (e: Block): boolean => e.material === BRICK.material && e.tint === BRICK.tint;
 const numberOf = (e: { id: string }): number => Number(e.id.slice(e.id.lastIndexOf('_') + 1));
 /** What Paint has under the pointer on a block of a copy. */
 const under = (doc: MapDocument, e: Block) => structurePaintTarget(doc, expandSetPieces(doc, lib), lib, { box: { kind: 'wall', sourceId: e.id }, normal: [0, 0, 1] });
@@ -83,6 +89,13 @@ const target = (doc: MapDocument, e: Block): StructureTarget => {
   const t = under(doc, e);
   if (t.kind === 'refused') throw new Error(`${e.id}: ${t.message}`);
   return t;
+};
+
+/** The numbers of a room's two walls on the east (on a copy that leaves its west walls they aren't the structure's own). */
+const eastWalls = (doc: MapDocument, id: string): number[] => {
+  const walls = drawn(doc, id).filter((e) => e.size[1] > 3 && e.size[2] > 1);
+  const east = Math.max(...walls.map((e) => e.position[0]));
+  return walls.filter((e) => e.position[0] === east).map(numberOf);
 };
 
 /** How much of block `e` lies inside block `r` (0 to 1). */
@@ -93,17 +106,17 @@ const inside = (e: Block, r: Block): number => {
 };
 
 /**
- * "This part only" clicked on every block of every copy. A click is wrong when, on the copy clicked, anything but that
- * block wears the paint (or nothing does); or when on another copy the paint is anywhere but on the same part of the
- * structure (found by where that part stands in a copy with nothing beside it), or that part is drawn there without it.
+ * "This part only" clicked on every block of every copy (`only`: on these). A click is wrong when, on the copy clicked,
+ * anything but that block wears the paint (or nothing does); or when on another copy the paint is anywhere but on the
+ * same part of the structure (found by where that part stands in a copy with nothing beside it), or that part is drawn
+ * there without it.
  */
-function clickAll(doc: MapDocument): { clicks: Record<string, number>; wrong: string[] } {
+function clickAll(doc: MapDocument, only: (e: Block) => boolean = () => true): { clicks: Record<string, number>; wrong: string[] } {
   const clicks: Record<string, number> = {};
   const wrong: string[] = [];
-  const painted = (e: Block) => e.material === BRICK.material && e.tint === BRICK.tint;
   const alone = new Map(doc.setPieces!.map((p) => [p.id, drawn({ ...doc, setPieces: [p] })]));
   for (const p of doc.setPieces!) {
-    const mine = drawn(doc, p.id);
+    const mine = drawn(doc, p.id).filter(only);
     clicks[p.id] = mine.length;
     for (const e of mine) {
       const t = under(doc, e);
@@ -120,7 +133,7 @@ function clickAll(doc: MapDocument): { clicks: Record<string, number>; wrong: st
         if (o.id === p.id) continue;
         // (Null: a part only a copy that leaves a wall draws, the post at the free end of the wall it keeps.)
         const there = same[part]! > 0.4 ? alone.get(o.id)![part]! : null;
-        const bad = drawn(after, o.id).find((q) => (painted(q) ? !there || inside(q, there) < 0.8 : there && inside(q, there) > 0.9));
+        const bad = drawn(after, o.id).find((q) => (painted(q) ? !there || Math.max(inside(q, there), inside(there, q)) < 0.8 : there && inside(q, there) > 0.9));
         if (bad) wrong.push(`${e.id}: on copy ${o.id} the paint ${painted(bad) ? 'is on' : 'is missing from'} ${bad.id}`);
       }
     }
@@ -130,16 +143,16 @@ function clickAll(doc: MapDocument): { clicks: Record<string, number>; wrong: st
 
 describe('Paint, "this part only": the part clicked, on every linked copy', () => {
   it.each<[string, Partial<SetPiecePlacement>[], Record<string, number>]>([
-    ['a copy with nothing beside it', [{}, { x: 3 }], { a: 22, b: 22 }],
-    ['side by side', [{}, { x: 1 }], { a: 22, b: 18 }],
-    ['the second a quarter turned', [{}, { x: 1, rotation: 1 }], { a: 22, b: 18 }],
-    ['the second half round', [{}, { x: 1, rotation: 2 }], { a: 22, b: 18 }],
-    ['the second three quarters', [{}, { x: 1, rotation: 3 }], { a: 22, b: 18 }],
+    ['a copy with nothing beside it', [{}, { x: 3 }], { copyA: 22, copyB: 22 }],
+    ['side by side', [{}, { x: 1 }], { copyA: 22, copyB: 18 }],
+    ['the second a quarter turned', [{}, { x: 1, rotation: 1 }], { copyA: 22, copyB: 18 }],
+    ['the second half round', [{}, { x: 1, rotation: 2 }], { copyA: 22, copyB: 18 }],
+    ['the second three quarters', [{}, { x: 1, rotation: 3 }], { copyA: 22, copyB: 18 }],
     // (A mirrored copy keeps all its walls, and its neighbour does too.)
-    ['the second mirrored', [{}, { x: 1, mirror: true }], { a: 22, b: 22 }],
-    ['the third touching on two sides', [{}, { x: 1, y: 1 }, { x: 1 }], { a: 22, b: 22, c: 13 }],
-    // (b leaves one of its two walls there, and a post comes at the free end of the other.)
-    ['touching along half a side', [{}, { x: 1, bay: [0, 1] }], { a: 22, b: 22 }],
+    ['the second mirrored', [{}, { x: 1, mirror: true }], { copyA: 22, copyB: 22 }],
+    ['the third touching on two sides', [{}, { x: 1, y: 1 }, { x: 1 }], { copyA: 22, copyB: 22, copyC: 13 }],
+    // (B leaves one of its two walls there, and a post comes at the free end of the other.)
+    ['touching along half a side', [{}, { x: 1, bay: [0, 1] }], { copyA: 22, copyB: 22 }],
   ])('two rooms: %s', (_, at, parts) => {
     const r = clickAll(linked(room(), ...at));
     expect(r.clicks).toEqual(parts);
@@ -151,27 +164,94 @@ describe('Paint, "this part only": the part clicked, on every linked copy', () =
       const r = clickAll(linked(house(), {}, { x: 1, rotation }));
       expect(r.wrong, `turned ${rotation}`).toEqual([]);
     }
-    // Both leave something there: b its walls to a, a the wall upstairs to b's window.
-    const alone = drawn(linked(house(), {})).length;
+    // Both leave something there: B its walls to A, A the wall upstairs to B's window.
     const two = pair(house());
-    expect(drawn(two, 'a').length).toBeLessThan(alone);
-    expect(drawn(two, 'b').length).toBeLessThan(alone);
+    const pieces = piecesFor(two, lib);
+    expect(two.setPieces!.map((p) => pieceAsItStands(two, pieces, p) !== pieces.get(p.piece))).toEqual([true, true]);
+  });
+
+  const isCorner = (doc: MapDocument) => (e: Block) => partRuleOf(doc, e.id, lib)?.rule === 'corner';
+  /** The parapet round a flat roof (each side and its coping): the blocks standing on the roof of a room of one storey. */
+  const isParapet = (e: Block) => e.position[1] >= 4;
+
+  it('a flat roof’s parapet: the side painted, or left out, is that side of every copy', () => {
+    const doc = pair(room());
+    expect([drawn(doc, 'copyA').filter(isParapet).length, drawn(doc, 'copyB').filter(isParapet).length]).toEqual([8, 6]);
+    expect(clickAll(doc, isParapet)).toEqual({ clicks: { copyA: 8, copyB: 6 }, wrong: [] });
+    // Each side of A's left out in turn: it is gone from both copies (B has none on the west, where A stands).
+    const sides = (d: MapDocument, id: string, dx: number) => drawn(d, id).filter(isParapet).map((e) => where(e, dx)).sort();
+    for (const e of drawn(doc, 'copyA').filter(isParapet)) {
+      const t = target(doc, e);
+      if (t.kind !== 'part') throw new Error(t.kind);
+      const without = run(doc, dressBuildingCommand(doc, 'copyA', { hide: [{ at: buildingPartDress(t.def, t.index)!.addresses, hidden: true }] }));
+      for (const [id, dx] of [['copyA', 0], ['copyB', -8]] as const) expect(sides(without, id, dx), `${e.id} on ${id}`).toEqual(sides(doc, id, dx).filter((w) => w !== where(e)));
+    }
+  });
+
+  it('a parapet with a neighbour along its middle: two pieces there, one side of the roof on the other copies', () => {
+    const one = blank();
+    const hall = run(one, roomCommand(one, { x0: 0, y0: 0, x1: 1, y1: 5 }, 0));
+    // A's end stands against the middle of B's east side; A was there first, so B leaves its wall and its parapet there to it.
+    const doc = linked(hall, { x: 1, y: 1, rotation: 1 }, {});
+    const east = drawn(doc, 'copyB').filter((e) => isParapet(e) && e.position[0] > 3.5 && e.size[1] > 0.5 && e.size[2] > 1);
+    expect(east).toHaveLength(2);
+    for (const e of east) {
+      const after = applyCommand(doc, structurePaintCommand(doc, target(doc, e), BRICK, 'surface', 'part'));
+      expect(drawn(after, 'copyB').filter(painted).map((q) => q.id)).toEqual(east.map((q) => q.id));
+      expect(drawn(after, 'copyA').filter(painted).map((q) => Math.max(...q.size) > 20)).toEqual([true]);
+    }
+  });
+
+  it('a corner’s stones: the stone painted is that stone of every copy', () => {
+    const one = room();
+    const stones = run(one, setPostsCommand(one, one.setPieces![0]!.id, 'quoin', lib));
+    for (const [rotation, b] of [[0, 46], [1, 46]] as const) {
+      const doc = linked(stones, {}, { x: 1, rotation });
+      const r = clickAll(doc, isCorner(doc));
+      expect(r.clicks).toEqual({ copyA: 60, copyB: b });
+      expect(r.wrong, `turned ${rotation}`).toEqual([]);
+    }
+  });
+
+  it('a wall split beside its corners: the arch’s own block is the arch’s on every copy', () => {
+    // (An arched door in a room one bay wide and no posts: the wall is three blocks, two where the wall at one end is a neighbour's.)
+    let one = blank();
+    one = run(one, roomCommand(one, { x0: 0, y0: 0, x1: 0, y1: 1 }, 0));
+    one = run(one, openingCommand(one, { bay: [0, 1], side: 'N' }, 0, 'door_arched'));
+    one = run(one, setPostsCommand(one, one.setPieces![0]!.id, 'none', lib));
+    const doc = linked(one, { bay: [1, 0] }, { x: 1 });
+    const north = (e: Block) => partRuleOf(doc, e.id, lib)?.rule === 'opening';
+    expect(['copyA', 'copyB'].map((id) => drawn(doc, id).filter(north).map((e) => !!e.doorways?.length))).toEqual([[false, true, false], [true, false]]);
+    expect(clickAll(doc, north)).toEqual({ clicks: { copyA: 3, copyB: 2 }, wrong: [] });
   });
 
   it('across the structure from a copy that leaves a wall: every copy shows it, also a wall painted by hand that this copy doesn’t draw', () => {
     let doc = pair(room());
-    // a's west wall painted by hand; b leaves that wall of its own to a.
-    const west = drawn(doc, 'a').find((e) => e.size[1] > 3 && e.position[0] < -3.5 && e.size[2] > 1)!;
+    // A's west wall painted by hand; B leaves that wall of its own to A.
+    const west = drawn(doc, 'copyA').find((e) => e.size[1] > 3 && e.position[0] < -3.5 && e.size[2] > 1)!;
     doc = applyCommand(doc, structurePaintCommand(doc, target(doc, west), BRICK, 'surface', 'part'));
-    expect(drawn(doc).filter((e) => e.material === BRICK.material)).toHaveLength(1);
+    expect(drawn(doc).filter(painted)).toHaveLength(1);
     const plaster = { material: 'core.pbr_floorboards', tint: null };
-    const south = drawn(doc, 'b').find((e) => e.size[1] > 3 && e.position[2] < -3.5 && e.size[0] > 1)!;
+    const south = drawn(doc, 'copyB').find((e) => e.size[1] > 3 && e.position[2] < -3.5 && e.size[0] > 1)!;
     doc = applyCommand(doc, structurePaintCommand(doc, target(doc, south), plaster, 'surface', 'piece'));
-    expect(drawn(doc).filter((e) => e.material === BRICK.material)).toEqual([]);
+    expect(drawn(doc).filter(painted)).toEqual([]);
     expect(buildingsOn(doc)[0]!.def.building.paint).toBeUndefined();
     const walls = (id: string) => drawn(doc, id).filter((e) => e.size[1] > 3 && Math.max(e.size[0], e.size[2]) > 1);
-    expect([walls('a').length, walls('b').length]).toEqual([8, 6]);
-    expect([...walls('a'), ...walls('b')].filter((e) => e.material !== plaster.material).map((e) => e.id)).toEqual([]);
+    expect([walls('copyA').length, walls('copyB').length]).toEqual([8, 6]);
+    expect([...walls('copyA'), ...walls('copyB')].filter((e) => e.material !== plaster.material).map((e) => e.id)).toEqual([]);
+  });
+
+  it('across the structure also reaches a post painted by hand that only the other copy has', () => {
+    // (Half a side against A: B leaves one of its two walls there, and a post comes at the free end of the other.)
+    let doc = linked(room(), {}, { x: 1, bay: [0, 1] });
+    const posts = (d: MapDocument, id: string) => drawn(d, id).filter(isCorner(d));
+    expect([posts(doc, 'copyA').length, posts(doc, 'copyB').length]).toEqual([4, 5]);
+    const free = posts(doc, 'copyB').find((e) => Math.abs(e.position[2] - 4) < 0.5)!;
+    doc = applyCommand(doc, structurePaintCommand(doc, target(doc, free), BRICK, 'surface', 'part'));
+    expect(drawn(doc).filter(painted).map((e) => e.id)).toEqual([free.id]);
+    const pine = { material: 'core.pbr_floorboards', tint: null };
+    doc = applyCommand(doc, structurePaintCommand(doc, target(doc, posts(doc, 'copyA')[0]!), pine, 'surface', 'piece'));
+    expect([...posts(doc, 'copyA'), ...posts(doc, 'copyB')].map((e) => e.material)).toEqual(Array(9).fill(pine.material));
   });
 });
 
@@ -194,34 +274,34 @@ describe('Explode and "Save selection as set piece": what the copy draws, no mor
 
   it('its own paint and parts left out go with it, on the parts they were on', () => {
     const doc = pair(room());
-    const [floor, wall] = [drawn(doc, 'b').find((e) => e.position[1] < 0)!, drawn(doc, 'b').find((e) => e.position[2] > 3.5 && e.size[1] > 3 && e.size[0] > 1)!];
-    const own: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'b' ? { ...p, overrides: { paint: { [numberOf(floor)]: BRICK }, hide: [numberOf(wall)] } } : p)) };
-    expect(drawn(own, 'b')).toHaveLength(17);
-    expect(built(run(own, explodeSetPieceCommand(own, 'b', undefined, lib)))).toEqual(built(own));
+    const [paint, hide] = eastWalls(doc, 'copyB');
+    const own: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'copyB' ? { ...p, overrides: { paint: { [paint!]: BRICK }, hide: [hide!] } } : p)) };
+    expect(drawn(own, 'copyB')).toHaveLength(17);
+    expect(built(run(own, explodeSetPieceCommand(own, 'copyB', undefined, lib)))).toEqual(built(own));
   });
 
-  it('any copy exploded becomes exactly the parts it drew (the copy beside it, alone now, has its own wall again)', () => {
+  it('the copy that draws the shared wall becomes exactly the parts it drew (the copy beside it, alone now, has its own wall again)', () => {
     const doc = pair(room());
-    const r = ok(explodeSetPieceCommand(doc, 'a', undefined, lib));
+    const r = ok(explodeSetPieceCommand(doc, 'copyA', undefined, lib));
     const after = applyCommand(doc, r.command);
-    expect(after.entities.filter((e): e is Block => e.kind === 'block').map((e) => `${e.id} ${where(e)}`).sort()).toEqual(drawn(doc, 'a').map((e) => `${e.id} ${where(e)}`).sort());
-    expect(drawn(after, 'b')).toHaveLength(22);
+    expect(after.entities.filter((e): e is Block => e.kind === 'block').map((e) => `${e.id} ${where(e)}`).sort()).toEqual(drawn(doc, 'copyA').map((e) => `${e.id} ${where(e)}`).sort());
+    expect(drawn(after, 'copyB')).toHaveLength(22);
   });
 
   it('two copies saved as one set piece have one wall between them; one alone keeps all four', () => {
     const doc = pair(room());
     const saved = (ids: string[]) => ok(setPieceFromSelection(doc, { tiles: [], entities: [], setPieces: ids }, [0, 0, 0], { displayName: 'Rooms', library: lib })).definition.parts.length;
-    expect(saved(['a', 'b'])).toBe(drawn(doc).length);
-    expect(saved(['a', 'b'])).toBe(40);
-    expect(saved(['b'])).toBe(22);
-    expect(saved(['a'])).toBe(22);
+    expect(saved(['copyA', 'copyB'])).toBe(drawn(doc).length);
+    expect(saved(['copyA', 'copyB'])).toBe(40);
+    expect(saved(['copyB'])).toBe(22);
+    expect(saved(['copyA'])).toBe(22);
   });
 });
 
 describe('the tools that are told a part by its number', () => {
   it('a storey’s style by click: the storey the part clicked is on', () => {
     const doc = pair(room(undefined, 2));
-    for (const [id, parts] of [['a', 35], ['b', 29]] as const) {
+    for (const [id, parts] of [['copyA', 35], ['copyB', 29]] as const) {
       const mine = drawn(doc, id);
       expect(mine).toHaveLength(parts);
       // (The upper storey's floor is laid at 3.5 m; its walls stand from 4 m.)
@@ -232,7 +312,7 @@ describe('the tools that are told a part by its number', () => {
   it('"Keep current look": the theme changes and nothing built looks different, on any copy', () => {
     const looks = (doc: MapDocument): string[] => drawn(doc).map((e) => `${e.id} ${where(e)} ${e.material} ${e.tint}`).sort();
     // From a theme whose rooms have no style of their own (their walls, floor and roof are the theme's), and from one with.
-    for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.urban']] as const) {
+    for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.snow_outpost']] as const) {
       expect([coreThemes.get(from), coreThemes.get(to)].every(Boolean)).toBe(true);
       const doc = pair(room(from));
       const { command } = keepCurrentLookCommand(doc, lib, to);
@@ -246,10 +326,10 @@ describe('the tools that are told a part by its number', () => {
   it('what the cursor says of a surface: the layer that shows is what is drawn there', () => {
     let doc = room();
     doc = pair(run(doc, dressBuildingCommand(doc, doc.setPieces![0]!.id, { style: 'medieval' })));
-    // One wall of b's painted by hand as well.
-    const south = drawn(doc, 'b').find((e) => e.position[2] < -3.5 && e.size[1] > 3 && e.size[0] > 1)!;
+    // One wall of B's painted by hand as well.
+    const south = drawn(doc, 'copyB').find((e) => e.position[2] < -3.5 && e.size[1] > 3 && e.size[0] > 1)!;
     doc = applyCommand(doc, structurePaintCommand(doc, target(doc, south), BRICK, 'surface', 'part'));
-    for (const id of ['a', 'b']) {
+    for (const id of ['copyA', 'copyB']) {
       const wrong = drawn(doc, id).flatMap((e) => {
         const l = surfaceLayer(doc, lib, target(doc, e), 'solids');
         const says = l[l.winner].style;
@@ -264,33 +344,34 @@ describe('the tools that are told a part by its number', () => {
     const doc = pair(run(one, deckCommand(one, { x0: 0, y0: 1, x1: 0, y1: 1 }, 0, 1.5)));
     const levels = deckPartLevels(doc);
     const named = (id: string, dx: number) => drawn(doc, id).filter((e) => levels.has(e.id)).map((e) => where(e, dx)).sort();
-    const a = named('a', 0);
-    // A slab and four legs at least, and nothing else but its rails: b's are a's, 8 m further east.
+    const a = named('copyA', 0);
+    // A slab and four legs at least, and nothing else but its rails: B's are A's, 8 m further east.
     expect(a.length).toBeGreaterThanOrEqual(5);
-    expect(named('b', -8)).toEqual(a);
+    expect(named('copyB', -8)).toEqual(a);
     expect(new Set(levels.values())).toEqual(new Set([0]));
   });
 
   it('paint and a part left out that a copy holds by number (older maps) stay on their parts when the structure is edited', () => {
     const doc = pair(room());
-    const mine = drawn(doc, 'b');
-    const south = mine.filter((e) => e.position[2] < -3.5 && e.size[1] > 3 && e.size[0] > 1);
-    const north = mine.filter((e) => e.position[2] > 3.5 && e.size[1] > 3 && e.size[0] > 1);
-    expect([south.length, north.length]).toEqual([2, 2]);
-    const old: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'b' ? { ...p, overrides: { paint: { [numberOf(south[0]!)]: BRICK }, hide: [numberOf(north[0]!)] } } : p)) };
-    const painted = (d: MapDocument) => drawn(d, 'b').filter((e) => e.material === BRICK.material).map((e) => where(e));
-    expect(painted(old)).toEqual([where(south[0]!)]);
-    // A window in b's east wall: the paint and the gap go to the structure by address, where they were.
-    const after = run(old, openingCommand(old, { bay: [3, 1], side: 'E' }, 0, 'window', undefined, lib));
+    const [paint, hide] = eastWalls(doc, 'copyB') as [number, number];
+    // (The same walls of A, which has all of its own, have other numbers.)
+    expect(eastWalls(doc, 'copyA')).not.toContain(paint);
+    const [red, gone] = [paint, hide].map((n) => where(drawn(doc, 'copyB').find((e) => numberOf(e) === n)!)) as [string, string];
+    const old: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'copyB' ? { ...p, overrides: { paint: { [paint]: BRICK }, hide: [hide] } } : p)) };
+    const brick = (d: MapDocument) => drawn(d, 'copyB').filter(painted).map((e) => where(e));
+    expect(brick(old)).toEqual([red]);
+    // A window in B's south wall: the paint and the gap go to the structure by address, where they were.
+    const after = run(old, openingCommand(old, { bay: [3, 0], side: 'S' }, 0, 'window', undefined, lib));
     expect(after.setPieces!.every((p) => !p.overrides)).toBe(true);
-    expect(painted(after)).toEqual([where(south[0]!)]);
-    const now = new Set(drawn(after, 'b').map((e) => where(e)));
-    expect(north.map((e) => now.has(where(e)))).toEqual([false, true]);
+    expect(brick(after)).toEqual([red]);
+    expect(drawn(old, 'copyB').some((e) => where(e) === gone)).toBe(false);
+    expect(drawn(after, 'copyB').some((e) => where(e) === gone)).toBe(false);
+    expect(drawn(after, 'copyB')).toHaveLength(drawn(old, 'copyB').length);
   });
 
   it('the hover card’s rule ("Why this shape?")', () => {
     const doc = pair(house());
-    for (const id of ['a', 'b']) {
+    for (const id of ['copyA', 'copyB']) {
       for (const e of drawn(doc, id)) {
         const rule = partRuleOf(doc, e.id, lib)?.rule;
         const slab = e.size[1] <= 0.51 && Math.min(e.size[0], e.size[2]) > 2;
@@ -313,7 +394,7 @@ describe('what stays as it was', () => {
     expect(pieceAsItStands(map, pieces, { ...kit, piece: 'local.gone' })).toBeUndefined();
     // Numbered as the map as played numbers them: `sp_<copy>_<n>`.
     const b = map.setPieces![1]!;
-    expect(drawn(map, 'b').map(numberOf)).toEqual(pieceAsItStands(map, pieces, b)!.parts.map((_, i) => i));
+    expect(drawn(map, 'copyB').map(numberOf)).toEqual(pieceAsItStands(map, pieces, b)!.parts.map((_, i) => i));
   });
 
   it('reading a copy changes nothing that is saved', () => {

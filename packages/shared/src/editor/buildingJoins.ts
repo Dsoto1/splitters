@@ -120,7 +120,7 @@ export function withEdgesLeft<D extends SetPieceDefinition>(def: D, left: Readon
   return hit as D;
 }
 
-/** What the copies on a map leave to one another, worked out once a map (the tools ask on every pointer move), and the pieces it was worked out from. */
+/** What the copies on a map leave to one another, worked out once for its list of placements (the tools ask on every pointer move), with the pieces it was worked out from. */
 const leftOnMap = new WeakMap<object, { pieces: ReadonlyMap<string, SetPieceDefinition | undefined>; left: ReturnType<typeof edgesLeftToNeighbours> }>();
 
 /**
@@ -136,11 +136,11 @@ const leftOnMap = new WeakMap<object, { pieces: ReadonlyMap<string, SetPieceDefi
  */
 export function pieceAsItStands(map: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, p: SetPiecePlacement): SetPieceDefinition | undefined {
   const def = pieces.get(p.piece);
-  if (!def?.building) return def;
-  let hit = leftOnMap.get(map);
+  const placed = map.setPieces;
+  if (!def?.building || !placed) return def;
+  let hit = leftOnMap.get(placed);
   if (!hit || [...hit.pieces].some(([id, d]) => pieces.get(id) !== d)) {
-    const placed = map.setPieces ?? [];
-    leftOnMap.set(map, (hit = { pieces: new Map(placed.map((q) => [q.piece, pieces.get(q.piece)])), left: edgesLeftToNeighbours(placed, pieces) }));
+    leftOnMap.set(placed, (hit = { pieces: new Map(placed.map((q) => [q.piece, pieces.get(q.piece)])), left: edgesLeftToNeighbours(placed, pieces) }));
   }
   return withEdgesLeft(def, hit.left.get(p.id));
 }
