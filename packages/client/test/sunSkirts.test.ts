@@ -91,6 +91,20 @@ describe('the sun through a wall with a ledge', () => {
   });
 });
 
+describe('where three faces meet at a point', () => {
+  // A band that ends against a pier: the sun through the very corner of band, pier and wall.
+  const boxes = room(box([-3, 2, -0.1], [0.5, 2.3, 0.01], 'trim'), box([0.5, 0, -0.4], [1.1, 3, 0.01], 'trim'));
+  const corner: V = [0.5, 2.3, 0];
+  for (const [when, sun] of SUNS.slice(0, 3))
+    it(`no speck gets in, sun ${when}`, () => {
+      const t = casters(boxes, sun, PULL, true);
+      const far = 0.4 / sun[2];
+      let n = 0;
+      for (let a = -0.03; a <= 0.03; a += 0.0015) for (let b = -0.03; b <= 0.03; b += 0.0015) if (!stopped([corner[0] + sun[0] * far + a, corner[1] + sun[1] * far + b, 0.4], sun, t)) n++;
+      expect(n).toBe(0);
+    });
+});
+
 describe('through the whole day', () => {
   // A closed room with a ledge all round, outside: a band half way up each wall and a sill over it.
   const [a, b, h] = [4, 3, 3];
