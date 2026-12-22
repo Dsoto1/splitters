@@ -791,8 +791,9 @@ export class EditorView {
   /** What stands above by what made it (a set piece, a tile, a block, a prop): its lines as drawn, and the level they were drawn for. */
   private aboveParts = new Map<Maker, AbovePart>();
   private aboveFor = '';
-  /** The bays washed, as a sum over them. */
-  private aboveBays = '';
+  /** The bays washed, and the height they are washed at. */
+  private aboveBays: ReadonlySet<number> = new Set();
+  private aboveBaysY = 0;
 
   /**
    * The levels above the one being edited, cut away, as one faint line system (aboveOutline: a building's one footprint
@@ -811,7 +812,8 @@ export class EditorView {
       if (!g) now.set(who, (g = { n: 0, h: 0 }));
       const w = worldBoxBounds(b);
       g.n++;
-      g.h = (g.h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17 + z * 19) % 1e9;
+      g.h = mixed(g.h, z);
+      for (let i = 0; i < 3; i++) g.h = mixed(mixed(g.h, w.min[i]!), w.max[i]!);
     }
     const from = `${level}|${levelHeight}`;
     const kept = from === this.aboveFor ? this.aboveParts : new Map<Maker, AbovePart>();
@@ -887,11 +889,11 @@ export class EditorView {
   private fillUnder(parts: readonly AbovePart[], y: number): void {
     const bays = new Set<number>();
     for (const p of parts) for (const k of p.bays) bays.add(k);
-    let sum = 0;
-    for (const k of bays) sum = (sum + Math.imul(k, 2654435761)) | 0;
-    const key = bays.size ? `${bays.size}|${sum}|${y}` : '';
-    if (key === this.aboveBays) return;
-    this.aboveBays = key;
+    // (Bay by bay: a plain sum over a long house's bays is the same once it is turned about its middle.)
+    const was = this.aboveBays;
+    if (y === this.aboveBaysY && bays.size === was.size && [...bays].every((k) => was.has(k))) return;
+    this.aboveBays = bays;
+    this.aboveBaysY = y;
     this.aboveFill?.dispose();
     this.aboveFill = null;
     if (!bays.size) return;
@@ -2344,6 +2346,12 @@ interface AbovePart {
   colors: Float32Array;
   bays: readonly number[];
 }
+
+/** A number (m, to the millimetre) worked into a sum by mixing, not adding: a move whose parts would cancel out in a plain sum shows. */
+const mixed = (h: number, v: number): number => {
+  const k = Math.imul(h ^ Math.round(v * 1000), 2654435761);
+  return k ^ (k >>> 15);
+};
 
 /** A bay (4 m; by its low corner) as one number, and back. */
 const bayNumber = (x: number, z: number): number => (x + 1024) * 2048 + (z + 1024);
