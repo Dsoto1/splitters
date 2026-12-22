@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: a shot or swing made at the very moment you switch to third person now shows on your character.
 - Fixed: the Crossbow, Scorpio Carbine, Harpoon Bolter, Heart Taser and Repulsion Cannon no longer show a gun's muzzle flash when they fire.
 - Fixed: in split screen, player 1's knife swings, punches, kicks, throws and shield plants now show on their character for the other players on the screen; in third person, player 1 sees them on their own character too.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.

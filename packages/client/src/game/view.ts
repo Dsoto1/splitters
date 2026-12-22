@@ -523,6 +523,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** The last motion asked of it while hidden, this frame's only: played if this very frame draws it again (avatarAction). */
+  heldAction?: OneShot;
   /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
   cullExt?: BodyExtents;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
@@ -4857,6 +4859,7 @@ export class GameView {
         }
         if (!a) this.avatars.set(p.slot, (a = this.createAvatar(p.slot, want, key)));
         a.hiddenSelf = true;
+        a.heldAction = undefined;
         a.wasAlive = true;
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
@@ -4936,6 +4939,10 @@ export class GameView {
           // Your rider's body (hidden in the cockpit, shown in the chase view) appears in its pose, not standing up.
           a.anim.settleSeat(sitting.has(p.slot));
         }
+        // A shot or swing made this very frame, after the view changed and before the body was drawn again.
+        const held = a.heldAction;
+        a.heldAction = undefined;
+        if (held && p.alive) this.avatarAction(p.slot, held);
       }
       // A creature plays its own death and is left lying where it fell (no ragdoll).
       if (a.wasAlive && !p.alive && a.anim instanceof CreatureAnimator) {
@@ -5436,11 +5443,16 @@ export class GameView {
 
   /**
    * Play an action (a shot, a swing, a throw…) on a player's body as others see it. Not on your own while nobody sees it
-   * (alone in first person: hiddenSelf); in split screen it is drawn for the others whatever your own view is.
+   * (alone in first person: hiddenSelf), but kept for the frame, which may be the one that draws it again (updateAvatars);
+   * in split screen it is drawn for the others whatever your own view is.
    */
   avatarAction(slot: number, action: OneShot): void {
     const a = this.avatars.get(slot);
-    if (!a?.anim || a.hiddenSelf) return;
+    if (!a?.anim) return;
+    if (a.hiddenSelf) {
+      a.heldAction = action;
+      return;
+    }
     // A far shot's recoil twitch is a pixel or two: left out (each shot restarts a clip on every joint of the arms).
     const eye = this.scene.activeCamera?.globalPosition;
     if (action === 'shoot' && eye && Math.hypot(a.root.position.x - eye.x, a.root.position.z - eye.z) > SHOT_OVERLAY_REACH) return;
