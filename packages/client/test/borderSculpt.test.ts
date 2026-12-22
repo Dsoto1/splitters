@@ -81,6 +81,40 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(places()).not.toEqual(before);
   });
 
+  /** The map with a body of water from its west side inwards, its top at `top` m and `long` m along the side. */
+  const sea = (doc: MapDocument, top: number, long: number, x = -70, liquid = 'water'): MapDocument =>
+    ({ ...doc, entities: [...doc.entities, { id: 'water_1', kind: 'water', liquid, position: [x, top - 3, 0], size: [20, 3, long] }] }) as unknown as MapDocument;
+
+  it.each<Style>(['water', 'coast'])("the %s outside keep to the map's own sea as it is raised, moved away and brought back", async (style) => {
+    const doc = flat(style);
+    const { show, places } = await open(sea(doc, -0.5, 160));
+    const before = places();
+    const up = sea(doc, -0.2, 160);
+    await show(up);
+    expect(places()).not.toEqual(before);
+    expect(places()).toEqual((await open(up)).places());
+    // (Off the line: the sea past it is the border's own again.)
+    const away = sea(doc, -0.2, 160, 20);
+    await show(away);
+    expect(places()).toEqual((await open(away)).places());
+    await show(sea(doc, -0.5, 160));
+    expect(places()).toEqual(before);
+  });
+
+  it('are left alone when water moves that no shore stands on', async () => {
+    for (const [style, from, to] of [
+      ['cliffs', sea(flat('cliffs'), -0.5, 160), sea(flat('cliffs'), -0.2, 160)],
+      ['water', sea(flat('water'), -0.5, 40, 20), sea(flat('water'), -0.2, 40, 24)],
+      ['coast', sea(flat('coast'), -0.5, 40, -70, 'lava'), sea(flat('coast'), -0.2, 40, -70, 'lava')],
+    ] as const) {
+      const { show, meshes } = await open(from);
+      const was = meshes();
+      await show(to);
+      const now = meshes();
+      expect(now.length === was.length && now.every((m, i) => m === was[i]), style).toBe(true);
+    }
+  });
+
   it('are left alone, the very same meshes, when the edit was anywhere else', async () => {
     const doc = flat('cliffs');
     const { show, meshes } = await open(doc);
