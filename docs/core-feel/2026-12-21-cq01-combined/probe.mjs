@@ -1,3 +1,4 @@
+// FIRST: with the clock frozen, step until the seat's input queue is empty before the first shot (CQ01-FIRST-SHOT).
 // CQ01 third-person recoil probe (lane B weapons, investigation only; main f96af5d8a, client code = 180c00e284).
 // Split screen (?seats=2), the match on the page's thread, the page's clock frozen and stepped one 60 fps frame at a
 // time (e2e/frameClock.mjs), so each frame is read off the canvas as drawn. Phase A: seat 1 (the primary slot) shoots
