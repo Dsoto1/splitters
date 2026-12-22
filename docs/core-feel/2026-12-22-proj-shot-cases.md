@@ -40,9 +40,9 @@ A list of the guns is made from the content (`kind: projectile`), so a gun added
 | P6 | Sound: the shooter in either seat | None added to the one they have | guard |
 | P7 | Flash: an onlooker, the 22 guns that have one | 1 a discharge, also for Swarm's four rockets | yes |
 | P8 | Flash: Crossbow, Scorpio Carbine, Harpoon Bolter, Heart Taser | No star and no light, for an onlooker and in one's own view (NO-FLASH-GUNS mends that first) | by the code, yes |
-| P9 | A shot from a vehicle's seat | Flash at the vehicle's gun, not at the hand gun's muzzle | not known: look first |
+| P9 | A shot from a vehicle's seat | No flash or kick on the hand gun: a body's gun flashes and kicks only when the gun in the event is the one it holds (lead; the same rule as P11). A flash at the vehicle's own gun is a find to file, not built here | not known: look first |
 | P10 | **Swap under delay:** Nailgun, swap, Pistol, at 150 and 250 ms | The Pistol's hole stays: an event with no rounds settles none of your own (ownRounds.ts 119) | would fail once the event exists |
-| P11 | **RECOIL-SWAP:** fire, swap within two frames | The body's kick is the size of the gun that fired, or none; never the new gun's | yes |
+| P11 | **RECOIL-SWAP:** fire, swap within two frames | No kick on a gun that didn't fire (P9's rule) | yes |
 | P12 | A guest on an older page with a new host, and the other way | No error; the listeners page says what each sees | guard |
 
 ## 3. Bots and giving yourself away (unit, real match)
@@ -55,21 +55,21 @@ A list of the guns is made from the content (`kind: projectile`), so a gun added
 | B4 | In a bush, the same | Hidden again after 2 s | yes |
 | B5 | A cloaked Shade | As with any gun today | guard |
 | B6 | Tank cannon | Heard at 45 m; written down, not tuned here | yes |
-| B7 | Four Nailguns at once | The list of 48 noises drops the oldest; how much is lost is written down | measure |
+| B7 | Four Nailguns at once | With ten bots about: the share of footsteps that drops out of the list of 48. Measured early; a real share goes to the lead before the scorecard | measure |
 
 ## 4. Measuring tools (unit)
 
 | No | Case | Expected | Red today |
 |---|---|---|---|
 | M1 | `tools/bots/feel.ts`: a `shot` with an empty `to` | Counted nowhere in accuracy | yes, for launched second triggers |
-| M2 | `botMeasures.ts`: the same, on `wip/fix-bot-report-deal` (hub hold) | The same | yes |
+| M2 | `botMeasures.ts`: the same, a commit of its own (hub hold), put into both arms' measuring checkouts; AS-B4-DEAL's dealing change in neither | The same | yes |
 | M3 | Awards and career accuracy | No new misses | guard |
 
 ## 5. In the browser
 
 | No | What | Where |
 |---|---|---|
-| E1 | Both seats and both views, one motion a discharge: a launcher, the Nailgun, Swarm | A part beside P1-ACTIONS' in `splitscreen10`, if its time allows; the lead says |
+| E1 | Both seats and both views, one motion a discharge: a launcher, the Nailgun, Swarm | `splitscreen10`, after P1-ACTIONS' part (lead); under about 200 s on CI |
 | E2 | Flicker: an onlooker facing the Nailgun, Blaster X-42, Plasma and Stormvolt, alone and in split screen | A moment each in the shortest `flashing` flow and `flashingSplit` flow |
 | E3 | Pictures: the four guns without a flash in both views; every vehicle from outside and from its seat | To the lead first |
 | E4 | One Story encounter with the four NPC roles that fire these guns (two Launchers, Goo Gun, Plasma Rifle) | Before and after, reported: they will be heard and seen firing |
@@ -87,4 +87,4 @@ B0, T and A as the lead wrote them in QUEUE. All modes, seeds 1 and 2, 180 s; Ca
 | A against the 20 limits and B0 | All held. A loss over 10 % whose 95 % interval leaves out zero is a regression; one that can't be told from 10 % gets more seeds |
 | Phantom, and the three guns without a kill in the old rows (Arena Disc, Harpoon Bolter, Heart Taser) | Not shown by the matches at all: sections 1 to 3 carry them |
 
-**Not decided here:** which flow takes E1, and what to do if P9 shows the flash at the wrong gun. Recoil stays at 1×; camera and crosshair are not touched.
+The lead's answers of 23:53 UTC are in. Recoil stays at 1×; camera and crosshair are not touched.
