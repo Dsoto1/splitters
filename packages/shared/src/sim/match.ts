@@ -6134,15 +6134,27 @@ export class Match {
    * proto/bot-mine-fixed: the same Proximity Mines on the same spots for each side in every arm (BOT_MINE_LAYOUT, a JSON
    * file read by the runner into globalThis.__mineLayout), laid again 30 s after one goes. No fuse.
    */
-  protoFixed: { spots: { pos: Vec3; side: number; id: number; goneAt: number }[]; standing: number; ticks: number; gone: number } | null = null;
+  protoFixed: { spots: { pos: Vec3; side: number; id: number; goneAt: number }[]; standing: number; ticks: number; gone: number; alive: number; inBlast: number; stopsBySpot: number[] } | null = null;
   private layFixed(): void {
     const layout = (globalThis as { __mineLayout?: { pos: Vec3; side: number }[] }).__mineLayout;
     if (!layout || this.phase !== 'playing') return;
-    const f = (this.protoFixed ??= { spots: layout.map((l) => ({ pos: { ...l.pos }, side: l.side, id: -1, goneAt: -Infinity })), standing: 0, ticks: 0, gone: 0 });
+    const f = (this.protoFixed ??= { spots: layout.map((l) => ({ pos: { ...l.pos }, side: l.side, id: -1, goneAt: -Infinity })), standing: 0, ticks: 0, gone: 0, alive: 0, inBlast: 0, stopsBySpot: layout.map(() => 0) });
     if (!f.ticks) (globalThis as { __mineMatches?: unknown[] }).__mineMatches?.push(this);
     const alive = new Set(this.projectiles.map((p) => p.id));
     const sides = [...new Set(this.actors().map((c) => c.faction))].filter((x): x is string => x !== null).sort();
     f.ticks++;
+    // Measuring only: living bots on foot inside an enemy mine's blast, and which spot a stopped bot is nearest.
+    const armed = f.spots.map((s, i) => ({ i, p: this.projectiles.find((q) => q.id === s.id && this.tick >= (q.armAt ?? 0)) })).filter((x) => x.p);
+    for (const c of this.actors()) {
+      if (!c.alive || c.mount || !c.bot) continue;
+      f.alive++;
+      const foe = armed.filter((x) => this.hostile(this.firedBy(x.p!), c)).map((x) => ({ i: x.i, d: distance({ x: c.move.pos.x, y: c.move.pos.y + 0.9, z: c.move.pos.z }, x.p!.pos) }));
+      if (foe.some((x) => x.d < 4)) f.inBlast++;
+      if (c.bot.doing === 'hazard' && armed.length) {
+        const near = armed.map((x) => ({ i: x.i, d: distance(c.move.pos, x.p!.pos) })).sort((a, b) => a.d - b.d)[0]!;
+        if (near.d < 9) f.stopsBySpot[near.i]!++;
+      }
+    }
     for (const s of f.spots) {
       if (s.id >= 0 && alive.has(s.id)) {
         f.standing++;

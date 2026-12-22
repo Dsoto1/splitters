@@ -3758,6 +3758,7 @@ export class BotBrain {
         if (way === null) doing = 'hazard';
       }
     }
+    if (view.prox?.length && moveYaw !== null && this.hazardAhead(view, moveYaw)) this.why(this.proxLast);
     if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
       // A mine in the way that one shot pops: an enemy's at once, its own side's after a wait (nobody in sight).
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
@@ -7930,6 +7931,11 @@ export class BotBrain {
   proxRounds = 0;
   proxVias = 0;
   proxPops = 0;
+  proxWhy: Record<string, number> = {};
+  private why(k: string): void {
+    this.proxWhy[k] = (this.proxWhy[k] ?? 0) + 1;
+  }
+  private proxLast = '';
   private proxTry = -Infinity;
   private proxSide: { id: number; side: number; until: number } | null = null;
 
@@ -7977,7 +7983,9 @@ export class BotBrain {
         at = c;
       }
     } else m = this.proxOn(view.prox!, me, next, trip);
+    this.proxLast = 'mine not on the route';
     if (!m) return undefined;
+    this.proxLast = 'inside its reach';
     const dist = horizontalDistance(me, m.pos);
     if (dist < trip(m)) return undefined;
     const clearR = m.blast + PLAYER.radius + BLAST_MARGIN;
@@ -8002,15 +8010,21 @@ export class BotBrain {
         this.proxTry = tick + TICK_RATE;
       }
     }
+    this.proxLast = fighting ? 'fighting' : this.sidestep ? 'on a detour' : 'no way round';
     if (PROTO_MINES === 'round' || fighting || this.sidestep) return undefined;
+    this.proxLast = 'no clear shot';
     const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
     if (!this.canPop(view, m.pos) || !view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) return undefined;
     if (dist < m.blast + PLAYER.radius + 0.2) {
       const away = Math.atan2(me.x - m.pos.x, me.z - m.pos.z);
       const back = { x: me.x + Math.sin(away) * 1.5, y: me.y, z: me.z + Math.cos(away) * 1.5 };
+      this.proxLast = 'no room to step back';
       return view.nav.walkable(me, back) ? away : undefined;
     }
-    if (this.allyNear(view, m.pos.x, m.pos.y + 0.9, m.pos.z, m.blast + 0.5)) return null;
+    if (this.allyNear(view, m.pos.x, m.pos.y + 0.9, m.pos.z, m.blast + 0.5)) {
+      this.why('teammate in the blast');
+      return null;
+    }
     this.proxPops++;
     this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
     return null;

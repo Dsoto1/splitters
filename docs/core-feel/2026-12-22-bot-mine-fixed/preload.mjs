@@ -6,6 +6,7 @@ if (process.env.LAYOUT) {
   globalThis.__mineMatches = [];
   process.on('exit', () => process.env.OUT && globalThis.__mineMatches.length && writeFileSync(process.env.OUT, JSON.stringify(globalThis.__mineMatches.map((m) => {
     const f = m.protoFixed, b = m.combatants().map((c) => c.bot).filter(Boolean), sum = (k) => b.reduce((a, x) => a + (x[k] ?? 0), 0);
-    return { standing: f.standing / f.ticks, gone: f.gone, rounds: sum('proxRounds'), vias: sum('proxVias'), pops: sum('proxPops') };
+    const why = {}; for (const x of b) for (const [k, v] of Object.entries(x.proxWhy ?? {})) why[k] = (why[k] ?? 0) + v;
+    return { alive: f.alive, inBlast: f.inBlast, stopsBySpot: f.stopsBySpot, why, standing: f.standing / f.ticks, gone: f.gone, rounds: sum('proxRounds'), vias: sum('proxVias'), pops: sum('proxPops') };
   }))));
 }
