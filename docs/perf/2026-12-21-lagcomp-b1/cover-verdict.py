@@ -15,7 +15,7 @@ for k, n in count.items():
 if 1:
     for r in rows:
         if count[of(r)] < 60: continue
-        w = 'split' if r['mode'] == 'split' else f"online {r['link']:3}/{r.get('wireUp', 0):2} ms"
+        w = 'split' if r['mode'] == 'split' else f"online {r['link']:3}/{r.get('wireUp', 0):2} ms{' host shoots' if r.get('swap') else ''}"
         k = (r['fps'], 'late' if r['delay'] else 'on time', w)
         g = G.setdefault(k, dict(passes=set(), open=[0, 0, 0], part=[0, 0, 0], back=[0, 0, 0], old=[], b1=[], rw=[], ro=[], down=[], up=[]))
         g['passes'].add((r.get('shooter'), r['phase']))

@@ -8,6 +8,8 @@
 // time, and a held message goes at the tick it is due. (Until 12:25 on 2026-12-22 they went at the frame after, on the
 // frame's old clock: "50 ms" was 67 to 100.) The host runs 60 frames a second whatever FPS the shooter has.
 //   WIRE=50/0,0/50,50/50 (ms down/up): online, instead of LINK and UP.
+//   SWAP=1: online the other way round, the host shooting at the joined player (whose link the wire is on). Use FPS=60:
+//   the host's page is then the shooter's and steps by its frames.
 //   UP=<ms> (0): online, the shooter's inputs late too, on their way to the host.
 // Every online row carries what the delay did, measured on the match's own ticks: `down`, how old the newest snapshot
 // the shooter's page had was as it drew the frame aimed at; `up`, from the frame that made the input to the match
@@ -56,7 +58,7 @@ try {
 
 function med(a, f) { const v = a.map(f).filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; }
 async function one(who, fps, delay) {
-  const online = MODE === 'online';
+  const online = MODE === 'online', swap = online && !!process.env.SWAP;
   const [down, up] = online ? who.split('/').map(Number) : [0, 0];
   const open = async (url, size) => {
     const context = await browser.newContext({ viewport: size });
@@ -89,8 +91,11 @@ async function one(who, fps, delay) {
     await sPage.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 300000 });
     target = await host.evaluate(() => window.__cs.slot);
     shooter = await sPage.evaluate(() => window.__cs.slot);
+    if (swap) [target, shooter] = [shooter, target];
   }
-  for (const p of new Set([host, sPage])) await p.evaluate(() => { if (document.pointerLockElement) document.exitPointerLock(); window.__cs.input.setTouchEngaged?.(true); });
+  const joined = sPage, tPage = swap ? sPage : host;
+  if (swap) sPage = host;
+  for (const p of new Set([host, joined])) await p.evaluate(() => { if (document.pointerLockElement) document.exitPointerLock(); window.__cs.input.setTouchEngaged?.(true); });
   await sim((m, me, [shooter, target]) => {
     m.rules.scoreLimit = 0; m.phaseEndTick = Infinity;
     for (const c of m.combatants()) {
@@ -164,7 +169,7 @@ async function one(who, fps, delay) {
     };
   }, [shooter, target]);
   // Late snapshots, released by the shooter's page clock before each of its frames.
-  await sPage.evaluate(([link, delay, up, tick]) => {
+  await joined.evaluate(([link, delay, up, tick]) => {
     const tr = window.__cs.transport;
     // (A shared screen's transport has the handler itself; a joined player's hands each decoded snapshot to its
     // coalescer. Until 2026-12-22 only the first was hooked here and in trace-remote.mjs: online nothing was delayed.)
@@ -204,13 +209,18 @@ async function one(who, fps, delay) {
     window.__drawn = null;
     v.scene.onBeforeCameraRenderObservable.add((cam) => { if (cam === (v.seats?.[sCam]?.camera ?? v.scene.activeCamera)) { const a = v.avatars.get(target); if (a) window.__drawn = a.root.getAbsolutePosition().asArray(); } });
   }, [sCam, target]);
-  for (const p of new Set([host, sPage])) await p.evaluate(() => window.__frameClock.freeze());
+  for (const p of new Set([host, joined])) await p.evaluate(() => window.__frameClock.freeze());
   const reads = new Map(); // the tick a frame showed → the tick of the frame after it (the old stamp of the same input)
   let last = null;
   // One frame of the shooter's view (and, online, one of the host's page before it).
   const frame = async (ms) => {
     const parts = Math.max(1, Math.round((ms * 60) / 1000));
-    for (let i = 0; online && i < parts; i++) {
+    if (swap) {
+      const tick = await sim((m) => m.tick);
+      await joined.evaluate(([t, ms]) => { window.__tick = t; window.__lagRelease(); window.__frameClock.step(ms); window.__made.length = 0; }, [tick, ms]);
+      await sleep(PAUSE);
+    }
+    for (let i = 0; online && !swap && i < parts; i++) {
       await host.evaluate((ms) => window.__frameClock.step(ms), ms / parts);
       const tick = await sim((m) => m.tick);
       await sleep(PAUSE);
@@ -218,10 +228,10 @@ async function one(who, fps, delay) {
       if (up) await sleep(PAUSE);
     }
     const f = await sPage.evaluate(([ms, sCam]) => {
-      if (window.__tick === null) window.__lagRelease();
+      if (window.__tick === null) window.__lagRelease?.();
       window.__frameClock.step(ms);
       const v = window.__cs.view, c = (v.seats?.[sCam]?.camera ?? v.scene.activeCamera).globalPosition;
-      return { shown: Math.round(window.__cs.viewTick()), at: window.__drawn && [...window.__drawn], cam: [c.x, c.y, c.z], newest: window.__newest, made: window.__made.splice(0) };
+      return { shown: Math.round(window.__cs.viewTick()), at: window.__drawn && [...window.__drawn], cam: [c.x, c.y, c.z], newest: window.__newest ?? null, made: window.__made?.splice(0) ?? [] };
     }, [ms, sCam]);
     if (last !== null) reads.set(last, f.shown);
     last = f.shown;
@@ -242,18 +252,18 @@ async function one(who, fps, delay) {
   const input = (p, seat, v) => p.evaluate(([seat, v]) => { window[seat ? '__autoInput1' : '__autoInput'] = v; }, [seat, v]);
   const look = (p, seat, yaw, pitch = 0) => p.evaluate(([seat, yaw, pitch]) => Object.assign(seat ? window.__couch.seats[0].seat.input : window.__cs.input, { yaw, pitch }), [seat, yaw, pitch]);
   const still = { forward: 0, buttons: 0 };
-  await input(host, tSeat, still);
+  await input(tPage, tSeat, still);
   await input(sPage, sCam, still);
   await put(shooter, [SHOOTER[0], 0.2, SHOOTER[2]]);
   await put(target, [FROM[0] + 1.5, 0.2, FROM[2]]);
   await look(sPage, sCam, Math.atan2(FROM[0] + 5 - SHOOTER[0], FROM[2] - SHOOTER[2]));
-  await look(host, tSeat, Math.PI / 2);
+  await look(tPage, tSeat, Math.PI / 2);
   // (The view's clock follows a slower link by 5 % a snapshot: time to settle on it.)
   if (online && (down || up)) await run(6, 50);
   const c0 = await run(1.2, 50);
   // The wire checked before anything is counted: frames shown at the asked age (0 to 3 ticks more: snapshots go every
   // other tick, and a frame reads whenever it is drawn), and inputs the asked ticks longer on their way.
-  if (online) {
+  if (online && !swap) {
     const want = Math.round(down * 0.06), wantUp = 1 + Math.round(up * 0.06);
     for (let i = 0; i < 12; i++) await frame(FT);
     let usual = 0;
@@ -291,7 +301,7 @@ async function one(who, fps, delay) {
     await run(0.6, 50);
     await sim(() => { globalThis.__log.length = 0; globalThis.__real.length = 0; globalThis.__on = true; });
     reads.clear();
-    await input(host, tSeat, { forward: 1, buttons: 0 });
+    await input(tPage, tSeat, { forward: 1, buttons: 0 });
     let fired = false, was = null, after = 0;
     for (let i = 0; i < 6 * fps && after < Math.ceil(0.4 * fps); i++) {
       const f = await frame(FT);
@@ -308,17 +318,17 @@ async function one(who, fps, delay) {
         fired = true;
       }
     }
-    await input(host, tSeat, still);
+    await input(tPage, tSeat, still);
     const got = await sim(() => { globalThis.__on = false; return { log: globalThis.__log.slice(), real: globalThis.__real.slice() }; });
     await run(0.3, 50);
-    const base = { mode: MODE, ...(online ? { link: down, wireUp: up } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
+    const base = { mode: MODE, ...(online ? { link: down, wireUp: up, ...(swap ? { swap: true } : {}) } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
     if (process.env.OWN) { writeFileSync(`${OUT}/own-${MODE}-${String(who).replace('/', '-')}-${fps}-${phase}.json`, JSON.stringify(own)); own.length = 0; }
     let unread = 0;
     // (Online the old stamp is what the next frame's inputs were sent on: the page's own number, no rounding of ours.)
     const sentOn = new Map(got.log.map((r) => [r.frame, r.sent]));
-    for (const r of got.log) { const read = online ? sentOn.get(r.frame + 1) : reads.get(r.sent); if (read === undefined) { unread++; continue; } out.push({ ...base, ...r, drawnX: +r.drawnX.toFixed(3), hostX: +r.hostX.toFixed(3), read }); }
+    for (const r of got.log) { const read = online && !swap ? sentOn.get(r.frame + 1) : reads.get(r.sent); if (read === undefined) { unread++; continue; } out.push({ ...base, ...r, drawnX: +r.drawnX.toFixed(3), hostX: +r.hostX.toFixed(3), read }); }
     console.log(JSON.stringify({ ...base, held: await sPage.evaluate(() => window.__held), down: med(got.log, (r) => r.down), up: med(got.log, (r) => r.up), rewind: got.log.length ? got.log.map((r) => r.tick - r.sent).sort((a, b) => a - b)[got.log.length >> 1] : null, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
   }
-  for (const p of new Set([host, sPage])) await p.context().close();
+  for (const p of new Set([host, joined])) await p.context().close();
   return out;
 }
