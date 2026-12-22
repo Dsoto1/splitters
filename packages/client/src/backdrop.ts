@@ -591,7 +591,7 @@ export class BackdropVisuals {
     const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), uv(w, dpt), uv(w, dpt)], wrap: true }, this.scene);
     box.position.set(x, y + h / 2 - 0.3, z);
     box.rotation.y = yaw;
-    box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['core.pbr_glass_facade', 'core.pbr_brick_red', 'core.pbr_concrete', 'core.pbr_plaster', 'core.pbr_siding', 'core.pbr_brick_old']), null);
+    box.material = this.styler.surfaceMaterial(doc, pick3(rand, squarePaints(doc, x, z)), null);
     box.isPickable = false;
     box.freezeWorldMatrix();
     if (perfOn('propbatch')) this.blocks.push(box);
@@ -1268,6 +1268,15 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  * instances drew every copy of a model in one draw.
  */
 export const BELT_SQUARES = 4;
+const BLOCK_PAINTS = ['core.pbr_glass_facade', 'core.pbr_brick_red', 'core.pbr_concrete', 'core.pbr_plaster', 'core.pbr_siding', 'core.pbr_brick_old'];
+/** The two facades the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
+function squarePaints(doc: MapDocument, x: number, z: number): string[] {
+  const rand = seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`);
+  const first = Math.floor(rand() * BLOCK_PAINTS.length);
+  const second = (first + 1 + Math.floor(rand() * (BLOCK_PAINTS.length - 1))) % BLOCK_PAINTS.length;
+  return [BLOCK_PAINTS[first]!, BLOCK_PAINTS[second]!];
+}
+
 /** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
 export const BLOCK_CELL = 128 * BELT_SQUARES;
 /** The merge group of a block at (x, z) in material `material`. */
