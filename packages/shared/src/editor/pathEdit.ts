@@ -1,6 +1,40 @@
-import type { MapPath } from '../map/schema.ts';
+import { MapPath as PathSchema, type MapDocument, type MapPath } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import { pathGeometry, trackPointAt } from '../map/track.ts';
+import type { EditCommand } from './commands.ts';
+
+type PathPoint = MapPath['points'][number];
+
+/** The map's paths as `after` (the Paths tool's every change, and a step list's): one undo step, or why one of them can't be. */
+export function setPathsCommand(doc: MapDocument, after: readonly MapPath[]): EditCommand | { error: string } {
+  for (const p of after) {
+    const ok = PathSchema.safeParse(p);
+    if (!ok.success) return { error: ok.error.issues[0]?.message ?? 'invalid path' };
+  }
+  return { kind: 'setPaths', before: doc.paths ?? null, after: after.length ? [...after] : null };
+}
+
+/** A path with its point `index` at `at` (a point dragged). */
+export const withPathPoint = (path: MapPath, index: number, at: PathPoint): MapPath => ({ ...path, points: path.points.map((q, i) => (i === index ? at : q)) });
+
+/** A path with a new point before its point `index` (0: a new start; its number of points: a new end). */
+export const withPathPointAdded = (path: MapPath, index: number, at: PathPoint): MapPath => ({ ...path, points: [...path.points.slice(0, index), at, ...path.points.slice(index)] });
+
+/** A path without its point `index`, or null when it has only two (the path goes). A loop of three opens: two points can't stay a loop. */
+export function withoutPathPoint(path: MapPath, index: number): MapPath | null {
+  if (path.points.length <= 2) return null;
+  return { ...path, closed: path.closed && path.points.length > 3, points: path.points.filter((_, i) => i !== index) };
+}
+
+/** Where a new point at (x, z) goes in the path (Shift-click): in the stretch it lies on, or null when the path doesn't pass near it. */
+export function pathStretchAt(path: MapPath, x: number, z: number): number | null {
+  const g = pathGeometry(path);
+  const near = g.nearest(x, z, Math.max(3, path.width));
+  if (!near) return null;
+  const along = path.points.map((q) => g.nearest(q[0], q[2], 5)?.sample.s ?? 0);
+  const index = along.findIndex((s, i) => i > 0 && s > near.sample.s);
+  return index < 0 ? path.points.length : index;
+}
 
 /** A path is never set shorter than this (m): two points this far apart still draw. */
 export const PATH_MIN_LENGTH = 2;

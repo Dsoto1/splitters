@@ -10,7 +10,9 @@
  *
  * A step finds what it acts on by what and where (`find`), so a list replays on any base: a set piece by its piece and
  * anchor cell (`{ piece, at: [x, y, z] }` or `{ piece, x, y, z }`), a thing by its model or kind nearest a point
- * (`{ model | kind, near: [x, z], r }`, within r m, default 1); `findAll` a list of those. Ids still work (`id`, `ids`).
+ * (`{ model | kind, near: [x, z], r }`, within r m, default 1), a path by its style passing nearest a point
+ * (`{ path: "brick", near: [x, z], r }`, within r m of its line, default 3; "any" for any style); `findAll` a list of
+ * those. Ids still work (`id`, `ids`).
  */
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
@@ -18,16 +20,18 @@ import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
-import type { Liquid, MapDocument, MapEntity, Rotation, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
+import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { newLake } from '../map/lakes.ts';
 import { riverLine, riverUphill } from '../map/rivers.ts';
-import { pathGeometry } from '../map/track.ts';
+import { resolveBackdrop } from '../map/backdrop.ts';
+import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
+import { pathGeometry, trackPointAt } from '../map/track.ts';
 import type { MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
@@ -40,18 +44,23 @@ import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
 import { withStructuresReseated } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
-import { deleteCommand, paintCommand, placeTileCommand, setThemeCommand, type PaintScope, type Selection } from './operations.ts';
+import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
+import { entityRow } from './entityRows.ts';
+import { emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
+import { pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
+import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
-import { propDrop } from './surfaceSnap.ts';
+import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import { coreMaterials, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
   | { piece: string; at?: readonly [number, number, number?]; x?: number; y?: number; z?: number }
-  | { model?: string; kind?: string; near: readonly [number, number]; r?: number };
+  | { model?: string; kind?: string; near: readonly [number, number]; r?: number }
+  | { path: string; near: readonly [number, number]; r?: number };
 
 /** One step of a list (docs/map-briefs/<map>/steps-*.json); `what`, `why`, `group`, `search` and `$comment` are notes. */
 export type MapStep = { op: string; id?: string; ids?: string[]; find?: StepFind; findAll?: StepFind[]; skip?: boolean } & Record<string, unknown>;
@@ -146,6 +155,17 @@ export class MapActions {
       return (this.doc.setPieces ?? []).find((p) => p.piece === f.piece && p.x === at[0] && p.y === at[1] && (p.z ?? 0) === (at[2] ?? 0))?.id ?? null;
     }
     let best: string | null = null;
+    if ('path' in f) {
+      let nearest = Infinity;
+      for (const p of this.doc.paths ?? []) {
+        if (f.path !== 'any' && p.style !== f.path) continue;
+        const at = pathGeometry(p).nearest(f.near[0], f.near[1], f.r ?? 3);
+        if (!at || at.dist >= nearest) continue;
+        nearest = at.dist;
+        best = p.id;
+      }
+      return best;
+    }
     let bd = f.r ?? 1;
     for (const e of this.doc.entities) {
       if (f.model && (!('model' in e) || e.model !== f.model)) continue;
@@ -184,10 +204,10 @@ export class MapActions {
     return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
   }
 
-  /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above. */
-  surfaceBoxes(view = this.viewDoc()) {
-    const shown = { ...view, classicStructure: { ...view.classicStructure, tiles: view.classicStructure.tiles.filter((t) => t.z <= this.level) } };
-    const top = (this.level + 1) * view.classicStructure.levelHeight;
+  /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above; `all`: Show all levels. */
+  surfaceBoxes(view = this.viewDoc(), all = false) {
+    const shown = all ? view : { ...view, classicStructure: { ...view.classicStructure, tiles: view.classicStructure.tiles.filter((t) => t.z <= this.level) } };
+    const top = all ? Infinity : (this.level + 1) * view.classicStructure.levelHeight;
     const things = [...blockBoxes(view), ...blockBoxes(view, true), ...propBoxes(view), ...propBoxes(view, true)].filter((b) => b.min[1] < top);
     return [...buildMapGeometry(shown, this.catalog).filter((b) => b.kind !== 'barrier'), ...things];
   }
@@ -267,6 +287,90 @@ export class MapActions {
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
   }
 
+  // ---------------------------------------------------------------- Structure paint (B)
+
+  /**
+   * What a step names to paint: a set piece's part (its index, as the Parts list and Hide count them) and which surface
+   * of it, a tile's surface, or a free block. Refuses what the tool refuses (glass, a prop, a part that isn't there).
+   */
+  paintTarget(id: string, opts: { part?: number; surface?: SurfaceSlot } = {}): StructureTarget {
+    const surface = (): SurfaceSlot => {
+      const s = need(opts.surface, 'surface');
+      if (!(s in SURFACE_SLOT_LABELS)) throw new Error(`no surface ${s} (${Object.keys(SURFACE_SLOT_LABELS).join(', ')})`);
+      return s;
+    };
+    const tile = this.doc.classicStructure.tiles.find((t) => t.id === id);
+    if (tile) return { kind: 'tile', tile, slot: surface() };
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (e) {
+      if (e.kind !== 'block' || e.glass) throw new Error(`Can't paint ${id}: ${e.kind === 'block' ? 'glass stays glass' : e.kind === 'prop' ? 'a prop has its own model' : 'not paintable'}`);
+      return { kind: 'block', block: e };
+    }
+    const placement = this.placement(id);
+    const def = this.placeLib.pieces.get(placement.piece);
+    const index = need(opts.part, 'part');
+    const part = def?.parts[index];
+    if (!def || !part) throw new Error(`${placement.piece} has no part ${index}${def ? ` (0 to ${def.parts.length - 1})` : ''}`);
+    const view = this.viewDoc();
+    const own = setPiecePartId(placement.id, index);
+    if (part.kind === 'tile') {
+      const drawn = view.classicStructure.tiles.find((t) => t.id === own);
+      if (drawn) return { kind: 'part', placement, def, index, slot: surface(), drawn };
+    } else if (part.kind === 'block') {
+      const drawn = view.entities.find((x) => x.id === own);
+      if (drawn?.kind === 'block' && drawn.glass) throw new Error(`Can't paint part ${index}: glass stays glass`);
+      if (drawn?.kind === 'block') return { kind: 'part', placement, def, index, slot: null, drawn };
+    } else throw new Error(`Can't paint part ${index}: ${part.kind === 'prop' ? 'a prop has its own model' : 'it has no surface'}`);
+    throw new Error(`part ${index} of ${def.displayName} isn't shown (hidden, or left out by an option)`);
+  }
+
+  /**
+   * What Structure paint would paint on a click at the point `at` seen from `from`, every level shown: the first thing
+   * on that line, the ground included. Refuses when that isn't at `at` (within half a metre): something stands in
+   * front, or the map has changed since the list was made.
+   */
+  paintClick(from: readonly [number, number, number], at: readonly [number, number, number]): StructureTarget {
+    const expansion = expandSetPieces(this.doc, this.library, this.catalog);
+    const d = [at[0] - from[0], at[1] - from[1], at[2] - from[2]] as const;
+    const far = Math.hypot(...d);
+    if (!(far > 1e-6)) throw new Error('the click needs two points: `from` (the eye) and `at` (the surface)');
+    const hit = surfaceHit({ x: from[0], y: from[1], z: from[2] }, { x: d[0] / far, y: d[1] / far, z: d[2] / far }, this.surfaceBoxes(expansion.map, true), this.shownGround(expansion.map));
+    const t = structurePaintTarget(this.doc, expansion, this.library, hit?.box ? { box: hit.box, normal: hit.normal } : null);
+    if (hit && Math.abs(hit.distance - far) > 0.5) {
+      const what = t.kind === 'refused' ? t.message : this.paintName(t);
+      throw new Error(`the click meets something ${r2(Math.abs(hit.distance - far))} m ${hit.distance < far ? 'before' : 'past'} that point (${what})`);
+    }
+    if (t.kind === 'refused') throw new Error(`Can't paint: ${t.message}`);
+    return t;
+  }
+
+  /** What a target is, as the Paint tool's status line says it: "Walls · Room", "Block (set piece, part 12)". */
+  paintName(t: StructureTarget): string {
+    return targetName(t, (id) => this.catalog.get(id)?.displayName ?? id);
+  }
+
+  /** How a step names that target without the click: `{"id":"setpiece_…","part":11,"surface":"walls"}` (parts count from 0, as `hide`). */
+  paintRef(t: StructureTarget): string {
+    return JSON.stringify(t.kind === 'part' ? { id: t.placement.id, part: t.index, ...(t.slot ? { surface: t.slot } : {}) } : t.kind === 'tile' ? { id: t.tile.id, surface: t.slot } : { id: t.block.id });
+  }
+
+  /**
+   * Paint it (style null: take the paint off, back to the look below). `scope`: on a set piece `part` (This surface
+   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to. Refuses a
+   * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
+   */
+  paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
+    const why = style ? materialRefusal(t, style.material) : null;
+    if (why) throw new Error(`Can't paint: ${why}`);
+    const piece = scope === 'part' || scope === 'piece';
+    if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
+    const label = paintLabel(t, !style, piece ? 'surface' : scope, piece ? scope : 'part');
+    const cmd = structurePaintCommand(this.doc, t, style, piece ? 'surface' : scope, piece ? scope : 'part');
+    if (emptyPaint(cmd)) return `${label}: nothing changed`;
+    this.run(label, cmd);
+    return label;
+  }
+
   private placement(id: string): SetPiecePlacement {
     const p = (this.doc.setPieces ?? []).find((x) => x.id === id);
     if (!p) throw new Error(`no set piece ${id}`);
@@ -294,6 +398,22 @@ export class MapActions {
     return id;
   }
 
+  /**
+   * A light's or block's palette card (`light:bulb`, `block:solid`…) clicked looking straight down on (x, z): on the
+   * floor of the level being edited, snapped to half a metre; returns its id (the last one, of a card that puts down
+   * several). The other cards have rules of their own (a door cuts its doorway, a mover carries blocks): not here yet.
+   */
+  placeObject(key: string, x: number, z: number): string {
+    const card = SCENARIO_PALETTE.find((c) => c.key === key);
+    if (!card) throw new Error(`unknown object ${key}`);
+    if (!/^(light|block):/.test(key)) throw new Error(`${card.label}: no headless placing (lights and blocks only)`);
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
+    const y = this.level * this.doc.classicStructure.levelHeight;
+    const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], 0, this.doc);
+    this.run(`Place ${card.label}`, { kind: 'addEntities', entities: made });
+    return made[made.length - 1]!.id;
+  }
+
   /** An entity's settings in its inspector (Scale, Variant…): one command each, as each field is. */
   updateEntity(id: string, label: string, patch: Partial<MapEntity>): void {
     const e = this.doc.entities.find((x) => x.id === id);
@@ -304,6 +424,31 @@ export class MapActions {
   /** The prop inspector's Scale field (0.25 to 4). */
   setScale(id: string, scale: number): void {
     this.updateEntity(id, 'Set scale', { scale: Math.max(0.25, Math.min(4, scale)) } as Partial<MapEntity>);
+  }
+
+  /** A block's Material in its inspector: a material by its id or name, `""` (the theme's floor paint) or `"@solids"` (its cover paint). */
+  setBlockMaterial(id: string, value: string): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (e?.kind !== 'block') throw new Error(`${id} is no block`);
+    const m = value === '' || value === '@solids' ? null : (coreMaterials.get(value) ?? coreMaterials.all().find((x) => x.displayName === value));
+    if (m === undefined) throw new Error(`no material ${value}`);
+    this.updateEntity(id, 'Block material', { material: m?.id ?? null, paint: value === '@solids' ? 'solids' : undefined } as Partial<MapEntity>);
+  }
+
+  /** A light's Colour in its inspector (#rrggbb). */
+  setLightColour(id: string, value: string): void {
+    if (this.doc.entities.find((x) => x.id === id)?.kind !== 'light') throw new Error(`${id} is no light`);
+    const color = value.toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(color)) throw new Error(`${value} is no colour (#rrggbb)`);
+    this.updateEntity(id, 'Colour light', { color } as Partial<MapEntity>);
+  }
+
+  /** A light's Fixture or Area in its inspector, by its id (`bulb`, `glow`; no area: `""`). */
+  setLightKind(id: string, row: 'fixture' | 'area', value: string): void {
+    if (this.doc.entities.find((x) => x.id === id)?.kind !== 'light') throw new Error(`${id} is no light`);
+    const choices: readonly string[] = row === 'fixture' ? LIGHT_FIXTURES : ['', ...LIGHT_AREAS];
+    if (!choices.includes(value)) throw new Error(`no ${row} ${value} (${choices.filter(Boolean).join(', ')})`);
+    this.updateEntity(id, `Set ${row}`, { [row]: value || undefined } as Partial<MapEntity>);
   }
 
   /** The prop inspector's Variant, by its index or its name as the list shows it ("Deep"). */
@@ -452,6 +597,75 @@ export class MapActions {
     return r.info;
   }
 
+  // ---------------------------------------------------------------- the Paths tool, the time of day
+
+  private path(id: string): MapPath {
+    const p = (this.doc.paths ?? []).find((x) => x.id === id);
+    if (!p) throw new Error(`no path ${id}`);
+    return p;
+  }
+
+  /** A path as `next`, or gone (null): one undo step. */
+  private setPath(label: string, id: string, next: MapPath | null): void {
+    const paths = this.doc.paths ?? [];
+    this.run(label, setPathsCommand(this.doc, next ? paths.map((p) => (p.id === id ? next : p)) : paths.filter((p) => p.id !== id)));
+  }
+
+  /** Where a path's point put at (x, z) lands: on the ground as shown (or in the tunnel, where the path runs at `y` well under it). */
+  private pathSpot(x: number, z: number, y: number): [number, number, number] {
+    return trackPointAt(this.shownGround(), x, y, z);
+  }
+
+  /** A path's point: its number (0 is the start), `first`, `last`, or the one nearest a place [x, z]. */
+  pathPointIndex(id: string, at: number | string | readonly [number, number]): number {
+    const { points } = this.path(id);
+    if (Array.isArray(at)) return points.reduce((best, q, i) => (Math.hypot(q[0] - at[0], q[2] - at[1]) < Math.hypot(points[best]![0] - at[0], points[best]![2] - at[1]) ? i : best), 0);
+    const i = at === 'first' ? 0 : at === 'last' ? points.length - 1 : Number(at);
+    if (!Number.isInteger(i) || i < 0 || i >= points.length) throw new Error(`path ${id} has no point ${String(at)} (0 to ${points.length - 1}, first, last)`);
+    return i;
+  }
+
+  /** A path's point dragged to (x, z). */
+  movePathPoint(id: string, index: number, x: number, z: number): void {
+    const p = this.path(id);
+    this.setPath('Move path point', id, withPathPoint(p, index, this.pathSpot(x, z, p.points[index]![1])));
+  }
+
+  /** A new point at (x, z): in the stretch it lies by (Shift-click: the path bends there), or a new `start` or `end`. */
+  addPathPoint(id: string, x: number, z: number, where: 'stretch' | 'start' | 'end' = 'stretch'): number {
+    const p = this.path(id);
+    const index = where === 'start' ? 0 : where === 'end' ? p.points.length : pathStretchAt(p, x, z);
+    if (index === null) throw new Error(`path ${id} doesn't pass near ${x}, ${z} (to lengthen it to there, give \`end\`: "start" or "end")`);
+    const y = where === 'stretch' ? (pathGeometry(p).nearest(x, z, Math.max(3, p.width))?.sample.y ?? p.points[0]![1]) : p.points[where === 'start' ? 0 : p.points.length - 1]![1];
+    this.setPath('Add path point', id, withPathPointAdded(p, index, this.pathSpot(x, z, y)));
+    return index;
+  }
+
+  /** A path's point deleted; the path goes with it when only two are left. */
+  deletePathPoint(id: string, index: number): void {
+    const rest = withoutPathPoint(this.path(id), index);
+    this.setPath(rest ? 'Delete path point' : 'Remove path', id, rest);
+  }
+
+  /** The Paths pane's Length: the path shortened or lengthened at its last point, along its own line. */
+  setPathLength(id: string, length: number): void {
+    const next = pathWithLength(this.path(id), length, this.shownGround());
+    if ('error' in next) throw new Error(`Can't set the length: ${next.error}`);
+    this.setPath('Path length', id, next);
+  }
+
+  /** Map properties' Time of day: the hour a match starts at, kept to quarter hours as its slider is; null: the sky's own look. */
+  setTimeOfDay(hours: number | null): void {
+    if (hours !== null && !Number.isFinite(hours)) throw new Error('the time of day is a number of hours (16.5 is half past four), or null');
+    this.run(hours === null ? 'Clear time of day' : 'Set a time of day', setTimeOfDayCommand(this.doc, hours));
+  }
+
+  /** Map properties' Day cycle: minutes a whole day, 0 Off (the hour stays), null the default. */
+  setDayCycle(minutes: number | null): void {
+    if (minutes !== null && !Number.isFinite(minutes)) throw new Error('the day cycle is a number of minutes, 0 for off, or null for the default');
+    this.run('Day cycle', setDayCycleCommand(this.doc, minutes));
+  }
+
   /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
   placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
     const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
@@ -558,9 +772,25 @@ export class MapActions {
     const targets = (): string[] => (s.findAll ? s.findAll.map((f) => this.findOrThrow(f)) : s.ids ?? (s.find || s.id ? [target()] : []));
     const facing = (v: unknown) => (v === undefined || v === null ? null : Number(v));
     switch (s.op) {
-      case 'probe':
+      case 'probe': {
+        // What a Paint click would paint, painting nothing (`from`, `at`); with `search` only, the browser replay's palette search.
+        if (!s.from) return 'nothing to do headless';
+        const t = this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number]);
+        return `${this.paintName(t)} ${this.paintRef(t)}`;
+      }
       case 'note':
         return 'nothing to do headless';
+      case 'paint': {
+        // Structure paint: the surface the line `from` → `at` meets, or a target by id or find with its `part` and `surface`.
+        const t = s.from
+          ? this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number])
+          : this.paintTarget(target(), { part: s.part as number | undefined, surface: s.surface as SurfaceSlot | undefined });
+        const material = s.material === null ? null : (need(s.material, 'material') as string);
+        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only) or "piece" (across the piece)');
+        const scope = (s.scope ?? 'surface') as PaintScope | PieceScope;
+        const did = this.paintOn(t, material === null ? null : { material, tint: (s.tint as string | null | undefined) ?? null }, scope);
+        return `${did}${material ? `: ${material}` : ''} ${this.paintRef(t)}`;
+      }
       case 'option': {
         const id = target();
         this.setOption(id, need(s.name, 'name') as string, String(s.value));
@@ -585,6 +815,7 @@ export class MapActions {
       case 'piece':
       case 'place': {
         if (s.op === 'place' && !s.piece && typeof s.pick === 'string' && s.pick.startsWith('prop:')) return this.placePropStep(s, facing);
+        if (s.op === 'place' && !s.piece && typeof s.pick === 'string' && s.pick.startsWith('scenario:')) return this.placeObjectStep(s, facing);
         const piece = (s.piece as string | undefined) ?? (typeof s.pick === 'string' ? s.pick.replace(/^setpiece:/, '') : undefined);
         if (!piece) throw new Error(`${s.op}: no piece`);
         const x = Number(s.x);
@@ -629,6 +860,12 @@ export class MapActions {
         if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
         this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
         return `deleted ${ids.length}`;
+      }
+      case 'set': {
+        // An inspector's rows typed or picked, nothing moved: a block resized, a light's brightness.
+        const id = target();
+        this.fields(id, s);
+        return `${id}: ${Object.keys({ ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
       }
       case 'move':
       case 'prop': {
@@ -709,6 +946,37 @@ export class MapActions {
         this.run('Path style', { kind: 'setPaths', before: paths, after: paths.map((x) => (x === p ? { ...p, style: s.style as typeof p.style } : x)) });
         return `${p.id}: ${String(s.style)}`;
       }
+      case 'pathmove':
+      case 'pathdelete': {
+        const id = target();
+        const i = this.pathPointIndex(id, (s.near as [number, number] | undefined) ?? (need(s.point, 'point') as number | string));
+        if (s.op === 'pathdelete') {
+          this.deletePathPoint(id, i);
+          return this.doc.paths?.some((p) => p.id === id) ? `${id}: point ${i} deleted` : `${id} removed (it had two points)`;
+        }
+        const [x, z] = need(s.to, 'to') as [number, number];
+        this.movePathPoint(id, i, x, z);
+        return `${id}: point ${i} at ${this.path(id).points[i]!.map(r2).join(', ')}`;
+      }
+      case 'pathadd': {
+        const id = target();
+        const [x, z] = need(s.at, 'at') as [number, number];
+        const i = this.addPathPoint(id, x, z, (s.end as 'start' | 'end' | undefined) ?? 'stretch');
+        return `${id}: a point at ${this.path(id).points[i]!.map(r2).join(', ')} (now its point ${i})`;
+      }
+      case 'pathlength': {
+        const id = target();
+        this.setPathLength(id, Number(need(s.length, 'length')));
+        return `${id}: ${r2(pathGeometry(this.path(id)).length)} m long`;
+      }
+      case 'time': {
+        if (s.hour === undefined && s.cycle === undefined) throw new Error('the step needs `hour` or `cycle`');
+        if (s.hour !== undefined) this.setTimeOfDay(s.hour === null ? null : Number(s.hour));
+        if (s.cycle !== undefined) this.setDayCycle(s.cycle === null ? null : s.cycle === 'off' ? 0 : Number(s.cycle));
+        const at = this.doc.timeOfDay === undefined ? "the sky's own hour" : formatTime(this.doc.timeOfDay);
+        const cycle = this.doc.dayCycle === undefined ? '' : this.doc.dayCycle === 0 ? ', the hour stays' : `, a day in ${this.doc.dayCycle} min`;
+        return `${at}${cycle}${timeOfDayApplies(resolveBackdrop(this.doc).sky) ? '' : ' (a starfield: it changes nothing here)'}`;
+      }
       case 'select': {
         // A Map properties pick by its field's id (Ambience, Indoors).
         if (s.id === 'ed-ambience') {
@@ -723,9 +991,12 @@ export class MapActions {
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
-      case 'level':
-        this.level = Number(s.value);
-        return `level ${this.level}`;
+      case 'level': {
+        const level = Number(need(s.value, 'value'));
+        if (!Number.isInteger(level)) throw new Error(`no level ${String(s.value)}`);
+        this.level = level;
+        return `level ${level}`;
+      }
       case 'room':
       case 'floor': {
         const [x0, y0, x1, y1] = need(s.rect, 'rect') as number[];
@@ -787,14 +1058,41 @@ export class MapActions {
     return `placed ${id} (${model}) at ${e.position.map(r2).join(', ')}`;
   }
 
-  /** An entity's inspector rows a step names: `fields` (Scale) and `rowSelects` / `selects` (Variant). */
+  /** A light or block from its palette card: clicked on (x, z), its facing, then the inspector's X / Height / Z and rows. */
+  private placeObjectStep(s: MapStep, facing: (v: unknown) => number | null): string {
+    const key = (s.pick as string).replace(/^scenario:/, '');
+    const pos = s.pos as (number | null)[] | undefined;
+    const id = this.placeObject(key, Number(need((s.x as number | undefined) ?? pos?.[0], 'x')), Number(need((s.z as number | undefined) ?? pos?.[2], 'z')));
+    const f = facing(s.facing);
+    if (f !== null) this.face(id, f);
+    if (pos) this.setPosition(id, pos, 'Move object');
+    this.fields(id, s);
+    const e = this.doc.entities.find((x) => x.id === id)!;
+    return `placed ${id} (${key}) at ${e.position.map(r2).join(', ')}`;
+  }
+
+  /**
+   * An entity's inspector rows a step names: `fields` (a prop's Scale; a block's Width, Thickness, Depth, Pitch, Roll; a
+   * light's Brightness, Reach, Area radius, Blinks, Colour) and `rowSelects` / `selects` (a prop's Variant, a block's
+   * Material, a light's Fixture and Area).
+   */
   private fields(id: string, s: MapStep): void {
-    for (const [label, value] of Object.entries((s.fields ?? {}) as Record<string, number>)) {
-      if (label === 'Scale') this.setScale(id, Number(value));
-      else throw new Error(`field ${label}: no headless field`);
+    for (const [label, value] of Object.entries((s.fields ?? {}) as Record<string, number | string>)) {
+      const e = this.doc.entities.find((x) => x.id === id);
+      const row = e && entityRow(e, label);
+      if (e?.kind === 'light' && label === 'Colour') {
+        this.setLightColour(id, String(value));
+        continue;
+      }
+      if (label !== 'Scale' && !row) throw new Error(`field ${label}: no headless field`);
+      if (!Number.isFinite(Number(value))) throw new Error(`field ${label}: ${String(value)} is not a number`);
+      if (row) this.updateEntity(id, `Set ${row.label.toLowerCase()}`, row.typed(e, Number(value)));
+      else this.setScale(id, Number(value));
     }
     for (const [label, value] of Object.entries({ ...((s.rowSelects ?? {}) as Record<string, string>), ...((s.selects ?? {}) as Record<string, string>) })) {
       if (label === 'Variant' || label.endsWith('Variant')) this.setVariant(id, value);
+      else if (label === 'Material' || label === '#ed-block-material') this.setBlockMaterial(id, value);
+      else if (label === 'Fixture' || label === 'Area') this.setLightKind(id, label.toLowerCase() as 'fixture' | 'area', value);
       else throw new Error(`select ${label}: no headless field`);
     }
   }

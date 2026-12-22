@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, coreCatalog, GROUND_MATERIALS, isCoveredTile, loadMap, MapActions, newMapDocument, newTerrain, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -279,6 +279,222 @@ describe('MapActions', () => {
     m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0);
     const again = open(m.exportJson(new Date(0)));
     expect(again.setPieces).toEqual(m.doc.setPieces);
+  });
+});
+
+describe('MapActions: a surface, a light, a block, a path, the hour', () => {
+  const blank = (): MapDocument => newMapDocument('Steps', new Date(0));
+  type BlockThing = Extract<MapDocument['entities'][number], { kind: 'block' }>;
+  type LightThing = Extract<MapDocument['entities'][number], { kind: 'light' }>;
+  const thing = <T>(m: MapActions, id: string): T => m.doc.entities.find((e) => e.id === id) as T;
+
+  describe('paint', () => {
+    /** A bunker: its part 0 is a room, part 2 the pillar in its middle. */
+    const bunker = (): { m: MapActions; id: string; look: (part: number) => unknown } => {
+      const m = new MapActions(blank());
+      const id = m.placeSetPiece('setpiece.bunker', 6, 6, 0);
+      const look = (part: number): unknown => {
+        const v = m.viewDoc();
+        const own = `sp_${id}_${part}`;
+        const tile = v.classicStructure.tiles.find((t) => t.id === own);
+        return tile ? tile.surfaces?.walls?.material : thing<BlockThing>({ doc: v } as MapActions, own)?.material;
+      };
+      return { m, id, look };
+    };
+    /** A click on the middle of a wall of the bunker's room, from a metre in front of it. */
+    const wallClick = (m: MapActions, id: string): { from: [number, number, number]; at: [number, number, number] } => {
+      const walls = buildMapGeometry(m.viewDoc(), coreCatalog).filter((b) => b.sourceId === `sp_${id}_0` && b.kind === 'wall' && b.max[1] - b.min[1] > 1.5);
+      const w = walls.find((b) => b.max[0] - b.min[0] > b.max[2] - b.min[2])!;
+      const mid = [(w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2, 0] as const;
+      return { from: [mid[0], mid[1], w.max[2] + 1], at: [mid[0], mid[1], w.max[2]] };
+    };
+
+    it('paints one part of a set piece, or its role across the piece, and takes the paint off again', () => {
+      const { m, id, look } = bunker();
+      const was = [look(0), look(2)];
+      expect(m.step({ op: 'paint', id, part: 0, surface: 'walls', material: 'core.red_brick', scope: 'part' })).toMatch(/^Paint walls \(part of .+\): core\.red_brick/);
+      expect(look(0)).toBe('core.red_brick');
+      expect(look(2)).toBe(was[1]);
+      m.step({ op: 'paint', find: { piece: 'setpiece.bunker', at: [6, 6, 0] }, part: 0, surface: 'walls', material: null, scope: 'part' });
+      expect([look(0), look(2)]).toEqual(was);
+      expect(m.doc.setPieces![0]!.overrides).toBeUndefined();
+      // The pillar and the room's walls share the role `stone`: across the piece, both change.
+      m.step({ op: 'paint', id, part: 0, surface: 'walls', material: 'core.red_brick', tint: '#aa8877', scope: 'piece' });
+      expect([look(0), look(2)]).toEqual(['core.red_brick', 'core.red_brick']);
+      // A block part has one surface: it needs no name.
+      m.step({ op: 'paint', id, part: 2, material: 'core.oak_planks', scope: 'part' });
+      expect([look(0), look(2)]).toEqual(['core.red_brick', 'core.oak_planks']);
+    });
+
+    it('paints what a click would: the surface a line from the eye meets, named so a list can say it without the click', () => {
+      const { m, id, look } = bunker();
+      const click = wallClick(m, id);
+      const said = m.step({ op: 'probe', ...click });
+      expect(said).toContain(`{"id":"${id}","part":0,"surface":"walls"}`);
+      expect(m.history).toHaveLength(1);
+      m.step({ op: 'paint', ...click, material: 'core.red_brick', scope: 'part' });
+      const byClick = structuredClone(m.doc.setPieces);
+      m.step({ op: 'paint', id, part: 0, surface: 'walls', material: null, scope: 'part' });
+      m.step({ op: 'paint', id, part: 0, surface: 'walls', material: 'core.red_brick', scope: 'part' });
+      expect(m.doc.setPieces).toEqual(byClick);
+      expect(look(0)).toBe('core.red_brick');
+      // The point is behind the wall: something stands before it.
+      expect(() => m.step({ op: 'probe', from: click.from, at: [click.at[0], click.at[1], click.at[2] - 3] })).toThrow(/something 3 m before that point/);
+      expect(() => m.step({ op: 'paint', from: [0, 50, 0], at: [0, 60, 0], material: 'core.red_brick' })).toThrow(/Can't paint: /);
+    });
+
+    it('paints a tile and a free block with MapMaker’s Apply to', () => {
+      const m = new MapActions(blank());
+      const a = m.placeTile('core.room', 2, 2);
+      const b = m.placeTile('core.room', 5, 2);
+      const block = m.placeObject('block:solid', 60, 60);
+      const walls = (id: string) => m.doc.classicStructure.tiles.find((t) => t.id === id)!.surfaces?.walls?.material;
+      m.step({ op: 'paint', id: a, surface: 'walls', material: 'core.red_brick' });
+      expect([walls(a), walls(b)]).toEqual(['core.red_brick', undefined]);
+      m.step({ op: 'paint', id: a, surface: 'walls', material: 'core.oak_planks', scope: 'sameType' });
+      expect([walls(a), walls(b)]).toEqual(['core.oak_planks', 'core.oak_planks']);
+      m.step({ op: 'paint', id: block, material: 'core.red_brick', tint: '#ffeedd' });
+      expect(thing<BlockThing>(m, block)).toMatchObject({ material: 'core.red_brick', tint: '#ffeedd' });
+      expect(m.step({ op: 'paint', id: block, material: 'core.red_brick', tint: '#ffeedd' })).toMatch(/nothing changed/);
+    });
+
+    it('refuses what Structure paint refuses, and says what a step leaves out', () => {
+      const { m, id } = bunker();
+      const undone = m.history.length;
+      const paint = (o: object) => () => m.step({ op: 'paint', id, part: 0, surface: 'walls', material: 'core.red_brick', scope: 'part', ...o });
+      expect(paint({ material: 'core.pbr_gravel' })).toThrow(/Can't paint: /);
+      expect(paint({ scope: undefined })).toThrow(/needs `scope`/);
+      expect(paint({ scope: 'level' })).toThrow(/`part` or across the `piece`/);
+      expect(paint({ part: undefined })).toThrow('the step needs `part`');
+      expect(paint({ part: 99 })).toThrow(/has no part 99 \(0 to 8\)/);
+      expect(paint({ surface: 'windows' })).toThrow(/no surface windows/);
+      expect(paint({ surface: undefined })).toThrow('the step needs `surface`');
+      expect(paint({ material: undefined })).toThrow('the step needs `material`');
+      m.showPart(id, 2, false);
+      expect(paint({ part: 2, surface: undefined })).toThrow(/isn't shown/);
+      const prop = m.placeProp('kit.monument.chain_posts', 90, 90);
+      expect(() => m.step({ op: 'paint', id: prop, material: 'core.red_brick' })).toThrow(/its own model/);
+      const pane = m.placeObject('block:solid', 80, 80);
+      m.updateEntity(pane, 'Glass', { glass: 'clear' } as never);
+      expect(() => m.step({ op: 'paint', id: pane, material: 'core.red_brick' })).toThrow(/glass stays glass/);
+      expect(m.history).toHaveLength(undone + 4);
+    });
+  });
+
+  describe('lights and blocks', () => {
+    it('places a light from its card, then sets its rows as the inspector does, held to their ranges', () => {
+      const m = new MapActions(blank());
+      m.step({ op: 'level', value: 1 });
+      const said = m.step({ op: 'place', pick: 'scenario:light:bulb', x: 10.3, z: 20.1, pos: [null, 7.25, null], facing: 90, fields: { Brightness: 9, Reach: 12, Colour: '#FFD9A0', 'Blinks per s': 0 }, selects: { Fixture: 'wall' } });
+      const id = said.split(' ')[1]!;
+      const e = thing<LightThing>(m, id);
+      expect(e).toMatchObject({ kind: 'light', position: [10.5, 7.25, 20], intensity: 5, range: 12, color: '#ffd9a0', fixture: 'wall' });
+      expect(e.yaw).toBeCloseTo(Math.PI / 2, 2);
+      expect(e.blink).toBeUndefined();
+      // Without `pos` it stands on the level being edited.
+      const other = m.placeObject('light:ceiling', 30, 30);
+      expect(thing<LightThing>(m, other).position).toEqual([30, m.doc.classicStructure.levelHeight, 30]);
+      m.step({ op: 'set', id, selects: { Area: 'glow' }, fields: {} });
+      m.step({ op: 'set', find: { kind: 'light', near: [10.5, 20] }, fields: { 'Area radius (m)': 3 } });
+      expect(thing<LightThing>(m, id)).toMatchObject({ area: 'glow', areaSize: 3 });
+    });
+
+    it('places a block and resizes it, thinner as glass', () => {
+      const m = new MapActions(blank());
+      const id = m.step({ op: 'place', pick: 'scenario:block:solid', x: 12, z: 12, fields: { 'Width (X)': 100, Thickness: 0.3, Depth: 0.01, Pitch: 60 }, selects: { Material: 'core.red_brick' } }).split(' ')[1]!;
+      expect(thing<BlockThing>(m, id)).toMatchObject({ size: [64, 0.3, 0.2], material: 'core.red_brick' });
+      expect(thing<BlockThing>(m, id).pitch).toBeCloseTo(Math.PI / 4, 5);
+      m.step({ op: 'set', id, fields: { Pitch: 0, Width: 4 }, selects: { Material: '@solids' } });
+      const e = thing<BlockThing>(m, id);
+      expect([e.size, e.pitch, e.material, e.paint]).toEqual([[4, 0.3, 0.2], undefined, null, 'solids']);
+      m.updateEntity(id, 'Glass', { glass: 'clear' } as never);
+      m.step({ op: 'set', id, fields: { Depth: 0.01 } });
+      expect(thing<BlockThing>(m, id).size[2]).toBe(0.05);
+    });
+
+    it('refuses the other cards, a row the thing has not, and a value that is no choice', () => {
+      const m = new MapActions(blank());
+      expect(() => m.step({ op: 'place', pick: 'scenario:light:sun', x: 0, z: 0 })).toThrow('unknown object light:sun');
+      expect(() => m.step({ op: 'place', pick: 'scenario:door', x: 0, z: 0 })).toThrow(/no headless placing/);
+      expect(() => m.step({ op: 'place', pick: 'scenario:light:bulb', x: 0 })).toThrow('the step needs `z`');
+      expect(() => m.step({ op: 'level' })).toThrow('the step needs `value`');
+      const id = m.placeObject('light:bulb', 10, 10);
+      const set = (o: object) => () => m.step({ op: 'set', id, ...o });
+      expect(set({ fields: { 'Width (X)': 2 } })).toThrow('field Width (X): no headless field');
+      expect(set({ fields: { 'Area radius (m)': 2 } })).toThrow('no headless field');
+      expect(set({ fields: { Brightness: 'bright' } })).toThrow('bright is not a number');
+      expect(set({ fields: { Colour: 'red' } })).toThrow('is no colour');
+      expect(set({ selects: { Fixture: 'neon' } })).toThrow(/no fixture neon/);
+      expect(set({ selects: { Material: 'core.red_brick' } })).toThrow('is no block');
+    });
+
+    it('has one label per row, none the start of another (a list may shorten them)', () => {
+      for (const rows of Object.values(ENTITY_ROWS)) {
+        const labels = (rows as readonly { label: string }[]).map((r) => r.label.toLowerCase());
+        for (const l of labels) expect(labels.filter((o) => o.startsWith(l.split(' ')[0]!)).length).toBeLessThanOrEqual(l.startsWith('area') ? 2 : 1);
+      }
+    });
+  });
+
+  describe('paths', () => {
+    const PATH = { id: 'path_a', points: [[0, 0, 0], [20, 0, 0], [40, 0, 0]], uses: ['road'], style: 'brick', width: 3 };
+    const withPath = (over: object = {}): MapActions => new MapActions({ ...blank(), paths: [MapPath.parse({ ...PATH, ...over }), MapPath.parse({ ...PATH, id: 'path_b', style: 'dirt', points: [[0, 0, 30], [40, 0, 30]] })] });
+    const points = (m: MapActions, id = 'path_a') => m.doc.paths!.find((p) => p.id === id)!.points;
+
+    it('bends a path at a point, by its number, its end or the place it is at', () => {
+      const m = withPath();
+      m.step({ op: 'pathmove', find: { path: 'brick', near: [30, 1] }, point: 1, to: [20, 6] });
+      m.step({ op: 'pathmove', id: 'path_a', point: 'last', to: [44, 2] });
+      m.step({ op: 'pathmove', find: { path: 'any', near: [1, 0] }, near: [1, 1], to: [-4, 0] });
+      expect(points(m)).toEqual([[-4, 0, 0], [20, 0, 6], [44, 0, 2]]);
+      expect(points(m, 'path_b')).toEqual([[0, 0, 30], [40, 0, 30]]);
+      expect(m.history).toEqual(['Move path point', 'Move path point', 'Move path point']);
+    });
+
+    it('adds a point in the stretch it lies by, or lengthens the path to there, on the ground', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[30, 1]], radius: 8, hold: 1500 });
+      const height = terrainHeightAt(m.shownGround()!, 30, 1.4)!;
+      m.step({ op: 'pathadd', id: 'path_a', at: [30, 1.4] });
+      expect(points(m).map((p) => [p[0], p[2]])).toEqual([[0, 0], [20, 0], [30, 1.4], [40, 0]]);
+      expect(height).toBeGreaterThan(0.5);
+      expect(points(m)[2]![1]).toBeCloseTo(height, 1);
+      m.step({ op: 'pathadd', id: 'path_a', at: [50, 5], end: 'end' });
+      m.step({ op: 'pathadd', id: 'path_a', at: [-6, 0], end: 'start' });
+      expect(points(m).map((p) => p[0])).toEqual([-6, 0, 20, 30, 40, 50]);
+      expect(() => m.step({ op: 'pathadd', id: 'path_a', at: [20, 25] })).toThrow(/doesn't pass near 20, 25/);
+    });
+
+    it('deletes a point, the path with its last two, and opens a loop of three', () => {
+      const m = withPath({ closed: true, points: [[0, 0, 0], [20, 0, 0], [10, 0, 15]] });
+      m.step({ op: 'pathdelete', id: 'path_a', point: 'last' });
+      expect(m.doc.paths![0]).toMatchObject({ closed: false, points: [[0, 0, 0], [20, 0, 0]] });
+      expect(m.step({ op: 'pathdelete', id: 'path_a', point: 0 })).toMatch(/removed/);
+      expect(m.doc.paths!.map((p) => p.id)).toEqual(['path_b']);
+      m.step({ op: 'pathdelete', id: 'path_b', point: 0 });
+      expect(m.doc.paths).toBeUndefined();
+    });
+
+    it('sets a length as the Paths pane does, and refuses a point or path that is not there', () => {
+      const m = withPath();
+      expect(m.step({ op: 'pathlength', id: 'path_a', length: 25 })).toMatch(/^path_a: 25(\.0\d)? m long$/);
+      expect(pathGeometry(m.doc.paths![0]!).length).toBeCloseTo(25, 1);
+      expect(() => m.step({ op: 'pathlength', id: 'path_a', length: 1 })).toThrow(/at least 2 m/);
+      expect(() => m.step({ op: 'pathmove', id: 'path_a', point: 7, to: [0, 0] })).toThrow(/has no point 7/);
+      expect(() => m.step({ op: 'pathmove', id: 'path_a', to: [0, 0] })).toThrow('the step needs `point`');
+      expect(() => m.step({ op: 'pathmove', id: 'nope', point: 0, to: [0, 0] })).toThrow('no path nope');
+      expect(() => m.step({ op: 'pathmove', find: { path: 'brick', near: [30, 20] }, point: 0, to: [0, 0] })).toThrow(/nothing matches/);
+    });
+  });
+
+  it('sets the hour a match starts at and the day cycle, to the quarter hour as the slider is', () => {
+    const m = new MapActions(blank());
+    expect(m.step({ op: 'time', hour: 16.6, cycle: 'off' })).toContain('the hour stays');
+    expect([m.doc.timeOfDay, m.doc.dayCycle]).toEqual([16.5, 0]);
+    m.step({ op: 'time', hour: null, cycle: null });
+    expect([m.doc.timeOfDay, m.doc.dayCycle]).toEqual([undefined, undefined]);
+    expect(() => m.step({ op: 'time' })).toThrow('the step needs `hour` or `cycle`');
+    expect(() => m.step({ op: 'time', hour: 'noon' })).toThrow(/number of hours/);
   });
 });
 

@@ -23,12 +23,17 @@ import {
   replaceRetiredMountCommand,
   newId,
   pathGeometry,
+  pathStretchAt,
   pathUses,
   riverCurrent,
   riverDepth,
   riverLine,
   riverUphill,
   pathWithLength,
+  setPathsCommand,
+  withPathPoint,
+  withPathPointAdded,
+  withoutPathPoint,
   racePath,
   trackPointAt,
   type EditCommand,
@@ -186,15 +191,12 @@ export class PathTool {
   }
 
   private commit(label: string, after: MapPath[]): boolean {
-    for (const p of after) {
-      const ok = PathSchema.safeParse(p);
-      if (!ok.success) {
-        this.host.toast(`Can't ${label.toLowerCase()}: ${ok.error.issues[0]?.message ?? 'invalid path'}`, true);
-        return false;
-      }
+    const cmd = setPathsCommand(this.host.doc(), after);
+    if ('error' in cmd) {
+      this.host.toast(`Can't ${label.toLowerCase()}: ${cmd.error}`, true);
+      return false;
     }
-    const before = this.host.doc().paths ?? null;
-    return this.host.run(label, { kind: 'setPaths', before, after: after.length ? after : null });
+    return this.host.run(label, cmd);
   }
 
   private replace(p: MapPath): MapPath[] {
@@ -375,18 +377,9 @@ export class PathTool {
     }
     let index = this.prepend ? 0 : this.selected >= 0 && this.selected < path.points.length ? this.selected + 1 : path.points.length;
     // Shift-click on the path: a point in the stretch under the pointer.
-    if (shift) {
-      const g = pathGeometry(path);
-      const near = g.nearest(p.x, p.z, Math.max(3, path.width));
-      if (near) {
-        const cps = path.points.map((q) => g.nearest(q[0], q[2], 5)?.sample.s ?? 0);
-        index = cps.findIndex((cs, i) => i > 0 && cs > near.sample.s);
-        if (index < 0) index = path.points.length;
-      }
-    }
-    const points = [...path.points.slice(0, index), at, ...path.points.slice(index)];
+    if (shift) index = pathStretchAt(path, p.x, p.z) ?? index;
     const before = this.prepend;
-    if (this.commit('Add path point', this.replace({ ...path, points }))) this.selected = index;
+    if (this.commit('Add path point', this.replace(withPathPointAdded(path, index, at)))) this.selected = index;
     // (Still adding at the start: the next click goes in before this one.)
     this.prepend = before && !shift;
   }
@@ -416,7 +409,7 @@ export class PathTool {
       if (d.join && this.setClosed(path, true)) this.host.toast('Ends joined: the path is a loop');
       return this.drawMarkers();
     }
-    this.commit('Move path point', this.replace({ ...path, points: path.points.map((q, i) => (i === d.index ? d.at : q)) }));
+    this.commit('Move path point', this.replace(withPathPoint(path, d.index, d.at)));
   }
 
   /**
@@ -464,13 +457,12 @@ export class PathTool {
   private remove(i: number): void {
     const path = this.path;
     if (!path) return;
-    if (path.points.length <= 2) {
+    const rest = withoutPathPoint(path, i);
+    if (!rest) {
       if (this.commit('Remove path', this.paths.filter((q) => q.id !== path.id))) this.startNew();
       return;
     }
-    // A loop of three loses a point: it can't stay a loop.
-    const closed = path.closed && path.points.length > 3;
-    if (this.commit('Delete path point', this.replace({ ...path, closed, points: path.points.filter((_, k) => k !== i) }))) this.selected = Math.min(i, path.points.length - 2);
+    if (this.commit('Delete path point', this.replace(rest))) this.selected = Math.min(i, path.points.length - 2);
   }
 
   /** After every document change: keep the selection valid, redraw. */
