@@ -966,7 +966,7 @@ The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion
 
 A map's NPC with a short-range gun used to take cover for a "fight at range" (over 11 m) out of its gun's reach, and stay
 there without firing. Two rules, for NPCs only (slots from `NPC_ID_BASE`). Player Bots are unchanged
-wherever no NPC is on the map; on a map with NPCs of its own (Primeval Park) only through the NPCs they meet:
+wherever no NPC with a gun is on the map; on a map with NPCs of its own (Primeval Park) only through the NPCs they meet:
 - `npcCloseIn`: past the held gun's `botRange`, the distance alone is no reason for cover, and cover taken there is left
   unless it is shot at, hurt, low, reloading or retreating. So the Gunner, Pirate and Boglurker close in.
 - `npcFewShells`: a gun of fewer than four shells is low when empty, not at a quarter (one shot from a Sawed-Off).
