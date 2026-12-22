@@ -8165,6 +8165,9 @@ export class BotBrain {
     const len = (p: readonly Vec3[]) => p.reduce((a, q, i) => (i ? a + horizontalDistance(p[i - 1]!, q) : 0), 0);
     let s = this.viaSearch;
     if (!s || s.id !== id || horizontalDistance(s.goal, goal) > 2 || view.tick - s.since > TICK_RATE) s = this.viaSearch = { id, at: { ...me }, goal: { ...goal }, since: view.tick, k: 0, best: null, there: 0, bestLen: Infinity, short: len([me, ...this.path.slice(this.pathIndex)]) * 2.5 + 12 };
+    // (With the settings it then walks them with: a bot that keeps to cover, or is tall, would take another route, by the mine.)
+    const agile = this.agile(view);
+    const tall = this.tall(view);
     let left = PROX_SEARCHES;
     // Eight places 7 m off, then eight 13 m off if none of those is a short way.
     for (; s.k < (s.bestLen < s.short ? 8 : 16); s.k++) {
@@ -8175,10 +8178,10 @@ export class BotBrain {
       // (A place takes two searches: there, and on from it.)
       if (left < 2 || !view.nav.takeSearch()) return undefined;
       left -= 2;
-      const there = view.nav.findPath(me, p);
+      const there = view.nav.findPath(me, p, 0, false, this.coverRoutes, agile, tall);
       if (!there || !this.clearOfMines(view, there)) continue;
       view.nav.takeSearch();
-      const on = view.nav.findPath(p, goal);
+      const on = view.nav.findPath(p, goal, 0, false, this.coverRoutes, agile, tall);
       if (!on || !this.clearOfMines(view, on)) continue;
       const l = len(there) + len(on);
       if (l < s.bestLen) {
@@ -8189,7 +8192,7 @@ export class BotBrain {
     }
     if (s.bestLen >= s.short) {
       if (left < 1 || !view.nav.takeSearch()) return undefined;
-      const route = this.clearRoute(view, goal, this.agile(view), this.tall(view));
+      const route = this.clearRoute(view, goal, agile, tall);
       if (route && len(route) < s.bestLen) {
         this.viaSearch = null;
         return { pos: route[1]!, there: 0, route };

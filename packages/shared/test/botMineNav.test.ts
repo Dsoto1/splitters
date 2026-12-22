@@ -229,6 +229,27 @@ describe('bots and Proximity Mines', () => {
     expect(r.there).toBeLessThan(12);
     expect(r.unhurt).toBe(true);
   });
+  it('checks the way by a place off to the side with the route settings it then walks it with (cover, agility, height)', () => {
+    const checked = new Set<string>();
+    const walked = new Set<string>();
+    let set = false;
+    const r = walk(3, 'foe', 15, (m) => {
+      if (set) return;
+      set = true;
+      const brain = m.combatants().find((c: Any) => c.name === 'bot').bot;
+      brain.proxRound = () => null;
+      Object.defineProperty(brain, 'coverRoutes', { get: () => 2, set: () => {} });
+      brain.agile = () => true;
+      const via = brain.proxVia;
+      const find = m.nav.findPath;
+      let inside = false;
+      brain.proxVia = function (...a: Any[]) { inside = true; try { return via.apply(this, a); } finally { inside = false; } };
+      m.nav.findPath = function (...a: Any[]) { (inside ? checked : walked).add(JSON.stringify([a[4] ?? 0, a[5] ?? false, a[6] ?? false])); return find.apply(this, a); };
+    });
+    expect([...walked]).toEqual([JSON.stringify([2, true, false])]);
+    expect([...checked]).toEqual([...walked]);
+    expect(r.unhurt).toBe(true);
+  });
   it('drops the search when its mine is gone in the middle of it, and walks straight on', () => {
     let gone = -1;
     let after: Any = null;
