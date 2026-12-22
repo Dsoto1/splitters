@@ -165,9 +165,10 @@ export class EditorView {
   private drawnBores: readonly GroundCut[] = [];
   /**
    * What edits made again and what they kept, since MapMaker opened (tests, tools/perf/mapmaker-times): paths drawn
-   * again and kept when the ground changed; the ground's meshes built, and moved where they are.
+   * again and kept when the ground changed; the ground's meshes built, and moved where they are; entities' visuals made,
+   * and brought back as they were.
    */
-  readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0 };
+  readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0, nodes: 0, nodesKept: 0 };
   /** The paths the last ground change reached (drawn again on the new ground), or null. */
   private pathsUnder: Set<string> | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
@@ -1141,18 +1142,20 @@ export class EditorView {
       if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
-        disposePropNode(m.node);
         m.ring?.dispose();
+        this.retire(e.id, m);
         m = undefined;
       }
       if (!m) {
         // One taken away by the last edits comes back as it was (an undo and redo of a structure's Save takes away and
         // puts back the same parts: building their visuals again was a tenth of the redo).
-        const back = this.retired.get(e.id);
-        if (back) this.retired.delete(e.id);
-        if (back && back.key === key) m = { key, node: back.node };
-        else {
-          if (back) disposePropNode(back.node);
+        const kept = this.retired.get(retiredKey(e.id, key));
+        if (kept) {
+          this.retired.delete(retiredKey(e.id, key));
+          this.redraws.nodesKept++;
+          m = { key, node: kept.node };
+        } else {
+          this.redraws.nodes++;
           m = e.kind === 'spawn' ? this.createSpawnMarker(e.id) : { key, node: this.entityNode(e, e.id, teams) };
         }
         m.key = key;
@@ -1202,21 +1205,23 @@ export class EditorView {
   }
 
   /**
-   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back (by id; used
-   * again only for the same key), at most RETIRED_MAX: the oldest beyond it are let go.
+   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back as it was (by
+   * its id and what it is drawn from: a structure's Save hands its parts' ids to other parts, so one id's marker of
+   * either revision is here), at most RETIRED_MAX: the oldest beyond it are let go.
    */
   private readonly retired = new Map<string, EntityMarker>();
 
   private retire(id: string, m: EntityMarker): void {
-    const old = this.retired.get(id);
+    const k = retiredKey(id, m.key);
+    const old = this.retired.get(k);
     if (old) disposePropNode(old.node);
-    this.retired.delete(id);
+    this.retired.delete(k);
     m.node.setEnabled(false);
-    this.retired.set(id, { key: m.key, node: m.node });
-    for (const [k, r] of this.retired) {
+    this.retired.set(k, { key: m.key, node: m.node });
+    for (const [o, r] of this.retired) {
       if (this.retired.size <= RETIRED_MAX) break;
       disposePropNode(r.node);
-      this.retired.delete(k);
+      this.retired.delete(o);
     }
   }
 
@@ -2134,8 +2139,13 @@ function selectionSize(e: MapEntity): number {
  */
 /** How far from its middle a prop's footprint reads the ground it is bedded on (m; the biggest props, a truck's). */
 const PROP_REACH = 6;
-/** Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire). */
-const RETIRED_MAX = 512;
+/**
+ * Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire):
+ * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180).
+ */
+const RETIRED_MAX = 1024;
+/** What a kept marker is found by: its entity's id and what it was drawn from. */
+const retiredKey = (id: string, key: string): string => `${id}|${key}`;
 /** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
 const PATH_KEEP_MARGIN = 6;
 
