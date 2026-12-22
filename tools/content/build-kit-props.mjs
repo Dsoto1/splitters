@@ -295,8 +295,8 @@ const stick = (x, y, z, ry = 0, rz = 0) => [place(cylinder('red', 0.035, -0.11, 
 // free blocks. These pieces take their place and keep their collision: `collide: "model"` (the GLB carries its own
 // boxes in the node's extras, in the frame it is modelled in, normalised with it by prepare-props.mjs).
 
-/** A box given by its corners. */
-const slab = (colour, x0, y0, z0, x1, y1, z1) => box(colour, [x1 - x0, y1 - y0, z1 - z0], [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
+/** A box between two opposite corners (either may be the lower one: a mirrored pair's `k * a, k * b` would give an inside-out box). */
+const slab = (colour, x0, y0, z0, x1, y1, z1) => box(colour, [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)], [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
 
 /** A small deterministic random sequence (the same pieces every build). */
 function seq(seed) {

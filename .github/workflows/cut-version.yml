@@ -4,14 +4,17 @@ name: Cut version
 # Once a week, and from Run workflow, this prepares the next version from main: packages/client/package.json bumped
 # (a minor; Run workflow can ask for a patch), CHANGELOG's Unreleased turned into the version's section
 # (tools/ci/cutVersion.mjs) and the menu's picture made again (the menu shows the version). It commits that on
-# `wip/release-X.Y.Z` and pushes it to `check/release-X.Y.Z` too, so CI checks it like any branch.
+# `wip/release-X.Y.Z` and pushes it to `check/release-X.Y.Z` too, so CI checks it like any branch. The check is only
+# started when one may start (tools/ci/cutPush.mjs asks tools/ci/canCheck.mjs right before the push): while a train
+# holds the landing lock, with four checks running, or when main moved during the cut, the working branch alone is
+# pushed, with the reason, and the lead starts its check between trains.
 #
 # It never touches main, tags or releases. The branch lands the usual way (a train, or alone: CLAUDE.md, "Landing"),
 # and CI releases vX.Y.Z when main reaches it (tools/ci/client-release.sh), as for a version cut by hand.
 #
 # It does nothing, and says why in its summary, when: main's newest commit isn't green in CI; Unreleased is empty;
 # docs/QUEUE.md has a line "Release: hold" (the owner's switch to skip a week); or a cut of that version is already
-# waiting (`check/release-X.Y.Z` exists).
+# waiting (`wip/release-X.Y.Z` or `check/release-X.Y.Z` exists).
 #
 # Token: the branches are pushed with the AUTOLAND_TOKEN secret (docs/PROCESS.md, "Tokens and settings"), because a
 # push with GITHUB_TOKEN would not start CI on the check branch. Without the secret it stops before pushing.
@@ -48,6 +51,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          # The commits without old files' contents: canCheck compares main with the notes branches (cutPush.mjs).
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -79,10 +85,13 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "check/release-$VERSION" >/dev/null 2>&1; then
-            echo "Nothing cut: check/release-$VERSION is already there, waiting to land." | tee -a "$GITHUB_STEP_SUMMARY"
+          for name in "check/release-$VERSION" "wip/release-$VERSION"; do
+            sha="$(git ls-remote --heads origin "refs/heads/$name" | cut -c1-9)"
+            [ -z "$sha" ] && continue
+            echo "Nothing cut: $name ($sha) is already there, waiting to land (a working branch alone waits for the lead to start its check)." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "waiting=yes" >> "$GITHUB_OUTPUT"
-          fi
+            break
+          done
       - name: Dry run ends here
         if: steps.plan.outputs.version != '' && steps.waiting.outputs.waiting != 'yes' && inputs.dry_run
         run: |
@@ -120,26 +129,17 @@ jobs:
           pnpm e2e:baselines
           git checkout -- $(git ls-files e2e/baselines | grep -v '^e2e/baselines/menu\.png$')
           git status --short
-      - name: Commit and push wip/release and check/release
+      # wip/release-X.Y.Z always; check/release-X.Y.Z only when a check may start now.
+      - name: Commit and push the version
         if: steps.cut.outcome == 'success'
         env:
           AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.cut.outputs.version }}
         run: |
           set -euo pipefail
-          case "$VERSION" in ''|*[!0-9.]*) echo "not a version: $VERSION"; exit 1 ;; esac
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -q -b "wip/release-$VERSION"
           git add packages/client/package.json CHANGELOG.md e2e/baselines/menu.png
-          git commit -q -m "Version $VERSION: the menu version, CHANGELOG's Unreleased as $VERSION, the menu baseline (Cut version workflow)"
           git remote add land "https://x-access-token:${AUTOLAND_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          # New branches only (no force): a branch of that name already there stops the push.
-          git push land "HEAD:refs/heads/wip/release-$VERSION" "HEAD:refs/heads/check/release-$VERSION"
-          {
-            echo "### Version $VERSION is cut"
-            echo
-            echo "- Branch \`wip/release-$VERSION\` ($(git rev-parse --short HEAD)), being checked on \`check/release-$VERSION\`."
-            echo "- When its run is green it lands like any branch: on QUEUE's Ready to land list for the next train, or alone (\`node tools/ci/train.mjs --lock --branch check/release-$VERSION --holder \"<session>\"\`)."
-            echo "- When main reaches it, CI releases v$VERSION by itself."
-          } >> "$GITHUB_STEP_SUMMARY"
+          node tools/ci/cutPush.mjs --version "$VERSION" --from "$(git rev-parse HEAD)" --remote land

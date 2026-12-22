@@ -1,23 +1,16 @@
 name: The built client
 description: Downloads the build this run made (client-dist) and makes sure all of it arrived.
-# download-artifact can stop partway without failing its step, and the job then tests half a build
-# (tools/ci/clientDist.mjs). Every file the build listed must be here at its size, or it is downloaded once more.
+# A download can stop partway without failing its step, and the job then tests half a build; and now and then one crawls
+# (372 s where 24 is usual, 22 December 2026). So every file the build listed must be here at its size within 180 s
+# (tools/ci/clientDist.mjs, fetch), or what came is thrown away and it is downloaded once more, by the action.
 runs:
   using: composite
   steps:
-    - uses: actions/download-artifact@v4
-      with:
-        name: client-dist
-        path: packages/client/dist
     - id: first
       shell: bash
-      run: |
-        if node tools/ci/clientDist.mjs check packages/client/dist; then
-          echo "whole=true" >> "$GITHUB_OUTPUT"
-        else
-          echo "whole=false" >> "$GITHUB_OUTPUT"
-          rm -rf packages/client/dist
-        fi
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: node tools/ci/clientDist.mjs fetch packages/client/dist
     - if: steps.first.outputs.whole != 'true'
       uses: actions/download-artifact@v4
       with:
@@ -27,5 +20,5 @@ runs:
       shell: bash
       run: |
         node tools/ci/clientDist.mjs check packages/client/dist && exit 0
-        echo "::error title=client-dist download::the build arrived incomplete twice (GitHub's download, not this change): re-run the job"
+        echo "::error title=client-dist download::the build did not arrive whole in two tries (GitHub's download, not this change): re-run the job"
         exit 1

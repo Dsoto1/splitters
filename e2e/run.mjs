@@ -5307,6 +5307,18 @@ async function editorstructureFlow(browser) {
     await settle();
     const said = (await page.textContent('#ed-toast')) ?? '';
     check(offered.tabs === 'parts' && offered.liquids === 'none' && (await rev()) === r0 && /a structure holds only its parts, props and lights/.test(said), `the designer offers only what a structure holds, and refuses a pickup (${JSON.stringify(offered)}; ${said})`);
+    // Nor the map's own: its ground (T) and the Map card's settings (Ctrl+K). Both were taken, and gone after Save.
+    await page.keyboard.press('KeyV');
+    await page.keyboard.press('KeyT');
+    await settle();
+    const held = await page.evaluate(() => window.__editor.tool.kind);
+    const ground = (await page.textContent('#ed-toast')) ?? '';
+    await page.keyboard.press('Control+KeyK');
+    await page.fill('#ed-cmdk-input', 'Time of day');
+    await settle();
+    const found = await page.$$eval('#ed-cmdk-list li small', (l) => l.map((x) => x.textContent));
+    await page.keyboard.press('Escape');
+    check(held === 'select' && /has none of its own/.test(ground) && !found.includes('Map card') && (await rev()) === r0, `nor the ground or a map setting (${held}; ${ground}; ${found.slice(0, 3).join()})`);
   }
   await tool('opening', { style: 'door' });
   await click([-6, 0, -7.6], 'designer: a door on the south wall');
@@ -5419,8 +5431,26 @@ async function editorstructureFlow(browser) {
     });
   const before3 = await blocks();
   const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
+  // (This copy holds its east wall's paint by the part's number, as "Keep current look" leaves it: the designer takes it
+  // along, and after the Save every copy wears it on that wall. Until 2026-12-22 it ended on another part.)
+  const KEPT = '#7a5c9e';
+  await page.evaluate(
+    ([id, tint]) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.id === id);
+      const parts = ed.doc.setPieceDefs.find((d) => d.id === p.piece).parts;
+      // (A block stands on its bottom edge: the ground storey's walls are at 0, the basement's below.)
+      const walls = parts.map((x, i) => [x, i]).filter(([x]) => x.kind === 'block' && x.size[1] > 3 && x.position[1] >= 0);
+      const [, i] = walls.sort(([a], [b]) => b.position[0] - a.position[0])[0];
+      ed.run('A look kept by part number', { kind: 'updateSetPieces', before: [p], after: [{ ...p, overrides: { ...p.overrides, paint: { [i]: { material: 'core.pbr_steel', tint } } } }] });
+    },
+    [first, KEPT],
+  );
+  await settle();
+  const wearing = () => page.evaluate((tint) => window.__editor.viewDoc.entities.filter((e) => e.tint === tint && e.id.startsWith('sp_')).map((e) => e.id.replace(/^sp_|_\d+$/g, '')), KEPT);
   await tap('#ed-struct-designer');
   await settle();
+  check((await wearing()).length === 1, `the designer shows the look the copy holds by part number (${JSON.stringify(await wearing())})`);
   dz = await designing();
   sc = await scratch();
   check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
@@ -5447,8 +5477,10 @@ async function editorstructureFlow(browser) {
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await settle();
-  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
-  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
+  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, listed: window.__editor.outliner.entries.filter((e) => e.kind === 'setpiece').map((e) => e.name).join(), roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
+  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.listed === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
+  const oneCopys = await page.evaluate(() => ['ed-struct-insp-seat', 'ed-struct-insp-ground', 'ed-struct-inplace', 'ed-sp-insp-mirror', 'ed-break-walls'].filter((id) => document.getElementById(id)));
+  check(oneCopys.length === 0, `the designer shows no rows that belong to one copy on the map, which Save doesn't take (${JSON.stringify(oneCopys)})`);
   await tap('#ed-design-back');
   await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
   await tap('#ed-design-keep');
@@ -5474,6 +5506,12 @@ async function editorstructureFlow(browser) {
   });
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
   check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  const worn = await wearing();
+  const byNumber = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => p.id));
+  check(
+    cs.slice(0, 3).every((c) => worn.filter((id) => id === c.id).length === 1) && !byNumber.length,
+    `after the Save each copy wears it on its own wall, held by the structure (${JSON.stringify({ worn, copies: cs.map((c) => c.id), byNumber })})`,
+  );
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
   await shot('back-3-copies');
@@ -14974,8 +15012,11 @@ async function glassChecks(browser) {
  * `keyboard.press` sends the key-up only once the page has handled the key-down, so on a slow page (a frame of 200 ms
  * or more) the press is a hold past WHEEL_HOLD_MS by the keys' own timestamps: the wheel opens, no board (the flake
  * "your row is visible on the scoreboard (row 0–0, list 0–0)": the board still hidden).
+ * Both events are made before the first is sent: an event is stamped as it is made, and a page's first key press starts
+ * the sound (0.3 to 2 s to handle, by the machine's speed), so a key-up made after that counted as a long hold: no
+ * board, no wheel (ctf, where this tap is the page's first key).
  */
-const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].map((type) => new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true })).forEach((e) => window.dispatchEvent(e)));
 
 /**
  * Scoreboard open: is the local player's row on screen, inside its list's
@@ -16952,7 +16993,14 @@ async function breakthroughFlow(browser) {
       const d = m.combatants().find((c) => m.mode.sideOf(c) === 'defend' && c.alive && c.slot !== window.__cs.slot);
       // Its 10 s from now (one caught behind the line as the sector fell has already had some of them).
       m.mode.behind.delete(d.slot);
-      // Far from the attackers' spawn and their way to the guns, so only the fall-back hurts it.
+      // Everyone else keeps still meanwhile: far from the attackers' way as it stands, one who sees it shoots at it (22 of
+      // its 115 health before the 10 s were over, CI run 51040937005), and a target destroyed moves the line on, which
+      // starts its 10 s again.
+      const bots = m.slots.filter((c) => c?.bot).map((c) => c.bot);
+      for (const bot of bots) {
+        const think = bot.think.bind(bot);
+        bot.think = (v) => ({ ...think(v), forward: 0, right: 0, buttons: 0 });
+      }
       const hold = () => (d.move = { pos: { x: 70, y: 0.2, z: -72 }, velY: 0, grounded: false });
       hold();
       m.step();
@@ -16961,6 +17009,7 @@ async function breakthroughFlow(browser) {
       for (let i = 0; i < 60 * 9; i++) (hold(), m.step());
       const at9 = d.health;
       for (let i = 0; i < 60 * 2 && d.alive; i++) (hold(), m.step());
+      for (const bot of bots) delete bot.think;
       return { warned, health, at9, at11: d.alive ? d.health : 0 };
     });
     check(fallback.warned && fallback.at9 >= fallback.health && fallback.at11 < fallback.at9, `a defender left behind the new line is warned, then hurt (${JSON.stringify(fallback)})`);
@@ -17228,7 +17277,7 @@ async function arsenalFlow(browser) {
   check(/•/.test(bar ?? ''), `the weapon bar shows several weapons in a slot (${bar}${kit})`);
   // The host's "Mix up weapon pickups" (pause menu → Host): a fixed weapon pickup turns into another weapon of
   // its category (its roll pool is the category's pickups, holding both), at once, and the client draws it.
-  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id]));
+  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id, p.rolls]));
   // Their guns loaded first (drawing one again must not take the shared gun materials with it).
   await page.waitForFunction((ids) => ids.every(([id]) => window.__cs.view.pickupPartDrawn(id, '_gun')), fixed, { timeout: T(15000) }).catch(() => {});
   await page.evaluate(() => {
@@ -17238,10 +17287,13 @@ async function arsenalFlow(browser) {
     // It applies live: Apply now, in the Host tab's foot.
     document.getElementById('hc-apply')?.click();
   });
-  const mixed = await simWait(page, (m, _me, ids) => ids.every(([id, was]) => {
+  // (The mix-up's own roll is always another weapon; one a bot has taken since rolled again, and may have come back as
+  // what was placed. With bots walking about that is soon true of one of them.)
+  const unmixed = (m, _me, ids) => ids.filter(([id, was, rolls]) => {
     const p = m.pickups.find((q) => q.id === id);
-    return p.item.id !== was && p.pool?.includes(p.item) && p.pool.includes(p.placed);
-  }), fixed, T(10000));
+    return !(p.pool?.includes(p.item) && p.pool.includes(p.placed) && (p.item.id !== was || p.rolls > rolls + 1));
+  }).map(([id]) => id);
+  const mixed = await until(async () => !(await sim(page, unmixed, fixed)).length, T(10000));
   const [firstId] = fixed[0] ?? [];
   // What it holds now, as the match has it each time asked: a bot taking it rolls it again (it comes back as
   // something new), so the client is waited on for the match's current roll, not the first one.
@@ -17251,7 +17303,7 @@ async function arsenalFlow(browser) {
     now = await lies();
     return (await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)) === now;
   }, T(10000));
-  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now})`);
+  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now}${mixed ? '' : `; not mixed: ${await sim(page, unmixed, fixed)}`}${drawn ? '' : `; drawn as ${await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)}`})`);
   // A pickup drawn again as another gun leaves the shared gun materials alone: your own first-person gun keeps its textures.
   const fpTex = await page.evaluate(() => {
     const v = window.__cs.view;
@@ -17450,12 +17502,20 @@ async function arsenalFlow(browser) {
       const before = Math.max(0, ...m.drops.map((x) => x.id));
       m.kill(bot, me, a.gun);
       const d = m.drops.find((x) => x.id > before && x.def.id === a.gun);
-      return d ? { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve } : null;
+      if (!d) return null;
+      // Kept for you until you have walked onto it: a bot standing within reach of the body took it in the same tick,
+      // before any picture had it, and it lies for 30 s, which is also how long the wait below runs on a slow runner
+      // (docs/FLAKES.md, `arsenal`). `reach`: who else stood there.
+      d.until = Infinity;
+      m.takeDrop = function (c, w) { return (w !== d || c === me) && Object.getPrototypeOf(this).takeDrop.call(this, c, w); };
+      const reach = m.combatants().filter((c) => c !== me && c !== bot && c.alive && Math.hypot(c.move.pos.x - d.pos.x, c.move.pos.z - d.pos.z) < 1.5).map((c) => c.slot);
+      return { id: d.id, at, pos: d.pos, mag: d.mag, reserve: d.reserve, reach };
     }, { slot: target.slot, gun });
     const near = !!fell && Math.hypot(fell.pos.x - fell.at.x, fell.pos.z - fell.at.z) < 0.5 && Math.abs(fell.pos.y - fell.at.y) < 2;
     const shown = !!fell && await page.waitForFunction((id) => window.__cs.view.dropsDrawn().some(([d]) => d === id) && window.__cs.view.scene.meshes.some((x) => x.name.startsWith(`drop_${id}_gun`) && x.getTotalVertices() > 0), fell.id, { timeout: T(10000) }).then(() => true, () => false);
     const seen = !fell || shown ? '' : await page.evaluate((id) => `; drawn drops ${JSON.stringify(window.__cs.view.dropsDrawn())}, meshes ${window.__cs.view.scene.meshes.filter((x) => x.name.startsWith(`drop_${id}`)).map((x) => `${x.name}:${x.getTotalVertices()}`).join(' ')}`, fell.id);
-    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen})`);
+    const lies = !fell || shown ? '' : await sim(page, (m, _me, id) => `; the match (${m.phase}) ${m.drops.some((d) => d.id === id) ? 'still has it' : 'has it no more'}`, fell.id);
+    check(near && shown && fell.mag === 7 && fell.reserve === 23, `the fallen bot's ${gun} drops at its body with its ammo, drawn on the ground (${JSON.stringify(fell)}, drawn ${shown}${seen}${lies})`);
     if (fell) {
       await sim(page, (m, me, d) => {
         me.move = { ...me.move, pos: { ...d.pos }, velY: 0 };
@@ -17463,6 +17523,7 @@ async function arsenalFlow(browser) {
       const took = await meWait(page, (m, me, a) => [...me.weapons.values()].some((w) => w.def.id === a.gun && w.mag === 7 && w.reserve === 23) && !m.drops.some((d) => d.id === a.id), { gun, id: fell.id }, 2);
       const gone = await page.waitForFunction((id) => !window.__cs.view.dropsDrawn().some(([d]) => d === id), fell.id, { timeout: T(8000) }).then(() => true, () => false);
       check(took && gone, `walking onto the drop gives you the ${gun} with exactly its ammo (7 + 23), and the drop goes (taken ${took}, gone on the client ${gone})`);
+      await sim(page, (m) => void delete m.takeDrop);
     }
   }
   // The Spear: held in first person as its model (the owner's obsidian spear, guns/obsidian_spear.glb; not the boxes it falls back

@@ -102,7 +102,8 @@ function canopy(p, mat, x0, x1, y0, z0, y1, z1, valance = 'red') {
     const u0 = x0 + ((x1 - x0) * i) / n;
     const u1 = u0 + (x1 - x0) / n;
     p.box(i % 2 ? mat : valance, [u0, y1 - 0.28, z1 - 0.01], [u1, y1, z1 + 0.01]);
-    p.tri(i % 2 ? mat : valance, [u0, y1 - 0.28, z1 + 0.012], [u1, y1 - 0.28, z1 + 0.012], [(u0 + u1) / 2, y1 - 0.42, z1 + 0.012], [0, 0, 1]);
+    // (The pointed tip: a sheet, so one for each side.)
+    for (const s of [1, -1]) p.tri(i % 2 ? mat : valance, [u0, y1 - 0.28, z1 + s * 0.012], [u1, y1 - 0.28, z1 + s * 0.012], [(u0 + u1) / 2, y1 - 0.42, z1 + s * 0.012], [0, 0, s]);
   }
 }
 
