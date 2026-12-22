@@ -237,6 +237,8 @@ export class PeerHost implements HostLink {
           conn.on('open', () => {
             // One player per friend's browser: a second connection from it replaces the first.
             const old = this.links.get(conn.peer);
+            // (The browser itself can say "open" twice for one link, half a millisecond apart: it doesn't replace itself.)
+            if (old === conn) return;
             if (old) noteLink(`${who}: replaces this browser's earlier link`);
             old?.close();
             this.links.set(conn.peer, conn);
@@ -387,6 +389,8 @@ export class PeerTransport implements Transport {
         if (state === 'failed' && !opened) fail(noDirect);
       });
       conn.on('open', () => {
+        // Said twice for one link (PeerHost above): one hello, and one ping timer, which close() can stop.
+        if (opened) return;
         opened = true;
         this.linked = true;
         clearTimeout(timeout);

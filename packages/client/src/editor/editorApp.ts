@@ -872,6 +872,8 @@ export class EditorApp {
       const lock = lockedTiles().get(tool.tile);
       if (lock) return this.toast(`Locked: ${lock}`);
     }
+    // (The ground brushes draw as you drag: said before the stroke, not after it. withDesignJoined refuses the rest.)
+    if (tool.kind === 'terrain' && this.designer.on) return this.toast("Can't shape or paint the ground here: a structure has none of its own. ◀ Back to map first", true);
     this.tool = tool;
     if (tool.kind === 'setpiece') {
       // A piece that can't be mirrored is placed unmirrored (M says why).

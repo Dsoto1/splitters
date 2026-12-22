@@ -37,6 +37,8 @@ export function watchLink(who: string, conn: WatchedLink): void {
   conn.on('error', (e) => noteLink(`${who}: error ${(e as { type?: string }).type ?? 'unknown'}`));
   conn.on('close', () => noteLink(`${who}: closed${openAt ? `, ${((performance.now() - openAt) / 1000).toFixed(1)} s after it opened` : ' before it opened'}`));
   const opened = () => {
+    // (Its channel is listened to already.)
+    if (openAt) return noteLink(`${who}: open again`);
     openAt = performance.now();
     noteLink(`${who}: open`);
     conn.dataChannel?.addEventListener('error', (ev) => {
