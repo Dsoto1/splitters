@@ -1268,8 +1268,8 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  * instances drew every copy of a model in one draw.
  */
 export const BELT_SQUARES = 4;
-/** What the city blocks past the border are painted with: three paints most themes already load for something else. */
-const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_brick_old', 'core.pbr_concrete'];
+/** What the city blocks past the border are painted with: few, as most maps load each only for these blocks (about 2.7 MB a paint on High). */
+const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_glass_facade', 'core.pbr_concrete'];
 /** The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
 function squarePaints(doc: MapDocument, x: number, z: number): string[] {
   const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * BLOCK_PAINTS.length);
