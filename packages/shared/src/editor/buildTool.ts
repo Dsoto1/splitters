@@ -339,14 +339,9 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   if (to && b.def.building.storeys.some((s) => s.z < 0 && s.bays.length)) return { error: 'A building with a basement can’t stand on a plinth' };
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
-  const next: BuildingData = to ? { ...rest, plinth: to } : rest;
-  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
-  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const copies = structureCopies(doc, b.def.id);
-  const before = copies.length ? copies : [b.placement];
-  // (Its steps can widen the footprint.)
-  const after = before.map((p) => seatAt({ ...copyInPlace(p, b.def, def), piece: id }, structureDatum(p) + to - was));
-  return commandFor(doc, def, before, after, library, b.placement.id);
+  const raised = (copies.length ? copies : [b.placement]).map((p) => seatAt(p, structureDatum(p) + to - was));
+  return writeBuilding(doc, b, to ? { ...rest, plinth: to } : rest, library, raised);
 }
 
 function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly SetPiecePlacement[], after: readonly SetPiecePlacement[], library: SetPieceLibrary, main = after[0]?.id ?? ''): Result {

@@ -58,15 +58,16 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, after a theme change with "Keep current look", drawing a room between two buildings (which joins them into one) keeps the second one's look too: its walls, floors, ceilings, posts, stairs and decks turned to the new theme's.
 - Fixed: in MapMaker, after a theme change with "Keep current look", a structure changed and saved in the Structure Designer (or updated from My structures) keeps that look on the right walls, and the designer shows it.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
+- Fixed: in MapMaker a room or a building can be longer than 64 m (16 bays). Before, dragging a Room past that, or joining rooms into as much, showed no ghost and built nothing, without a word.
+- MapMaker: a building bigger than a map can hold (over 256 m from where it was started, more than 8 levels up or down, more than 1,024 parts) is now refused with the reason. It used to be built, and the map could then not be saved until you undid it.
+- Fixed: in MapMaker the Room tool's hint no longer says that supports carry a room down where it stands at its own level with none (32 m up or higher, or drawn apart from the building you are editing in place).
+- Fixed: in MapMaker, after a theme change with "Keep current look", a Plinth chosen on the building's card (or changed, or taken off) no longer gives walls, posts and ceilings each other's looks.
+- Fixed: in MapMaker, paint on a roof stays where you put it when you draw a room against the building or take a bay off it. The colour of one side of a flat roof's parapet moved to another side, and a gable with a room added to its west or south lost its colours. A side of the parapet you left out stays the one left out.
 - Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
 - Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
-- Fixed: in MapMaker a room or a building can be longer than 64 m (16 bays). Before, dragging a Room past that, or joining rooms into as much, showed no ghost and built nothing, without a word.
-- MapMaker: a building bigger than a map can hold (over 256 m from where it was started, more than 8 levels up or down, more than 1,024 parts) is now refused with the reason. It used to be built, and the map could then not be saved until you undid it.
-- Fixed: in MapMaker the Room tool's hint no longer says that supports carry a room down where it stands at its own level with none (32 m up or higher, or drawn apart from the building you are editing in place).
-- Fixed: in MapMaker, paint on a roof stays where you put it when you draw a room against the building or take a bay off it. The colour of one side of a flat roof's parapet moved to another side, and a gable with a room added to its west or south lost its colours. A side of the parapet you left out stays the one left out.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
