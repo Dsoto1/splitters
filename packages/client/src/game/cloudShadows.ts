@@ -11,7 +11,7 @@ import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
-import { onLoadedMaterials } from '../content/loadedMaterials.ts';
+import { onEnteringMaterials } from '../content/loadedMaterials.ts';
 import { perfOn, type PerfSwitch } from './perfSwitches.ts';
 
 /**
@@ -210,7 +210,7 @@ export function watchCloudShadows(scene: Scene): void {
   for (const m of scene.materials) attach(m);
   s.added ??= scene.onNewMaterialAddedObservable.add((m) => attach(m));
   // A loaded model's: before its first copy, which Babylon announces only a task after it can be drawn.
-  onLoadedMaterials(scene, attach);
+  onEnteringMaterials(scene, attach);
 }
 
 /**
