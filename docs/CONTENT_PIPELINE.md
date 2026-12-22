@@ -255,6 +255,12 @@ accepts for our own work:
   boxes) to `assets-src/tiletrigger-cabin/`, and `assembly.json` there (where
   each section sits in the shell). docs/BUILDING_KIT.md, "Airliner".
 
+**Many copies of one model file** (the facade files at every bay, a border's wall panels) are drawn as thin copies
+through `thinCopies` (`packages/client/src/content/thinCopies.ts`), never by hand: a glTF file's transform mirrors its
+meshes, and the engine turns the faces of a mirrored mesh but not of mirrored copies, so without it every copy is drawn
+inside out (December 2026, FACADE-SIDES; `facadeSides.test.ts` checks every piece of the three facade files and every
+wall a border can be made of). The merged shadows (`game/shadowProxy.ts`) follow the same rule.
+
 `prepare-props.mjs` then builds them like any in-repo pack. The 05, 06 and 08
 facades are boxes drawn with the level (`map/geometry.ts`), so they need no
 files; their new ambientCG sets come from `prepare-textures.mjs --only`.
