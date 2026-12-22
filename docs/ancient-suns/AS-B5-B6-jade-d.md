@@ -55,7 +55,7 @@ Same place, seat 1 against seat 2 (both orders), exposure equal in every pair (1
 
 ## Not looked at (by 20:30 UTC), and what only real hardware can answer
 
-- Not looked at: cost comparison (above); fighter against the plain twin, other distances, poses, High, two views; low sun (07:30) and night, from inside and outside; Medium sideways move; whether the bright dots appear on a plain wall; the west and north walls in sun; a whole street. The loads are queued in order (`tools/proto/asb5-jaded-run.mjs`) and I add them here if they run.
+- Not looked at: cost comparison (above); fighter against the plain twin, other distances, poses, High, two views; low sun (07:30) and night, from inside and outside; Medium sideways move; whether the bright dots appear on a plain wall; the west and north walls in sun; a whole street. None of these loads ran: they waited in the machine's queue until I stopped them at 20:27 UTC for a landing. Each is one call of `tools/proto/asb5-jaded-run.mjs` (fighter: `--hour 9 --parts fighter --looks core.astronaut,core.stealthop,core.greenarmy`; low sun: `--hour 7.5 --parts none --tours "near,inS,inE,inSE@o0,od"`; cost: `--serve 0|c|d --parts cost`).
 - Real hardware only: frame time and whether twenty houses cost anything one can feel; texture filtering at a distance on a real GPU (the band at 6 px); how the dots and the shadow edge look in motion at a real frame rate; the seats' shadow difference at other resolutions.
 
 ## How it was done
