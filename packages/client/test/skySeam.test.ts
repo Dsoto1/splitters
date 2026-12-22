@@ -23,7 +23,7 @@ function sky(id: string, hours?: number, cycling = false) {
   const scene = new Scene(engine);
   const styler = { groundMaterial: () => new StandardMaterial('g', scene), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('s', scene) } as unknown as MapStyler;
   const map = { ...makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]), timeOfDay: hours, backdrop: { sky: id, scenery: 'none', ground: 'none', haze: 0 } } as unknown as MapDocument;
-  const backdrop = new BackdropVisuals(scene, styler, null);
+  const backdrop = new BackdropVisuals(scene, styler);
   backdrop.cycling = cycling;
   backdrop.build(map, buildMapGeometry(map));
   return { map, backdrop, pictures: () => backdrop.skyBoxes().map((b) => (b.material as StandardMaterial).reflectionTexture as BaseTexture) };
