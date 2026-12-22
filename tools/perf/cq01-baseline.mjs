@@ -847,6 +847,35 @@ if (PART === 'hold') {
     writeFileSync(`${OUT}/${PART}${process.env.CQ_CASES ? `-${process.env.CQ_CASES.replace(/,/g, '_')}` : ''}.json`, JSON.stringify(results, null, 1));
     await ctx.close();
   }
+} else if (PART === 'texels') {
+  // The forearms in first person: how many screen pixels one texel of the 2048 colour map covers, per triangle facing the
+  // eye and on screen (its area on screen, skinned as drawn, over its area in the map). Over 1: the map is magnified, so its
+  // texel area limits the picture whatever the compression; under 1: it is minified.
+  const { ctx, page } = await open({ bots: 1 });
+  await frames(page, 30);
+  await pause(page);
+  results.texels = await page.evaluate(() => {
+    const v = window.__cs.view, scene = v.scene, cam = scene.activeCamera, e = scene.getEngine(), W = e.getRenderWidth(), H = e.getRenderHeight();
+    const out = [];
+    for (const m of scene.meshes.filter((x) => /_fpForearms/.test(x.name) && x.isEnabled())) {
+      const pos = m.getPositionData(true, true), uv = m.getVerticesData('uv'), idx = m.getIndices(), tex = m.material.albedoTexture.getSize().width;
+      const wm = m.computeWorldMatrix(true).multiply(scene.getTransformMatrix()).m, at = (i) => { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], w = x * wm[3] + y * wm[7] + z * wm[11] + wm[15]; return [((x * wm[0] + y * wm[4] + z * wm[8] + wm[12]) / w + 1) * W / 2, ((x * wm[1] + y * wm[5] + z * wm[9] + wm[13]) / w + 1) * H / 2, w]; };
+      const rows = [];
+      let sign = [0, 0];
+      for (let i = 0; i < idx.length; i += 3) {
+        const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], [A, B, C] = [at(a), at(b), at(c)];
+        if (Math.min(A[2], B[2], C[2]) <= 0.02 || ![A, B, C].some((p) => p[0] >= 0 && p[0] < W && p[1] >= 0 && p[1] < H)) continue;
+        const s = ((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2;
+        const t = Math.abs((uv[b * 2] - uv[a * 2]) * (uv[c * 2 + 1] - uv[a * 2 + 1]) - (uv[c * 2] - uv[a * 2]) * (uv[b * 2 + 1] - uv[a * 2 + 1])) / 2 * tex * tex;
+        if (t > 0 && Math.abs(s) > 0.5) { rows.push([s, t]); sign[s > 0 ? 0 : 1]++; }
+      }
+      const stat = (list) => { list = list.map(([s, t]) => [Math.abs(s), t]).sort((p, q) => p[0] / p[1] - q[0] / q[1]); const all = list.reduce((x, p) => x + p[0], 0); const q = (f) => { let c = 0; for (const p of list) if ((c += p[0]) >= all * f) return +(p[0] / p[1]).toFixed(2); }; return { triangles: list.length, screenPx: Math.round(all), texels: Math.round(list.reduce((x, p) => x + p[1], 0)), pxPerTexelArea: { p10: q(0.1), p50: q(0.5), p90: q(0.9) }, shareMagnified: +(list.filter((p) => p[0] > p[1]).reduce((x, p) => x + p[0], 0) / all).toFixed(3) }; };
+      out.push({ mesh: m.name, map: tex, screen: `${W}x${H}`, sideA: stat(rows.filter((r) => r[0] > 0)), sideB: stat(rows.filter((r) => r[0] < 0)) });
+    }
+    return out;
+  });
+  console.log(JSON.stringify(results.texels));
+  await ctx.close();
 } else if (PART === 'crowdstaged') {
   // 16 bots in 16 looks, held in an arc in front of the player on St. Jasper's High. 'far': 7–11.5 m (outside the 6.5 m in
   // which swaps are held, so only the 8-look limit refuses). 'near': put straight at 2.5–6 m. 'walkin': from 16 m to 3 m.

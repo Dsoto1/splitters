@@ -229,7 +229,11 @@ change between identical frames there; the swap adds up to 2,300); by eye at 128
 
 ## The rest of the recommendation
 - **The solo player's forearms are not limited by our runtime**: 2048 on every load. What is still soft at 2048 is in the
-  map itself (texel area on the forearms, or its compression; not separated yet).
+  map itself, and **texel area counts first** (`texels.json`, tool part `texels`; hip view, 1280×720): the forearms on
+  screen draw from about 8,000 texels a side of the arm, 0.2 % of the 2048 map. Half their area on screen is stretched
+  past 27–46 pixels a texel (5–7 pixels across), and over 99 % of it is magnified. No compression setting can add detail
+  there. Compression still shows: its 4×4 blocks are 20–27 pixels wide at that stretch, which fits the squares seen on the
+  bracers. Half the stretch needs four times the forearms' share of the map. A larger screen stretches it further.
 - Quality, anisotropy, sampling and LOD distance change nothing visible from 3 m out: no change recommended.
 - **Other players near you**: section (8) shows the refusal reaches them too. Option B does not help there. Nothing proposed
   until a real GPU says how often it happens; at 1280×720 it could not be seen in the crowd.

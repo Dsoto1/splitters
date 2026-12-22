@@ -1,0 +1,49 @@
+{
+ "part": "texels",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "texels": [
+  {
+   "mesh": "meshy_aztecjaguar_fpForearms",
+   "map": 2048,
+   "screen": "1280x720",
+   "sideA": {
+    "triangles": 360,
+    "screenPx": 124249,
+    "texels": 7541,
+    "pxPerTexelArea": {
+     "p10": 7.26,
+     "p50": 45.6,
+     "p90": 83.74
+    },
+    "shareMagnified": 0.998
+   },
+   "sideB": {
+    "triangles": 336,
+    "screenPx": 119777,
+    "texels": 8166,
+    "pxPerTexelArea": {
+     "p10": 7.69,
+     "p50": 27.08,
+     "p90": 56.64
+    },
+    "shareMagnified": 0.998
+   }
+  }
+ ]
+}
