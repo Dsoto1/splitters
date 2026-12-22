@@ -44,8 +44,12 @@ differently from the structure's own list, and several tools still look a part u
 - **Paint lands on another part.** Tried on two linked rooms side by side, "this part only": of 18 clicks on the second
   one, 13 painted another part of it, or nothing (editor/paintTargets.ts:62).
 - **Explode brings the shared wall back,** so it stands there twice (editor/setPieceEdit.ts:113; tried, 4 blocks more).
-- By reading only, the same mistake: a storey's style by click (editor/changeStyle.ts:36), "keep the current look" and
-  the look's layers (editor/paintLayers.ts:226, 369), deck levels (editor/buildTool.ts:2315).
+- The same mistake, read first and since tried (16 of 22 new tests fail on main, `wip/linked-copy-parts`): a storey's style
+  by click (editor/changeStyle.ts:36), "keep the current look" and the look's layers (editor/paintLayers.ts:226, 369), deck
+  levels (editor/buildTool.ts:2315), and paint on a flat roof's parapet.
+- **Left for landing 3:** exploding the copy that draws the shared wall. Its neighbour, alone then, draws its own wall beside
+  the exploded one (44 parts, not 40; so on main too, and right when a copy is deleted). Landing 3 lets the neighbour store
+  that side as open.
 
 The fix is what one-copy changes need anyway: **one function that returns a piece as this copy stands** (the structure,
 its own changes, the walls left to neighbours), asked by every tool, as editor/adapting.ts:104 does already.
@@ -270,7 +274,7 @@ alone.
 |---|---|---|---|---|---|
 | 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
 | 2 | Make unique | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
-| 3 | Only this copy: data, rules, steps (**v80**) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
+| 3 | Only this copy: data, rules, steps (**v80**); Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: wallCardPanel, setPieceTools | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
