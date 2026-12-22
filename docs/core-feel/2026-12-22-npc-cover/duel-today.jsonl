@@ -1,0 +1,448 @@
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":1,"shots":9,"first":0.7833333333333333,"closest":9.8,"inReach":0,"damage":44}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":1,"shots":2,"first":0.7833333333333333,"closest":9.8,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":1,"shots":10,"first":0.7833333333333333,"closest":6.7,"inReach":11.3,"damage":322}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":1,"shots":42,"first":0.7833333333333333,"closest":8.4,"inReach":15,"damage":124}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":1,"shots":0,"first":null,"closest":7.1,"inReach":15,"damage":151}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":1,"shots":2,"first":6.133333333333334,"closest":10,"inReach":0,"damage":107}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":1,"shots":1,"first":6.133333333333334,"closest":10,"inReach":0,"damage":30}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":1,"shots":7,"first":0.8,"closest":10.7,"inReach":0,"damage":15}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":1,"shots":2,"first":0.8,"closest":10.7,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":1,"shots":12,"first":0.7833333333333333,"closest":10.6,"inReach":0,"damage":140}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":1,"shots":54,"first":0.7833333333333333,"closest":5.1,"inReach":15,"damage":144}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":1,"shots":0,"first":null,"closest":10.7,"inReach":15,"damage":80}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":1,"shots":1,"first":5.483333333333333,"closest":10.1,"inReach":0,"damage":6}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":1,"shots":1,"first":5.483333333333333,"closest":10.1,"inReach":0,"damage":6}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":1,"shots":1,"first":1.7,"closest":21.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":1,"shots":1,"first":1.8166666666666667,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":1,"shots":0,"first":null,"closest":21.7,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":1,"shots":34,"first":0.7833333333333333,"closest":13,"inReach":15,"damage":72}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":1,"shots":0,"first":null,"closest":19.4,"inReach":10,"damage":64}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":1,"shots":1,"first":1.75,"closest":21.7,"inReach":0,"damage":12}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":1,"shots":1,"first":1.75,"closest":22.2,"inReach":0,"damage":11}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":1,"shots":1,"first":1.7,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":1,"shots":1,"first":1.8166666666666667,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":1,"shots":0,"first":null,"closest":20.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":1,"shots":37,"first":0.7833333333333333,"closest":14,"inReach":15,"damage":85}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":1,"shots":0,"first":null,"closest":7.8,"inReach":8.6,"damage":47}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":1,"shots":1,"first":0.85,"closest":21,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":1,"shots":1,"first":0.85,"closest":21,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":2,"shots":9,"first":0.8333333333333334,"closest":10.7,"inReach":0,"damage":96}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":2,"shots":1,"first":0.8333333333333334,"closest":10.8,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":2,"shots":11,"first":0.5833333333333334,"closest":7.3,"inReach":12.6,"damage":282}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":2,"shots":27,"first":0.5833333333333334,"closest":10.8,"inReach":15,"damage":83}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":2,"shots":0,"first":null,"closest":9.4,"inReach":15,"damage":94}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":2,"shots":7,"first":0.8666666666666667,"closest":4.9,"inReach":14.7,"damage":386}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":2,"shots":11,"first":0.7666666666666667,"closest":4.1,"inReach":1.4,"damage":475}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":2,"shots":7,"first":0.8333333333333334,"closest":11.1,"inReach":0,"damage":61}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":2,"shots":1,"first":0.8333333333333334,"closest":11.1,"inReach":0,"damage":7}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":2,"shots":9,"first":0.6166666666666667,"closest":11.1,"inReach":0,"damage":75}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":2,"shots":25,"first":0.5833333333333334,"closest":11.1,"inReach":15,"damage":92}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":2,"shots":0,"first":null,"closest":10.7,"inReach":15,"damage":77}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":2,"shots":8,"first":0.7833333333333333,"closest":1.3,"inReach":14.1,"damage":309}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":2,"shots":10,"first":0.7833333333333333,"closest":4.6,"inReach":2.3,"damage":363}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":2,"shots":1,"first":1.7,"closest":21.5,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":2,"shots":1,"first":1.5166666666666666,"closest":22.6,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":2,"shots":0,"first":null,"closest":21.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":2,"shots":27,"first":0.7,"closest":20.2,"inReach":15,"damage":65}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":2,"shots":0,"first":null,"closest":15.6,"inReach":8,"damage":77}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":2,"shots":0,"first":null,"closest":21.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":2,"shots":0,"first":null,"closest":21.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":2,"shots":1,"first":1.7,"closest":20.5,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":2,"shots":1,"first":1.5166666666666666,"closest":21.5,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":2,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":2,"shots":29,"first":0.7,"closest":12.5,"inReach":15,"damage":84}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":2,"shots":0,"first":null,"closest":3.6,"inReach":12,"damage":40}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":2,"shots":0,"first":null,"closest":20.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":2,"shots":0,"first":null,"closest":20.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":3,"shots":9,"first":0.7666666666666667,"closest":9.6,"inReach":0,"damage":88}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":3,"shots":2,"first":0.7666666666666667,"closest":9.6,"inReach":0,"damage":20}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":3,"shots":10,"first":0.7666666666666667,"closest":9.6,"inReach":0,"damage":78}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":3,"shots":44,"first":0.7666666666666667,"closest":7,"inReach":15,"damage":90}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":3,"shots":0,"first":null,"closest":6.3,"inReach":15,"damage":202}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":3,"shots":3,"first":6.566666666666666,"closest":10,"inReach":0,"damage":82}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":3,"shots":3,"first":10.15,"closest":8.5,"inReach":0,"damage":219}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":3,"shots":7,"first":0.7666666666666667,"closest":10.5,"inReach":0,"damage":51}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":3,"shots":2,"first":0.7666666666666667,"closest":10.5,"inReach":0,"damage":12}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":3,"shots":9,"first":0.8,"closest":10.5,"inReach":0,"damage":114}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":3,"shots":31,"first":0.7666666666666667,"closest":10.4,"inReach":15,"damage":51}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":3,"shots":0,"first":null,"closest":4.5,"inReach":15,"damage":153}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":3,"shots":6,"first":7.2,"closest":10.1,"inReach":0,"damage":74}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":3,"shots":0,"first":null,"closest":10.1,"inReach":0,"damage":87}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":3,"shots":1,"first":1.8833333333333333,"closest":21.5,"inReach":0,"damage":10}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":3,"shots":1,"first":1.8833333333333333,"closest":21.9,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":3,"shots":0,"first":null,"closest":21.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":3,"shots":30,"first":0.7833333333333333,"closest":12.7,"inReach":15,"damage":88}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":3,"shots":0,"first":null,"closest":16.6,"inReach":8.3,"damage":67}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":3,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":3,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":3,"shots":1,"first":1.8833333333333333,"closest":20.2,"inReach":0,"damage":10}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":3,"shots":1,"first":1.8833333333333333,"closest":20.7,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":3,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":3,"shots":29,"first":1.9166666666666667,"closest":19.5,"inReach":15,"damage":62}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":3,"shots":0,"first":null,"closest":5.4,"inReach":9.9,"damage":63}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":3,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":3,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":4,"shots":8,"first":0.7833333333333333,"closest":10,"inReach":0,"damage":86}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":4,"shots":2,"first":0.7833333333333333,"closest":10,"inReach":0,"damage":16}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":4,"shots":10,"first":0.7833333333333333,"closest":10.1,"inReach":0,"damage":145}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":4,"shots":27,"first":0.7833333333333333,"closest":10.1,"inReach":15,"damage":40}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":4,"shots":0,"first":null,"closest":3.3,"inReach":15,"damage":170}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":4,"shots":12,"first":0.9666666666666667,"closest":2.3,"inReach":14.8,"damage":489}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":4,"shots":12,"first":0.8,"closest":2,"inReach":7.2,"damage":313}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":4,"shots":9,"first":0.7833333333333333,"closest":11,"inReach":0,"damage":100}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":4,"shots":2,"first":0.7833333333333333,"closest":11,"inReach":0,"damage":21}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":4,"shots":10,"first":0.7833333333333333,"closest":8.8,"inReach":0.1,"damage":81}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":4,"shots":30,"first":0.7833333333333333,"closest":10.2,"inReach":15,"damage":104}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":4,"shots":0,"first":null,"closest":11,"inReach":15,"damage":91}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":4,"shots":12,"first":0.9833333333333333,"closest":2.3,"inReach":14.2,"damage":465}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":4,"shots":11,"first":0.9166666666666666,"closest":2.1,"inReach":7,"damage":541}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":4,"shots":1,"first":1.6166666666666667,"closest":21.3,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":4,"shots":1,"first":1.5166666666666666,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":4,"shots":0,"first":null,"closest":22.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":4,"shots":29,"first":0.7833333333333333,"closest":18.8,"inReach":15,"damage":35}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":4,"shots":0,"first":null,"closest":15.6,"inReach":7.7,"damage":66}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":4,"shots":9,"first":2,"closest":4.9,"inReach":11.8,"damage":375}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":4,"shots":14,"first":2.566666666666667,"closest":5.8,"inReach":2.3,"damage":790}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":4,"shots":1,"first":1.65,"closest":20.3,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":4,"shots":1,"first":1.5666666666666667,"closest":20.4,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":4,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":4,"shots":38,"first":0.7833333333333333,"closest":12.2,"inReach":15,"damage":87}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":4,"shots":0,"first":null,"closest":18.9,"inReach":7.2,"damage":15}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":4,"shots":11,"first":1.5833333333333333,"closest":0.8,"inReach":12,"damage":357}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":4,"shots":9,"first":2.716666666666667,"closest":1.4,"inReach":7,"damage":450}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":5,"shots":8,"first":0.75,"closest":5.9,"inReach":5.2,"damage":140}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":5,"shots":2,"first":0.75,"closest":9.8,"inReach":0,"damage":27}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":5,"shots":10,"first":0.75,"closest":9.7,"inReach":0,"damage":147}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":5,"shots":46,"first":0.75,"closest":7.9,"inReach":15,"damage":199}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":5,"shots":0,"first":null,"closest":10,"inReach":15,"damage":82}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":5,"shots":10,"first":0.6,"closest":9,"inReach":0,"damage":508}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":5,"shots":2,"first":0.6,"closest":9,"inReach":0,"damage":185}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":5,"shots":8,"first":0.75,"closest":10.8,"inReach":0,"damage":86}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":5,"shots":2,"first":0.75,"closest":10.8,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":5,"shots":9,"first":1.1666666666666667,"closest":10.8,"inReach":0,"damage":108}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":5,"shots":29,"first":0.75,"closest":10.8,"inReach":15,"damage":68}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":5,"shots":0,"first":null,"closest":10.8,"inReach":15,"damage":88}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":5,"shots":7,"first":0.6,"closest":10.1,"inReach":0,"damage":242}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":5,"shots":2,"first":0.6,"closest":10.1,"inReach":0,"damage":151}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":5,"shots":1,"first":1.7,"closest":21.3,"inReach":0,"damage":8}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":5,"shots":1,"first":1.7,"closest":21.5,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":5,"shots":0,"first":null,"closest":21.9,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":5,"shots":34,"first":1.9666666666666666,"closest":19.6,"inReach":15,"damage":71}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":5,"shots":0,"first":null,"closest":15.5,"inReach":9.6,"damage":62}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":5,"shots":2,"first":1.0166666666666666,"closest":22.2,"inReach":0,"damage":21}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":5,"shots":1,"first":1.0166666666666666,"closest":22.2,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":5,"shots":1,"first":1.7,"closest":20.3,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":5,"shots":1,"first":1.7,"closest":20.5,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":5,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":5,"shots":32,"first":1.9666666666666666,"closest":18,"inReach":15,"damage":92}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":5,"shots":0,"first":null,"closest":4.1,"inReach":11.4,"damage":33}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":5,"shots":2,"first":0.7333333333333333,"closest":20.7,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":5,"shots":1,"first":0.7333333333333333,"closest":20.7,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":6,"shots":6,"first":0.7833333333333333,"closest":10.1,"inReach":0,"damage":109}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":6,"shots":2,"first":0.7833333333333333,"closest":10.1,"inReach":0,"damage":20}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":6,"shots":5,"first":0.7666666666666667,"closest":5.6,"inReach":14.1,"damage":191}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":6,"shots":26,"first":0.7666666666666667,"closest":10.2,"inReach":15,"damage":66}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":6,"shots":0,"first":null,"closest":10.3,"inReach":15,"damage":191}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":6,"shots":9,"first":0.8166666666666667,"closest":1.8,"inReach":14.8,"damage":432}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":6,"shots":2,"first":0.8166666666666667,"closest":6.8,"inReach":0,"damage":105}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":6,"shots":6,"first":0.7833333333333333,"closest":11.1,"inReach":0,"damage":84}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":6,"shots":2,"first":0.7833333333333333,"closest":11.1,"inReach":0,"damage":29}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":6,"shots":7,"first":0.8166666666666667,"closest":11.1,"inReach":0,"damage":78}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":6,"shots":46,"first":0.7666666666666667,"closest":5.2,"inReach":15,"damage":78}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":6,"shots":0,"first":null,"closest":4.7,"inReach":15,"damage":94}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":6,"shots":5,"first":0.8166666666666667,"closest":1.1,"inReach":14.1,"damage":247}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":6,"shots":2,"first":0.8166666666666667,"closest":9.3,"inReach":0,"damage":116}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":6,"shots":1,"first":1.8333333333333333,"closest":19.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":6,"shots":1,"first":1.8333333333333333,"closest":19.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":6,"shots":0,"first":null,"closest":21.9,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":6,"shots":34,"first":0.8166666666666667,"closest":20.1,"inReach":15,"damage":45}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":6,"shots":0,"first":null,"closest":9.8,"inReach":7.6,"damage":131}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":6,"shots":0,"first":null,"closest":22,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":6,"shots":0,"first":null,"closest":22,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":6,"shots":1,"first":1.65,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":6,"shots":1,"first":1.65,"closest":20.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":6,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":6,"shots":32,"first":1.9666666666666666,"closest":18.5,"inReach":15,"damage":69}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":6,"shots":0,"first":null,"closest":7.6,"inReach":7.5,"damage":67}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":6,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":6,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":7,"shots":9,"first":1.0166666666666666,"closest":10.6,"inReach":0,"damage":92}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":7,"shots":1,"first":1.0166666666666666,"closest":10.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":7,"shots":12,"first":0.6666666666666666,"closest":6.6,"inReach":13.4,"damage":504}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":7,"shots":57,"first":0.6666666666666666,"closest":7.3,"inReach":15,"damage":132}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":7,"shots":0,"first":null,"closest":10.6,"inReach":15,"damage":121}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":7,"shots":0,"first":null,"closest":10,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":7,"shots":0,"first":null,"closest":10,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":7,"shots":9,"first":1.0333333333333334,"closest":10.9,"inReach":0,"damage":77}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":7,"shots":1,"first":1.0333333333333334,"closest":10.9,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":7,"shots":10,"first":0.6666666666666666,"closest":10.9,"inReach":0,"damage":134}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":7,"shots":40,"first":0.6666666666666666,"closest":5.1,"inReach":15,"damage":126}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":7,"shots":0,"first":null,"closest":9.9,"inReach":15,"damage":145}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":7,"shots":0,"first":null,"closest":10.1,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":7,"shots":0,"first":null,"closest":10.1,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":7,"shots":1,"first":1.7,"closest":20.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":7,"shots":1,"first":1.5666666666666667,"closest":21.7,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":7,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":7,"shots":35,"first":0.7666666666666667,"closest":19.8,"inReach":15,"damage":104}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":7,"shots":0,"first":null,"closest":21.8,"inReach":4.2,"damage":91}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":7,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":7,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":7,"shots":1,"first":1.7,"closest":19.7,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":7,"shots":1,"first":1.5666666666666667,"closest":20.6,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":7,"shots":0,"first":null,"closest":18.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":7,"shots":32,"first":0.7833333333333333,"closest":19.4,"inReach":15,"damage":68}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":7,"shots":0,"first":null,"closest":12.9,"inReach":6.7,"damage":61}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":7,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":7,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":8,"shots":10,"first":0.7333333333333333,"closest":9.8,"inReach":0,"damage":139}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":8,"shots":2,"first":0.7333333333333333,"closest":9.8,"inReach":0,"damage":33}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":8,"shots":10,"first":0.7333333333333333,"closest":6.7,"inReach":12.3,"damage":290}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":8,"shots":31,"first":0.7333333333333333,"closest":9.9,"inReach":15,"damage":111}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":8,"shots":0,"first":null,"closest":10,"inReach":15,"damage":124}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":8,"shots":13,"first":0.95,"closest":1.8,"inReach":14.8,"damage":345}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":8,"shots":12,"first":0.95,"closest":1.8,"inReach":7,"damage":606}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":8,"shots":9,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":83}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":8,"shots":2,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":20}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":8,"shots":9,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":102}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":8,"shots":29,"first":0.7333333333333333,"closest":10.7,"inReach":15,"damage":113}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":8,"shots":0,"first":null,"closest":3.7,"inReach":15,"damage":193}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":8,"shots":14,"first":0.6333333333333333,"closest":0.9,"inReach":14.2,"damage":292}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":8,"shots":14,"first":0.6333333333333333,"closest":0.8,"inReach":8.3,"damage":647}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":8,"shots":5,"first":5.733333333333333,"closest":12.5,"inReach":0,"damage":40}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":8,"shots":0,"first":null,"closest":13.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":8,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":8,"shots":26,"first":0.7333333333333333,"closest":21,"inReach":15,"damage":96}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":8,"shots":0,"first":null,"closest":16.7,"inReach":6.9,"damage":37}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":8,"shots":12,"first":2,"closest":2.2,"inReach":11.8,"damage":467}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":8,"shots":10,"first":2.4833333333333334,"closest":2.4,"inReach":8.9,"damage":349}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":8,"shots":1,"first":1.65,"closest":20.3,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":8,"shots":1,"first":1.65,"closest":20.5,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":8,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":8,"shots":45,"first":0.7333333333333333,"closest":10.8,"inReach":15,"damage":110}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":8,"shots":0,"first":null,"closest":6.7,"inReach":8.2,"damage":47}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":8,"shots":12,"first":1.6333333333333333,"closest":0.3,"inReach":12,"damage":232}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":8,"shots":8,"first":2.716666666666667,"closest":1,"inReach":5.4,"damage":341}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":9,"shots":7,"first":0.7833333333333333,"closest":9.8,"inReach":0,"damage":123}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":9,"shots":2,"first":0.7833333333333333,"closest":9.7,"inReach":0,"damage":46}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":9,"shots":10,"first":0.7833333333333333,"closest":8,"inReach":10.7,"damage":308}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":9,"shots":59,"first":0.7833333333333333,"closest":7,"inReach":15,"damage":206}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":9,"shots":0,"first":null,"closest":8.9,"inReach":15,"damage":45}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":9,"shots":1,"first":10.5,"closest":10,"inReach":0,"damage":11}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":9,"shots":1,"first":10.5,"closest":10,"inReach":0,"damage":10}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":9,"shots":7,"first":0.7833333333333333,"closest":10.7,"inReach":0,"damage":145}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":9,"shots":2,"first":0.7833333333333333,"closest":10.7,"inReach":0,"damage":30}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":9,"shots":11,"first":0.7833333333333333,"closest":10.7,"inReach":0,"damage":125}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":9,"shots":46,"first":0.7833333333333333,"closest":7.7,"inReach":15,"damage":115}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":9,"shots":0,"first":null,"closest":10.7,"inReach":15,"damage":113}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":9,"shots":1,"first":9.633333333333333,"closest":10.1,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":9,"shots":1,"first":9.633333333333333,"closest":10.1,"inReach":0,"damage":7}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":9,"shots":2,"first":0.8,"closest":21.3,"inReach":0,"damage":8}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":9,"shots":1,"first":0.8,"closest":21.8,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":9,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":9,"shots":26,"first":0.7833333333333333,"closest":20.4,"inReach":15,"damage":67}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":9,"shots":0,"first":null,"closest":21.6,"inReach":4.8,"damage":48}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":9,"shots":0,"first":null,"closest":22.2,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":9,"shots":0,"first":null,"closest":22.2,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":9,"shots":2,"first":0.8,"closest":20.4,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":9,"shots":1,"first":0.8,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":9,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":9,"shots":30,"first":0.7833333333333333,"closest":18.8,"inReach":15,"damage":35}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":9,"shots":0,"first":null,"closest":19.7,"inReach":4.3,"damage":46}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":9,"shots":1,"first":0.8333333333333334,"closest":20.5,"inReach":0,"damage":6}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":9,"shots":2,"first":0.8333333333333334,"closest":20.5,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":10,"shots":9,"first":1.1166666666666667,"closest":10.1,"inReach":0,"damage":114}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":10,"shots":1,"first":1.1166666666666667,"closest":10.2,"inReach":0,"damage":14}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":10,"shots":10,"first":0.8,"closest":7,"inReach":13.7,"damage":327}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":10,"shots":37,"first":0.8,"closest":9.6,"inReach":15,"damage":115}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":10,"shots":0,"first":null,"closest":10.3,"inReach":15,"damage":143}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":10,"shots":10,"first":0.8333333333333334,"closest":2.3,"inReach":14.8,"damage":392}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":10,"shots":2,"first":0.8333333333333334,"closest":6.6,"inReach":0,"damage":237}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":10,"shots":8,"first":1.1333333333333333,"closest":11.1,"inReach":0,"damage":44}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":10,"shots":1,"first":1.1333333333333333,"closest":11.1,"inReach":0,"damage":13}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":10,"shots":11,"first":0.8166666666666667,"closest":5.1,"inReach":11.3,"damage":395}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":10,"shots":33,"first":0.8,"closest":10.3,"inReach":15,"damage":37}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":10,"shots":0,"first":null,"closest":10.7,"inReach":15,"damage":73}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":10,"shots":9,"first":0.8333333333333334,"closest":1.9,"inReach":14.1,"damage":344}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":10,"shots":2,"first":0.8333333333333334,"closest":9.4,"inReach":0,"damage":221}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":10,"shots":1,"first":1.5666666666666667,"closest":21.3,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":10,"shots":2,"first":1.5666666666666667,"closest":21.5,"inReach":0,"damage":8}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":10,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":10,"shots":29,"first":1.95,"closest":19.1,"inReach":15,"damage":35}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":10,"shots":0,"first":null,"closest":21.6,"inReach":8,"damage":49}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":10,"shots":9,"first":1.9333333333333333,"closest":13.6,"inReach":0,"damage":189}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":10,"shots":0,"first":null,"closest":11.1,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":10,"shots":1,"first":1.5666666666666667,"closest":20.4,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":10,"shots":2,"first":1.5666666666666667,"closest":20.2,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":10,"shots":3,"first":9.366666666666667,"closest":13.8,"inReach":0,"damage":12}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":10,"shots":46,"first":1.65,"closest":15.5,"inReach":15,"damage":18}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":10,"shots":0,"first":null,"closest":17.5,"inReach":8.6,"damage":68}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":10,"shots":11,"first":1.8,"closest":12.4,"inReach":0,"damage":248}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":10,"shots":2,"first":3.35,"closest":12.5,"inReach":0,"damage":22}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":11,"shots":8,"first":0.7666666666666667,"closest":9.8,"inReach":0,"damage":137}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":11,"shots":2,"first":0.7666666666666667,"closest":9.8,"inReach":0,"damage":23}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":11,"shots":10,"first":0.7666666666666667,"closest":9.7,"inReach":0,"damage":94}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":11,"shots":48,"first":0.7666666666666667,"closest":7.9,"inReach":15,"damage":170}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":11,"shots":0,"first":null,"closest":8,"inReach":15,"damage":171}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":11,"shots":10,"first":0.7,"closest":9,"inReach":0,"damage":334}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":11,"shots":2,"first":0.7,"closest":9,"inReach":0,"damage":39}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":11,"shots":6,"first":0.7666666666666667,"closest":10.7,"inReach":0,"damage":89}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":11,"shots":2,"first":0.7666666666666667,"closest":10.7,"inReach":0,"damage":23}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":11,"shots":9,"first":1.1666666666666667,"closest":10.7,"inReach":0,"damage":80}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":11,"shots":25,"first":0.7666666666666667,"closest":10.7,"inReach":15,"damage":28}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":11,"shots":0,"first":null,"closest":5.2,"inReach":15,"damage":174}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":11,"shots":10,"first":0.7,"closest":10.1,"inReach":0,"damage":300}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":11,"shots":2,"first":0.7,"closest":10.1,"inReach":0,"damage":32}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":11,"shots":1,"first":1.5166666666666666,"closest":21.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":11,"shots":2,"first":1.5166666666666666,"closest":21.5,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":11,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":11,"shots":48,"first":0.6333333333333333,"closest":11.7,"inReach":15,"damage":111}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":11,"shots":0,"first":null,"closest":12.6,"inReach":7,"damage":93}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":11,"shots":1,"first":1.0333333333333334,"closest":22.3,"inReach":0,"damage":7}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":11,"shots":1,"first":1.0333333333333334,"closest":22.3,"inReach":0,"damage":6}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":11,"shots":1,"first":1.5166666666666666,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":11,"shots":2,"first":1.5166666666666666,"closest":20.5,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":11,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":11,"shots":26,"first":0.6333333333333333,"closest":20.5,"inReach":15,"damage":9}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":11,"shots":0,"first":null,"closest":9.3,"inReach":9.8,"damage":73}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":11,"shots":1,"first":1.6,"closest":20.1,"inReach":0,"damage":8}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":11,"shots":1,"first":1.6,"closest":20,"inReach":0,"damage":6}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":12,"shots":7,"first":0.8,"closest":10.1,"inReach":0,"damage":122}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":12,"shots":2,"first":0.8,"closest":10.1,"inReach":0,"damage":35}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":12,"shots":11,"first":0.8,"closest":8,"inReach":3.6,"damage":165}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":12,"shots":45,"first":0.8,"closest":7.9,"inReach":15,"damage":155}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":12,"shots":0,"first":null,"closest":10.3,"inReach":15,"damage":285}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":12,"shots":12,"first":0.8166666666666667,"closest":1.3,"inReach":14.7,"damage":354}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":12,"shots":12,"first":0.8166666666666667,"closest":1.7,"inReach":2.7,"damage":544}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":12,"shots":8,"first":0.8,"closest":11,"inReach":0,"damage":80}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":12,"shots":3,"first":0.8,"closest":10.2,"inReach":0,"damage":19}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":12,"shots":8,"first":0.8,"closest":11,"inReach":0,"damage":88}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":12,"shots":28,"first":0.8,"closest":11,"inReach":15,"damage":120}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":12,"shots":0,"first":null,"closest":11,"inReach":15,"damage":46}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":12,"shots":7,"first":0.8666666666666667,"closest":1.5,"inReach":14,"damage":328}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":12,"shots":14,"first":0.8666666666666667,"closest":1.5,"inReach":11.2,"damage":333}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":12,"shots":1,"first":1.25,"closest":21.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":12,"shots":2,"first":1.25,"closest":21.9,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":12,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":12,"shots":31,"first":1.25,"closest":20.3,"inReach":15,"damage":86}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":12,"shots":0,"first":null,"closest":12.8,"inReach":6.9,"damage":42}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":12,"shots":10,"first":2.15,"closest":1.6,"inReach":10.9,"damage":254}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":12,"shots":10,"first":2.75,"closest":1.9,"inReach":7,"damage":407}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":12,"shots":1,"first":1.25,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":12,"shots":2,"first":1.25,"closest":20.7,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":12,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":12,"shots":46,"first":1.25,"closest":11.9,"inReach":15,"damage":122}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":12,"shots":0,"first":null,"closest":17.2,"inReach":6.3,"damage":65}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":12,"shots":13,"first":1.6333333333333333,"closest":1,"inReach":11.9,"damage":322}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":12,"shots":10,"first":2.8,"closest":1.8,"inReach":9.7,"damage":282}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":13,"shots":9,"first":0.7333333333333333,"closest":9.7,"inReach":0,"damage":154}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":13,"shots":2,"first":0.7333333333333333,"closest":9.7,"inReach":0,"damage":27}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":13,"shots":8,"first":0.85,"closest":5.1,"inReach":12.9,"damage":302}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":13,"shots":35,"first":0.7333333333333333,"closest":9.8,"inReach":15,"damage":114}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":13,"shots":0,"first":null,"closest":9.9,"inReach":15,"damage":189}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":13,"shots":7,"first":1.85,"closest":7,"inReach":14.7,"damage":445}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":13,"shots":2,"first":0.95,"closest":6.6,"inReach":0,"damage":122}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":13,"shots":6,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":71}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":13,"shots":2,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":9}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":13,"shots":10,"first":0.7333333333333333,"closest":10.7,"inReach":0,"damage":145}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":13,"shots":32,"first":0.7333333333333333,"closest":10.7,"inReach":15,"damage":151}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":13,"shots":0,"first":null,"closest":10.6,"inReach":15,"damage":309}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":13,"shots":8,"first":1.3833333333333333,"closest":4.4,"inReach":13.1,"damage":414}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":13,"shots":10,"first":1.2,"closest":3.8,"inReach":2,"damage":370}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":13,"shots":2,"first":0.7333333333333333,"closest":21.3,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":13,"shots":1,"first":0.8166666666666667,"closest":21.7,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":13,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":13,"shots":35,"first":0.7333333333333333,"closest":13.9,"inReach":15,"damage":121}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":13,"shots":0,"first":null,"closest":19.6,"inReach":9.9,"damage":116}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":13,"shots":0,"first":null,"closest":21.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":13,"shots":0,"first":null,"closest":21.3,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":13,"shots":2,"first":0.8166666666666667,"closest":20.4,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":13,"shots":1,"first":0.8166666666666667,"closest":20.6,"inReach":0,"damage":1}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":13,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":13,"shots":28,"first":0.7333333333333333,"closest":20.5,"inReach":15,"damage":29}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":13,"shots":0,"first":null,"closest":7.7,"inReach":8.5,"damage":45}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":13,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":13,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":14,"shots":8,"first":0.7166666666666667,"closest":10,"inReach":0,"damage":49}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":14,"shots":2,"first":0.7166666666666667,"closest":10,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":14,"shots":8,"first":0.7166666666666667,"closest":5.6,"inReach":13.5,"damage":207}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":14,"shots":47,"first":0.7166666666666667,"closest":8,"inReach":15,"damage":159}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":14,"shots":0,"first":null,"closest":9.6,"inReach":15,"damage":120}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":14,"shots":5,"first":2,"closest":8.3,"inReach":4.2,"damage":339}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":14,"shots":11,"first":0.8,"closest":6.5,"inReach":0,"damage":488}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":14,"shots":10,"first":0.75,"closest":11,"inReach":0,"damage":82}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":14,"shots":2,"first":0.7833333333333333,"closest":11,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":14,"shots":11,"first":0.7166666666666667,"closest":11,"inReach":0,"damage":50}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":14,"shots":37,"first":0.7166666666666667,"closest":11,"inReach":15,"damage":105}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":14,"shots":0,"first":null,"closest":10,"inReach":15,"damage":165}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":14,"shots":7,"first":0.8,"closest":1.3,"inReach":14.1,"damage":316}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":14,"shots":8,"first":0.8,"closest":2.4,"inReach":2.5,"damage":371}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":14,"shots":1,"first":1.7833333333333334,"closest":18.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":14,"shots":1,"first":1.8333333333333333,"closest":14.8,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":14,"shots":0,"first":null,"closest":22.1,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":14,"shots":40,"first":0.7666666666666667,"closest":10.9,"inReach":15,"damage":75}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":14,"shots":0,"first":null,"closest":9.8,"inReach":12.8,"damage":62}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":14,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":14,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":14,"shots":1,"first":1.7833333333333334,"closest":20.1,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":14,"shots":1,"first":1.8333333333333333,"closest":20,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":14,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":14,"shots":25,"first":0.7666666666666667,"closest":19.3,"inReach":15,"damage":37}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":14,"shots":0,"first":null,"closest":20.5,"inReach":3.8,"damage":96}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":14,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":14,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":15,"shots":9,"first":0.75,"closest":10,"inReach":0,"damage":104}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":15,"shots":1,"first":0.75,"closest":10.1,"inReach":0,"damage":23}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":15,"shots":12,"first":0.75,"closest":8.6,"inReach":1.7,"damage":125}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":15,"shots":33,"first":0.75,"closest":10.1,"inReach":15,"damage":85}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":15,"shots":0,"first":null,"closest":8.5,"inReach":15,"damage":185}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":15,"shots":9,"first":0.8333333333333334,"closest":8.3,"inReach":1.9,"damage":339}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":15,"shots":2,"first":0.8333333333333334,"closest":6.7,"inReach":0,"damage":200}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":15,"shots":9,"first":0.75,"closest":11,"inReach":0,"damage":122}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":15,"shots":3,"first":0.75,"closest":11,"inReach":0,"damage":44}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":15,"shots":10,"first":1.2166666666666666,"closest":11,"inReach":0,"damage":86}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":15,"shots":37,"first":0.75,"closest":4.8,"inReach":15,"damage":74}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":15,"shots":0,"first":null,"closest":11,"inReach":15,"damage":189}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":15,"shots":9,"first":0.8333333333333334,"closest":1.3,"inReach":13.8,"damage":275}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":15,"shots":2,"first":0.8333333333333334,"closest":9.5,"inReach":0,"damage":175}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":15,"shots":0,"first":null,"closest":21.2,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":15,"shots":1,"first":1.7833333333333334,"closest":21.5,"inReach":0,"damage":3}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":15,"shots":0,"first":null,"closest":21.6,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":15,"shots":32,"first":0.75,"closest":20.3,"inReach":15,"damage":35}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":15,"shots":0,"first":null,"closest":21.6,"inReach":4.5,"damage":89}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":15,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":15,"shots":0,"first":null,"closest":20.8,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":15,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":15,"shots":1,"first":1.8333333333333333,"closest":20.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":15,"shots":0,"first":null,"closest":20.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":15,"shots":23,"first":0.75,"closest":12.3,"inReach":15,"damage":57}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":15,"shots":0,"first":null,"closest":18.4,"inReach":5,"damage":89}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":15,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":15,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"stand","seed":16,"shots":8,"first":0.95,"closest":10.4,"inReach":0,"damage":53}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"stand","seed":16,"shots":1,"first":0.95,"closest":10.4,"inReach":0,"damage":4}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"stand","seed":16,"shots":12,"first":0.5833333333333334,"closest":8.6,"inReach":2.4,"damage":280}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"stand","seed":16,"shots":54,"first":0.5833333333333334,"closest":7,"inReach":15,"damage":226}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"stand","seed":16,"shots":0,"first":null,"closest":10.5,"inReach":15,"damage":75}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"stand","seed":16,"shots":6,"first":0.9666666666666667,"closest":1.9,"inReach":8.1,"damage":265}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"stand","seed":16,"shots":10,"first":0.9666666666666667,"closest":1.9,"inReach":2.3,"damage":463}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":10,"how":"strafe","seed":16,"shots":6,"first":1.0166666666666666,"closest":10.8,"inReach":0,"damage":64}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":10,"how":"strafe","seed":16,"shots":1,"first":1.0166666666666666,"closest":10.8,"inReach":0,"damage":5}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":10,"how":"strafe","seed":16,"shots":7,"first":1.0333333333333334,"closest":10.8,"inReach":0,"damage":51}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":10,"how":"strafe","seed":16,"shots":50,"first":0.5833333333333334,"closest":5,"inReach":15,"damage":195}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":10,"how":"strafe","seed":16,"shots":0,"first":null,"closest":4.9,"inReach":15,"damage":80}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":10,"how":"strafe","seed":16,"shots":9,"first":0.6333333333333333,"closest":2.7,"inReach":7,"damage":569}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":10,"how":"strafe","seed":16,"shots":15,"first":0.6333333333333333,"closest":2.4,"inReach":7.5,"damage":708}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"stand","seed":16,"shots":1,"first":1.7666666666666666,"closest":21.4,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"stand","seed":16,"shots":1,"first":1.7666666666666666,"closest":21.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"stand","seed":16,"shots":0,"first":null,"closest":21.5,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"stand","seed":16,"shots":26,"first":0.6333333333333333,"closest":19.3,"inReach":15,"damage":24}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"stand","seed":16,"shots":0,"first":null,"closest":8,"inReach":12,"damage":49}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"stand","seed":16,"shots":9,"first":1.7833333333333334,"closest":2.2,"inReach":11.8,"damage":352}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"stand","seed":16,"shots":3,"first":2.45,"closest":2.2,"inReach":4.2,"damage":115}
+{"arm":"today","what":"duel","who":"gunner","gun":null,"dist":25,"how":"strafe","seed":16,"shots":1,"first":1.7666666666666666,"closest":20.4,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"pirate","gun":null,"dist":25,"how":"strafe","seed":16,"shots":1,"first":1.5166666666666666,"closest":20.5,"inReach":0,"damage":2}
+{"arm":"today","what":"duel","who":"boglurker","gun":null,"dist":25,"how":"strafe","seed":16,"shots":0,"first":null,"closest":20.4,"inReach":0,"damage":0}
+{"arm":"today","what":"duel","who":"trooper","gun":null,"dist":25,"how":"strafe","seed":16,"shots":30,"first":0.6333333333333333,"closest":20.1,"inReach":15,"damage":95}
+{"arm":"today","what":"duel","who":"heavy","gun":null,"dist":25,"how":"strafe","seed":16,"shots":0,"first":null,"closest":10.8,"inReach":10.6,"damage":59}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.shotgun","dist":25,"how":"strafe","seed":16,"shots":8,"first":1.6,"closest":1.1,"inReach":6.9,"damage":206}
+{"arm":"today","what":"duel","who":"player bot","gun":"core.sawed_off","dist":25,"how":"strafe","seed":16,"shots":7,"first":2.7333333333333334,"closest":1.8,"inReach":3.9,"damage":220}

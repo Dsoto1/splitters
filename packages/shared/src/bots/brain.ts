@@ -2640,11 +2640,17 @@ export class BotBrain {
     else if (threat && !this.berserker && !holding && !goal?.run && (this.bound !== null || this.rng() < coverChance)) {
       const dist = horizontalDistance(me.pos, threat);
       const held = this.heldWeapon(view);
-      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= Math.ceil(held.def.magazine * 0.25);
+      const npc = this.slot >= NPC_ID_BASE;
+      // (An NPC's gun of two or three shells is low when empty: one shot from a Sawed-Off isn't a reason to hide.)
+      const lowAt = npc && BOT_SWITCHES.npcFewShells && !!held && held.def.magazine < 4 ? 0 : Math.ceil((held?.def.magazine ?? 0) * 0.25);
+      const lowAmmo = !!held && held.def.magazine > 0 && held.mag <= lowAt;
+      // (An NPC whose gun doesn't reach the threat closes in: a fight at range is no reason for cover it can't fight from.)
+      const outOfReach = npc && BOT_SWITCHES.npcCloseIn && !!held && held.def.magazine > 0 && dist > held.def.botRange[1];
       // (On the way to an objective, not for a fight at range or only for being shot at: it fights on the move instead,
       // unless it bounds: then in cover while its half covers, and from cover to cover further on while its half moves.)
-      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push) || this.state === 'retreat' || outgunned || this.bound !== null;
+      const wantCover = (underFire && !push) || hurt || lowAmmo || !!view.reloading || (dist > 11 && !push && !outOfReach) || this.state === 'retreat' || outgunned || this.bound !== null;
       const threatEye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
+      if (this.cover && outOfReach && !wantCover) this.cover = null;
       if (this.cover && (horizontalDistance(this.cover.threat, threatEye) > 4 || (tick % 30 < DECIDE_TICKS && !stillCovered(view.physics, this.cover.pos, threatEye, me.size ?? 1)))) {
         // Threat moved round our cover: find another.
         this.cover = null;
@@ -8327,8 +8333,10 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * the senses (2026-12-12, notice.ts): darkness (light.ts), quietGuns (LOUD) and glass (THROUGH_GLASS, sight and hearing),
  * and the core-feel pass's three (docs/BOTS.md, "How bots feel"): travelRun (running between fights), holdTarget (a
  * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
+ * NPCs only: npcCloseIn (no cover for a fight at range out of the held gun's reach) and npcFewShells (a gun of two or
+ * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
