@@ -17,7 +17,7 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
+import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
 import { editRegion, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
@@ -1099,6 +1099,8 @@ export class EditorView {
   private flushFor: { entities: readonly MapEntity[]; ceilings: readonly WorldBox[] } | null = null;
 
   private readonly flushKeys = new WeakMap<MapEntity, string>();
+  /** Each prop's contact faces as last worked out: only the props an edit moved are worked out again. */
+  private readonly propFlats: PropFlats = new WeakMap();
 
   private flushLifts(doc: MapDocument): Map<string, [number, number, number]> {
     if (this.flushFor?.entities === doc.entities && this.flushFor.ceilings === this.scenario.ceilings) return this.flush.lifts;
@@ -1116,7 +1118,7 @@ export class EditorView {
         if (hung) key += `^${hung}`;
       }
     }
-    if (key !== this.flush.key) this.flush = { key, lifts: propFlushLifts(doc, PROP_CONTACTS, this.scenario.ceilings) };
+    if (key !== this.flush.key) this.flush = { key, lifts: propFlushLifts(doc, PROP_CONTACTS, this.scenario.ceilings, this.propFlats) };
     return this.flush.lifts;
   }
 
