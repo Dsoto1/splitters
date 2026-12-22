@@ -50,7 +50,11 @@ differently from the structure's own list, and several tools still look a part u
   one numbered part of the second, moving the first away sent it to another part for 13 of 18. Today's way to get there
   is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room): then 6 of the 18
   parts of the copy that stayed change their look when its neighbour is moved away, 4 of 18 when one is moved up to it.
-  Landing 3 brings both as tests that fail first, and "Keep current look" stores addresses from then on.
+  Landing 3 brings both as tests that fail first, and "Keep current look" stores addresses from then on. The two tests are
+  written (`wip/fix-kept-looks-join` d5e99ba2b, marked as known to fail). **A cure without addresses was tried and left out**
+  (45 lines: a look every copy agrees on moves to the building). With one copy deleted 102 of 14,601 parts look otherwise
+  instead of 2,088, but a copy placed later wears the old look, "Clear its paint too" no longer clears it, and copies with
+  a style of their own, hidden parts and maps that were kept before get nothing from it.
 - The same mistake, read first and since tried (16 of 22 new tests fail on main, `wip/linked-copy-parts`): a storey's style
   by click (editor/changeStyle.ts:36), "keep the current look" and the look's layers (editor/paintLayers.ts:226, 369), deck
   levels (editor/buildTool.ts:2315), and paint on a flat roof's parapet.
