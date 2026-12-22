@@ -161,6 +161,19 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
     // solved to it: the fist round the handle, not the clip's gun hand beside it. A blade's edge faces the front
     // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
+    // (CQ01-SPEAR-HOLD study, off unless a page or script sets it: the spear brought in toward the left shoulder by as
+    // much as the left arm falls short of its point on the shaft, no further than `most` nor than the right arm reaches.)
+    const reachIn = (globalThis as { __spearReach?: { fill: number; most: number } }).__spearReach;
+    if (reachIn && spear && !shield) {
+      const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
+      const on = (p: readonly number[]) => at.pos.add(new Vector3(p[0], p[1], p[2]).scale(scale).applyRotationQuaternion(at.rot));
+      const to = on(grip.support!).subtract(lAt);
+      const short = to.length() - reachIn.fill * armReach(l.upper, l.lower, l.hand, l.palm);
+      if (short > 0) {
+        const by = to.normalize().scale(-Math.min(short, reachIn.most * scale));
+        rAt = rAt.add(by);
+      }
+    }
     const fistOn = (w: Matrix) => (wristOn ? fist3p(w, kind, edgeY) : this.fist(w, edgeY));
     if (ik > 0) {
       const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
