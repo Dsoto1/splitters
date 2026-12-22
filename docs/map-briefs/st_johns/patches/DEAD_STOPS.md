@@ -25,8 +25,8 @@ there as long as the same keys are held.** At the 26 stops found at start points
 - **From the start points: 19 of 2,468, on 14 maps.** Each at the facing it gives, a second in each of the eight directions the keys
   give: 26 of 19,744 runs. On `phase0_arena`, W alone stops 9 cm from `sp_room_sw`.
 
-So a player meets it mostly right after a start, before the mouse has moved: many start points lie on a floor's line and face along
-the grid, and two keys then run at exactly 45 degrees.
+So a player meets it mostly right after a start, before the mouse has moved: 507 of the start points lie on the line of the floor they
+stand on (to a millimetre), 487 of them also face along the grid, and two keys then run at exactly 45 degrees.
 
 ## What it depends on
 
