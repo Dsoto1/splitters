@@ -3764,6 +3764,8 @@ export class BotBrain {
       } else this.lookAlongPath(view);
     }
 
+    // (A mine gone while it was looking for a way round it, shot, set off or run out: no more looking.)
+    if (this.viaSearch && !view.prox?.some((m) => m.id === this.viaSearch!.id)) this.viaSearch = null;
     // An enemy's Proximity Mine on its way: round it, or shot from outside its blast.
     if (view.prox?.length && moveYaw !== null && !this.popPlan) {
       const way = this.proxWay(view, moveYaw, !!target);
