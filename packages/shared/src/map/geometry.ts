@@ -1805,11 +1805,13 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
       const ca = standOff(gx, gy, gz, sx > 0 ? 'E' : 'W') - FACADE_OUT / 2;
       const cb = standOff(gx, gy, gz, sz > 0 ? 'N' : 'S') - FACADE_OUT / 2;
       const pillar = (piece: string, y: number, tall: number) => out.push({ piece, file: set.file, at: [cx + sx * (half + ca), baseY + y, cz + sz * (half + cb)], yaw: 0, sx: 1, sy: tall / 4 });
-      for (let y = 0; y < top - 1e-6; y += levelHeight) pillar(set.column, y, Math.min(levelHeight, top - y));
-      // Over the roof line the two cornices stop at our wall's corner: the column goes on, a little past them, round their ends.
-      if (roofed || top < levelHeight - 1e-6) continue;
-      pillar(set.column, top, set.crown + 0.12);
-      if (set.cap) pillar(set.cap, top + set.crown + 0.06, 0.12);
+      // Over the roof line the two cornices stop at our wall's corner: the last storey's column goes on, a little past them,
+      // round their ends. The others reach 1 mm into the next one, whose foot is a hair wider than their head.
+      const open = !roofed && top > levelHeight - 1e-6;
+      const into = 0.001;
+      const on = open ? set.crown + 0.12 : roofed ? into : 0;
+      for (let y = 0; y < top - 1e-6; y += levelHeight) pillar(set.column, y, y + levelHeight < top - 1e-6 ? levelHeight + into : top - y + on);
+      if (open && set.cap) pillar(set.cap, top + set.crown + 0.06, 0.12);
     }
   }
   return out;

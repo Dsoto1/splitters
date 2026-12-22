@@ -207,10 +207,15 @@ describe('a facade drawn from models is shut where it ends', () => {
 
 describe('the corner of a facade drawn from models is shut over the roof line', () => {
   it.each(KITS)('%s: no look past the corner column, between the two cornices or down into it', (facade) => {
-    const triangles = drawn(makeMap([room('a', 0, 0, 0, facade)]));
+    const map = makeMap([room('a', 0, 0, 0, facade)]);
+    const triangles = drawn(map);
     // How tall the cornice is: what a look straight down meets over the middle of the north wall.
     const tall = 3 - reach(triangles, [0.1, 7, 4.25], [0, -1, 0]);
     expect(tall).toBeGreaterThan(0.4);
+    // The column is one length from the ground to 12 cm over the cornices, its pattern drawn out by about a third at the most.
+    const columns = buildFacades(map).filter((f) => /Column/.test(f.piece) && f.at[1] === 0);
+    expect(columns.map((f) => (f.sy * 4 - tall).toFixed(2))).toEqual(['4.12', '4.12', '4.12', '4.12']);
+    for (const f of columns) expect(f.sy).toBeLessThan(1.37);
     for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const) {
       const corner = near(triangles, [cx * 4, 0, cz * 4], 3.2);
       const open: string[] = [];
@@ -227,11 +232,25 @@ describe('the corner of a facade drawn from models is shut over the roof line', 
 
   it.each(KITS)('%s: nothing goes up under a storey above, at an inner corner or over a low wall', (facade) => {
     const dressed = (id: string, x: number, y: number, z = 0, edges?: Edges) => room(id, x, y, z, facade, edges);
-    /** Which corners a column goes on over, by its foot on the roof line (the columns below stand a whole storey high). */
-    const over = (...tiles: Tile[]) =>
-      buildFacades(makeMap(tiles)).filter((f) => /Column/.test(f.piece) && f.sy < 0.5 && f.at[1] > 0 && f.at[1] % 4 === 0).map((f) => `${Math.round(f.at[0] / 4) * 4} ${f.at[1]} ${Math.round(f.at[2] / 4) * 4}`).sort();
-    expect(over(dressed('a', 0, 0), dressed('b', 0, 0, 1)), 'two storeys').toEqual(['-4 8 -4', '-4 8 4', '4 8 -4', '4 8 4']);
-    expect(over(dressed('a', 0, 0), dressed('b', 1, 0), dressed('c', 1, 1)), 'an L of three rooms, its inner corner at 4, 4').toEqual(['-4 4 -4', '-4 4 4', '12 4 -4', '12 4 12', '4 4 12']);
-    expect(over(dressed('a', 0, 0, 0, { '0,0,0:N': 'half', '0,0,0:E': 'half' })), 'two low walls').toEqual(['-4 4 -4', '-4 4 4', '4 4 -4']);
+    /** Which corners a column goes on over the roof line at, by its foot (the others stand a storey high). */
+    const over = (...tiles: Tile[]) => buildFacades(makeMap(tiles)).filter((f) => /Column/.test(f.piece) && f.sy > 1.01).map((f) => `${Math.round(f.at[0] / 4) * 4} ${f.at[1]} ${Math.round(f.at[2] / 4) * 4}`).sort();
+    expect(over(dressed('a', 0, 0), dressed('b', 0, 0, 1)), 'two storeys').toEqual(['-4 4 -4', '-4 4 4', '4 4 -4', '4 4 4']);
+    expect(over(dressed('a', 0, 0), dressed('b', 1, 0), dressed('c', 1, 1)), 'an L of three rooms, its inner corner at 4, 4').toEqual(['-4 0 -4', '-4 0 4', '12 0 -4', '12 0 12', '4 0 12']);
+    expect(over(dressed('a', 0, 0, 0, { '0,0,0:N': 'half', '0,0,0:E': 'half' })), 'two low walls').toEqual(['-4 0 -4', '-4 0 4', '4 0 -4']);
+  });
+
+  it.each(KITS)('%s: no pinhole in the corner column where two storeys meet or at the roof line', (facade) => {
+    const triangles = drawn(makeMap([room('a', 0, 0, 0, facade), room('b', 0, 0, 1, facade)]));
+    for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const) {
+      const corner = near(triangles, [cx * 4, 0, cz * 4], 3.2);
+      // How far from the room's middle the column's outer face stands.
+      const face = 7 - reach(corner, [cx * 7, 2, cz * 4.3], [-cx, 0, 0]);
+      const open: string[] = [];
+      // Looks steeply up at both joints, closer together than the kit's stone column is open there (0.17 mm).
+      for (const joint of [4, 8]) {
+        for (let mm = -0.6; mm < 0.6; mm += 0.02) if (reach(corner, [cx * (face + 2), joint + mm / 1000 - 2, cz * 4.3], [-cx, 1, 0]) > 2.002) open.push(`${joint} m up, ${mm.toFixed(2)} mm`);
+      }
+      expect(open.slice(0, 5), `corner ${cx}, ${cz}: ${open.length} looks get in`).toEqual([]);
+    }
   });
 });
