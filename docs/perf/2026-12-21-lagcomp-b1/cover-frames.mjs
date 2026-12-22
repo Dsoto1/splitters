@@ -195,6 +195,12 @@ async function one(who, fps, delay) {
     if (online) await sleep(PAUSE);
     return f;
   };
+  // OWN=1: also where the target's own screen has them (its camera) against where the match does, after each frame.
+  const own = [];
+  const ownRow = async () => {
+    const cam = await host.evaluate((i) => { const v = window.__cs.view; return (v.seats?.[i]?.camera ?? v.scene.activeCamera).globalPosition.x; }, tSeat);
+    own.push([+cam.toFixed(3), +(await sim((m, me, t) => m.slots[t].move.pos.x, target)).toFixed(3)]);
+  };
   const FT = 1000 / fps;
   const run = async (s, ms = FT) => { let f; for (let i = 0; i < Math.round((s * 1000) / ms); i++) f = await frame(ms); return f; };
   const put = (w, at) => sim((m, me, [w, at]) => void (m.slots[w].move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false }), [w, at]);
@@ -227,6 +233,7 @@ async function one(who, fps, delay) {
     let fired = false, was = null, after = 0;
     for (let i = 0; i < 6 * fps && after < Math.ceil(0.4 * fps); i++) {
       const f = await frame(FT);
+      if (process.env.OWN) await ownRow();
       await input(sPage, sCam, still);
       if (!f.at) continue;
       const step = was === null ? 0 : f.at[0] - was;
@@ -243,6 +250,7 @@ async function one(who, fps, delay) {
     const got = await sim(() => { globalThis.__on = false; return { log: globalThis.__log.slice(), real: globalThis.__real.slice() }; });
     await run(0.3, 50);
     const base = { mode: MODE, ...(online ? { link: who } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
+    if (process.env.OWN) { writeFileSync(`${OUT}/own-${MODE}-${who}-${fps}-${phase}.json`, JSON.stringify(own)); own.length = 0; }
     let unread = 0;
     for (const r of got.log) { const read = reads.get(r.sent); if (read === undefined) { unread++; continue; } out.push({ ...base, ...r, drawnX: +r.drawnX.toFixed(3), hostX: +r.hostX.toFixed(3), read }); }
     console.log(JSON.stringify({ ...base, held: await sPage.evaluate(() => window.__held), rewind: got.log.length ? got.log.map((r) => r.tick - r.sent).sort((a, b) => a - b)[got.log.length >> 1] : null, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
