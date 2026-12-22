@@ -1,0 +1,2030 @@
+{
+ "maps": [
+  {
+   "average": 554089,
+   "stand": 469163,
+   "walk": 488921,
+   "p99": 3270119,
+   "heaviest": 3965449
+  },
+  {
+   "average": 13970638,
+   "stand": 13933188,
+   "walk": 13989750,
+   "p99": 14029698,
+   "heaviest": 14029698
+  }
+ ],
+ "sets": [
+  {
+   "copies": 1898,
+   "meshes": 260,
+   "buffers": 2080,
+   "trianglesStored": 212622,
+   "thin": 7083,
+   "geometryMB": 17.39
+  }
+ ],
+ "groups": [
+  [
+   "envshadow_conifer.pine_tall.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1621438,
+     42.1
+    ],
+    "stand P1": [
+     1265,
+     0.1
+    ],
+    "walk P2": [
+     1618740,
+     42
+    ],
+    "walk P1": [
+     5883,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.pine_tall.summer_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1536841,
+     42.1
+    ],
+    "stand P1": [
+     3010,
+     0.1
+    ],
+    "walk P2": [
+     1534284,
+     42
+    ],
+    "walk P1": [
+     4563,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.pine_tall.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1480443,
+     42.1
+    ],
+    "stand P1": [
+     12477,
+     0.2
+    ],
+    "walk P2": [
+     1477980,
+     42
+    ],
+    "walk P1": [
+     9355,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.pine_tall.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1409946,
+     42.1
+    ],
+    "stand P1": [
+     5502,
+     0.1
+    ],
+    "walk P2": [
+     1407600,
+     42
+    ],
+    "walk P1": [
+     10139,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.autumn_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1110564,
+     42.1
+    ],
+    "stand P1": [
+     2317,
+     0.1
+    ],
+    "walk P2": [
+     1108716,
+     42
+    ],
+    "walk P1": [
+     3690,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.spruce.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     852218,
+     42.1
+    ],
+    "stand P1": [
+     734,
+     0.1
+    ],
+    "walk P2": [
+     850800,
+     42
+    ],
+    "walk P1": [
+     2342,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.autumn_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     837067,
+     42.1
+    ],
+    "stand P1": [
+     3895,
+     0.1
+    ],
+    "walk P2": [
+     835674,
+     42
+    ],
+    "walk P1": [
+     6105,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.spruce.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 12,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     826651,
+     36.1
+    ],
+    "stand P1": [
+     3698,
+     0.1
+    ],
+    "walk P2": [
+     825276,
+     36
+    ],
+    "walk P1": [
+     5700,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.spruce.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     818129,
+     42.1
+    ],
+    "stand P1": [
+     6023,
+     0.2
+    ],
+    "walk P2": [
+     816768,
+     42
+    ],
+    "walk P1": [
+     4657,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.autumn_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     770764,
+     42.1
+    ],
+    "stand P1": [
+     752,
+     0.1
+    ],
+    "walk P2": [
+     769482,
+     42
+    ],
+    "walk P1": [
+     2551,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_conifer.spruce.summer_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     681774,
+     42.1
+    ],
+    "stand P1": [
+     1164,
+     0.1
+    ],
+    "walk P2": [
+     680640,
+     42
+    ],
+    "walk P1": [
+     1980,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.autumn_l#_p#_#:# | kept: static",
+   {
+    "meshes": 14,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     679599,
+     42.1
+    ],
+    "stand P1": [
+     4813,
+     0.2
+    ],
+    "walk P2": [
+     678468,
+     42
+    ],
+    "walk P1": [
+     3923,
+     0.2
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/repeating_arbalest.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     180300,
+     3
+    ],
+    "stand P2": [
+     180300,
+     3
+    ],
+    "walk P1": [
+     180000,
+     3
+    ],
+    "walk P2": [
+     180000,
+     3
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/medkit.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     88948,
+     3
+    ],
+    "stand P2": [
+     88948,
+     3
+    ],
+    "walk P1": [
+     88800,
+     3
+    ],
+    "walk P2": [
+     88800,
+     3
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/flintlock_pistol.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     72120,
+     3
+    ],
+    "stand P2": [
+     72120,
+     3
+    ],
+    "walk P1": [
+     72000,
+     3
+    ],
+    "walk P2": [
+     72000,
+     3
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_cull:#:-#:# | kept: static",
+   {
+    "meshes": 10,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     128800,
+     30.1
+    ],
+    "stand P1": [
+     1410,
+     0.4
+    ],
+    "walk P2": [
+     128586,
+     30
+    ],
+    "walk P1": [
+     1967,
+     0.5
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/holy_bomb.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     54090,
+     3
+    ],
+    "stand P2": [
+     54090,
+     3
+    ],
+    "walk P1": [
+     54000,
+     3
+    ],
+    "walk P2": [
+     54000,
+     3
+    ]
+   }
+  ],
+  [
+   "held_#_node# | refused: small caster",
+   {
+    "meshes": 2,
+    "changed": {
+     "stand": 198,
+     "walk": 600
+    },
+    "stand P1": [
+     24040,
+     2
+    ],
+    "stand P2": [
+     72120,
+     6
+    ],
+    "walk P1": [
+     22447,
+     1.9
+    ],
+    "walk P2": [
+     72000,
+     6
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.maple.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 12,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     80191,
+     36.1
+    ],
+    "stand P1": [
+     328,
+     0.1
+    ],
+    "walk P2": [
+     80058,
+     36
+    ],
+    "walk P1": [
+     677,
+     0.2
+    ]
+   }
+  ],
+  [
+   "meshy_dale | refused: skeleton",
+   {
+    "meshes": 2,
+    "changed": {
+     "stand": 99,
+     "walk": 468
+    },
+    "stand P1": [
+     16947,
+     1
+    ],
+    "stand P2": [
+     50842,
+     3
+    ],
+    "walk P1": [
+     20726,
+     1.2
+    ],
+    "walk P2": [
+     56848,
+     3.4
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.maple.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 10,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     65611,
+     30.1
+    ],
+    "stand P1": [
+     686,
+     0.3
+    ],
+    "walk P2": [
+     65502,
+     30
+    ],
+    "walk P1": [
+     434,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.maple.summer_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 12,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     58321,
+     36.1
+    ],
+    "stand P1": [
+     144,
+     0.1
+    ],
+    "walk P2": [
+     58224,
+     36
+    ],
+    "walk P1": [
+     161,
+     0.1
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/gladius.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 256
+    },
+    "walk P1": [
+     26400,
+     2.2
+    ],
+    "walk P2": [
+     30880,
+     2.6
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.maple.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 8,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     43741,
+     24
+    ],
+    "stand P1": [
+     28,
+     0
+    ],
+    "walk P2": [
+     43668,
+     24
+    ],
+    "walk P1": [
+     32,
+     0
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.laurel.green_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     43633,
+     18
+    ],
+    "stand P1": [
+     66,
+     0
+    ],
+    "walk P2": [
+     43560,
+     18
+    ],
+    "walk P1": [
+     105,
+     0.1
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_cull:#:-#:-# | kept: static",
+   {
+    "meshes": 9,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     41018,
+     27
+    ],
+    "stand P1": [
+     591,
+     0.3
+    ],
+    "walk P2": [
+     40950,
+     27
+    ],
+    "walk P1": [
+     676,
+     0.3
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.laurel.green_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 8,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     40988,
+     24
+    ],
+    "stand P1": [
+     352,
+     0.1
+    ],
+    "walk P2": [
+     40920,
+     24
+    ],
+    "walk P1": [
+     391,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.laurel.green_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     38344,
+     18
+    ],
+    "stand P1": [
+     81,
+     0
+    ],
+    "walk P2": [
+     38280,
+     18
+    ],
+    "walk P1": [
+     126,
+     0
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_cull:#:#:-# | kept: static",
+   {
+    "meshes": 9,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     37019,
+     27
+    ],
+    "stand P1": [
+     550,
+     0.3
+    ],
+    "walk P2": [
+     36957,
+     27
+    ],
+    "walk P1": [
+     603,
+     0.3
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_cull:#:#:# | kept: static",
+   {
+    "meshes": 8,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     35528,
+     24
+    ],
+    "stand P1": [
+     570,
+     0.3
+    ],
+    "walk P2": [
+     35469,
+     24
+    ],
+    "walk P1": [
+     616,
+     0.3
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_pickups/health_large.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     14562,
+     3
+    ],
+    "stand P2": [
+     14562,
+     3
+    ],
+    "walk P1": [
+     14298,
+     3
+    ],
+    "walk P2": [
+     14538,
+     3
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.laurel.green_l#_p#_#:# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     23800,
+     18
+    ],
+    "stand P1": [
+     249,
+     0.2
+    ],
+    "walk P2": [
+     23760,
+     18
+    ],
+    "walk P1": [
+     212,
+     0.1
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_static_guns/zulu_shield.glb_# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 198
+    },
+    "walk P1": [
+     6545,
+     0.8
+    ],
+    "walk P2": [
+     15931,
+     2
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.broadleaf.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     21636,
+     18
+    ],
+    "stand P1": [
+     227,
+     0.2
+    ],
+    "walk P2": [
+     21600,
+     18
+    ],
+    "walk P1": [
+     217,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.broadleaf.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     18030,
+     18
+    ],
+    "stand P1": [
+     153,
+     0.1
+    ],
+    "walk P2": [
+     18000,
+     18
+    ],
+    "walk P1": [
+     185,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     16576,
+     12
+    ],
+    "stand P1": [
+     175,
+     0.1
+    ],
+    "walk P2": [
+     16548,
+     12
+    ],
+    "walk P1": [
+     147,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     16576,
+     18
+    ],
+    "stand P1": [
+     8,
+     0
+    ],
+    "walk P2": [
+     16548,
+     18
+    ],
+    "walk P1": [
+     49,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.broadleaf.summer_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     15626,
+     18
+    ],
+    "walk P2": [
+     15600,
+     18
+    ],
+    "walk P1": [
+     8,
+     0
+    ]
+   }
+  ],
+  [
+   "meshy_dale_lod | refused: skeleton",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     8472,
+     2
+    ],
+    "stand P2": [
+     12708,
+     3
+    ],
+    "walk P2": [
+     11165,
+     2.6
+    ],
+    "walk P1": [
+     3409,
+     0.8
+    ]
+   }
+  ],
+  [
+   "envshadow_shrub.broadleaf.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 6,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     14424,
+     18
+    ],
+    "stand P1": [
+     33,
+     0
+    ],
+    "walk P2": [
+     14400,
+     18
+    ],
+    "walk P1": [
+     34,
+     0
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_pickupShape_# | refused: copies without a version",
+   {
+    "meshes": 5,
+    "changed": {
+     "stand": 396,
+     "walk": 1446
+    },
+    "stand P1": [
+     6491,
+     12
+    ],
+    "stand P2": [
+     6491,
+     12
+    ],
+    "walk P1": [
+     6491,
+     12.6
+    ],
+    "walk P2": [
+     6508,
+     13.2
+    ]
+   }
+  ],
+  [
+   "envshadow_broadleaf.oak.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     8288,
+     12
+    ],
+    "stand P1": [
+     4,
+     0
+    ],
+    "walk P2": [
+     8274,
+     12
+    ],
+    "walk P1": [
+     43,
+     0.1
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_both:#:#:-# | kept: static",
+   {
+    "meshes": 13,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     4922,
+     39.1
+    ],
+    "stand P1": [
+     31,
+     0.3
+    ],
+    "walk P2": [
+     4914,
+     39
+    ],
+    "walk P1": [
+     42,
+     0.3
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_both:#:-#:-# | kept: static",
+   {
+    "meshes": 13,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     3660,
+     39.1
+    ],
+    "stand P1": [
+     33,
+     0.2
+    ],
+    "walk P2": [
+     3654,
+     39
+    ],
+    "walk P1": [
+     43,
+     0.3
+    ]
+   }
+  ],
+  [
+   "envshadow_fern.bracken.summer_l#_p#_#:# | kept: static",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     2861,
+     12
+    ],
+    "stand P1": [
+     21,
+     0.1
+    ],
+    "walk P2": [
+     2856,
+     12
+    ],
+    "walk P1": [
+     22,
+     0.1
+    ]
+   }
+  ],
+  [
+   "envshadow_fern.bracken.summer_l#_p#_#:-# | kept: static",
+   {
+    "meshes": 3,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     2692,
+     9
+    ],
+    "stand P1": [
+     3,
+     0
+    ],
+    "walk P2": [
+     2688,
+     9
+    ],
+    "walk P1": [
+     7,
+     0
+    ]
+   }
+  ],
+  [
+   "envshadow_fern.bracken.summer_l#_p#_-#:-# | kept: static",
+   {
+    "meshes": 3,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     2524,
+     9
+    ],
+    "stand P1": [
+     4,
+     0
+    ],
+    "walk P2": [
+     2520,
+     9
+    ],
+    "walk P1": [
+     4,
+     0
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_both:#:-#:# | kept: static",
+   {
+    "meshes": 10,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     2013,
+     30.1
+    ],
+    "stand P1": [
+     18,
+     0.2
+    ],
+    "walk P2": [
+     2010,
+     30
+    ],
+    "walk P1": [
+     25,
+     0.3
+    ]
+   }
+  ],
+  [
+   "pickupBatch_#_whole_guns/molotov.glb | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P1": [
+     3782,
+     2
+    ],
+    "stand P2": [
+     5673,
+     3
+    ],
+    "walk P2": [
+     1331,
+     0.7
+    ],
+    "walk P1": [
+     581,
+     0.3
+    ]
+   }
+  ],
+  [
+   "shadowProxy_#_both:#:#:# | kept: static",
+   {
+    "meshes": 9,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1581,
+     27
+    ],
+    "stand P1": [
+     20,
+     0.3
+    ],
+    "walk P2": [
+     1578,
+     27
+    ],
+    "walk P1": [
+     18,
+     0.2
+    ]
+   }
+  ],
+  [
+   "envshadow_fern.bracken.summer_l#_p#_-#:# | kept: static",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1515,
+     12
+    ],
+    "stand P1": [
+     4,
+     0
+    ],
+    "walk P2": [
+     1512,
+     12
+    ],
+    "walk P1": [
+     6,
+     0
+    ]
+   }
+  ],
+  [
+   "static_kit/drum.steel.red.glb_lod# | kept: stood still",
+   {
+    "meshes": 2,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     1226,
+     6
+    ],
+    "walk P2": [
+     1462,
+     4.2
+    ]
+   }
+  ],
+  [
+   "static_batch_near_#_props/mv_planter.glb_p# | refused: copies without a version",
+   {
+    "meshes": 3,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "walk P1": [
+     144,
+     0.8
+    ],
+    "walk P2": [
+     1063,
+     5.6
+    ]
+   }
+  ],
+  [
+   "sc_door_f#eutv#d#u_bar#_parts | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P2": [
+     613,
+     3
+    ],
+    "stand P1": [
+     3,
+     0
+    ],
+    "walk P2": [
+     612,
+     3
+    ],
+    "walk P1": [
+     4,
+     0
+    ]
+   }
+  ],
+  [
+   "static_kit/drum.steel.red.glb_# | refused: a source of instances without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "walk P1": [
+     270,
+     0.3
+    ],
+    "walk P2": [
+     270,
+     0.3
+    ]
+   }
+  ],
+  [
+   "static_props/woodpile.glb_# | refused: a source of instances without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P1": [
+     192,
+     3
+    ],
+    "stand P2": [
+     192,
+     3
+    ],
+    "walk P1": [
+     192,
+     3
+    ],
+    "walk P2": [
+     192,
+     3
+    ]
+   }
+  ],
+  [
+   "static_kit/drum.steel_open.red.glb_lod# | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     343,
+     3
+    ],
+    "walk P2": [
+     342,
+     3
+    ]
+   }
+  ],
+  [
+   "sc_block_#g#hhmbb#_lip | kept: stood still",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 396,
+     "walk": 1200
+    },
+    "stand P2": [
+     144,
+     12
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     144,
+     12
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_block_#yyz#ja#jn_lip | kept: stood still",
+   {
+    "meshes": 4,
+    "changed": {
+     "stand": 396,
+     "walk": 1200
+    },
+    "stand P2": [
+     144,
+     12
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     144,
+     12
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_door_f#eutv#d#u_pier-#_parts | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     108,
+     3
+    ],
+    "stand P1": [
+     1,
+     0
+    ],
+    "walk P2": [
+     108,
+     3
+    ],
+    "walk P1": [
+     1,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_light_qyfwi#o_cord | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     72,
+     3
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     72,
+     3
+    ],
+    "walk P1": [
+     1,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_light_aa#nbqpmsu_cord | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     72,
+     3
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     72,
+     3
+    ],
+    "walk P1": [
+     1,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_light_kn#clvd#rd_cord | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     72,
+     3
+    ],
+    "walk P2": [
+     72,
+     3
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_light_g#b#b#mis_cord | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     72,
+     3
+    ],
+    "walk P2": [
+     72,
+     3
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_light_tqh#svl#r_cord | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "stand P2": [
+     72,
+     3
+    ],
+    "walk P2": [
+     72,
+     3
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "static_batch_near_#_props/bucket.glb_p# | refused: copies without a version",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 0,
+     "walk": 0
+    },
+    "walk P1": [
+     11,
+     0.2
+    ],
+    "walk P2": [
+     40,
+     0.6
+    ]
+   }
+  ],
+  [
+   "sc_block_#g#hhmbb#_body | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P2": [
+     36,
+     3
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     36,
+     3
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "sc_block_#yyz#ja#jn_body | kept: stood still",
+   {
+    "meshes": 1,
+    "changed": {
+     "stand": 99,
+     "walk": 300
+    },
+    "stand P2": [
+     36,
+     3
+    ],
+    "stand P1": [
+     0,
+     0
+    ],
+    "walk P2": [
+     36,
+     3
+    ],
+    "walk P1": [
+     0,
+     0
+    ]
+   }
+  ]
+ ],
+ "light": [
+  0.09212895431109787,
+  -0.8735929021645833,
+  0.4778574024384307
+ ],
+ "reach": {
+  "pickupBatch_#_pickupShape_# | refused: copies without a version": {
+   "minX": -44.21098411679268,
+   "maxX": 44.25473051667213,
+   "minZ": -60.62040248215199,
+   "maxZ": 50.634972697496416,
+   "copies": 25
+  },
+  "pickupBatch_#_static_pickups/health_large.glb_# | refused: copies without a version": {
+   "minX": -4.290981450625491,
+   "maxX": 4.291567485365422,
+   "minZ": -34.28822723511061,
+   "maxZ": 26.24156587623518,
+   "copies": 2
+  },
+  "pickupBatch_#_static_guns/holy_bomb.glb_# | refused: copies without a version": {
+   "minX": -36.195245170841005,
+   "maxX": 0.2141095101185444,
+   "minZ": 3.8115454478513406,
+   "maxZ": 38.187124720036316,
+   "copies": 6
+  },
+  "pickupBatch_#_static_guns/repeating_arbalest.glb_# | refused: copies without a version": {
+   "minX": -30.46930682696962,
+   "maxX": 40.74786977955337,
+   "minZ": -60.655334927474215,
+   "maxZ": 50.77060641670614,
+   "copies": 5
+  },
+  "pickupBatch_#_static_guns/flintlock_pistol.glb_# | refused: copies without a version": {
+   "minX": -30.0792855618991,
+   "maxX": 30.34907295741163,
+   "minZ": -60.235700795187455,
+   "maxZ": 50.39301350738019,
+   "copies": 3
+  },
+  "pickupBatch_#_whole_guns/molotov.glb | refused: copies without a version": {
+   "minX": 35.886028168121676,
+   "maxX": 36.13440316627781,
+   "minZ": -12.162108521549843,
+   "maxZ": -11.861604839531845,
+   "copies": 2
+  },
+  "pickupBatch_#_static_guns/medkit.glb_# | refused: copies without a version": {
+   "minX": -24.23184783395771,
+   "maxX": 24.223067379451976,
+   "minZ": -12.22445949677276,
+   "maxZ": 30.221644354673963,
+   "copies": 4
+  },
+  "envshadow_broadleaf.oak.summer_l#_p#_-#:# | kept: static": {
+   "minX": -50.38488011635661,
+   "maxX": -43.63807978388786,
+   "minZ": 54.20591998705149,
+   "maxZ": 61.25952002196789,
+   "copies": 4
+  },
+  "envshadow_broadleaf.oak.summer_l#_p#_#:# | kept: static": {
+   "minX": 20.615119883643388,
+   "maxX": 49.36192021611214,
+   "minZ": 25.205919987051487,
+   "maxZ": 48.25952002196789,
+   "copies": 8
+  },
+  "envshadow_broadleaf.oak.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -49.38488011635661,
+   "maxX": -42.63807978388786,
+   "minZ": -74.79408001294851,
+   "maxZ": -7.740479978032113,
+   "copies": 8
+  },
+  "envshadow_broadleaf.maple.summer_l#_p#_#:# | kept: static": {
+   "minX": 14.638663940707588,
+   "maxX": 61.510367693762646,
+   "minZ": 3.2451790435383714,
+   "maxZ": 97.82099661421209,
+   "copies": 36
+  },
+  "envshadow_broadleaf.maple.summer_l#_p#_-#:# | kept: static": {
+   "minX": -91.54780476366744,
+   "maxX": -3.966673568637262,
+   "minZ": -4.630050068176644,
+   "maxZ": 75.34277629482753,
+   "copies": 44
+  },
+  "envshadow_broadleaf.maple.summer_l#_p#_#:-# | kept: static": {
+   "minX": -5.1531004790452215,
+   "maxX": 72.13120194134247,
+   "minZ": -94.39413751416953,
+   "maxZ": -16.262935422652845,
+   "copies": 32
+  },
+  "envshadow_shrub.broadleaf.summer_l#_p#_#:# | kept: static": {
+   "minX": 4.898432815964583,
+   "maxX": 91.0225991986905,
+   "minZ": 1.394804306267659,
+   "maxZ": 95.62907034245723,
+   "copies": 36
+  },
+  "envshadow_shrub.broadleaf.summer_l#_p#_-#:# | kept: static": {
+   "minX": -74.40727519970677,
+   "maxX": 0.8321337611092048,
+   "minZ": 7.13587503691906,
+   "maxZ": 103.65906742541648,
+   "copies": 30
+  },
+  "envshadow_shrub.broadleaf.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -70.85543523216384,
+   "maxX": -9.488481154203605,
+   "minZ": -82.070666076809,
+   "maxZ": -10.718762717939924,
+   "copies": 24
+  },
+  "envshadow_shrub.broadleaf.summer_l#_p#_#:-# | kept: static": {
+   "minX": 11.979143197047057,
+   "maxX": 74.99471186285312,
+   "minZ": -119.67411783260124,
+   "maxZ": -35.99933214240004,
+   "copies": 26
+  },
+  "envshadow_shrub.laurel.green_l#_p#_#:# | kept: static": {
+   "minX": 0.342876466060126,
+   "maxX": 82.63960099103365,
+   "minZ": 17.47527321219681,
+   "maxZ": 103.56052608502786,
+   "copies": 36
+  },
+  "envshadow_shrub.laurel.green_l#_p#_-#:# | kept: static": {
+   "minX": -87.95331985555651,
+   "maxX": -4.240288526026777,
+   "minZ": -0.25882623188773124,
+   "maxZ": 100.48401861789424,
+   "copies": 62
+  },
+  "envshadow_shrub.laurel.green_l#_p#_-#:-# | kept: static": {
+   "minX": -93.87628044265013,
+   "maxX": 1.4303959796515713,
+   "minZ": -118.72416134796848,
+   "maxZ": 0.9353639544154824,
+   "copies": 66
+  },
+  "envshadow_shrub.laurel.green_l#_p#_#:-# | kept: static": {
+   "minX": 7.3234240984142716,
+   "maxX": 90.31528459401967,
+   "minZ": -116.73527597442691,
+   "maxZ": 1.8173292209495386,
+   "copies": 58
+  },
+  "envshadow_conifer.pine_tall.summer_l#_p#_#:# | kept: static": {
+   "minX": -8.88367641502873,
+   "maxX": 132.49361374206353,
+   "minZ": -7.7477878415404575,
+   "maxZ": 142.93471882567928,
+   "copies": 840
+  },
+  "envshadow_conifer.pine_tall.summer_l#_p#_-#:# | kept: static": {
+   "minX": -132.22345923715466,
+   "maxX": 10.457585333654492,
+   "minZ": -7.290701768882627,
+   "maxZ": 141.44022888927077,
+   "copies": 800
+  },
+  "envshadow_conifer.pine_tall.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -133.76982580882446,
+   "maxX": 6.243542650581617,
+   "minZ": -160.73148433543838,
+   "maxZ": 5.880614664293262,
+   "copies": 920
+  },
+  "envshadow_conifer.pine_tall.summer_l#_p#_#:-# | kept: static": {
+   "minX": -8.736116811785678,
+   "maxX": 131.27906778376246,
+   "minZ": -156.66704368264004,
+   "maxZ": 5.4809643929461345,
+   "copies": 872
+  },
+  "envshadow_conifer.spruce.summer_l#_p#_#:# | kept: static": {
+   "minX": -0.47534773366786,
+   "maxX": 129.76925162827962,
+   "minZ": -5.0298117607916595,
+   "maxZ": 139.2222186468322,
+   "copies": 384
+  },
+  "envshadow_conifer.spruce.summer_l#_p#_-#:# | kept: static": {
+   "minX": -129.49346829761245,
+   "maxX": 3.997470533758781,
+   "minZ": -3.3201703449938123,
+   "maxZ": 142.65166553417032,
+   "copies": 388
+  },
+  "envshadow_conifer.spruce.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -131.29050876752524,
+   "maxX": 5.138087929919578,
+   "minZ": -155.71006918383418,
+   "maxZ": -1.6950707065399797,
+   "copies": 400
+  },
+  "envshadow_conifer.spruce.summer_l#_p#_#:-# | kept: static": {
+   "minX": -3.2229463842460433,
+   "maxX": 130.28831483280945,
+   "minZ": -159.0661553229799,
+   "maxZ": 6.101137189677857,
+   "copies": 320
+  },
+  "envshadow_broadleaf.maple.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -87.94183718604528,
+   "maxX": -25.56824266123943,
+   "minZ": -99.99092723688759,
+   "maxZ": -44.170092698199795,
+   "copies": 24
+  },
+  "envshadow_broadleaf.oak.autumn_l#_p#_#:# | kept: static": {
+   "minX": -10.827887646370073,
+   "maxX": 135.1173537577617,
+   "minZ": -5.404412101629077,
+   "maxZ": 142.2921158746738,
+   "copies": 328
+  },
+  "envshadow_broadleaf.oak.autumn_l#_p#_-#:# | kept: static": {
+   "minX": -135.27524472996038,
+   "maxX": 6.533523216881349,
+   "minZ": -7.279311043817081,
+   "maxZ": 145.8910809973654,
+   "copies": 404
+  },
+  "envshadow_broadleaf.oak.autumn_l#_p#_-#:-# | kept: static": {
+   "minX": -132.32521054900712,
+   "maxX": 3.062087620059941,
+   "minZ": -160.37925731865317,
+   "maxZ": 5.62912147925897,
+   "copies": 372
+  },
+  "envshadow_broadleaf.oak.autumn_l#_p#_#:-# | kept: static": {
+   "minX": -7.956382973451582,
+   "maxX": 133.3386191013417,
+   "minZ": -160.90795887560864,
+   "maxZ": 6.421048367716651,
+   "copies": 536
+  },
+  "envshadow_fern.bracken.summer_l#_p#_#:# | kept: static": {
+   "minX": 16.075093333392562,
+   "maxX": 92.96867625382082,
+   "minZ": 6.157453850806213,
+   "maxZ": 91.60466415702476,
+   "copies": 17
+  },
+  "envshadow_fern.bracken.summer_l#_p#_-#:# | kept: static": {
+   "minX": -91.07680101184769,
+   "maxX": -28.36945007864934,
+   "minZ": 26.949270250347706,
+   "maxZ": 96.22367799558837,
+   "copies": 9
+  },
+  "envshadow_fern.bracken.summer_l#_p#_-#:-# | kept: static": {
+   "minX": -73.14937407811185,
+   "maxX": -6.198024194773019,
+   "minZ": -113.67919179241193,
+   "maxZ": -3.450615915786045,
+   "copies": 15
+  },
+  "envshadow_fern.bracken.summer_l#_p#_#:-# | kept: static": {
+   "minX": 1.2130646493799908,
+   "maxX": 77.69909770942695,
+   "minZ": -111.79119205881526,
+   "maxZ": -8.149029980891072,
+   "copies": 16
+  },
+  "pickupBatch_#_static_guns/gladius.glb_# | refused: copies without a version": {
+   "minX": -18.37058101632113,
+   "maxX": -13.613093875538528,
+   "minZ": -17.441079615635935,
+   "maxZ": 16.430165635834012,
+   "copies": 2
+  },
+  "pickupBatch_#_static_guns/zulu_shield.glb_# | refused: copies without a version": {
+   "minX": -10.17300397748302,
+   "maxX": -9.82699602251698,
+   "minZ": 9.71013063075754,
+   "maxZ": 10.28986936924246,
+   "copies": 1
+  },
+  "static_batch_near_#_props/mv_planter.glb_p# | refused: copies without a version": {
+   "minX": -22.62000000476837,
+   "maxX": -21.37999999523163,
+   "minZ": -12.300000384449959,
+   "maxZ": -11.900000378489494,
+   "copies": 3
+  },
+  "static_batch_near_#_props/bucket.glb_p# | refused: copies without a version": {
+   "minX": -38.62006517499685,
+   "maxX": -38.37993482500315,
+   "minZ": 9.379934825003147,
+   "maxZ": 9.620065174996853,
+   "copies": 1
+  }
+ },
+ "p50": 14466827,
+ "heaviest": 17995147,
+ "walked": 66
+}
