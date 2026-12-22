@@ -34,6 +34,7 @@ import {
   type EditCommand,
   type MapDocument,
   type SetPieceDefinition,
+  ROOF_KINDS,
 } from '../src/index.ts';
 
 const lib = builtInSetPieces();
@@ -237,6 +238,74 @@ describe('a structure that is also in My structures', () => {
     const map = mapWithCopies();
     const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
     expect([s.def.building.rev, edges(s.def)['1,0:S'], edges(s.def)['4,0:S']]).toEqual([3, 'door', 'window']);
+  });
+});
+
+describe('Save writes the structure as it stands in the designer', () => {
+  /** The Gatehouse opened with `before` in its data, changed on the scratch map, then saved on a map with three copies. */
+  const saved = (before: Partial<BuildingData>, change: (doc: MapDocument) => MapDocument) => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, ...before }), category: 'My structures' } as Built;
+    const map: MapDocument = { ...mapWithCopies(), setPieceDefs: [def] };
+    const { doc, origin } = designerMap(def);
+    const there = change(doc);
+    const d = designedStructure(there, lib)!;
+    const moved: [number, number] = [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4];
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved });
+    return { def, there, s, after: applyCommand(map, s.command) };
+  };
+
+  it('its roof: every kind changed into every other, on the structure and on each of its copies', () => {
+    for (const from of ROOF_KINDS) {
+      for (const to of ROOF_KINDS) {
+        const r = saved({ roof: from }, (doc) => run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, to, lib)));
+        expect(r.s.def.building.roof, `${from} changed to ${to}`).toBe(to);
+        // The parts every copy is drawn and played with are that roof's.
+        expect(r.after.setPieceDefs![0]!.parts, `${from} changed to ${to}: its parts`).toEqual(buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, roof: to }).parts);
+      }
+    }
+  });
+
+  it('a roof nobody touches stays, also when a room is added', () => {
+    for (const roof of ROOF_KINDS) {
+      const r = saved({ roof }, (doc) => {
+        const p = doc.setPieces![0]!;
+        const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+        return run(doc, roomCommand(doc, { x0: ax + 3, y0: ay, x1: ax + 4, y1: ay + 1 }, 0, 'room', lib));
+      });
+      expect([r.s.def.building.roof, r.s.def.building.storeys.find((x) => x.z === 0)!.bays.length]).toEqual([roof, 10]);
+    }
+  });
+
+  it('everything else a structure holds: each setting changed, taken off, or left as it was', () => {
+    const settings: Partial<BuildingData> = {
+      style: 'timber',
+      roles: { stone: { material: 'core.pbr_brick_old' } },
+      paint: { '0:wall:h1,0': { material: 'core.pbr_steel', tint: '#aa2233' } },
+      hide: ['0:wall:h1,2'],
+      roof: 'gable',
+      posts: 'round',
+      off: ['rails'],
+      plinth: 0.5,
+    };
+    const base: BuildingData = { ...GATEHOUSE, storeys: GATEHOUSE.storeys.filter((x) => x.z === 0) };
+    const with_ = (doc: MapDocument, data: Partial<BuildingData>): MapDocument => {
+      const old = doc.setPieceDefs![0]! as Built;
+      const { rev: _rev, things: _things, ...rest } = { ...base, ...data };
+      return { ...doc, setPieceDefs: [{ ...old, ...buildingDefinition(old.id, old.displayName, rest) }] };
+    };
+    const plain = (b: BuildingData) => {
+      const { rev: _rev, ...rest } = b;
+      return rest;
+    };
+    for (const [name, value] of Object.entries(settings)) {
+      const one = { [name]: value } as Partial<BuildingData>;
+      const put = saved({ ...base }, (doc) => with_(doc, one));
+      expect(plain(put.s.def.building), `${name} put on`).toEqual({ ...plain(base), ...one });
+      const left = saved({ ...base, ...one }, (doc) => doc);
+      expect(plain(left.s.def.building), `${name} left as it was`).toEqual({ ...plain(base), ...one });
+      const off = saved({ ...base, ...one }, (doc) => with_(doc, {}));
+      expect(plain(off.s.def.building), `${name} taken off`).toEqual(plain(base));
+    }
   });
 });
 

@@ -282,9 +282,9 @@ export function saveStructureCommand(
 ): StructureSave {
   const rev = (opts.prev?.building.rev ?? 0) + 1;
   const thumb = opts.thumb === null ? undefined : (opts.thumb ?? opts.prev?.building.thumb);
-  // (v69: the style is the designed one's. The scratch map opens with the structure's own, so it is there unless changed.)
+  // (The structure as designed, its style and roof too: the scratch map opens with the structure's own, so what nobody
+  // changed is there. Until 2026-12-22 the roof it had before won here, and one chosen in the designer was lost.)
   const building: BuildingData = { ...designed.building, rev, ...(thumb ? { thumb } : {}) };
-  if (opts.prev?.building.roof) building.roof = opts.prev.building.roof;
   const base = buildingDefinition(opts.id, opts.displayName, building);
   const def: Built = { ...base, category: 'My structures', ...(opts.prev ? { packs: opts.prev.packs, ...(opts.prev.roles ? { roles: opts.prev.roles } : {}) } : {}), building };
   const prevId = opts.prev?.id;
