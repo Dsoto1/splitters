@@ -173,7 +173,7 @@ async function one(who, fps, delay) {
               const b = { ...tmpl, by: c, vel: { x: u[0] * v, y: u[1] * v, z: u[2] * v }, pos: near };
               // One letter a stamp, from the one sent on: - miss, h head, t torso, a arms, l legs.
               let s = '';
-              for (let t = cur.viewTick; t <= Math.min(m.tick, cur.viewTick + 12); t++) { const z = judge(c, b, eye, near, t); s += z === 'miss' || z === 'flying' ? '-' : z[0]; }
+              for (let t = cur.viewTick; t <= Math.min(m.tick, cur.viewTick + 24); t++) { const z = judge(c, b, eye, near, t); s += z === 'miss' || z === 'flying' ? '-' : z[0]; }
               row.aims.push([i, y, s]);
             }
           });

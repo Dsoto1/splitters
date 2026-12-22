@@ -4,7 +4,10 @@
 # since, and per 100 such aims; at the old stamp and B1's. Mixed versions: also at the stamp the build really sent.
 import json, sys
 T = 1000 / 60
-def at(s, k): return s[min(max(k, 0), len(s) - 1)]
+def at(s, k):
+    # (Never a stamp that wasn't judged: a long freeze puts the old one far past B1's.)
+    if k >= len(s): raise SystemExit(f'the stamp {k} ticks on was not judged (only {len(s)} were)')
+    return s[max(k, 0)]
 for f in sys.argv[1:]:
     rows = json.load(open(f))
     print('==', f)

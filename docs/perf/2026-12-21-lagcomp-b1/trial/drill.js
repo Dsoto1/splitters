@@ -171,7 +171,7 @@
     addEventListener('mousedown', (e) => { if (!document.pointerLockElement) return; e.stopImmediatePropagation(); if (e.button === 0) { mouse.fire = true; mouse.taken = false; } if (e.button === 2) mouse.aim = true; hand(); }, true);
     addEventListener('mouseup', (e) => { if (mouse.used && document.pointerLockElement) e.stopImmediatePropagation(); if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.aim = false; if (mouse.used) hand(); }, true);
   }
-  const hand = () => { mouse.used = true; window[key(1)] = { forward: 0, buttons: mouse.fire || !mouse.taken ? 2 : 0, zoom: mouse.aim }; };
+  const hand = () => { mouse.used = true; window[key(1)] = { forward: 0, buttons: (mouse.fire || !mouse.taken ? 2 : 0) | (mouse.aim ? 8 : 0), zoom: mouse.aim }; };
 
   /** Notes which frame made each of the shooter's inputs. */
   const watch = (local) => {
