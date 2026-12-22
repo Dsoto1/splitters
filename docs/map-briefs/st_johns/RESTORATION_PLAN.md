@@ -61,8 +61,8 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
   office look, the roof stair, the sniper on the roof.
 - **Change:** the gate tower no longer covers the third-floor windows behind it; paired windows and a lighter wall on
   the north front; the oak out of the entrance's line of sight (in the repair pack); a herringbone walk with lamps to
-  the gate tower; the hidden light strip, door name plates and brass stands in the office hall; portraits in the
-  frames; the grass strip in the south stair closed.
+  the gate tower (ready as a held list, in plain brick); the hidden light strip, door name plates and brass stands in the office hall; portraits in the
+  frames; the grass strip in the north stair closed (held list).
 - **Needs first:** office fit-out, prop groups.
 - **Play:** the only large roof on the map is reached here alone. A second way up (section 5) goes with this landing.
 - **Look from:** `ref/n2-devarne-north`, `ref/n5-gate-tower`, `ref/n1-corner-court`, `around/devarne-*`,
@@ -75,20 +75,20 @@ already do:
   lights go; walls, windows, roof, turrets and all the stairs stay. It frees 342 solid blocks, 150 props, 14 lights and
   3 prop models, so the whole map falls from 3,092 solid blocks to 2,750, under its limit of 3,000. Every route holds,
   with no traps for bots. **It lands only together with the fit-outs,** or DeVarne stands empty.
-- **`draft-devarne-outside.json`, 3 steps:** two lamps beside the way into the gate tower, ready as they are, and the
-  walk along the court front in brick. The walk waits: its brick has to end at the terrace, and a step list can't move
-  the end of a path yet (request 18).
+- **`draft-devarne-court.json`, 21 steps:** the walk along the court front in brick, ending at the terrace; the cobbled
+  walk whole across the lawn; two lamps beside the way into the gate tower, lit at night. It needs lane A's new steps
+  (request 18), not the fit-outs, so it can land before the hall's rebuild.
 
 What the draft showed about the fit-outs:
 
 - **They have to bring the hall's walls.** The Build tool draws walls on 4 m lines only, and the walls of these halls
   stand 1.35 m to either side of one. So partitions and office fronts belong in the fit-out, not in the shell.
-- **An office bay may use 20 solid blocks; today it uses 32.** With that, and the cadet rooms and the entry bays as they
-  are, the map ends just under its limit. It works if the office's posts, sills, caps and rails are drawn only, as the
-  trim of a style already is.
+- **An office bay may use 20 solid blocks; today it uses 34, or 27 with the display hall.** With 20, and the cadet rooms
+  and the entry bays as they are, the map ends just under its limit. It works if the office's posts, sills, caps and rails
+  are drawn only, as the trim of a style already is: 15 of the 34 are that thin.
 
-Still missing for the rest of this hall's list: requests 4 (paired windows), 6 (the stair's floor), 16 (the small office
-things), 20 (groups and fit-outs) and 22 (a bay with one closed side, behind the gate tower).
+Still missing for the rest of this hall's list: requests 4 (paired windows), 16 (the small office things), 20 (groups and
+fit-outs) and 22 (a bay with one closed side, behind the gate tower).
 
 ### Harlan Pryce and Ravelstone, the long dorm
 
@@ -105,6 +105,32 @@ things), 20 (groups and fit-outs) and 22 (a bay with one closed side, behind the
   close to its spawns.
 - **Look from:** `ref/p16-pryce-lawn`, `ref/p18-pryce-angle`, `around/pryce-*`, `inside/pryce-*`,
   `close/x33-pryce-arch`.
+
+**Drafted on a scratch copy (2026-12-22), not applied** (`pictures/pryce-draft.jpg`). What today's MapMaker can
+already do:
+
+- **`draft-pryce-officers.json`, 74 steps:** the officers' floor in the middle of the hall, on all three floors. Of the
+  four cadet rooms by the stair one becomes a washroom, one a shower room, and two together an office, so 48 of the 60
+  cadet rooms stay. The empty front room on the third floor becomes the officer's quarters, behind a door of its own. A
+  wall with shut double doors crosses the corridor; the way on leads round it over the open landing.
+- **`draft-pryce-wing.json`, 18 steps:** the low west wing before the hall's end door, with the Build tool: one room of 8
+  by 8 m, two round arches to the lawn, a dark double door, a parapet round its roof. The ground is levelled first, and the
+  two walks lead to the arches.
+
+**It does what the officers' floor is for:** the longest clear view along the corridor falls from 62 m to 32 m on every
+floor. With both lists every way still arrives, the worst 9 m longer, with no traps for bots. They add 18 solid blocks, 14
+props and 4 lights, and no prop model. They apply after the held lists too.
+
+What the draft showed about the fit-outs:
+
+- **Thin walls have to come with them.** A block set by hand is at least 20 cm wide; the halls' partitions are 6 and 12 cm.
+- **Joining two rooms** needs the partition between them gone first, so a fit-out for an office of two rooms has to take it
+  out itself.
+- **On the ground floor, set Z before Height.** Typed the other way round, a prop sinks 3 cm into the floor
+  (MAPMAKER_REQUESTS.md, "Found while drafting").
+
+Still missing for the rest of this hall's list: request 11 (the arch in the middle of the front, the band of small windows,
+the wide bay window) and the cadet room, washroom and office fit-outs (20).
 
 ### The Sentinel Chapel
 
@@ -168,12 +194,14 @@ things), 20 (groups and fit-outs) and 22 (a bay with one closed side, behind the
 ### Grounds
 
 - **Entrance:** smaller field stones on the cairn; flowers on its bed.
-- **Walks:** each ends at a door or another walk; the low curved wall follows the north walk instead of crossing it.
+- **Walks:** each ends at a door or another walk. The walk in front of Harlan Pryce goes round the low curved wall, and
+  four walks come out of the front walls they ran into (done, step 18).
 - **Ground against buildings:** floors meet the lawn (Fit ground to it), no bare slab edges.
 - **Planting:** 241 of 4,000 plants are used, the one budget with room. Hedges and beds along the foot of each hall,
   leaf litter under the oaks, a hedge round the quad.
-- **Lamps:** the 14 street lanterns in black, and a light at each of the 28 posts, none of which shines today (85
-  lights are free). Its cost gets a look on a real machine.
+- **Lamps:** the 14 street lanterns in black, and a light at each of the 28 posts, none of which shines today (held list,
+  `draft-lamps.json`; 201 of 256 lights with DeVarne's two). Whom they show, what they cost to draw and how many lights
+  that leaves for the rebuild: EVIDENCE_2026-12-22.md, section 4. **At most 230 in all,** for the sake of phones.
 
 ## 5. Ways up, and safer spawns
 
@@ -181,7 +209,7 @@ The owner wants ways up for bots to the roofs and third floors (2026-12-11), in 
 roof area has none today. Opening all of it would turn the match into a rooftop shoot-out, so this plan opens a few
 roofs and leaves the rest closed.
 
-**Tried on a scratch copy:** DeVarne's south stair already is a "Stair End Bay (3 floors, roof stair)". Putting that
+**Tried on a scratch copy:** DeVarne's north stair already is a "Stair End Bay (3 floors, roof stair)". Putting that
 piece in place of the west stairs of Harlan Pryce and Brennock takes 4 steps, no new prop model, 2 props and 16 more
 entities. Roof with a way up goes from 1,635 to 3,177 of about 6,600 m². No new traps for bots.
 
@@ -216,7 +244,12 @@ It builds nothing and changes no route, so it does not touch the reasons for the
 flagpole.
 
 The other visible faults need a shared piece first (MAPMAKER_REQUESTS.md): the chapel's white wall, the three open
-stairs, the hall ends, the pool link's brick, the annex wall, the grass in DeVarne's stair.
+stairs, the hall ends, the pool link's brick, the annex wall.
+
+**Five more lists are tried and held** (2026-12-22). The walks and what stands on them, and the floors with grass in them,
+come first; DeVarne's court and the lamps wait with the start hour. These four need lane A's new steps on main. The fifth
+leaves a single wall where two bays meet. What each does, with its checks: EVIDENCE_2026-12-22.md, sections 3 and 5. All wait
+for the owner.
 
 ## 7. The stone and the light ◆
 
@@ -237,7 +270,8 @@ chooses. Until then a piece's Materials in MapMaker can already show another sto
 
 **Time of day.** The whole day in 24 minutes is the owner's choice (2026-11-29) and stays. The map sets no hour to start
 from, so it starts at noon and a ten-minute match ends at 22:00 in the dark. ◆ Proposed: start at 08:00, one setting in
-MapMaker's Map card. A ten-minute match then runs from morning to 18:00, and a long one still sees the whole day.
+MapMaker's Map card. A ten-minute match then runs from morning to 18:00. A fifteen-minute one, which this map suggests at
+12 a side, ends at 23:00 and has the lamps for its last 4 min 37 s.
 
 ## 8. What MapMaker can do now that it couldn't when the campus was built
 
@@ -264,11 +298,11 @@ The campus was finished on 2 December. These came after it, and each has a place
 | Officers' floor as a room fit-out: office, washroom, stair hall | barracks, hotels, hospitals, schools |
 | Dorm, classroom, mess and washroom fit-outs | any school, barracks or prison map |
 | Two-storey traceried window with a stepped buttress | the Victorian Gothic sector, churches, castles |
-| Closed stone end for the Basement Stair Bay | any cellar with a street end |
+| Stone end, with its doorway, for the Basement Stair Bay | any cellar with a street end |
 | Roof stair as an option on every Stair End Bay | every multi-storey hall |
 | A coursed or lighter limestone with shade lift | castles, cathedrals, city halls |
 | Black street lantern | Victorian and small-town streets |
-| Steps for painting one part, bending a path, and placing a block in the headless tool | every map built from step lists |
+| Steps for painting one part, bending a path, and placing a block in the headless tool (on main since 2026-12-22) | every map built from step lists |
 
 ## 10. Checks for every landing
 

@@ -30,7 +30,32 @@ build time, other maps, pictures.
 
 A cache for the second seat would take the first cost away, not the second.
 
-## Next (lead, one at a time, numbers first)
-1. Border trees past some distance from the bounds cast from their lightest detail; those whose shadow can't reach ground a
-   player can stand on needn't cast. Nothing is kept between frames.
-2. Pickups: only the near copies cast.
+## Second form: every border tree casts from its lightest shape (`wip/fix-forest-light` a179b5c2b): stopped too
+One static set, the lightest level that casts, in every cascade. The lead's rule was to stop if the second player came out
+above today; it does, by 6 %.
+
+| Market Town, thousand shadow triangles a frame | Before: average | After: average | Before: heaviest | After: heaviest |
+|---|---|---|---|---|
+| High, two players: first | 1,418 | 504 | 1,599 | 959 |
+| High, two players: **second** | 1,911 | **2,029** | 1,953 | 2,088 |
+| High, one player | 1,379 | 468 | 1,531 | 867 |
+| Medium, two players (one shared map) | 397 | 208 | 505 | **661** |
+| Medium, one player | 361 | 172 | 465 | **570** |
+
+High, two players, both maps: typical frame 3,321 → 2,525, heaviest 3,534 → 3,047. The second player's forest alone, walking:
+1,047 → 1,177 thousand triangles and 275 → 762 draws (these count the map's own few static trees too). The sets: 228 meshes,
+2.8 MB. Medium's heaviest frame rises because its one map redraws the whole forest at once.
+
+Not measured: swapped seats, a map with a thin border, build time; no pictures, so nothing is known yet about how a shadow on
+playable ground would change.
+
+What it would take: fewer, wider squares for the draws, and for the second player either today's batches or a cache.
+
+## Which border trees can shade the map at all (headless; `forest-reach.txt`)
+Seven maps with a forest border (four more, Iron Coast, Norman Shores, Primeval Park and Shingle Point, could not be worked out
+without a renderer). With the map's own sun, 56-88 % of the trees and bushes throw no shadow into the map's bounds (Market Town 83 %, the
+furthest that does stands 20 m out); over the day cycle's hours, 24-59 % never do, and trees up to about 80 m out can.
+Heights are taken from flat ground. Leaving them out would still show: their shadows on the forest floor are seen from inside.
+
+## Next
+Pickups: only the near copies cast (lead).
