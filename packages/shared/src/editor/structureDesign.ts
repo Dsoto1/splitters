@@ -175,15 +175,21 @@ export function designedBuilding(doc: MapDocument, library: SetPieceLibrary = bu
 /** Props and lights: what a structure holds besides its parts (question 7). */
 const isThing = (e: MapEntity): e is Extract<MapEntity, { kind: 'prop' | 'light' }> => e.kind === 'prop' || e.kind === 'light';
 
-/** Why an edit of the scratch map can't be (Save would lose what it places), in plain words; null when it can. */
+/** What of a map a structure is made of: its building, its props and lights, the styles of your own it names (and the groups you work with). */
+const STRUCTURE_KEYS: ReadonlySet<string> = new Set<keyof MapDocument>(['setPieces', 'setPieceDefs', 'entities', 'lookDefs', 'groups']);
+
+/** Why an edit of the scratch map can't be (Save would lose what it does), in plain words; null when it can. */
 function designRefusal(before: MapDocument, after: MapDocument, library: SetPieceLibrary): string | null {
-  // Everything placed that is no part of the structure: tiles, gameplay pieces, blocks, fixed set pieces, paths, bot hints, notes.
+  // Everything else is the map's: tiles, the ground, paths, bot hints, notes, rules, the Map card's settings…
+  const theMaps = (Object.keys({ ...before, ...after }) as (keyof MapDocument)[]).some(
+    (k) => !STRUCTURE_KEYS.has(k) && after[k] !== before[k] && JSON.stringify(after[k]) !== JSON.stringify(before[k]),
+  );
+  // …and so are gameplay pieces, blocks and fixed set pieces.
   const strays = (d: MapDocument) => {
     const pieces = piecesFor(d, library);
-    const fixed = (d.setPieces ?? []).filter((p) => !isBuilding(pieces.get(p.piece)));
-    return d.classicStructure.tiles.length + d.entities.filter((e) => !isThing(e)).length + fixed.length + (d.paths?.length ?? 0) + (d.botHints?.length ?? 0) + (d.editorNotes?.length ?? 0);
+    return d.entities.filter((e) => !isThing(e)).length + (d.setPieces ?? []).filter((p) => !isBuilding(pieces.get(p.piece))).length;
   };
-  if (strays(after) > strays(before)) return 'a structure holds only its parts, props and lights; anything else goes on the map';
+  if (theMaps || strays(after) > strays(before)) return 'a structure holds only its parts, props and lights; anything else goes on the map';
   if (after.entities.filter(isThing).length > DESIGN_THING_LIMIT) return `a structure holds at most ${DESIGN_THING_LIMIT} props and lights`;
   // (Joined, a mirrored building would come out unmirrored, somewhere else than it stands: mergeCommand.)
   const all = buildingsOn(after, library);

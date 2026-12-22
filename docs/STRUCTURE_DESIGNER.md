@@ -71,7 +71,8 @@ the mode tabs. It opens:
   - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
-    blocks of cover, and says so. A structure pasted there joins with its props and lights. A mirrored structure takes no
+    blocks of cover, and says so. So is any change to what is the map's own: the scratch ground (T and Shift+B say so
+    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins with its props and lights. A mirrored structure takes no
     more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
     the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.

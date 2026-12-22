@@ -53,6 +53,7 @@ import {
   type MapDocument,
   type MapEntity,
   type SetPieceDefinition,
+  type TerrainData,
 } from '../src/index.ts';
 
 const lib = builtInSetPieces();
@@ -472,6 +473,7 @@ describe('what a structure can\'t hold is refused as it is placed', () => {
   const entity = (e: object): EditCommand => ({ kind: 'addEntities', entities: [{ id: 'e1', position: [10, 0, 10], ...e } as never] });
   const fixed = [...lib.pieces.values()].find((d) => !d.building)!;
   const path = { id: 'path1', kind: 'road', points: [[0, 0, 0], [8, 0, 0]], width: 4 };
+  const ground = (f: (t: TerrainData) => TerrainData): EditCommand => { const before = designerMap(null).doc.terrain!; return { kind: 'setTerrain', before, after: f(before) }; };
   const strays: Record<string, EditCommand> = {
     'a floor tile': { kind: 'addTiles', tiles: [{ id: 't1', tile: 'core.room', x: 4, y: 4, z: 0, rotation: 0 }] },
     'a pickup': entity({ kind: 'pickup', item: 'core.health_small', respawnSeconds: null }),
@@ -480,10 +482,27 @@ describe('what a structure can\'t hold is refused as it is placed', () => {
     'a fixed set piece': { kind: 'addSetPieces', setPieces: [{ id: 'f1', piece: fixed.id, x: 4, y: 4, z: 0, rotation: 0, mirror: false }] },
     'a path': { kind: 'setPaths', before: null, after: [path as never] },
     'a prop with a pickup (one paste)': { kind: 'batch', commands: [{ kind: 'addEntities', entities: [crate(1)] }, entity({ kind: 'pickup', item: 'core.health_small', respawnSeconds: null })] },
+    'a bot hint': { kind: 'setBotHints', before: null, after: [{ id: 'h1', kind: 'spot', position: [1, 0, 1] } as never] },
+    'a note': { kind: 'setNotes', before: null, after: [{ id: 'n1', position: [1, 0, 1], text: 'here' } as never] },
+    // (Changes to what is the map's, not placed: the scratch ground and the Map card, still reached with T, Shift+B and Ctrl+K.)
+    'the ground sculpted': ground((t) => ({ ...t, heights: t.heights.map((h, i) => (i ? h : h + 1)) })),
+    'the ground painted': ground((t) => ({ ...t, grounds: ['core.pbr_grass'], materials: t.materials.map(() => 1) })),
+    'the time of day': { kind: 'setTimeOfDay', before: null, after: 22 },
+    'the weather': { kind: 'setWeather', before: null, after: { fall: 'rain' } as never },
+    'the theme': { kind: 'setTheme', before: 'core.modern', after: 'core.medieval' },
+    'the name of the map': { kind: 'setMetadata', before: { name: 'Structure' }, after: { name: 'Harbour' } },
   };
 
   it.each(Object.keys(strays))('%s', (what) => {
     for (const { doc } of [designerMap(gatehouse()), designerMap(null)]) expect(() => withDesignJoined(doc, strays[what]!, lib)).toThrow('a structure holds only its parts, props and lights; anything else goes on the map');
+  });
+
+  it('an edit that changes nothing of the map goes through, and so do a group of props and a style of your own', () => {
+    const { doc } = designerMap(gatehouse());
+    const two = run(doc, { kind: 'addEntities', entities: [crate(1), crate(2)] });
+    expect(run(two, { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [] }, { kind: 'setTerrain', before: two.terrain, after: structuredClone(two.terrain) }] })).toEqual(two);
+    expect(run(two, { kind: 'setGroups', before: null, after: [{ id: 'g1', members: ['crate1', 'crate2'] } as never] }).groups).toHaveLength(1);
+    expect(run(two, { kind: 'setLookDefs', before: null, after: [{ id: 'my_brick', displayName: 'Brick', roles: {} }] }).lookDefs).toHaveLength(1);
   });
 
   it('props and lights go in, 256 of them at most; more can always be taken away', () => {
