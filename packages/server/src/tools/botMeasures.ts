@@ -1,5 +1,10 @@
-import { TICK_RATE, type GameEvent } from '@tiletrigger/shared';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, type GameEvent } from '@tiletrigger/shared';
 import type { Match } from '@tiletrigger/shared/match';
+
+/** A measured match's bots (bot-report): `total` of normal skill, each playing its look's own profile where it has one. */
+export function addReportBots(match: Match, total: number): void {
+  for (let i = 0; i < total; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+}
 
 /**
  * Behaviour measures (docs/BOTS.md "Measuring"; `pnpm bench` and the bot scorecard, `pnpm bot-report`): deaths soon
