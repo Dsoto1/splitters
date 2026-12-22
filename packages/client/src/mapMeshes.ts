@@ -233,6 +233,13 @@ function blendCellSurface(positions: Float32Array, normals: Float32Array, first:
   }
 }
 
+/** The terrain's vertices, in world space (none without terrain). */
+function* groundPoints(doc: MapDocument): Iterable<[number, number, number]> {
+  const t = doc.terrain;
+  if (!t) return;
+  for (let j = 0; j < t.rows; j++) for (let i = 0; i < t.cols; i++) yield [t.origin[0] + i * t.spacing, vertexY(t, i, j), t.origin[1] + j * t.spacing];
+}
+
 export class MapStyler {
   private readonly textures: Map<string, RawTexture>;
   private readonly materials: Map<string, StandardMaterial>;
@@ -260,20 +267,20 @@ export class MapStyler {
     // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
     const faces = facesFromHanded(list, all);
     this.buildBoxes(doc, list, name, faces);
-    this.buildSkirts(name);
+    this.buildSkirts(name, doc);
     this.buildTerrain(doc, name);
     return this.meshes;
   }
 
   /** The level's sun skirts (game/sunSkirts.ts), where the sun casts shadows (Medium and High). */
   private skirts: Mesh | null = null;
-  private buildSkirts(name: string): void {
+  private buildSkirts(name: string, doc: MapDocument): void {
     this.skirts?.dispose();
     this.skirts = null;
     if (!this.scene.getLightByName('sun')?.getShadowGenerator() || !perfOn('sunskirts')) return;
     // (See-through faces cast nothing: atmosphere.ts sortPending.)
     const like = this.meshes[0];
-    if (like) this.skirts = sunSkirtMesh(this.scene, this.built.filter((g) => g.solid).flatMap((g) => g.faces), `${name}_skirts`, like);
+    if (like) this.skirts = sunSkirtMesh(this.scene, this.built.filter((g) => g.solid).flatMap((g) => g.faces), `${name}_skirts`, like, groundPoints(doc));
     this.built = [];
   }
   /** The faces last built, by mesh, and whether its material casts (buildSkirts). */

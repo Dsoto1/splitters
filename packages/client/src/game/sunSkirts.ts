@@ -22,9 +22,12 @@ import { shadowProxyMaterial } from './shadowProxy.ts';
 export const SKIRT = 0.02;
 /** Two edges this near (m) are the same line: a cut face reaches half a millimetre past its cut (map/faces.ts SEAM). */
 const NEAR = 1.2e-3;
-const GRID = 0.01;
-/** Shorter meetings than this (m) are left. */
-const SHORT = 0.01;
+/** Lines are found by cells of this size (m): an odd one, so that round measures don't lie on the cells' edges. */
+const GRID = 0.01171;
+/** Meetings shorter than this (m) are left: what comes through is a speck, under a texel or two of the shadow map. */
+const SHORT = 0.1;
+/** Edges are kept by stretches of this length (m) along their line, and what lies under a corner by squares of it. */
+const REACH = 8;
 
 type V = readonly [number, number, number];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -48,64 +51,112 @@ export interface Skirts {
   indices: number[];
 }
 
-/** The skirts of a level's faces (`corners` clockwise from outside), in world space. */
-export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>[]): Skirts {
+/** The skirts of a level's faces (`corners` clockwise from outside), in world space. `ground`: the terrain's vertices. */
+export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>[], ground: Iterable<V> = []): Skirts {
   const edges: Edge[] = [];
-  const cells = new Map<string, Edge[]>();
-  const key = (d: V, x: number, y: number, z: number) => `${Math.round(d[0] * 50)},${Math.round(d[1] * 50)},${Math.round(d[2] * 50)}:${x},${y},${z}`;
-  // The cells a coordinate may match in: its own, and the next one when it is within NEAR of it.
-  const around = (v: number): number[] => {
-    const c = Math.floor(v / GRID);
-    const r = v - c * GRID;
-    return r < NEAR ? [c, c - 1] : r > GRID - NEAR ? [c, c + 1] : [c];
+  // By a hash of the line and the stretch of it (two lines on one number are told apart when they are compared).
+  const cells = new Map<number, Edge[]>();
+  const mix = (h: number, v: number) => Math.imul(h ^ (v | 0), 0x9e3779b1) ^ (h >>> 15);
+  const key = (d: V, x: number, y: number, z: number, t: number) => mix(mix(mix(mix(mix(mix(mix(17, Math.round(d[0] * 50)), Math.round(d[1] * 50)), Math.round(d[2] * 50)), x), y), z), t);
+  // The cells a coordinate may match in: its own, and the next one when it is within NEAR of it (0: none).
+  const next = (v: number): number => {
+    const r = v - Math.floor(v / GRID) * GRID;
+    return r < NEAR ? -1 : r > GRID - NEAR ? 1 : 0;
   };
-  const meet = (e: Edge, t0: number, t1: number) => void (e.met ??= []).push([t0, t1]);
+  // The lowest thing to see round each square: the sun comes in downwards, so a corner with nothing under it (a wall's
+  // foot on the ground) lights nothing.
+  const low = new Map<number, number>();
+  const square = (x: number, z: number) => mix(mix(29, x), z);
+  for (const [x, y, z] of ground)
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const k = square(Math.floor(x / REACH) + i, Math.floor(z / REACH) + j);
+        if (y < (low.get(k) ?? Infinity)) low.set(k, y);
+      }
+  for (const f of faces) {
+    let [x0, x1, z0, z1, y0] = [Infinity, -Infinity, Infinity, -Infinity, Infinity];
+    for (const p of f.corners) (x0 = Math.min(x0, p[0])), (x1 = Math.max(x1, p[0])), (z0 = Math.min(z0, p[2])), (z1 = Math.max(z1, p[2])), (y0 = Math.min(y0, p[1]));
+    // (An underside shows nothing of the sun, and a wall is lit down to the floor it stands on.)
+    if (f.normal[1] < 0.01) continue;
+    for (let x = Math.floor(x0 / REACH) - 1; x <= Math.floor(x1 / REACH) + 1; x++)
+      for (let z = Math.floor(z0 / REACH) - 1; z <= Math.floor(z1 / REACH) + 1; z++) {
+        const k = square(x, z);
+        if (y0 < (low.get(k) ?? Infinity)) low.set(k, y0);
+      }
+  }
   faces.forEach((f, face) => {
     // (A ceiling, or anything facing down, never catches the sun.)
     if (f.normal[1] < -0.01) return;
     const n = f.corners.length;
-    const c: V = [0, 1, 2].map((i) => f.corners.reduce((s, p) => s + p[i]!, 0) / n) as unknown as V;
+    let c: V | null = null;
     for (let i = 0; i < n; i++) {
       const p = f.corners[i]!;
       const q = f.corners[(i + 1) % n]!;
       let d: V = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
-      const len = Math.hypot(...d);
+      const len = Math.hypot(d[0], d[1], d[2]);
       if (len < SHORT) continue;
+      const mx = (p[0] + q[0]) / 2;
+      const mz = (p[2] + q[2]) / 2;
+      if (Math.max(p[1], q[1]) - 0.05 < (low.get(square(Math.floor(mx / REACH), Math.floor(mz / REACH))) ?? Infinity)) continue;
       d = [d[0] / len, d[1] / len, d[2] / len];
       const lead = Math.abs(d[0]) > 1e-3 ? d[0] : Math.abs(d[1]) > 1e-3 ? d[1] : d[2];
       if (lead < 0) d = [-d[0], -d[1], -d[2]];
-      const [a, b] = [dot(p, d), dot(q, d)];
+      const a = dot(p, d);
+      const b = dot(q, d);
       const foot: V = [p[0] - d[0] * a, p[1] - d[1] * a, p[2] - d[2] * a];
       const m = f.normal;
       let out: V = [d[1] * m[2] - d[2] * m[1], d[2] * m[0] - d[0] * m[2], d[0] * m[1] - d[1] * m[0]];
+      c ??= [0, 1, 2].map((k) => f.corners.reduce((sum, v) => sum + v[k]!, 0) / n) as unknown as V;
       if (dot(out, [c[0] - p[0], c[1] - p[1], c[2] - p[2]]) > 0) out = [-out[0], -out[1], -out[2]];
       const e: Edge = { face, dir: d, foot, t0: Math.min(a, b), t1: Math.max(a, b), out, met: null };
-      for (const x of around(foot[0]))
-        for (const y of around(foot[1]))
-          for (const z of around(foot[2]))
-            for (const o of cells.get(key(d, x, y, z)) ?? []) {
-              if (o.face === face || Math.hypot(o.foot[0] - foot[0], o.foot[1] - foot[1], o.foot[2] - foot[2]) > NEAR || dot(o.dir, d) < 0.99999) continue;
-              const [t0, t1] = [Math.max(e.t0, o.t0), Math.min(e.t1, o.t1)];
-              if (t1 - t0 < SHORT) continue;
-              // An inside corner: each face stands in front of the other.
-              if (-dot(o.out, m) < 0.05 || -dot(out, faces[o.face]!.normal) < 0.05) continue;
-              meet(e, t0, t1);
-              meet(o, t0, t1);
-            }
       edges.push(e);
-      const own = key(d, Math.floor(foot[0] / GRID), Math.floor(foot[1] / GRID), Math.floor(foot[2] / GRID));
-      const cell = cells.get(own);
-      if (cell) cell.push(e);
-      else cells.set(own, [e]);
+      const [fx, fy, fz] = [Math.floor(foot[0] / GRID), Math.floor(foot[1] / GRID), Math.floor(foot[2] / GRID)];
+      const [nx, ny, nz] = [next(foot[0]), next(foot[1]), next(foot[2])];
+      for (let t = Math.floor(e.t0 / REACH); t <= Math.floor(e.t1 / REACH); t++) {
+        for (let w = 0; w < 8; w++) {
+          if ((w & 1 && !nx) || (w & 2 && !ny) || (w & 4 && !nz)) continue;
+          for (const o of cells.get(key(d, w & 1 ? fx + nx : fx, w & 2 ? fy + ny : fy, w & 4 ? fz + nz : fz, t)) ?? []) {
+            const t0 = Math.max(e.t0, o.t0);
+            const t1 = Math.min(e.t1, o.t1);
+            if (t1 - t0 < SHORT || o.face === face) continue;
+            // An inside corner: each face stands in front of the other.
+            if (-dot(o.out, m) < 0.05 || -dot(out, faces[o.face]!.normal) < 0.05) continue;
+            if (Math.hypot(o.foot[0] - foot[0], o.foot[1] - foot[1], o.foot[2] - foot[2]) > NEAR || dot(o.dir, d) < 0.99999) continue;
+            (e.met ??= []).push([t0, t1]);
+            (o.met ??= []).push([t0, t1]);
+          }
+        }
+        const own = key(d, fx, fy, fz, t);
+        const cell = cells.get(own);
+        if (cell) cell.push(e);
+        else cells.set(own, [e]);
+      }
     }
   });
   const s: Skirts = { positions: [], normals: [], indices: [] };
+  // Faces side by side on one line, facing one way (a long wall is cut into many), share a strip.
+  const runs = new Map<number, { e: Edge; n: V; met: [number, number][] }[]>();
+  const all: { e: Edge; met: [number, number][] }[] = [];
+  const near = (a: V, b: V, by: number) => Math.abs(a[0] - b[0]) < by && Math.abs(a[1] - b[1]) < by && Math.abs(a[2] - b[2]) < by;
   for (const e of edges) {
     if (!e.met) continue;
+    const n = faces[e.face]!.normal;
+    const id = key(e.dir, Math.floor(e.foot[0] / GRID), Math.floor(e.foot[1] / GRID), Math.floor(e.foot[2] / GRID), 0);
+    let list = runs.get(id);
+    if (!list) runs.set(id, (list = []));
+    const run = list.find((r) => near(r.n, n, 1e-4) && near(r.e.dir, e.dir, 1e-4) && near(r.e.out, e.out, 1e-4) && near(r.e.foot, e.foot, 2e-4));
+    if (run) for (const m of e.met) run.met.push(m);
+    else {
+      const made = { e, n, met: e.met };
+      list.push(made);
+      all.push(made);
+    }
+  }
+  for (const { e, met } of all) {
     const f = faces[e.face]!;
-    e.met.sort((a, b) => a[0] - b[0]);
+    met.sort((a, b) => a[0] - b[0]);
     const spans: [number, number][] = [];
-    for (const [a, b] of e.met) {
+    for (const [a, b] of met) {
       const last = spans[spans.length - 1];
       if (last && a <= last[1] + NEAR) last[1] = Math.max(last[1], b);
       else spans.push([a, b]);
@@ -128,8 +179,8 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
 }
 
 /** The skirts as a mesh only the shadow map draws (atmosphere.ts sorts it in with the level); null when there are none. `like`: a level mesh, for which winding is its front. */
-export function sunSkirtMesh(scene: Scene, faces: readonly RenderFace[], name: string, like: Mesh): Mesh | null {
-  const s = sunSkirts(faces);
+export function sunSkirtMesh(scene: Scene, faces: readonly RenderFace[], name: string, like: Mesh, ground: Iterable<V> = []): Mesh | null {
+  const s = sunSkirts(faces, ground);
   if (!s.indices.length) return null;
   const mesh = new Mesh(name, scene);
   const vd = new VertexData();
