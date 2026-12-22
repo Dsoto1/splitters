@@ -35,7 +35,7 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 | B1 | Review, check and land the flagpole | lane B's lead | the one released map edit |
 | B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; measured again and right at 2a0b2cca5 | core-feel | the pool is a trap today |
 | B3 | The jump from the bottom of deep water; the bright line in the clear sky | lane B's lead names a writer | faults on every map |
-| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map |
+| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **23 is ready to take:** `patches/FAR_PLANTS.md`; lane A has claimed it (`wip/fix-far-plants`) |
 | B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | three more repairs could be made at once (the white wall, the 28 dark lamp posts, the curved wall), and DeVarne's brick walk |
 | B6 | MapMaker's memory fixes 2 to 5 on this map | lane A | long editing sessions |
 | B7 | Prop groups, room fit-outs, repeat rules | lane A | every interior of the rebuild |

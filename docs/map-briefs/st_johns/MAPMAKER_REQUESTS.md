@@ -18,7 +18,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 4 | **"End front: Windows" for the Stair End Bay (3 floors)**, as its roof-stair sister has; on both, paired windows as a second choice | both ends of Harlan Pryce, Brennock's west, Wexcombe's east; `around/pryce-2E` | Four blank three-storey walls | every hall made of these bays |
 | 5 | **Pool Locker Wing and Gym Front: outside walls in the hall's brick,** not `core.pbr_brick_old`; the lower part of the stone corner that hangs in the air | (160, 36), (108, 24); `close/x18-pool-link-north` | Orange brick beside dark red | |
 | 6 | **Stair End Bay (roof stair): its floor out to the east wall** | DeVarne's south stair (51.4, -32); `close/x09-devarne-stair-grass` | Grass inside a building | |
-| 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Every hedge, shrub, oak, maple, olive and acacia from 54 m on Low, 72 m on Medium, 90 m on High; `pictures/far-standins.jpg` | A hedge that hides a player near by doesn't from afar (C3 needs it); far oaks are drawn 18 % shorter and float. Tried on a scratch copy: fill the card when the model is wider than tall, a dozen lines, 27 models rebuilt, 0.4 MB more | every map with plants |
+| 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Low hedges from 54 m on Low, 72 m on Medium, 90 m on High; trees from 84, 112 and 140 m; bushes from 36, 48 and 60 m; `pictures/far-standins.jpg` | A low hedge, or the trunk of an oak, maple or acacia, that hides a player near by doesn't from afar (C3's hedges need this). **Ready to take: `patches/FAR_PLANTS.md`.** Lane A has it (`wip/fix-far-plants`) | every map with plants |
 | 7 | **Library End Bays: plaster inside the upper walls; the annex's west wall with a window or blind arch** | (-44, -52), (-52, -32); `close/x19-annex-west` | Roof shingle seen indoors; one blank wall | |
 | 8 | **The street lantern in black,** as a variant | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
@@ -67,28 +67,14 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 ## 2. Far plants, in detail (request 23)
 
-**The fault.** Far away, a plant is two crossed cards with its picture on them. `crossedImpostor`
-(`tools/content/env/impostor.mjs`) draws that picture at one scale into a picture no wider than it is high, then
-stretches it over the whole card. A model wider than it is tall comes out squashed, in the middle of its card. How much
-of its card's height each one fills today:
+**Everything is in `patches/FAR_PLANTS.md`:** the patch, the commands, the 27 models, the distance for each plant and the
+places on other maps where it matters. Lane A has taken it (`wip/fix-far-plants`). Before and after on this map:
+`pictures/far-standins.jpg`.
 
-| Privet hedge | Juniper | Elephant ear | Acacia, olive | Sagebrush, broadleaf shrub | Yew hedge | Laurel | Maple, oak |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 31 % | 39 % | 56 % | 58 to 59 % | 63 to 64 % | 66 % | 71 % | 82 % |
+Three things this page said before were wrong (corrected 2026-12-22):
 
-**Why it matters.** Hedges and shrubs are cover. From 54 m on Low, 72 m on Medium and 90 m on High a player behind one
-can be seen again, while shots still stop at it.
-
-**The fix that was tried** (scratch copy, not on this branch): `render()` takes `fill`, which scales the picture to the
-frame each way by itself; `crossedImpostor` sets it when `2 * half > y1 - y0`. Nothing else changes.
-
-```js
-const fit = Math.min(width / (fx1 - fx0), height / (fy1 - fy0));
-const scaleX = fill ? width / (fx1 - fx0) : fit; // used for x and ox, scaleY for y and oy
-const scaleY = fill ? height / (fy1 - fy0) : fit;
-```
-
-`pnpm content:environment` then rewrites 27 of the 52 models that have a far picture, and the lock (0.4 MB more in
-all); the other 25 stay byte for byte, and `--check` passes. Both hedges then fill their whole card, the junipers 78 %. Before and after in the running game:
-`pictures/far-standins.jpg`. A unit test worth adding: every stand-in's picture fills at least three quarters of its
-card's height.
+- The distance is each plant's own. 54, 72 and 90 m are a hedge's.
+- As cover it matters for low hedges and for the trunks of oaks, maples and acacias. Tall yew hedges lose only their feet,
+  and bushes were hardly affected.
+- The rebuild is `pnpm content:rebuild`. `pnpm content:environment` alone leaves the palette pictures and the provenance file
+  out of date, and the content check fails.
