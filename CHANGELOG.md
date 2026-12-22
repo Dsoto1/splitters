@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
 - Fixed: small and large bots now throw grenades and smoke, and shoot a Gravity Inverter in their way, as accurately as medium ones (they aimed from a medium body's height).
+- Bots no longer stop dead at a Proximity Mine: they walk over their own side's, and go round an enemy's or shoot it from outside its blast when nobody is there to fight.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

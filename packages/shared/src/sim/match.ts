@@ -1,7 +1,7 @@
 import { cachedWallSections } from './breakWalls.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { simProfile } from './profile.ts';
-import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type WailView, type NoiseView, type OrderGoal, type PickupView, type SeatView, type StepView } from '../bots/brain.ts';
+import { BOT_SWITCHES, BotBrain, type BotWorldView, type CombatantView, type InventoryView, type MineView, type MountView, type WailView, type NoiseView, type OrderGoal, type PickupView, type ProxMine, type SeatView, type StepView } from '../bots/brain.ts';
 import { STEPS, SHOT_HEARD, gunLoudness } from '../bots/notice.ts';
 import { LightField } from '../bots/light.ts';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, ProfileDealer, profileFor, type BotDifficulty, type BotProfile, type BotStyle } from '../bots/profile.ts';
@@ -831,6 +831,9 @@ interface AmmoBox {
   /** Last to hurt it (the cook-off is theirs). */
   lastHitBy: number | null;
 }
+/** An armed Proximity Mine as bots know it (ProxMine), its trigger's box, and who laid it (firedBy). */
+type ArmedMine = ProxMine & { by: Combatant; min: Vec3; max: Vec3 };
+
 /** Per-tick damage of hazards and status effects. */
 const BURN_DPS = 12;
 const POISON_DPS = 9;
@@ -3045,10 +3048,10 @@ export class Match {
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
       // A physics barrel with its fuse lit: its blast's reach.
       ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
-      // Armed Proximity Mines lying about (a teammate's is stepped round as well: one list for every bot): the reach that
-      // sets them off.
-      ...this.armedMines(),
     ];
+    // Armed Proximity Mines lying about, for the bots each goes off for (docs/BOTS.md, "Past Proximity Mines").
+    const armed = this.armedMines();
+    const avoid = BOT_SWITCHES.mineRound || BOT_SWITCHES.minePop;
     // Gravity Inverters lying about: each bot's own list (`mines`): its side's it always knows of, an enemy's once it has
     // seen it (BotBrain.noteMines; docs/BOTS.md, "Mines").
     const planted = this.plantedMines();
@@ -3174,7 +3177,9 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
-        hazards,
+        // (Switched off, for measuring: every armed mine a hazard to stop at, or only the enemy's.)
+        hazards: armed.length && !(BOT_SWITCHES.minePass && avoid) ? [...hazards, ...(BOT_SWITCHES.minePass ? this.minesAgainst(c, armed) : armed)] : hazards,
+        prox: armed.length && BOT_SWITCHES.minePass && avoid ? this.minesAgainst(c, armed) : undefined,
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
         fall: this.fallView,
@@ -6112,15 +6117,20 @@ export class Match {
     return out;
   }
 
-  /** Armed mines that don't lift (the Proximity Mine), in every bot's hazards as boxes (Gravity Inverters: minesFor). */
-  private armedMines(): { min: Vec3; max: Vec3 }[] {
-    const out: { min: Vec3; max: Vec3 }[] = [];
+  /** Armed mines that don't lift (the Proximity Mine), with the reach that sets them off as a box (Gravity Inverters: minesFor). */
+  private armedMines(): ArmedMine[] {
+    const out: ArmedMine[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
       if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
-      out.push({ min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
+      out.push({ id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p), min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
     }
     return out;
+  }
+
+  /** Those of `armed` that go off for `c`: not its own, nor its side's (a mine stays with the side it was laid for). */
+  private minesAgainst(c: Combatant, armed: ArmedMine[]): ArmedMine[] {
+    return armed.filter((m) => m.by !== c && this.hostile(m.by, c));
   }
 
   /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
