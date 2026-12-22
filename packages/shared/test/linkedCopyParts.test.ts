@@ -205,6 +205,24 @@ describe('Paint, "this part only": the part clicked, on every linked copy', () =
     }
   });
 
+  it('a parapet over 64 m is laid in two blocks: one side of the roof still, on every copy', () => {
+    const one = blank();
+    const hall = run(one, roomCommand(one, { x0: 0, y0: 0, x1: 19, y1: 1 }, 0));
+    // B stands at A's east end and leaves its west side to A.
+    const doc = linked(hall, {}, { x: 10 });
+    /** Which side of its copy a block of the parapet is on, and whether it is the coping. */
+    const side = (e: Block): string => {
+      const middle = e.id.includes('copyB') ? 116 : 36;
+      return `${e.size[0] > 1 ? (e.position[2] > 0 ? 'north' : 'south') : e.position[0] > middle ? 'east' : 'west'} ${e.position[1]}`;
+    };
+    const round = (d: MapDocument, id: string) => drawn(d, id).filter(isParapet);
+    expect([round(doc, 'copyA').length, round(doc, 'copyB').length]).toEqual([12, 10]);
+    for (const e of [...round(doc, 'copyA'), ...round(doc, 'copyB')]) {
+      const after = applyCommand(doc, structurePaintCommand(doc, target(doc, e), BRICK, 'surface', 'part'));
+      for (const id of ['copyA', 'copyB']) expect(drawn(after, id).filter(painted).map((q) => q.id), `${e.id} (${side(e)}) on ${id}`).toEqual(round(doc, id).filter((q) => side(q) === side(e)).map((q) => q.id));
+    }
+  });
+
   it('a corner’s stones: the stone painted is that stone of every copy', () => {
     const one = room();
     const stones = run(one, setPostsCommand(one, one.setPieces![0]!.id, 'quoin', lib));

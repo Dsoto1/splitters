@@ -14,6 +14,7 @@ import {
   dressBuildingCommand,
   emptyPaint,
   expandSetPieces,
+  invertCommand,
   keepCurrentLookCommand,
   newMapDocument,
   openingCommand,
@@ -238,6 +239,32 @@ describe('a room drawn between two buildings joins them, and each keeps its look
           const got = changed(doc, room(doc, 0, 2, 3, 3)).filter((c) => !door || !/ corner .* gone$/.test(c));
           expect(got, `${door ? 'a door' : 'a wall'}, ${paint.name}, the first ${theirs}`).toEqual(Array(2).fill(`second: corner ${look(BOARDS)}, now ${theirs}`));
         }
+  });
+
+  it('a hall over 64 m (its parapet laid in two blocks a side), one side in brick: joined, every part looks as it did, and undo gives the map back', () => {
+    // The hall is first on the map; the room at its end has a door on the line between them, so the hall leaves that wall to it.
+    const [one, other] = [room(blank(), 0, 0, 19, 2), room(blank(), 20, 0, 22, 0)];
+    let doc: MapDocument = { ...one, setPieces: [at(one, 0), { ...at(other, 0), id: 'second', piece: 'local.second' }], setPieceDefs: [one.setPieceDefs![0]!, { ...other.setPieceDefs![0]!, id: 'local.second' }] };
+    doc = run(doc, openingCommand(doc, { bay: [20, 0], side: 'W' }, 0, 'door'));
+    /** The hall's parapet to the north, without its coping. */
+    const north = (m: MapDocument): Block[] => made(m, at(m, 0)).filter((q) => q.rule === 'parapet' && q.e.position[2] > 7 && q.e.size[1] > 0.5).map((q) => q.e);
+    const brick = (m: MapDocument): string[] => made(m, at(m, 0)).filter((q) => look(q.e) === look(BRICK)).map((q) => q.e.id);
+    const t = structurePaintTarget(doc, expandSetPieces(doc, lib), lib, { box: { kind: 'wall', sourceId: north(doc)[1]!.id }, normal: [0, 0, 1] });
+    if (t.kind !== 'part') throw new Error(t.kind);
+    doc = keep(applyCommand(doc, structurePaintCommand(doc, t, BRICK, 'surface', 'part')));
+    // A room in the corner between them: one building, its roof a longer rectangle.
+    const { command } = ok(roomCommand(doc, { x0: 20, y0: 1, x1: 22, y1: 2 }, 0));
+    const after = applyCommand(doc, command);
+    expect(after.setPieces).toHaveLength(1);
+    for (const m of [doc, after]) {
+      expect(north(m)).toHaveLength(2);
+      expect(brick(m)).toEqual(north(m).map((e) => e.id));
+    }
+    expect(changed(doc, after)).toEqual([]);
+    expect(applyCommand(after, invertCommand(command))).toEqual(doc);
+    // The second one long, joined by a room drawn between.
+    const far = keep(room(room(blank(), 0, 0, 1, 1), 4, 0, 23, 1));
+    expect(changed(far, joined(far))).toEqual([]);
   });
 
   it('a part left out of the second one by its number stays out', () => {

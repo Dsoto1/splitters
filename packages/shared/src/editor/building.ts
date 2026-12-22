@@ -697,14 +697,25 @@ function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]>
   const sites = new Map<string, BlockPart[]>();
   d.parts.forEach((q, i) => {
     if (q.kind !== 'block' || !BESIDE.has(d.rules[i]!)) return;
-    const site = d.addresses[i]![0]!.replace(/#\d+$/, '');
-    sites.set(site, [...(sites.get(site) ?? []), q]);
+    const [site, number] = d.addresses[i]![0]!.split('#') as [string, string?];
+    const n = Number(number ?? 0);
+    const there = sites.get(site) ?? [];
+    // (A parapet over 64 m is laid in several blocks under one number, blockLengths: one again here, as `add` numbers it.)
+    there[n] = there[n] ? together(there[n]!, q) : q;
+    sites.set(site, there);
   });
   aloneCache.set(b, sites);
   return sites;
 }
 type Room = { min: number[]; max: number[] };
 const roomOf = ({ position: [x, y, z], size: [w, h, d] }: BlockPart): Room => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2] });
+/** Two blocks laid end to end, as the one they were cut from. */
+const together = (p: BlockPart, q: BlockPart): BlockPart => {
+  const [a, b] = [roomOf(p), roomOf(q)];
+  const [x0, y0, z0] = a.min.map((v, k) => Math.min(v, b.min[k]!)) as [number, number, number];
+  const [x1, y1, z1] = a.max.map((v, k) => Math.max(v, b.max[k]!)) as [number, number, number];
+  return { ...p, position: [(x0 + x1) / 2, y0, (z0 + z1) / 2], size: [x1 - x0, y1 - y0, z1 - z0] };
+};
 const volume = (r: Room): number => r.min.reduce((v, lo, k) => v * Math.max(0, r.max[k]! - lo), 1);
 /**
  * Which of a site's blocks in the structure standing alone (`there`) a block `q` of a copy that leaves walls stands
