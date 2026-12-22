@@ -168,3 +168,84 @@ Cost grows with the number of worn houses in view. It goes through the merged le
 - **Level geometry: no explicit budget exists.** docs/MAP_BUDGETS.md budgets entities, tiles, props, prop models, blocks, lights, environment species and the JSON size, and estimates draws (`DRAW_ESTIMATE_BUDGET` 136), but sets no number for the merged level's vertices, triangles or geometry memory. So "inside the per-map geometry budget" can't be answered yes or no; the nearest yardsticks are the measured scenes in MAP_BUDGETS (about 1.29 M triangles drawn on average in the 120-model study's views), against which +34–100 k is a few percent. Not measured on Desert City itself: its level's own vertex count is unknown here.
 
 **Not in this estimate:** a real Desert City with worn styles (G3), hardware frame times, a phone, and how the 17 houses split across merge chunks (draws are the most uncertain row).
+
+## AS-B5-WEAR-G2: weathering and friezes together (core-feel, 2026-12-21 23:40 to 2026-12-22 03:10 UTC)
+
+**In short.** Together they cost what they cost apart, and neither changes how the other reads. The damp foot and the frieze read at 6 and 18 m; the salt line hardly does. With a cornice the bands read as one design; without one, on plaster and sandstone, the pale floor-slab edge right over the frieze makes a fourth stripe. **One defect to fix before a style gets a frieze: it lets a thin line of sun through the wall on High and Medium.**
+
+**Everything here is software rendering (SwiftShader).** Counts, bytes and pictures carry over; times don't. No hardware evidence.
+
+**Built from:** `proto/as-b5-wear-g2` 892dbab7c (never merges) = lane A's `wip/art02-frieze` ab2d94ba1 + main 933218222 + the fixture and tools. The bands' own code is identical to 417d2d112, where AS-B5-WEAR was measured. Houses: AS-B5-WEAR's two controls (ochre plaster and sandstone, jade frieze), the ochre one again on a 3.2 m terrace, and lane A's Jade Empire and Sunken Dynasty houses (roles copied unchanged from `proto/art02-g3` cc0c40b2d). Each plain, weathered, with the frieze, with both; the last two also with both and their cornice. One map id throughout, so nothing but the bands differs.
+
+### Cost: both against plain (five houses)
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Trim boxes | 52 → 588 | 52 → 588 | 52 → 588 |
+| Vertices | +17,052 | +34,102 | +34,102 |
+| Geometry memory | +1.1 MiB | +1.1 MiB | +1.1 MiB |
+| Textures | +1, +0.25 MiB | same | same |
+| Materials | 0 | 0 | 0 |
+
+- **Together = the sum of the two apart** in every row above, one player or two (vertices 1 % under the sum: faces shared where bands meet).
+- **A view, one player, Low:** 0 or 1 more draw, 4.9 to 7.8 k more triangles outside, up to 11.6 k inside.
+- **Two players:** Low +13.6 k triangles over both views and no draw. High +39 to 45 k triangles; its draws moved both ways between loads (205 to 219), so no draw cost can be read from them.
+- Program counts and build times vary more between two loads of the same map than between versions: no conclusion. Medium's two-player texture memory is 161 or 177 MiB whatever the version (one 16 MiB target present or not).
+
+### Readability (screenshots, luminance; 1 = as bright as the wall)
+
+| High | damp foot 6 / 18 m | same place, plain | salt 6 / 18 m | frieze 6 / 18 m | frieze pattern contrast 6 / 18 m |
+|---|---|---|---|---|---|
+| Ochre plaster | 0.57 / 0.67 | 0.81 / 0.94 | 1.02 / 1.03 | 0.72 / 0.73 | 0.52 / 0.48 |
+| Sandstone | 0.63 / 0.74 | 0.86 / 1.01 | 1.09 / 1.06 | 0.73 / 0.73 | 0.52 / 0.48 |
+| Jade Empire | 0.58 / 0.68 | 0.79 / 0.93 | none: damp only | 0.71 / 0.72 | 0.51 / 0.47 |
+| Sunken Dynasty, ivory tile | 0.62 / 0.74 | 0.78 / 0.93 | 1.03 / 1.01 | 0.60 / 0.59 | 0.53 / 0.42 |
+| Sunken Dynasty with cornice, ivory plaster | 0.58 / 0.70 | not measured | 1.04 / 1.00 | 0.62 / 0.63 | 0.50 / 0.35 |
+
+- **Alone or together the readings are the same** (within 0.01): no band drowns another.
+- **Lapis is not weaker than jade in greyscale:** its band is darker against its wall. Its pattern fades sooner: 0.42 at 18 m, 0.35 on ivory plaster, against jade's 0.47 to 0.48.
+- **Salt is the weak one:** 1 to 4 % off the wall except on sandstone, 4 px high at 6 m and 1 px at 18 m (1280×720).
+
+### Busy, or one design?
+
+- **Sunken Dynasty and any house with its cornice:** one design. The cornice covers the floor slab's edge and sits on the frieze.
+- **Plaster and sandstone without a cornice, and Jade Empire without its:** the slab's pale edge (3.5 to 4.0 m, the floor's material) sits directly on the frieze and reads as a further, brighter stripe. The frieze isn't what makes the wall busy; the bare slab edge above it is.
+- **From inside,** the frieze runs round the room and stops at the arch, as made. No weathering inside, as made.
+
+### Repetition
+
+- **Frieze:** one motif every 0.5 m, whole motifs to every bay. About 34 in view at 6 m, the whole house's 24 to 32 at 18 m.
+- **Salt:** pieces 0.3 to 1.3 m, gaps 0.55 to 2 m, laid out from the building's own corner. **So every copy of the same house has the same salt line:** a row of them repeats it. Hard to see at its present strength.
+
+### In motion (18 m, 24 steps of 4 cm sideways, Low and High)
+
+- **Frieze and damp foot hold still:** each band's mean brightness moves at most 2.3 % between steps, the pattern's contrast by 1 to 2 levels of 255.
+- **Salt winks on High:** at one pixel high, pieces of the line come and go from step to step (`strafe-crop.jpg`, plaster).
+- **Not from the bands:** on High a dark hairline flashes between the window and the door on the tile house, plain too (`hairline.jpg`). It is at a join of two wall pieces.
+- This is a stepped camera and means over regions. It is not a video, and not a person's eye.
+
+### The terrace (frieze foot 6.20 m up)
+
+Whole motifs, no cut edge, read from the ground at 6 and 18 m on Low and High. The terrace's edge hides the damp foot from below.
+
+### Defect: the frieze lets a line of sun through the wall
+
+- **Seen:** inside both of lane A's houses, on High and Medium, a thin line of sun crosses the side wall and the floor with the frieze on. Not on the plain or the weathered house, and nothing on Low, which has no sun shadows (`light-streaks.jpg`).
+- **Cause (traced, `tools/proto/asb5-g2-leak.test.ts`):** the wall's outer face is cut away behind a trim box. The shadow map then draws each sunlit face pulled inwards by up to 1.4 cm (`normalBias` 0.014, atmosphere.ts), which opens a slit along the frieze's top edge. Without the pull, frieze and plain house let in exactly the same sun.
+- **Not only the frieze:** in the same trace the cornice opens one too, and a plain house has a small one at its door's lintel. Shipped styles have cornices; not looked at in the game.
+- **Tried, doesn't help:** sinking the box 3 cm into the wall in place of 1 cm (the part inside the wall is cut away too).
+- **Not fixed here.** The trim is lane A's and the shadow is perf's. One option, not tried: leave the wall's face whole behind trim for the shadow map only.
+
+### Pictures
+
+`proto/as-b5-wear-g2` 892dbab7c, docs/ancient-suns/as-b5-wear-g2/: `high-near`, `high-far`, `low-near`, `low-far` (four houses, plain / weathering / frieze / both), `high-far-crop` (18 m at 2×), `cornice-inside`, `two-views`, `terrace-below`, `strafe-crop`, `hairline`, `light-streaks`. They measure; they aren't a choice of style.
+
+### Missing (hardware)
+
+GPU time and memory; tile and band support on real GPUs; two views on High; a phone; Safari. Also not measured: a street of such houses, night, and other weather.
+
+### For Cradle Pass 5
+
+Lane A's CRADLE-5 entry (`wip/notes-lead`, docs/QUEUE.md) says what can be used now. What this adds:
+- **Settled:** the frieze lays whole motifs at 6.20 m; weathering and frieze can be worn together at the sum of their costs; a cornice over a frieze is what ties them.
+- **Open:** the frieze's landing, now also the sun line above; the owner's G3 picture choice; how far paint reaches on terraces and stairs; River Silt's contrast (not measured here); all hardware evidence.
