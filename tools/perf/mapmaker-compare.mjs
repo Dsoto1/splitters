@@ -176,6 +176,8 @@ async function pass(label, url, n) {
     await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
     await page.evaluate(() => window.__editor.setOwner?.(true));
     await openInMapMaker(page, MAP);
+    const onPieces = KINDS.filter((k) => k === 'wall' || k === 'move');
+    if (onPieces.length && !(await page.evaluate(() => window.__editor.doc.setPieces?.length))) throw new Error(`"${MAP}" has no set piece, and ${onPieces.join(' and ')} change one: leave them out of KINDS, or take another map`);
     // (The navigation check held, as mapmaker-times.mjs holds it: the edit's own redraw is timed, not a build beside it.)
     await page.evaluate(() => window.__editor.checks.pause());
     await sleep(6000);
