@@ -22,7 +22,8 @@ import { STEPS_MAX_RISE } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -137,7 +138,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   const before = copies.length ? copies : [b.placement];
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
   // numbers still point at the right parts: after this edit they would not.
-  const adopted = adoptCopyPaint(b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys });
+  const adopted = adoptCopyPaint(doc, b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys }, library);
   const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
@@ -150,32 +151,36 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
  * (v69; docs/MAPMAKER_DRESS.md section 6, "Old data") A building's copies' paint on single parts and parts left out,
  * held by part number (`overrides.paint`, `overrides.hide`), moved to the building by address (`paint`, `hide`): done
  * as the building is edited, while the numbers still point at the parts they were put on. The copy edited is taken
- * last, so its paint wins where two copies painted the same part differently. A number is trusted only where the
- * stored part is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
+ * last, so its paint wins where two copies painted the same part differently. The numbers count each copy's parts as it
+ * stands on the map before the edit (one that leaves a wall to its neighbour has its own). A number is trusted only
+ * where the part drawn is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
  */
-function adoptCopyPaint(b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
+function adoptCopyPaint(doc: MapDocument, b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData, library: SetPieceLibrary): { building: BuildingData; copies: SetPiecePlacement[] } {
   if (!copies.some((p) => p.overrides?.paint || p.overrides?.hide?.length)) return { building, copies: [...copies] };
-  const d = deriveBuilding(b.def.building);
-  const same = (i: number): boolean => {
-    const [q, w] = [d.parts[i], b.def.parts[i]];
-    return !!q && !!w && q.kind === 'block' && w.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]);
-  };
+  const pieces = piecesFor(doc, library);
   const paint: Record<string, SurfaceStyle> = { ...(building.paint ?? {}) };
   const hide = new Set(building.hide ?? []);
   const out = new Map<string, SetPiecePlacement>();
   for (const p of [...copies.filter((q) => q.id !== b.placement.id), ...copies.filter((q) => q.id === b.placement.id)]) {
     const o = p.overrides;
     if (!o?.paint && !o?.hide?.length) continue;
+    const def = pieceAsItStands(doc, pieces, doc.setPieces?.find((q) => q.id === p.id) ?? p) ?? b.def;
+    const d = derivationOf(def)!;
+    /** The addresses of the copy's part `i` (undefined: not to be trusted). */
+    const addressesOf = (i: number): string[] | undefined => {
+      const [q, w] = [d.parts[i], def.parts[i]];
+      return q?.kind === 'block' && w?.kind === 'block' && JSON.stringify([q.position, q.size]) === JSON.stringify([w.position, w.size]) ? d.addresses[i] : undefined;
+    };
     const keptPaint: NonNullable<typeof o.paint> = {};
     for (const [k, v] of Object.entries(o.paint ?? {})) {
-      const at = d.addresses[Number(k)];
-      if (at && 'material' in v && same(Number(k))) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
+      const at = 'material' in v ? addressesOf(Number(k)) : undefined;
+      if (at && 'material' in v) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
       else keptPaint[k] = v;
     }
     const keptHide: number[] = [];
     for (const i of o.hide ?? []) {
-      const at = d.addresses[i];
-      if (at && same(i)) for (const a of at) hide.add(a);
+      const at = addressesOf(i);
+      if (at) for (const a of at) hide.add(a);
       else keptHide.push(i);
     }
     const { paint: _p, hide: _h, ...rest } = o;
@@ -2316,10 +2321,10 @@ export function deckPartLevels(doc: MapDocument): ReadonlyMap<string, number> {
   let out = deckLevelsOf.get(doc);
   if (out) return out;
   const m = new Map<string, number>();
+  const pieces = piecesFor(doc, builtInSetPieces());
   for (const p of doc.setPieces ?? []) {
-    const b = doc.setPieceDefs?.find((d) => d.id === p.piece)?.building;
-    if (!b?.storeys.some((st) => st.decks?.length)) continue;
-    deriveBuilding(b).addresses.forEach((at, i) => {
+    if (!pieces.get(p.piece)?.building?.storeys.some((st) => st.decks?.length)) continue;
+    derivationOf(pieceAsItStands(doc, pieces, p)!)!.addresses.forEach((at, i) => {
       const hit = /^(-?\d+):(?:deck|deckleg|deckrail|steps):/.exec(at[0] ?? '');
       if (hit) m.set(setPiecePartId(p.id, i), p.z + Number(hit[1]));
     });

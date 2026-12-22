@@ -15,6 +15,7 @@ import { applyCommand, type EditCommand } from './commands.ts';
 import { buildingsOn, dressBuildingCommand, openingCommand, roomCommand, setRoofCommand } from './buildTool.ts';
 import { applyLookCommand, applyStoreyStyleCommand, isMyLook } from './myLooks.ts';
 import { buildingPartDress } from './building.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 
 /**
  * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
@@ -32,10 +33,10 @@ export function storeyName(z: number): string {
   return z === -1 ? 'basement' : `basement ${-z}`;
 }
 
-/** (Step 3.3) The storey of a building a part (`index` in its piece) is on; null: not a building's part (or its parts are older than the rules). */
+/** (Step 3.3) The storey of a building a part of a copy (`index`: its number there) is on; null: not a building's part (or its parts are older than the rules). */
 export function storeyOfPart(doc: MapDocument, placementId: string, index: number, library: SetPieceLibrary = builtInSetPieces()): number | null {
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
-  const def = p && piecesFor(doc, library).get(p.piece);
+  const def = p && pieceAsItStands(doc, piecesFor(doc, library), p);
   if (!def?.building) return null;
   const at = buildingPartDress(def, index)?.addresses[0];
   const z = at ? Number(at.slice(0, at.indexOf(':'))) : NaN;

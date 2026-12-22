@@ -12,8 +12,8 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import type { BuildingData, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
-import { BAY, bayKey, deriveBuilding, edgeAt, gridEdgeKey, gridEdgeOf, nextAlong, parseBay, type GridEdge } from './building.ts';
+import type { BuildingData, MapDocument, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import { BAY, bayKey, definitionWithout, edgeAt, gridEdgeKey, gridEdgeOf, nextAlong, parseBay, type GridEdge } from './building.ts';
 
 const CELL = 2 * BAY;
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
@@ -116,9 +116,31 @@ export function withEdgesLeft<D extends SetPieceDefinition>(def: D, left: Readon
   let byKey = leftCache.get(def);
   if (!byKey) leftCache.set(def, (byKey = new Map()));
   let hit = byKey.get(key);
-  if (!hit) {
-    hit = { ...def, parts: deriveBuilding(def.building, left).parts };
-    byKey.set(key, hit);
-  }
+  if (!hit) byKey.set(key, (hit = definitionWithout(def, def.building, left)));
   return hit as D;
+}
+
+/** What the copies on a map leave to one another, worked out once a map (the tools ask on every pointer move), and the pieces it was worked out from. */
+const leftOnMap = new WeakMap<object, { pieces: ReadonlyMap<string, SetPieceDefinition | undefined>; left: ReturnType<typeof edgesLeftToNeighbours> }>();
+
+/**
+ * A set piece as this copy of it stands: the parts the map as played draws for it (map/setPieces.ts expandSetPieces),
+ * numbered as there (`sp_<copy>_<n>`) and as the copy's own `overrides.paint` and `overrides.hide` count them. A tool
+ * that is given a part of a copy by its number, or makes a copy's parts, asks here and never reads the piece's own
+ * list: a copy that leaves a wall to its neighbour has other numbers (a click with Paint landed on another part, and
+ * Explode put the shared wall there twice). The piece itself, the same object, where the copy leaves nothing: one
+ * standing alone, a mirrored one, a kit piece. Undefined: a piece the map doesn't know.
+ *
+ * `map`: the copies that stand together (the document; or some of its copies, to have them as they'd stand without the
+ * rest). `pieces`: the pieces it can name (map/setPieces.ts piecesFor).
+ */
+export function pieceAsItStands(map: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, p: SetPiecePlacement): SetPieceDefinition | undefined {
+  const def = pieces.get(p.piece);
+  if (!def?.building) return def;
+  let hit = leftOnMap.get(map);
+  if (!hit || [...hit.pieces].some(([id, d]) => pieces.get(id) !== d)) {
+    const placed = map.setPieces ?? [];
+    leftOnMap.set(map, (hit = { pieces: new Map(placed.map((q) => [q.piece, pieces.get(q.piece)])), left: edgesLeftToNeighbours(placed, pieces) }));
+  }
+  return withEdgesLeft(def, hit.left.get(p.id));
 }

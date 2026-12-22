@@ -701,27 +701,31 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const hidden = new Set(b.hide ?? []);
   const paintAt = b.paint ?? {};
   const styledStoreys = new Set(b.storeys.filter((s) => s.style).map((s) => s.z));
+  /** The part numbered `n` at the site `first`. */
+  const put = (rule: PartRule, first: string, n: number, q: SetPiecePart, more: readonly string[] = []) => {
+    const at = n ? `${first}#${n}` : first;
+    if (hidden.has(at)) return;
+    const paint = paintAt[at];
+    if (paint && q.kind === 'block' && !q.glass) {
+      q.material = paint.material;
+      q.tint = paint.tint ?? null;
+    } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && storeyStyled(rule, q.material.role)) {
+      // (v69) A storey in a style of its own: its walls, floor and posts say which storey they are, so the game
+      // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived. (Step 3.3)
+      // So do every storey's above the ground: a style's `upper` rule reaches them, whatever style it is.
+      const z = Number(first.slice(0, first.indexOf(':')));
+      if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
+    }
+    parts.push(q);
+    rules.push(rule);
+    addresses.push(n ? [at] : [at, ...more]);
+  };
   const add = (rule: PartRule, site: string | readonly string[], ...ps: SetPiecePart[]) => {
     const [first, ...more] = typeof site === 'string' ? [site] : site;
     for (const q of ps) {
       const n = made.get(first!) ?? 0;
       made.set(first!, n + 1);
-      const at = n ? `${first}#${n}` : first!;
-      if (hidden.has(at)) continue;
-      const paint = paintAt[at];
-      if (paint && q.kind === 'block' && !q.glass) {
-        q.material = paint.material;
-        q.tint = paint.tint ?? null;
-      } else if (q.kind === 'block' && q.material && typeof q.material === 'object' && storeyStyled(rule, q.material.role)) {
-        // (v69) A storey in a style of its own: its walls, floor and posts say which storey they are, so the game
-        // gives them that style's roles (map/setPieces.ts) without knowing how the building was derived. (Step 3.3)
-        // So do every storey's above the ground: a style's `upper` rule reaches them, whatever style it is.
-        const z = Number(first!.slice(0, first!.indexOf(':')));
-        if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
-      }
-      parts.push(q);
-      rules.push(rule);
-      addresses.push(n ? [at] : [at, ...more]);
+      put(rule, first!, n, q, more);
     }
   };
   // (v69) Slabs are painted a bay at a time: bays with the same paint merge into rectangles, so a slab splits only
@@ -1069,7 +1073,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       // stands on the slab, the solid wedge over each rectangle of the roofed bays (buildingShapes.ts); a dome keeps
       // the parapet round it, the others have none (their slopes run to the outline).
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
-      if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
+      if (b.roof !== 'none' && (!pitched || pitched === 'cone')) for (const { n, part } of parapets(roof, above, top, left)) put('parapet', `${st.z}:parapet:0`, n, part);
       if (pitched) {
         for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
       }
@@ -1132,17 +1136,44 @@ export interface PartDress {
   paint: SurfaceStyle | null;
   role: SetPieceMaterialRole | null;
 }
-const dressCache = new WeakMap<BuildingData, { d: DerivedBuilding; bare: DerivedBuilding | null }>();
+/** The derivation behind a definition: the walls it was made without, what it made, and (once asked for) the same with no paint. */
+interface Derivation {
+  left?: ReadonlyMap<number, ReadonlySet<string>>;
+  d: DerivedBuilding;
+  bare: DerivedBuilding | null;
+}
+/** By the building (its own, whichever definition holds it), or by the definition made without some walls. */
+const derivations = new WeakMap<object, Derivation>();
+function derivation(def: Pick<SetPieceDefinition, 'building'>): Derivation | null {
+  const b = def.building;
+  if (!b) return null;
+  let c = derivations.get(def) ?? derivations.get(b);
+  if (!c) derivations.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  return c;
+}
+/** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
+export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
+  const d = deriveBuilding(building, left);
+  const out = { ...def, parts: d.parts };
+  derivations.set(out, { left, d, bare: null });
+  return out;
+}
+/**
+ * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
+ * for the structure's own definition and for the piece as a copy stands (buildingJoins.ts pieceAsItStands). Worked out
+ * once a definition. Null: not a building.
+ */
+export const derivationOf = (def: Pick<SetPieceDefinition, 'building'>): DerivedBuilding | null => derivation(def)?.d ?? null;
 /**
  * (v69) A building piece's part `index` as paint sees it: the addresses its paint is stored by, its paint, and the
- * role it wears with no paint. Null: not a building, or its stored parts are not the ones derivation makes now (a map
- * older than the rules, until its next edit).
+ * role it wears with no paint. `def` is the piece the number counts in: for a copy on a map, the piece as it stands.
+ * Null: not a building, or its stored parts are not the ones derivation makes now (a map older than the rules, until
+ * its next edit).
  */
 export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'building'>, index: number): PartDress | null {
   const b = def.building;
-  if (!b) return null;
-  let c = dressCache.get(b);
-  if (!c) dressCache.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  const c = derivation(def);
+  if (!b || !c) return null;
   const [q, w] = [c.d.parts[index], def.parts[index]];
   if (!q || !w || q.kind !== w.kind || JSON.stringify((q as BlockPart).position) !== JSON.stringify((w as BlockPart).position) || JSON.stringify((q as BlockPart).size ?? null) !== JSON.stringify((w as BlockPart).size ?? null)) return null;
   const addresses = c.d.addresses[index]!;
@@ -1153,7 +1184,7 @@ export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'build
     if (!c.bare) {
       const { paint: _p, ...rest } = b;
       void _p;
-      c.bare = deriveBuilding(rest);
+      c.bare = deriveBuilding(rest, c.left);
     }
     under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
   }
@@ -1214,8 +1245,15 @@ function enclosedBays(st: Pick<BuildingStorey, 'edges'>, bays: ReadonlySet<strin
   return out;
 }
 
-/** The flat roof's parapet: round the roofed bays' outline, but not where the storey above goes on; runs merged, plain corners. */
-function parapets(roof: readonly string[], above: ReadonlySet<string>, top: number, left?: ReadonlySet<string>): BlockPart[] {
+/** A stretch of parapet: its band, the side of the roof it is on, and its ends on the grid (`a` and `b` are cut back at a corner). */
+interface ParapetRun extends Band {
+  side: number;
+  ga: number;
+  gb: number;
+}
+
+/** Where the flat roof's parapet runs: round the roofed bays' outline, but not where the storey above goes on or a neighbour draws it (`left`); runs merged, plain corners. */
+function parapetRuns(roof: readonly string[], above: ReadonlySet<string>, left?: ReadonlySet<string>): ParapetRun[] {
   const t = PARAPET.thickness;
   const roofSet = new Set(roof);
   const bays = roofSet;
@@ -1230,7 +1268,7 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
       segs.push({ o: e.o, line: e.o === 'h' ? e.y : e.x, side, from: e.o === 'h' ? e.x : e.y });
     }
   }
-  const runs: { o: 'h' | 'v'; a: number; b: number; c0: number; c1: number; side: number }[] = [];
+  const runs: ParapetRun[] = [];
   const groups = new Map<string, number[]>();
   for (const s of segs) {
     const k = `${s.o}|${s.line}|${s.side}`;
@@ -1244,7 +1282,7 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
     froms.sort((a, b) => a - b);
     let start = froms[0]!;
     let prev = start;
-    const flush = () => runs.push({ o, a: (start - 1) * BAY, b: prev * BAY, c0, c1, side });
+    const flush = () => runs.push({ o, a: (start - 1) * BAY, b: prev * BAY, c0, c1, side, ga: (start - 1) * BAY, gb: prev * BAY });
     for (const f of froms.slice(1)) {
       if (f === prev + 1) prev = f;
       else {
@@ -1263,8 +1301,20 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
       if (h.c1 >= r.b - 1e-6 && h.c0 < r.b - 1e-6) r.b = Math.min(r.b, h.c0);
     }
   }
-  const kept = runs.filter((r) => r.b - r.a > 1e-6);
+  return runs.filter((r) => r.b - r.a > 1e-6);
+}
+
+/**
+ * The flat roof's parapet: each stretch and its coping, with the number each has at the parapet's address. On a copy
+ * that leaves a wall to its neighbour (`left`) the parapet there is gone, and the others keep the numbers they have in
+ * the structure standing alone (a stretch with a neighbour along its middle is two pieces of one number): paint on one
+ * side of the roof is on that side of every copy.
+ */
+function parapets(roof: readonly string[], above: ReadonlySet<string>, top: number, left?: ReadonlySet<string>): { n: number; part: BlockPart }[] {
+  const kept = parapetRuns(roof, above, left);
+  const whole = left?.size ? parapetRuns(roof, above) : kept;
   return kept.flatMap((r) => {
+    const n = 2 * whole.findIndex((w) => w.o === r.o && w.c0 === r.c0 && w.c1 === r.c1 && w.ga <= r.ga && w.gb >= r.gb);
     const mid = (r.a + r.b) / 2;
     const across = (r.c0 + r.c1) / 2;
     // (v63) Its coping on top, standing out from the parapet's inner face (its outer face flush with the outline:
@@ -1277,9 +1327,11 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
     const ca = (k0 + k1) / 2;
     const [ct, cl] = [k1 - k0, hi - lo];
     const yc = top + PARAPET.height;
-    return r.o === 'h'
-      ? [block(mid, top, across, r.b - r.a, PARAPET.height, r.c1 - r.c0, 'stone'), block(cm, yc, ca, cl, COPING.height, ct, 'trim')]
-      : [block(across, top, mid, r.c1 - r.c0, PARAPET.height, r.b - r.a, 'stone'), block(ca, yc, cm, ct, COPING.height, cl, 'trim')];
+    const [wall, coping] =
+      r.o === 'h'
+        ? [block(mid, top, across, r.b - r.a, PARAPET.height, r.c1 - r.c0, 'stone'), block(cm, yc, ca, cl, COPING.height, ct, 'trim')]
+        : [block(across, top, mid, r.c1 - r.c0, PARAPET.height, r.b - r.a, 'stone'), block(ca, yc, cm, ct, COPING.height, cl, 'trim')];
+    return [{ n, part: wall }, { n: n + 1, part: coping }];
   });
 }
 
