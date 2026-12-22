@@ -108,24 +108,24 @@ function isOver(b: WorldBox, x: number, z: number): boolean {
   return px >= b.min[0] - 0.05 && px <= b.max[0] + 0.05 && pz >= b.min[2] - 0.05 && pz <= b.max[2] + 0.05;
 }
 
-/** Top of whatever stands under (x, z) no higher than `y` + a little: floors, blocks, other props. */
-export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y: number, skip: string): number {
+/** Top of whatever stands under (x, z) no higher than `y` + a little: floors, blocks, other props (`may`: only those it lets). */
+export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y: number, skip: string, may?: (b: WorldBox) => boolean): number {
   let best = -Infinity;
   for (const b of boxes) {
-    if (b.sourceId === skip || b.kind === 'barrier') continue;
     const top = b.max[1];
-    if (top > y + SUNK || top <= best) continue;
-    if (isOver(b, x, z)) best = top;
+    if (top > y + SUNK || top <= best || b.kind === 'barrier' || b.sourceId === skip) continue;
+    if (isOver(b, x, z) && (!may || may(b))) best = top;
   }
   return best;
 }
 
 /**
  * The top of what carries a prop: the highest floor, block or other prop under it that stands above the ground there
- * (`bed`, where the prop would settle) and no more than FLOAT_TOLERANCE below its base. Null on the ground, or on nothing.
+ * (`bed`, where the prop would settle) and no more than FLOAT_TOLERANCE below its base (`may`: only what it lets carry it).
+ * Null on the ground, or on nothing.
  */
-export function carriedOn(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number): number | null {
-  const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
+export function carriedOn(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number, may?: (b: WorldBox) => boolean): number | null {
+  const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id, may);
   return top > bed + 0.05 && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
 }
 

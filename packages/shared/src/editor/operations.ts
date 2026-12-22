@@ -549,8 +549,8 @@ export function moveEntitiesCommand(
       // At its height there, or just over the ground (a floor up the slope). It climbs onto no low prop in its way (a
       // plant dragged past a rock) unless it stands on one, and onto nothing it stands in already (a thin painted slab).
       const lifts = (b: WorldBox) => b === on || ((on?.kind === 'prop' || (b.kind !== 'prop' && b.kind !== 'trim')) && !(on && b.max[1] > on.max[1] && under.includes(b)));
-      const there = around.still.at(x + dx, z + dz).filter(lifts);
-      const top = carriedOn(there, at(y), now) ?? carriedOn(there, at(now + FLOAT_TOLERANCE), now);
+      const there = around.still.at(x + dx, z + dz);
+      const top = carriedOn(there, at(y), now, lifts) ?? carriedOn(there, at(now + FLOAT_TOLERANCE), now, lifts);
       if (top !== null) rise = top - (on ? on.max[1] : y);
     }
     rises.set(e.id, rise);
