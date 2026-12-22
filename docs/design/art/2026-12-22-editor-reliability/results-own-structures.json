@@ -1,0 +1,586 @@
+{
+ "build": "main since 16:26 UTC (d123c5d56), tested as d170c5b58, the same code",
+ "commit": "d170c5b58b5511831a9222714ea8436980f6d244",
+ "renderer": "headless Chromium, SwiftShader (software)",
+ "runs": {
+  "1a-map-edits": [
+   {
+    "check": "1a",
+    "step": "setup: room of 3 x 3 bays drawn, saved in the Structure Designer, second copy placed from My structures",
+    "expected": "in the map and in My structures, two copies",
+    "observed": {
+     "id": "local.relia_house",
+     "copies": [
+      "bld_ov4a4hj4au",
+      "struct_axkncezblv"
+     ],
+     "map": {
+      "bays": 9,
+      "openings": {},
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "libraryHas": true,
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)",
+      "Structure Designer: Building · Save updates every copy on the map · ◀ Back to map leaves",
+      "Saved Relia House · rev 1 · 1 copy on the map updated",
+      "Back to the map · Relia House: 1 copy updated",
+      "Placed Relia House (copy 2, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 1: Window card, click the south wall",
+    "expected": "on the map: window",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": [
+      "Placed Relia House (copy 2, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 2: Door card, click the south wall",
+    "expected": "on the map: window, door",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 3: inspector, Roof: gable",
+    "expected": "on the map: window, door, roof",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "gable",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 4: inspector, Posts: timber",
+    "expected": "on the map: window, door, roof, posts",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 5: Arch card, click the south wall",
+    "expected": "on the map: window, door, roof, posts, arch",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "My structures after the five edits on the map",
+    "expected": "unchanged",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1a)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "Ctrl+S, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia One\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "page reloaded",
+    "expected": "all five edits there; drawn as before Save",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "sameAsBeforeSave": true,
+     "sameDrawing": true,
+     "librarySame": true,
+     "toasts": "[red] Back to \"Relia One\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 4:01:43 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "a new tab, File, Open…, the saved map",
+    "expected": "all five edits there; drawn as before Save",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "sameAsBeforeSave": true,
+     "sameDrawing": true,
+     "librarySame": true,
+     "toasts": "Opened \"Relia One\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1a)",
+    "step": "PLAY TEST",
+    "expected": "starts; wall under the window at about 4.8 m, nothing in the arch",
+    "observed": {
+     "started": true,
+     "hits": {
+      "under the window": 5,
+      "the arch": null
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "1b-designer-edits": [
+   {
+    "check": "1b",
+    "step": "Open in designer",
+    "expected": "the structure of 3 x 3 bays",
+    "observed": {
+     "bays": 9,
+     "openings": {},
+     "roof": "flat",
+     "posts": "style",
+     "plinth": 0,
+     "stairs": 0,
+     "paint": 0,
+     "rev": null,
+     "scratchPiece": {
+      "id": "design",
+      "piece": "local.relia_house",
+      "x": -1,
+      "y": -1,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "bay": [
+       1,
+       1
+      ]
+     },
+     "corner": [
+      -8,
+      -8
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 1: Window card, click the south wall",
+    "expected": "in the designer: window",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 9,
+      "openings": {
+       "window": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": [
+      "Structure Designer: Relia House · Save updates every copy on the map · ◀ Back to map leaves"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 2: Door card, click the south wall",
+    "expected": "in the designer: window, door",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 3: Room card, drag 1 x 3 bays against the east wall",
+    "expected": "in the designer: window, door, room",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 4: inspector, Roof: hip",
+    "expected": "in the designer: window, door, room, roof",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "roof"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3
+      },
+      "roof": "hip",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 5: Arch card, click the south wall",
+    "expected": "in the designer: window, door, room, roof, arch",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "roof",
+      "arch"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "hip",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1b)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "Ctrl+S in the designer, Back to map",
+    "expected": "all five edits in the map; My structures holds the same version (the designer's Save writes both)",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "arch"
+     ],
+     "lost": [
+      "roof"
+     ],
+     "map": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "librarySameAsMap": true,
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "Ctrl+S on the map, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia Two\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "the script",
+    "expected": "runs to the end",
+    "observed": "page.waitForTimeout: Target page, context or browser has been closed\n    at s.reload (/tmp/claude-0/s/846626614838/scratchpad/relia/lib.mjs:80:52)\n    at /tmp/claude-0/s/846626614838/scratchpad/relia/c1b.mjs:30:41",
+    "pass": false,
+    "pageErrors": []
+   }
+  ]
+ }
+}

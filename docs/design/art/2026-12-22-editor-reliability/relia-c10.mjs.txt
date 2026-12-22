@@ -1,0 +1,35 @@
+// Stage 3, LINKED-COPY-PARTS: two linked copies side by side sharing a wall; Paint "this surface only" on the parts of the second one; move it away and back; Explode; reopen.
+import { session, canon } from './lib.mjs';
+const s = await session('10-linked');
+try {
+  await s.open(); await s.newMap(96); await s.look([6, 34, -14], [6, 0, 6]); await s.part('build:room'); await s.drag([2, 0, 2], [6, 0, 6]); const id = (await s.copies())[0].piece;
+  await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); await s.look([10, 40, -16], [10, 0, 6]); const r = await s.click([12, 0, 4]); await s.page.keyboard.press('Escape');
+  const cs = (await s.copies()).map((c) => c.id); const c2 = cs[1];
+  const box = () => s.page.evaluate((ids) => ids.map((c) => { const b = window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${c}_`) && e.kind === 'block'); return [Math.min(...b.map((e) => e.position[0] - e.size[0] / 2)), Math.max(...b.map((e) => e.position[0] + e.size[0] / 2)), Math.min(...b.map((e) => e.position[2] - e.size[2] / 2)), Math.max(...b.map((e) => e.position[2] + e.size[2] / 2))].map((v) => Math.round(v * 10) / 10); }), cs);
+  const bx = await box(); s.row('LC', 'setup: a room of 2 x 2 bays, a second linked copy placed right beside it', 'two copies touching', { placed: r.ok, xzBounds: bx, drawn: await s.drawn() }, cs.length === 2);
+  const X = bx[1][0], X1 = bx[1][1]; const mats = ['core.red_brick', 'core.concrete', 'core.marble'];
+  const target = async (name, eye, p, k) => {
+    await s.page.evaluate((m) => { window.__editor.showPane('paint'); document.querySelector(`.mat-btn[data-material="${m}"]`)?.click(); }, mats[k % 2]); await s.page.selectOption('#ed-piece-scope', 'part');
+    await s.look(eye, p); const q = await s.at(p); await s.page.mouse.move(q.x, q.y); await s.frames(4); await s.page.mouse.move(q.x + 1, q.y); await s.frames(3);
+    const face = await s.page.evaluate(() => window.__editor.hoverFace?.box?.sourceId ?? null); const before = await s.page.evaluate(() => Object.fromEntries(window.__editor.viewDoc.entities.filter((e) => e.kind === 'block').map((e) => [e.id, e.material])));
+    const rv = await s.rev(); await s.page.mouse.click(q.x + 1, q.y); const ok = await s.changed(rv);
+    const ch = await s.page.evaluate((b) => window.__editor.viewDoc.entities.filter((e) => e.kind === 'block' && b[e.id] !== e.material).map((e) => e.id), before);
+    s.row('LC', `Paint, this surface only, on the second copy: ${name}`, 'the part under the pointer takes the colour (and its twin on the first copy)', { applied: ok, clicked: face, coloured: ch }, ok && ch.includes(face)); return { face, ch };
+  };
+  const m = (X + X1) / 2;
+  await target('south wall, bay 1', [X + 2, 3, -14], [X + 2.4, 1.6, bx[1][2]], 0); await target('south wall, bay 2', [X1 - 2, 3, -14], [X1 - 2, 1.6, bx[1][2]], 1);
+  await target('east wall, bay 1', [X1 + 14, 3, 2], [X1, 1.6, 2], 0); await target('east wall, bay 2', [X1 + 14, 3, 6], [X1, 1.6, 6], 1);
+  await target('north wall, bay 1', [X + 2, 3, 22], [X + 2.4, 1.6, bx[1][3]], 0); await target('floor, bay 1', [X + 2, 14, -3], [X + 2.4, 0.02, 2], 1); await target('floor, bay 2', [X1 - 2, 14, -3], [X1 - 2, 0.02, 6], 0);
+  await s.page.evaluate(() => { window.__editor.setTool({ kind: 'select' }); window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }); }); await s.look([m, 16, -18], [m - 3, 0, 4]); await s.pic('10-painted');
+  // The look of each part by where it stands in its copy; moved away 16 m and back with the arrow keys.
+  const looks = () => s.page.evaluate((c) => { const ed = window.__editor, p = ed.doc.setPieces.find((q) => q.id === c); const ox = p.x * 8 + (p.bay?.[0] ?? 0) * 4, oz = p.y * 8 + (p.bay?.[1] ?? 0) * 4; return ed.viewDoc.entities.filter((e) => e.kind === 'block' && e.id.startsWith(`sp_${c}_`)).map((e) => `${[e.position[0] - ox, e.position[1], e.position[2] - oz].map((v) => v.toFixed(2)).join(',')}=${e.material ?? 'theme'}`).sort(); }, c2);
+  const l0 = await looks(); const l0a = await s.drawn(); await s.select(c2); for (let i = 0; i < 2; i++) { await s.page.keyboard.press('ArrowRight'); await s.frames(2); } const l1 = await looks(); const bxA = await box(); for (let i = 0; i < 2; i++) { await s.page.keyboard.press('ArrowLeft'); await s.frames(2); } const l2 = await looks();
+  const apart = l0.filter((x) => { const [k, v] = x.split('='); const y = l1.find((q) => q.startsWith(`${k}=`)); return y && y.split('=')[1] !== v; });
+  s.row('LC', 'second copy moved off with the arrow keys, then back', 'every part that stands in both keeps its look; back as it was', { bounds: bxA, partsTouching: l0.length, partsApart: l1.length, changedLookWhenApart: apart, backAsBefore: canon(l2) === canon(l0) && canon(await s.drawn()) === canon(l0a) }, bxA[1][0] !== X && !apart.length && canon(l2) === canon(l0));
+  const said = await s.save('Relia Linked'); const op = await s.openInNewTab('Relia Linked'); s.row('LC', `Ctrl+S (${said}), a new tab, Open…`, 'the same looks', { said: op, same: canon(await looks()) === canon(l0) }, canon(await looks()) === canon(l0));
+  // Explode the second copy: does the shared wall stand twice?
+  await s.select(c2); await s.toasts(); await s.look([m, 22, -20], [m, 0, 4]); const n0 = await s.page.evaluate(() => window.__editor.viewDoc.entities.filter((e) => e.kind === 'block').length);
+  await s.page.evaluate((c) => window.__editor.pieces.explode(c), c2); await s.frames(4);
+  const dup = await s.page.evaluate(() => { const b = window.__editor.viewDoc.entities.filter((e) => e.kind === 'block'); const out = []; for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const o = [0, 2].map((k) => Math.min(b[i].position[k] + b[i].size[k] / 2, b[j].position[k] + b[j].size[k] / 2) - Math.max(b[i].position[k] - b[i].size[k] / 2, b[j].position[k] - b[j].size[k] / 2)); const y = Math.min(b[i].position[1] + b[i].size[1], b[j].position[1] + b[j].size[1]) - Math.max(b[i].position[1], b[j].position[1]); if (o[0] > 0.1 && o[1] > 0.1 && y > 1 && Math.max(...o) > 1) out.push([b[i].id, b[j].id]); } return { blocks: b.length, overlappingWalls: out }; });
+  s.row('LC', '"Explode to tiles" on the second copy (editor call; the right-click menu runs the same)', 'as many blocks as before, no wall twice', { before: n0, ...dup, toasts: await s.toasts() }, dup.blocks === n0 && !dup.overlappingWalls.length);
+} catch (e) { s.row('LC', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('10-crash').catch(() => {}); } finally { await s.end(); }

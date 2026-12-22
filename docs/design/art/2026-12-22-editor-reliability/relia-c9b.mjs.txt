@@ -1,0 +1,15 @@
+// Stage 3, LONG-BUILDING's limits: a room one below and at the highest level, a tall stack under a roof; Save each time.
+import { session } from './lib.mjs';
+const s = await session('9b-limits');
+try {
+  await s.open(); await s.newMap(96); await s.page.evaluate(() => window.__editor.showPane('parts'));
+  const levels = () => s.page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).map((d) => ({ piece: d.id, levels: d.building?.storeys.map((x) => x.z), parts: d.parts.length })));
+  for (let z = 0; z <= 8; z++) {
+    await s.page.evaluate((z) => window.__editor.setLevel(z, true), z); const y = z * 4; await s.look([4, y + 26, -14], [4, y, 4]); await s.part('build:room'); await s.toasts(); const ok = await s.drag([2, y, 2], [6, y, 6]); const t = await s.toasts();
+    if (z < 6) { if (!ok) s.row('L (limits)', `Room on level ${z}`, 'built', { ok, t, levels: await levels() }, false); continue; }
+    const l = await levels(); const said = await s.save(z === 6 ? 'Relia Tall' : undefined); const told = [...t].some((x) => /Too tall|too tall|at most 8/.test(x)) || /Too tall/.test(await s.status());
+    s.row('L (limits)', `2 x 2 bay room on level ${z} on top of the others, then Ctrl+S`, 'built and saved, or refused with the reason; never built and then not savable', { built: ok, pieces: l, toasts: t, card: await s.status(), save: said }, ok ? /^Saved/.test(said) : told);
+    if (ok && !/^Saved/.test(said)) await s.undo();
+  }
+  await s.look([50, 50, -40], [4, 14, 4]); await s.pic('9b-tall');
+} catch (e) { s.row('L (limits)', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); } finally { await s.end(); }
