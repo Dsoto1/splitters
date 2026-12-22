@@ -109,8 +109,8 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const mats = s.materials.length;
     const end = splats.warmDraw(stage);
     const made = s.meshes.filter((m) => m.parent === stage);
-    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch']);
-    for (const m of made) {
+    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch', 'splat_scorch_glow']);
+    for (const m of made.filter((x) => !x.name.endsWith('_glow'))) {
       expect(m.visibility).toBeLessThanOrEqual(0.01);
       expect(m.receiveShadows).toBe(true);
       expect(m.material?.name).toBe(m.name);
@@ -118,6 +118,30 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
+  });
+
+  it("splats: a burning patch's glow is warmed on the very piece play makes: its shape, its mask, near invisible, drawn every frame", () => {
+    const s = scene();
+    const splats = new Splats(s, () => null);
+    const stage = new TransformNode('stage', s);
+    const textures = () => s.textures.length;
+    // (The looks' own shapes are kept for play; made here first, so what is counted is the glow's.)
+    splats.warmDraw(stage)();
+    const before = textures();
+    const end = splats.warmDraw(stage);
+    const patch = s.getMeshByName('splat_scorch') as Mesh;
+    const glow = s.getMeshByName('splat_scorch_glow') as Mesh;
+    const mat = glow.material as StandardMaterial;
+    expect(mat.name).toBe('splatGlow');
+    expect(mat.opacityTexture).toBe((patch.material as StandardMaterial).diffuseTexture);
+    expect(mat.emissiveTexture).not.toBeNull();
+    expect(glow.geometry).toBe(patch.geometry);
+    expect(glow.visibility).toBeLessThanOrEqual(0.01);
+    expect(glow.alwaysSelectAsActiveMesh).toBe(true);
+    expect(glow.isWorldMatrixFrozen).toBe(false);
+    end();
+    expect(s.meshes.some((m) => m.name.endsWith('_glow'))).toBe(false);
+    expect(textures()).toBe(before);
   });
 
   it('smoke: one zero-size puff of the cloud\'s material, gone at the end', () => {
