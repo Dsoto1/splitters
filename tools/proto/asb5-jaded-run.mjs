@@ -431,8 +431,12 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
     clearInterval(window.__fighterHold); window.__fighterHold = setInterval(() => void set(), 100);
     return set();
   }, [f, pos, crouch, yaw]);
+  let lastNames = null;
   for (const look of LOOKS) {
-    await sim((m, _me, [f, look]) => { const c = m.slots[f]; c.look = look; c.ownLook = look; return c.look; }, [f, look]);
+    // A look id is a character's `look` (content/characters/*.json: core.<name>). The match's own swap (Roulette's
+    // "swap on kill": Match.swapLook) changes the body at once and tells every screen.
+    const was = await sim((m, _me, [f, look]) => { const c = m.slots[f]; const was = c.look; if (was !== look) { if (m.swapLook) m.swapLook(c, look); else { c.look = look; m.applyBodySize?.(c); } c.ownLook = look; } return was; }, [f, look]);
+    let fresh = was !== look ? JSON.stringify(lastNames) : null;
     for (const k of (a.fhouses ? String(a.fhouses).split(',') : houses(['o0', 'od']))) {
       const g = geo(k);
       for (const pose of POSES) {
@@ -452,7 +456,9 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
           const regs = [{ id: 'body', pts: [[at[0] - side[0], at[1], at[2] - side[1]], [at[0] + side[0], at[1], at[2] + side[1]], [at[0] - side[0], at[1] + 2.2, at[2] - side[1]], [at[0] + side[0], at[1] + 2.2, at[2] + side[1]]] }, ...regions(k, wall)];
           // Its body there and drawn (a new look's model may still be loading)?
           let r = null;
-          for (let i = 0; i < 60; i++) { r = await page.evaluate(pageFighter, [f, regs, pageGrab.toString()]); if (r.a && !r.seen.placeholder) break; await sleep(500); }
+          // (After a change of look: wait until the body drawn is another model than before.)
+          for (let i = 0; i < 40; i++) { r = await page.evaluate(pageFighter, [f, regs, pageGrab.toString()]); if (r.a && !r.seen.placeholder && !(fresh && JSON.stringify(r.seen.names) === fresh && i < 24)) break; await sleep(500); }
+          fresh = null; lastNames = r.seen?.names ?? lastNames;
           const seen = r.seen ?? r;
           if (r.a) for (const x of ['a', 'm', 'b']) { writeFileSync(`${OUT}/${TAG}-${name}-${x}.png`, Buffer.from(r[x].png, 'base64')); if (x === 'a') writeFileSync(`${OUT}/${TAG}-${name}-a.json`, JSON.stringify(r.a.meta)); }
           results.fighterShots.push({ look, house: k, pose, wall, dist: d, name, loops, seen });
