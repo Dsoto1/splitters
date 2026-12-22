@@ -42,6 +42,8 @@ interface Session {
   id: string | null;
   /** Where the map's frame of the structure lies on the scratch ground (world x, z of its metre 0). */
   origin: [number, number];
+  /** A name given in the inspector (its Name row) since the last Save: a new structure's first Save suggests it. */
+  renamed?: string;
   /** The thumbnail's camera angle (Use this view), or undefined to keep the one it had. */
   thumb?: { yaw: number; pitch: number };
   /** The scratch revision at the last save (or when opened): Back to map asks when it moved on. */
@@ -79,15 +81,31 @@ export class StructureDesigner {
     return this.map?.history ?? this.app.history;
   }
 
-  /** The structure's name as the top bar shows it. */
+  /** The structure's name as the top bar shows it (one given in the inspector at once, before Save writes it). */
   get name(): string {
-    return this.session?.name ?? 'New structure';
+    return this.session?.renamed ?? this.session?.name ?? 'New structure';
+  }
+
+  /** The name the inspector shows while designing: as given there, as saved, else what the first Save suggests. */
+  get givenName(): string {
+    const s = this.session;
+    return s?.renamed ?? s?.name ?? s?.prev?.displayName ?? 'My structure';
+  }
+
+  /** The inspector's Name row while designing: the structure's name from the next Save on. */
+  rename(name: string): void {
+    const s = this.session;
+    const n = name.trim().slice(0, 60);
+    if (!s || !n || n === this.givenName) return this.app.inspector.renderInspector();
+    s.renamed = n === s.name ? undefined : n;
+    this.syncBar();
+    this.app.inspector.renderInspector();
   }
 
   /** Unsaved changes in the designer (Back to map asks). */
   get dirty(): boolean {
     const s = this.session;
-    return !!s && (this.app.history.revision !== s.cleanRevision || s.thumb !== undefined);
+    return !!s && (this.app.history.revision !== s.cleanRevision || s.thumb !== undefined || s.renamed !== undefined);
   }
 
   /** Every frame while open: the datum label follows the view. */
@@ -173,8 +191,8 @@ export class StructureDesigner {
     if (errors.length) return this.app.toast(`Can't save: ${errors[0]!.message}`, true);
     // (`name`: the first Save's name given, no dialog: `pnpm perf:mapmaker` and the flows' own steps.)
     if (!s.name && name) return this.commit(name.trim().slice(0, 60), then);
-    if (!s.name) return this.nameDialog(s.prev?.displayName ?? 'My structure', (n) => this.commit(n, then));
-    this.commit(s.name, then);
+    if (!s.name) return this.nameDialog(this.givenName, (n) => this.commit(n, then));
+    this.commit(s.renamed ?? s.name, then);
   }
 
   /** `local.<name>` free in the map and the library (a name taken gets _2, _3…). */
@@ -204,6 +222,7 @@ export class StructureDesigner {
     }
     s.prev = r.def;
     s.name = name;
+    s.renamed = undefined;
     s.id = id;
     s.origin = d.origin;
     s.thumb = undefined;

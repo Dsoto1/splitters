@@ -8,6 +8,8 @@ import {
   applyCommand,
   buildingDefinition,
   builtInSetPieces,
+  DESIGN_PLACEMENT,
+  DESIGN_SPAWN,
   designIssues,
   designTestStart,
   designedBuilding,
@@ -16,12 +18,17 @@ import {
   designerOutline,
   outlineEntries,
   expandSetPieces,
+  mirrorSetPieceCommand,
   newMapDocument,
   newTerrain,
   newerInLibrary,
   openingCommand,
+  placePoint,
   placeStructureCommand,
+  placeYaw,
   roomCommand,
+  ROOF_KINDS,
+  rotateSetPieceCommand,
   saveStructureCommand,
   setRoofCommand,
   stairCommand,
@@ -33,6 +40,7 @@ import {
   type BuildingData,
   type EditCommand,
   type MapDocument,
+  type MapEntity,
   type SetPieceDefinition,
 } from '../src/index.ts';
 
@@ -237,6 +245,111 @@ describe('a structure that is also in My structures', () => {
     const map = mapWithCopies();
     const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
     expect([s.def.building.rev, edges(s.def)['1,0:S'], edges(s.def)['4,0:S']]).toEqual([3, 'door', 'window']);
+  });
+});
+
+describe('Save writes the structure as it stands in the designer', () => {
+  /** The Gatehouse opened with `before` in its data, changed on the scratch map, then saved on a map with three copies. */
+  const saved = (before: Partial<BuildingData>, change: (doc: MapDocument) => MapDocument) => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, ...before }), category: 'My structures' } as Built;
+    const map: MapDocument = { ...mapWithCopies(), setPieceDefs: [def] };
+    const { doc, origin } = designerMap(def);
+    const there = change(doc);
+    const d = designedStructure(there, lib)!;
+    const moved: [number, number] = [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4];
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved });
+    return { def, there, s, after: applyCommand(map, s.command) };
+  };
+
+  it('its roof: every kind changed into every other, on the structure and on each of its copies', () => {
+    for (const from of ROOF_KINDS) {
+      for (const to of ROOF_KINDS) {
+        const r = saved({ roof: from }, (doc) => run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, to, lib)));
+        expect(r.s.def.building.roof, `${from} changed to ${to}`).toBe(to);
+        // The parts every copy is drawn and played with are that roof's.
+        expect(r.after.setPieceDefs![0]!.parts, `${from} changed to ${to}: its parts`).toEqual(buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, roof: to }).parts);
+      }
+    }
+  });
+
+  it('a roof nobody touches stays, also when a room is added', () => {
+    for (const roof of ROOF_KINDS) {
+      const r = saved({ roof }, (doc) => {
+        const p = doc.setPieces![0]!;
+        const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+        return run(doc, roomCommand(doc, { x0: ax + 3, y0: ay, x1: ax + 4, y1: ay + 1 }, 0, 'room', lib));
+      });
+      expect([r.s.def.building.roof, r.s.def.building.storeys.find((x) => x.z === 0)!.bays.length]).toEqual([roof, 10]);
+    }
+  });
+
+  it('everything else a structure holds: each setting changed, taken off, or left as it was', () => {
+    const settings: Partial<BuildingData> = {
+      style: 'timber',
+      roles: { stone: { material: 'core.pbr_brick_old', tint: null } },
+      paint: { '0:wall:h1,0': { material: 'core.pbr_steel', tint: '#aa2233' } },
+      hide: ['0:wall:h1,2'],
+      roof: 'gable',
+      posts: 'round',
+      off: ['rails'],
+      plinth: 0.5,
+    };
+    const base: BuildingData = { ...GATEHOUSE, storeys: GATEHOUSE.storeys.filter((x) => x.z === 0) };
+    const with_ = (doc: MapDocument, data: Partial<BuildingData>): MapDocument => {
+      const old = doc.setPieceDefs![0]! as Built;
+      const { rev: _rev, things: _things, ...rest } = { ...base, ...data };
+      return { ...doc, setPieceDefs: [{ ...old, ...buildingDefinition(old.id, old.displayName, rest) }] };
+    };
+    const plain = (b: BuildingData) => {
+      const { rev: _rev, ...rest } = b;
+      return rest;
+    };
+    for (const [name, value] of Object.entries(settings)) {
+      const one = { [name]: value } as Partial<BuildingData>;
+      const put = saved({ ...base }, (doc) => with_(doc, one));
+      expect(plain(put.s.def.building), `${name} put on`).toEqual({ ...plain(base), ...one });
+      const left = saved({ ...base, ...one }, (doc) => doc);
+      expect(plain(left.s.def.building), `${name} left as it was`).toEqual({ ...plain(base), ...one });
+      const off = saved({ ...base, ...one }, (doc) => with_(doc, {}));
+      expect(plain(off.s.def.building), `${name} taken off`).toEqual(plain(base));
+    }
+  });
+});
+
+describe('Save after the structure was turned or mirrored in the designer (R, M)', () => {
+  it('its props and lights stay where they stood against its walls, on every copy', () => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', GATEHOUSE), category: 'My structures' } as Built;
+    // Points of the structure's own frame, with a facing: inside its south-west bay, by its east wall, up on its first floor.
+    const spots: { at: [number, number, number]; yaw: number }[] = [
+      { at: [-1, 0, 1], yaw: Math.PI / 4 },
+      { at: [6.5, 0, -2.25], yaw: Math.PI / 2 },
+      { at: [2, 4, -1], yaw: 0 },
+    ];
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const { doc: start, origin } = designerMap(def);
+        let doc: MapDocument = start;
+        if (rotation) doc = run(doc, rotateSetPieceCommand(doc, DESIGN_PLACEMENT, rotation, undefined, lib));
+        if (mirror) doc = run(doc, mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib));
+        const p = doc.setPieces![0]!;
+        expect([p.rotation, p.mirror]).toEqual([rotation, mirror]);
+        const here = doc.setPieceDefs![0]!;
+        const things = spots.flatMap((s, i): MapEntity[] => [
+          { id: `crate_${i}`, kind: 'prop', model: 'prop.cargo_wooden_crate', position: placePoint(p, here, s.at), yaw: placeYaw(p, s.yaw), scale: 1, solid: true, tint: null },
+          { id: `lamp_${i}`, kind: 'light', position: placePoint(p, here, [s.at[0], s.at[1] + 2, s.at[2]]), yaw: placeYaw(p, s.yaw), color: '#fff1d6', intensity: 1, range: 10, fixture: 'ceiling' },
+        ]);
+        doc = { ...doc, entities: [...doc.entities.filter((e) => e.id === DESIGN_SPAWN), ...things] };
+        const d = designedStructure(doc, lib)!;
+        const name = `${rotation * 90}°${mirror ? ', mirrored' : ''}`;
+        expect(d.building.things!.map((t) => t.position.map((v) => +v.toFixed(2))), name).toEqual(spots.flatMap((s) => [s.at, [s.at[0], s.at[1] + 2, s.at[2]]]));
+        expect(d.building.things!.map((t) => +t.yaw.toFixed(4)), name).toEqual(spots.flatMap((s) => [+s.yaw.toFixed(4), +s.yaw.toFixed(4)]));
+        // The saved structure with that same turn shows what the designer showed.
+        const s = saveStructureCommand({ ...doc, setPieceDefs: [def], setPieces: [] }, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
+        expect(d.origin, name).toEqual(origin);
+        const seen = (m: MapDocument) => expandSetPieces(m, lib).map.entities.filter((e) => e.id !== DESIGN_SPAWN).map((e) => `${e.kind} ${e.position.map((v) => (Math.round(v * 100) / 100 + 0).toFixed(2))} ${e.kind === 'block' ? e.size.map((v) => v.toFixed(2)) : ''}`).sort();
+        expect(seen({ ...doc, setPieceDefs: [s.def], entities: doc.entities.filter((e) => e.id === DESIGN_SPAWN) }), name).toEqual(seen(doc));
+      }
+    }
   });
 });
 

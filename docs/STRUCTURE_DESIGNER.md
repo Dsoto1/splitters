@@ -83,6 +83,12 @@ the mode tabs. It opens:
   `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
   64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
   ships one (that export must keep `building`: `officialSetPiece` drops it today).
+- **What it writes** is the structure as it stands in the designer: storeys, walls, stairs, roof, style, Materials and
+  paint, posts, plinth, its props and lights, and its name (the inspector's Name row; the first Save suggests it, and a
+  later one keeps the id, so the copies stay linked). Turning or mirroring it there (R, M) only shows it from another
+  side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
+  (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
+  structure turned there.)
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
