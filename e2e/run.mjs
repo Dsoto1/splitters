@@ -5364,6 +5364,18 @@ async function editorstructureFlow(browser) {
   await drag([anchor[0] - 10, 0, anchor[1] - 2], [anchor[0] - 6, 0, anchor[1] - 2], 'designer: a room west of the structure');
   sc = await scratch();
   check(storey(sc, 0)?.bays === 8, `the structure grew west (${JSON.stringify(storey(sc, 0))})`);
+  // A roof and a name given in the designer's inspector, for the Save below (which dropped both until 2026-12-22).
+  await select(await page.evaluate(() => window.__editor.doc.setPieces[0].id));
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  await page.$eval('#ed-bld-name', (el) => {
+    el.value = 'Gatehouse';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle();
+  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
+  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
   await tap('#ed-design-back');
   await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
   await tap('#ed-design-keep');
@@ -5371,7 +5383,7 @@ async function editorstructureFlow(browser) {
   check((await designing()).on, 'Back to map with unsaved changes asks first; Keep designing stays');
   await page.keyboard.press('Control+KeyS');
   await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
-  await page.fill('#ed-design-name-input', 'Gatehouse');
+  check((await page.inputValue('#ed-design-name-input')) === 'Gatehouse', `the first Save suggests the name given (${await page.inputValue('#ed-design-name-input')})`);
   await tap('#ed-design-name-ok');
   await settle();
   const mapUndo = await page.evaluate(() => window.__editor.designer.mapHistory.undoLabel ?? '');
@@ -5388,7 +5400,7 @@ async function editorstructureFlow(browser) {
     return was.filter((b) => now.has(b)).length / Math.max(1, was.length);
   });
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
-  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
   await shot('back-3-copies');

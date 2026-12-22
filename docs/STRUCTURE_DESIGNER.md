@@ -83,6 +83,12 @@ the mode tabs. It opens:
   `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
   64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
   ships one (that export must keep `building`: `officialSetPiece` drops it today).
+- **What it writes** is the structure as it stands in the designer: storeys, walls, stairs, roof, style, Materials and
+  paint, posts, plinth, its props and lights, and its name (the inspector's Name row; the first Save suggests it, and a
+  later one keeps the id, so the copies stay linked). Turning or mirroring it there (R, M) only shows it from another
+  side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
+  (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
+  structure turned there.)
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -91,7 +97,10 @@ the mode tabs. It opens:
 - **Back to map** with unsaved changes asks: Save and go back, Discard, Keep designing. The map's copies change only
   on Save.
 - **The structure's origin** is its ground storey's south-west bay. If a change grows it west or south, Save moves each
-  copy's anchor so the copies stay where they stand (none jumps).
+  copy's anchor so the copies stay where they stand (none jumps). A mirrored copy is turned over about the middle of
+  its footprint, which moves as the structure gets wider or narrower; its anchor makes up for that too, on Save, on
+  Edit in place, a room joined, a plinth's steps and Update to a newer version (`copyInPlace`, editor/buildTool.ts;
+  until 2026-12-22 it jumped, by 8 m or more).
 
 ## 4. Placing it on a map
 
@@ -156,6 +165,10 @@ inspector as disabled buttons until then.
 
 - **Linked by default:** every copy placed from My structures shares one definition in the map (`setPieces[].piece`
   is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
+- **Which version counts:** a structure in My structures stands there as it was last saved, under the same id. On the
+  map, and on the designer's scratch map, the map's own version is the one that is drawn, checked and changed
+  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A shipped piece is never
+  replaced by a map's.
 - **How a copy shows it:**
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.

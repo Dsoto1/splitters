@@ -276,13 +276,14 @@ export class SetPieceTools {
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
     if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
-    const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
-    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere.
     const own = this.myPieces.get(piece);
     const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
     const defCmd = own && JSON.stringify(inMap ?? null) !== JSON.stringify(own) ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    // (Whether it fits: with the version the map takes, your library's.)
+    const r = placeSetPieceCommand(defCmd ? applyCommand(this.app.doc, defCmd) : this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
+    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A look of your own goes into the map with it (your library's copy), as the piece's definition does.
     const lookCmd = isMyLook(look) ? applyLookCommand(applyCommand(this.app.doc, r.command), [r.placement.id], look, { look: this.myLooks.get(look), library: this.app.setPieceLib }) : null;
     if (lookCmd && 'error' in lookCmd) return this.app.toast(lookCmd.error, true);
@@ -1276,7 +1277,7 @@ export class SetPieceTools {
   pieceInspector(el: HTMLElement, id: string): void {
     const p = this.app.placementOf(id)!;
     const def = this.app.pieceDef(p.piece);
-    el.append(h2(def?.displayName ?? p.piece));
+    el.append(h2(this.app.designer.on ? this.app.designer.givenName : (def?.displayName ?? p.piece)));
     if (!def) {
       el.append(small(`This map places a set piece MapMaker doesn't know (${p.piece}): it can't be drawn or played. Delete it.`));
       return;
@@ -1425,9 +1426,11 @@ export class SetPieceTools {
     el.append(head);
     const name = document.createElement('input');
     name.id = 'ed-bld-name';
-    name.value = def.displayName;
+    // (In the Structure Designer the name is the structure's, which its Save writes; the scratch map's building is only what it is drawn from.)
+    const designer = this.app.designer;
+    name.value = designer.on ? designer.givenName : def.displayName;
     name.maxLength = 60;
-    name.addEventListener('change', () => this.app.run('Rename building', cmdOf(renameBuildingCommand(this.app.doc, id, name.value, this.app.placeLib))));
+    name.addEventListener('change', () => (designer.on ? designer.rename(name.value) : this.app.run('Rename building', cmdOf(renameBuildingCommand(this.app.doc, id, name.value, this.app.placeLib)))));
     el.append(row('Name', name));
     const sizeText = text(`${size.width} × ${size.depth} bays (${size.width * 4} × ${size.depth * 4} m) · ${size.bays} bay${size.bays === 1 ? '' : 's'}`);
     sizeText.id = 'ed-bld-size';

@@ -1064,8 +1064,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         if (atLo && m - p.reach < lo - 1e-3 && m < r.opening.at) cutLo = Math.max(cutLo, Math.min(m + 0.01, r.opening.at));
         if (atHi && m + p.reach > hi + 1e-3 && m > r.opening.at) cutHi = Math.min(cutHi, Math.max(m - 0.01, r.opening.at));
       }
+      // Each of the blocks is 5 cm along at least, the least a map holds (map/schema.ts): a frame that only just ran into
+      // a wall across left one of 6 mm, and the map could be neither drawn nor opened again. The plain block is widened
+      // to that, not left out: what it keeps off that wall would be drawn there.
+      if (cutLo > r.a) cutLo = Math.max(cutLo, r.a + 0.05);
+      if (cutHi < r.b) cutHi = Math.min(cutHi, r.b - 0.05);
       // (On a 2 mm grid, so the blocks' middles and sizes come out whole millimetres and meet with no seam.)
-      if (cutLo > r.a || cutHi < r.b) r.split = [Math.ceil(cutLo * 500 - 1e-6) / 500, Math.floor(cutHi * 500 + 1e-6) / 500];
+      const split: [number, number] = [Math.ceil(cutLo * 500 - 1e-6) / 500, Math.floor(cutHi * 500 + 1e-6) / 500];
+      if ((cutLo > r.a || cutHi < r.b) && split[1] - split[0] >= 0.05) r.split = split;
     }
     for (const r of runs) {
       const len = r.b - r.a;

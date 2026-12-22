@@ -120,11 +120,15 @@ export function setPiecePartOf(id: string): { placement: string; index: number |
   return m[2] ? { placement: m[1]!, index: null, ref: Number(m[3]) } : { placement: m[1]!, index: Number(m[3]), ref: null };
 }
 
-/** The pieces a map can name: the library's, and the map's own (`setPieceDefs`, which never replace a shipped one). */
+/**
+ * The pieces a map can name: the library's, and the map's own (`setPieceDefs`, which never replace a shipped one). A
+ * piece of the player's own (`local.`) can be in both, in MapMaker, whose library holds My structures too: the map's
+ * version is the one its copies are drawn, played and changed from.
+ */
 export function piecesFor(doc: Pick<MapDocument, 'setPieceDefs'>, library: SetPieceLibrary): ReadonlyMap<string, SetPieceDefinition> {
   if (!doc.setPieceDefs?.length) return library.pieces;
   const out = new Map(library.pieces);
-  for (const d of doc.setPieceDefs) if (!out.has(d.id)) out.set(d.id, d);
+  for (const d of doc.setPieceDefs) if (d.id.startsWith('local.') || !out.has(d.id)) out.set(d.id, d);
   return out;
 }
 

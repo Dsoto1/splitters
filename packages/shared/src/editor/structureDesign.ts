@@ -9,11 +9,11 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
+import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
-import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { mirrorWidth, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
@@ -87,20 +87,6 @@ export function buildingOrigin(b: Pick<BuildingData, 'storeys'>): [number, numbe
   return [Math.min(...bays.map((p) => p[0])), Math.min(...bays.map((p) => p[1]))];
 }
 
-/** A placement's anchor in whole bays from the map's origin (its cell, two bays a cell, and its `bay` offset). */
-export const anchorBays = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
-
-/** A placement at an anchor in whole bays (its cell and `bay` offset). */
-export function atAnchor<P extends SetPiecePlacement>(p: P, bx: number, by: number): P {
-  const x = Math.floor(bx / 2);
-  const y = Math.floor(by / 2);
-  const { bay: _b, ...rest } = p;
-  void _b;
-  const ox = bx - 2 * x;
-  const oy = by - 2 * y;
-  return { ...rest, x, y, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) } as P;
-}
-
 /** The world point (x, z) of a placement's frame origin (unturned: metre 0 of its frame). */
 const frameOrigin = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => {
   const [bx, by] = anchorBays(p);
@@ -158,6 +144,22 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
     doc = { ...doc, setPieceDefs: [inner], setPieces: [placement], entities: [...doc.entities, ...entities] };
   }
   return { doc, origin };
+}
+
+/**
+ * A prop or a light of the scratch map as the structure's own thing: where it stands and faces in the structure's frame
+ * (metre 0 of `P`'s frame), which is not the scratch map's once the structure was turned or mirrored there (R, M). The
+ * inverse of placePoint and placeYaw across the ground; heights stay from the datum.
+ */
+function thingInFrame(P: SetPiecePlacement, def: Pick<SetPieceDefinition, 'footprint'>, e: Extract<MapEntity, { kind: 'prop' | 'light' }>): Thing {
+  const { id: _id, ...rest } = e;
+  void _id;
+  const [ox, oz] = frameOrigin(P);
+  const [mx, z] = rotateXZ(e.position[0] - ox, e.position[2] - oz, ((4 - P.rotation) % 4) as Rotation);
+  const x = P.mirror ? mirrorWidth(def) * 2 * BAY - mx : mx;
+  const turned = P.rotation !== 0 || P.mirror;
+  const back = (yaw: number) => snapYaw(P.mirror ? P.rotation * (Math.PI / 2) - yaw : yaw - P.rotation * (Math.PI / 2));
+  return { ...rest, position: [x, e.position[1], z], ...(turned && 'yaw' in rest && rest.yaw !== undefined ? { yaw: back(rest.yaw) } : {}) } as Thing;
 }
 
 /** The structure on the scratch map: its one building (null while it has none). */
@@ -251,10 +253,9 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
       leftOut++;
       continue;
     }
-    const { id: _id, ...rest } = e;
-    void _id;
-    const r = (v: number) => Math.round(v * 1000) / 1000;
-    things.push({ ...rest, position: [r(e.position[0] - origin[0]), r(e.position[1]), r(e.position[2] - origin[1])] } as Thing);
+    const t = thingInFrame(P, b.def, e);
+    const r = (v: number) => Math.round(v * 1000) / 1000 + 0;
+    things.push({ ...t, position: [r(t.position[0] - mx * BAY), r(t.position[1]), r(t.position[2] - my * BAY)] });
   }
   return { building: { ...building, ...(things.length ? { things } : {}) }, origin, leftOut };
 }
@@ -275,7 +276,8 @@ export interface StructureSave {
  * Save (section 3): the designed structure as definition `id` (its name, its rev one more than `prev`'s, the thumbnail
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
  * every copy's anchor moved by how far the structure's origin moved (`moved`, in the structure's frame, whole bays),
- * turned with the copy, so none jumps. Snap copies are re-seated on the ground under their new footprint.
+ * turned with the copy, so none jumps, a mirrored one included (`copyInPlace`). Snap copies are re-seated on the
+ * ground under their new footprint.
  */
 export function saveStructureCommand(
   map: MapDocument,
@@ -284,9 +286,9 @@ export function saveStructureCommand(
 ): StructureSave {
   const rev = (opts.prev?.building.rev ?? 0) + 1;
   const thumb = opts.thumb === null ? undefined : (opts.thumb ?? opts.prev?.building.thumb);
-  // (v69: the style is the designed one's. The scratch map opens with the structure's own, so it is there unless changed.)
+  // (The structure as designed, its style and roof too: the scratch map opens with the structure's own, so what nobody
+  // changed is there. Until 2026-12-22 the roof it had before won here, and one chosen in the designer was lost.)
   const building: BuildingData = { ...designed.building, rev, ...(thumb ? { thumb } : {}) };
-  if (opts.prev?.building.roof) building.roof = opts.prev.building.roof;
   const base = buildingDefinition(opts.id, opts.displayName, building);
   const def: Built = { ...base, category: 'My structures', ...(opts.prev ? { packs: opts.prev.packs, ...(opts.prev.roles ? { roles: opts.prev.roles } : {}) } : {}), building };
   const prevId = opts.prev?.id;
@@ -295,13 +297,8 @@ export function saveStructureCommand(
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   const copies = prevId ? structureCopies(map, prevId) : [];
   if (copies.length) {
-    const [dx, dy] = opts.moved;
-    const after = copies.map((p) => {
-      const [rx, ry] = rotateXZ(dx, dy, p.rotation);
-      const [ax, ay] = anchorBays(p);
-      const moved = atAnchor({ ...p, piece: def.id }, ax + (p.mirror ? -rx : rx), ay + ry);
-      return reseated(map.terrain, moved, def);
-    });
+    const was = defsBefore?.find((d) => d.id === prevId) ?? opts.prev!;
+    const after = copies.map((p) => reseated(map.terrain, { ...copyInPlace(p, was, def, opts.moved), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after });
   }
   const n = copies.length;
@@ -320,7 +317,7 @@ export function updateStructureCommand(map: MapDocument, from: Built): EditComma
   const defsAfter = defsBefore!.map((d) => (d.id === from.id ? from : d));
   const copies = structureCopies(map, from.id);
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, p, from)) });
+  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, copyInPlace(p, was, from), from)) });
   return { kind: 'batch', commands };
 }
 
