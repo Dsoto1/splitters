@@ -39,7 +39,8 @@ CHROMIUM=/opt/pw-browsers/chromium pnpm content:rebuild
 and passes with it; `pnpm content:rebuild` ends clean, `pnpm typecheck` and `pnpm content:check` pass, and so do the tests of the
 content tools and the plants (50 files, 351 tests). Two browser flows pass on a build with the new models: `environment`, and
 `visual`, so no picture baseline has to be made again. **Not run:** the other flows. `pnpm ci:plan` gives this change the full
-suite (127 flows). Not looked at either: whether a returning player's browser keeps the old plant files, whose names don't change.
+suite (127 flows).
+Returning players get the new files at once: each model's address carries the build's commit (`packages/client/src/assetUrl.ts`).
 
 ## What changes, and from what distance
 

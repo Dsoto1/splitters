@@ -1,0 +1,7 @@
+{
+ "$comment": "HELD: tried on a scratch copy on 2026-12-22, not applied. It waits for the owner's yes and for the Tall Flagpole on main (lane A, wip/kit-flagpole). Applies to the map after step 17. Two MapMaker actions: select and Delete today's Flagpole; place the Tall Flagpole on the old stone plinth. For crimson and gold, Variant is crimson. Before and after: pictures/flagpole-new.jpg.",
+ "steps": [
+  {"op": "delete", "findAll": [{"model": "prop.so_flagpole", "near": [-127.988, -1.349], "r": 0.5}], "what": "today's Flagpole from the snow kit: its orange flag, its blue-white foot"},
+  {"op": "place", "search": "Tall Flagpole", "pick": "prop:kit.monument.flagpole", "x": -127.988, "z": -2.346, "facing": 270, "pos": [-127.988, -0.59, -2.346], "rowSelects": {"Variant": "royal_purple"}, "what": "the Tall Flagpole at its own size, 14 m, on top of the old stone plinth and in its middle; the plinth's brass block shows 6 cm above the steps, as a foot plate; the flag flies north, square to the campus, as today's does"}
+ ]
+}

@@ -12,7 +12,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 | # | What | Where (x, z) and picture | What it unlocks | Also useful on |
 |---|---|---|---|---|
-| 1 | **A better in-house Flagpole** (rework of `prop.so_flagpole`, which no other official map uses) | (-128, -2.3); `step16-flagpole.jpg` | Its flag is the Embers' orange over the Embers' flag; its steps are snow white; it has no collision. | parade grounds, town halls, forts, stadiums |
+| 1 | **A better in-house Flagpole. Built** by lane A as the Tall Flagpole (`wip/kit-flagpole`), tried on its spot, waiting for the owner: section 1 | (-128, -2.3); `flagpole-new.jpg` | Its flag is the Embers' orange over the Embers' flag; its steps are snow white; it has no collision. | parade grounds, town halls, forts, stadiums |
 | 2 | **Basement Stair Bay: a closed stone end** ("End: open / stone wall"), its outside walls in the stone role instead of white plaster | the chapel's east end (28, 52 to 68); `faults` 1 | The worst outside wall on the map | any cellar with an outside end |
 | 3 | **A roof slab over the stair** in the Pool Locker Wing (its 4th cell) and in the Chapel Narthex, wide (its 1st and 4th cells) | (160, 32), (-24, 48), (-24, 72); `faults` 2 | Three stairs open to the sky | every map with those pieces |
 | 4 | **"End front: Windows" for the Stair End Bay (3 floors)**, as its roof-stair sister has; on both, paired windows as a second choice | both ends of Harlan Pryce, Brennock's west, Wexcombe's east; `around/pryce-2E` | Four blank three-storey walls | every hall made of these bays |
@@ -47,6 +47,12 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 21 | **Breakable single walls on set pieces, faced walls too** (QUEUE; owner, 2026-11-29) | Asked for on this map: a classroom's outside wall. |
 
 ## 1. The Flagpole, in detail
+
+**Built by lane A on 2026-12-22 as the Tall Flagpole** (`kit.monument.flagpole`, `wip/kit-flagpole`): 14 m, two stone
+steps, a gilt ball, four flag colours, the steps and the pole solid. Tried here on a scratch copy, on top of the plinth:
+`pictures/flagpole-new.jpg`. The routes from all 41 spawns stay the same, there are 0 traps, and the map stays at 120 of
+120 prop models, because it replaces today's pole. The swap is ready as `draft-flagpole-swap.json`; it waits for the
+owner (STATUS.md, C5). What was asked for:
 
 - **Height:** 15.5 m as placed (8.18 m at scale 1.9). 12 to 16 m suits the drill field.
 - **The spot:** the middle of the drill field, (-128, -2.35), on the old stone plinth, 4.0 × 4.8 m and half a metre over

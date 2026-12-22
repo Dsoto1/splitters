@@ -35,7 +35,7 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 | B1 | Review, check and land the flagpole | lane B's lead | the one released map edit |
 | B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; measured again and right at 2a0b2cca5 | core-feel | the pool is a trap today |
 | B3 | The jump from the bottom of deep water; the bright line in the clear sky | lane B's lead names a writer | faults on every map |
-| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **23 is ready to take:** `patches/FAR_PLANTS.md`; lane A has claimed it (`wip/fix-far-plants`) |
+| B4 | Requests 1 to 9 and 23: the pieces and the shared fix that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends; hedges and trees drawn too low from far away, on every map. **1 is built** (`wip/kit-flagpole`; C5). **23 is built** (`wip/fix-far-plants`), from `patches/FAR_PLANTS.md` |
 | B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | three more repairs could be made at once (the white wall, the 28 dark lamp posts, the curved wall), and DeVarne's brick walk |
 | B6 | MapMaker's memory fixes 2 to 5 on this map | lane A | long editing sessions |
 | B7 | Prop groups, room fit-outs, repeat rules | lane A | every interior of the rebuild |
@@ -50,6 +50,7 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 | C2 | The stone: today's, the same rubble lighter, or a dressed limestone | **The same rubble, lighter, and its trim lifted with it.** It keeps your pattern and reads in sun and shade, on Low and High (EVIDENCE_2026-12-22.md; `pictures/c2-stone-18m.jpg`, `c2-stone-6m.jpg`). The limestone burns out to white in the sun. |
 | C3 | Cover at the west team's spawns on the drill field? | **Yes: two grass banks along the field's walks, three hedges by the chapel and Harlan Pryce, six spawns moved behind them** (`draft-c3-banks.json`). It cuts the long view of a new player from 53 to 25 % of the ground at 60 to 100 m. The other choice, a hedge by each spawn, is `draft-c3-hedges.json`. EVIDENCE_2026-12-22.md, section 1; `pictures/c3-cover.jpg`. It comes before any new roof. |
 | C4 | The hour a match starts. Your 24-minute day stays. Today it starts at noon, so a ten-minute match ends at 22:00 in the dark | 08:00: a ten-minute match runs from morning to 18:00. |
+| C5 | Lane A's new flagpole: take it for the drill field, and in which colour? | **Yes, in royal purple and white.** It has stone steps and a gilt ball, and it stops a shot; today's pole does not. Purple is one of the campus's two banner colours, it is equally far from both teams' colours, and its white band reads best against the sky. Crimson and gold, the other choice, is closer to the Embers, whose flag stands 4 m away. `pictures/flagpole-new.jpg`, `draft-flagpole-swap.json`. |
 
 **Already decided by the owner, so not asked again:** the visible repairs before the rebuild (C1, released 2026-12-22,
 step 17); the officers' floor (the brief) and the west wing (the plan's
