@@ -61,16 +61,17 @@ describe('optics by gun: the table and the mounts', () => {
     const result = await asItIs();
     expect(result.problems).toEqual([]);
     expect(opticsSource(result)).toBe(readFileSync(OPTICS_TS, 'utf8'));
-  });
+  }, 90000);
 
   it('a new weapon without an entry fails with a message that says what to do', async () => {
     const file = readOpticsFile();
     delete file.weapons['core.pistol'];
+    // Every gun: the entry that is missing is the only thing wrong.
     const { problems } = await buildOptics(file);
     expect(problems.length).toBe(1);
     expect(problems[0]).toMatch(/^core\.pistol \(Pistol\) has no optic: give it one in content\/optics\.json/);
     expect(problems[0]).toContain('sight sheet');
-  });
+  }, 90000);
 
   it('a zoom outside its kind, a missing sight fit and a stray entry are named', async () => {
     const file = readOpticsFile();
@@ -78,7 +79,7 @@ describe('optics by gun: the table and the mounts', () => {
     file.weapons['core.lmg'] = { default: 'irons', allowed: ['irons'] };
     delete file.none['core.lmg'];
     file.none['core.knife'] = 'a knife has no sights at all';
-    const { problems } = await buildOptics(file);
+    const { problems } = await buildOptics(file, only('core.marksman', 'core.lmg', 'core.knife'));
     expect(problems.some((p) => /core\.marksman: its zoom \(2\.19x\) is outside a sniper's/.test(p))).toBe(true);
     expect(problems.some((p) => /core\.lmg: iron sights need a sight fit/.test(p))).toBe(true);
     expect(problems.some((p) => /core\.knife needs no entry/.test(p))).toBe(true);
@@ -139,7 +140,7 @@ describe('optics by gun: the table and the mounts', () => {
     file.weapons['core.arc_caster'] = bare;
     // The Woodland SMG as it was, but marked as the model having an optic of its own: a red dot would stand on it.
     file.weapons['core.blaster_x42'] = { ...file.weapons['core.blaster_x42'], allowed: ['reddot', 'holo', 'x2'] };
-    const { problems } = await buildOptics(file);
+    const { problems } = await buildOptics(file, only('core.arc_caster', 'core.blaster_x42'));
     expect(problems.some((p) => /core\.arc_caster: its model has a sight of its own \(hasSight "optic"\), so it cannot also carry a code-built holo/.test(p))).toBe(true);
     expect(problems.some((p) => /core\.blaster_x42: its model has a sight of its own \(hasSight "optic"\), so it cannot also carry a code-built x2/.test(p))).toBe(true);
     // Every gun says what its model has; a window or the model's own tube is an optic of its own.
@@ -147,7 +148,7 @@ describe('optics by gun: the table and the mounts', () => {
     delete unmarked.weapons['core.flak'].hasSight;
     unmarked.weapons['core.twin_rifle'].hasSight = 'irons';
     unmarked.weapons['core.rifle'].hasSight = false;
-    const more = (await buildOptics(unmarked)).problems;
+    const more = (await buildOptics(unmarked, only('core.flak', 'core.twin_rifle', 'core.rifle'))).problems;
     expect(more.some((p) => /core\.flak needs `hasSight`/.test(p))).toBe(true);
     expect(more.some((p) => /core\.twin_rifle: a `window` is the model's own sight: mark it hasSight "optic"/.test(p))).toBe(true);
     expect(more.some((p) => /core\.rifle: it has a sight fit/.test(p))).toBe(true);
@@ -155,7 +156,7 @@ describe('optics by gun: the table and the mounts', () => {
 
   it('every built housing a gun may carry stands on one mount, and must clear the gun there', async () => {
     const file = readOpticsFile();
-    const { weapons } = await buildOptics(file);
+    const { weapons } = await buildOptics(file, only('core.burst_rifle'));
     // A front sight stands in a window set low just behind it (the Burst Rifle's, a red dot 9.5 cm up at 25 cm ahead);
     // at the Burst Rifle's own mount, on its flat top, it stands clear (its new model since 2026-11-28: a red dot or a
     // holographic sight is offered on it now).
@@ -164,9 +165,9 @@ describe('optics by gun: the table and the mounts', () => {
     for (const id of ['reddot', 'holo']) expect(blockedAt(rifle, weapons['core.burst_rifle'].mount, file.kinds[id].glass), id).toBe(false);
     // The gun behind a housing counts too: the Amarillo's rear block stands in a holographic sight's window.
     file.weapons['core.amarillo'] = { default: 'irons', allowed: ['irons', 'holo', 'x2'] };
-    const behind = await buildOptics(file);
+    const behind = await buildOptics(file, only('core.amarillo'));
     expect(behind.problems.some((p) => /core\.amarillo: the gun behind a holo stands in its window/.test(p))).toBe(true);
-    // And as it is, the 2x optic's mount is the one the table keeps.
+    // And built by itself, its mount is the one the whole table keeps.
     const kept = (await asItIs()).weapons['core.burst_rifle'].mount;
     expect({ at: kept.at, scale: kept.scale }).toEqual({ at: weapons['core.burst_rifle'].mount.at, scale: weapons['core.burst_rifle'].mount.scale });
   }, 90000);

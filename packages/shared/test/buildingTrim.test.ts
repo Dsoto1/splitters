@@ -13,6 +13,7 @@ import {
   buildMapGeometry,
   buildingTrim,
   builtInSetPieces,
+  coplanarOverlaps,
   deriveBuilding,
   expandSetPieces,
   flatOf,
@@ -34,6 +35,7 @@ import {
   type WorldBox,
   visibleFaces,
 } from '../src/index.ts';
+import { onlyTouching } from './helpers.ts';
 
 const lib = builtInSetPieces();
 const ok = <T,>(r: T | { error: string }): T => {
@@ -481,6 +483,17 @@ describe('MapMaker 3b: trim from the style', () => {
       expect(JSON.parse(serializeMap(again.map))).toEqual(JSON.parse(text));
       // Only drawn: the solid geometry is the same as with a style that gives no trim at all.
       expect(buildMapGeometry(expandSetPieces(lifted, style).map)).toEqual(buildMapGeometry(expandSetPieces(lifted, withTrim(undefined)).map));
+    });
+
+    it('its pieces and the wall behind them lap at their joins, so no pixel opens along them (TRIM-HAIRLINE); no two share a place', () => {
+      const plain = house();
+      const doc = run(plain, openingCommand(plain, { bay: [2, 0], side: 'S' }, 0, 'arch'));
+      const map = expandSetPieces(doc, withTrim({ frieze: { material: 'core.jade_band' }, lintels: { role: 'trim' }, cornice: { role: 'trim' } })).map;
+      const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+      const faces = visibleFaces(boxes);
+      expect(faces.filter((f) => boxes[f.box]!.texOrigin).length).toBeGreaterThan(40);
+      expect(onlyTouching(boxes, faces)).toEqual([]);
+      expect(coplanarOverlaps(boxes, { faces })).toEqual([]);
     });
 
     it('no shipped style gives it, and the others are as they were', () => {

@@ -25,6 +25,7 @@ import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
+import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -81,6 +82,12 @@ const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.jso
 async function sim(page, fn, arg) {
   return page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
 }
+
+/**
+ * No end to this page's match by the clock (each new match has its own): on a slow runner a flow outlasts the mode's
+ * minutes, and the scoreboard then hides what it looks at. For flows that aren't about the time limit.
+ */
+const noTimeLimit = (page) => sim(page, (m) => void (m.phaseEndTick = Infinity)).catch(() => {});
 
 /** Wait until `fn(match, me, arg)` is truthy where the page's match runs (across a map change too); true if it got there in time. */
 async function simWait(page, fn, arg, ms) {
@@ -262,12 +269,16 @@ function joinWatch(page) {
   if (joinLogs.has(page)) return page;
   const lines = [];
   const began = Date.now();
-  const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.slice(0, 160)}`) > 40 && lines.shift();
+  const add = (text) => lines.push(pageLine((Date.now() - began) / 1000, text)) > 40 && lines.shift();
   joinLogs.set(page, lines);
   page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && add(m.text()));
-  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`));
+  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${requestedFile(r.url())}`));
+  page.on('response', (r) => r.status() >= 400 && add(`${r.status()} ${requestedFile(r.url())}`));
   return page;
 }
+
+/** What happened to a page's hosted links (client linkLog.ts, `window.__net.links`): which side closed one, or that its network path failed. */
+const linkEvents = (page) => page.evaluate(() => (window.__net?.links ?? []).slice(-14).join(' / ')).catch(() => '');
 
 /**
  * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
@@ -288,11 +299,9 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
   // (The host's page from here on: it warns when it closes a friend's link, "closing Friend's link: silent 21 s (loading)".)
   if (host) joinWatch(host);
   const t0 = Date.now();
-  const said = () => {
-    const lines = joinLogs.get(page) ?? [];
-    const hosts = (host && joinLogs.get(host)) || [];
-    return `${lines.length ? `; the page said: ${lines.slice(-6).join(' / ')}` : ''}${hosts.length ? `; the host said: ${hosts.slice(-6).join(' / ')}` : ''}`;
-  };
+  // Both ends of the link, in each page's own time: "closed" alone didn't say who closed it (docs/FLAKES.md, "The hosted-match joins").
+  const line = async (why = '') =>
+    joinLine({ why, after: (Date.now() - t0) / 1000, page: joinLogs.get(page), host: host ? joinLogs.get(host) : [], link: await linkEvents(page), hostLinks: host ? await linkEvents(host) : '' });
   const out = await page
     .waitForFunction(() => {
       if (window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown') return { ok: true, why: '' };
@@ -300,16 +309,19 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
       return /^(Disconnected:|Couldn't rejoin)/.test(status) ? { ok: false, why: status } : null;
     }, null, { timeout, ...(polling ? { polling } : {}) })
     .then((h) => h.jsonValue(), () => null);
-  if (out?.ok) return out;
-  const after = `after ${Math.round((Date.now() - t0) / 1000)} s`;
-  if (out) return { ok: false, why: `${out.why}, ${after}${said()}` };
+  if (out?.ok) {
+    // One line of a good join too, to lay beside a failed one's (is a 404 in it part of every join?).
+    console.log(await line());
+    return out;
+  }
+  if (out) return { ok: false, why: await line(out.why) };
   const stood = await page
     .evaluate(() => {
       const t = window.__cs?.transport;
       return JSON.stringify({ phase: window.__cs?.phase?.() ?? null, inventory: window.__cs?.local?.inventory?.size ?? null, status: document.getElementById('menu-status')?.textContent ?? null, banner: document.getElementById('reconnect')?.textContent ?? null, linked: t?.linked ?? null, welcomed: t?.welcomed ?? null, hidden: document.hidden });
     })
     .catch((e) => `the page didn't answer: ${String(e.message ?? e).slice(0, 120)}`);
-  return { ok: false, why: `not in play ${after}: ${stood}${said()}` };
+  return { ok: false, why: await line(`not in play: ${stood}`) };
 }
 
 async function until(pred, ms) {
@@ -11795,6 +11807,7 @@ async function ipadFlow(browser) {
   check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
   // (Polled once a second, not each frame: St. Jasper's at High draws a frame slowly on SwiftShader.)
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000), polling: 1000 });
+  await noTimeLimit(page);
   // (Its first try waited its turn behind the characters' files; on a busy runner the retry comes in minutes later.)
   const recovered = await page
     .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(240000), polling: 1000 })
@@ -11920,6 +11933,7 @@ async function highTargetFailure(browser) {
   page.on('console', (m) => m.type() === 'error' && /compile|shader|effect/i.test(m.text()) && shaderErrors.push(m.text().slice(0, 160)));
   await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1`);
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(180000), polling: 500 });
+  await noTimeLimit(page);
   watchPage(page);
   // The start's warm-up done: on a slow page it finishes after the match shows, its characters and effects drawn out of
   // sight in the meantime (GameView.prewarm). CI's first reading counted them (205 meshes, 81 after: run 46935616412).
@@ -13797,13 +13811,10 @@ const FARBLAST_SEED = 1;
  * once the warm-up has finished, a scripted fight on the training range (your rifle on a wall and on a bot, the bot's
  * blood and its dropped gun, another bot firing back, a launcher's blast, a smoke cloud, an Arc Caster with Reduce
  * flashing on) builds no new shader program. A program built mid-match is a stall on a browser that compiles on the
- * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
+ * page's thread (Safari: R03/R04 suspect 1). A family not warmed yet can be allowed by name (WARM_ALLOWED_FOR_NOW):
+ * none is left (the last, a pane's first crack, is warmed since 2026-12-22: glassVisuals.ts warmDraw).
  */
-const WARM_ALLOWED_FOR_NOW = [
-  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack. (The sun shafts' pass, the
-  // request's other half, lane B warmed itself: WARM-RAYS, skyEffects.ts warmDraw.)
-  { family: 'glass cracks', test: /glassCrackMat/ },
-];
+const WARM_ALLOWED_FOR_NOW = [];
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 
 /**
@@ -14089,6 +14100,21 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await give('core.arc_caster');
   const arcs = (await fireUntil(pageUntil(() => window.__cs.view.steadyArcs.count > 0))) ? 1 : 0;
   await frames(steps);
+  // 7. A round stopped by a pane: its star crack (a map with glass: the range's bulletproof one if it has it). The view's
+  // own strike, as a round's end calls it, from 2 m in front of the pane wherever it stands: the sheet of cracks is drawn
+  // whichever way you look.
+  const cracks = await page.evaluate(() => {
+    const g = window.__cs.view.scenario.glass;
+    const p = g.panes.find((q) => q.shown > 0 && q.kind === 'reinforced') ?? g.panes.find((q) => q.shown > 0);
+    if (!p) return null;
+    const { center: c, half: h, yaw } = p.box;
+    const [n, thin] = h.z <= h.x ? [{ x: Math.sin(yaw), z: Math.cos(yaw) }, h.z] : [{ x: Math.cos(yaw), z: -Math.sin(yaw) }, h.x];
+    const at = (d) => ({ x: c.x + n.x * d, y: c.y, z: c.z + n.z * d });
+    g.strike(at(2), at(thin));
+    return g.counts.cracks;
+  });
+  await frames(30);
+  check(cracks === null ? map !== 'training_range' : cracks > 0, `a round stopped by a pane leaves its crack (${cracks === null ? 'no glass on this map' : `${cracks} showing`})`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
@@ -31126,6 +31152,7 @@ async function hostcontrolsFlow(browser) {
   await page.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
   await page.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(playing, null, { timeout: T(60000) });
+  await noTimeLimit(page);
   // After the countdown: straight to the fight (owner, 2026-11-19), no pause menu and no Tab board, only a calm
   // "Click to fight" while the mouse isn't taken (a headless page); Esc still pauses.
   const opening = await page.evaluate(() => ({ pause: !document.getElementById('pause').hidden, board: !document.getElementById('scoreboard').hidden, hint: document.getElementById('fight-hint')?.hidden === false ? document.getElementById('fight-hint').textContent : null }));
@@ -31369,6 +31396,7 @@ async function hostcontrolsFlow(browser) {
   const pendingNow = await page.evaluate(() => window.__cs.host()?.pending);
   const footNow = await page.evaluate(() => ({ disabled: document.getElementById('hc-apply').disabled, changes: document.getElementById('hc-changes').textContent }));
   check(applied && restartFeed && !Object.keys(pendingNow ?? {}).length && footNow.disabled && footNow.changes === 'No changes', `Restart with these starts the match over with the new score limit (${JSON.stringify({ score: await sim(page, (m) => m.rules.scoreLimit), restartFeed, pending: pendingNow, foot: footNow })})`);
+  await noTimeLimit(page);
   // Day cycle from the Host tab (owner, 2026-12-01: "i set the map to 24 min day cycle and nothing seemed to move"): a
   // restart on the same map brings no new welcome, so the view takes the new cycle from the rules and the sun moves.
   const cycleOff = await page.evaluate(() => window.__cs.view.dayCycle === null);
@@ -31390,6 +31418,7 @@ async function hostcontrolsFlow(browser) {
   // phase from before the restart for a moment on a loaded machine, then its countdown.
   await simWait(page, (m) => m.phase === 'playing', null, T(30000));
   await page.waitForFunction(playing, null, { timeout: T(30000) }).catch(() => {});
+  await noTimeLimit(page);
   // Ending or restarting everyone's match takes a second click.
   const once = await page.evaluate(() => {
     const b = document.getElementById('hc-end');
@@ -31421,6 +31450,7 @@ async function hostcontrolsFlow(browser) {
   check(/Changing map to .*Atomic Court/i.test(toast), `the change is announced (${toast})`);
   const moved = (await simWait(page, (m) => m.map.metadata.id === 'atomic_court', null, T(60000))) && (await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(60000) }).then(() => true, () => false));
   await page.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
+  await noTimeLimit(page);
   const after = { n: await sim(page, (m) => m.combatants().length), skill: await page.evaluate(() => window.__cs.host()?.skill), knight: await sim(page, (m) => m.combatants().some((c) => c.name === 'Sir Testalot' && c.look === 'core.knight')) };
   check(moved && after.n === 6 && after.skill === 'hard' && after.knight, `the match restarts on the new map with the same players and bots, the named bot too (${JSON.stringify(after)})`);
   await page.context().close();
@@ -31435,6 +31465,7 @@ async function hostcontrolsFlow(browser) {
   await host.addInitScript(() => (localStorage.setItem('cs.name', 'Hosty'), localStorage.setItem('cs.mapVote', '0')));
   await host.goto(`${CLIENT}/?offline=arena${peer}`, { waitUntil: 'domcontentloaded' });
   await host.waitForFunction(playing, null, { timeout: T(90000) });
+  await noTimeLimit(host);
   const hasCode = () => /[A-Z0-9]{6}/.test(document.querySelector('#host-info .host-code b')?.textContent ?? '');
   for (let i = 0; i < 3; i++) {
     await host.evaluate(() => document.getElementById('host-game').click());
@@ -31474,6 +31505,7 @@ async function hostcontrolsFlow(browser) {
     const friendBack = await friend.waitForFunction(() => window.__cs?.map === 'phase0_arena' && window.__cs.local && document.getElementById('menu').hidden, null, { timeout: T(60000) }).then(() => true, () => false);
     check(fresh && friendBack, `the match starts over with kill streaks off, and the friend comes along (${JSON.stringify({ fresh, friendBack })})`);
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
+    await noTimeLimit(host);
     await openPanel(host);
     await pickMap(host, 'atomic_court');
     const together = await simWait(host, (m) => m.map.metadata.id === 'atomic_court' && m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(90000));
@@ -31491,6 +31523,7 @@ async function hostcontrolsFlow(browser) {
     check(hostIn, "the host's page plays the new map");
     check(await queueMap(host, 'void_yard', 'Void Yard'), 'the host queues a map in Host game');
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
+    await noTimeLimit(host);
     await friend.evaluate(() => {
       const keep = setInterval(() => window.__cs?.hud?.nextMap && ((window.__sawNext = window.__cs.hud.nextMap), clearInterval(keep)), 50);
     });
@@ -31510,6 +31543,7 @@ async function hostcontrolsFlow(browser) {
   await solo.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
   await solo.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
   await solo.waitForFunction(playing, null, { timeout: T(60000) });
+  await noTimeLimit(solo);
   // Offline, the map rotation: queue a map, end the match, and after the scoreboard it goes there instead of replaying.
   const empty = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
   check(/^Empty/.test(empty), `an empty rotation replays the map (${empty})`);

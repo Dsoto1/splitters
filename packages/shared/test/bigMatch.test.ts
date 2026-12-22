@@ -131,6 +131,22 @@ describe('away players', () => {
     expect(match.idleSeconds(ana.slot)).toBe(0);
   });
 
+  it('a quick message from an idle player brings them back, and it goes out (it was dropped with the bot playing)', () => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, 7);
+    const filler = new BotFiller(match);
+    filler.join('Host', undefined, 4);
+    const ana = filler.join('Ana', undefined, 4)!;
+    const people = new Set([ana.slot]);
+    filler.input(ana.slot, [still(1)]);
+    run(match, 60 * (AWAY.afkSeconds + 1));
+    filler.input(ana.slot, [still(2)]);
+    expect(filler.watch(4, people, AWAY.afkSeconds).away).toEqual([ana.slot]);
+    // Standing still, the quick-message menu's 8 (Need ammo!): nothing moved or pressed but the message itself.
+    expect(filler.input(ana.slot, [{ ...still(3), say: 8 }])).toBe(true);
+    expect(match.slots[ana.slot]).toMatchObject({ kind: 'human', name: 'Ana' });
+    expect(run(match, 2).filter((e) => e.e === 'say')).toEqual([{ e: 'say', s: ana.slot, m: 8, team: ana.faction }]);
+  });
+
   it("keeps a dropped player's place for their next connection, then gives it to the bot", () => {
     const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, 8);
     const filler = new BotFiller(match);
