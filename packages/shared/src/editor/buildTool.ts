@@ -11,7 +11,7 @@
  */
 import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, piecesFor, placePoint, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -122,6 +122,34 @@ export function structureCopies(doc: MapDocument, defId: string): SetPiecePlacem
   return (doc.setPieces ?? []).filter((p) => p.piece === defId);
 }
 
+/** A placement's anchor in whole bays from the map's origin (its cell, two bays a cell, and its `bay` offset). */
+export const anchorBays = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+
+/** A placement at an anchor in whole bays (its cell and `bay` offset). */
+export function atAnchor<P extends SetPiecePlacement>(p: P, bx: number, by: number): P {
+  const x = Math.floor(bx / 2);
+  const y = Math.floor(by / 2);
+  const { bay: _b, ...rest } = p;
+  void _b;
+  const ox = bx - 2 * x;
+  const oy = by - 2 * y;
+  return { ...rest, x, y, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) } as P;
+}
+
+/**
+ * A copy of a structure that changed from `was` to `now`, standing where it stood. `moved`: how far the structure's
+ * origin moved in its own frame (whole bays: the designer's Save puts it on the south-west bay again). A mirrored copy
+ * is turned over about the middle of its footprint (`mirrorWidth`), and that middle moves as the structure gets wider
+ * or narrower: its anchor makes up for it, turned with the copy (until 2026-12-22 the copy jumped by up to 16 m).
+ */
+export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 'footprint'>, now: Pick<SetPieceDefinition, 'footprint'>, moved: readonly [number, number] = [0, 0]): SetPiecePlacement {
+  const east = p.mirror ? 2 * (mirrorWidth(was) - mirrorWidth(now)) - moved[0] : moved[0];
+  if (!east && !moved[1]) return p;
+  const [rx, ry] = rotateXZ(east, moved[1], p.rotation);
+  const [ax, ay] = anchorBays(p);
+  return atAnchor(p, ax + rx, ay + ry);
+}
+
 /**
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
  * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
@@ -144,7 +172,10 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).
-  const after = adopted.copies.map((p) => (p.id !== b.placement.id && p.piece === id ? p : { ...p, piece: id }));
+  const after = adopted.copies.map((p) => {
+    const at = copyInPlace(p, b.def, def);
+    return at === p && p.id !== b.placement.id && p.piece === id ? p : { ...at, piece: id };
+  });
   return commandFor(doc, def, before, after, library, b.placement.id);
 }
 
@@ -313,7 +344,8 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const copies = structureCopies(doc, b.def.id);
   const before = copies.length ? copies : [b.placement];
-  const after = before.map((p) => seatAt({ ...p, piece: id }, structureDatum(p) + to - was));
+  // (Its steps can widen the footprint.)
+  const after = before.map((p) => seatAt({ ...copyInPlace(p, b.def, def), piece: id }, structureDatum(p) + to - was));
   return commandFor(doc, def, before, after, library, b.placement.id);
 }
 
@@ -1014,7 +1046,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
   const before = [b.placement, ...linked];
-  const after = adopted.copies.map((p) => ({ ...p, piece: id }));
+  const after = adopted.copies.map((p) => ({ ...copyInPlace(p, b.def, def), piece: id }));
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
