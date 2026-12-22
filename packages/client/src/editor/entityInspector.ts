@@ -26,6 +26,7 @@ import {
   ELECTRIC_FENCE,
   ENCOUNTER_ENTRANCES,
   entityLabel,
+  entityRow,
   ENV_SPECIES,
   FLOAT,
   envCanBreak,
@@ -152,6 +153,13 @@ export class EntityInspector {
     };
     const number = (label: string, value: number, step: number, patch: (v: number) => Partial<MapEntity>) => el.append(row(label, numberInput(value, step, (v) => update(`Set ${label.toLowerCase()}`, patch(v)))));
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    /** Rows kept as data (shared editor/entityRows.ts: a step list types into the same ones); one that doesn't show now is left out. */
+    const rows = (...labels: string[]) => {
+      for (const l of labels) {
+        const r = entityRow(e, l);
+        if (r) number(r.label, r.value(e), r.step, (v) => r.typed(e, v));
+      }
+    };
     // Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): automatic, a switch and a strength.
     const glowLight = (value: number | undefined) => {
       toggle('Glow light', value !== 0, (v) => ({ glowLight: v ? undefined : 0 }) as Partial<MapEntity>);
@@ -309,9 +317,7 @@ export class EntityInspector {
         break;
       }
       case 'block': {
-        number('Width (X)', e.size[0], 0.5, (v) => ({ size: [clamp(v, e.glass ? 0.05 : 0.2, 64), e.size[1], e.size[2]] }));
-        number('Thickness', e.size[1], 0.25, (v) => ({ size: [e.size[0], clamp(v, 0.1, 32), e.size[2]] }));
-        number('Depth (Z)', e.size[2], 0.5, (v) => ({ size: [e.size[0], e.size[1], clamp(v, e.glass ? 0.05 : 0.2, 64)] }));
+        rows('Width (X)', 'Thickness', 'Depth (Z)');
         const labels: Record<(typeof BLOCK_BEHAVIOURS)[number], string> = { solid: 'Solid (sky block)', breakable: 'Breakable (shoot it)', crumble: 'Crumbles when stood on', trapdoor: 'Trapdoor (drops away)' };
         choose('Behaviour', BLOCK_BEHAVIOURS.map((b) => [b, labels[b]] as const), e.behaviour, (v) => ({ behaviour: v as typeof e.behaviour }));
         if (e.doorways?.length) {
@@ -342,13 +348,7 @@ export class EntityInspector {
           if (e.respawnSeconds !== null) number('Back after (s)', e.respawnSeconds, 1, (v) => ({ respawnSeconds: clamp(v, 1, 600) }));
         }
         // Tilt: ramps, roofs, toppled wrecks (±45°, about the block's centre).
-        const deg = (r: number | undefined) => Math.round(((r ?? 0) * 180) / Math.PI);
-        const rad = (d: number) => {
-          const r = (clamp(Math.round(d), -45, 45) * Math.PI) / 180;
-          return r === 0 ? undefined : r;
-        };
-        number('Pitch ° (±45)', deg(e.pitch), 5, (v) => ({ pitch: rad(v) }));
-        number('Roll ° (±45)', deg(e.roll), 5, (v) => ({ roll: rad(v) }));
+        rows('Pitch ° (±45)', 'Roll ° (±45)');
         if (e.pitch || e.roll) el.append(small(`Pitch lifts its far (+Z) end, roll its +X side. Players walk up slopes of ${PLAYER.maxSlopeDegrees}° or less; steeper ones are slides and walls (bots treat them so too).`));
         toggle('Starts hidden', !!e.startHidden, (v) => ({ startHidden: v || undefined }));
         if (e.startHidden) el.append(small('Appears when a rule rebuilds or enables it (a bridge that extends).'));
@@ -519,14 +519,13 @@ export class EntityInspector {
         color.value = e.color;
         color.addEventListener('change', () => update('Colour light', { color: color.value.toLowerCase() }));
         el.append(row('Colour', color));
-        number('Brightness', e.intensity, 0.1, (v) => ({ intensity: clamp(v, 0.1, 5) }));
-        number('Reach (m)', e.range, 1, (v) => ({ range: clamp(v, 1, 30) }));
+        rows('Brightness', 'Reach (m)');
         // An area of light on the ground under it, in its colour (docs/MAPMAKER_SCENARIO.md, "Area of Light"): optional fields.
         choose('Area', [['', 'None'], ['glow', 'Glow'], ['rim', 'Rim'], ['pillar', 'Pillar of light'], ['ripple', 'Ripples'], ['lift', 'Lift']], e.area ?? '', (v) => ({ area: v ? (v as LightArea) : undefined }));
-        if (e.area) number('Area radius (m)', e.areaSize ?? 1.5, 0.25, (v) => ({ areaSize: clamp(v, 0.5, 8) }));
+        rows('Area radius (m)');
         number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         toggle('Starts off', !!e.off, (v) => ({ off: v || undefined }));
-        number('Blinks per s (0 steady)', e.blink ?? 0, 0.5, (v) => ({ blink: v <= 0 ? undefined : clamp(v, 0.2, 10) }));
+        rows('Blinks per s (0 steady)');
         el.append(small('Logic can switch it on and off, change its colour, flash it or make it blink (alarms, trap tells, a cinema dimming).'));
         el.append(small('Lights the area round it out to its reach (lighting only). Ceiling panels and strips go just under a ceiling (within 1.5 m they are drawn fastened to it; a bulb\'s cord and a chandelier\'s chain reach up to it), wall lamps on a wall facing into the room. Hundreds are fine on most GPUs.'));
         break;

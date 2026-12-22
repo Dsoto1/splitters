@@ -1,5 +1,5 @@
 /**
- * Match setup's Random (owner, 2026-12-14; QUEUE "Custom match teams" (2)): a team takes one of the owner's 20 team
+ * Match setup's Random (owner, 2026-12-14; QUEUE "Custom match teams" (2)): a team takes one of the 22 team
  * identities (shared content/teamIdentities.ts: name, tag, colour, emblem), as random bots take random names. Random
  * never gives two teams close colours: not two of an owner's close group, and every pair apart by CIEDE2000 as the
  * colour wheel's warning measures it (teamColourPick.ts: normal vision, and the Colour vision setting's view).

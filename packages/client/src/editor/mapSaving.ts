@@ -64,6 +64,25 @@ interface HeldDocument {
   keepStored: boolean;
 }
 
+/** What a Save the browser's storage refused says: at once (true whatever became of the draft), then once the draft's write is known. */
+const SAVE_REFUSED = {
+  now: "Not saved: this browser's storage refused it. Export the map to keep a copy",
+  drafted: "Not saved: this browser's storage refused it. Your changes are in Open… as a draft. To keep them as a file, export the map",
+  noDraft: "Not saved, and no draft either: this browser's storage refused both. Your changes are only on this screen. Export the map before you close it",
+};
+
+/** A Save that was refused, whose message is said again when its draft's write is known (MapSaving.sayDraft). */
+interface RefusedNotice {
+  /** The document being edited when it was said: once another one is, it is not said again. */
+  docTag: string;
+  /** The draft that would hold its changes: its row, and the edit the Save was of. */
+  key: string;
+  rev: number;
+  drafted: string;
+  /** None: nothing more to say (switching maps asks about it itself). */
+  noDraft?: string;
+}
+
 /** What MapMaker says, once and in Open…, when it works without the maps library. */
 const NO_LIBRARY = "This window can't open your maps library (the browser's storage for it is off or failed), so saves go to a small fallback and maps saved before don't show here. They aren't lost: they show again where the library opens. Export keeps a copy";
 
@@ -129,6 +148,10 @@ export class MapSaving {
 
   /** A draft write failed and the person was told (once, until one succeeds again). */
   draftFailed = false;
+  /** Each draft row's last finished write: the edit it held, and whether storage took it. (The drafts list shows a draft before its write has finished.) */
+  private readonly draftsWritten = new Map<string, { rev: number; ok: boolean }>();
+  /** The refused Save whose draft isn't known to be kept yet. */
+  private refusedNotice: RefusedNotice | null = null;
   /** Draft writes in flight (the e2e flows and tests wait for them). */
   draftWrites: Promise<boolean> = Promise.resolve(true);
 
@@ -147,7 +170,9 @@ export class MapSaving {
       return;
     }
     if (this.isDirty()) {
-      const write = writeDraft(this.app.doc, owner(this.app.history.revision)).catch(() => false);
+      const key = this.ownDraftKey();
+      const rev = this.app.history.revision;
+      const write = writeDraft(this.app.doc, owner(rev)).catch(() => false);
       this.draftWrites = write.then((r) => {
         // (Audit E01) A draft that would not open again is not written: the last readable draft stays.
         if (isUnreadable(r)) {
@@ -157,6 +182,8 @@ export class MapSaving {
         }
         if (!r && !this.draftFailed) this.app.toast("Couldn't keep a draft of your changes in this browser's storage: Save or Export to keep them", true);
         this.draftFailed = !r;
+        this.draftsWritten.set(key, { rev, ok: r });
+        this.sayDraft();
         // (Rule 8) Drafts are never dropped for room: past MAX_DRAFTS, said once.
         const n = listDrafts().length;
         if (r && n > MAX_DRAFTS && !this.manyDraftsSaid) {
@@ -167,6 +194,21 @@ export class MapSaving {
       });
     } else void clearDraft(this.ownDraftKey());
     this.remember();
+  }
+
+  /**
+   * A Save was refused (MR02-E): said again once the draft of that edit, or of a later one, is known to be written, or
+   * refused too. Nothing is written for it: the autosave's own write is what it waits for.
+   */
+  private sayDraft(): void {
+    const n = this.refusedNotice;
+    if (!n || n.docTag !== this.docTag) return;
+    const w = this.draftsWritten.get(n.key);
+    if (!w || w.rev < n.rev) return;
+    // (Deleted since, or cleared by a save: not there any more.)
+    const said = !w.ok ? n.noDraft : listDrafts().some((d) => d.key === n.key) ? n.drafted : undefined;
+    this.refusedNotice = null;
+    if (said) this.app.toast(said, true);
   }
 
   /** This tab's note of the map being made, for a reload to come back to (editorResume.ts). */
@@ -370,9 +412,11 @@ export class MapSaving {
    * Save to your library (IndexedDB), kept as one of the map's versions too. Checked in the same write (MR01, MR03,
    * MR05): when what is stored is no longer the copy this one started from, or is in a newer format, nothing is
    * written and the maker chooses (Save as a copy, Replace it, Cancel). The draft this save covers is cleared in that
-   * write; a later edit's draft stays. Resolves false when nothing was saved (Export still keeps a copy).
+   * write; a later edit's draft stays. Resolves false when nothing was saved (Export still keeps a copy). `copy`: it is
+   * the save of a copy just made (saveCopy), which a refusal says.
    */
-  async save(replace = false): Promise<boolean> {
+  async save(replace = false, copy = false): Promise<boolean> {
+    this.refusedNotice = null;
     const revision = this.app.history.revision;
     const doc = this.app.doc;
     const tag = this.docTag;
@@ -390,13 +434,23 @@ export class MapSaving {
       this.app.toast(`Not saved: the map would not open again (${sayFormatIssue(stored.unreadable[0])}). Your last save is kept; undo that change, then Save`, true);
       return false;
     }
-    if (isRefused(stored)) {
-      if (this.docTag === tag) return this.refused(stored);
-      this.app.toast(`"${doc.metadata.name}" was not saved: ${stored.refused === 'conflict' ? 'it was saved somewhere else meanwhile' : 'a newer version of the game saved it'}. Its changes are a draft in Open…`, true);
-      return false;
-    }
-    if (!stored) {
-      this.app.toast('Could not save to browser storage — use Export to keep a copy', true);
+    if (isRefused(stored) && this.docTag === tag) return this.refused(stored);
+    if (isRefused(stored) || !stored) {
+      const known = this.draftsWritten.get(key);
+      const drafted = !!known?.ok && known.rev >= revision && listDrafts().some((d) => d.key === key);
+      if (this.docTag !== tag) {
+        // Another map came in while it saved (Export would export that one).
+        const why = !stored ? "this browser's storage refused it" : stored.refused === 'conflict' ? 'it was saved somewhere else meanwhile' : 'a newer version of the game saved it';
+        const head = `"${doc.metadata.name}" was not saved: ${why}.`;
+        const kept = `${head} Its changes are kept as a draft in Open…`;
+        this.app.toast(drafted ? kept : `${head} Check Open… for a draft of it`, true);
+        if (!drafted) this.refusedNotice = { docTag: this.docTag, key, rev: revision, drafted: kept };
+        return false;
+      }
+      const head = copy ? `You're now editing the copy, "${doc.metadata.name}". ` : '';
+      this.refusedNotice = { docTag: tag, key, rev: revision, drafted: head + SAVE_REFUSED.drafted, noDraft: head + SAVE_REFUSED.noDraft };
+      if (drafted || (known && !known.ok && known.rev >= revision)) this.sayDraft();
+      else this.app.toast(head + SAVE_REFUSED.now, true);
       return false;
     }
     // Another map came in while it saved: it was saved; what is being edited now is left as it is.
@@ -458,7 +512,7 @@ export class MapSaving {
     this.base = null;
     this.keepStored = false;
     this.adopted = undefined;
-    const ok = await this.save();
+    const ok = await this.save(false, true);
     // This tab's draft of the original held these changes: the copy has them now.
     if (ok) void clearDraft(oldKey);
     return ok;
