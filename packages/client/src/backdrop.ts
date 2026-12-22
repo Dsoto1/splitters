@@ -11,7 +11,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, terrainHeightAt, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
@@ -365,11 +365,14 @@ export class BackdropVisuals {
     // ground, a level strip (ring -1 to 0) fills what lies between; where they reach far past it (a map's ground under a
     // part of it only), the land starts at the area's edge.
     const own = t && pastTerrain(area, t) <= EDGE_STRIP ? terrainRim(t, area) : null;
-    const rim = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0 }));
+    const rim: RimPoint[] = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0, far: true }));
     // The belt stands at the places it always did, on the ground as it is drawn now; the far plain stays where it was.
     this.ground = { per, edgeHeights: own ? per.map(([x, z]) => rimHeightAt(t!, area, x, z)) : edgeHeights, plain };
     const strip = rim.some((p) => p.out > 0);
     const rings = [...(strip ? [-1] : []), 0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+    // Only the edge itself (ring 0, and the strip) needs every point; the land past it goes on from one about every 4 m.
+    const near = strip ? 2 : 1;
+    const starts: number[] = [];
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -380,11 +383,12 @@ export class BackdropVisuals {
     const sea = Math.min(...rim.filter((_, i) => shore[i]).map((p) => p.y)) - 1.1;
     // A coast side draws its own land past the line (borderCoast.ts): the ground here keeps under it.
     const coasts = coastSides(doc, area.floor);
-    rim.forEach(({ x, z, y: edge, out }, i) => {
+    rim.forEach(({ x, z, y: edge, out, far }, i) => {
+      starts.push(positions.length / 3);
       const dx = x - area.centre[0];
       const dz = z - area.centre[1];
       const l = Math.hypot(dx, dz) || 1;
-      for (const ring of rings) {
+      for (const ring of far ? rings : rings.slice(0, near)) {
         const d = Math.max(0, ring);
         const from = ring < 0 ? 0 : out + d;
         const px = x + (dx / l) * from;
@@ -400,24 +404,34 @@ export class BackdropVisuals {
         uvs.push(px / scale, pz / scale);
       }
     });
-    const n = rings.length;
-    for (let i = 0; i < rim.length; i++) {
+    for (let i = 0; strip && i < rim.length; i++) {
       const next = (i + 1) % rim.length;
-      const a = i * n;
-      const b = next * n;
-      for (let r = 0; r < n - 1; r++) {
-        // (The strip has no width where the area ends with the ground: no triangle there.)
-        const narrow = strip && r === 0;
-        if (!narrow || rim[i]!.out > 0) indices.push(a + r, a + r + 1, b + r + 1);
-        if (!narrow || rim[next]!.out > 0) indices.push(a + r, b + r + 1, b + r);
-      }
+      const a = starts[i]!;
+      const b = starts[next]!;
+      // (The strip has no width where the area ends with the ground: no triangle there.)
+      if (rim[i]!.out > 0) indices.push(a, a + 1, b + 1);
+      if (rim[next]!.out > 0) indices.push(a, b + 1, b);
     }
+    // (The first point, a corner, always goes on outwards.)
+    const farPoints = rim.flatMap((p, i) => (p.far ? [i] : []));
+    farPoints.forEach((from, f) => {
+      const to = farPoints[f + 1] ?? rim.length;
+      const a = starts[from]!;
+      const b = starts[to % rim.length]!;
+      const edge = (i: number) => starts[i % rim.length]! + near - 1;
+      // The edge's points between two that go on: a fan to the nearer of the two.
+      const mid = from + Math.floor((to - from) / 2);
+      for (let i = from; i < mid; i++) indices.push(edge(i), a + near, edge(i + 1));
+      indices.push(edge(mid), a + near, b + near);
+      for (let i = mid; i < to; i++) indices.push(edge(i), b + near, edge(i + 1));
+      for (let r = near; r < rings.length - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+    });
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
       positions.push(area.centre[0], area.floor - 0.05, area.centre[1]);
       uvs.push(area.centre[0] / scale, area.centre[1] / scale);
-      for (let i = 0; i < rim.length; i++) indices.push(c, i * n, ((i + 1) % rim.length) * n);
+      for (let i = 0; i < rim.length; i++) indices.push(c, starts[i]!, starts[(i + 1) % rim.length]!);
     }
     const mesh = new Mesh('backdrop_ground', this.scene);
     const vd = new VertexData();
@@ -1042,8 +1056,17 @@ function pastTerrain(area: PlayArea, t: TerrainData): number {
   return Math.max(t.origin[0] - area.min[0], t.origin[1] - area.min[1], area.max[0] - end[0], area.max[1] - end[1]);
 }
 
-/** The terrain's own edge points, going round once: their heights, and how far out from each the area ends. */
-function terrainRim(t: TerrainData, area: PlayArea): { x: number; z: number; y: number; out: number }[] {
+/** A point of the map's edge the land outside starts at: its height, how far out from it the area ends, and whether the land goes on outwards from it (`far`) or only meets the map there. */
+interface RimPoint {
+  x: number;
+  z: number;
+  y: number;
+  out: number;
+  far: boolean;
+}
+
+/** The terrain's own edge points, going round once from a corner; about one every 4 m goes on outwards. */
+function terrainRim(t: TerrainData, area: PlayArea): RimPoint[] {
   const c1 = t.cols - 1;
   const r1 = t.rows - 1;
   const points: [number, number][] = [];
@@ -1051,16 +1074,22 @@ function terrainRim(t: TerrainData, area: PlayArea): { x: number; z: number; y: 
   for (let r = 0; r < r1; r++) points.push([c1, r]);
   for (let c = c1; c > 0; c--) points.push([c, r1]);
   for (let r = r1; r > 0; r--) points.push([0, r]);
+  const every = farEvery(t);
   return points.map(([c, r]) => {
+    // (Both corners of a side go on outwards, however many points lie between.)
+    const far = (c === c1 || c % every === 0) && (r === r1 || r % every === 0);
     const x = t.origin[0] + c * t.spacing;
     const z = t.origin[1] + r * t.spacing;
     const away = Math.hypot(x - area.centre[0], z - area.centre[1]);
     const out = away * (outTo(area.min, area.max, area.centre, x, z) - 1);
-    return { x, z, y: vertexY(t, c, r), out: out > 0.01 ? out : 0 };
+    return { x, z, y: vertexY(t, c, r), out: out > 0.01 ? out : 0, far };
   });
 }
 
-/** The terrain's height where it ends on the way from the area's middle to (x, z), a place at the area's edge. */
+/** Every how many of the terrain's edge points the land outside goes on outwards: about every 4 m. */
+const farEvery = (t: TerrainData) => Math.max(1, Math.round(4 / t.spacing));
+
+/** The height the land outside starts from on the way from the area's middle to (x, z), a place at the area's edge: on the line between the two edge points beside it that go on outwards. */
 function rimHeightAt(t: TerrainData, area: PlayArea, x: number, z: number): number {
   const end = terrainEnd(t);
   const k = outTo(t.origin, end, area.centre, x, z);
@@ -1068,7 +1097,17 @@ function rimHeightAt(t: TerrainData, area: PlayArea, x: number, z: number): numb
   const at = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const ex = at(area.centre[0] + (x - area.centre[0]) * k, t.origin[0], end[0]);
   const ez = at(area.centre[1] + (z - area.centre[1]) * k, t.origin[1], end[1]);
-  return terrainHeightAt(t, ex, ez) ?? vertexY(t, 0, 0);
+  const every = farEvery(t);
+  // Which side it is on, and where along it, in the grid's points.
+  const alongX = Math.min(ez - t.origin[1], end[1] - ez) < Math.min(ex - t.origin[0], end[0] - ex);
+  const last = (alongX ? t.cols : t.rows) - 1;
+  const along = (alongX ? ex - t.origin[0] : ez - t.origin[1]) / t.spacing;
+  const a = Math.min(Math.floor(along / every) * every, last - 1);
+  const b = Math.min(a + every, last);
+  const c = ex - t.origin[0] < end[0] - ex ? 0 : t.cols - 1;
+  const row = ez - t.origin[1] < end[1] - ez ? 0 : t.rows - 1;
+  const y = (i: number) => (alongX ? vertexY(t, i, row) : vertexY(t, c, i));
+  return y(a) + ((y(b) - y(a)) * (along - a)) / (b - a);
 }
 
 /** Where the line from `from` through (x, z) leaves a rectangle, as a share of the way to (x, z): 1 is there, 2 twice as far. */

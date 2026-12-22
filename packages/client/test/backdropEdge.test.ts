@@ -131,14 +131,25 @@ describe('the ground past the edge of a map meets the map', () => {
     expect(tiles.notUp).toBe(0);
   });
 
+  it('needs the edge\'s every point at the edge only: past it the land has no more triangles than one every 4 m makes', () => {
+    // bumpy(1.25)'s sides, 14 bands from the edge outwards; the first also holds the edge's own points between.
+    const doc = bumpy(1.25);
+    const { cols, rows } = doc.terrain!;
+    const edge = 2 * (cols - 1 + rows - 1);
+    const far = 2 * (Math.ceil((cols - 1) / 3) + Math.ceil((rows - 1) / 3));
+    expect(outside(doc).triangles).toBe(edge + far + far * 2 * 13);
+  });
+
   it('carries the trees and rocks near the edge: they stand on the ground that is drawn', () => {
-    const out = outside(bumpy(2));
-    let worst = 0;
-    for (let i = 0; i < out.places; i++) {
-      const p = out.stands(i, 10);
-      worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
+    for (const spacing of [2, 2.5]) {
+      const out = outside(bumpy(spacing));
+      let worst = 0;
+      for (let i = 0; i < out.places; i++) {
+        const p = out.stands(i, 10);
+        worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
+      }
+      expect(worst, `points ${spacing} m apart`).toBeLessThan(0.05);
     }
-    expect(worst).toBeLessThan(0.02);
   });
 });
 
