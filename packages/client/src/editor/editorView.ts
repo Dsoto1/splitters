@@ -546,7 +546,8 @@ export class EditorView {
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
     // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
-    this.faceCache = updateVisibleFaces(this.faceCache, drawn, true);
+    // (Not of the levels cut away over the one being edited: nothing of theirs is drawn until it is wanted.)
+    this.faceCache = updateVisibleFaces(this.faceCache, drawn, true, showAll ? undefined : (i) => !cut(drawn[i]!));
     handFaces(this.faceCache);
     if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, cut, restyled);
     // The ground as played (what loadMap plays, settle.ts withGroundAsPlayed): the paths laid in (paths.ts) and the
