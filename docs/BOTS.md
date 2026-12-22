@@ -975,6 +975,8 @@ wherever no NPC with a gun is on the map; on a map with NPCs of its own (Primeva
 Measured in docs/core-feel/2026-12-22-npc-cover.md; test npcCoverRange.test.ts.
 
 ## Mines (December 2026)
+(Until December 2026 armed Proximity Mines lay in every bot's `hazards`, its own side's included, as the next lines say;
+now see "Past Proximity Mines" below.)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
@@ -1010,6 +1012,36 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
 - **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
   list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
+
+### Past Proximity Mines (December 2026)
+What bots do about an armed Proximity Mine on their way (`BotBrain.proxWay`, the view's `prox`, `Match.minesAgainst`).
+What they know of mines is as before: every armed one. A mine is on a bot's way only where the route would set it off (its
+trigger, plus the body and 0.15 m): one whose blast reaches the route but whose trigger doesn't, it walks past. Once it goes
+round a mine, it keeps out of the whole blast. They still never lay one, and Gravity Inverters keep their rules.
+- **Its own side's** (or its own): no hazard, it walks over it. A mine stays with the side it was laid for.
+- **An enemy's within about 7 m along its route:** round it, outside its blast (reach 4 m, plus its body and 0.6 m), on a
+  circle over the navmesh or by a place off to the side. It keeps to one side for a while, so it doesn't dither.
+- **What counts as no way round** (the owner, 2026-12-22: only "when no alternative route exists"): no circle round it, none of
+  16 places 7 or 13 m off with a way there and on that keeps out of every blast, and no route to its goal, however long, with the
+  ground round every enemy mine closed (`NavWorld.findPathClear`). A longer safe way it takes, and keeps to: its routes there are
+  planned with the mines closed, wherever its goal goes, until the plain one is clear too (`mineDetour`). It looks a few route searches a tick
+  (`PROX_SEARCHES`, out of the tick's budget), and shoots only after a finished look for this mine, from about here, in the last
+  2 s, that found none; a look skipped (a fight, a ladder, in the air) or not finished doesn't count. The closed search closes
+  whole navmesh polygons; where that finds none, the ground between the blasts inside them is searched too, however large they
+  are (`nav/clearWay.ts`; it misses only gaps a few decimetres wide; a quick look says first
+  whether there is any way, and `clearWay.test.ts` holds it to the search's own answer: 19,800 cases on five maps, all the same), and it is asked once more just before the first round.
+- **A teammate who comes into the blast** while it is shooting: it holds its fire and waits.
+- **No way round:** it stands outside the blast, stepping back to there first (to the side where straight back is blocked), and shoots the mine: only with nobody to
+  fight in sight, a gun in hand that can (`canPop`), a clear line, and no teammate in the blast. It aims from its own
+  body's eye (a small or large body missed from close up).
+- **Otherwise it stops** at the mine's trigger circle, as before: in a fight, out of ammunition, a teammate in the blast.
+- **A mine at a ladder's foot** is on the way of whoever climbs it (it was judged by the ladder's top, and missed).
+- **For a player:** a mine no longer holds a doorway against bots by itself. In a one-tile lane with a defender, one mine
+  let 1.1 attackers through in 2 minutes before and 10.5 now (10.3 with no mine); two let 8.9 through now, three 9.4 (before: none).
+- **Against the first version of these rules** (shot sooner; same code otherwise, Runway Nine Capture the Flag, 48 pairs): no loss of
+  captures shown, 1.56 a match against 1.60, difference −0.04 (95 % interval −0.38 to 0.29). That doesn't rule out a loss of up to about 0.4.
+- **Measuring:** `BOT_SWITCHES` minePass, mineRound, minePop (`BOT_OFF=…`); `BotBrain.minesRounded`, `proxPopped`; the
+  study is docs/core-feel/2026-12-22-bot-mine-nav.md. Tests: `botMineNav.test.ts`.
 
 ## Its own eye (December 2026)
 The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
