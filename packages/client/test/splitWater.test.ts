@@ -69,7 +69,9 @@ describe("High's water in split screen (WS01)", () => {
 
   it('the warm-up draws the mirror with no water in view (its programs are built then, not when the water first shows), and only while it runs', () => {
     const h = harbour();
-    h.one.setTarget(new Vector3(-20, 3, -60));
+    // (Well behind the quay, its back to the basin.)
+    h.one.position.set(-10, 3, -60);
+    h.one.setTarget(new Vector3(-20, 3, -120));
     views(h, [h.one]);
     expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
     const end = h.water.warmDraw();
