@@ -32,7 +32,7 @@ One gunner on a turret MG who never lets go, six bots coming back again and agai
 The Speeder's fight was not run; its loss of shots is the same size.
 
 ## Real play
-Five vehicle maps (Iron Maw, Iron Tide, Coldwater Gulch, Norman Shores, Frost Basin), bots only, Team Deathmatch, 6 seeds each way: **all 30 matches play out the same under both sets of numbers.** No gun came near its limit: the hottest would have been 8%.
+Five vehicle maps (Iron Maw, Iron Tide, Coldwater Gulch, Norman Shores, Frost Basin), bots only, Team Deathmatch, 6 seeds each way: **in all 30 matches every count we took (kills, and these guns' shots, damage, kills and time manned) is the same under both sets of numbers.** No gun came near its limit: the hottest would have been 8%.
 - Bots seldom fire these guns: 116 MG shots and 147 Speeder shots in the 30 matches, 3 kills of 1,072. Their longest spell of fire was 4.1 s, with gaps.
 - So these matches say nothing about how often a **player** would overheat; there is no record of players' trigger times to measure.
 
