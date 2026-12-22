@@ -211,6 +211,8 @@ export const CLIMB_SPEED = 3.2;
 export const LADDER_FACING = 0.5;
 /** On its rungs a ladder holds you this much further out from its face and to its sides than it takes you from (m). */
 export const LADDER_HOLD = 0.12;
+/** How fast a jump pushes you off the bottom of deep water (m/s); from there you swim up at your own pace. */
+const SWIM_PUSH_OFF = 1;
 
 /** The ladders of a map (shared by the server and client prediction). */
 export function mapLadders(entities: readonly { kind: string; position: [number, number, number]; yaw?: number; height?: number; width?: number }[]): Ladder[] {
@@ -332,16 +334,21 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let stamina = state.stamina ?? 1;
   let rest = state.rest ?? 0;
   let winded = state.winded ?? false;
-  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing.
-  const chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
-  let ladder = !chest && env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
-  // Standing on the ground at one, it is only yours by walking into it facing it (LADDER_FACING): otherwise you walk.
-  // (Just off its rungs, a foot on the ground at its foot or its top's lip, you are still on it until you walk on.)
-  if (ladder && state.grounded) {
+  // In liquid: swimming once it's up to your chest, wading before that. On a ladder: climbing, out of deep water too (a
+  // pool's ladder stands on the pool's floor: swimming took it away, so a body at its foot, bots above all, stayed in
+  // the water; St. Jasper's pool, 2026-12-12).
+  let chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
+  let ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
+  // Standing on the ground at one, or swimming by one, it is only yours by going into it facing it (LADDER_FACING):
+  // otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's lip, you are
+  // still on it until you walk on; in deep water, until you head away from it or down.)
+  if (ladder && (state.grounded || chest)) {
     const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
     const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
-    if (climbsUp ? facing <= LADDER_FACING : !state.climb) ladder = null;
+    const off = chest !== null && Math.abs(input.forward) > 0.3;
+    if (climbsUp ? facing <= LADDER_FACING : !state.climb || off) ladder = null;
   }
+  if (ladder) chest = null;
   // The slide (sim/moves.ts): from a sprint, a fresh crouch on the ground starts it, if the stamina is there; it goes
   // on while crouch is held and you stay on the ground, and ends crouched.
   let moveCd = state.moveCd ?? 0;
@@ -528,6 +535,9 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     velY -= PLAYER.gravity * g * 0.15 * dt;
     velY *= Math.pow(0.9, dt * 60);
     if (jump) velY = state.pos.y + SWIM_DEPTH + 0.35 > chest.max.y ? Math.max(velY, 4.6) : Math.min(velY + 14 * dt, 3.2);
+    // Off the bottom: a move starts 1 cm up (physics.ts START_LIFT), so a first push of less than that a tick counts as
+    // going down, and the controller snaps the body back to the floor: it never left it.
+    if (jump && state.grounded) velY = Math.max(velY, SWIM_PUSH_OFF);
   } else if (chute) {
     // Under a canopy: a slow, steady sink and steering of its own (see parachute.ts).
     velY = chuteVelY(velY, chute, dt);

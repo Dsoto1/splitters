@@ -17850,6 +17850,8 @@ async function vehiclesFlow(browser) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=canyon&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__match, null, { timeout: T(60000) });
+  // No end to the match: this flow is one page and one match, 573 s of it on a slow runner, and the match ends at 600.
+  await page.evaluate(() => void (window.__match.phaseEndTick = Infinity));
   const mounts = await page.evaluate(() => window.__cs.view.scene.transformNodes.filter((n) => /^mount_[0-9]+$/.test(n.name)).length);
   check(mounts >= 9, `canyon's vehicles and turrets are drawn (${mounts})`);
   // Walk up to a free buggy, press E once, and drive. Bots like the vehicles by the bases too:
@@ -25121,7 +25123,13 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
  */
 async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
-  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  // The match on the page and the page's clock ours (`stepped`): the drive below is stepped a frame at a time, so the
+  // buggy stops at the same place on any runner (RECUR-SS6). The second player driving in real time, with the match in
+  // its worker, is `splitdrive`.
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
+  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
   await empty();
   // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
   // parked between them (2026-12-16: a bot's rounds wrecked it at its place, twice in five minutes here; it comes back
@@ -25167,20 +25175,53 @@ async function splitscreen6Flow(browser) {
 
   // The left stick drives it, predicted for them as the first player's driving is; their camera goes with it.
   const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  // Stepped, 20 frames a second of the page's time however slowly it draws: held until the buggy is drawn 4 m on, then
+  // braked (the stick back) until it is under 0.3 m/s, let go, and on until it is drawn where the match has it (the
+  // prediction's corrections faded). In real time a slow page drew two frames 22 m apart and the buggy ran on into the
+  // south garages, where the chase camera's ray stops short of a wall: 3.9 m on a slow runner (RECUR-SS6, train 162846).
+  const drive = (want) =>
+    page.evaluate(([i, from, want, slot]) => {
+      const steps = [];
+      const errors = [];
+      for (let n = 0; n < 400; n++) {
+        const v = [...window.__cs.mounts.mounts.values()].find((x) => x.index === i);
+        const gone = v ? Math.hypot(v.shown.pos.x - from[0], v.shown.pos.z - from[2]) : 0;
+        const speed = v ? Math.hypot(v.vel.x, v.vel.z) : 0;
+        const settledNow = !!v && v.seats.includes(slot) && Math.hypot(v.shown.pos.x - v.pos.x, v.shown.pos.z - v.pos.z) < 0.5;
+        // (`pos`: where the match has it, as the snapshots say.)
+        if (want === 'on' && gone > 4 && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4) return { n, gone, speed, errors };
+        if (want === 'stop' && speed < 0.3) return { n, gone, speed, errors };
+        if (want === 'settled' && settledNow) return { n, gone, speed, settled: true, errors };
+        errors.push(...window.__frameClock.step(50));
+      }
+      return { n: 400, errors, timedOut: true };
+    }, [start.index, start.pos, want, second]);
+  /** The state just after the next stepped frame is drawn. */
+  const stateNow = async () => {
+    const s = state();
+    await page.evaluate(() => window.__frameClock.step(50));
+    return s;
+  };
+  await page.evaluate(() => window.__frameClock.freeze());
   await stick(-1);
-  const moved = await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos], T(40000));
-  const c = await state();
-  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
+  const on = await drive('on');
+  const moved = !on.timedOut && (await sim(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [start.index, start.pos]));
+  const c = await stateNow();
+  await stick(1);
+  const braked = await drive('stop');
   await stick(0);
-  await simWait(page, (m, me, i) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.vel.x, v.vel.z) < 0.3; }, start.index, T(40000));
-  // (Drawn where the match has it once it has stopped: the prediction's corrections have faded.)
-  const settled = await page
-    .waitForFunction((slot) => { const m = [...window.__cs.mounts.mounts.values()].find((x) => x.alive && x.seats.includes(slot)); return !!m && Math.hypot(m.shown.pos.x - m.pos.x, m.shown.pos.z - m.pos.z) < 0.5; }, second, { timeout: T(20000) })
-    .then(() => true, () => false);
-  const d = await state();
+  const rest = await drive('settled');
+  const settled = !!rest.settled;
+  const d = await stateNow();
+  const stopAt = await page.evaluate((i) => { const v = [...window.__cs.mounts.mounts.values()].find((x) => x.index === i); return v && [+v.pos.x.toFixed(2), +v.pos.z.toFixed(2), +v.yaw.toFixed(2)]; }, start.index);
+  const stepErrors = [...on.errors, ...braked.errors, ...rest.errors];
+  console.log(`splitscreen6 drive: drawn 4 m on after ${on.n} frames, braked ${braked.n}, settled ${rest.n}; stopped at ${JSON.stringify(stopAt)}; reach ${c.second.fromMiddle} driving, ${d.second.fromMiddle} stopped`);
+  // From here the page's time runs on with the browser's again, and it draws at the browser's own pace.
+  const thrownBefore = await page.evaluate(() => { const c = window.__frameClock; const n = c.errors.length; c.resume(); return n; });
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
   check(
-    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20,
-    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff } })})`,
+    predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20 && stepErrors.length === 0,
+    `their left stick drives the buggy, predicted for them, and their camera goes with it; stopped, it is drawn where the match has it (${JSON.stringify({ predicted, moved, driving: { predicted: c.second.predicted, fromMiddle: c.second.fromMiddle, drawnOff: c.second.drawnOff }, settled, after: { fromMiddle: d.second.fromMiddle, drawnOff: d.second.drawnOff }, stopAt, frames: [on.n, braked.n, rest.n], stepErrors })})`,
   );
 
   // R3 again: the cockpit is back. RB: out, and their own eyes, weapon and HUD are back.
@@ -25194,32 +25235,53 @@ async function splitscreen6Flow(browser) {
   await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
   await interior(1, false);
   const f = await state();
+  const thrownAfter = await page.evaluate((n) => window.__frameClock.errors.slice(n), thrownBefore);
   check(
     back && interiorBack && e.second.interior && !e.second.body && e.second.fromCockpit < 0.6 && out && f.second.seat === null && f.second.view === null && !f.second.predicted && !f.second.unarmed && f.second.held !== null && f.second.fromEyes < 0.5 && !f.second.interior &&
-      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0,
-    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs })})`,
+      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0 && thrownAfter.length === 0,
+    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, thrownAfter })})`,
   );
 
   // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
   // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
   // frames the world's exposure is the first player's.
-  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  // The clock is stopped again and stepped, and the frame read off the canvas as it is drawn (grabStill). A
+  // page.screenshot waits for several more frames of the running game: with the graphics slowed tenfold it took 85 of its
+  // 90 s (SS6-SHOT; it ran out on CI, run 50975105983). The read waits for the nine frames too: 80 s
+  // slowed the same, and about 230 s on that CI runner by its pace up to the screenshot. So it has a limit of its own,
+  // where a page that never answers fails by name; both reads fit in the 15 minutes a flow may go without a check.
+  const READ_LIMIT = 400;
+  await page.evaluate(() => window.__frameClock.freeze());
+  const still = async (what) => {
+    const read = (async () => {
+      const thrown = await page.evaluate(() => { const out = []; for (let i = 0; i < 8; i++) out.push(...window.__frameClock.step(50)); return out; });
+      const g = await grabStill(page, 50);
+      eyeErrors.push(...thrown, ...g.thrown);
+      return g.still;
+    })();
+    read.catch(() => {});
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the eye adaptation check's picture (${what}) was not drawn and read in ${READ_LIMIT} s`)), READ_LIMIT * 1000); });
+    return Promise.race([read, late]).finally(() => clearTimeout(timer));
+  };
+  const eyeErrors = [];
   await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
   await look(0, 0.4, -0.1);
   await look(1, 0.4, -0.1);
-  const { PNG } = await import('pngjs');
-  const halves = async () => {
-    await frames(8);
-    const png = PNG.sync.read(await page.screenshot());
+  const halves = async (what) => {
+    const s = await still(what);
+    if (!s) return { top: 0, bottom: 0, at: 'no frame drawn' };
     const mean = (y0, y1) => {
       let sum = 0;
-      for (let y = y0; y < y1; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; }
-      return +(sum / ((y1 - y0) * png.width * 3)).toFixed(1);
+      for (let y = y0; y < y1; y++) for (let x = 0; x < s.w; x++) { const i = (y * s.w + x) * 4; sum += s.px[i] + s.px[i + 1] + s.px[i + 2]; }
+      return +(sum / ((y1 - y0) * s.w * 3)).toFixed(1);
     };
-    return { top: mean(0, png.height / 2), bottom: mean(png.height / 2, png.height) };
+    // (Where the match was and where each view stood, for a failure's message.)
+    const at = await page.evaluate(() => ({ phase: window.__cs.phase(), left: window.__cs.timeLeft(), cams: window.__cs.view.seats.map((s) => { const c = s.camera.globalPosition; return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); }) }));
+    return { top: mean(0, s.h / 2), bottom: mean(s.h / 2, s.h), at };
   };
   await page.evaluate(() => { window.__cs.view.eye.enabled = false; });
-  const alike = await halves();
+  const alike = await halves('both eyes off');
   const eyes = await page.evaluate(() => {
     const v = window.__cs.view;
     const e = v.seatEyes[0];
@@ -25229,13 +25291,61 @@ async function splitscreen6Flow(browser) {
     e.lift = 1.45;
     return { n: v.seatEyes.length, plain };
   });
-  const lifted = eyes ? await halves() : null;
+  const lifted = eyes ? await halves("the second player's lifted") : null;
   const between = await page.evaluate(() => window.__cs.view.scene.imageProcessingConfiguration.exposure);
   await page.evaluate(() => { const v = window.__cs.view; if (v.seatEyes[0]) delete v.seatEyes[0].update; v.eye.enabled = true; });
   const ratio = (h) => (h ? (h.bottom + 1) / (h.top + 1) : 0);
   check(
-    !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6,
-    `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between })})`,
+    !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
+    `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
+  );
+  await context.close();
+}
+
+/**
+ * Split screen, the second player driving in real time with the match in its worker, as a player has it (Cedar Lane's
+ * Troop Buggy: the smallest map with a vehicle whose driving is predicted). RB seats them at the wheel in the cockpit,
+ * their driving predicted; their left stick drives it and their cockpit camera goes with it. Where it stops is not
+ * checked: in real time that depends on the runner (RECUR-SS6; `splitscreen6` steps its drive, the match on the page).
+ * The only browser check of predicted driving with the match in its worker, for either player: `vehicles` runs its
+ * match on the page.
+ */
+async function splitdriveFlow(browser) {
+  const t0 = Date.now();
+  const step = (what) => console.log(`splitdrive ${Math.round((Date.now() - t0) / 1000)} s: ${what}`);
+  const { context, page, errs, second, tap, stick, put, look, prompted, until, state, view2, mount, empty, beside } = await splitRide(browser, 'cedar_lane');
+  // (No end to the match: a slow runner passes its 10 minutes.)
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
+  const mode = await page.evaluate(() => window.__sim.mode);
+  const inPlay = await page.evaluate(() => ({ phase: window.__cs.phase(), first: !!window.__cs.local?.alive, second: !!window.__couch.seats[0].seat.local?.alive }));
+  step('in play, bots held');
+  check(mode === 'worker' && inPlay.phase === 'playing' && inPlay.first && inPlay.second, `both players are in play, the match in its worker (${JSON.stringify({ mode, ...inPlay })})`);
+  await empty();
+  await simWait(page, (m) => m.mounts.some((x) => x.def.id === 'troop_buggy' && x.alive), null, T(90000));
+  const there = await mount('troop_buggy');
+  step(`buggy ${JSON.stringify(there)}`);
+  const near = there && beside(there, 2.6);
+  if (near) {
+    await put(second, near.at);
+    await look(1, near.yaw, -0.15);
+  }
+  const offered = await prompted(1, 'Drive the Troop Buggy');
+  step(`offered the wheel: ${offered}`);
+  const press = async () => { await tap(5); step('RB pressed'); };
+  const seated = !!there && (await until(press, (m, me, who) => m.slots[who].mount?.seat === 0, second));
+  step(`seated: ${seated}`);
+  const cockpit = await view2('cockpit');
+  await prompted(1, 'Get out of the Troop Buggy');
+  const predicted = await page.waitForFunction(() => window.__couch.seats[0].rideState().predicted, null, { timeout: T(15000) }).then(() => true, () => false);
+  check(seated && cockpit && predicted, `RB seats the second player at the wheel, in the cockpit, and their driving is predicted (${JSON.stringify({ there, offered, seated, cockpit, predicted })})`);
+  await stick(-1);
+  const moved = !!there && (await simWait(page, (m, me, [i, from]) => { const v = m.mounts.find((x) => x.index === i); return !!v && Math.hypot(v.pos.x - from[0], v.pos.z - from[2]) > 4; }, [there.index, there.pos], T(40000)));
+  const g = await state();
+  await stick(0);
+  step(`driven: ${moved}`);
+  check(
+    moved && g.second.predicted && g.second.view === 'cockpit' && g.second.fromCockpit !== null && g.second.fromCockpit < 0.6 && errs.length === 0,
+    `their left stick drives the buggy, predicted for them, their cockpit camera with it (${JSON.stringify({ moved, second: { predicted: g.second.predicted, view: g.second.view, fromCockpit: g.second.fromCockpit }, errs })})`,
   );
   await context.close();
 }
@@ -25444,6 +25554,114 @@ async function splitposeFlow(browser) {
 }
 
 /**
+ * SP01, the other seat order (2026-12-21; the lead and GPT: both seat orders): splitpose with the roles swapped. The
+ * second player runs in third person across the first player's view; the first player's aim goes onto the second's
+ * character as the first player's camera drew it, then single rounds at chest and head; the match's own trace says what
+ * each round hit. Same clock alignment and one-frame lead as splitpose. THE LEAD COMPENSATES FOR A FRAME OF AIM LAG THE
+ * PRODUCT HAS (LAGCOMP-ROUND, docs/QUEUE.md): a green head run does not mean a head is judged exactly where it was drawn.
+ * First person isn't run again here (splitpose's last run covers it, and either seat draws a first-person player alike).
+ */
+async function splitposereverseFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  const first = await page.evaluate(() => window.__cs.slot);
+  const lane = [2, 0.2, 66];
+  const side = [12, 0.2, 57];
+  // Rounds the first player fires: what each one struck (zone 0 torso, 1 head, 3 arms).
+  await sim(page, (m, me, who) => {
+    for (const c of [me, m.slots[who]]) c.health = 1e6;
+    for (const c of m.combatants()) if (c.bot) c.move = { ...c.move, pos: { x: -200, y: 50, z: -200 } };
+    globalThis.__rounds = [];
+    for (const fn of ['bulletSegment', 'flyTick']) {
+      const inner = m[fn];
+      m[fn] = function (b) {
+        const r = inner.apply(this, arguments);
+        if (r && b.owner === me.slot) globalThis.__rounds.push({ born: b.born, victim: r.victim ? r.victim.slot : null, zone: r.zone, at: [+r.at.x.toFixed(1), +r.at.y.toFixed(1), +r.at.z.toFixed(1)] });
+        return r;
+      };
+    }
+  }, second);
+  // Where each camera draws the second player's character, read as it draws.
+  await page.evaluate((second) => {
+    const v = window.__cs.view;
+    window.__drawnFor = [];
+    v.scene.onBeforeCameraRenderObservable.add((cam) => {
+      const i = v.seats.findIndex((s) => s.camera === cam);
+      const a = v.avatars.get(second);
+      if (i >= 0 && a) window.__drawnFor[i] = a.root.getAbsolutePosition().asArray();
+    });
+  }, second);
+  // The second player's third person: their R3's own action (the pad's tap needs real frames, which the frozen clock
+  // doesn't give).
+  const third = async (on) => {
+    const seat = () => page.evaluate(() => window.__couch.seats[0].viewState().thirdPerson);
+    if ((await seat()) !== on) await page.evaluate(() => window.__couch.seats[0].seat.input.onAction.get('thirdPerson')());
+    return (await seat()) === on;
+  };
+  await page.evaluate(() => window.__frameClock.freeze());
+  const aligned = await page.evaluate(async () => {
+    const tick = () => window.__sim.eval('(m) => m.tick');
+    let was = await tick();
+    for (let ms = 1; ms <= 40; ms++) {
+      window.__frameClock.step(1);
+      const now = await tick();
+      if (now !== was && now % 2 === 0) return { ms, tick: now };
+      was = now;
+    }
+    return null;
+  });
+  const FT = 1000 / 30;
+  const frames = (s) => Math.round((s * 1000) / FT);
+  /** One frame; then the first player's aim on the second's character as the first's camera drew it, led a frame. */
+  const frame = (fire, y) => page.evaluate(([FT, fire, y]) => {
+    window.__frameClock.step(FT);
+    const drawn = window.__drawnFor[0];
+    const was = window.__aimWas;
+    window.__aimWas = drawn && [...drawn];
+    const at = drawn && was ? drawn.map((v, k) => v + (v - was[k])) : drawn;
+    const cam = window.__cs.view.seats[0]?.camera;
+    if (at && cam) {
+      const e = cam.globalPosition;
+      const dx = at[0] - e.x, dy = at[1] + y - e.y, dz = at[2] - e.z;
+      Object.assign(window.__cs.input, { yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
+    }
+    window.__autoInput = { forward: 0, right: 0, buttons: fire ? 2 : 0 };
+    return { own: window.__drawnFor[1], other: drawn };
+  }, [FT, fire, y]);
+  /** A run down the lane by the second player: four rounds at their chest (1.15 m) or head (1.65 m). */
+  const run = async (y) => {
+    await page.evaluate(() => { window.__autoInput = { forward: 0 }; window.__autoInput1 = { forward: 0 }; window.__aimWas = null; });
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(0.5)]);
+    await put(second, lane);
+    await put(null, side);
+    await look(1, Math.PI / 2, 0);
+    await look(0, -0.6, 0);
+    await page.evaluate(([FT, n]) => { for (let i = 0; i < n; i++) window.__frameClock.step(FT); }, [FT, frames(1.5)]);
+    const from = await sim(page, () => globalThis.__rounds.length);
+    await page.evaluate(() => { window.__autoInput1 = { forward: 1 }; });
+    const shots = new Set([0.9, 1.3, 1.7, 2.1].map(frames));
+    let gap = null;
+    for (let i = 0; i < frames(2.4); i++) {
+      const f = await frame(shots.has(i), y);
+      if (i === frames(1) && f.own && f.other) gap = +Math.hypot(f.own[0] - f.other[0], f.own[2] - f.other[2]).toFixed(2);
+    }
+    await page.evaluate(() => { window.__autoInput = { forward: 0, buttons: 0 }; window.__autoInput1 = { forward: 0 }; });
+    const rounds = await sim(page, (m, me, from) => globalThis.__rounds.slice(from), from);
+    const by = new Map();
+    for (const r of rounds) if (!by.has(r.born) || r.victim === second) by.set(r.born, r.victim === second ? ['torso', 'head', 'legs', 'arms', 'shield'][r.zone] : 'miss');
+    return { struck: [...by.values()], gap, ends: [...new Map(rounds.map((r) => [r.born, r.at])).values()] };
+  };
+  check(!!aligned, `the page's frozen clock lined up with the match's snapshot ticks (${JSON.stringify(aligned)})`);
+  const all = (r, z) => r.struck.length === 4 && r.struck.every((x) => x === z);
+  const tp = await third(true);
+  const chest = await run(1.15);
+  check(tp && chest.gap > 0.3, `the second player in third person, running: their own view draws them at their prediction and the first player's view a step behind, where the match has them for the first player's rounds (${JSON.stringify({ tp, gap: chest.gap })})`);
+  const head = await run(1.65);
+  check(all(chest, 'torso') && all(head, 'head'), `the first player's rounds at the second player's chest and head, as their view drew them, hit the chest and the head, the aim led a frame for the product's frame of aim lag (LAGCOMP-ROUND) (${JSON.stringify({ chest: chest.struck, head: head.struck, ends: chest.ends, headEnds: head.ends, gap: head.gap })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/**
  * SP01's shadow (High): Babylon draws every shadow map once a frame, before any view, from the frame's pose. With a
  * third-person first player moved back in the second player's view only, their shadow there stayed at their
  * prediction, half a metre ahead of the body at a run. High gives each seat its own cascades, posed as that seat's
@@ -25518,6 +25736,83 @@ async function splitposeshadowFlow(browser) {
 // Player 1's eye, so with Player 1 turned away Player 2's basin read white (Player 1's depth said "shallow" everywhere).
 // With two views the water uses the baked depth and the sky, as at Medium: Player 2's basin reads the same whichever
 // way Player 1 looks. (docs/SPLIT_SCREEN.md, "Water at High"; the unit: client/test/splitWater.test.ts.)
+
+/**
+ * SS-BEDS (AS-B6, docs/ancient-suns/AS-B6.md "Ambience beds in split screen"): the map's ambience beds on a shared
+ * screen. St. John's has an outdoor bed (campus) and an indoor one (hall). Before, the beds followed the first player
+ * alone: with the second player in the hall and the first outside, the hall was silent. The screen keeps one listener
+ * (the room echo is still the first player's); the beds take every view's indoor level, and none plays louder than solo.
+ */
+async function splitbedsFlow(browser) {
+  const { context, page, errs, second, put } = await splitRide(browser, 'st_johns', { graphics: 'low' });
+  // A stand in the hall (the listener's room test says inside) and one out on the campus, 111 m off.
+  const IN = [-32.08, 0.1, 61.2];
+  const OUT = [-143.08, -1.31, 70.88];
+  const spots = await page.evaluate(([a, b]) => ({ in: !!window.__cs.view.roomShape({ x: a[0], y: a[1] + 1.6, z: a[2] }), out: !!window.__cs.view.roomShape({ x: b[0], y: b[1] + 1.6, z: b[2] }) }), [IN, OUT]);
+  check(spots.in && !spots.out, `St. John's hall stand is a room and the campus stand isn't (${JSON.stringify(spots)})`);
+  const beds = () => page.evaluate(() => window.__cs.interiors());
+  // The page's pulse, for a read that fails: frames drawn and the match's tick over the placement, and how long since
+  // the last frame. A seat that hasn't arrived on a page still drawing and ticking is the test's; no frames or no ticks
+  // is the page (or the product) stalled (CI run 50758035842's second attempt read every stand as outside).
+  await page.evaluate(() => {
+    const p = (window.__bedsPulse = { frames: 0, last: performance.now() });
+    window.__cs.view.scene.onAfterRenderObservable.add(() => { p.frames++; p.last = performance.now(); });
+  });
+  const mark = async () => ({
+    ...(await page.evaluate(() => ({ frames: window.__bedsPulse.frames, at: performance.now(), last: window.__bedsPulse.last }))),
+    tick: await sim(page, (m) => m.tick).catch(() => null),
+  });
+  /**
+   * Both players placed; then the beds once they've settled. First each view's camera has to reach its stand (on a slow
+   * runner the cameras follow seconds after the match moves the players, and a read before that is the last stand's:
+   * CI run 50758035842), then the levels have to hold for 1.5 s and 8 drawn frames (the room probe runs every 0.25 s,
+   * the indoor level eases over about a second).
+   */
+  const place = async (p1, p2) => {
+    const from = await mark();
+    await put(null, p1);
+    await put(second, p2);
+    const there = await page.waitForFunction((want) => window.__cs.view.seats.every((s, i) => {
+      const c = s.camera.globalPosition;
+      return Math.hypot(c.x - want[i][0], c.z - want[i][2]) < 1.5;
+    }), [p1, p2], { timeout: T(60000), polling: 100 }).then(() => true, () => false);
+    await page.evaluate(() => {
+      const w = (window.__bedsSettle = { key: null, since: 0, frames: 0 });
+      w.obs = window.__cs.view.scene.onAfterRenderObservable.add(() => {
+        const r = window.__cs.interiors();
+        const key = `${r.indoor.toFixed(3)} ${r.outdoor.toFixed(3)} ${r.inside}`;
+        if (w.key !== key) Object.assign(w, { key, since: performance.now(), frames: 0 });
+        else w.frames++;
+      });
+    });
+    const settled = await page.waitForFunction(() => {
+      const w = window.__bedsSettle;
+      return w.key !== null && w.frames >= 8 && performance.now() - w.since > 1500;
+    }, null, { timeout: T(60000), polling: 100 }).then(() => true, () => false);
+    await page.evaluate(() => { window.__cs.view.scene.onAfterRenderObservable.remove(window.__bedsSettle.obs); delete window.__bedsSettle; });
+    const last = await beds();
+    const to = await mark();
+    const pulse = { s: +((to.at - from.at) / 1000).toFixed(1), frames: to.frames - from.frames, ticks: to.tick === null || from.tick === null ? null : to.tick - from.tick, sinceFrameMs: Math.round(to.at - to.last) };
+    // (Where the cameras and the players are, for a read that didn't get there.)
+    const where = there ? undefined : {
+      cams: await page.evaluate(() => window.__cs.view.seats.map((s) => [s.camera.globalPosition.x, s.camera.globalPosition.y, s.camera.globalPosition.z].map((v) => +v.toFixed(1)))),
+      bodies: await sim(page, (m, me, who) => [me, m.slots[who]].map((c) => [c.move.pos.x, c.move.pos.y, c.move.pos.z].map((v) => +v.toFixed(1)).concat(c.alive ? [] : ['dead'])), second),
+    };
+    return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3), ...(there && settled ? {} : { pulse }), ...(where ? { where } : {}) };
+  };
+  const bothOut = await place(OUT, OUT);
+  const bothIn = await place(IN, IN);
+  check(bothOut.settled && bothOut.outdoor === 1 && bothOut.indoor === 0 && bothIn.outdoor === 0.15 && bothIn.indoor === 1, `both players out on the campus: the campus bed alone, as solo; both in the hall: the hall bed, the campus a window's worth, as solo (${JSON.stringify({ bothOut, bothIn })})`);
+  const firstIn = await place(IN, OUT);
+  const secondIn = await place(OUT, IN);
+  check(secondIn.settled && secondIn.indoor > 0.3, `the second player in the hall, the first outside: the hall bed plays (${JSON.stringify(secondIn)})`);
+  check(firstIn.settled && Math.abs(firstIn.indoor - secondIn.indoor) < 0.02 && Math.abs(firstIn.outdoor - secondIn.outdoor) < 0.02, `one in and one out, whichever player is where: the same beds (${JSON.stringify({ firstIn, secondIn })})`);
+  check([firstIn, secondIn].every((r) => r.indoor <= 1 && r.outdoor <= 1 && r.indoor > 0 && r.outdoor > 0.15), `neither bed louder than solo, and each between its inside and outside levels (${JSON.stringify({ firstIn, secondIn })})`);
+  // One listener: the room echo still follows the first player.
+  check(firstIn.inside === true && secondIn.inside === false, `the room echo is still the first player's (${JSON.stringify({ firstIn: firstIn.inside, secondIn: secondIn.inside })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
 async function splitwaterFlow(browser) {
   const { context, page, errs, second, look } = await splitRide(browser, 'saltmarsh_harbor', { graphics: 'high' });
   const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
@@ -28112,6 +28407,15 @@ async function sceneretentionFlow(browser) {
       refused = true;
       return route.abort();
     });
+    // SCENERET-DECODER: the key card's match is left the moment play starts, and on a loaded machine a texture decoder made
+    // just before is still at work then. So that decoder's own script (the page's fifth: two for the menu, two for the
+    // loading screen) is answered once it has been seen at Home (settle's first look), 15 s at most after it was asked for.
+    const lateDecoder = { asked: 0, go: null };
+    if (hooks)
+      await context.route(/babylon\.ktx2Decoder\.js/, async (route) => {
+        if (++lateDecoder.asked === 5) await Promise.race([new Promise((r) => (lateDecoder.go = r)), sleep(T(15000))]);
+        await route.continue().catch(() => {});
+      });
     await page.addInitScript((setup) => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify(setup ?? { map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })), setup);
     // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
     if (closing)
@@ -28151,14 +28455,40 @@ async function sceneretentionFlow(browser) {
         weakCleared: !window.__kept.weak.deref(),
       }));
     };
-    /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
+    /** The page's workers now, by what they are: a match's, a texture decoder (Babylon's KTX2 pool: its blob's own code says so), or unknown. */
+    const kinds = new Map();
+    const workerKinds = () =>
+      Promise.all(
+        page.workers().map(async (w) => {
+          const url = w.url();
+          if (!kinds.has(url)) {
+            const code = url.startsWith('blob:') ? await page.evaluate((u) => fetch(u).then((r) => r.text()), url).catch(() => '') : '';
+            kinds.set(url, /simWorker/.test(url) ? 'match worker' : code.includes('KTX2DECODER') ? 'texture decoder' : `unknown worker ${url.split('/').pop()}`);
+          }
+          return kinds.get(url);
+        }),
+      );
+    /**
+     * Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. A texture
+     * decoder shares those delays: it ends by itself 1 s after its last texture, so one made just before the match was
+     * left may still be at work (SCENERET-DECODER, 0.12.0's check, 21 Dec: "(1,0,0)"; docs/ci/2026-12-22-release-worker-id).
+     * Any other worker must be gone at the first look, and none of any kind may be left at the last.
+     */
     const settle = async () => {
       let left = await held();
-      for (let i = 0; i < 8 && (left.visits.length || left.physics.length); i++) {
+      let workers = await workerKinds();
+      lateDecoder.go?.();
+      lateDecoder.go = null;
+      const stayed = workers.filter((k) => k !== 'texture decoder');
+      const decoders = workers.length - stayed.length;
+      const t0 = Date.now();
+      for (let i = 0; i < 8 && (left.visits.length || left.physics.length || (workers.length && !stayed.length)); i++) {
         await sleep(1000);
         left = await held();
+        workers = await workerKinds();
       }
-      return left;
+      if (decoders) console.log(`sceneretention: ${label}: ${decoders} texture decoder(s) still at work at Home; after ${Date.now() - t0} ms: ${workers.length ? workers.join(', ') : 'gone'}`);
+      return { ...left, workers: stayed.length ? stayed : workers };
     };
     const holders = async () => {
       mkdirSync(ARTIFACTS, { recursive: true });
@@ -28238,8 +28568,7 @@ async function sceneretentionFlow(browser) {
       await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      const left = await settle();
-      return { ...left, workers: page.workers().length };
+      return settle();
     };
     const atHome = [];
     const hudKids = [];
@@ -28306,7 +28635,7 @@ async function sceneretentionFlow(browser) {
       check(late.freed && late.threw === null, `${label}: left from inside a frame: the world freed after it, a message for the closed match touches nothing (${JSON.stringify(late)})`);
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      atHome.push({ ...(await settle()), workers: page.workers().length });
+      atHome.push(await settle());
     } else if (hooks) {
       // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
       check(await play(), `${label}: a match from the menu, in play`);
@@ -28452,7 +28781,7 @@ async function sceneretentionFlow(browser) {
     const none = atHome.every((h) => h.visits.length === 0);
     if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
     check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
-    check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(atHome.every((h) => h.workers.length === 0), `${label}: no worker left at Home (${atHome.map((h) => (h.workers.length ? `${h.workers.length}: ${h.workers.join(' + ')}` : 0)).join()})`);
     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
     await cdp.detach().catch(() => {});
@@ -31712,7 +32041,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

@@ -1,5 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -66,6 +68,36 @@ export function pathOfMesh(m: Mesh): string | undefined {
   return pathOf.get(m);
 }
 
+/** How far over the ground each of those lies. */
+const liftOf = new WeakMap<Mesh, number>();
+
+/**
+ * MapMaker after an edit that moved the ground under these ribbons (`inside`: where it did): their points moved up or
+ * down with it where they are, the very ribbons building them on that ground makes. (The ground's grid the same: which
+ * points have ground under them doesn't change.) A structure's Save eases the ground round its copies, near a road or
+ * two; building a road's ribbon and its three paint lines again was a twentieth of the redraw.
+ */
+export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, inside: (x: number, z: number) => boolean): void {
+  for (const m of meshes) {
+    const lift = liftOf.get(m);
+    const was = m.getVerticesData(VertexBuffer.PositionKind);
+    if (lift === undefined || !was) continue;
+    let positions: number[] | null = null;
+    for (let i = 0; i < was.length; i += 3) {
+      const x = was[i]!;
+      const z = was[i + 2]!;
+      const h = inside(x, z) ? terrainHeightAt(terrain, x, z) : null;
+      if (h === null || h + lift === was[i + 1]) continue;
+      (positions ??= Array.from(was))[i + 1] = h + lift;
+    }
+    if (!positions) continue;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, m.getIndices(), normals);
+    m.setVerticesData(VertexBuffer.PositionKind, positions);
+    m.setVerticesData(VertexBuffer.NormalKind, normals);
+  }
+}
+
 /** The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id). */
 export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>): Mesh[] {
   const out: Mesh[] = [];
@@ -99,7 +131,10 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
       out.push(strip(scene, `${name}_${p.id}_edge_r`, pathStrip(terrain, p, half - 0.5, half - 0.3, 1, lift + 0.02), white));
       out.push(strip(scene, `${name}_${p.id}_centre`, pathStrip(terrain, p, -0.1, 0.1, 1, lift + 0.02), white, undefined, (s) => Math.floor(s / 3) % 2 === 0));
     }
-    for (let i = from; i < out.length; i++) pathOf.set(out[i]!, p.id);
+    for (let i = from; i < out.length; i++) {
+      pathOf.set(out[i]!, p.id);
+      liftOf.set(out[i]!, i === from ? lift : lift + 0.02);
+    }
   }
   for (const m of out) {
     m.isPickable = false;

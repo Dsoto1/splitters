@@ -7,6 +7,9 @@
 //   node tools/perf/memory-probe.mjs                      (after `pnpm build`; serves the build on PROBE_PORT)
 //   PROBE_MAP="Iron Maw"      the map as the Open dialog lists it (its remix is opened)
 //   PROBE_ROUNDS=10           Test rounds;  PROBE_MATCHES=10  plain matches (0: none)
+//   PROBE_EDIT=prop           each round's edit: `prop` (a prop moved 1 m and back), `piece` (the map's last set piece moved a
+//                             cell and back) or `walls` (breakable walls on its first set piece, on and off)
+//   PROBE_SCENES=1            also what each of the engine's scenes holds (MapMaker's, the match's, the rest)
 //   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15
 //   PROBE_JSON=<file>         every reading as JSON
 //   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory)
@@ -36,6 +39,7 @@ const HEAP = process.env.PROBE_HEAP;
 const SAMPLE_S = Number(process.env.PROBE_SAMPLE_S ?? 0);
 const LATER_S = Number(process.env.PROBE_LATER_S ?? 0);
 const QUERY = process.env.PROBE_QUERY ?? '';
+const EDIT = process.env.PROBE_EDIT ?? 'prop';
 const CHECK = process.env.PROBE_CHECK ? process.env.PROBE_CHECK.split(',').map(Number) : null;
 if (HEAP) mkdirSync(HEAP, { recursive: true });
 
@@ -117,6 +121,12 @@ async function read(page, cdp, label) {
     frames: metrics.Frames,
     ...Object.fromEntries(['scenes', 'meshes', 'materials', 'geometries', 'textures', 'gpuTextures', 'gpuTextureMB', 'renderTargets', 'skeletons', 'animationGroups', 'transformNodes', 'domNodes', 'workers'].map((k) => [k, m[k]])),
   };
+  if (process.env.PROBE_SCENES)
+    r.perScene = await page.evaluate(() => {
+      const ed = window.__editor.view.scene;
+      const match = window.__cs?.view?.scene;
+      return ed.getEngine().scenes.map((s, i) => ({ scene: s === ed ? 'MapMaker' : s === match ? 'match' : `scene ${i}`, meshes: s.meshes.length, nodes: s.transformNodes.length, geometries: s.geometries.length, materials: s.materials.length, textures: s.textures.length, lights: s.lights.length, hidden: s.meshes.filter((m) => !m.isEnabled()).length }));
+    });
   r.heap = await heapObjects(cdp);
   readings.push(r);
   base ??= r;
@@ -125,6 +135,7 @@ async function read(page, cdp, label) {
     return `${r[k]}${x ? ` (${x > 0 ? '+' : ''}${Math.round(x * 10) / 10})` : ''}`;
   };
   console.log(`${label.padEnd(26)} heap ${d('heapMB')} MB · listeners ${d('listeners')} · DOM ${d('nodes')} · docs ${d('documents')} · scenes ${d('scenes')} · meshes ${d('meshes')} · materials ${d('materials')} · geometries ${d('geometries')} · textures ${d('textures')} · GPU textures ${d('gpuTextures')} (${d('gpuTextureMB')} MB, ${d('renderTargets')} targets) · skeletons ${d('skeletons')} · anim groups ${d('animationGroups')} · nodes ${d('transformNodes')} · scene observers ${d('sceneObservers')} · workers ${d('workers')}\n${''.padEnd(27)}in the heap (all / disposed or off-scene): ${Object.entries(r.heap).map(([k, v]) => `${k} ${Array.isArray(v) ? v.join(' / ') : v}`).join(' · ')}`);
+  for (const { scene, ...n } of r.perScene ?? []) console.log(`${''.padEnd(27)}${scene}: ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
   return r;
 }
 
@@ -168,6 +179,8 @@ async function main() {
   await page.goto(`${CLIENT}/?mode=editor&test=1${QUERY}`);
   await page.waitForFunction(() => !!(window.__editor && window.__memory), null, { timeout: 120000 });
   await read(page, cdp, 'MapMaker, blank');
+  // File → Open… (MapMaker 2a: the file buttons are the File menu's items).
+  await page.click('#ed-file-btn');
   await page.click('#ed-open');
   const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
   await page.waitForSelector(rowSel, { timeout: 30000 });
@@ -186,12 +199,21 @@ async function main() {
   await heapSnapshot(cdp, 'map-open');
 
   for (let i = 1; i <= ROUNDS; i++) {
-    // A small edit: a prop moves 1 m (and back next round).
-    await page.evaluate((i) => {
+    // An edit, taken back by the next round's (PROBE_EDIT).
+    await page.evaluate(([i, kind]) => {
       const ed = window.__editor;
-      const e = ed.doc.entities.find((x) => x.kind === 'prop');
-      if (e) ed.run('Move', { kind: 'updateEntities', before: [e], after: [{ ...e, position: [e.position[0] + (i % 2 ? 1 : -1), e.position[1], e.position[2]] }] });
-    }, i);
+      const pieces = ed.doc.setPieces ?? [];
+      if (kind === 'piece' && pieces.length) {
+        const p = pieces[pieces.length - 1];
+        ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? 1 : -1) }] });
+      } else if (kind === 'walls' && pieces.length) {
+        const { breakWalls, ...rest } = pieces[0];
+        ed.run('Breakable walls', { kind: 'updateSetPieces', before: [pieces[0]], after: [breakWalls ? rest : { ...pieces[0], breakWalls: {} }] });
+      } else {
+        const e = ed.doc.entities.find((x) => x.kind === 'prop');
+        if (e) ed.run('Move', { kind: 'updateEntities', before: [e], after: [{ ...e, position: [e.position[0] + (i % 2 ? 1 : -1), e.position[1], e.position[2]] }] });
+      }
+    }, [i, EDIT]);
     await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 60000 }).catch(() => {});
     await sleep(1000);
     await page.evaluate(() => window.__editor.test());
