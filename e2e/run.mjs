@@ -5307,6 +5307,18 @@ async function editorstructureFlow(browser) {
     await settle();
     const said = (await page.textContent('#ed-toast')) ?? '';
     check(offered.tabs === 'parts' && offered.liquids === 'none' && (await rev()) === r0 && /a structure holds only its parts, props and lights/.test(said), `the designer offers only what a structure holds, and refuses a pickup (${JSON.stringify(offered)}; ${said})`);
+    // Nor the map's own: its ground (T) and the Map card's settings (Ctrl+K). Both were taken, and gone after Save.
+    await page.keyboard.press('KeyV');
+    await page.keyboard.press('KeyT');
+    await settle();
+    const held = await page.evaluate(() => window.__editor.tool.kind);
+    const ground = (await page.textContent('#ed-toast')) ?? '';
+    await page.keyboard.press('Control+KeyK');
+    await page.fill('#ed-cmdk-input', 'Time of day');
+    await settle();
+    const found = await page.$$eval('#ed-cmdk-list li small', (l) => l.map((x) => x.textContent));
+    await page.keyboard.press('Escape');
+    check(held === 'select' && /has none of its own/.test(ground) && !found.includes('Map card') && (await rev()) === r0, `nor the ground or a map setting (${held}; ${ground}; ${found.slice(0, 3).join()})`);
   }
   await tool('opening', { style: 'door' });
   await click([-6, 0, -7.6], 'designer: a door on the south wall');
