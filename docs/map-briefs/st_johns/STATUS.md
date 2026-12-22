@@ -17,7 +17,7 @@ Landed on 2026-12-21: the step sheets show our own pictures only, with a card fo
 |---|---|---|
 | A1 | The audit, the roof and floor survey, the restoration plan, the viewpoints | done, on this branch |
 | A2 | The repair pack (step 17): trees, shrubs and lamps off the walks, the hanging armour, the ground at Wexcombe | built and checked on a scratch copy, **held** until C1 |
-| A3 | A new menu picture for the map, with the official tool | ready to run once the flagpole has landed |
+| A3 | A new menu picture and card, with the official tool (the old one was from 4 November) | done, on this branch. The tool chose the view: Wexcombe and the clock tower over Tamarack Street. A view of our choosing (MapMaker's Card shot) is a map setting, so it would go with A2 |
 | A4 | Step lists for each hall's rebuild, tried on scratch copies | as lane A's tools arrive |
 | A5 | Two roof stairs (Harlan Pryce, Brennock) from a piece already in MapMaker | tried on a scratch copy: +1,540 m² of roof, no traps; **held** for the rework and C3 |
 | A6 | The room inventory for lane A's prop groups and fit-outs (`ROOMS.md`) | done, on this branch |
