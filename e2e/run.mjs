@@ -26355,9 +26355,21 @@ async function splitscreen11Flow(browser) {
 async function splitscreen10Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
-  // A wall 5 to 25 m ahead of a place on open ground, from the level as the second player's prediction has it.
-  const spot = await page.evaluate(() => {
+  // A wall 5 to 25 m ahead of a place on open ground, from the level as the second player's prediction has it, with
+  // nobody in the way: not a held bot, nor a spawn one could come back on. The match stops a round on a body the page
+  // doesn't (2026-12-20, CI: a bot held on Iron Compound's spawn at 1.6, -28.8, 3.5 m ahead and 0.25 m off the line
+  // to the wall: the match's word was "body" for all three rounds and none was kept).
+  const bodies = await sim(page, (m, me, who) => [
+    ...m.combatants().filter((c) => c.slot !== who && c !== me).map((c) => [c.move.pos.x, c.move.pos.z]),
+    ...m.spawnPoints.map((s) => [s.pos.x, s.pos.z]),
+  ], second);
+  const spot = await page.evaluate((bodies) => {
     const ph = window.__couch.seats[0].seat.local.physics;
+    // (Well clear: a character's reach and the shooter's own step, either side of the line from the place to the wall.)
+    const clear = (x, z, d, len) => bodies.every(([bx, bz]) => {
+      const t = Math.max(0, Math.min(len, (bx - x) * d.x + (bz - z) * d.z));
+      return Math.hypot(bx - (x + d.x * t), bz - (z + d.z * t)) > 1.5;
+    });
     const ray = (o, d, max) => ph.raycastWorld(o, d, max);
     for (let x = 0; x <= 72; x += 4) {
       for (let z = -32; z <= 72; z += 4) {
@@ -26370,13 +26382,13 @@ async function splitscreen10Flow(browser) {
           const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
           const eye = ray({ x, y: g + 1.6, z }, d, 30);
           const low = ray({ x, y: g + 1.2, z }, d, 30);
-          if (eye !== null && eye >= 5 && eye <= 25 && low !== null && Math.abs(low - eye) < 0.05) return { at: [x, g + 0.2, z], yaw, dist: +eye.toFixed(2) };
+          if (eye !== null && eye >= 5 && eye <= 25 && low !== null && Math.abs(low - eye) < 0.05 && clear(x, z, d, eye)) return { at: [x, g + 0.2, z], yaw, dist: +eye.toFixed(2) };
         }
       }
     }
     return null;
-  });
-  check(!!spot, `a wall in front of open ground for the second player to shoot at (${JSON.stringify(spot)})`);
+  }, bodies);
+  check(!!spot, `a wall in front of open ground for the second player to shoot at, nobody in the way (${JSON.stringify(spot)})`);
   if (!spot) return void (await context.close());
   await put(second, spot.at);
   await look(1, spot.yaw, 0);
@@ -28171,6 +28183,14 @@ async function sceneretentionFlow(browser) {
     let n = 0;
     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
     const play = async (range = false) => {
+      if (n === 0) {
+        // SCENERET-SPARE: the idle menu preloads Play's next match and starts a match worker for it (main.ts prefetchPlay),
+        // which the first match takes. Late (a slow page), the spare was made after that match had its own worker, and
+        // stood at Home: "no worker left at Home (1,0)". So the page's first match waits for the preload, 30 s at most.
+        const t0 = Date.now();
+        const ready = await page.waitForFunction(() => !!window.__playPreload, null, { timeout: T(30000) }).then(() => true, () => false);
+        console.log(`sceneretention: ${label}: ${ready ? 'the menu\'s preload was in after a wait of' : 'the menu\'s preload never came; going on after'} ${Date.now() - t0} ms`);
+      }
       if (range) {
         // The Practice range, from Home's Quick Play.
         await page.evaluate(() => document.getElementById('nav-go').click());
@@ -28372,6 +28392,13 @@ async function sceneretentionFlow(browser) {
       check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
       await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
       await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      // SCENERET-ASK: alive comes with the snapshot, the gun in the view's hands (view.heldWeapon) with the next frame. On
+      // a slow page the ask came between them, for no gun, and openLoadout refused it (CI run 50873167733, both attempts:
+      // id null, core.rifle in hand). The pause menu's button asks with the player's own gun, so only this ask waits.
+      await page.waitForFunction(() => {
+        const { view, local } = window.__cs;
+        return !!view.heldWeapon && view.heldWeapon === local.weapon?.id;
+      }, null, { timeout: T(30000) }).catch(() => {});
       // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
       // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
       // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)

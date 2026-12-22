@@ -206,6 +206,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
+import { cloudReady } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
@@ -395,6 +396,8 @@ interface GunFx {
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
   flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
@@ -485,6 +488,8 @@ interface Avatar {
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn). */
   flashShown?: boolean;
+  /** Frames the star has waited for a muzzle since its shot (starFlashOn). */
+  flashWait?: number;
   flash?: Mesh;
   /** The pack's muzzle flash for their gun (muzzleFlash.ts); `flash` is the plain star used before it loads and for the railgun. */
   flashRig?: MuzzleFlashRig;
@@ -3491,6 +3496,7 @@ export class GameView {
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
     set.flashShown = false;
+    set.flashWait = 0;
     kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
@@ -4169,6 +4175,7 @@ export class GameView {
       const mat = new StandardMaterial('fpBootMat', this.scene);
       mat.diffuseColor = new Color3(0.16, 0.13, 0.11);
       mat.specularColor = new Color3(0.05, 0.05, 0.05);
+      cloudReady(mat);
       boot.material = mat;
       boot.isPickable = false;
       boot.parent = this.camera;
@@ -4208,6 +4215,12 @@ export class GameView {
     // avatarAction; your own event is left out there): it never did, with or without a shield worn.
     // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
     if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
+    // The first player's own shot plays the firing clip on their character, once a round, while that body is drawn for
+    // somebody (alone in first person it isn't: hiddenSelf; in split screen it always is, for the others), as the match's
+    // shot event plays it on everyone else's (session.ts leaves your own event out): a gun's rounds, beams and any second
+    // trigger; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
+    // (A further player's comes with the match's word, as their swings do.)
+    if (slot !== undefined && (alt || def.kind === 'hitscan') && this.seat.index === 0 && !this.avatars.get(slot)?.hiddenSelf) this.avatarAction(slot, 'shoot');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
@@ -8020,8 +8033,8 @@ export class GameView {
   private followFlash(a: GunFx, now: number): void {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
-    // starFlashOn first, so a shot fired before the muzzle was known doesn't light it later.
-    const on = starFlashOn(a, now) && !!a.muzzle;
+    // Without a muzzle this frame, the shot's star waits a few frames for it rather than being used up (starFlashOn).
+    const on = starFlashOn(a, now, !!a.muzzle);
     a.flash.setEnabled(on);
     if (on && a.muzzle) {
       a.muzzle.node.computeWorldMatrix(true);
@@ -8258,10 +8271,13 @@ function instrumentRender(scene: Scene): void {
   }, undefined, true);
 }
 
-function solid(scene: Scene, name: string, hex: string): StandardMaterial {
+/** Exported for test/cloudReadyView.test.ts. */
+export function solid(scene: Scene, name: string, hex: string): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = Color3.FromHexString(hex);
   m.specularColor = new Color3(0.1, 0.1, 0.1);
+  // WARM-CLOUD-2: made mid-match too (a late avatar, a projectile, a blast, debris): the cloud shadow at once.
+  cloudReady(m);
   return m;
 }
 
@@ -8272,7 +8288,7 @@ function glow(scene: Scene, name: string, hex: string, strength = 1): StandardMa
 }
 
 /** See-through shards of a broken pane (one per tint, shared by every shard). */
-function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
+export function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
   const m = new StandardMaterial(`glassShardMat_${tint}`, scene);
   m.diffuseColor = Color3.FromHexString(tint);
   m.emissiveColor = Color3.FromHexString(tint).scale(0.15);
@@ -8280,6 +8296,7 @@ function glassShardMaterial(scene: Scene, tint: string): StandardMaterial {
   m.specularPower = 200;
   m.alpha = 0.55;
   m.backFaceCulling = false;
+  cloudReady(m);
   return m;
 }
 
