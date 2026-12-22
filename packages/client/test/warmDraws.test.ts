@@ -65,6 +65,8 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect(allZero(level)).toBe(true);
     expect(allZero(prop)).toBe(true);
     expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
+    // As the holes of play are from their first frame (propHoles.test.ts): the same program.
+    expect(prop.receiveShadows).toBe(true);
     end();
     expect(level.thinInstanceCount).toBe(0);
     // (The puff's mesh goes back to its pool, kept for the first puffs in play.)
