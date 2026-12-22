@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the ring of pirate flags round the drill field is gone, with the big one that hung in the air and the ones left standing in the street; one tall flagpole now flies over the middle of the field, on its stone base. The map's menu picture shows the campus as it is now.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
 - Fixed: a thin bright upright line no longer comes and goes in the sky due west (strongest at dusk).
