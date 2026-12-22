@@ -24,8 +24,10 @@ With the two players' routes swapped, Market Town's shares are the same within 2
   30 s (sampled ten times a second), as trees change level of detail. The backdrop's trees do cast, though a comment in
   backdrop.ts says the backdrop casts nothing; that holds for its props only.
 - **Pickups** (`pickupBatch_`): the same clause, but **they really move**: every sample, standing or walking, because they
-  turn. No cache can keep them. They cast at full detail into every cascade: one Repeating Arbalest is 60,000 triangles, three
-  times a frame on High.
+  turn. No cache can keep them. One batch holds every
+  copy of a kind on the map, near or far, and draws them all with the same detail in each cascade: Market Town's five Repeating
+  Arbalests (12,020 triangles each) are 60,100 triangles, three times a frame on High. They are marked as small casters
+  (`game/pickupBatch.ts:75`: only near the camera), but the batch is drawn whole.
 - **Window bars**: the same clause; they never changed in the run.
 
 ## Does it reach the map?
