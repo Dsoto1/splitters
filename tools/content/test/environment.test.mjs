@@ -5,8 +5,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { NodeIO } from '@gltf-transform/core';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ROOT, budgetProblems, build, load, validate } from '../environment.mjs';
+import { crossedImpostor } from '../env/impostor.mjs';
+import { Mesh } from '../env/mesh.mjs';
 import { cliffMesh } from '../env/rock.mjs';
 
 /** Environment Phase 4, more variety (2026-11-17): species added through the existing generators. */
@@ -101,6 +105,64 @@ describe('environment generator', () => {
     expect(first.files.has('env/shrub.elephant_ear.green.glb')).toBe(true);
     expect(tris['env.shrub.elephant_ear'].length).toBe(3);
   }, 120000);
+
+  /** The rows and columns something is drawn in, as shares of one card of a far stand-in's picture (card 0 or 1), and how far up from the bottom the drawing starts. */
+  const drawn = ({ data, width, height }, card) => {
+    const w = width / 2;
+    let [x0, x1, y0, y1] = [w, -1, height, -1];
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < w; x++) {
+        if (data[(y * width + card * w + x) * 4 + 3] < 128) continue;
+        [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+      }
+    return { wide: (x1 + 1 - x0) / w, high: (y1 + 1 - y0) / height, lift: (height - 1 - y1) / height };
+  };
+
+  it('a far stand-in fills its card, whatever the shape of the model (a wide one was drawn squashed, off the ground)', () => {
+    /** An upright box standing on the ground: `w` metres wide both ways, `h` high. */
+    const box = (w, h) => {
+      const m = new Mesh();
+      const r = w / 2;
+      const c = [[-r, -r], [r, -r], [r, r], [-r, r]];
+      c.forEach((a, i) => {
+        const b = c[(i + 1) % 4];
+        const at = (p, y) => m.vertex([p[0], y, p[1]], [0, 0, 1]);
+        m.quad(at(a, 0), at(b, 0), at(b, h), at(a, h));
+      });
+      return m;
+    };
+    for (const [w, h] of [[1, 3], [1, 1], [3, 1], [6, 1.5]]) {
+      const { picture, mesh } = crossedImpostor([{ mesh: box(w, h), texture: null }], 64);
+      // (A tall one's picture is a whole number of 4 pixels wide, drawn at one scale: a few pixels short.)
+      for (const card of [0, 1]) {
+        const { wide, high, lift } = drawn(picture, card);
+        const at = `${w} m wide, ${h} m high, card ${card}`;
+        expect(wide, at).toBeGreaterThanOrEqual(0.93);
+        expect(high, at).toBeGreaterThanOrEqual(0.93);
+        expect(lift, at).toBeLessThanOrEqual(0.035);
+      }
+      expect(Math.max(...mesh.P.filter((_, i) => i % 3 === 1)), 'the card is as high as the model').toBeCloseTo(h, 6);
+    }
+  });
+
+  it('every plant is as high from afar as near by, and stands on the ground', async () => {
+    first ??= await build(content, species);
+    const io = new NodeIO();
+    let seen = 0;
+    for (const s of first.clientSpecies)
+      for (const v of s.variants) {
+        const doc = await io.readBinary(new Uint8Array(first.files.get(v.file)));
+        const mat = doc.getRoot().listMaterials().find((m) => m.getName().startsWith('env.impostor.'));
+        if (!mat) continue;
+        const { data, info } = await sharp(Buffer.from(mat.getBaseColorTexture().getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const cards = [0, 1].map((card) => drawn({ data, width: info.width, height: info.height }, card));
+        expect(Math.max(...cards.map((c) => c.high)), `${v.file}: its far picture's height`).toBeGreaterThanOrEqual(0.75);
+        // (It is drawn from the middle level, whose lowest leaf cards end in clear corners: juniper's leaves start 0.14 up.)
+        expect(Math.min(...cards.map((c) => c.lift)), `${v.file}: its far picture's foot`).toBeLessThanOrEqual(0.15);
+        seen++;
+      }
+    expect(seen).toBeGreaterThanOrEqual(50);
+  }, 60000);
 
   it('the leaf atlas cards cover at least 55 % of their rectangles (alpha-tested pixels, not empty overdraw)', async () => {
     first ??= await build(content, species);

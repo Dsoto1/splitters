@@ -58,6 +58,15 @@ export const EVENT_INFO: Record<EventType, { label: string; target: TargetKind |
   target_hit: { label: 'Target hit', target: 'target' },
 };
 
+/**
+ * Whether a WHEN on this event may be left on "any" (no target): it then fires for every button, zone, door… of the map.
+ * A timer, an objective or a variable is always one by name. The logic panel's list and the checks go by this.
+ */
+export const eventTakesAny = (event: EventType): boolean => {
+  const kind = EVENT_INFO[event].target;
+  return kind !== null && kind !== 'timer' && kind !== 'objective' && kind !== 'variable';
+};
+
 export const COMPARE_OPS = ['==', '!=', '<', '<=', '>', '>='] as const;
 export type CompareOp = (typeof COMPARE_OPS)[number];
 

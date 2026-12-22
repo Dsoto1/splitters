@@ -51,6 +51,9 @@ assets-src/                 # source files (.blend, .psd, .wav): Git LFS or exte
 
 ## 3. Build: source to shipped asset
 
+**Build content with Node 22, as CI does.** Node 24 writes the sign of a zero differently in nine conifer models: the
+same plant, other bytes, so their locks no longer match and `pnpm content:check` fails.
+
 ```
 Blender / DCC export (glTF 2.0)
   -> validate (gltf-validator, naming, scale, skeleton)
@@ -781,7 +784,8 @@ shrubs, grass, boulders and cliff faces generated in code from seeds, owned, not
 - **Build:** `pnpm content:environment` (`node tools/content/environment.mjs`; `content:rebuild` and `content:check`
   run it). Code in `tools/content/env/`: `rng.mjs` (the only randomness: seeded; `Math.random` is banned by the test),
   `noise.mjs`, `textures.mjs` (bark, rock, leaves atlas), `tree.mjs`, `conifer.mjs`, `plants.mjs`, `rock.mjs`, `deadwood.mjs`,
-  `branches.mjs`, `impostor.mjs` (software rasteriser for the far cards), `mesh.mjs` (GLB writer).
+  `branches.mjs`, `impostor.mjs` (software rasteriser for the far cards; a plant
+  wider than tall fills its picture both ways and the card stretches it back, so it is as high as near by), `mesh.mjs` (GLB writer).
 - **Outputs:** `packages/client/public/env/<family>.<species>.<variant>.glb` (level 0 plain; lighter levels with glTF
   extras `{ lod, distance }`, the crossed-card stand-in `{ crossed }`), `env/bark.webp`, `bark_n.webp`, `rock.webp`,
   `rock_n.webp`, `leaves.webp`; `content/environment.lock.json` (sha, bytes, triangles per level, generator and asset
