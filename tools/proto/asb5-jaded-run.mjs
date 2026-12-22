@@ -355,6 +355,9 @@ const TOURS = [
   ...(a.tours ? String(a.tours).split(';').map((t) => t.split('@').map((x) => x.split(','))) : []),
 ];
 for (const [names, hs] of TOURS) await tour('tour', names, ONLY ? hs.filter((h) => ONLY.includes(h)) : hs);
+// --twice: the --tours views once more in the same page, some seconds later (files slow-<view>-<house>): what sits on
+// the wall is in both, what drifts through the air is not.
+if (a.twice && a.tours) { await sleep(4000); for (const [names, hs] of TOURS.slice(-String(a.tours).split(';').length)) await tour('tour', names, hs, true); }
 
 // The camera moved slowly sideways: 12 steps of 4 cm at 6 m and at 18 m (the band and the foot, step by step).
 const STEPS = Number(a.steps ?? 12);
