@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { openInMapMaker } from './openMap.mjs';
 
 const MAP = process.argv[2] ?? 'backwoods';
 const MAP_NAME = process.argv[3] ?? 'Backwoods Lodge';
@@ -161,12 +162,7 @@ async function run(browser, path) {
     await page.goto(`${CLIENT}/?mode=editor${QUERY}`);
     await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
     await page.evaluate(() => window.__editor.setOwner?.(true));
-    await page.click('#ed-open');
-    const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP_NAME)})`;
-    await page.waitForSelector(rowSel, { timeout: 60000 });
-    const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-    await page.locator(rowSel).first().locator('button').first().click();
-    await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+    await openInMapMaker(page, MAP_NAME);
     // As the owner works: the map open a while (its checks, thumbnails and panels done) before Test.
     await sleep(15000);
     await page.evaluate((bots) => {

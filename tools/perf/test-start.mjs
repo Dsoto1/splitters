@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { openInMapMaker } from './openMap.mjs';
 
 const PORT = process.env.START_PORT ?? '4991';
 const CLIENT = process.env.START_URL ?? `http://localhost:${PORT}`;
@@ -57,12 +58,7 @@ async function run(browser, mapName, variant) {
   await page.goto(`${CLIENT}/?mode=editor&test=1${off}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 120000 });
   await page.evaluate(() => window.__editor.setOwner?.(true));
-  await page.click('#ed-open');
-  const rowSel = `#ed-library li:has-text(${JSON.stringify(mapName)})`;
-  await page.waitForSelector(rowSel, { timeout: 30000 });
-  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-  await page.locator(rowSel).first().locator('button').first().click();
-  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+  await openInMapMaker(page, mapName);
   // This map's navigation check answered (its navmesh with it: not the starter map's from before), none still running.
   const c0 = Date.now();
   await page.evaluate(() => (window.__editor.checks.prebuilt = null));
