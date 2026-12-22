@@ -4,6 +4,18 @@
 more often, without aiming ahead; a player running for cover is hit after reaching it more often, and at 30 frames a
 second up to a thirtieth of a second later than today (at 60, up to a sixtieth, and only with late snapshots).
 
+**It is for every player, online ones too, not only a shared screen.** Hits on a target already fully behind cover, a
+run to cover, longest in brackets:
+
+| Online, delay down + up | 30 fps, today → B1 | 60 fps, today → B1 |
+|---|---|---|
+| 50 ms + 0 | 151 → 207 (183 → 183 ms) | 152 → 185 (200 → 200 ms) |
+| 50 + 50 ms | 234 → 302 (233 → 267 ms) | 245 → 287 (250 → 250 ms) |
+| 100 + 50 ms | 292 → 374 (267 → 300 ms) | 340 → 390 (300 → 300 ms) |
+
+Of 100 shots at the body on their screen, target still in sight on the host, an online player gets 90 to 91 counted in
+every row, from 82 to 84 today at 30 fps and 87 to 88 at 60.
+
 **1. What it gives.** Of 100 shots placed on the target's body where the shooter's screen showed it (its edges too),
 before the target was behind cover on their own screen, the host counts:
 
@@ -14,10 +26,14 @@ before the target was behind cover on their own screen, the host counts:
 | 30 fps, late snapshots | 82.9 (5,604 of 6,762) | 90.2 (6,100) | 85.2 (5,760) |
 | 60 fps, late snapshots | 87.0 (5,932 of 6,815) | 90.9 (6,196) | 90.2 (6,149) |
 
+What is won is arms, legs and torso at the body's edge; heads hardly change (shared screen, on time and late together: 1,754 → 1,778 at 30
+fps, 1,784 → 1,786 at 60). And it takes a handicap away more than it gives an edge: today a player at 30 fps gets 81 of
+100 such shots and one at 60 fps 87.5; with B1, 90 and 91.
+
 **2. What it takes.** Of 100 shots at a target already fully behind cover on their own screen, but still in sight on the
 shooter's, the host counts (and so many hits a run to cover):
 
-| | Today | B1 | B1, at most 9 ticks back | Online at 50 ms, today |
+| Split screen | Today | B1 | B1, at most 9 ticks back | Online at 50 ms, today |
 |---|---|---|---|---|
 | 30 fps, on time | 57.5 (100) | 82.8 (144) | 82.8 (144) | 64.0 (151) |
 | 60 fps, on time | 70.3 (88) | 84.8 (106) | 84.8 (106) | 72.2 (152) |
@@ -28,6 +44,11 @@ Counted a run, a split seat with B1 is level with online play or under it, excep
 162), and against a 50 ms trip that is all on the way up (30 fps: 144 to 120). **Counted per 100 shots it is above online
 play in every row**, by 5 to 21: the online player gets more hits because the target stays on their screen longer, not
 because more of their shots count. Both are true; the first is what the target feels, the second what the shooter does.
+
+**The two seats** gain the same on a target in sight (first 81.4 → 89.9 of 100, second 80.6 → 90.5, 30 fps). Behind
+cover the second seat gets more a run, today already: 124 against 76, with B1 180 against 108 (60 fps: 98 against 78, then
+118 against 95). B1 doesn't make that. The first seat's view is drawn closer to the match (its target 0.53 m behind it,
+the second's 0.74), so a target leaves its screen sooner and there is less to shoot at: 136 aims a run against 212.
 
 **3. What a cap would do** (reckoned from the same rounds; nothing built). An online player at 50 ms is judged 8.0 ticks
 back on average at 30 fps and 8.7 to 8.8 at 60. Capped at **9** for split seats, on time every hit of (1) stays and none
