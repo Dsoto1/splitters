@@ -3,7 +3,7 @@
 // counts of the parts asked for. One call is one load, so one turn on a shared machine. Software (SwiftShader):
 // counts, bytes and pictures carry over to real machines, milliseconds do not.
 //   node tools/proto/asb5-jaded-run.mjs --out <dir> --q low|medium|high [--seats 1|2] [--hour 12|7.5|23]
-//        [--serve mix|0|c|d] [--parts walls,inside,outside,strafe,fighter,pair,cost] [--houses o0,od] [--looks a,b]
+//        [--serve mix|0|c|d] [--parts core,extra,cost,strafe,fighter,pair,check] [--tours "near,far@o0,od;inE@od"] [--houses o0,od] [--looks a,b]
 //        [--fhouses od] [--poses stand,crouch,crate,shade] [--dist 6,18,30]
 //        [--steps 12] [--tag name] [--port 4347] [--size 1280x720]
 // --serve: the built map chunk is served with the houses as built (mix: o0 oc od ob i0 ic id) or with every house in
@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
 const OUT = a.out, Q = a.q ?? 'high', SEATS = Number(a.seats ?? 1), HOUR = a.hour ?? '12', SERVE = a.serve ?? 'mix';
-const PARTS = String(a.parts ?? 'walls').split(',').flatMap((p) => (p === 'all' ? ['walls', 'outside', 'inside', 'cost', 'strafe', 'fighter', 'pair'] : [p])), PORT = Number(a.port ?? 4347);
+const PARTS = String(a.parts ?? 'core').split(',').flatMap((p) => (p === 'all' ? ['core', 'extra', 'cost', 'strafe', 'fighter', 'pair'] : [p])), PORT = Number(a.port ?? 4347);
 const [W, H] = String(a.size ?? '1280x720').split('x').map(Number);
 const TAG = a.tag ?? `${Q}-s${SEATS}-h${HOUR}-${SERVE}`;
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -45,7 +45,7 @@ const ONLY = a.houses ? String(a.houses).split(',') : null;
 const GEO = { x0: -4, z0: -4, w: 12, d: 8, thick: 0.3 };
 const geo = (k) => { const c = HOUSES.indexOf(k); const xW = c * 40 + GEO.x0; return { xW, xE: xW + GEO.w, zS: GEO.z0, zN: GEO.z0 + GEO.d, xC: xW + GEO.w / 2, zC: GEO.z0 + GEO.d / 2 }; };
 /** Where the pier between the window and the door stands (m east of the west face), and how wide a strip of it is read. */
-const PIER = { u: 4, half: 0.3 };
+const PIER = { u: 3.8, half: 0.3 };
 /** The crate against the south wall by the west corner: its middle (m east of the west face) and its height. */
 const CRATE = { u: 0.6, h: 1.3 };
 /** Heights read on a wall (m over the floor): the damp foot, the tide line's fade, the wall above it, the wall's middle, under the band, the band, the cornice. */
@@ -58,7 +58,12 @@ const regions = (k, wall) => {
   for (const [id, y0, y1] of BANDS) {
     if (wall === 'S') {
       const narrow = ['foot', 'tide', 'above', 'mid', 'under'].includes(id);
-      out.push(q(id, [g.xW + (narrow ? PIER.u - PIER.half : 0.6), g.zS], [g.xW + (narrow ? PIER.u + PIER.half : GEO.w - 0.6), g.zS], y0, y1));
+      // (The band and the cornice are read over the window's and the door's bays: the arch reaches into the band's height.)
+      out.push(q(id, [g.xW + (narrow ? PIER.u - PIER.half : 0.6), g.zS], [g.xW + (narrow ? PIER.u + PIER.half : 7.7), g.zS], y0, y1));
+    } else if (wall === 'Si') {
+      // The south wall's inner face (the band is repeated inside), seen from the room.
+      const narrow = ['foot', 'tide', 'above', 'mid', 'under'].includes(id);
+      out.push(q(id, [g.xW + (narrow ? PIER.u - PIER.half : 0.6), g.zS + GEO.thick], [g.xW + (narrow ? PIER.u + PIER.half : 7.7), g.zS + GEO.thick], y0, y1));
     } else if (wall === 'N') out.push(q(id, [g.xW + 1, g.zN], [g.xE - 1, g.zN], y0, y1));
     else if (wall === 'E') out.push(q(id, [g.xE, g.zS + 1], [g.xE, g.zN - 1], y0, y1));
     else out.push(q(id, [g.xW, g.zS + 1], [g.xW, g.zN - 1], y0, y1));
@@ -78,7 +83,7 @@ const views = (k) => {
     east: { pos: [g.xE + 9, 0, g.zC], look: [g.xE, 2.0, g.zC], walls: ['E'] },
     north: { pos: [g.xC, 0, g.zN + 10], look: [g.xC, 2.0, g.zN], walls: ['N'] },
     // Inside, 1.2 m from the wall behind the camera, looking at the opposite wall a little upward (the band and the ceiling's edge).
-    inS: { pos: [g.xC, 0, g.zN - 1.5], look: [g.xC, 2.3, g.zS], walls: [] },
+    inS: { pos: [g.xC, 0, g.zN - 1.5], look: [g.xC, 2.3, g.zS], walls: ['Si'] },
     inN: { pos: [g.xC, 0, g.zS + 1.5], look: [g.xC, 2.3, g.zN], walls: [] },
     inE: { pos: [g.xW + 1.5, 0, g.zC], look: [g.xE, 2.3, g.zC], walls: [] },
     inW: { pos: [g.xE - 1.5, 0, g.zC], look: [g.xW, 2.3, g.zC], walls: [] },
@@ -107,11 +112,13 @@ async function pagePlace([i, s]) {
   return 1;
 }
 /**
- * Waits until every view's camera stands still, then has every seat's eye adapt to its own view at once
- * (eyeAdaptation.ts settle, made for tests and pictures), and waits until every seat's lift and the exposure stand
- * still too. (Between frames the scene's exposure is the first seat's: view.ts render ends with its eye's wear.)
+ * Waits until every view's camera stands still (looked at every frame, two calm looks), then has every seat's eye
+ * adapt to its own view at once (eyeAdaptation.ts settle, made for tests and pictures) and lets one frame pass, so the
+ * picture is the third frame after the camera stopped. (Between frames the scene's exposure is the first seat's:
+ * view.ts render ends with its eye's wear.) `slow`: the first way this script had, for the one check of the quick way
+ * against it: every second frame plus 150 ms, three calm looks, the eyes' lifts and the exposure standing still too.
  */
-async function pageSettle(min) {
+async function pageSettle(slow) {
   const v = window.__cs.view, sc = v.scene;
   const seatCams = () => (v.seats?.length ? v.seats.map((s) => s.camera) : [sc.activeCamera]);
   const eyes = () => [v.eye, ...(v.seatEyes ?? [])].filter(Boolean);
@@ -120,17 +127,17 @@ async function pageSettle(min) {
   const still = async (read, want, most) => {
     let last = null, calm = 0, n = 0;
     for (; n < most && calm < want; n++) {
-      await frames(2); await new Promise((r) => setTimeout(r, 150));
+      await frames(slow ? 2 : 1); if (slow) await new Promise((r) => setTimeout(r, 150));
       const now = read();
       calm = last && now.length === last.length && now.every((x, j) => Math.abs(x - last[j]) < 0.004) ? calm + 1 : 0;
       last = now;
     }
     return n;
   };
-  const a = await still(cams, min ?? 2, 40);
+  const a = await still(cams, slow ? 3 : 2, 60);
   const cs = seatCams();
   eyes().forEach((e, i) => { try { e.settle(cs[i] ?? cs[0]); } catch {} });
-  const b = await still(() => [...cams(), ...eyes().map((e) => e.lift * 5), sc.imageProcessingConfiguration.exposure * 5], min ?? 2, 40);
+  const b = slow ? await still(() => [...cams(), ...eyes().map((e) => e.lift * 5), sc.imageProcessingConfiguration.exposure * 5], 3, 40) : await frames(1);
   return a + b;
 }
 /** Draws a frame and returns it as a PNG (base64), with the cameras and the screen boxes of the regions given. */
@@ -259,18 +266,20 @@ await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphic
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', (e) => { errs.push(e.message); console.log(`  page error: ${e.message}`); });
-await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&god=1&offline=asb5_jaded&gamemode=core.tdm&bots=1${SEATS > 1 ? `&seats=${SEATS}` : '&seats=1'}`);
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=1&god=1&offline=asb5_jaded&gamemode=core.tdm&bots=3${SEATS > 1 ? `&seats=${SEATS}` : '&seats=1'}`);
 await page.waitForFunction((n) => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.seat?.local?.alive), SEATS, { timeout: 900000, polling: 500 });
 log('playing');
 const sim = (fn, arg) => page.evaluate(([s, x]) => window.__sim.eval(s, x), [fn.toString(), arg]);
 const keep = await page.evaluate(() => [window.__cs.slot, ...(window.__couch?.seats ?? []).map((s) => s.seat.slot)]);
+// (A bot may not have come in yet.)
+for (let i = 0; i < 20; i++) { if (await sim((m, _me, keep) => m.slots.some((c) => c && !keep.includes(c.slot) && (c.bot || c.kind === 'bot') && c.alive), keep)) break; await sleep(1000); }
 // One bot stays as the fighter, held (it takes no step and fires nothing of its own); the others leave.
 const info = await sim((m, _me, keep) => {
   let fighter = null;
   for (const c of m.slots) {
     if (!c) continue;
     if (keep.includes(c.slot)) { c.invulnerable = true; continue; }
-    if (fighter === null && c.bot && c.alive) {
+    if (fighter === null && (c.bot || c.kind === 'bot') && c.alive) {
       fighter = c.slot; c.invulnerable = true;
       c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((i) => ({ ...i, forward: 0, right: 0, buttons: c.queue.fire ?? 0, yaw: c.queue.yaw ?? Math.PI, pitch: 0 })));
       c.queue.held = true;
@@ -278,7 +287,7 @@ const info = await sim((m, _me, keep) => {
     } else if (c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 });
   }
   const f = fighter === null ? null : m.slots[fighter];
-  return { fighter, look: f?.look, faction: f?.faction, mine: m.slots[keep[0]]?.faction, size: f?.size };
+  return { fighter, look: f?.look, faction: f?.faction, mine: m.slots[keep[0]]?.faction, size: f?.size, roster: m.slots.filter(Boolean).map((c) => `${c.slot}:${c.kind}:${c.bot ? 'bot' : ''}:${c.alive ? 'alive' : 'dead'}`) };
 }, keep);
 log(`fighter ${JSON.stringify(info)}`);
 await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 }).catch(() => log('warm-up not done in 10 min'));
@@ -300,7 +309,7 @@ const results = { tag: TAG, quality: Q, seats: SEATS, hour: HOUR, serve: SERVE, 
 const FILE = `${OUT}/${TAG}.json`;
 const save = () => writeFileSync(FILE, JSON.stringify({ ...results, errs }, null, 1));
 const place = async (i, v, min) => { const s = { pos: v.pos, ...aim(v) }; await page.evaluate(pagePlace, [i, s]); };
-const settle = (min) => page.evaluate(pageSettle, min);
+const settle = (slow = false) => page.evaluate(pageSettle, slow);
 const grab = async (name, regs, zeroTime = false) => {
   const r = await page.evaluate(pageGrab, [regs, zeroTime]);
   writeFileSync(`${OUT}/${TAG}-${name}.png`, Buffer.from(r.png, 'base64'));
@@ -312,21 +321,30 @@ const regsOf = (k, v) => v.walls.flatMap((w) => regions(k, w));
 const PARK = { pos: [-30, 0, -45], look: [-30, 1.6, 0] };
 const park = async (i) => place(i, PARK);
 
-async function tour(part, names, def) {
-  for (const k of houses(def)) for (const n of names) {
+async function tour(part, names, hs, slow = false) {
+  for (const k of hs) for (const n of names) {
     const v = views(k)[n];
     await place(0, v);
-    const loops = await settle();
-    const meta = await grab(`${n}-${k}`, regsOf(k, v));
+    const loops = await settle(slow);
+    const meta = await grab(`${slow ? 'slow-' : ''}${n}-${k}`, regsOf(k, v));
     results.shots.push({ part, house: k, view: n, loops, exposure: meta.exposure, lifts: meta.lifts });
-    log(`${n}-${k} exposure ${meta.exposure.toFixed(3)} after ${loops} looks`);
+    log(`${slow ? 'slow-' : ''}${n}-${k} exposure ${meta.exposure.toFixed(3)} after ${loops} looks`);
   }
   save();
 }
 if (SEATS > 1) await place(1, { pos: [-30, 0, -55], look: [-60, 1.6, -55] });
-if (PARTS.includes('walls')) await tour('walls', ['near', 'far'], HOUSES);
-if (PARTS.includes('outside')) await tour('outside', ['corner', 'north', 'east', 'range'], ['o0', 'od', 'ob', 'i0', 'id']);
-if (PARTS.includes('inside')) await tour('inside', ['inS', 'inE', 'inN', 'inW', 'inSE', 'inSW', 'inNE', 'inFoot'], ['o0', 'od', 'i0', 'id']);
+const SIX = ['o0', 'oc', 'od', 'i0', 'ic', 'id'];
+// The quick settling against the slow way, on one view (the same exposure to 0.01 and the same picture?).
+if (PARTS.includes('check')) { await tour('check', ['near'], ['od'], true); await tour('check', ['near'], ['od']); await tour('check', ['inS'], ['od'], true); await tour('check', ['inS'], ['od']); }
+// core: plain, cornice alone and D on both plasters at 6 m, at 18 m and indoors (the south wall from inside: its foot,
+// the band and the ceiling's edge). extra: the corner, the north and the east wall of the D houses, the 30 m view, and
+// band and damp without the cornice. --tours "near,far@o0,od;inE@od": any views at any houses.
+const TOURS = [
+  ...(PARTS.includes('core') ? [[['near', 'far', 'inS'], SIX]] : []),
+  ...(PARTS.includes('extra') ? [[['corner', 'north', 'east'], ['od', 'id']], [['range'], ['o0', 'od']], [['near', 'far'], ['ob']]] : []),
+  ...(a.tours ? String(a.tours).split(';').map((t) => t.split('@').map((x) => x.split(','))) : []),
+];
+for (const [names, hs] of TOURS) await tour('tour', names, ONLY ? hs.filter((h) => ONLY.includes(h)) : hs);
 
 // The camera moved slowly sideways: 12 steps of 4 cm at 6 m and at 18 m (the band and the foot, step by step).
 const STEPS = Number(a.steps ?? 12);
@@ -335,7 +353,7 @@ if (PARTS.includes('strafe')) {
     const v = views(k)[n];
     for (let s = 0; s < STEPS; s++) {
       await place(0, { ...v, pos: [v.pos[0] + s * 0.04, v.pos[1], v.pos[2]], look: [v.look[0] + s * 0.04, v.look[1], v.look[2]] });
-      await settle(s ? 2 : 3);
+      await settle();
       await grab(`strafe-${n}-${k}-${String(s).padStart(2, '0')}`, regsOf(k, v));
     }
     results.strafe.push({ house: k, view: n, steps: STEPS, step: 0.04 });
@@ -346,7 +364,7 @@ if (PARTS.includes('strafe')) {
 
 // Draws and triangles per frame at each house's stops, and the whole scene's totals.
 if (PARTS.includes('cost')) {
-  for (const k of houses(SERVE === 'mix' ? HOUSES : ['od', 'id'])) for (const n of SEATS > 1 ? ['near'] : ['near', 'far', 'inS']) {
+  for (const k of houses(SERVE === 'mix' ? SIX : ['od', 'id'])) for (const n of SEATS > 1 ? ['near'] : ['near', 'far', 'inS']) {
     const v = views(k)[n];
     await place(0, v);
     if (SEATS > 1) await place(1, views(k).far);
@@ -360,27 +378,19 @@ if (PARTS.includes('cost')) {
   save();
 }
 
-// Two players on one screen: the same place seen by seat one and by seat two, and both at once in both orders.
+// Two players on one screen. Per house four pictures of two views each: one at 6 m and one at 18 m, then swapped;
+// one indoors and one out in the open, then swapped. So every place is seen once by each seat, and both seat orders
+// are there. The plain ochre house comes first: the control (do the two seats agree on a wall without any trim?).
 if (PARTS.includes('pair') && SEATS > 1) {
-  const other = { pos: [-30, 0, -55], look: [-60, 1.6, -55] };
-  for (const k of houses(['o0', 'od', 'id'])) {
-    for (const n of ['near', 'far', 'inS']) {
-      const v = views(k)[n];
-      for (const seat of [0, 1]) {
-        await place(seat, v); await place(1 - seat, other);
-        const loops = await settle();
-        const meta = await grab(`same-${n}-${k}-seat${seat + 1}`, regsOf(k, v));
-        results.shots.push({ part: 'pair-same', house: k, view: n, seat: seat + 1, loops, exposure: meta.exposure, lifts: meta.lifts });
-        log(`same ${n}-${k} seat ${seat + 1}`);
-      }
-    }
-    // One near and one far, then swapped.
-    for (const [x, y] of [['near', 'far'], ['far', 'near']]) {
-      await place(0, views(k)[x]); await place(1, views(k)[y]);
+  const open = { pos: [-30, 0, -55], look: [-60, 1.6, -55] };
+  for (const k of houses(SIX)) {
+    const V = views(k);
+    for (const [name, x, y] of [['near_far', V.near, V.far], ['far_near', V.far, V.near], ['inS_open', V.inS, open], ['open_inS', open, V.inS]]) {
+      await place(0, x); await place(1, y);
       const loops = await settle();
-      const meta = await grab(`both-${x}_${y}-${k}`, regsOf(k, views(k).near));
-      results.shots.push({ part: 'pair-both', house: k, view: `${x}_${y}`, loops, exposure: meta.exposure, lifts: meta.lifts });
-      log(`both ${x}_${y}-${k}`);
+      const meta = await grab(`pair-${name}-${k}`, [...regions(k, 'S'), ...regions(k, 'Si')]);
+      results.shots.push({ part: 'pair', house: k, view: name, loops, exposure: meta.exposure, lifts: meta.lifts });
+      log(`pair ${name}-${k} exposure ${meta.exposure.toFixed(3)} lifts ${meta.lifts.map((l) => l?.toFixed(3))}`);
     }
     save();
   }
@@ -393,8 +403,8 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
   const f = info.fighter;
   await page.evaluate((f) => { window.__fighter = f; }, f);
   const LOOKS = String(a.looks ?? info.look).split(',');
-  const DIST = String(a.dist ?? '6,18,30').split(',').map(Number);
-  const POSES = String(a.poses ?? 'stand,crouch,crate,shade').split(',');
+  const DIST = String(a.dist ?? '6,18').split(',').map(Number);
+  const POSES = String(a.poses ?? 'stand,crouch,crate').split(',');
   const putFighter = (pos, crouch, yaw) => page.evaluate(([f, pos, crouch, yaw]) => {
     const set = () => window.__sim.eval(((m, _me, x) => { const c = m.slots[x.f]; if (!c) return 0; c.queue.fire = x.crouch ? 256 : 0; c.queue.yaw = x.yaw; c.move = { ...c.move, pos: { x: x.pos[0], y: x.pos[1], z: x.pos[2] }, velY: 0, grounded: true }; c.health = 100; return 1; }).toString(), { f, pos, crouch, yaw });
     clearInterval(window.__fighterHold); window.__fighterHold = setInterval(() => void set(), 100);
@@ -402,7 +412,7 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
   }, [f, pos, crouch, yaw]);
   for (const look of LOOKS) {
     await sim((m, _me, [f, look]) => { const c = m.slots[f]; c.look = look; c.ownLook = look; return c.look; }, [f, look]);
-    for (const k of (a.fhouses ? String(a.fhouses).split(',') : houses(['o0', 'od', 'i0', 'id']))) {
+    for (const k of (a.fhouses ? String(a.fhouses).split(',') : houses(['o0', 'od']))) {
       const g = geo(k);
       for (const pose of POSES) {
         // Stand 0.6 m off the wall; the crate (1 x 1.3 x 1 m) stands against the wall west of the window.
@@ -412,7 +422,7 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
         for (const d of pose === 'shade' ? DIST.filter((x) => x === 18) : DIST) {
           const eyeAt = south ? [at[0], 0, at[2] - d] : [at[0], 0, at[2] + d];
           await place(0, { pos: eyeAt, look: [at[0], pose === 'crate' ? 2.6 : 1.3, at[2]] });
-          await sleep(1200);
+          await sleep(pose === 'crouch' ? 1200 : 600);
           const loops = await settle();
           const name = `fighter-${look}-${k}-${pose}-${d}`;
           const regs = [{ id: 'body', pts: [[at[0] - 0.5, at[1], at[2]], [at[0] + 0.5, at[1], at[2]], [at[0] - 0.5, at[1] + 2, at[2]], [at[0] + 0.5, at[1] + 2, at[2]]] }, ...regions(k, south ? 'S' : 'N')];
