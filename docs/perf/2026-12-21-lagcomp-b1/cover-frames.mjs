@@ -4,6 +4,10 @@
 //   CLIENT=http://127.0.0.1:<port> CHROMIUM=<chrome> OUT=<dir> MODE=<split|online> node docs/perf/2026-12-21-lagcomp-b1/cover-frames.mjs
 // Optional: FPS=30,60  DELAY=0,120 (one snapshot in 15 late)  PHASE=0,8 (ms stepped before a pass)
 //   split: ORDERS=second,first    online: LINK=0,50,100 (ms every snapshot is late: the whole ping, laid one way)
+//   UP=<ms> (0): online, the shooter's inputs late too, on their way to the host.
+// Every online row carries what the delay did, measured on the match's own ticks: `down`, how old the newest snapshot
+// the shooter's page had was as it drew the frame aimed at; `up`, from the frame that made the input to the match
+// taking it.
 //
 // cover.mjs fires one round a pass, and none once the target has left the shooter's screen, so it can't say whether a
 // stamp lets a LATER hit through. Here, as the match takes each of the shooter's inputs, it is asked what a round fired
@@ -46,6 +50,7 @@ try {
   stopHub();
 }
 
+function med(a, f) { const v = a.map(f).filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; }
 async function one(who, fps, delay) {
   const online = MODE === 'online';
   const open = async (url, size) => {
@@ -131,7 +136,7 @@ async function one(who, fps, delay) {
           const eye = m.eyeOf(c), now = m.slots[target].move.pos, n = sight(eye, now);
           let gone = 0;
           if (!n) for (gone = 1; gone < 90; gone++) { const p = where.get(m.tick - gone); if (p && sight(eye, p)) break; }
-          const row = { tick: m.tick, seq: cur.seq, sent: cur.viewTick, drawnX: f.at[0], hostX: now.x, sight: n, gone, aims: [] };
+          const row = { tick: m.tick, seq: cur.seq, down: f.down, up: m.tick - (globalThis.__madeAt?.get(cur.seq) ?? NaN), sent: cur.viewTick, drawnX: f.at[0], hostX: now.x, sight: n, gone, aims: [] };
           const dx = f.at[0] - eye.x, dz = f.at[2] - eye.z, h = Math.hypot(dx, dz), v = Math.hypot(tmpl.vel.x, tmpl.vel.y, tmpl.vel.z);
           quiet(() => {
             for (const y of [0.5, 1.15, 1.45, 1.65]) for (let i = -4; i <= 4; i++) {
@@ -153,7 +158,7 @@ async function one(who, fps, delay) {
     };
   }, [shooter, target]);
   // Late snapshots, released by the shooter's page clock before each of its frames.
-  await sPage.evaluate(([link, delay]) => {
+  await sPage.evaluate(([link, delay, up]) => {
     const tr = window.__cs.transport;
     // (A shared screen's transport has the handler itself; a joined player's hands each decoded snapshot to its
     // coalescer. Until 2026-12-22 only the first was hooked here and in trace-remote.mjs: online nothing was delayed.)
@@ -163,14 +168,29 @@ async function one(who, fps, delay) {
     const q = [];
     let n = 0;
     window.__held = 0;
+    window.__newest = null;
+    window.__made = [];
     at0[key] = (m) => {
-      if (m.t !== 'snapshot' || !(link || delay)) return inner(m);
+      if (m.t !== 'snapshot') return inner(m);
+      if (!(link || delay)) { window.__newest = m.tick; return inner(m); }
       window.__held++;
       const at = performance.now() + link + (delay && ++n % 15 === 0 ? delay : 0);
       q.push({ m, at: Math.max(at, q.length ? q[q.length - 1].at : 0) });
     };
-    window.__lagRelease = () => { while (q.length && q[0].at <= performance.now()) inner(q.shift().m); };
-  }, [online ? who : 0, delay]);
+    // The way up: the page's inputs, noted as they are made and held UP ms.
+    const send = tr.send, out = [];
+    if (up && typeof send !== 'function') throw new Error('no way to hold this transport\'s inputs back');
+    if (typeof send === 'function') tr.send = function (m) {
+      if (m?.t !== 'input') return send.apply(this, arguments);
+      for (const i of m.inputs) window.__made.push(i.seq);
+      if (!up) return send.apply(this, arguments);
+      out.push({ m, at: performance.now() + up });
+    };
+    window.__lagRelease = () => {
+      while (q.length && q[0].at <= performance.now()) { const { m } = q.shift(); window.__newest = m.tick; inner(m); }
+      while (out.length && out[0].at <= performance.now()) send.call(tr, out.shift().m);
+    };
+  }, [online ? who : 0, delay, online ? Number(process.env.UP ?? 0) : 0]);
   await sPage.evaluate(([sCam, target]) => {
     const v = window.__cs.view;
     window.__drawn = null;
@@ -186,12 +206,12 @@ async function one(who, fps, delay) {
       window.__lagRelease();
       window.__frameClock.step(ms);
       const v = window.__cs.view, c = (v.seats?.[sCam]?.camera ?? v.scene.activeCamera).globalPosition;
-      return { shown: Math.round(window.__cs.viewTick()), at: window.__drawn && [...window.__drawn], cam: [c.x, c.y, c.z] };
+      return { shown: Math.round(window.__cs.viewTick()), at: window.__drawn && [...window.__drawn], cam: [c.x, c.y, c.z], newest: window.__newest, made: window.__made.splice(0) };
     }, [ms, sCam]);
     if (last !== null) reads.set(last, f.shown);
     last = f.shown;
     // (Known to the match before the input of the next frame reaches it.)
-    if (f.at) await sim((m, me, f) => void globalThis.__seen.set(f.shown, f), f);
+    if (f.at) await sim((m, me, f) => { f.down = f.newest === null ? null : m.tick - f.newest; for (const q of f.made) (globalThis.__madeAt ??= new Map()).set(q, m.tick); globalThis.__seen.set(f.shown, f); }, f);
     if (online) await sleep(PAUSE);
     return f;
   };
@@ -214,7 +234,7 @@ async function one(who, fps, delay) {
   await look(sPage, sCam, Math.atan2(FROM[0] + 5 - SHOOTER[0], FROM[2] - SHOOTER[2]));
   await look(host, tSeat, Math.PI / 2);
   // (The view's clock follows a slower link by 5 % a snapshot: time to settle on it.)
-  if (online && who) await run(6, 50);
+  if (online && (who || process.env.UP)) await run(6, 50);
   const c0 = await run(1.2, 50);
   const edge = await sim((m, me, [c, x0, z]) => { for (let x = x0; x < x0 + 9; x += 0.01) if (!globalThis.__clear({ x: c[0], y: c[1], z: c[2] }, { x, y: 1.65, z })) return x; return null; }, [c0.cam, FROM[0] + 1.5, FROM[2]]);
   // A first round, at nothing in particular: the bullet the others are copied from.
@@ -249,11 +269,11 @@ async function one(who, fps, delay) {
     await input(host, tSeat, still);
     const got = await sim(() => { globalThis.__on = false; return { log: globalThis.__log.slice(), real: globalThis.__real.slice() }; });
     await run(0.3, 50);
-    const base = { mode: MODE, ...(online ? { link: who } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
+    const base = { mode: MODE, ...(online ? { link: who, wireUp: Number(process.env.UP ?? 0) } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
     if (process.env.OWN) { writeFileSync(`${OUT}/own-${MODE}-${who}-${fps}-${phase}.json`, JSON.stringify(own)); own.length = 0; }
     let unread = 0;
     for (const r of got.log) { const read = reads.get(r.sent); if (read === undefined) { unread++; continue; } out.push({ ...base, ...r, drawnX: +r.drawnX.toFixed(3), hostX: +r.hostX.toFixed(3), read }); }
-    console.log(JSON.stringify({ ...base, held: await sPage.evaluate(() => window.__held), rewind: got.log.length ? got.log.map((r) => r.tick - r.sent).sort((a, b) => a - b)[got.log.length >> 1] : null, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
+    console.log(JSON.stringify({ ...base, held: await sPage.evaluate(() => window.__held), wireUp: Number(process.env.UP ?? 0), down: med(got.log, (r) => r.down), up: med(got.log, (r) => r.up), rewind: got.log.length ? got.log.map((r) => r.tick - r.sent).sort((a, b) => a - b)[got.log.length >> 1] : null, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
   }
   for (const p of new Set([host, sPage])) await p.context().close();
   return out;
