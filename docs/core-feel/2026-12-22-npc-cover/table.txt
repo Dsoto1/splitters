@@ -1,0 +1,74 @@
+## Duels, 15 s, 16 seeds: shots / fired 3 or more / damage / seconds within reach
+gunner  10 m stand: today 8.3/16/103/0.3 | close 8.4/16/230/11.0 | shells 8.3/16/103/0.3 | both 8.4/16/230/11.0
+gunner  10 m strafe: today 7.6/16/78/0.0 | close 9.3/16/246/10.1 | shells 7.6/16/78/0.0 | both 9.3/16/246/10.1
+gunner  25 m stand: today 1.3/1/5/0.0 | close 9.6/16/133/5.1 | shells 1.3/1/5/0.0 | both 9.6/16/133/5.1
+gunner  25 m strafe: today 1.1/0/3/0.0 | close 9.8/16/125/4.6 | shells 1.1/0/3/0.0 | both 9.8/16/125/4.6
+pirate  10 m stand: today 1.7/0/19/0.0 | close 7.0/16/111/0.0 | shells 1.7/0/19/0.0 | both 11.2/16/239/0.0
+pirate  10 m strafe: today 1.9/2/16/0.0 | close 7.4/16/92/0.3 | shells 1.9/2/18/0.0 | both 10.3/16/184/1.4
+pirate  25 m stand: today 1.1/0/3/0.0 | close 4.3/16/36/0.0 | shells 1.1/0/3/0.0 | both 9.1/16/171/0.0
+pirate  25 m strafe: today 1.2/0/3/0.0 | close 5.1/16/63/0.2 | shells 1.2/0/3/0.0 | both 9.3/16/130/0.3
+boglurker  10 m stand: today 9.9/16/235/7.6 | close 10.3/16/260/9.3 | shells 9.9/16/235/7.6 | both 10.3/16/260/9.3
+boglurker  10 m strafe: today 9.5/16/116/0.7 | close 8.2/16/278/11.8 | shells 9.5/16/116/0.7 | both 8.2/16/278/11.8
+boglurker  25 m stand: today 0.0/0/0/0.0 | close 10.2/16/144/2.2 | shells 0.0/0/0/0.0 | both 10.2/16/144/2.2
+boglurker  25 m strafe: today 0.2/1/1/0.0 | close 10.2/16/127/1.9 | shells 0.2/1/1/0.0 | both 10.2/16/127/1.9
+trooper  10 m stand: today 41.1/16/130/15.0 | close 41.1/16/130/15.0 | shells 41.1/16/130/15.0 | both 41.1/16/130/15.0
+trooper  10 m strafe: today 35.8/16/100/15.0 | close 35.8/16/100/15.0 | shells 35.8/16/100/15.0 | both 35.8/16/100/15.0
+trooper  25 m stand: today 32.2/16/71/15.0 | close 32.2/16/71/15.0 | shells 32.2/16/71/15.0 | both 32.2/16/71/15.0
+trooper  25 m strafe: today 33.0/16/66/15.0 | close 33.0/16/66/15.0 | shells 33.0/16/66/15.0 | both 33.0/16/66/15.0
+heavy  10 m stand: today 0.0/0/147/15.0 | close 0.0/0/147/15.0 | shells 0.0/0/147/15.0 | both 0.0/0/147/15.0
+heavy  10 m strafe: today 0.0/0/129/15.0 | close 0.0/0/129/15.0 | shells 0.0/0/129/15.0 | both 0.0/0/129/15.0
+heavy  25 m stand: today 0.0/0/71/8.0 | close 0.0/0/101/8.9 | shells 0.0/0/71/8.0 | both 0.0/0/101/8.9
+heavy  25 m strafe: today 0.0/0/57/8.0 | close 0.0/0/81/10.4 | shells 0.0/0/57/8.0 | both 0.0/0/81/10.4
+player bot core.shotgun 10 m stand: today 7.2/13/302/7.3 | close - | shells - | both 7.2/13/302/7.3
+player bot core.shotgun 10 m strafe: today 7.1/13/262/8.3 | close - | shells - | both 7.1/13/262/8.3
+player bot core.shotgun 25 m stand: today 3.3/5/105/2.9 | close - | shells - | both 3.3/5/105/2.9
+player bot core.shotgun 25 m strafe: today 3.8/5/87/2.7 | close - | shells - | both 3.8/5/87/2.7
+player bot core.sawed_off 10 m stand: today 5.3/7/252/1.3 | close - | shells - | both 5.3/7/252/1.3
+player bot core.sawed_off 10 m strafe: today 5.9/7/258/2.5 | close - | shells - | both 5.9/7/258/2.5
+player bot core.sawed_off 25 m stand: today 2.5/4/105/1.4 | close - | shells - | both 2.5/4/105/1.4
+player bot core.sawed_off 25 m strafe: today 2.6/4/83/1.6 | close - | shells - | both 2.6/4/83/1.6
+player-bot duels the same, today vs both: 128 of 128
+## blackout
+today   n 16 | team deaths 10.9 | npc deaths 17.6 | ended 1 | s 228 | team damage 1471
+        gunner/hold: alive 61 s, out-of-reach cover 26.4%, in reach 9.1%, from its post 7.7 m, a minute alive: shots 22.0, damage 137, kills 1.83; life 15.4 s
+close   n 16 | team deaths 12.1 | npc deaths 16.2 | ended 4 | s 194 | team damage 1405
+        gunner/hold: alive 51 s, out-of-reach cover 19.0%, in reach 7.7%, from its post 9.0 m, a minute alive: shots 21.8, damage 166, kills 1.90; life 13.1 s
+shells  n 16 | team deaths 10.9 | npc deaths 17.6 | ended 1 | s 228 | team damage 1471
+        gunner/hold: alive 61 s, out-of-reach cover 26.4%, in reach 9.1%, from its post 7.7 m, a minute alive: shots 22.0, damage 137, kills 1.83; life 15.4 s
+both    n 16 | team deaths 12.1 | npc deaths 16.2 | ended 4 | s 194 | team damage 1405
+        gunner/hold: alive 51 s, out-of-reach cover 19.0%, in reach 7.7%, from its post 9.0 m, a minute alive: shots 21.8, damage 166, kills 1.90; life 13.1 s
+   team deaths, close less today: +1.1 [-0.9, +3.2]
+   team deaths, shells less today: +0.0 [+0.0, +0.0]
+   team deaths, both less today: +1.1 [-0.8, +3.1]
+## m4_outpost
+today   n 16 | team deaths 13.4 | npc deaths 37.0 | ended 9 | s 169 | team damage 2700
+        gunner/attack: alive 47 s, out-of-reach cover 11.4%, in reach 46.1%, from its post 5.0 m, a minute alive: shots 9.7, damage 212, kills 1.82; life 12.6 s
+        gunner/hold: alive 17 s, out-of-reach cover 19.2%, in reach 43.1%, from its post 4.6 m, a minute alive: shots 16.6, damage 301, kills 2.40; life 8.6 s
+close   n 16 | team deaths 13.1 | npc deaths 36.9 | ended 10 | s 157 | team damage 2760
+        gunner/attack: alive 42 s, out-of-reach cover 6.8%, in reach 52.3%, from its post 5.1 m, a minute alive: shots 10.9, damage 255, kills 2.03; life 11.3 s
+        gunner/hold: alive 15 s, out-of-reach cover 17.5%, in reach 41.1%, from its post 4.3 m, a minute alive: shots 19.2, damage 420, kills 2.50; life 7.5 s
+shells  n 16 | team deaths 13.4 | npc deaths 37.0 | ended 9 | s 169 | team damage 2700
+        gunner/attack: alive 47 s, out-of-reach cover 11.4%, in reach 46.1%, from its post 5.0 m, a minute alive: shots 9.7, damage 212, kills 1.82; life 12.6 s
+        gunner/hold: alive 17 s, out-of-reach cover 19.2%, in reach 43.1%, from its post 4.6 m, a minute alive: shots 16.6, damage 301, kills 2.40; life 8.6 s
+both    n 16 | team deaths 13.1 | npc deaths 36.9 | ended 10 | s 157 | team damage 2760
+        gunner/attack: alive 42 s, out-of-reach cover 6.8%, in reach 52.3%, from its post 5.1 m, a minute alive: shots 10.9, damage 255, kills 2.03; life 11.3 s
+        gunner/hold: alive 15 s, out-of-reach cover 17.5%, in reach 41.1%, from its post 4.3 m, a minute alive: shots 19.2, damage 420, kills 2.50; life 7.5 s
+   team deaths, close less today: -0.3 [-2.6, +1.6]
+   team deaths, shells less today: +0.0 [+0.0, +0.0]
+   team deaths, both less today: -0.3 [-2.6, +1.6]
+## m4_outpost+pirate
+today   n 16 | team deaths 12.1 | npc deaths 34.2 | ended 8 | s 178 | team damage 2543
+        pirate/attack: alive 40 s, out-of-reach cover 20.3%, in reach 18.4%, from its post 5.6 m, a minute alive: shots 12.0, damage 238, kills 1.98; life 12.5 s
+        pirate/hold: alive 21 s, out-of-reach cover 31.8%, in reach 19.6%, from its post 4.4 m, a minute alive: shots 19.3, damage 367, kills 3.46; life 10.3 s
+close   n 16 | team deaths 12.2 | npc deaths 34.1 | ended 6 | s 190 | team damage 2481
+        pirate/attack: alive 34 s, out-of-reach cover 13.6%, in reach 22.4%, from its post 5.5 m, a minute alive: shots 14.8, damage 329, kills 2.63; life 10.7 s
+        pirate/hold: alive 16 s, out-of-reach cover 31.5%, in reach 11.2%, from its post 4.1 m, a minute alive: shots 20.0, damage 378, kills 2.59; life 8.0 s
+shells  n 16 | team deaths 12.2 | npc deaths 33.9 | ended 8 | s 176 | team damage 2459
+        pirate/attack: alive 45 s, out-of-reach cover 22.5%, in reach 17.5%, from its post 5.9 m, a minute alive: shots 11.8, damage 218, kills 1.98; life 14.6 s
+        pirate/hold: alive 19 s, out-of-reach cover 31.5%, in reach 21.4%, from its post 4.2 m, a minute alive: shots 18.5, damage 345, kills 3.17; life 9.4 s
+both    n 16 | team deaths 13.1 | npc deaths 33.9 | ended 9 | s 164 | team damage 2486
+        pirate/attack: alive 37 s, out-of-reach cover 16.9%, in reach 18.0%, from its post 5.5 m, a minute alive: shots 14.9, damage 333, kills 2.15; life 10.4 s
+        pirate/hold: alive 18 s, out-of-reach cover 28.6%, in reach 11.9%, from its post 4.3 m, a minute alive: shots 16.5, damage 336, kills 2.97; life 8.9 s
+   team deaths, close less today: +0.1 [-2.5, +2.9]
+   team deaths, shells less today: +0.1 [-0.8, +1.1]
+   team deaths, both less today: +0.9 [-1.4, +3.5]
