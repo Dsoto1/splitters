@@ -1,0 +1,74 @@
+{
+  "$comment": "St. Jasper's step 16, the flagpole (the owner, 2026-12-14: the Kenney flags in the circle go, one floating and some on the road; one in-house flag pole at the centre, off the road, reworking the flag pole the map already has). The ordered MapMaker steps: select and Delete; the inspector's Height; the palette's search, a click in the 3D view, the quick facing, the inspector's X / Height / Z and Scale; Export. The flags are found by place, so the list replays on any base; the pole's blocks are named by the map's ids. Both CTF flags, the hills and the eight banner lamp posts stay as they are. The Flagpole prop's own origin is the middle of its pole and flag together, so it is placed 1 m north of the plinth's centre to stand its pole on the centre (0.525 m x its scale).",
+  "steps": [
+    {
+      "op": "delete",
+      "findAll": [
+        { "model": "prop.flag", "near": [-127.491, -2.355], "r": 0.5 }
+      ],
+      "what": "the big Kenney flag hanging in the air beside the pole's top (13 m over the ground)"
+    },
+    {
+      "op": "delete",
+      "findAll": [
+        { "model": "prop.flag", "near": [-119.243, 18.113], "r": 0.5 },
+        { "model": "prop.flag", "near": [-123.06, 20.558], "r": 0.5 },
+        { "model": "prop.flag", "near": [-127.572, 21.448], "r": 0.5 },
+        { "model": "prop.flag", "near": [-132.726, 20.726], "r": 0.5 },
+        { "model": "prop.flag", "near": [-137.557, 18.433], "r": 0.5 },
+        { "model": "prop.flag", "near": [-141.736, 14.724], "r": 0.5 },
+        { "model": "prop.flag", "near": [-144.978, 9.851], "r": 0.5 },
+        { "model": "prop.flag", "near": [-147.062, 4.147], "r": 0.5 },
+        { "model": "prop.flag", "near": [-147.846, -2], "r": 0.5 },
+        { "model": "prop.flag", "near": [-147.277, -8.17], "r": 0.5 },
+        { "model": "prop.flag", "near": [-145.393, -13.943], "r": 0.5 },
+        { "model": "prop.flag", "near": [-142.323, -18.926], "r": 0.5 },
+        { "model": "prop.flag", "near": [-138.276, -22.779], "r": 0.5 },
+        { "model": "prop.flag", "near": [-133.529, -25.24], "r": 0.5 },
+        { "model": "prop.flag", "near": [-128.403, -26.14], "r": 0.5 },
+        { "model": "prop.flag", "near": [-123.862, -25.408], "r": 0.5 },
+        { "model": "prop.flag", "near": [-119.963, -23.099], "r": 0.5 }
+      ],
+      "what": "the 17 Kenney flags ringed round the pole on the drill field"
+    },
+    {
+      "op": "delete",
+      "findAll": [
+        { "model": "prop.flag", "near": [-52.153, -17.387], "r": 0.5 },
+        { "model": "prop.flag", "near": [-51.226, -10.537], "r": 0.5 },
+        { "model": "prop.flag", "near": [-54.041, -3.251], "r": 0.5 },
+        { "model": "prop.flag", "near": [-61.391, 3.996], "r": 0.5 },
+        { "model": "prop.flag", "near": [-65.194, -31.988], "r": 0.5 },
+        { "model": "prop.flag", "near": [-60.241, -28.258], "r": 0.5 },
+        { "model": "prop.flag", "near": [-55.656, -23.393], "r": 0.5 }
+      ],
+      "what": "the 7 Kenney flags left on and beside the cross street (x -61) and the drive that meets it, where the ring stood before the pole moved to the drill field (2026-10-30)"
+    },
+    {
+      "op": "delete",
+      "ids": [
+        "block_065"
+      ],
+      "what": "the square block pole (its stone plinth, block_064, stays)"
+    },
+    {
+      "op": "move",
+      "id": "block_066",
+      "to": [null, -0.59, null],
+      "what": "the pole's brass cap, down onto the plinth as the new pole's foot plate"
+    },
+    {
+      "op": "place",
+      "search": "Flagpole",
+      "pick": "prop:prop.so_flagpole",
+      "x": -127.988,
+      "z": -1.349,
+      "facing": 90,
+      "pos": [-127.988, -1.12, -1.349],
+      "fields": {
+        "Scale": 1.9
+      },
+      "what": "the in-house Flagpole, 15.5 m, its foot 3 cm into the ground inside the plinth, its top step showing, its pole on the plinth's centre, 8 m clear of the nearest path; the flag flies north, square to the campus"
+    }
+  ]
+}
