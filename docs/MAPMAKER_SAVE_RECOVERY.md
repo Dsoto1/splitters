@@ -158,7 +158,9 @@ and `mapRecovery.test.ts`, on the real MapSaving, storage.ts and localMaps.ts ov
    done the move reads localStorage's list again and clears only entries still listed as it read them, with the same
    bytes; the rest stay listed and the move runs again for them. Map files no list names (left by that overlap
    before the fix) are offered back as drafts ("found in browser storage, on no list"), and leave localStorage once
-   over a minute old, so another tab's write that isn't listed yet is left alone. (MR06)
+   over a minute old, so another tab's write that isn't listed yet is left alone. A map saved without IndexedDB in the
+   instant another tab clears that list can still come back this way: as a draft with its exact bytes, not as a saved
+   map (every order of the two tabs' steps: docs/core-feel/2026-12-22-save-suites-joined.md). (MR06)
 8. **No silent draft drops.** The draft cap no longer deletes; past it, MapMaker says how many drafts are kept and
    offers to clear old ones.
 9. **Cards stay fresh.** Open… re-reads the list rows (cards only, no files) each time it opens; a BroadcastChannel
