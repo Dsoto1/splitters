@@ -972,6 +972,17 @@ wherever no NPC with a gun is on the map; on a map with NPCs of its own (Primeva
 - `npcFewShells`: a gun of fewer than four shells is low when empty, not at a quarter (one shot from a Sawed-Off).
 
 Measured in docs/core-feel/2026-12-22-npc-cover.md; test npcCoverRange.test.ts.
+## Its own eye (December 2026)
+The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
+full-size one, 1.89 m on a large one (1.18). Against players bots always aimed from there (`aimContext`); four other places took
+the full-size eye. A small bot never hit a Gravity Inverter 5 m off, a large one took 23 rounds, and their throws came
+down 0.5-1 m off. All four now use `ownEye`: shooting an Inverter in the way, grenades (and walkers), the smoke screen,
+laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
+- **Left as they are, they only turn the look or cast a sight line:** `lookAt`, `lookAlongPath`, `keepWatch`, `glanceAt`,
+  `scanFrom`, `checkCorners`, `hearsThrough`, and `noteMines` (a small bot can notice an Inverter over something it can't quite see over).
+- **Right as they are:** `pressReach` and the turn to a button's face (the match measures a press from the full-size eye
+  for everyone), vehicles, turrets, drones and breakables shot as targets (`aimContext`, already the own eye), and a
+  gunner in a seat (`eyeScaleOf`: full-size for everyone).
 
 ## Mines (December 2026)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
