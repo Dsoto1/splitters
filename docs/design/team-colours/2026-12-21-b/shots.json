@@ -1,0 +1,95 @@
+[
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-default-7.png",
+  "vision": "default",
+  "teams": [
+   "Ember #ff5a36",
+   "Rift #c084ff",
+   "Echo #00e5ff",
+   "Grove #00a569",
+   "Coral #ffa5b4",
+   "Viper #7cff56",
+   "Wraith #ffffff"
+  ],
+  "seed": 19,
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-default-8.png",
+  "vision": "default",
+  "teams": [
+   "Grove #00a569",
+   "Rift #c084ff",
+   "Onyx #8a8a8a",
+   "Ember #ff5a36",
+   "Viper #7cff56",
+   "Volt #ffe600",
+   "Tide #00b7ff",
+   "Coral #ffa5b4"
+  ],
+  "seed": 4,
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-redgreen-7.png",
+  "vision": "redgreen",
+  "teams": [
+   "Tide #00b7ff",
+   "Grove #00a569",
+   "Coral #ffa5b4",
+   "Havoc #a800ff",
+   "Reign #d4af37",
+   "Talon #e53935",
+   "Onyx #8a8a8a"
+  ],
+  "seed": 6,
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-redgreen-8.png",
+  "vision": "redgreen",
+  "teams": [
+   "Rift #c084ff",
+   "Onyx #8a8a8a",
+   "Ember #ff5a36",
+   "Echo #00e5ff",
+   "Wraith #ffffff",
+   "Grove #00a569",
+   "Apex #ffd166",
+   "Coral #ffa5b4"
+  ],
+  "seed": 1,
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-tritan-7.png",
+  "vision": "tritan",
+  "teams": [
+   "Grove #00a569",
+   "Viper #7cff56",
+   "Coral #ffa5b4",
+   "Talon #e53935",
+   "Wraith #ffffff",
+   "Volt #ffe600",
+   "Phantom #b3b3ff"
+  ],
+  "seed": 6,
+  "clash": ""
+ },
+ {
+  "file": "docs/design/team-colours/2026-12-21-b/setup-tritan-8.png",
+  "vision": "tritan",
+  "teams": [
+   "Grove #00a569",
+   "Viper #7cff56",
+   "Coral #ffa5b4",
+   "Talon #e53935",
+   "Wraith #ffffff",
+   "Volt #ffe600",
+   "Phantom #b3b3ff",
+   "Onyx #8a8a8a"
+  ],
+  "seed": 6,
+  "clash": ""
+ }
+]

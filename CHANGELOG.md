@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a thin dark line no longer flashes between a window and a door, or any two wall pieces side by side, as you walk past.
 - Fixed: the first shot that cracks a window no longer makes a short stutter; that work now happens on the loading screen.
 - Fixed: a quick message from a player whose place a bot had taken over for being idle now brings them back and goes out (it was lost unless they also moved or turned).
+- Two new teams for Random teams: **Grove** (emerald, GRV, a leaf) and **Coral** (soft pink, CRL, a branching coral); with the Red-green or Tritanopia Colour vision setting, Random teams now gives up to seven teams colours that read apart.
 - St. Jasper's Military Academy: the ring of pirate flags round the drill field is gone, with the big one that hung in the air and the ones left standing in the street; one tall flagpole now flies over the middle of the field, on its stone base. The map's menu picture shows the campus as it is now.
 - St. Jasper's Military Academy: trees, shrubs and lamp posts no longer stand in the middle of its walks and roads, the armour by the flagpole lies on the ground instead of hanging in the air, and the bare white edge under Wexcombe's street wall is gone.
 - MapMaker styles can give buildings a **frieze**, look only: a patterned band from the door head to the ceiling, outside and repeated inside, its pattern starting whole at each wall (no shipped style uses it yet).
