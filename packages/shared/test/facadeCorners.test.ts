@@ -121,6 +121,30 @@ describe('a facade drawn from models is shut where it ends', () => {
     }
   });
 
+  it.each(SKINS)('%s: no slit is left where the panel across its end meets its face', (facade) => {
+    // Looks from 3 m off, all round the front, at the last millimetres before the end of the wall and the first ones past it.
+    for (const [ax, ay] of WAYS) {
+      const triangles = drawn(makeMap([room('a', 0, 0, 0, facade), room('b', 0, 0, 1, facade), room('c', ax, ay, 0), room('d', ax, ay, 1)]));
+      for (const [ox, oz] of [[ay, ax], [-ay, -ax]] as const) {
+        const end = near(triangles, [ax * 4 + ox * 4, 0, ay * 4 + oz * 4], 3.2);
+        const open: string[] = [];
+        for (let y = 0.07; y < 8; y += 0.23) {
+          for (let mm = -3.5; mm < 5; mm += 1) {
+            // (A look that leaves the end behind it goes on in the open air.)
+            for (let turn = mm > 0 ? 0 : -60; turn <= 60; turn += 15) {
+              const [across, off] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+              const [u, v] = [4 + mm / 1000 + across * 3, 4.32 + off * 3];
+              const inward = (reach(end, [ax * u + ox * v, y, ay * u + oz * v], [-ax * across - ox * off, 0, -ay * across - oz * off]) - 3) * off;
+              // (The plaster's shop windows lie 12 cm behind its face.)
+              if (inward > 0.15) open.push(`${y.toFixed(2)} m up, ${mm} mm past the end, from ${turn} degrees`);
+            }
+          }
+        }
+        expect(open.slice(0, 5), `along ${ax}, ${ay} on side ${ox}, ${oz}: ${open.length} looks get in`).toEqual([]);
+      }
+    }
+  });
+
   it.each(SKINS)('%s: nothing is added where the end is shut already', (facade) => {
     const dressed = (id: string, x: number, y: number, z = 0) => room(id, x, y, z, facade);
     // The facade goes on, or turns a corner: outward (a column) or inward.

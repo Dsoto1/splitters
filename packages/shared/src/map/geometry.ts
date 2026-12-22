@@ -1761,10 +1761,13 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
       const top = rise(style);
       for (const to of (ox !== 0 ? ['N', 'S'] : ['E', 'W']) as Side[]) {
         const [ax, az, yaw] = outward[to];
-        // (5 mm past the end: the ends of the trim on our wall, behind it, lie in the line between the cells.)
+        // A plain panel across the end, a hair askew: its outer edge meets the facade's, its inner one stands 1 cm past the
+        // line between the cells (the ends of the trim on our wall, behind it, lie in that line).
         const reach = half + 0.005;
-        const across = (piece: string, tall: number, y: number, height: number, from: number, wide: number) =>
-          out.push({ piece, file: set.file, at: [cx + ax * reach + ox * (half + from), baseY + y, cz + az * reach + oz * (half + from)], yaw, sx: wide / BAY, sy: height / tall });
+        const across = (piece: string, tall: number, y: number, height: number, from: number, wide: number) => {
+          const askew = Math.asin(0.01 / wide) * Math.sign(Math.cos(yaw) * ox - Math.sin(yaw) * oz);
+          out.push({ piece, file: set.file, at: [cx + ax * reach + ox * (half + from), baseY + y, cz + az * reach + oz * (half + from)], yaw: yaw + askew, sx: wide / BAY, sy: height / tall });
+        };
         // Its own next side dressed too: a column stands on the corner. Where open ground builds its own wall on that
         // side, the facade there stands outside it and the column with it: this one goes on to it.
         if (sides.has(to)) {
