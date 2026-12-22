@@ -20,7 +20,7 @@ import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
-import { dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
+import { buildingStuck, dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -118,6 +118,13 @@ export function materialRefusal(target: StructureTarget, material: string): stri
   if (slot === null || takesGround(slot)) return null;
   return `${def.displayName} is a ground: on buildings it goes on floors and roofs only, not on ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`;
 }
+
+/**
+ * Why nothing at all can be changed on this target, paint or Reset, or null when it can: a building that can't be written
+ * as it stands (buildTool.ts buildingStuck). Asked at a click, not as the pointer moves: it looks at all the map holds.
+ */
+export const changeRefusal = (doc: MapDocument, target: StructureTarget): string | null =>
+  target.kind === 'part' && target.def.building ? buildingStuck(doc, target.placement.id) : null;
 
 /** Whether a set piece's material role may take a ground material (the roles that paint floors and roofs). */
 export const roleTakesGround = (role: string): boolean => role === 'floor' || role === 'paving' || role === 'roof';

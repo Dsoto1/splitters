@@ -1,5 +1,6 @@
 import {
   applyCommand,
+  changeRefusal,
   coreCatalog,
   coreMaterials,
   EDGE_STYLE_LABELS,
@@ -144,12 +145,11 @@ export class PaintTools {
       if (first) this.app.toast(target.message, target.reason !== 'ground');
       return;
     }
-    if (!clear) {
-      const refusal = materialRefusal(target, this.paintStyle.material);
-      if (refusal) {
-        if (first) this.app.toast(refusal, true);
-        return;
-      }
+    // (Whether the building can be changed at all is asked at the press; over the rest of a stroke it stays as it is.)
+    const refusal = (clear ? null : materialRefusal(target, this.paintStyle.material)) ?? (first ? changeRefusal(this.app.doc, target) : null);
+    if (refusal) {
+      if (first) this.app.toast(refusal, true);
+      return;
     }
     const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
     if (emptyPaint(cmd)) return;

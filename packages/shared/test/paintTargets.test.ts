@@ -16,6 +16,7 @@ import {
   buildMapGeometry,
   buildingDefinition,
   builtInSetPieces,
+  changeRefusal,
   coreCatalog,
   coreMaterials,
   drawnSlots,
@@ -24,9 +25,11 @@ import {
   expandSetPieces,
   loadMap,
   materialRefusal,
+  newTerrain,
   plinthCommand,
   roleTakesGround,
   roomCommand,
+  seatCommand,
   serializeMap,
   structurePaintCommand,
   structurePaintTarget,
@@ -291,13 +294,43 @@ describe('Structure paint on a building that takes no change', () => {
     const WHY = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
     expect(emptyPaint(structurePaintCommand(both, wall(both), BRICK, 'surface', 'part'))).toBe(true);
     expect(materialRefusal(wall(both), BRICK.material)).toBe(WHY);
-    expect(() => new MapActions(both).step({ op: 'paint', id, part: 0, material: BRICK.material, scope: 'piece' })).toThrow(`Can't paint: ${WHY}`);
+    // (Paint and Reset alike.)
+    for (const material of [BRICK.material, null]) expect(() => new MapActions(both).step({ op: 'paint', id, part: 0, material, scope: 'piece' })).toThrow(`Can't paint: ${WHY}`);
     // As told: its Plinth at None, it takes paint. So does a building with only one of the two.
     const mended = run(both, plinthCommand(both, id, null, library));
     for (const doc of [mended, dug, run(ground, plinthCommand(ground, id, 0.5, library))]) {
       expect(materialRefusal(wall(doc), BRICK.material)).toBeNull();
       expect(emptyPaint(structurePaintCommand(doc, wall(doc), BRICK, 'surface', 'part'))).toBe(false);
     }
+  });
+
+  it('says why: it stands in something else, as a Snap copy does once the ground under it is raised into the level above', () => {
+    // A room that sits on the ground, a Platform on Level 1 over it, then the ground there raised by a storey.
+    const m = new MapActions({ ...makeMap([]), terrain: newTerrain(128) });
+    m.step({ op: 'room', rect: [10, 10, 11, 11] });
+    const id = m.doc.setPieces![0]!.id;
+    m.run('Seat', seatCommand(m.doc, id, { mode: 'snap', at: 'average' }));
+    m.step({ op: 'tile', tile: 'core.platform', x: 5, y: 5, z: 1 });
+    const paint = (material: string | null, on = id) => m.step({ op: 'paint', id: on, part: 0, material, scope: 'part' });
+    paint(BRICK.material);
+    const before = m.doc.setPieceDefs![0]!.building!.paint;
+    expect(before).toBeDefined();
+    m.step({ op: 'plateau', from: [32, 32], to: [48, 48], y: 4 });
+    expect(m.doc.setPieces![0]!.z).toBe(1);
+    const OVER = 'its footprint overlaps Platform on Level 1: pick a free spot, or move or delete the Platform first';
+    // Paint and Reset alike (they said "nothing changed").
+    for (const material of [GOLD.material, null]) expect(() => paint(material)).toThrow(`Can't paint: This building can't be changed where it stands: ${OVER}`);
+    // A linked copy that stands free wears what this one does: the same words there.
+    m.run('Copy', { kind: 'addSetPieces', setPieces: [{ ...m.doc.setPieces![0]!, id: 'free', x: -3 }] });
+    expect(() => paint(GOLD.material, 'free')).toThrow(`This building can't be changed where its copies stand: ${OVER}`);
+    // As told: the Platform moved out of the way, it takes both.
+    const [tile] = m.doc.classicStructure.tiles;
+    m.run('Move', { kind: 'updateTiles', before: [tile!], after: [{ ...tile!, z: 3 }] });
+    expect(changeRefusal(m.doc, ok(target(m.doc, blockBoxes(expansion(m.doc).map).find((b) => b.sourceId === `sp_${id}_0`)!)))).toBeNull();
+    paint(GOLD.material);
+    expect(m.doc.setPieceDefs![0]!.building!.paint).not.toEqual(before);
+    paint(null);
+    expect(m.doc.setPieceDefs![0]!.building!.paint).toBeUndefined();
   });
 });
 
