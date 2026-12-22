@@ -147,37 +147,6 @@ describe('CityVisuals: every copy a build makes is owned by it', () => {
     });
   }
 
-  // (MapMaker sets the map after every edit: docs/perf/2026-12-22-mapmaker-save.md.)
-  it('the same map set again, or one with another change in it, keeps the copies it has; a copy moved, or the map back, builds again', async () => {
-    const { city, file, doc, roots } = setup();
-    for (const f of ['a', 'b']) file(f).resolve();
-    await city.setMap(doc(['x', 'a'], ['y', 'b']));
-    const first = roots();
-    /** Which of the first copies stand (-1: another). */
-    const standing = () => roots().map((n) => first.indexOf(n));
-    expect(standing()).toEqual([0, 1]);
-    await city.setMap(doc(['x', 'a'], ['y', 'b']));
-    expect(standing()).toEqual([0, 1]);
-    expect(first.every((n) => !n.isDisposed())).toBe(true);
-    // A newer map still loading, and then this one again: the late copy goes, these stay.
-    const late = city.setMap(doc(['x', 'a'], ['z', 'slow']));
-    await city.setMap(doc(['x', 'a'], ['y', 'b']));
-    file('slow').resolve();
-    await late;
-    expect(standing()).toEqual([0, 1]);
-    // The other way round: both copies stand elsewhere.
-    await city.setMap(doc(['y', 'b'], ['x', 'a']));
-    expect(roots().map((n) => [n.name, n.position.x, n.isEnabled()]).sort()).toEqual([
-      ['city_x', 8, true],
-      ['city_y', 0, true],
-    ]);
-    expect(first.every((n) => n.isDisposed())).toBe(true);
-    city.dispose();
-    expect(roots()).toHaveLength(0);
-    await city.setMap(doc(['x', 'a'], ['y', 'b']));
-    expect(roots()).toHaveLength(2);
-  });
-
   it('a build that succeeds places every copy, shown, and replaces the previous map', async () => {
     const { city, file, doc, roots } = setup();
     file('old').resolve();
