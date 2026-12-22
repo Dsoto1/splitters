@@ -1,0 +1,9 @@
+code ok, slots {"Host":0,"Friend":3}
+host carries [ 'core.knife', 'core.pistol' ]
+in hand [ 'core.pistol', 'core.pistol' ]
+own body at each shot [there, hidden, animated, m from camera, at, rig] ["[true,false,true,3.06,[0,16],\"Qn\"]","[true,false,true,3.06,[1.3,17.3],\"Qn\"]","[true,false,true,3.06,[0,16.1],\"Qn\"]"]
+{"shooter":"Host","matchShots":11,"ownKicks":11,"hostClips":11,"friendClips":11,"otherClips":76,"tp":[true,true]}
+own body at each shot [there, hidden, animated, m from camera, at, rig] ["[true,false,true,2.81,[3.4,18],\"Qn\"]"]
+{"shooter":"Friend","matchShots":11,"ownKicks":11,"hostClips":11,"friendClips":11,"otherClips":16,"tp":[true,true]}
+EXIT 0
+R12-DONE
