@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water (St. Jasper's pool, Saltmarsh Harbor's docks); bots no longer stay stuck there.
+- **Jump swims up from the bottom:** standing on the bottom of deep water, jump now takes you up; before, you could not leave the floor and drowned (Iron Tide's sea, Saltmarsh Harbor).
+- **No more torn ground round a basement open to the sky:** the ground by the edge of a basement room's roof at ground level (St. Jasper's, by the chapel) meets the roof instead of hanging over it with a light gap.
 - St. Jasper's Military Academy: the ring of pirate flags round the drill field is gone, with the big one that hung in the air and the ones left standing in the street; one tall flagpole now flies over the middle of the field, on its stone base. The map's menu picture shows the campus as it is now.
 - St. Jasper's Military Academy: trees, shrubs and lamp posts no longer stand in the middle of its walks and roads, the armour by the flagpole lies on the ground instead of hanging in the air, and the bare white edge under Wexcombe's street wall is gone.
 - MapMaker styles can give buildings a **frieze**, look only: a patterned band from the door head to the ceiling, outside and repeated inside, its pattern starting whole at each wall (no shipped style uses it yet).

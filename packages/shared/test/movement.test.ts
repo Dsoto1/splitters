@@ -157,6 +157,90 @@ describe('player movement', () => {
     physics.removeCollider(c);
   });
 
+  it('climbs a ladder out of chest-deep water (a pool ladder): swimming no longer takes the ladder away', () => {
+    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    // Water 1.4 m deep over the whole room, a ladder 1.5 m tall up its north wall (St. Jasper's pool).
+    const env: MoveEnv = {
+      ladders: mapLadders([{ kind: 'ladder', position: [0, 0, 3.5], yaw: Math.PI, height: 1.5, width: 0.9 }]),
+      liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 1.4, z: 4 }, liquid: 'water' }],
+    };
+    const c = physics.createPlayerCollider();
+    let s: MoveState = { pos: { x: 0, y: 0, z: 2.4 }, velY: 0, grounded: true };
+    let climbed = false;
+    let maxY = 0;
+    for (let t = 0; t < 150; t++) {
+      s = stepMovement(physics, c, s, { ...emptyInput(t), forward: 1 }, 1, undefined, 1, env);
+      climbed ||= !!s.climb;
+      maxY = Math.max(maxY, s.pos.y);
+    }
+    expect(climbed).toBe(true);
+    expect(maxY).toBeGreaterThan(1.4);
+    // Away from the ladder it is still swimming.
+    let w: MoveState = { pos: { x: -2, y: 0, z: 0 }, velY: 0, grounded: true };
+    w = stepMovement(physics, c, w, { ...emptyInput(0), forward: 1 }, 1, undefined, 1, env);
+    expect(w.swim).toBe(true);
+    physics.removeCollider(c);
+  });
+
+  describe('a ladder out of deep water (a dock: 2.8 m of water, a ladder 3 m tall up its wall)', () => {
+    const water: MoveEnv = { liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 2.8, z: 4 }, liquid: 'water' }] };
+    /** Two seconds in it, from off the bottom in the ladder's reach (or beside it at `x`), with the ladder or without. */
+    const swims = () => {
+      const physics = new PhysicsWorld(buildMapGeometry(makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }])));
+      const dock: MoveEnv = { ...water, ladders: mapLadders([{ kind: 'ladder', position: [0, 0, 3.5], yaw: Math.PI, height: 3, width: 0.9 }]) };
+      const c = physics.createPlayerCollider();
+      return (ladder: boolean, x: number, input: Partial<PlayerInput>, start?: MoveState): MoveState[] => {
+        let s: MoveState = start ?? { pos: { x, y: 1.2, z: 3 }, velY: 0, grounded: false };
+        return Array.from({ length: 120 }, (_, t) => (s = stepMovement(physics, c, s, { ...emptyInput(t), ...input }, 1, undefined, 1, ladder ? dock : water)));
+      };
+    };
+
+    it('takes a swimmer who swims into it, facing it: up and out', () => {
+      const up = swims()(true, 0, { forward: 1 });
+      expect(up.some((s) => s.climb)).toBe(true);
+      expect(Math.max(...up.map((s) => s.pos.y))).toBeGreaterThan(2.8);
+    });
+
+    it.each<[string, number, Partial<PlayerInput>]>([
+      ['floating by it', 0, {}],
+      ['away from it', 0, { forward: 1, yaw: Math.PI }],
+      ['backing off it', 0, { forward: -1 }],
+      ['past it along the wall', -2.5, { forward: 1, yaw: Math.PI / 2 }],
+    ])('%s: exactly as without the ladder', (_, x, input) => {
+      const swim = swims();
+      expect(swim(true, x, input)).toEqual(swim(false, x, input));
+    });
+
+    it('on its rungs: kept with the stick let go, let go by heading away, swimming at once', () => {
+      const swim = swims();
+      const rung = swim(true, 0, { forward: 1 }).find((s) => s.climb)!;
+      expect(swim(true, 0, {}, rung).every((s) => s.climb)).toBe(true);
+      expect(swim(true, 0, { forward: 1, yaw: Math.PI }, rung)[0]!.swim).toBe(true);
+    });
+  });
+
+  it('jump swims up from the bottom of deep water, held or tapped, as from just over it (before: the first push was too small to leave the floor)', () => {
+    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const c = physics.createPlayerCollider();
+    const env: MoveEnv = { liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 3.2, z: 4 }, liquid: 'water' }] };
+    const swim = (y: number, jump: (t: number) => boolean, input: Partial<PlayerInput> = {}): MoveState[] => {
+      let s: MoveState = { pos: { x: 0, y, z: 0 }, velY: 0, grounded: y === 0 };
+      return Array.from({ length: 120 }, (_, t) => (s = stepMovement(physics, c, s, { ...emptyInput(t), ...input, buttons: jump(t) ? BUTTON_JUMP : 0 }, 1, undefined, 1, env)));
+    };
+    const top = (a: MoveState[]): number => Math.max(...a.map((s) => s.pos.y));
+    const held = top(swim(0, () => true));
+    expect(held).toBeGreaterThan(1.8);
+    expect(Math.abs(held - top(swim(0.2, () => true)))).toBeLessThan(0.15);
+    // Tapped: up a little with each press, more than a step.
+    expect(top(swim(0, (t) => t % 12 < 6))).toBeGreaterThan(0.5);
+    expect(top(swim(0, () => true, { forward: 1 }))).toBeGreaterThan(1.8);
+    // Without jump you stand on the bottom, as before.
+    expect(top(swim(0, () => false))).toBeLessThan(0.03);
+    physics.removeCollider(c);
+  });
+
   it('walks slower and cannot sprint while aiming down the sights', () => {
     const physics = singleRoom();
     const start: MoveState = { pos: { x: 0.3, y: 0, z: -3 }, velY: 0, grounded: true };
