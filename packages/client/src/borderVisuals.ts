@@ -61,6 +61,12 @@ export class BorderVisuals {
   private pulse: Observer<Scene> | null = null;
   /** The forest's species (environment/envScatter.ts). */
   private scatters: EnvScatter[] = [];
+  /** The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile. */
+  private leaving: EnvScatter[] = [];
+  /** The latest build's trees are up. */
+  private standing = false;
+  /** The map the last build was for. */
+  private map = '';
   /** Settles once the instanced models (trees, facades) of the latest build are in. */
   ready: Promise<void> = Promise.resolve();
   /**
@@ -97,8 +103,14 @@ export class BorderVisuals {
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
     const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
     if (key === this.key) return;
+    const wooded = doc.metadata.id === this.map && edges.some((e) => e.style === 'forest' || e.style === 'coast');
+    const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
+    if (keep === this.scatters) this.scatters = [];
+    else if (keep === this.leaving) this.leaving = [];
     this.dispose();
+    this.leaving = keep;
     this.key = key;
+    this.map = doc.metadata.id;
     if (!edges.length) return;
     const build = ++this.build;
     const styles = borderStyles(doc);
@@ -126,7 +138,12 @@ export class BorderVisuals {
     if (of('coast').length) waits.push(this.coast(ctx, build));
     const walled = edges.filter((e) => PROP_FENCES[e.style]);
     if (walled.length) waits.push(this.propFence(walled, ctx, build));
-    this.ready = Promise.all(waits).then(() => this.count());
+    this.ready = Promise.all(waits).then(() => {
+      if (build !== this.build) return;
+      this.standing = true;
+      for (const sc of this.leaving.splice(0)) sc.dispose();
+      this.count();
+    });
     this.count();
   }
 
@@ -138,8 +155,10 @@ export class BorderVisuals {
     for (const n of this.nodes) n.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();
-    for (const sc of this.scatters) sc.dispose();
+    for (const sc of [...this.scatters, ...this.leaving]) sc.dispose();
     this.scatters = [];
+    this.leaving = [];
+    this.standing = false;
     this.glowMats = [];
     this.textures = [];
     this.meshes = [];
@@ -152,7 +171,7 @@ export class BorderVisuals {
   /** Show or hide the whole border (the fps comparison in the bench hides it). */
   setEnabled(on: boolean): void {
     for (const m of this.meshes) m.setEnabled(on);
-    for (const sc of this.scatters) sc.setVisible(on);
+    for (const sc of [...this.scatters, ...this.leaving]) sc.setVisible(on);
   }
 
   private count(): void {
@@ -438,8 +457,8 @@ export class BorderVisuals {
     if (!copies.length) return;
     const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree' });
     this.scatters.push(scatter);
+    // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
-    if (build !== this.build) scatter.dispose();
   }
 
   // ---------------------------------------------------------------- fence

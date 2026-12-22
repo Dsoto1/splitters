@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BorderVisuals } from '../src/borderVisuals.ts';
+import { EnvScatter } from '../src/environment/envScatter.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
 // MapMaker: the border outside (cliffs, forest, a fence, a shore …) stands on the map's edge, so it is drawn again when
@@ -12,6 +14,7 @@ import { makeMap } from '../../shared/test/helpers.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const e of engines.splice(0)) e.dispose();
 });
 
@@ -42,19 +45,22 @@ const west = raise(() => 0);
 const east = raise((t) => t.cols - 1);
 const middle = raise(() => 50);
 
-async function open(doc: MapDocument) {
+/** `trees`: with a model library, so a forest's near rows are trees that load; called once they are asked for. */
+async function open(doc: MapDocument, trees?: () => void) {
   const engine = new NullEngine();
   engines.push(engine);
   const s = new Scene(engine);
-  const border = new BorderVisuals(s, { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler);
+  const border = new BorderVisuals(s, { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler, trees && ({} as ModelLibrary));
   const show = async (d: MapDocument) => {
     border.update(d, buildMapGeometry(d));
     await border.ready;
   };
-  await show(doc);
+  const first = show(doc);
+  trees?.();
+  await first;
   /** Where everything drawn is: every point of every mesh, and every copy's place. */
   const places = () => s.meshes.map((m) => [m.name, m.position.asArray(), [...(m.getVerticesData('position') ?? [])], [...((m as unknown as { thinInstanceGetWorldMatrices?: () => { m: ArrayLike<number> }[] }).thinInstanceGetWorldMatrices?.() ?? [])].map((x) => Array.from(x.m))]);
-  return { s, show, places, meshes: () => [...s.meshes] };
+  return { s, border, show, places, meshes: () => [...s.meshes] };
 }
 
 describe("sculpting a map's edge in MapMaker", () => {
@@ -99,6 +105,57 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(places()).toEqual((await open(away)).places());
     await show(sea(doc, -0.5, 160));
     expect(places()).toEqual(before);
+  });
+
+  it("keep the forest's trees standing until the new ones do", async () => {
+    // (The band and the far cones are drawn at once; the near trees load. Here they load when the test says so.)
+    type Trees = { up: () => void; gone: boolean };
+    const all: Trees[] = [];
+    const of = new Map<EnvScatter, Trees>();
+    vi.spyOn(EnvScatter.prototype, 'set').mockImplementation(function (this: EnvScatter) {
+      return new Promise<void>((up) => {
+        const t = { up, gone: false };
+        all.push(t);
+        of.set(this, t);
+      });
+    });
+    vi.spyOn(EnvScatter.prototype, 'dispose').mockImplementation(function (this: EnvScatter) {
+      of.get(this)!.gone = true;
+    });
+    const doc = flat('forest');
+    const { border, show } = await open(doc, () => all[0]!.up());
+    const gone = () => all.map((t) => t.gone);
+    const draw = (d: MapDocument) => border.update(d, buildMapGeometry(d));
+    const up = edited(doc, west);
+    draw(up);
+    expect(gone()).toEqual([false, false]);
+    // Sculpted twice more before those are up: still never bare, and the unfinished ones don't pile up.
+    draw(edited(up, raise(() => 1)));
+    expect(gone()).toEqual([false, true, false]);
+    draw(doc);
+    expect(gone()).toEqual([false, true, true, false]);
+    all[1]!.up();
+    all[2]!.up();
+    await new Promise((r) => setTimeout(r));
+    expect(gone()).toEqual([false, true, true, false]);
+    all[3]!.up();
+    await border.ready;
+    expect(gone()).toEqual([true, true, true, false]);
+    // Another map, or no forest any more: nothing to wait for.
+    draw({ ...up, metadata: { ...doc.metadata, id: 'another' } });
+    expect(gone()).toEqual([true, true, true, true, false]);
+    all[4]!.up();
+    await border.ready;
+    await show({ ...flat('cliffs'), metadata: { ...doc.metadata, id: 'another' } });
+    expect(gone().every(Boolean)).toBe(true);
+    // Closed while old and new both stand.
+    draw(doc);
+    all[5]!.up();
+    await border.ready;
+    draw(up);
+    expect(gone().slice(5)).toEqual([false, false]);
+    border.dispose();
+    expect(gone().every(Boolean)).toBe(true);
   });
 
   it('are left alone when water moves that no shore stands on', async () => {
