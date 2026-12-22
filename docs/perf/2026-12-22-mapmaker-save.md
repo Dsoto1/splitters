@@ -12,11 +12,83 @@ it `EditorView.setMap`), the same redraw every edit makes: moving a set piece, a
 
 ## 1. What the redraw was made of
 
-<!-- PROFILE -->
+CI's own times on main (runs of 21 and 22 December) were 686 ms for the Save's redraw, 586 of it in `setMap`; 715 (589) for
+moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The profiles below are of main on this machine, the
+page's script slowed 2.5 times (about CI's runners; how: section 8). The Saves are the gate's: undone, then done again.
+
+**How much of the map the edit really changed**, of all the redraw went through:
+
+| | Set piece moved a cell | Save, one copy | Save, ten copies |
+|---|---|---|---|
+| Boxes drawn | 93 new, 202 gone of 21,954 | 34 new, 112 gone of 22,097 | 340 new, 1,120 gone of 8,850 |
+| Their faces | 682 new, 1,423 gone of 110,753 | 302 new, 1,007 gone of 111,796 | 3,122 new, 10,172 gone of 26,746 |
+| Points of the ground | 39 of 19,481 | 47 | 256 |
+| Cuts in the ground (basements, tunnels) | none of 24 | 1 new, 3 gone of 25 | 20 gone of 34 |
+| Entities | 33 changed of 5,154 | 46 gone, 18 changed of 5,172 | 460 gone, 180 changed of 5,334 |
+| Beds of plants | 12 of 416 | 6 | 34 |
+
+(The undo; the redo is the same turned round. The ten-copy Save is timed on the copies' own level, which draws fewer boxes.)
+
+**Where main's `setMap` spent it** (ms at 2.5x, undo / redo; the median of three each, five for the move):
+
+| Part | Save, ten copies | Save, one copy | Set piece moved | What it did on main |
+|---|---|---|---|---|
+| All of `setMap` | 737 / 984 | 394 / 372 | 755 | |
+| Plants (`foliage.grow`) | 157 / 137 | 62 / 58 | 162 | grew every plant again in the 32 m squares the edit touched |
+| The ground's meshes | 112 / 104 | 81 / 81 | 131 | made all of them again, soft borders too |
+| Roads laid into the ground | 40 / 41 | 1 / 1 | 0 | measured every point near every road again |
+| The roads' ribbons | 57 / 121 | 2 / 2 | 1 | made a road's meshes again when a point under it moved |
+| Which faces show | 45 / 177 | 29 / 46 | 99 | sorted and joined lists of all the map's faces |
+| Outlines of the levels above | 55 / 67 | 39 / 31 | 32 | worked out for every box above |
+| Entities | 39 / 34 | 21 / 21 | 12 | made the nodes again that the undo had just taken away |
+| The flush props' check | 2 / 2 | 1 / 2 | 97 | asked every prop which faces it stands against |
+| Build limit, boundary, bay names | 36 / 28 | 35 / 34 | 35 | drawn again whatever changed |
+| The level's meshes | 26 / 57 | 11 / 17 | 25 | |
+| Boxes and trim out of the tiles | 6 / 4 | 7 / 9 | 51 | |
+| Ground kept under floors | 8 / 16 | 10 / 11 | 11 | |
+| Glass, backdrop, buried outlines | 22 / 38 | 13 / 12 | 33 | |
+| Asking what the edit reached | 29 / 31 | 17 / 18 | 20 | |
+| The rest of `setMap` | 22 / 23 | 13 / 12 | 19 | |
+| Garbage collection | 38 / 30 | 12 / 5 | 35 | two of the six ten-copy samples held a full one: 380 and 434 ms |
+
+So no one part was the Save: it was a dozen, each doing the whole map's work for a hundredth of it.
 
 ## 2. What changed, and what each change buys
 
-<!-- COMMITS -->
+Fourteen parts, a commit each, tests first (`editorRedraw.test.ts`, `pathsRedraw.test.ts`, `terrainDraw.test.ts`,
+`foliage.test.ts`, `buildAreaParts.test.ts`, `facesUpdate.test.ts`, `editRegion.test.ts`, `paths.test.ts`): what an edit may
+make again, counted; and that the view after a run of edits (moved, turned, deleted, undone, done again, restyled, another level, every
+level, edited in place) holds exactly what a fresh view of the same map draws.
+
+`setMap`'s ms at 2.5x, main → the branch, undo / redo; the same profiles as above.
+
+| Commit | What it does | Code | Save, ten copies | Save, one copy | Set piece moved |
+|---|---|---|---|---|---|
+| 1 `43407b71d`, `7ef2992db`, `d41055086` | The ground's meshes stay: the points that moved are written where they are, the squares a cut goes through are shut and their remains drawn beside them | `mapMeshes` (MapMaker's way only) | 112 → 36 / 104 → 47 | 81 → 21 / 81 → 22 | 131 → 11 |
+| 2 `31a9fbff4`, `2848ce527` | An entity's last two looks are kept, so an undo shows them again (never a lake's) | editor | 21 → 2 / 17 → 0 | 4 → 1 / 4 → 0 | 0 |
+| 3 `e88dff0b0` | Build limit, boundary and bay names are drawn again each for its own reason | editor | 36 → 1 / 28 → 0 | 35 → 1 / 34 → 0 | 35 → 1 |
+| 4 `5460c5299`, `eec4732f0` | Only the plants of the cells that changed are grown again, and a square whose plants come out the same keeps its meshes | `foliage` (MapMaker's way only) | 157 → 82 / 139 → 66 | 62 → 54 / 58 → 28 | 166 → 81 |
+| 5 `202bcd8c5` | Laying the roads: what depends only on the road and the grid is worked out once | shared `paths` | 40 → 8 / 41 → 8 | 1 → 1 / 1 → 2 | 0 |
+| 6 `8c24de556` | Asking whether a point is where the edit changed something looks at the rectangles near it | shared `editRegion`, MapMaker only | 20 → 13 / 24 → 11 | 11 → 8 / 12 → 13 | 9 → 11 |
+| 7 `2b9f9c4ee` | The faces are kept box by box, so an update costs what the edit touches; those above the level shown are not worked out | shared `facesUpdate`, MapMaker and breakable walls | 45 → 32 / 177 → 69 | 29 → 19 / 46 → 32 | 99 → 72 |
+| 8 `df1ab2cde` | The outlines of the levels above only for the pieces that changed | editor, `mapMeshes` | 68 → 35 / 78 → 41 | 51 → 22 / 40 → 24 | 40 → 35 |
+| 9 `25f0ff471` | The level's vertices are written straight into the arrays the graphics card takes | `mapMeshes`, matches too | 5 → 8 / 19 → 17 | 3 → 2 / 6 → 7 | 8 → 6 |
+| 10 `be4030327` | A road's meshes move with the ground under them | `pathMeshes` (MapMaker's way only) | 51 → 28 / 112 → 8 | 0 | 0 |
+| 11 `4c781bfc7`, `3c07459a1` | A fault put right: after going up a level, a light's panel hung 3.5 cm under the ceiling until its next edit | editor | 0 | 0 | 0 → 19, then about 4 |
+| 13 `a3d5a4128` | Only the entities where the ground or a box changed are placed again | editor | 11 → 11 / 6 → 4 | 3 → 0 / 5 → 0 | 4 → 1 |
+| 14 `e59c966a3` | The flush check keeps each prop's own contact faces | shared `propFaces` | 2 → 1 / 2 → 1 | 1 → 2 / 2 → 1 | 97 → 33 |
+| All of `setMap` | | | 737 → 399 / 984 → 443 | 394 → 212 / 372 → 205 | 755 → 494 |
+
+(Profiled at `258090237`. Four small changes came after: the lamps' look at the ceilings (part 11), the plants' look at the floors near them,
+some 15 ms more off part 4, the ground's bounds, some 10 ms more off part 1, and `582dc70f2`, below. Parts that were not touched read
+some ms higher on the branch, the glass and the ground under floors most: they share code with what is no longer
+run thousands of times a redraw, and the compiler warms it up less. The totals hold both.)
+
+**Left out, or not worth it in shared code:**
+- `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St. Jasper's. Taken
+  out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
+- half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out (`582dc70f2`).
+<!-- DROP -->
 
 ## 3. Before and after
 
@@ -49,6 +121,9 @@ The two differences in MapMaker are on purpose, and neither shows:
   (`…_cut`);
 - the faint outlines of the levels above are the same lines, piece by piece.
 
+(All 90 maps at `2848ce527`. The code changed after that only in what an edit does in MapMaker, and by putting two files back to main's
+(`cityVisuals.ts`, and the laying in `paths.ts` but for its plan); six maps, those with cuts among them, were drawn again with the final code: the same result.)
+
 ## 5. The match itself
 
 <!-- MATCH -->
@@ -59,7 +134,19 @@ The two differences in MapMaker are on purpose, and neither shows:
 
 ## 7. What is left
 
-<!-- LEFT -->
+In the order of what each would give a moved set piece or a Save (ms at 2.5x):
+
+1. **`buildMapGeometry` and `buildMapDecor`: about 95 ms of a moved set piece** (70 for the boxes, asked for twice, 26 for the trim).
+   One tile changed, and every tile's boxes are worked out again. Keeping each tile's own while the tile is the very same object would
+   take most of it. They are in `geometry.ts`, held by ART02-G2 (`wip/art02-frieze`): after the friezes land.
+2. **The editor round the view: 90 to 130 ms of every edit** (`EditorApp.refresh` outside `setMap`): the selected pieces' outlines
+   (`selectedPieceOutlines`, 19 for ten copies; one definition's outline is worked out for each copy), the inspector and "My pieces" drawn again
+   whole (27 and 23).
+3. **Plants, 50 to 80:** a square of plants that did change makes its mesh again by copying the model's mesh (15 to 20 of it);
+   the kept mesh could take the new places instead.
+4. **Window glass, 30 to 40 of a moved set piece:** all 415 panes of St. Jasper's are drawn again when one changed; by 32 m square, as the plants are,
+   it would be a few. `glassVisuals.ts` is a match's file too.
+5. **Which faces show, 30 to 70**, and **the ground kept under floors, 13 to 30:** both walk all 22,000 boxes once.
 
 ## 8. How it was measured
 
