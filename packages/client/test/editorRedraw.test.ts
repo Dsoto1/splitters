@@ -18,6 +18,8 @@ import {
   builtInSetPieces,
   deckPartLevels,
   expandSetPieces,
+  handPackedFaces,
+  mapAsPlayed,
   newMapDocument,
   newTerrain,
   placeStructureCommand,
@@ -43,6 +45,9 @@ class NoCanvas {
 }
 vi.stubGlobal('OffscreenCanvas', NoCanvas);
 vi.stubGlobal('document', { createElement: () => new NoCanvas(), getElementById: () => null, hasFocus: () => true, addEventListener: () => undefined, removeEventListener: () => undefined });
+// (A match's view asks the page for its size and hangs a test's switch on it.)
+const noQuery = { matches: false, addEventListener: () => undefined, removeEventListener: () => undefined };
+vi.stubGlobal('window', { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720, location: { search: '', href: 'http://localhost/' }, addEventListener: () => undefined, removeEventListener: () => undefined, matchMedia: () => noQuery, setTimeout, clearTimeout });
 // (The built-in maps' index is made by the client's build.)
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
@@ -58,6 +63,7 @@ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
   },
 }));
 const { EditorView } = await import('../src/editor/editorView.ts');
+const { GameView } = await import('../src/game/view.ts');
 type View = InstanceType<typeof EditorView>;
 
 const engines: NullEngine[] = [];
@@ -79,6 +85,9 @@ interface Show {
   inPlace?: string;
 }
 
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+};
 /** Draw `doc` as MapMaker does after an edit (EditorApp.refresh), its models and plants in. */
 async function draw(view: View, doc: MapDocument, show: Show): Promise<void> {
   const map = expandSetPieces(doc, lib).map;
@@ -87,7 +96,21 @@ async function draw(view: View, doc: MapDocument, show: Show): Promise<void> {
   view.seeThroughKey = show.inPlace ?? '';
   view.deckLevels = deckPartLevels(doc);
   view.setMap(map, show.level, show.showAll, buildMapGeometry(map));
-  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  await settle();
+}
+/**
+ * A Test from MapMaker (EditorApp.test): the map as played, its parts the document's own, drawn by a match's own view on
+ * the same engine from the faces MapMaker hands over, until the match is over and its scene goes.
+ */
+async function playTest(view: View, doc: MapDocument): Promise<number> {
+  const played = mapAsPlayed(doc);
+  handPackedFaces(0, null);
+  const game = new GameView(view.scene.getEngine());
+  game.buildMap(played, buildMapGeometry(played));
+  await settle();
+  const meshes = game.scene.meshes.length;
+  game.dispose();
+  return meshes;
 }
 
 const hash = (s: string): number => {
@@ -278,6 +301,39 @@ async function made(view: View, step: () => Promise<void>): Promise<Record<strin
   view.scene.onNewMeshAddedObservable.remove(seen);
   return n;
 }
+
+describe('a Test and back', () => {
+  it('leaves the view as a fresh one draws the map, round after round of an edit, its undo and a Test after each', async () => {
+    const h = new EditHistory(campus());
+    const show: Show = { level: 0, showAll: false };
+    const view = newView();
+    await draw(view, h.doc, show);
+    const { scene } = view;
+    const holds = () => ({ meshes: scene.meshes.length, nodes: scene.transformNodes.length, geometries: scene.geometries.length, materials: scene.materials.length, textures: scene.textures.length });
+    const edits: [string, (doc: MapDocument) => EditCommand][] = [
+      ['a save', save],
+      ['a set piece moved', (doc) => update(doc, 'locker', { x: -5 })],
+      ['a copy turned', (doc) => update(doc, aHouse(doc), { rotation: 1 })],
+      ['a save again', save],
+    ];
+    for (const [name, edit] of edits) {
+      h.execute(name, edit(h.doc));
+      for (const undone of [false, true]) {
+        const at = `${name}${undone ? ', undone' : ''}`;
+        if (undone) h.undo();
+        await draw(view, h.doc, show);
+        const before = holds();
+        expect(await playTest(view, h.doc), `${at}: the match drew the map`).toBeGreaterThan(50);
+        const { things: _things, ...parts } = await made(view, () => draw(view, h.doc, show));
+        expect(parts, `${at}: parts of the map made again on the way back`).toEqual({});
+        expect(holds(), `${at}: what MapMaker's scene holds after the Test`).toEqual(before);
+        const fresh = newView();
+        await draw(fresh, h.doc, show);
+        expect(shown(view), `${at}, a Test and back`).toEqual(shown(fresh));
+      }
+    }
+  }, 240_000);
+});
 
 describe('only what an edit changed is made again', () => {
   const show: Show = { level: 0, showAll: false };

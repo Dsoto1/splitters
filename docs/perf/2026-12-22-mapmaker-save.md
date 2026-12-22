@@ -137,9 +137,14 @@ triangles, material, place and instances) with a new view of the same map:
 - undo and redo: a set piece moved, turned and deleted; a structure saved with its linked copies, then a copy moved,
   turned and deleted; a style changed, another level, every level, a copy edited in place ("the view after edits is what
   a fresh view draws", three tests);
+- a Test and back, again and again ("a Test and back"): four edits, each also undone, with a Test after every one, eight
+  in a row. Each Test is a match's own view (`GameView.buildMap` of the map as played) on MapMaker's engine, closed
+  again. Back in MapMaker none of the map's parts is made again, its scene holds as many meshes, nodes, geometries,
+  materials and textures as before the Test, and the view is a new view's. No fault was found. Four were planted, one at
+  a time, to see that the test can fail: it caught the match writing into the ground the two share, dropping one of
+  MapMaker's meshes and moving one; the match using up MapMaker's own face lists changes nothing drawn, and passed;
 - what is kept for an undo stays the same size however long a slider is dragged or the ground is sculpted ("what is kept
   for an undo").
-<!-- TESTRETURN -->
 
 ## 5. The match itself
 
