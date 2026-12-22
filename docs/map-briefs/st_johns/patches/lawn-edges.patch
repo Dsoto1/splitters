@@ -1,0 +1,195 @@
+diff --git a/packages/shared/src/map/settle.ts b/packages/shared/src/map/settle.ts
+index dcb95c021..04c40d38a 100644
+--- a/packages/shared/src/map/settle.ts
++++ b/packages/shared/src/map/settle.ts
+@@ -393,8 +393,14 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+       }
+     }
+   }
+-  const under = heights ? { ...t, heights } : t;
+-  let out = stepFeet(under, foot, floors) ?? under;
++  let out = heights ? { ...t, heights } : t;
++  // The ground outside a floor's edge may be a step's foot, and come up itself: until neither moves (twice, at most three times).
++  for (let turn = 0; turn < 4; turn++) {
++    const met = meetFloors(out, floors) ?? out;
++    const next = stepFeet(met, foot, floors) ?? met;
++    if (next === out) break;
++    out = next;
++  }
+   // The same terrain when the passes together changed nothing (a rim's pin undone by a neighbour's step foot is two
+   // changes and no difference: the ground as played stays the object it was).
+   if (out !== map.terrain && out.heights.length === map.terrain.heights.length && out.heights.every((h, i) => h === map.terrain!.heights[i])) out = map.terrain;
+@@ -402,6 +408,108 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+   return out;
+ }
+ 
++/** How far under a floor's top the open ground beside it meets its edge. */
++const EDGE_GAP = 0.05;
++/** Ground no further than this under a slab has nothing between it and the slab (terrainUnderFloors leaves 2 cm; older maps keep up to 14 cm in their file). */
++const UNDER_SLAB = 0.2;
++/** The deepest a point under a floor goes, below the floor's top, to bring higher ground outside down to its edge. */
++const EDGE_DEPTH = 1.5;
++/** How far the ground along one edge may lie off for the sake of another: under the lower of the floor's rim and the ground outside, or over the ground outside. */
++const EDGE_SLACK = 0.1;
++
++/**
++ * Open ground meets a floor whose edge runs between two rows of the ground's points (terrainUnderFloors). The row inside
++ * lies under the slab, so the ground outside fell away towards the floor (a ditch as deep as the slab, with the slab's
++ * side showing), or, where the ground outside is higher than the floor, ran on over the floor's edge (grass indoors).
++ * Each such point moves, unseen under the floor: up until the ground along the floor's edge is level with the ground's
++ * next points outside, and down until it is EDGE_GAP under the floor's top all along the edge (EDGE_DEPTH at most). On
++ * a hillside, where its edges want different things, no edge gets a bank or a ditch of more than EDGE_SLACK for another
++ * (but for a ditch no deeper than the slab). Only ground right under a slab moves (UNDER_SLAB): never into a room, a pit
++ * or the air under a bridge. Null when nothing changed.
++ */
++function meetFloors(t: TerrainData, floors: readonly WorldBox[]): TerrainData | null {
++  const { cols, rows, baseY, spacing: s } = t;
++  const [x0, z0] = t.origin;
++  const span = (b: WorldBox) => [
++    Math.max(0, Math.ceil((b.min[0] - 0.01 - x0) / s)), Math.min(cols - 1, Math.floor((b.max[0] + 0.01 - x0) / s)),
++    Math.max(0, Math.ceil((b.min[2] - 0.01 - z0) / s)), Math.min(rows - 1, Math.floor((b.max[2] + 0.01 - z0) / s)),
++  ] as const;
++  // The points right under a floor, and on which of a point's four sides (a bit for each): the ground there isn't open
++  // (under a deck or an upper storey it is). A point on a seam between floors has one on all four, as if it were one floor.
++  const covered = new Uint8Array(cols * rows);
++  for (const b of floors) {
++    const [c0, c1, r0, r1] = span(b);
++    for (let r = r0; r <= r1; r++) {
++      for (let c = c0; c <= c1; c++) {
++        const y = baseY + t.heights[r * cols + c]! / 100;
++        if (y > b.max[1] || y < b.min[1] - UNDER_SLAB) continue;
++        const sides = (x0 + c * s > b.min[0] + 0.01 ? 5 : 0) | (x0 + c * s < b.max[0] - 0.01 ? 10 : 0);
++        covered[r * cols + c]! |= sides & ((z0 + r * s > b.min[2] + 0.01 ? 3 : 0) | (z0 + r * s < b.max[2] - 0.01 ? 12 : 0));
++      }
++    }
++  }
++  // Heights for each point, over every floor it is under: EDGE_GAP under the lowest top; just under the slab; the highest
++  // ground outside; the most it may come up without a bank, and the least without a ditch; the most for the floors' edges.
++  type Reach = { lid: number; slab: number; out: number; bank: number; ditch: number; edge: number };
++  const points = new Map<number, Reach>();
++  for (const b of floors) {
++    const top = b.max[1] - EDGE_GAP;
++    const [c0, c1, r0, r1] = span(b);
++    for (let r = r0; r <= r1; r++) {
++      for (let c = c0; c <= c1; c++) {
++        const i = r * cols + c;
++        const y = baseY + t.heights[i]! / 100;
++        if (y > b.max[1] + FLOOR_REACH) continue;
++        let p = points.get(i);
++        if (!p) points.set(i, p = { lid: Infinity, slab: Infinity, out: -Infinity, bank: Infinity, ditch: -Infinity, edge: Infinity });
++        p.lid = Math.min(p.lid, top);
++        if (y < b.min[1] - UNDER_SLAB) continue;
++        const west = (x0 + c * s - b.min[0]) / s;
++        const east = (b.max[0] - x0 - c * s) / s;
++        const south = (z0 + r * s - b.min[2]) / s;
++        const north = (b.max[2] - z0 - r * s) / s;
++        // A point on the edge itself is in the open: it moves only where it went under the slab, as older maps have it.
++        if (y >= b.min[1] && covered[i] !== 15) continue;
++        p.slab = Math.min(p.slab, top, b.min[1] - 0.02);
++        // The ground's next point outside, `share` of the way to which the floor ends.
++        const look = (dc: number, dr: number, share: number) => {
++          const oc = c + dc;
++          const or = r + dr;
++          if (share >= 1 || oc < 0 || or < 0 || oc >= cols || or >= rows || covered[or * cols + oc]) return;
++          const out = baseY + t.heights[or * cols + oc]! / 100;
++          if (out > b.max[1] + FLOOR_REACH) return;
++          const part = Math.max(0, share);
++          // This point's height for the ground to pass the floor's edge at `y`.
++          const at = (y: number) => (y - out * part) / (1 - part);
++          p.out = Math.max(p.out, out);
++          p.bank = Math.min(p.bank, at(out + EDGE_SLACK));
++          p.ditch = Math.max(p.ditch, at(Math.min(top, out) - EDGE_SLACK));
++          p.edge = Math.min(p.edge, Math.max(at(top), b.max[1] - EDGE_DEPTH));
++        };
++        look(-1, 0, west);
++        look(1, 0, east);
++        look(0, -1, south);
++        look(0, 1, north);
++        // (Each of the ground's squares is two triangles, split from its low corner to its high one.)
++        look(-1, -1, Math.min(west, south));
++        look(1, 1, Math.min(east, north));
++      }
++    }
++  }
++  let heights: number[] | null = null;
++  const cm = (y: number) => Math.floor((y - baseY) * 100 + 1e-6);
++  for (const [i, p] of points) {
++    if (p.out === -Infinity) continue;
++    const h = t.heights[i]!;
++    const cap = Math.min(p.lid, Math.max(p.edge, Math.min(p.slab, p.ditch)));
++    const to = Math.min(Math.max(h, cm(Math.min(p.out, p.bank))), cm(cap));
++    if (to === h) continue;
++    heights ??= [...t.heights];
++    heights[i] = to;
++  }
++  return heights ? { ...t, heights } : null;
++}
++
+ /** Whether (x, z) is within `d` metres of a box's footprint (a turned box by its turn). */
+ function within(b: WorldBox, x: number, z: number, d: number): boolean {
+   let px = x;
+diff --git a/packages/shared/test/terrainFloors.test.ts b/packages/shared/test/terrainFloors.test.ts
+index 1153cb2a0..974a75d22 100644
+--- a/packages/shared/test/terrainFloors.test.ts
++++ b/packages/shared/test/terrainFloors.test.ts
+@@ -102,6 +102,60 @@ describe('terrain under floors', () => {
+     expect(terrainUnderFloors(buried)).toBe(buried.terrain);
+   });
+ 
++  // A 50 cm slab, its top at 0, 13 m across: its edges lie half a metre past a row of the ground's points (a 2 m grid).
++  const between = (lawn: number, under = lawn): MapDocument => {
++    const doc = field(-30);
++    const slab = block('slab', -30, -0.5, 0, [13, 0.5, 13]);
++    const t = { ...doc.terrain!, heights: doc.terrain!.heights.map((_, i) => {
++      const x = doc.terrain!.origin[0] + (i % doc.terrain!.cols) * doc.terrain!.spacing;
++      const z = doc.terrain!.origin[1] + Math.floor(i / doc.terrain!.cols) * doc.terrain!.spacing;
++      return Math.abs(x + 30) < 6.5 && Math.abs(z) < 6.5 ? under : lawn;
++    }) };
++    return { ...doc, terrain: t, entities: doc.entities.map((e) => (e.id === 'slab' ? slab : e)) };
++  };
++  /** The ground along the slab's four edges, `out` metres outside them (less than 0: inside), corners left out: lowest and highest, in cm. */
++  const along = (t: TerrainData, out: number): [number, number] => {
++    const h: number[] = [];
++    for (let s = -5.5; s <= 5.5; s += 0.25) for (const d of [-6.5 - out, 6.5 + out]) h.push(terrainHeightAt(t, -30 + d, s)! * 100, terrainHeightAt(t, -30 + s, d)! * 100);
++    return [Math.min(...h), Math.max(...h)];
++  };
++  it('the lawn beside a floor meets it, wherever its edge runs between the ground\'s points: no ditch, no grass over it', () => {
++    // Level with the floor, and a little lower: up to 5 cm under its top, or level with the lawn.
++    for (const [lawn, meets] of [[0, -5], [-4, -5], [-12, -12]] as const) {
++      const t = terrainUnderFloors(between(lawn))!;
++      const [low, high] = along(t, 0.01);
++      expect(low, `lawn at ${lawn}`).toBeGreaterThan(meets - 1.5);
++      expect(high, `lawn at ${lawn}`).toBeLessThan(meets + 0.5);
++      expect(along(t, 1.5)).toEqual([lawn, lawn]);
++    }
++    // Higher than the floor: it comes down to the floor's edge, and none of it lies over the floor.
++    const t = terrainUnderFloors(between(20))!;
++    expect(along(t, 0)[1]).toBeLessThan(-4.5);
++    expect(along(t, -0.25)[1]).toBeLessThan(-5);
++    expect(along(t, 1.5)).toEqual([20, 20]);
++    // The same where two floors meet on a row of the ground's points: a seam is no edge.
++    const two = between(20);
++    const halves = { ...two, entities: two.entities.flatMap((e) => (e.id === 'slab' ? [block('slab', -30, -0.5, -3.25, [13, 0.5, 6.5]), block('slab2', -30, -0.5, 3.25, [13, 0.5, 6.5])] : [e])) };
++    expect(along(terrainUnderFloors(halves)!, -0.25)[1]).toBeLessThan(-5);
++    // An older map keeps the dip in its own ground (60 cm down): the same.
++    expect(along(terrainUnderFloors(between(0, -60))!, 0.01)[0]).toBeGreaterThan(-6.5);
++    // A cellar under the floor, or the air under a deck, is left as made.
++    for (const under of [-300, -75]) {
++      const cellar = between(0, under);
++      expect(terrainUnderFloors(cellar)).toBe(cellar.terrain);
++    }
++  });
++
++  it('on a hillside below a floor the lawn along its walls stays where it was: no edge gets a bank for the sake of another', () => {
++    // A foundation 8 m deep in a slope of one in one; the lawn is level with its top at z = 2.
++    const hill = (z: number): number => 100 * z - 200;
++    const doc = between(0);
++    const t0 = doc.terrain!;
++    const heights = t0.heights.map((_, i) => hill(t0.origin[1] + Math.floor(i / t0.cols) * t0.spacing));
++    const t = terrainUnderFloors({ ...doc, terrain: { ...t0, heights }, entities: doc.entities.map((e) => (e.id === 'slab' ? block('slab', -30, -8, 0, [13, 8, 13]) : e)) })!;
++    for (let z = -5.5; z <= -1.5; z += 0.25) for (const x of [-36.51, -23.49]) expect(Math.abs(terrainHeightAt(t, x, z)! * 100 - hill(z)), `${x}, ${z}`).toBeLessThan(11);
++  });
++
+   it("MapMaker's edits leave the document's own ground alone; the ground as played is kept under the floors", () => {
+     const doc = roomOn(0.3);
+     const before = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [] } };

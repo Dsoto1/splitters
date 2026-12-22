@@ -1,0 +1,57 @@
+// SKYLINE-SIDES: one load of the fixed build; the skyline as fixed, and with its faces turned back (as before). node sky-shot.mjs <map> <quality> <out>
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [MAP, Q, OUTDIR] = process.argv.slice(2), MODE = 'on', SEATS = '1';
+import { readFileSync } from 'node:fs'; const DOC = JSON.parse(readFileSync(`maps/${MAP}.json`, 'utf8')); const modes = DOC.metadata.supportedModes ?? []; process.env.SS_MODE = modes.includes('core.deathmatch') || !modes.length ? 'core.deathmatch' : modes[0];
+const OUT = `/tmp/claude-0/s/819811973769/scratchpad/slit/set/${OUTDIR}`; mkdirSync(OUT, { recursive: true });
+const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); }, Q);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=${process.env.SS_MODE ?? 'core.deathmatch'}&bots=1&test=1&seed=1&god=1${SEATS === '2' ? '&seats=2' : ''}${MODE === 'off' ? '&perfoff=sunskirts' : ''}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 });
+await sleep(6000);
+
+
+const CF = { diamond_park: [[-54.32, 1.7, -21, 1.1071, 0.0803], [88, 1.7, 92, -0.245, 0.5322]], mercy_ward: [[8.65, 1.7, -14.82, 0.3805, 0.0834], [28, 1.7, 16, -0.245, 0.5322]], serene_city: [[51.82, 1.7, 46.65, -1.0517, 0.1112], [16, 1.7, 68, -0.245, 0.5322]] };
+const MINE = { express_lobby: [[[0, 3, 20.16], [0, 7, 80.16]], [[-30.24, 3, 0], [-90.24, 7, 0]], [[0, 3, -20.16], [0, 7, -80.16]]], capitol_mall: [[[0, 3, 65.52], [0, 7, 125.52]], [[93.85, 14, 46.33], [136.27, 18, 88.76]], [[93.85, 14, -46.33], [136.27, 18, -88.76]]], apex_ring: [[[165.48, 14, 0], [225.48, 18, 0]], [[0, 14, 165.48], [0, 18, 225.48]], [[117, 14, 117], [159.44, 18, 159.44]]] };
+const b = DOC.bounds, mx = (b.min[0] + b.max[0]) / 2, mz = (b.min[1] + b.max[1]) / 2;
+const views = MINE[MAP] ?? CF[MAP].map(([x, y, z, yaw, p]) => [[x, y, z], [x + Math.sin(yaw) * Math.cos(p) * 40, y + Math.sin(p) * 40, z + Math.cos(yaw) * Math.cos(p) * 40]]);
+if (!MINE[MAP]) views.push([[mx, 30, mz], [mx, 26, b.max[1] + 60]]);
+if (MAP === 'serene_city') views.push([[mx, 48, b.min[1] + 10], [b.max[0] + 40, 34, b.max[1] + 40]]);
+const r = await page.evaluate(async (views) => {
+  const v = window.__cs.view, sc = v.scene, e = sc.getEngine(), gl = e._gl, cv = e.getRenderingCanvas(), W = cv.width, H = cv.height;
+  e.stopRenderLoop(); for (const el of document.body.querySelectorAll('*')) if (el !== cv && !el.contains(cv)) el.style.visibility = 'hidden';
+  const t = performance.now(); performance.now = () => t; const d0 = Date.now(); Date.now = () => d0;
+  for (const a of v.avatars.values()) a.root.setEnabled(false); v.viewRoot?.setEnabled(false);
+  const sky = sc.meshes.filter((m) => m.name === 'border_skyline'); const was = sky.map((m) => m.sideOrientation); const set = (fixed) => sky.forEach((m, i) => (m.sideOrientation = fixed ? was[i] : was[i] === 0 ? 1 : 0));
+  let draws = 0, tris = 0; const cnt = (n, k) => { draws++; tris += (n / 3) * k; }; for (const [f, g] of Object.entries({ drawElements: (a) => cnt(a[1], 1), drawArrays: (a) => cnt(a[2], 1), drawElementsInstanced: (a) => cnt(a[1], a[4]), drawArraysInstanced: (a) => cnt(a[2], a[3]) })) { const o = gl[f].bind(gl); gl[f] = (...a) => { g(a); return o(...a); }; }
+  const c = sc.activeCamera; c.parent = null; c.rotationQuaternion = null; c.fov = 1.15;
+  const look = (p, q) => { c.position.set(...p); const [x, y, z] = q.map((a, i) => a - p[i]); c.rotation.set(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0); c.computeWorldMatrix(true); };
+  const px = () => { const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+  const frames = (n) => { for (let i = 0; i < n; i++) sc.render(); };
+  const out = [], shots = [];
+  for (const [p, q] of views) {
+    look(p, q); const r = {}, pic = [];
+    sky.forEach((m) => m.setEnabled(false)); frames(4); const none = px(); sky.forEach((m) => m.setEnabled(true));
+    const got = {}; for (const fixed of [false, true]) { set(fixed); frames(5); draws = tris = 0; frames(1); const cost = [draws, Math.round(tris)]; pic.push(cv.toDataURL('image/png')); got[fixed] = { a: px(), cost }; }
+    // The blocks' pixels: where the picture without them differs from either one.
+    let n = 0; const sum = { false: [0, 0, 0], true: [0, 0, 0] }, top = { false: [], true: [] }; const mask = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) { const o = i * 4, d = (a) => Math.abs(a[o] - none[o]) + Math.abs(a[o + 1] - none[o + 1]) + Math.abs(a[o + 2] - none[o + 2]); if (d(got.false.a) < 12 && d(got.true.a) < 12) continue; mask[i] = 1; n++; for (const f of [false, true]) { for (let k = 0; k < 3; k++) sum[f][k] += got[f].a[o + k]; if (n % 17 === 0) top[f].push(0.2126 * got[f].a[o] + 0.7152 * got[f].a[o + 1] + 0.0722 * got[f].a[o + 2]); } }
+    r.share = +(n / (W * H)).toFixed(3); for (const f of [false, true]) { const s = top[f].sort((a, b) => a - b); r[f ? 'fixed' : 'before'] = { mean: sum[f].map((x) => +(x / Math.max(1, n)).toFixed(1)), p95: Math.round(s[Math.floor(s.length * 0.95)] ?? 0), draws: got[f].cost[0], triangles: got[f].cost[1] }; }
+    // Shimmer: the camera moved 5 mm at a time, block pixels that jump there and straight back.
+    for (const f of [false, true]) { set(f); let a = null, bb = null, flips = 0; for (let s = 0; s < 7; s++) { look([p[0] + s * 0.005, p[1], p[2]], [q[0] + s * 0.005, q[1], q[2]]); frames(1); const x = px(); if (a) for (let i = 0; i < W * H; i++) { if (!mask[i]) continue; const o = i * 4 + 1; if (Math.abs(bb[o] - a[o]) > 24 && Math.abs(bb[o] - x[o]) > 24 && (bb[o] - a[o]) * (bb[o] - x[o]) > 0) flips++; } a = bb; bb = x; } r[f ? 'fixed' : 'before'].flicker = flips; }
+    out.push(r); shots.push(pic);
+  }
+  set(true); return { meshes: sky.length, triangles: sky.map((m) => m.getTotalIndices() / 3), out, shots };
+}, views);
+console.log(`${MAP} ${Q}: ${r.meshes} skyline mesh, ${r.triangles} triangles`); r.out.forEach((o, i) => { console.log(`  v${i} blocks ${(o.share * 100).toFixed(0)}% before ${JSON.stringify(o.before)} fixed ${JSON.stringify(o.fixed)}`); ['before', 'fixed'].forEach((n, k) => writeFileSync(`${OUT}/v${i}-${n}.png`, Buffer.from(r.shots[i][k].split(',')[1], 'base64'))); });
+await browser.close(); process.exit(0);

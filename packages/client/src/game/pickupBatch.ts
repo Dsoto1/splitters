@@ -1,8 +1,11 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { perfOn } from './perfSwitches.ts';
+import { smallCasts } from './shadowCasters.ts';
 
 /**
  * The game's pickups as thin instances (docs/PERF_96.md, "Performance round 3", next; done 2026-11-18): every pickup's
@@ -15,6 +18,10 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
  * instance under a node for a plain node in the same place and a slot in its source's batch, and `update` (once a
  * frame, after the pickups have moved) copies each slot's node's world matrix into its batch's buffer; a node that is
  * switched off (or under one that is) draws as nothing, a disposed one leaves its batch. MapMaker keeps its own meshes.
+ *
+ * Shadows: a batch's copies lie all over the map, so as one caster it was always near the camera and drew every copy into
+ * every cascade. It casts through a second mesh instead, seen by no camera, that holds the copies near a player only (the
+ * band small clutter casts in: shadowCasters.ts smallCasts); `?perfoff=pickupshadows`: the batch casts whole, as before.
  */
 /** Within this of a camera a pickup's place is copied every frame (m, at no zoom). */
 export const FULL_RATE_M = 40;
@@ -22,6 +29,8 @@ export const FULL_RATE_M = 40;
 export const SLOW_RATE_M = 120;
 /** Frames between measurements of a batch's bounds while its copies only spin and bob. */
 const BOUNDS_EVERY = 30;
+/** What a shadow-only mesh keeps of its model. */
+const CASTER_KINDS: ReadonlySet<string> = new Set([VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind]);
 
 export class PickupBatch {
   private readonly batches = new Map<Mesh, Batch>();
@@ -75,10 +84,70 @@ export class PickupBatch {
       mesh.metadata = { ...(mesh.metadata as object | null), smallCaster: true, pickupBatch: true };
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       mesh.thinInstanceCount = 0;
-      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true };
+      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster: this.casterOf(source, mesh) };
       this.batches.set(source, b);
     }
     return b;
+  }
+
+  /** A batch's shadow-only mesh (null: it casts nothing, or whole). Its own geometry: a mesh's copies are kept with it. */
+  private casterOf(source: Mesh, mesh: Mesh): Caster | null {
+    const meta = mesh.metadata as { castsNoShadow?: boolean } | null;
+    if (meta?.castsNoShadow || !perfOn('pickupshadows')) return null;
+    const caster = mesh.clone(`${mesh.name}_shadow`, null, true, false)!;
+    caster.makeGeometryUnique();
+    // The depth needs where it is, which way it faces (the normal bias) and its picture's cut-outs, nothing else.
+    for (const kind of caster.getVerticesDataKinds()) if (!CASTER_KINDS.has(kind)) caster.removeVerticesData(kind);
+    const matrices = new Float32Array(16);
+    // One (empty) copy from the start, so its shaders are the thin-instanced ones from the first check on.
+    caster.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    caster.layerMask = 0;
+    caster.isPickable = false;
+    caster.freezeWorldMatrix();
+    caster.setEnabled(false);
+    caster.metadata = { ...(mesh.metadata as object | null), nearCaster: true };
+    mesh.metadata = { ...(mesh.metadata as object | null), castsNoShadow: true };
+    // (The source's: a batch without copies yet has no bounds.)
+    const s = source.getRawBoundingInfo().boundingSphere;
+    return { mesh: caster, matrices, near: new Set(), radius: s.center.length() + s.radius, shown: 0, measured: 0 };
+  }
+
+  /** The copies near a player into the batch's shadow-only mesh (their matrices as `update` last copied them). */
+  private fillCaster(b: Batch, eyes: readonly { x: number; y: number; z: number }[] | undefined): void {
+    const c = b.caster!;
+    if (c.matrices.length < b.slots.length * 16) {
+      c.matrices = new Float32Array(Math.max(4, b.slots.length * 2) * 16);
+      c.mesh.thinInstanceSetBuffer('matrix', c.matrices, 16, false);
+    }
+    let count = 0;
+    let changed = false;
+    for (let i = 0; i < b.slots.length; i++) {
+      const o = i * 16;
+      const node = b.slots[i]!;
+      let d = eyes?.length ? Infinity : 0;
+      for (const e of eyes ?? []) d = Math.min(d, Math.hypot(b.matrices[o + 12]! - e.x, b.matrices[o + 13]! - e.y, b.matrices[o + 14]! - e.z));
+      const was = c.near.has(node);
+      const casts = !!b.on[i] && smallCasts(d - c.radius, was);
+      if (casts !== was) {
+        changed = true;
+        if (casts) c.near.add(node);
+        else c.near.delete(node);
+      }
+      if (casts) c.matrices.set(b.matrices.subarray(o, o + 16), 16 * count++);
+    }
+    // Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one.
+    if (!count && !c.shown) return;
+    if (count !== c.shown) changed = true;
+    c.shown = count;
+    c.mesh.setEnabled(count > 0);
+    if (!count) return;
+    c.mesh.thinInstanceCount = count;
+    c.mesh.thinInstanceBufferUpdated('matrix');
+    // (A bob is 8 cm: measured again when the copies change, and twice a second.)
+    if (changed || this.frame - c.measured >= BOUNDS_EVERY) {
+      c.measured = this.frame;
+      c.mesh.thinInstanceRefreshBoundingInfo(false);
+    }
   }
 
   private frame = 0;
@@ -148,6 +217,7 @@ export class PickupBatch {
       b.mesh.setEnabled(n > 0);
       // Bounds over every copy (its shadow's reach is tested against them); a few dozen matrices.
       if (n && measure) b.mesh.thinInstanceRefreshBoundingInfo(false);
+      if (b.caster) this.fillCaster(b, eyes);
     }
   }
 
@@ -175,7 +245,10 @@ export class PickupBatch {
   dispose(): void {
     this.disposed = true;
     this.waiting.length = 0;
-    for (const b of this.batches.values()) b.mesh.dispose(false, false);
+    for (const b of this.batches.values()) {
+      b.mesh.dispose(false, false);
+      b.caster?.mesh.dispose(false, false);
+    }
     this.batches.clear();
   }
 }
@@ -189,4 +262,17 @@ interface Batch {
   /** Each slot as last copied: 1 drawn, 0 switched off. */
   on: Uint8Array;
   dirty: boolean;
+  caster: Caster | null;
+}
+
+/** A batch's shadow-only mesh. */
+interface Caster {
+  mesh: Mesh;
+  matrices: Float32Array;
+  /** The slots casting now (the band's memory). */
+  near: Set<TransformNode>;
+  /** How far a copy reaches from its node (m, at the model's own size). */
+  radius: number;
+  shown: number;
+  measured: number;
 }

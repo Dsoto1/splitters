@@ -14,6 +14,7 @@ import { newMapDocument } from './operations.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { buildingsOn, dressBuildingCommand, openingCommand, roomCommand, setRoofCommand } from './buildTool.ts';
 import { applyLookCommand, applyStoreyStyleCommand, isMyLook } from './myLooks.ts';
+import { mapLooksCommand } from './mapLooks.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 
@@ -62,6 +63,9 @@ export function styleOf(doc: MapDocument, placementId: string, library: SetPiece
   return own ?? p.pack ?? b?.style ?? '';
 }
 
+/** A style of your own the map names and hasn't got (maps lost them until 2026-12-22, mapLooks.ts): its pieces show the theme's until it is put on again. */
+const lostStyle = (doc: Pick<MapDocument, 'lookDefs'>, style: string): boolean => isMyLook(style) && !doc.lookDefs?.some((l) => l.id === style);
+
 /** (Step 3.3) A storey's own style as stored ('' when it wears the building's); null: not a building, or no such storey. */
 function storeyStyleOf(doc: MapDocument, placementId: string, storey: number, library: SetPieceLibrary): string | null {
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
@@ -101,13 +105,13 @@ export function changeStyleHover(doc: MapDocument, placementId: string, style: s
     const building = styleName(def?.building?.style ?? '', doc, lib);
     const words = (s: string) => (s ? styleName(s, doc, lib) : `the building's (${building})`);
     const what = `${name}, ${storeyName(storey)}${copies}`;
-    const same = own === style;
-    return { text: same ? `${what} wears ${words(style)} already` : `Change style: ${what} → ${words(style)} (now ${own ? styleName(own, doc, lib) : building})`, same };
+    const same = own === style && !lostStyle(doc, style);
+    return { text: same ? `${what} wears ${words(style)} already` : `Change style: ${what} → ${words(style)} ${own === style ? '(the map had lost it)' : `(now ${own ? styleName(own, doc, lib) : building})`}`, same };
   }
   const now = styleOf(doc, placementId, library) ?? '';
-  const same = t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style);
+  const same = t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style) && !lostStyle(doc, style);
   const to = styleName(style, doc, lib);
-  return { text: same ? `${name}${copies} wears ${to} already` : `Change style: ${name}${copies} → ${to}${now !== style ? ` (now ${styleName(now, doc, lib)})` : ''}`, same };
+  return { text: same ? `${name}${copies} wears ${to} already` : `Change style: ${name}${copies} → ${to}${now !== style ? ` (now ${styleName(now, doc, lib)})` : lostStyle(doc, style) ? ' (the map had lost it)' : ''}`, same };
 }
 
 /**
@@ -125,15 +129,20 @@ export function changeStyleCommand(
   const library = opts.library ?? builtInSetPieces();
   const t = changeStyleTargets(doc, placementId, opts.scope ?? 'copy', library);
   if (!t.ids.length) return { error: 'Change style works on buildings, saved structures and set pieces: click one' };
+  // (Worn already, but the map lost it: the look goes back in.)
+  const back = opts.look && lostStyle(doc, style) ? mapLooksCommand(doc, doc, [opts.look]) : null;
   if (opts.scope === 'storey' && t.building) {
     const z = opts.storey ?? 0;
     const own = storeyStyleOf(doc, placementId, z, library);
     if (own === null) return { error: `it has no ${storeyName(z)}` };
+    if (own === style && back) return 'error' in back ? back : { command: back, ids: t.ids };
     if (own === style) return { error: style ? `its ${storeyName(z)} wears ${styleName(style, doc, withMapLooks(doc, library))} already` : `its ${storeyName(z)} wears the building's style already` };
     const r = applyStoreyStyleCommand(doc, placementId, z, style, { look: opts.look, library });
     return 'error' in r ? r : { command: r, ids: t.ids };
   }
-  if (t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style)) return { error: `it wears ${styleName(style, doc, withMapLooks(doc, library))} already` };
+  const worn = t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style);
+  if (worn && back) return 'error' in back ? back : { command: back, ids: t.ids };
+  if (worn) return { error: `it wears ${styleName(style, doc, withMapLooks(doc, library))} already` };
   const r = applyLookCommand(doc, t.ids, style, { look: opts.look, library });
   return 'error' in r ? r : { command: r, ids: t.ids };
 }
