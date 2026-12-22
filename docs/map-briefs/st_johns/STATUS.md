@@ -29,7 +29,7 @@ Landed on 2026-12-21: the step sheets show our own pictures only, with a card fo
 | # | Item | Who | Why it matters |
 |---|---|---|---|
 | B1 | Review, check and land the flagpole | lane B's lead | the one released map edit |
-| B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; the ground part wants one more condition first (RECHECK, section 2) | core-feel | the pool is a trap today |
+| B2 | The pool's ladder and the ground by the chapel (`wip/stj-pool-chapel`), claim STJ-POOL-SEAM; measured again and right at 2a0b2cca5 | core-feel | the pool is a trap today |
 | B3 | The jump from the bottom of deep water; the bright line in the clear sky | lane B's lead names a writer | faults on every map |
 | B4 | Requests 1 to 9: the pieces that remove faults seen today | lane A | the chapel's white wall, three open stairs, blank hall ends |
 | B5 | Request 18: headless steps for painting a part, placing a light, bending a path | lane A | three more repairs could be made at once: the white wall, the 28 dark lamp posts, the curved wall |
