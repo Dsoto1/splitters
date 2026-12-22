@@ -7199,6 +7199,7 @@ export class Match {
     m.aimPitch = 0;
     m.speed = m.velY = m.slide = 0;
     m.vel = { x: 0, z: 0 };
+    m.moveOwed = false;
     m.airborne = m.afloat = false;
     m.push = { x: 0, z: 0 };
     m.lastHitBy = null;
@@ -8753,6 +8754,8 @@ export class Match {
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
+    // (A step skipped far from everyone, relaxedMove, is owed by the life that skipped it: S02.)
+    c.moveOwed = false;
     c.yaw = sp.yaw;
     c.pitch = at?.pitch ?? 0;
     c.health = c.maxHealth;
