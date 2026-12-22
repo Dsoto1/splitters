@@ -1,11 +1,15 @@
-import type { GameEvent, WeaponDefinition } from '@tiletrigger/shared';
+import { BUILDER_WEAPON, type GameEvent, type WeaponDefinition } from '@tiletrigger/shared';
 import type { OneShot } from './characterAnimator.ts';
 
 /** The match's events that a body on the screen acts out: a swing, punch or kick, a throw, a shield planted or taken back. */
 export type ActedEvent = Extract<GameEvent, { e: 'melee' | 'throw' | 'plant' }>;
 
-/** A shot of this weapon is a swing, which the match answers with `melee`. */
-export const isSwing = (def: WeaponDefinition, alt = false): boolean => def.kind === 'melee' && !alt;
+/**
+ * A shot of this weapon is a swing, which the match answers with `melee` (Match.fireNow). Not the tools held like a blade
+ * (`kind: 'melee'`) that throw a hook or heal: the match says nothing of a swing for them, so nobody's body makes one; nor the builder,
+ * whose click places a piece in Fort Wars (the mode takes it): where it does swing, the match's word plays it.
+ */
+export const isSwing = (def: WeaponDefinition, alt = false): boolean => def.kind === 'melee' && !alt && !def.grapple && !def.heal && def.id !== BUILDER_WEAPON;
 
 /** How long a swing drawn as it was made waits for the match's word on it (ms): past that the match didn't take it. */
 const SWING_WORD_MS = 1500;

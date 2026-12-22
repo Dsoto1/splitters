@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { BUTTON_FIRE, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_THROW, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, initPhysics, unarmedStrike, weaponCode, type MapDocument, type PlayerInput } from '@tiletrigger/shared';
+import { BUTTON_FIRE, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_THROW, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, DEFAULT_FORTS_RULES, PhysicsWorld, initPhysics, loadMap, unarmedStrike, weaponCode, type MapDocument, type PlayerInput } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { OwnSwings, eventClip, isSwing } from '../src/game/eventClip.ts';
@@ -69,14 +70,15 @@ function deck(): MapDocument {
 }
 
 /** One player acts, by their own prediction beside the real match, as session.ts drives the view: what each body played. */
-function play(act: Act, who: 'first' | 'second', screen: Screen) {
-  const match = new Match(deck(), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
+function play(act: Act, who: 'first' | 'second', screen: Screen, match = new Match(deck(), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 })) {
   const one = match.addHuman('one')!;
   const two = match.addHuman('two')!;
   match.step();
   const actor = who === 'first' ? one : two;
-  one.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
-  two.move = { pos: { x: 32, y: 0, z: 0 }, velY: 0, grounded: true };
+  if (match.rules.mode !== 'core.forts') {
+    one.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
+    two.move = { pos: { x: 32, y: 0, z: 0 }, velY: 0, grounded: true };
+  }
   const def = CORE_WEAPONS[act.weapon]!;
   actor.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0, heat: 0 });
   actor.current = weaponCode(def);
@@ -141,9 +143,19 @@ describe('a swing, punch, kick, throw and shield plant play on the body of whoev
     });
   }
 
+  it('building in Fort Wars is no swing: the click places a piece (the mode takes it)', () => {
+    const r = loadMap(readFileSync(new URL('../../../maps/fort_meadow.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('fort_meadow does not load');
+    for (const view of ['third', 'first'] as const) {
+      expect(play({ ...ACTS.builder!, clips: [], presses: 2 }, 'first', { players: 2, view }, new Match(r.map, { ...DEFAULT_FORTS_RULES, fortBuildSeconds: 60 })), view).toEqual({ first: [], second: [], events: 0 });
+    }
+  });
+
   it('a medkit or grapple used just before a real swing takes nothing from it', () => {
     for (const tool of ['core.medkit', 'core.grapple', 'core.medi_beam']) expect(isSwing(CORE_WEAPONS[tool]!), tool).toBe(false);
-    for (const blade of ['core.knife', 'core.katana', 'core.riot_shield', 'core.builder', 'core.battle_axe']) expect(isSwing(CORE_WEAPONS[blade]!), blade).toBe(true);
+    // (The builder's click is the mode's in Fort Wars: where it does swing, the match's word plays it.)
+    expect(isSwing(CORE_WEAPONS['core.builder']!)).toBe(false);
+    for (const blade of ['core.knife', 'core.katana', 'core.riot_shield', 'core.battle_axe']) expect(isSwing(CORE_WEAPONS[blade]!), blade).toBe(true);
     // (The axe's second trigger is its barrel; a gun never swings.)
     expect([isSwing(CORE_WEAPONS['core.battle_axe']!, true), isSwing(CORE_WEAPONS['core.rifle']!)]).toEqual([false, false]);
   });
