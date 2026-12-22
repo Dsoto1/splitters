@@ -181,6 +181,9 @@ measured on a shared screen). So on their own screen they are safe that much ear
 | Online 50 + 50 ms, 30 / 60 fps | 34 / 39 % | 158 / 125 ms, 247 / 230 ms | 217 / 230 ms |
 | Online 100 + 50 ms, 30 / 60 fps | 38 / 45 % | 158 / 141 ms, 280 / 280 ms | 250 / 280 ms |
 
+B1 also takes hits away that today's stamp gives, far fewer: on a shared screen 74 of 5,854 at 30 fps and 73 of 6,258 at 60, with late
+snapshots 140 of 6,188 and 58 of 6,416 (`cover-payer.py` on the same rounds). The counts in the other sections are what is left over.
+
 The shares belong to this drill (a run to cover and 0.4 s after it), not to a match; the times don't depend on that.
 Online the target here is the host. A target who is a joined player adds their own delay, which is not in these numbers.
 
@@ -290,7 +293,7 @@ was compared with what this report's own rounds give for the same spots on the b
 | Seat 2, 30 fps, both builds | 94 | 79 / 79.1 ± 2.3 | 91 / 89.2 ± 1.8 |
 | Seat 1, 60 fps, today's build | 48 | 47 / 45.4 ± 1.3 | 48 / 46.9 ± 0.9 |
 | Seat 2, 60 fps, B1 | 44 | 41 / 41.1 ± 1.3 | 42 / 42.3 ± 1.0 |
-| Seat 2, 60 fps, today's build | | *running* | *running* |
+| Seat 2, 60 fps, today's build | 49 | 45 / 45.4 ± 1.3 | 46 / 47.3 ± 1.0 |
 
 In all of them: no round judged otherwise than the match judged it, none lost, none that reached the match with another stamp than
 the shooting seat's frame had. The right button was tried by hand in both seats, not in this proof.
