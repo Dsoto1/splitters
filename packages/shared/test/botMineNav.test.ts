@@ -7,6 +7,7 @@ import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, getWeapon, initPhys
 import { Match, initNavigation } from '../src/match.ts';
 import { THROWABLE_DEFS } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
+import { EAST, act, block, button, rule } from './kit20.ts';
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 function yard(w: number): MapDocument {
@@ -499,5 +500,81 @@ describe('bots and Proximity Mines', () => {
     expect(on(0)?.id).toBe(1);
     // A floor above, and a gentle ramp that is well over it by then: not on the way.
     expect(b.proxOn([mine], { x: 0, y: 7, z: 0 }, { x: 0, y: 7, z: 8 }, () => 2.8)).toBeNull();
+  });
+
+  /**
+   * Its goal is behind a locked door on its left; the button that opens it is at the far end of the lane on its right, with a
+   * mine half way there. `way`: a second way past the mine, behind a wall beside the lane.
+   */
+  function toButton(whose: 'mate' | 'foe', way: boolean) {
+    const cells: [number, number][] = [0, 1, 2, 3, 4, 5].map((x) => [x, 0]);
+    if (way) cells.push([2, 1], [3, 1], [4, 1]);
+    const doc = makeMap(cells.map(([x, z]) => ({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 as const })), [[8, 0, 0], [40, 0, 0]]);
+    doc.entities.push(
+      { id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen: false, locked: true, auto: true },
+      ...[-1, 1].map((s) => block(`wall_${s + 1}`, [4, 0, s * 2.75], { size: [0.4, 3, 2.5] })),
+      ...(way ? [block('wall_way', [24, 0, 4], { size: [10, 3, 0.4] })] : []),
+      button('button_1', [42, 0, 0]),
+    );
+    doc.logic.rules.push(rule({ when: { event: 'button_pressed', target: 'button_1' }, do: [act('door_unlock', { target: 'door_1' }), act('door_open', { target: 'door_1' })] }));
+    const loaded = loadMap(doc);
+    if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+    const m: Any = new Match(loaded.map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
+    const foe: Any = m.addHuman('far');
+    const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
+    const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team });
+    const mate: Any = m.addHuman('mate', undefined, team);
+    for (let i = 0; i < 3; i++) m.step();
+    const def = getWeapon('core.rifle');
+    bot.weapons.clear();
+    bot.weapons.set(weaponCode(def), { def, mag: 30, reserve: 90, alt: 0 });
+    bot.current = weaponCode(def);
+    bot.move = { ...bot.move, pos: { x: 8, y: 0, z: 0 }, velY: 0 };
+    const mine = plant(m, whose === 'mate' ? mate : foe, { x: 24, y: 0, z: 0 });
+    const act0 = bot.bot.act;
+    bot.bot.act = function (v: Any, ...r: Any[]) {
+      const f = this.followPathTo;
+      this.followPathTo = (vv: Any) => f.call(this, vv, { x: 0, y: 0, z: 0 }, false);
+      try {
+        return act0.call(this, { ...v, others: [] }, ...r);
+      } finally {
+        delete this.followPathTo;
+      }
+    };
+    const out = { pressedAt: Infinity, near: Infinity, goneAt: Infinity, there: Infinity, shots: 0, hurt: 0 };
+    const start = bot.health;
+    for (let k = 0; k < 60 * 60 && out.there === Infinity; k++) {
+      for (const o of [foe, mate]) o.move = { ...o.move, pos: { x: 32, y: 0, z: 90 } };
+      const pressed = m.step().some((e: Any) => e.e === 'button' || e.e === 'button_pressed');
+      if (out.pressedAt === Infinity && (pressed || (m.scenario.doorOpen('door_1') ?? 0) > 0)) out.pressedAt = k / 60;
+      const d = Math.hypot(bot.move.pos.x - 24, bot.move.pos.z);
+      if (m.projectiles.some((x: Any) => x.id === mine.id)) out.near = Math.min(out.near, d);
+      else if (out.goneAt === Infinity) out.goneAt = d;
+      if (bot.move.pos.x < 2) out.there = k / 60;
+    }
+    out.shots = bot.bot.proxPopped;
+    out.hurt = start - bot.health;
+    return out;
+  }
+  it('an enemy\'s mine on the way to the button that opens its door: round it, presses, and goes through', () => {
+    const r = toButton('foe', true);
+    expect(r.pressedAt).toBeLessThan(30);
+    expect(r.there).toBeLessThan(60);
+    expect(r.near).toBeGreaterThan(4);
+    expect([r.shots, r.hurt, r.goneAt]).toEqual([0, 0, Infinity]);
+  });
+  it('its own side\'s mine on the way to the button: over it, and presses', () => {
+    const r = toButton('mate', true);
+    expect(r.pressedAt).toBeLessThan(15);
+    expect(r.near).toBeLessThan(1);
+    expect([r.shots, r.hurt, r.goneAt]).toEqual([0, 0, Infinity]);
+    expect(r.there).toBeLessThan(30);
+  });
+  it('an enemy\'s mine on the only way to the button: shoots it from outside its blast, then presses', () => {
+    const r = toButton('foe', false);
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.pressedAt).toBeLessThan(20);
+    expect([r.shots, r.hurt]).toEqual([1, 0]);
+    expect(r.there).toBeLessThan(35);
   });
 });
