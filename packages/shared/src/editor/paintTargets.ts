@@ -20,7 +20,7 @@ import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
-import { dressBuildingCommand, structureCopies, type BuildingDress } from './buildTool.ts';
+import { dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -106,10 +106,13 @@ export const takesGround = (slot: SurfaceSlot | null): boolean => slot === 'floo
  * Why `material` can't go on this target, or null when it can: a ground material (gravel, grass, sand…) goes on a
  * tile's floors and roofs only; walls, trim, pillars, the underside and metal never take one (the owner's answer 2a).
  * A block is one material on every face and is often a slab or a ramp (a set piece's asphalt ramp): it may.
+ * A building that holds both a plinth and a basement (joined so before 2026-12-22) takes no change, paint neither.
  */
 export function materialRefusal(target: StructureTarget, material: string): string | null {
   const def = coreMaterials.get(material);
   if (!def) return `${material} is not a material`;
+  const building = target.kind === 'part' ? target.def.building : undefined;
+  if (building?.plinth && building.storeys.some((s) => s.z < 0)) return PLINTH_ON_BASEMENT;
   if (def.category !== 'Ground') return null;
   const slot = target.kind === 'block' ? null : target.slot;
   if (slot === null || takesGround(slot)) return null;

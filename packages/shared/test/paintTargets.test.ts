@@ -11,17 +11,22 @@ import {
   MapActions,
   SetPieceDefinition,
   applyCommand,
+  blockBoxes,
   buildMapDecor,
   buildMapGeometry,
+  buildingDefinition,
   builtInSetPieces,
   coreCatalog,
   coreMaterials,
   drawnSlots,
+  emptyPaint,
   explodeSetPieceCommand,
   expandSetPieces,
   loadMap,
   materialRefusal,
+  plinthCommand,
   roleTakesGround,
+  roomCommand,
   serializeMap,
   structurePaintCommand,
   structurePaintTarget,
@@ -268,6 +273,31 @@ describe('Structure paint: what a click does', () => {
     expect(Object.keys(after.setPieces![0]!.overrides!.paint!).map(Number)).toEqual(asphalt);
     const drawn = expansion(after).map.entities.filter((e) => asphalt.some((i) => e.id === `sp_dock_${i}`));
     expect(drawn.every((e) => e.kind === 'block' && e.material === 'core.pbr_brick_old')).toBe(true);
+  });
+});
+
+describe('Structure paint on a building that takes no change', () => {
+  it('says why: a plinth and a basement at once (joined so before 2026-12-22); it changed nothing without a word', () => {
+    const run = (doc: MapDocument, r: ReturnType<typeof roomCommand>): MapDocument => {
+      if ('error' in r) throw new Error(r.error);
+      return applyCommand(doc, r.command);
+    };
+    const bays = { x0: 20, y0: 20, x1: 21, y1: 21 };
+    const ground = run(makeMap([]), roomCommand(makeMap([]), bays, 0, 'room', library));
+    const dug = run(ground, roomCommand(ground, bays, -1, 'room', library));
+    const both: MapDocument = { ...dug, setPieceDefs: dug.setPieceDefs!.map((d) => ({ ...d, ...buildingDefinition(d.id, d.displayName, { ...d.building!, plinth: 0.5 }) })) };
+    const id = both.setPieces![0]!.id;
+    const wall = (doc: MapDocument) => ok(target(doc, blockBoxes(expansion(doc).map).find((b) => b.sourceId.startsWith(`sp_${id}_`))!));
+    const WHY = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+    expect(emptyPaint(structurePaintCommand(both, wall(both), BRICK, 'surface', 'part'))).toBe(true);
+    expect(materialRefusal(wall(both), BRICK.material)).toBe(WHY);
+    expect(() => new MapActions(both).step({ op: 'paint', id, part: 0, material: BRICK.material, scope: 'piece' })).toThrow(`Can't paint: ${WHY}`);
+    // As told: its Plinth at None, it takes paint. So does a building with only one of the two.
+    const mended = run(both, plinthCommand(both, id, null, library));
+    for (const doc of [mended, dug, run(ground, plinthCommand(ground, id, 0.5, library))]) {
+      expect(materialRefusal(wall(doc), BRICK.material)).toBeNull();
+      expect(emptyPaint(structurePaintCommand(doc, wall(doc), BRICK, 'surface', 'part'))).toBe(false);
+    }
   });
 });
 

@@ -186,7 +186,7 @@ export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 
 }
 
 /** (v68) A plinth's base is solid ground under the floor: no basement under it, dug there or joined to it. */
-const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
 
 /**
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
