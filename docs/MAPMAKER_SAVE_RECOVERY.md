@@ -41,6 +41,10 @@ save opens its newest readable version).
   asked, and Open… listed the save as an unsaved draft. A later edit's draft dropped off the list the same way, though
   it was stored. Now the entry goes only if it is the cleared row's, and the clean-up asks storage, in the write that
   deletes.
+- **A later edit's draft names the save it follows** (DRAFT-BASE, same day). An edit made while a Save was still
+  writing, its draft stored before the Save ended, named the save before that one as its start: a reload spoke of "a
+  newer save", the tab's own, and the next Save asked about one "somewhere else". Nothing was lost. The draft is written
+  once more as the Save ends, on that save.
 - **A draft that is the very save isn't unsaved** (same). For those left from before: when a reload finds a newer save,
   or Open… opens a draft, the two files are compared as they stand (their save time aside). Equal: the save opens and the
   draft goes, if it is still the row that was compared (another tab's newer write of it stays). Anything that differs, a

@@ -96,7 +96,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
 - Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
-- Fixed: MapMaker, opened again after a Save made right after an edit, could say your changes were unsaved and a newer save was in your maps, though everything was saved, and list that save as an unsaved draft in Open…. Drafts left like that now go by themselves.
+- Fixed: MapMaker, opened again after a Save with an edit right before or right after it, could say a newer save was in your maps when it was your own, call saved changes unsaved, and list that save as an unsaved draft in Open…. Drafts left like that now go by themselves.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

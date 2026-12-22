@@ -474,6 +474,9 @@ export class MapSaving {
     this.adopted = undefined;
     this.draftFailed = false;
     this.savedRevision = revision;
+    // (DRAFT-BASE) A later edit's draft the autosave already wrote names the save before this one as its start: written
+    // once more, on this save, or a reload would speak of "a newer save" that is this tab's own, and Save would ask.
+    if (this.isDirty() && this.autosaveTimer === undefined) this.flushDraft();
     this.app.topBar.updateTopBar();
     this.app.toast(`Saved "${stored.metadata.name}"`);
     // A draft the autosave wrote while this Save waited lands after its cleanup: cleared, once draft writes in flight

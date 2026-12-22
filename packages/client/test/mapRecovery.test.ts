@@ -334,6 +334,42 @@ describe('MR01: a slow Save and a later draft', () => {
     expect([found.saved, found.drafts]).toEqual(['Saved', []]);
   });
 
+  // DRAFT-BASE (22 Dec 2026, a replay in real pages): that later draft named the save before the one under way as its
+  // start, so a reload spoke of "a newer save", this very tab's, and Save asked about one "somewhere else".
+  for (const [how, during] of [
+    ['its draft written while the Save is under way', true],
+    ['its draft written after it', false],
+  ] as const) {
+    it(`an edit made right after Ctrl+S, ${how}: after a reload no other save is spoken of, and Save asks nothing`, async () => {
+      const t = await tab(await starter('map_x', 'Alpha'));
+      expect(await t.s.save()).toBe(true);
+      await settle(5);
+      t.rename('Saved');
+      const release = holdWrites(LIBRARY);
+      const saving = t.s.save();
+      t.rename('Later');
+      if (during) {
+        t.s.flushDraft();
+        await until(() => t.lib.listDraftEntries().some((d) => d.name === 'Later'));
+      } else t.s.scheduleAutosave();
+      release();
+      expect(await saving).toBe(true);
+      // (The autosave's 0.4 s, where it is still to come.)
+      await until(() => t.s.autosaveTimer === undefined);
+      expect(await t.s.draftWrites).toBe(true);
+      expect(t.s.isDirty()).toBe(true);
+      vi.resetModules();
+      page.clear();
+      const again = await tab(await starter('map_blank', 'Blank'), t.session);
+      expect(await again.s.resume({ id: 'map_x', name: 'Saved' })).toBe(true);
+      expect([again.history.doc.metadata.name, again.s.isDirty(), again.toasts]).toEqual(['Later', true, ['Back to "Later" after the reload: your unsaved changes are here']]);
+      expect(await again.s.save()).toBe(true);
+      await settle();
+      const found = await whatAFreshPageFinds('map_x');
+      expect([found.saved, found.drafts]).toEqual(['Later', []]);
+    });
+  }
+
   // The list is read again when another tab saves (and as Open… opens): a draft listed at that very moment, its write
   // not done, dropped off it, and the clean-up after a Save found nothing to clear.
   it('a draft that dropped off the list as it was read again is cleared by the Save that covers it', async () => {
