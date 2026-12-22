@@ -1,0 +1,96 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { buildMapGeometry, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { BorderVisuals } from '../src/borderVisuals.ts';
+import type { MapStyler } from '../src/mapMeshes.ts';
+import { makeMap } from '../../shared/test/helpers.ts';
+
+// MapMaker: the border outside (cliffs, forest, a fence, a shore …) stands on the map's edge, so it is drawn again when
+// the edge is sculpted. It used to stay where it was until the map was opened again.
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+type Style = 'cliffs' | 'skyline' | 'forest' | 'fence' | 'water' | 'coast';
+
+/** A flat map 160 m across, `style` on its west side; with `bounds`, the line lies 20 m inside the ground. */
+function flat(style: Style, bounds = false): MapDocument {
+  const m = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+  m.terrain = { ...newTerrain(160, 2, [0, 0], 'grass'), boundary: true };
+  // (One low point in the middle, so the lowest ground stays the same whatever the edge does.)
+  m.terrain.heights[40 * m.terrain.cols + 40] = -200;
+  if (bounds) m.bounds = { min: [-60, -60], max: [60, 60] } as MapDocument['bounds'];
+  m.backdrop = { sky: 'plain', scenery: 'none', ground: 'grass', haze: 0, border: 'none', borderSides: { west: style } };
+  return m;
+}
+
+function edited(doc: MapDocument, change: (t: TerrainData) => void): MapDocument {
+  const terrain = structuredClone(doc.terrain!);
+  change(terrain);
+  return { ...doc, terrain };
+}
+
+/** Six points in the middle of a column raised by 4 m. */
+const raise = (col: (t: TerrainData) => number) => (t: TerrainData) => {
+  for (let r = 38; r < 44; r++) t.heights[r * t.cols + col(t)] = 400;
+};
+const west = raise(() => 0);
+const east = raise((t) => t.cols - 1);
+const middle = raise(() => 50);
+
+async function open(doc: MapDocument) {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const s = new Scene(engine);
+  const border = new BorderVisuals(s, { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler);
+  const show = async (d: MapDocument) => {
+    border.update(d, buildMapGeometry(d));
+    await border.ready;
+  };
+  await show(doc);
+  /** Where everything drawn is: every point of every mesh, and every copy's place. */
+  const places = () => s.meshes.map((m) => [m.name, m.position.asArray(), [...(m.getVerticesData('position') ?? [])], [...((m as unknown as { thinInstanceGetWorldMatrices?: () => { m: ArrayLike<number> }[] }).thinInstanceGetWorldMatrices?.() ?? [])].map((x) => Array.from(x.m))]);
+  return { s, show, places, meshes: () => [...s.meshes] };
+}
+
+describe("sculpting a map's edge in MapMaker", () => {
+  it.each<Style>(['cliffs', 'skyline', 'forest', 'fence', 'water', 'coast'])('the %s outside follow the edge, and go back with an undo', async (style) => {
+    const doc = flat(style);
+    const { show, places } = await open(doc);
+    const before = places();
+    expect(before.length).toBeGreaterThan(0);
+    const up = edited(doc, west);
+    await show(up);
+    const after = places();
+    expect(after).not.toEqual(before);
+    // Just what opening the map afresh draws, and nothing left over.
+    expect(after).toEqual((await open(up)).places());
+    await show(doc);
+    expect(places()).toEqual(before);
+  });
+
+  it('follow it too where the line lies inside the ground', async () => {
+    const doc = flat('forest', true);
+    const { show, places } = await open(doc);
+    const before = places();
+    await show(edited(doc, raise((t) => Math.round((-60 - t.origin[0]) / t.spacing))));
+    expect(places()).not.toEqual(before);
+  });
+
+  it('are left alone, the very same meshes, when the edit was anywhere else', async () => {
+    const doc = flat('cliffs');
+    const { show, meshes } = await open(doc);
+    const was = meshes();
+    await show(edited(doc, middle));
+    // (A side without a border has nothing standing on it.)
+    await show(edited(doc, east));
+    await show({ ...doc, terrain: structuredClone(doc.terrain) });
+    const now = meshes();
+    expect(now.length).toBe(was.length);
+    expect(now.every((m, i) => m === was[i])).toBe(true);
+  });
+});
