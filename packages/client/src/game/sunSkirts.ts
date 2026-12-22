@@ -82,10 +82,12 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
   // foot on the ground) lights nothing.
   const low = new Map<number, number>();
   const square = (x: number, z: number) => mix(mix(29, x), z);
+  // (Set off by an odd bit: tiles meet on whole metres, and a hair's breadth there must not change the square.)
+  const sq = (v: number) => Math.floor((v + 0.37) / REACH);
   for (const [x, y, z] of ground)
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
-        const k = square(Math.floor(x / REACH) + i, Math.floor(z / REACH) + j);
+        const k = square(sq(x) + i, sq(z) + j);
         if (y < (low.get(k) ?? Infinity)) low.set(k, y);
       }
   for (const f of faces) {
@@ -93,8 +95,8 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
     for (const p of f.corners) (x0 = Math.min(x0, p[0])), (x1 = Math.max(x1, p[0])), (z0 = Math.min(z0, p[2])), (z1 = Math.max(z1, p[2])), (y0 = Math.min(y0, p[1]));
     // (An underside shows nothing of the sun, and a wall is lit down to the floor it stands on.)
     if (f.normal[1] < 0.01) continue;
-    for (let x = Math.floor(x0 / REACH) - 1; x <= Math.floor(x1 / REACH) + 1; x++)
-      for (let z = Math.floor(z0 / REACH) - 1; z <= Math.floor(z1 / REACH) + 1; z++) {
+    for (let x = sq(x0) - 1; x <= sq(x1) + 1; x++)
+      for (let z = sq(z0) - 1; z <= sq(z1) + 1; z++) {
         const k = square(x, z);
         if (y0 < (low.get(k) ?? Infinity)) low.set(k, y0);
       }
@@ -129,7 +131,7 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
       if (len < SHORT) continue;
       const mx = (p[0] + q[0]) / 2;
       const mz = (p[2] + q[2]) / 2;
-      if (Math.max(p[1], q[1]) - 0.05 < (low.get(square(Math.floor(mx / REACH), Math.floor(mz / REACH))) ?? Infinity)) continue;
+      if (Math.max(p[1], q[1]) - 0.05 < (low.get(square(sq(mx), sq(mz))) ?? Infinity)) continue;
       d = [d[0] / len, d[1] / len, d[2] / len];
       const lead = Math.abs(d[0]) > 1e-3 ? d[0] : Math.abs(d[1]) > 1e-3 ? d[1] : d[2];
       if (lead < 0) d = [-d[0], -d[1], -d[2]];
@@ -176,7 +178,7 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
     const id = key(e.dir, Math.floor(e.foot[0] / GRID), Math.floor(e.foot[1] / GRID), Math.floor(e.foot[2] / GRID), 0);
     let list = runs.get(id);
     if (!list) runs.set(id, (list = []));
-    const run = list.find((r) => near(r.n, n, 1e-4) && near(r.e.dir, e.dir, 1e-4) && near(r.e.out, e.out, 1e-4) && near(r.e.foot, e.foot, 2e-4));
+    const run = list.find((r) => near(r.n, n, 1e-4) && near(r.e.dir, e.dir, 1e-4) && near(r.e.out, e.out, 1e-4) && near(r.e.foot, e.foot, NEAR));
     if (run) for (const m of e.met) run.met.push(m);
     else {
       const made = { e, n, met: e.met };
