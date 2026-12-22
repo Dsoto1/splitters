@@ -121,3 +121,11 @@ Lane A's two folders on `wip/notes-lead` (`docs/design/art/2026-12-22-art02-g3-r
 | A tile-built map (walls from tiles, as `maps/jade_sanctum.json`) | No: no building, so no trim | Mine, by reading the map file; follows from theirs |
 
 Nothing wears D until a shipped style gives the three kinds of trim; none does (theirs), and nothing here switches one on.
+
+### Beside the owner's independent visual review
+
+`docs/reviews/ancient-suns-visuals.md` on `claude/affectionate-gauss-yy858j` 4b28c0998; I read its section 2.2 only (what the look can reach) and nothing about the stages themselves.
+
+- **It says most fixed walls cannot wear look D today. My table says the same, and the code agrees with both:** trim is worked out for a piece only if it is a building (`setPieceTrim`, `packages/shared/src/map/setPieces.ts:625`: `if (!b) return [];`). Kit tiles, fixed pieces and free blocks are not buildings, so they get none. Every wall in my pictures is a building's wall; I have no picture of a kit tile or a fixed piece in D, and by the code there is nothing to see on them.
+- **One difference in the wording, small:** the review lists free blocks as taking none and does not mention a free-standing wall drawn with the Build tool, which lane A found takes D in part (band on both faces, damp on one, no cornice). That is lane A's check, not seen by me; by the code a Build-tool wall is building data, so lane A's row stands and the review's sentence is right for free blocks and silent on that wall.
+- **What follows for this page:** everything measured here holds for building walls. If look D is to reach fixed walls by some later route, the fighter, sun and cost checks have to be made again on those pieces; nothing here speaks for them.
