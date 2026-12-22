@@ -559,10 +559,29 @@ describe("the Gable Annex's west wall: plain, a blind arch or the east wall's wi
     }
   });
 
-  it('costs no more solid blocks than the plain annex had (18), and its window no block at all', () => {
+  it("the arch's lowest stones stand on stone, down to the ground", () => {
+    const map = withPiece(ANNEX, { west: 'arch' });
+    const solid = buildMapGeometry(map);
+    const ring = buildMapDecor(map).filter((b) => b.kind === 'trim' && b.max[0] < 1.8 && b.min[0] > 1.3 && !b.pitch);
+    const foot = Math.min(...ring.map((b) => b.min[1]));
+    const lowest = ring.filter((b) => b.min[1] < foot + 0.01);
+    // One each side of the opening, in the wall's face and at the back of it.
+    expect(lowest.length).toBe(4);
+    const over: string[] = [];
+    for (const stone of lowest) {
+      for (const x of [stone.min[0] + 0.01, stone.max[0] - 0.01]) {
+        for (const z of [stone.min[2] + 0.02, stone.max[2] - 0.02]) {
+          for (const y of range(0.02, foot - 0.01, 0.1)) if (!solid.some((b) => [x, y, z].every((v, k) => v > b.min[k]! && v < b.max[k]!))) over.push(`${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`);
+        }
+      }
+    }
+    expect(over.slice(0, 6), `${over.length} places with nothing under a stone`).toEqual([]);
+  });
+
+  it('costs no more solid blocks than the plain annex had (18), the arch one more for its feet, the window none at all', () => {
     const plain = withPiece(ANNEX);
     expect(count(plain, 'block')).toBe(17);
-    expect(count(withPiece(ANNEX, { west: 'arch' }), 'block')).toBe(18);
+    expect(count(withPiece(ANNEX, { west: 'arch' }), 'block')).toBe(19);
     const window = withPiece(ANNEX, { west: 'window' });
     expect([count(window, 'block'), count(window, 'prop')]).toEqual([17, count(plain, 'prop') + 2]);
   });
