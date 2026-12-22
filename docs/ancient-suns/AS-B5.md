@@ -169,7 +169,7 @@ Cost grows with the number of worn houses in view. It goes through the merged le
 
 **Not in this estimate:** a real Desert City with worn styles (G3), hardware frame times, a phone, and how the 17 houses split across merge chunks (draws are the most uncertain row).
 
-## AS-B5-WEAR-G2: weathering and friezes together (core-feel, 2026-12-21 23:40 to 2026-12-22 03:10 UTC)
+## AS-B5-WEAR-G2: weathering and friezes together (core-feel, 2026-12-21 23:40 to 2026-12-22 02:58 UTC)
 
 **In short.** Together they cost what they cost apart, and neither changes how the other reads. The damp foot and the frieze read at 6 and 18 m; the salt line hardly does. With a cornice the bands read as one design; without one, on plaster and sandstone, the pale floor-slab edge right over the frieze makes a fourth stripe. **One defect to fix before a style gets a frieze: it lets a thin line of sun through the wall on High and Medium.**
 
@@ -221,7 +221,7 @@ Cost grows with the number of worn houses in view. It goes through the merged le
 
 - **Frieze and damp foot hold still:** each band's mean brightness moves at most 2.3 % between steps, the pattern's contrast by 1 to 2 levels of 255.
 - **Salt winks on High:** at one pixel high, pieces of the line come and go from step to step (`strafe-crop.jpg`, plaster).
-- **Not from the bands:** on High a dark hairline flashes between the window and the door on the tile house, plain too (`hairline.jpg`). It is at a join of two wall pieces.
+- **Not from the bands:** on High a dark hairline flashes between the window and the door on the tile house, plain too (`hairline.jpg`). It looks like the join of two wall pieces (not traced).
 - This is a stepped camera and means over regions. It is not a video, and not a person's eye.
 
 ### The terrace (frieze foot 6.20 m up)
