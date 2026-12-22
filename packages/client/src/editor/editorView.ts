@@ -683,7 +683,7 @@ export class EditorView {
     this.backdrop.build(shown, boxes);
     this.breakMarks.update(boxes);
     this.showWeather(doc);
-    this.border.update(doc, boxes);
+    this.border.update(shown, boxes);
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
     const water = mapLiquids(doc.entities, shown.terrain).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');

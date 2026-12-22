@@ -226,6 +226,8 @@ trees (`border_canopy`) comes down to the ground over its last 40 m where that f
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
+The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when the ground on or past a line that has one
+changed (`edgeKey` in `borderVisuals.ts`). Test: `packages/client/test/borderSculpt.test.ts`.
 
 ### Lamps' tiles: no dark band at the view's edge
 

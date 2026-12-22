@@ -95,7 +95,7 @@ export class BorderVisuals {
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, doc.terrain ? doc.terrain.heights.length + doc.terrain.heights[0]! : 0]);
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges)]);
     if (key === this.key) return;
     this.dispose();
     this.key = key;
@@ -573,6 +573,40 @@ export class BorderVisuals {
     water.specularPower = 96;
     this.add(sea.mesh('border_sea', this.scene, water));
   }
+}
+
+/**
+ * The ground the border stands on, as a short key: the grid, and a hash of the heights on and past the lines that have a
+ * border (a metre or two inside them too: the fence stands there). Ground sculpted anywhere else leaves it the same.
+ */
+function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
+  const t = doc.terrain;
+  if (!t) return '';
+  // The first and last column and row of the ground that is inside every bordered line.
+  const min: [number, number] = [-Infinity, -Infinity];
+  const max: [number, number] = [Infinity, Infinity];
+  for (const e of edges) {
+    const axis = e.out[0] === 0 ? 1 : 0;
+    const at = (e.a[axis] - t.origin[axis]) / t.spacing;
+    if (e.out[axis] > 0) max[axis] = Math.floor(at - 1 / t.spacing) - 1;
+    else min[axis] = Math.ceil(at + 1 / t.spacing) + 1;
+  }
+  let h = 0x811c9dc5;
+  let g = 0;
+  for (let r = 0; r < t.rows; r++) {
+    const all = r < min[1] || r > max[1];
+    for (let c = 0; c < t.cols; c++) {
+      if (!all && c >= min[0] && c <= max[0]) {
+        // (On to the last column inside.)
+        c = Math.min(max[0], t.cols - 1);
+        continue;
+      }
+      const y = t.heights[r * t.cols + c]!;
+      h = Math.imul(h ^ y, 0x01000193);
+      g = Math.imul(g + y, 0x9e3779b1) ^ (g >>> 15);
+    }
+  }
+  return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
 }
 
 /** The order of the sides going round (each edge runs from its previous side to its next). */
