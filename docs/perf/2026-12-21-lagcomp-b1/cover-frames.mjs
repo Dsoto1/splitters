@@ -256,11 +256,14 @@ async function one(who, fps, delay) {
   if (online) {
     const want = Math.round(down * 0.06), wantUp = 1 + Math.round(up * 0.06);
     for (let i = 0; i < 12; i++) await frame(FT);
+    let usual = 0;
     for (let i = 0; i < 12; i++) {
       const f = await frame(FT);
       const got = await sim((m, me, c) => ({ last: m.slots[c].lastSeq, tick: m.tick }), shooter);
       const age = got.tick - f.newest, first = f.made[0];
-      if (!(age >= want && age <= want + 3)) throw new Error(`the wire down: a frame ${age} ticks old, asked ${want}`);
+      // (With one snapshot in 15 held back, frames may be older by that and a snapshot more, but not all of them.)
+      if (age <= want + 3) usual++;
+      if (!(age >= want && age <= want + 3 + (delay ? Math.round(delay * 0.06) + 2 : 0)) || (i === 11 && usual < 3)) throw new Error(`the wire down: a frame ${age} ticks old, asked ${want}`);
       if (i === 11) {
         let n = 0;
         for (; n < 20 && !(await sim((m, me, [c, q]) => m.slots[c].lastSeq >= q, [shooter, first])); n++) { await host.evaluate((ms) => window.__frameClock.step(ms), 1000 / 60); const tick = await sim((m) => m.tick); await sleep(PAUSE); await sPage.evaluate((t) => { window.__tick = t; window.__lagRelease(); }, tick); if (up) await sleep(PAUSE); }
