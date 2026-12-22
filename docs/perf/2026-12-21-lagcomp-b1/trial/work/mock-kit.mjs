@@ -17,6 +17,7 @@ for (const [name, sha] of [['today', '3dcd041de7'], ['b1', 'b29237fb81']]) {
   put(`${name}/index.html`, `<!doctype html><html><head><title>stand-in</title><link rel="icon" href="data:,"><script type="module" src="/assets/index-${name}.js"></script></head><body style="background:#345;height:100vh;margin:0"></body></html>`);
   put(`${name}/assets/index-${name}.js`, `const v = "${sha}", faces = ["core.dale.webp?v=06a51ebed6"];\n(${game.toString()})(v, faces);\n`);
 }
+for (const [name, sha] of [['today', '3dcd041de7'], ['b1', 'b29237fb81']]) put(`${name}/assets/panel-${sha}.js`, 'export const panel = 1;\n');
 put('common/assets/shared.js', '/* */');
 put('common/models/a.glb', 'x');
 put('common/portraits/core.dale.webp', 'x');
@@ -67,6 +68,8 @@ function game(v, faces) {
       const a = place(i), e = me.local.eye, want = Math.atan2(a.x - e.x, a.z - e.z), off = want - me.input.yaw;
       if (Math.abs(off) < 0.12) me.input.yaw += off * 0.2;
     }
+    // (As the game does when its pause menu opens at the end of a run: a panel's code, asked for only then.)
+    if (window.__drill?.done && !window.__mock.panel) { window.__mock.panel = true; void import(`/assets/panel-${v}.js`); }
     window.__mock.n++;
     for (const f of [...after]) f();
     requestAnimationFrame(step);

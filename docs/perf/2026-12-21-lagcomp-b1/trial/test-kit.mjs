@@ -3,7 +3,7 @@
  * The finished kit, tried as its owner will: the zip unpacked into an empty folder, started with a bare environment,
  * and played in a browser that isn't driven as far as the page can tell. Kept outside the kit.
  *
- *   work/no-network.sh node test-kit.mjs --zip b1-evening.zip --shots <dir> [--node18 <a Node 18>] [--size 640x360] [--only b1-60-2] [--full 1]
+ *   work/no-network.sh node test-kit.mjs --zip b1-evening.zip --shots <dir> [--node18 <a Node 18>] [--size 640x360] [--only b1-60-2] [--from b1-30-2] [--full 1]
  *
  * (`no-network.sh`: with no network at all but this machine's own 127.0.0.1.)
  *
@@ -15,7 +15,7 @@
  * assist off, and on for comparison; the three ways back. Then a run left in the middle both ways, and what README.txt
  * promises of the start script. With `--node18` the kit is started with that Node and with this one by turns. `--full 1`:
  * the game without the drill as well (another gun, a death, a return, in both builds). `--only`: these runs alone
- * (build-fps-player, with commas) and the plain start and stop.
+ * (build-fps-player, with commas) and the plain start and stop. `--from`: this run and everything after it.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,6 +34,7 @@ for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^
 const ZIP = path.resolve(args.zip);
 const SHOTS = path.resolve(args.shots);
 const ONLY = args.only ? args.only.split(',').map((x) => x.split('-')).map(([b, fps, who]) => [b, Number(fps), Number(who)]) : null;
+const FROM = args.from ?? null;
 const [W, H] = (args.size ?? '640x360').split('x').map(Number);
 const SHA = { today: '3dcd041de7', b1: 'b29237fb81' };
 const LABEL = { today: 'Today', b1: 'B1' };
@@ -104,13 +105,21 @@ const browser = await chromium.launch({
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const asked = new Set();
 const errors = [];
+/**
+ * What the walk itself does to a page that makes it complain: complaints of that kind, while it does, are its own doing.
+ * `causing(why, kind)` begins it and gives back what ends it. (A page as slow as these may say so a little later: a second.)
+ */
+const doings = [];
+const causing = (why, kind) => { const d = { why, kind, from: Date.now(), to: Infinity, had: [] }; doings.push(d); return () => { d.to = Date.now() + 1000; }; };
+/** With the kit stopped: its three addresses refuse, and a part of the game asked for just then can't be loaded. */
+const STOPPED = ['while the walk had the kit stopped', /net::ERR_CONNECTION_REFUSED http:\/\/127\.0\.0\.1:520[0-2]\/|^Failed to fetch dynamically imported module: http:\/\/127\.0\.0\.1:520[12]\/|^Unable to preload CSS for \/assets\//];
 const dialogs = [];
 const questions = []; // (What the start page itself asked, word for word.)
 let onDialog = (d) => d.accept();
 const hear = (p, who) => {
-  p.on('pageerror', (e) => errors.push(`${who}: ${e.message}`));
+  p.on('pageerror', (e) => errors.push({ at: Date.now(), who, text: e.message }));
   // (Not the files the full builds haven't got either: kit.json lists them.)
-  p.on('console', (m) => m.type() === 'error' && !ABSENT.some((f) => m.location().url.endsWith(f)) && errors.push(`${who}: ${m.text()} ${m.location().url}`));
+  p.on('console', (m) => m.type() === 'error' && !ABSENT.some((f) => m.location().url.endsWith(f)) && errors.push({ at: Date.now(), who, text: `${m.text()} ${m.location().url}` }));
   p.on('dialog', (d) => { dialogs.push(d.type()); if (d.type() === 'confirm') questions.push(d.message()); void onDialog(d); });
 };
 context.on('request', (r) => asked.add(r.url()));
@@ -272,7 +281,7 @@ try {
 
   // ------------------------------------------------------------ the eight runs, each with the checks that need its page anyway
   const FEW = 8;
-  const plan = [
+  const all = [
     { block: 'A', name: 'today', fps: 30, shooter: 1, gfx: 'low', clicks: true, whole: true, after: secondRun, back: 'link' },
     { block: 'A', name: 'b1', fps: 30, shooter: 1, gfx: 'low', clicks: true, after: comparison, back: 'close' },
     { block: 'B', name: 'today', fps: 30, shooter: 2, gfx: 'low', clicks: true, back: 'link' },
@@ -282,6 +291,9 @@ try {
     { block: 'A', name: 'today', fps: 60, shooter: 2, gfx: 'medium', many: 5, large: true, back: 'link' },
     { block: 'A', name: 'b1', fps: 60, shooter: 2, gfx: 'low', back: 'close' },
   ].filter((x) => !ONLY || ONLY.some(([b, fps, who]) => b === x.name && fps === x.fps && who === x.shooter));
+  const begin = FROM ? all.findIndex((x) => `${x.name}-${x.fps}-${x.shooter}` === FROM) : 0;
+  if (begin < 0) throw new Error(`--from ${FROM}: no such run`);
+  const plan = all.slice(begin);
   for (const { block, name, fps, shooter, gfx, clicks, whole, many = FEW, large, save = finish, after, back } of plan) {
     const what = `${block}, ${LABEL[name]}, ${fps}, Player ${shooter}`;
     await part(what, async () => {
@@ -335,12 +347,13 @@ try {
     });
   }
   const every = Object.values(kept).flat();
-  check(every.reduce((s, r) => s + r.hit, 0) > 0 && every.reduce((s, r) => s + r.onBody, 0) > 0, 'over all runs some shots were on the body and some hit', `${every.reduce((s, r) => s + r.fired, 0)} shots, ${every.reduce((s, r) => s + r.onBody, 0)} on the body, ${every.reduce((s, r) => s + r.hit, 0)} hit`);
+  // (Asked only with a whole run among them: a few shots in slow software drawing may all miss.)
+  if (plan.some((x) => x.whole)) check(every.reduce((s, r) => s + r.hit, 0) > 0 && every.reduce((s, r) => s + r.onBody, 0) > 0, 'over all runs some shots were on the body and some hit', `${every.reduce((s, r) => s + r.fired, 0)} shots, ${every.reduce((s, r) => s + r.onBody, 0)} on the body, ${every.reduce((s, r) => s + r.hit, 0)} hit`);
   if (home !== page) await close(home);
   await page.bringToFront();
   if (!ONLY) {
     const now = Object.entries(await table()).filter(([, r]) => r[3] !== '–');
-    check(now.length === 8 && now.every(([k, r]) => (k[0] === 'A' ? /^(–|\d+%) \d+ of \d+$/ : /^\d+ of \d+$/).test(r[0])), 'eight rows filled, four for A and four for B, each with its number', now.map(([k, r]) => `${k} ${r[0]}`).join('; '));
+    check(now.length === plan.length && now.every(([k, r]) => (k[0] === 'A' ? /^(–|\d+%) \d+ of \d+$/ : /^\d+ of \d+$/).test(r[0])), `${plan.length} rows filled, ${plan.filter((x) => x.block === 'A').length} for A and ${plan.filter((x) => x.block === 'B').length} for B, each with its number`, now.map(([k, r]) => `${k} ${r[0]}`).join('; '));
   }
   for (const scheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -380,10 +393,12 @@ try {
     const [a, b] = [had, text()].map((t) => JSON.parse(t).runs.map((x) => JSON.stringify(x)));
     check(a.length === b.length + 1 && b.every((x, i) => x === a[i]) && JSON.parse(a.at(-1)).fired === out.fired, 'results.json has lost that run and no other', `${a.length} runs before, ${b.length} now`);
     const left = text();
+    const back = causing(...STOPPED);
     kit.kill('SIGINT');
     await kit.over;
     check(kit.said.includes(`Taken out: ${named(out)}.`), 'the Terminal window says so too', kit.said.split('\n').find((l) => /Taken out/.test(l))?.trim());
     check(await (kit = again()).up, 'started again', `Node ${versions[nodeNow]}`);
+    back();
     await home.reload();
     await home.waitForSelector('.sheets tbody tr');
     check(text() === left && JSON.stringify(await table()) === JSON.stringify(want), 'after a restart it is still gone, from the table and from results.json');
@@ -412,6 +427,7 @@ try {
 
   /** The end of a run that can't be saved at first: the kit stopped, then its file in the way, then all well. */
   async function cannotSave(tab) {
+    const back = causing(...STOPPED);
     kit.kill('SIGINT');
     await kit.over;
     let r = await finish(tab);
@@ -419,11 +435,14 @@ try {
     check(r.sent === false && /\nNot saved: is the start program still running\? Press Backspace to try again\.$/.test(said), 'with the kit stopped the card says "Not saved"', said.split('\n').at(-1));
     await tab.screenshot({ path: path.join(SHOTS, 'not-saved.png'), timeout: 180000 });
     check(await (kit = again()).up, 'started again', `Node ${versions[nodeNow]}`);
+    back();
     fs.mkdirSync(path.join(KIT, 'results.json.new'));
+    const written = causing('while the walk kept results.json from being written', /status of 500 .*http:\/\/127\.0\.0\.1:5200\/[AB]\/result$/);
     r = await finish(tab);
     said = await card(tab);
     check(r.sent === false && /Not saved: results\.json could not be written \(EISDIR\)\.\s+Press Backspace/.test(said), "started again, but results.json can't be written: the card says why", said.split('\n').slice(-2).join(' '));
     fs.rmdirSync(path.join(KIT, 'results.json.new'));
+    written();
     r = await finish(tab);
     check(r.sent === true && /\nSaved\.$/.test(await card(tab)), 'that put right, Backspace saves the run after all', `${r.fired} shots`);
     return r;
@@ -431,8 +450,11 @@ try {
 
   /** What the start page turns away, and the policy that keeps every page to the three addresses. */
   async function turnedAway(tab, block, name, fps, shooter, { sent, ...good }) {
+    const tried1 = causing('when the walk sent a result that must be turned away', /status of 400 .*http:\/\/127\.0\.0\.1:5200\/[AB]\/result$/);
     const turned = await tab.evaluate((r) => fetch(`${window.__trialBuild.home}/result`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(r) }).then(async (a) => `${a.status} ${(await a.text()).trim()}`, () => 'no answer'), { ...good, build: 'today' });
     check(turned === '400 build must be "b1" from http://127.0.0.1:5202.', "a result in the other build's name isn't kept, and the page can read why", turned);
+    tried1();
+    const tried2 = causing('when the walk tried an address outside', /https?:\/\/example\.com|wss:\/\/example\.com/);
     const tried = await tab.evaluate(async () => {
       const seen = [];
       addEventListener('securitypolicyviolation', (e) => seen.push(e.blockedURI));
@@ -445,6 +467,7 @@ try {
       return { fetched, image, socket, worker, policy: seen.length };
     });
     check([tried.fetched, tried.image, tried.socket, tried.worker].every((x) => x === 'blocked') && tried.policy >= 3, 'the policy stops a page or a worker from reaching another address', JSON.stringify(tried));
+    tried2();
   }
 
   if (!ONLY) {
@@ -528,8 +551,6 @@ try {
 
   const log = path.join(KIT, 'missing.log');
   check(!fs.existsSync(log), 'no file was asked for that the kit has not got (no missing.log)', fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '');
-  const real = errors.filter((e) => !/example\.com|127\.0\.0\.1:5200/.test(e));
-  check(!real.length, 'no page errors', real.slice(0, 5).join(' ; '));
   const file = JSON.parse(fs.readFileSync(path.join(KIT, 'results.json'), 'utf8')).runs;
   check(file.length === Object.values(kept).flat().length && file.every((r) => r.rounds?.length === r.fired && kept[rowOf(r.block, r.build, r.fps, r.shooter)]?.length), 'results.json has every run with every shot, and A or B with each', `${file.length} runs, ${file.reduce((s, r) => s + r.rounds.length, 0)} shots, ${(fs.statSync(path.join(KIT, 'results.json')).size / 1024).toFixed(0)} KB`);
   fs.copyFileSync(path.join(KIT, 'results.json'), path.join(SHOTS, 'results.json'));
@@ -538,6 +559,7 @@ try {
   await page.bringToFront();
   const rows = JSON.stringify(await table());
   const want = JSON.stringify(await picked());
+  const back = causing(...STOPPED);
   kit.kill('SIGINT');
   const end = await kit.over;
   check(end.code === 0 && (await open3()) === '000', 'Ctrl+C ends it and all three ports are free', kit.said.trim().split('\n').at(-1));
@@ -545,6 +567,7 @@ try {
   check(stopped, 'the start page says the kit has stopped');
   kit = again();
   check(await kit.up, 'a second start works', `Node ${versions[nodeNow]}`);
+  back();
   // (A build's page from it too, for a walk so short that this Node has served none yet.)
   const served = await Promise.all([`${HOME}/`, 'http://127.0.0.1:5201/?compare=A&drill=1', 'http://127.0.0.1:5202/?compare=B&drill=1', 'http://127.0.0.1:5201/drill.js'].map(async (u) => { const r = await fetch(u); return `${r.status} ${(await r.text()).length > 1000}`; }));
   check(served.every((x) => x === '200 true'), 'and gives the start page, both builds and the drill', served.join(', '));
@@ -581,8 +604,13 @@ try {
   await page.waitForFunction(() => document.getElementById('said').textContent === 'Results cleared.', null, { timeout: 8000 });
   check(Object.values(await table()).every((r) => r.every((c) => c === '–')) && dialogs.join() === 'confirm' && /^Clear all results\?/.test(questions[0]), 'Clear results asks first, then empties both tables', questions[0]);
   check(await page.locator('#take-out').isDisabled(), 'and with no run left there is none to take out: that button is off');
+  causing(...STOPPED);
   kit.kill('SIGINT');
   await kit.over;
+  // ------------------------------------------------------------ what the pages complained of, all of it
+  const real = errors.filter((e) => { const d = doings.find((d) => e.at >= d.from && e.at <= d.to && d.kind.test(e.text)); d?.had.push(e.text); return !d; });
+  check(!real.length, 'no page complained of anything but what the walk did to it', real.length ? `${real.length}: ${real.map((e) => `${e.who}: ${e.text}`).join(' ; ')}` : `${errors.length} complaints, all its own doing`);
+  for (const d of doings) if (d.had.length) console.log(`       ${d.why}, ${((Math.min(d.to, Date.now()) - d.from) / 1000).toFixed(1)} s: ${[...new Set(d.had)].map((t) => { const n = d.had.filter((x) => x === t).length; return `${n > 1 ? `${n} times ` : ''}${t.replace(/^Failed to load resource: /, '')}`; }).join(' ; ')}`);
 } catch (e) {
   check(false, `stopped at: ${e.stack.split('\n').slice(0, 3).join(' ')}`);
   for (const [i, p] of context.pages().entries()) await p.screenshot({ path: path.join(SHOTS, `stopped-at-${i}.png`) }).catch(() => {});
