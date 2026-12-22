@@ -789,12 +789,11 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   if (building.roof !== b.def.building.roof) return building;
   const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building).map((r) => ({ ...r, s })));
   const now = roofsOf(b.placement, b.def, building).filter((r) => was.some((o) => o.on === r.on));
-  // (So does what a storey holds for a roof it hasn't now, or hadn't before: it shows again with that roof.)
-  const roofOf = (at: string) => ON_ROOF.exec(at)?.[0];
-  const counted = new Set(now.flatMap((r) => r.parts.map((q) => roofOf(q.at))));
-  const stays = (at: string) => !counted.has(roofOf(at));
-  const paint = Object.fromEntries(Object.entries(building.paint ?? {}).filter(([at]) => stays(at)));
-  const hide = (building.hide ?? []).filter(stays);
+  // What the parts that stood here had goes to the ones here now. The rest stays held, for the roof it is for: a storey's
+  // that has none now, or numbers past the last part (a gable's, while a lean-to is tried).
+  const moved = new Set([...was.filter((o) => o.s === stood[0] && now.some((r) => r.on === o.on)), ...now].flatMap((r) => r.parts.map((q) => q.at)));
+  const paint = Object.fromEntries(Object.entries(building.paint ?? {}).filter(([at]) => !moved.has(at)));
+  const hide = (building.hide ?? []).filter((at) => !moved.has(at));
   for (const r of now) {
     const over = (o: typeof r) => [0, 1].reduce((m2, k) => m2 * Math.max(0, Math.min(r.hi[k]!, o.hi[k]!) - Math.max(r.lo[k]!, o.lo[k]!)), 1);
     // (Half a square metre: more than a side shares with one it only crosses, at a corner.)

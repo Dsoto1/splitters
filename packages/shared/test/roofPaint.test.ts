@@ -234,12 +234,21 @@ describe('a sloped roof', () => {
     for (const rect of [[2, 0, 7, 1], [-6, 0, -1, 1], [0, 2, 1, 7], [0, -6, 1, -1]] as const) expect(colours(drawOn(doc, rect)), `${roof}, a room at ${rect}`).toEqual(was);
   });
 
-  it('another kind of roof tried on for a while: back on the first one, every part has the colour it had', () => {
+  it.each([
+    ['', false],
+    [', and a window put in meanwhile', true],
+  ] as const)('another kind of roof tried on for a while%s: back on the first one, every part has the colour it had, and the part left out is the same', (_, window) => {
     for (const roof of SLOPED) {
-      const doc = each(house(roof, [0, 0, 5, 3]), 'by hand');
+      const whole = each(house(roof, [0, 0, 5, 3]), 'by hand');
+      const b = buildingsOn(whole)[0]!;
+      const id = b.placement.id;
+      const last = derivationOf(b.def)!.addresses[Math.max(...roofs(whole).map(({ n }) => n))]!;
+      const doc = run(whole, dressBuildingCommand(whole, id, { hide: [{ at: last, hidden: true }] }));
+      expect(Object.keys(parts(doc))).toHaveLength(Object.keys(parts(whole)).length - 1);
       for (const other of ['flat', 'none', ...SLOPED].filter((k) => k !== roof)) {
-        const tried = run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, other as BuildingData['roof']));
-        expect(parts(run(tried, setRoofCommand(tried, doc.setPieces![0]!.id, roof))), `${roof}, ${other} for a while`).toEqual(parts(doc));
+        let tried = run(doc, setRoofCommand(doc, id, other as BuildingData['roof']));
+        if (window) tried = run(tried, openingCommand(tried, { bay: [1, 0], side: 'S' }, 0, 'window'));
+        expect(parts(run(tried, setRoofCommand(tried, id, roof))), `${roof}, ${other} for a while`).toEqual(parts(doc));
       }
     }
   });
