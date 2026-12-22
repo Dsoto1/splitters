@@ -225,6 +225,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - Networked observer untested (same path as seat 2 by code).
   - Next: the lead, then GPT and the owner, before any build.
 
+## Claim (2026-12-22 07:10 UTC, lane B weapons session): BOT-MINE-NAV, bots getting past Proximity Mines (lead 06:40; GPT MASTER 14e533b9d7: yes to a separate candidate, for evaluation)
+- **Files:** packages/shared/src/bots/brain.ts (`hazardAhead`, the Proximity Mine step before it, the pop plan's lookup, BOT_SWITCHES), packages/shared/src/sim/match.ts (`armedMines` and the bot view's `hazards`), packages/shared/test/botMineNav.test.ts. Branch `wip/bot-mine-nav` from main, apart from `wip/fix-npc-cover-range` (its `wantCover` block isn't touched here).
+- **Does:** own side's mines passed; an enemy's gone round, else shot from outside its blast with no teammate in it. A switch for each part. **Unchanged:** what bots know of mines, the Inverter rules, placement, caps, expiry, limits.
+- **Measured before any landing:** every variant on the same seeds, CTF's long stops, a third map, the ladder, teammates in the blast, the full scorecard, and what it costs a player who holds a route with mines. No check run without the lead's word.
+- **Also mine now, measurement only:** HEAT-NEVER (`proto/heat-never`, never merges; no tuning, no text change).
+
 ## Claim (2026-12-22 06:00 UTC, lane B weapons session): NPC-COVER-RANGE, short-range NPCs taking cover out of their gun's reach (lead 05:28; lane A 05:25: no claim on brain.ts; GPT MASTER "NPC-COVER-RANGE")
 - **Files:** packages/shared/src/bots/brain.ts (the `wantCover` block and the cover it keeps), the bot switches, packages/shared/test/npcCoverRange.test.ts. Branch `wip/fix-npc-cover-range` from main. No check run or landing without the lead's word.
 - **NPCs only** (slot at or over NPC_ID_BASE), each rule behind its own switch: (1) no cover for a fight at range beyond the held gun's reach; (2) low ammo on a gun of a few shells. Player Bots in multiplayer play as today: bot-report before and after must be the same.
