@@ -281,12 +281,13 @@ same places. On this map the held lists already take it from 17.1 to 7.9 m², by
 
 The owner wants both packs out of the game (2026-12-22; CLAUDE.md, "Content rules"). What stands here stays until an in-house piece
 takes its place; nothing new comes from them. **117 of the 1,705 props the game draws on this map,** 21 kinds, counted on the map as
-played with content provenance on main `8db5f91c5`: 73 placed one by one, 44 inside seven of the building pieces. All are solid, so an
-in-house piece keeps the old one's size. The vehicles have other models; the packs' files are only their backups.
+played with content provenance on main `8db5f91c5`: 73 placed one by one, 44 inside seven of the building pieces. A body bumps into 99
+of them, so an in-house piece keeps the old one's size there; the rugs, banners, tall plants and cannonballs (18) stop nothing. The
+vehicles have other models; the packs' files are only their backups.
 
 | Piece | Where | How many | In-house today |
 |---|---|---:|---|
-| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 109 to 191, z -64 to -27 | 39 | none |
+| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old red church: 10 | 39 | none |
 | Street lantern | the streets and walks | 14 | none like it (request 8) |
 | Light post | along the east side, x 183 to 198 | 6 | none |
 | Shower | the washrooms of Wexcombe and Aldergrove, the pool wing | 12 | none |
@@ -296,18 +297,50 @@ in-house piece keeps the old one's size. The vehicles have other models; the pac
 | Hanging banner | the mess hall | 4 | none |
 | Cannon with its balls | the drill field and the chapel's lawn | 2 + 2 | none |
 | Obelisk | the cemetery | 2 | none |
-| Armchair | Aldergrove's corner rooms | 4 | `kit.sofa.armchair` |
-| Rug, square 4 and round 2 | the dorms | 6 | `kit.library.rug`, none round |
-| Couch, straight 2 and corner 1 | Aldergrove's corner rooms, another house | 3 | `kit.sofa.two_seat`, `kit.sofa.corner` |
-| Fireplace | Aldergrove's corner rooms | 2 | `kit.wall.fireplace` |
-| Altar | the cemetery | 1 | `kit.table.altar` |
-| Round table | the same house as the corner couch | 1 | `kit.table.round` |
+| Armchair | Aldergrove's corner rooms | 4 | `kit.sofa.armchair`, smaller |
+| Rug, square 4 and round 2 | the dorms | 6 | square: `kit.library.rug` fits; none round |
+| Couch, straight 2 and corner 1 | Aldergrove's corner rooms, another house | 3 | `kit.sofa.two_seat`, `kit.sofa.corner`, smaller |
+| Fireplace | Aldergrove's corner rooms | 2 | `kit.wall.fireplace`, far bigger |
+| Altar | the old red church | 1 | `kit.table.altar`, with a wall 3.2 m high behind it |
+| Table, called round, an oval | the same house as the corner couch | 1 | `kit.table.round`, another shape |
 
-- **With lane A's route, an alias at the old piece's size, the campus changes without a map edit.** The fireplaces, the altar and the
-  square rugs would go over to pieces this map already has, which frees three of its 120 prop models.
+- **With lane A's route, an alias at the old piece's size, the campus changes without a map edit.** Of the pieces we have today, only the
+  square rug can take that route (next part). It is already on this map, in Lantern Hall.
+- **Found on the way, nothing done:** ten of the gravestones and a spruce stand inside the old red church, between its benches, since the
+  campus was laid out anew (30 October). A replacement by alias leaves them there. The church is one of the buildings that stay as they are.
 - **The held lists place none of them any more.** Two did or built on them, and those steps are marked `skip`, their places kept:
   21 of the 71 things in `draft-pryce-officers.json`, and 20 of the 28 lights in `draft-lamps.json`, which sit in the street lanterns and
   light posts. The other lists use in-house pieces only: the hedges for C3, the banner lamps, the tall flagpole.
+
+**The six kinds with an in-house piece today, measured** (corrected on 22 December, after the independent review of the replacements).
+Width × depth × height in metres. What a body bumps into are the boxes the game walks against; what stops a shot is the shape as drawn,
+here in square metres seen from the front. Both read with the game's own code on main `1b88e1e70`.
+
+| Old piece, how many | Old | Ours | A body bumps into, old and ours | Stops a shot, old and ours | Swapped as it is? |
+|---|---|---|---|---:|---|
+| Armchair, 4 | 1.57 × 1.20 × 1.04 | 0.91 × 0.76 × 0.85 | one box of the full size, both | 1.19, 0.70 | no |
+| Straight couch, 2 | 2.70 × 0.98 × 1.04 | 1.81 × 0.76 × 0.85 | one box of the full size, both | 2.49, 1.40 | no |
+| Corner couch, 1 | 2.58 × 1.99 × 1.04 | 1.81 × 1.51 × 0.85 | seat, back and arms, both | 2.56, 1.41 | no |
+| Fireplace, 2 | 1.78 × 0.63 × 1.40 | 3.20 × 0.80 × 3.60 | a mantel 1.4 m high; a chimney up to the ceiling | 2.33, 9.43 | no |
+| Altar, 1 | 2.13 × 1.34 × 1.00 | 3.00 × 1.24 × 3.20 | a table 1 m high; a table before a wall 3.2 m high | 1.86, 9.60 | no |
+| Table, 1 | 2.58 × 1.35 × 0.78 | 1.51 × 1.75 × 0.80 | an oval top on two feet; a round top on one | 0.65, 0.36 | no |
+| Square rug, 4 | 1.74 × 2.53 | 2.60 × 3.80 | nothing | nothing | **yes**, at 0.67: 1.74 × 2.55 |
+
+- **As they are: the four square rugs. A piece in the old size: 11 things of six shapes,** the armchair, both couches, the fireplace, the
+  altar and the oval table. **Nothing yet:** the two round rugs (4.75 × 4.83).
+- **Making ours bigger or smaller doesn't help.** An alias has one factor for all three sides, and its test asks for the old size exactly
+  wherever a body bumps into the piece. The armchair would need 1.74 for its width, 1.58 for its depth and 1.22 for its height, and the
+  others' three don't agree either. The rug may be a centimetre or two off, because it stops nothing; the Wall Shelf went that way.
+- **What a player would notice with ours:**
+  - Behind an armchair or a couch, 35 cm of a crouching player would show, today 16 cm.
+  - Both couches count as concrete today, and a rifle's round stops in the backrest. Ours count as wood: it goes through with about
+    three quarters of its force left.
+  - Our seats and our round table can be shot to pieces, the old ones can't. The lounges' seats are marked unbreakable; the couch and
+    the table in the other house aren't.
+  - The altar would hide a standing player; today one looks over it.
+  - The fireplace doesn't go into its room at all: 3.60 m under a ceiling at 3.50 m, and 3.20 m wide where the two windows leave 2.70 m.
+- **14 of these 17 things stand inside three of lane A's building pieces** (Dorm Corner Bay, Dorm Entry Bay, Hall Centre), 3 on the map
+  itself. A test keeps replaced props out of the building pieces, so those name the new piece in the same step as the alias.
 
 **Which three to make better, not only replace.** Counted from eye height along the 205 ways that lead from the 41 start points to the
 flags and hills, a point every 4 m: how often one stands in clear sight.
