@@ -271,9 +271,21 @@ function joinWatch(page) {
   const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.slice(0, 160)}`) > 40 && lines.shift();
   joinLogs.set(page, lines);
   page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && add(m.text()));
-  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`));
+  // (Which file, without its query: a join link's carries the game's code and party.)
+  const file = (url) => {
+    try {
+      return new URL(url).pathname;
+    } catch {
+      return 'a request';
+    }
+  };
+  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${file(r.url())}`));
+  page.on('response', (r) => r.status() >= 400 && add(`${r.status()} ${file(r.url())}`));
   return page;
 }
+
+/** What happened to a page's hosted links (client linkLog.ts, `window.__net.links`): which side closed one, or that its network path failed. */
+const linkEvents = (page) => page.evaluate(() => (window.__net?.links ?? []).slice(-14).join(' / ')).catch(() => '');
 
 /**
  * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
@@ -294,10 +306,13 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
   // (The host's page from here on: it warns when it closes a friend's link, "closing Friend's link: silent 21 s (loading)".)
   if (host) joinWatch(host);
   const t0 = Date.now();
-  const said = () => {
+  const said = async () => {
     const lines = joinLogs.get(page) ?? [];
     const hosts = (host && joinLogs.get(host)) || [];
-    return `${lines.length ? `; the page said: ${lines.slice(-6).join(' / ')}` : ''}${hosts.length ? `; the host said: ${hosts.slice(-6).join(' / ')}` : ''}`;
+    // Both ends of the link, in each page's own time: "closed" alone didn't say who closed it (docs/FLAKES.md, "The hosted-match joins").
+    const mine = await linkEvents(page);
+    const theirs = host ? await linkEvents(host) : '';
+    return `${lines.length ? `; the page said: ${lines.slice(-6).join(' / ')}` : ''}${hosts.length ? `; the host said: ${hosts.slice(-6).join(' / ')}` : ''}${mine ? `; its link: ${mine}` : ''}${theirs ? `; the host's links: ${theirs}` : ''}`;
   };
   const out = await page
     .waitForFunction(() => {
@@ -308,14 +323,14 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
     .then((h) => h.jsonValue(), () => null);
   if (out?.ok) return out;
   const after = `after ${Math.round((Date.now() - t0) / 1000)} s`;
-  if (out) return { ok: false, why: `${out.why}, ${after}${said()}` };
+  if (out) return { ok: false, why: `${out.why}, ${after}${await said()}` };
   const stood = await page
     .evaluate(() => {
       const t = window.__cs?.transport;
       return JSON.stringify({ phase: window.__cs?.phase?.() ?? null, inventory: window.__cs?.local?.inventory?.size ?? null, status: document.getElementById('menu-status')?.textContent ?? null, banner: document.getElementById('reconnect')?.textContent ?? null, linked: t?.linked ?? null, welcomed: t?.welcomed ?? null, hidden: document.hidden });
     })
     .catch((e) => `the page didn't answer: ${String(e.message ?? e).slice(0, 120)}`);
-  return { ok: false, why: `not in play ${after}: ${stood}${said()}` };
+  return { ok: false, why: `not in play ${after}: ${stood}${await said()}` };
 }
 
 async function until(pred, ms) {

@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LINK_EVENTS, noteLink, watchBroker, watchLink, type WatchedLink } from '../src/game/linkLog.ts';
+import { netProbe } from '../src/game/netProbe.ts';
+
+/** A connection like PeerJS's (its events, its channel, its peer connection), driven by hand. */
+function fake() {
+  const on = new Map<string, ((v?: unknown) => void)[]>();
+  const target = () => {
+    const l = new Map<string, ((e?: unknown) => void)[]>();
+    return { addEventListener: (k: string, f: (e?: unknown) => void) => void l.set(k, [...(l.get(k) ?? []), f]), fire: (k: string, e?: unknown) => l.get(k)?.forEach((f) => f(e)) };
+  };
+  const dataChannel = target();
+  const peerConnection = { ...target(), connectionState: 'new' };
+  const conn = { on: (k: string, f: (v?: unknown) => void) => void on.set(k, [...(on.get(k) ?? []), f]), dataChannel, peerConnection };
+  return { conn: conn as unknown as WatchedLink, emit: (k: string, v?: unknown) => on.get(k)?.forEach((f) => f(v)), dataChannel, peerConnection };
+}
+/** The events without their times. */
+const said = () => netProbe.links.map((l) => l.replace(/^[\d.]+ s /, '').replace(/[\d.]+ s after/, 'N s after'));
+
+describe("the record of a hosted match's links (window.__net.links)", () => {
+  beforeEach(() => void netProbe.links.splice(0));
+
+  it('a link the far page closed: its abort comes before PeerJS says closed', () => {
+    const f = fake();
+    watchLink('host', f.conn);
+    f.peerConnection.connectionState = 'connected';
+    f.peerConnection.fire('connectionstatechange');
+    f.emit('open');
+    f.dataChannel.fire('error', { error: { errorDetail: 'sctp-failure', sctpCauseCode: 12, message: 'User-Initiated Abort, reason=Close called' } });
+    f.dataChannel.fire('close');
+    f.emit('close');
+    expect(said()).toEqual(['host: connection connected', 'host: open', 'host: channel error sctp-failure 12 User-Initiated Abort, reason=Close called', 'host: channel closed', 'host: closed, N s after it opened']);
+  });
+
+  it('a link whose network path failed says so, and one that never opened', () => {
+    const f = fake();
+    watchLink('friend 1', f.conn);
+    f.emit('iceStateChanged', 'checking');
+    f.emit('iceStateChanged', 'failed');
+    f.emit('error', Object.assign(new Error('Negotiation of connection to tiletrigger-ABC123 failed.'), { type: 'negotiation-failed' }));
+    f.emit('close');
+    // (The library's own words name the game's code: only the error's type is kept.)
+    expect(said()).toEqual(['friend 1: path failed', 'friend 1: error negotiation-failed', 'friend 1: closed before it opened']);
+  });
+
+  it("the broker's word that the other side left is noted, nothing else it says", () => {
+    let heard: (m: { type?: string }) => void = () => undefined;
+    watchBroker({ socket: { on: (_: string, f: (m: { type?: string }) => void) => void (heard = f) } });
+    heard({ type: 'CANDIDATE' });
+    heard({ type: 'LEAVE' });
+    expect(said()).toEqual(['broker: the other side left']);
+  });
+
+  it('keeps the last events only, with the page time, and through a probe reset', () => {
+    for (let i = 0; i < LINK_EVENTS + 5; i++) noteLink(`event ${i}`);
+    netProbe.reset();
+    expect(netProbe.links).toHaveLength(LINK_EVENTS);
+    expect(netProbe.links[0]).toMatch(/^\d+\.\d s event 5$/);
+  });
+});
