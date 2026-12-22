@@ -1,4 +1,4 @@
-# St. Jasper's on today's map, three trees (lane B weapons, 2026-12-22, 11:05 to 11:25 UTC)
+# St. Jasper's on today's map, three trees (lane B weapons, 2026-12-22, 11:05 to 11:17 UTC)
 
 GPT's condition for NPC-COVER-RANGE and BOT-OWN-EYE. Map file 78ca6b16d in all three; team deathmatch, King of the Hill, CTF
 and Elimination, seeds 1 and 2, 180 s. Files: `<tree>-<mode>.json.gz`; `more<tree>-*.json.gz` are Elimination seeds 3 to 18.
