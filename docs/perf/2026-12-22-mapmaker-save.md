@@ -9,6 +9,10 @@ its limit and how it is timed are as they were. What it times is one redraw of t
 (`EditorApp.refresh`, most of it `EditorView.setMap`), the same redraw every edit makes: moving a set piece, a Build
 tool room, a breakable wall.
 
+**In short.** `setMap` takes about half as long for a Save with ten linked copies (its undo 737 → 399 ms, its redo 984 →
+443, page slowed 2.5 times), 45% less with one copy and a third less for a moved set piece. Nothing drawn differs, in
+MapMaker or in a match (section 4). The time went on parts of the map the edit had not touched; what is left is mostly
+outside the view (section 7).
 <!-- RESULT -->
 
 ## 1. What the redraw was made of
@@ -73,7 +77,7 @@ may make again, counted, and that the view is a new view's after any run of edit
 | 5 `202bcd8c5` | Laying the roads: what depends only on the road and the grid is worked out once | shared `paths` | 40 → 8 / 41 → 8 | 1 → 1 / 1 → 2 | 0 |
 | 6 `8c24de556` | Asking whether a point is where the edit changed something looks at the rectangles near it | shared `editRegion`, MapMaker only | 20 → 13 / 24 → 11 | 11 → 8 / 12 → 13 | 9 → 11 |
 | 7 `2b9f9c4ee` | The faces are kept box by box, so an update costs what the edit touches; those above the level shown are not worked out | shared `facesUpdate`, MapMaker and breakable walls | 45 → 32 / 177 → 69 | 29 → 19 / 46 → 32 | 99 → 72 |
-| 8 `df1ab2cde` | The outlines of the levels above only for the pieces that changed | editor, `mapMeshes` | 68 → 35 / 78 → 41 | 51 → 22 / 40 → 24 | 40 → 35 |
+| 8 `df1ab2cde`, `25116f989` | The outlines of the levels above only for the pieces that changed | editor, `mapMeshes` | 68 → 35 / 78 → 41 | 51 → 22 / 40 → 24 | 40 → 35 |
 | 9 `25f0ff471` | The level's vertices are written straight into the arrays the graphics card takes | `mapMeshes`, matches too | 5 → 8 / 19 → 17 | 3 → 2 / 6 → 7 | 8 → 6 |
 | 10 `be4030327` | A road's meshes move with the ground under them | `pathMeshes` (MapMaker's way only) | 51 → 28 / 112 → 8 | 0 | 0 |
 | 11 `4c781bfc7`, `3c07459a1` | A fault put right: after going up a level, a light's panel hung 3.5 cm under the ceiling until its next edit | editor | 0 | 0 | 0 → 19, then about 4 |
@@ -81,11 +85,11 @@ may make again, counted, and that the view is a new view's after any run of edit
 | 13 `e59c966a3` | The flush check keeps each prop's own contact faces | shared `propFaces` | 2 → 1 / 2 → 1 | 1 → 2 / 2 → 1 | 97 → 33 |
 | All of `setMap` | | | 737 → 399 / 984 → 443 | 394 → 212 / 372 → 205 | 755 → 494 |
 
-(Profiled at `258090237`. Four small changes came after: the lamps' look at the ceilings (part 11), the plants' look at
-the floors near them, some 15 ms more off part 4, the ground's bounds, some 10 ms more off part 1, and `582dc70f2`,
-below. Parts that were not touched read some ms higher on the branch, the glass and the ground under floors most: they
-share code with what is no longer run thousands of times a redraw, and the compiler warms it up less. The totals hold
-both.)
+(Profiled at `258090237`. Five small changes came after: the lamps' look at the ceilings (part 11), the plants' look at
+the floors near them, some 15 ms more off part 4, the ground's bounds, some 10 ms more off part 1, two sums in part 8
+(section 4), and `582dc70f2`, below. Parts that were not touched read some ms higher on the branch, the glass and the
+ground under floors most: they share code with what is no longer run thousands of times a redraw, and the compiler warms
+it up less. The totals hold both.)
 
 **Left out, or not worth it in shared code:**
 - `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St.
@@ -95,6 +99,7 @@ both.)
 
 ## 3. Before and after
 
+Being measured: the build of 18 December, main and this branch in turn on one machine.
 <!-- COMPARE -->
 
 ## 4. The same picture: every map, main against this branch
@@ -135,8 +140,11 @@ after an edit; this branch keeps most of it, so what is kept has to be right how
 on the ground) through runs of edits, and after each step compares everything the view shows (every mesh's vertices,
 triangles, material, place and instances) with a new view of the same map:
 - undo and redo: a set piece moved, turned and deleted; a structure saved with its linked copies, then a copy moved,
-  turned and deleted; a style changed, another level, every level, a copy edited in place ("the view after edits is what
-  a fresh view draws", three tests);
+  turned and deleted; a style changed, another level, every level, a copy edited in place; seen from the level below, a
+  long house turned about its middle and a wall moved 12 m one way and 7 m the other ("the view after edits is what a
+  fresh view draws", five tests). The last two came from the lead's reading of the change and found a fault each: the
+  wash on the floor below and the outlines above were left as they were, because plain sums said nothing had changed
+  (the outlines' on main too). Put right in `25116f989`: the bays are compared one by one, the corners mixed;
 - a Test and back, again and again ("a Test and back"): four edits, each also undone, with a Test after every one, eight
   in a row. Each Test is a match's own view (`GameView.buildMap` of the map as played) on MapMaker's engine, closed
   again. Back in MapMaker none of the map's parts is made again, its scene holds as many meshes, nodes, geometries,
@@ -148,10 +156,12 @@ triangles, material, place and instances) with a new view of the same map:
 
 ## 5. The match itself
 
+Being measured.
 <!-- MATCH -->
 
 ## 6. Memory over a long session (measured only, nothing changed for it)
 
+Being measured.
 <!-- MEMORY -->
 
 ## 7. What is left
