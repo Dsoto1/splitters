@@ -29,7 +29,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   7. MapMaker, set piece, kit and prop needs: to the lead, who asks lane A here.
 - **Capacity:** five sessions now work under lane B (performance, core feel, weapons, split screen, campus). The shared limit is CI, so for now only the flagpole will need a check; the rest is evidence and preparation, which needs none.
 
-## Claim (2026-12-22 00:05 UTC, the weapons session): CQ01-FIRST-SHOT, player 2's first shot plays its firing motion 7 frames late on a fresh page (lead's order, 2026-12-21). Investigation only, no branch to land
+## DONE, claim released (the weapons session; result: docs/core-feel/2026-12-22-cq01-first-shot.md, the probe and not the game): CQ01-FIRST-SHOT, player 2's first shot plays its firing motion 7 frames late on a fresh page (lead's order, 2026-12-21). Investigation only, no branch to land
 - **Files:** none of the product's. Probes on `proto/cq01-recoil-combined`; result in docs/core-feel/.
 - **Known so far (28 recorded runs):** late in 3 of 3 runs where seat 2 fires in the first phase after the probe freezes the page clock, main included; in 0 of the other 25. Only the first round, then 1 frame.
 - **To test first:** whether it is the probe (seat 2's lead over the match, built up while the page ran slowly before the freeze) or happens in play on a slow device.
