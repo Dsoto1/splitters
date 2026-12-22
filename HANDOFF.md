@@ -5,7 +5,7 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-22 23:08 UTC, independent art direction review session, Fable 5.2, branch `claude/affectionate-gauss-yy858j`): `ancient-suns-visuals`, the Ancient Suns visual consistency review (owner, 22:31 UTC 12-22; GPT's MASTER 613d8862a, "Parallel Claude reviews")
+## DONE, claim released 23:22 UTC 12-22 (report Complete: `docs/reviews/ancient-suns-visuals.md`). Was: claim (2026-12-22 23:08 UTC, independent art direction review session, Fable 5.2, branch `claude/affectionate-gauss-yy858j`): `ancient-suns-visuals`, the Ancient Suns visual consistency review (owner, 22:31 UTC 12-22; GPT's MASTER 613d8862a, "Parallel Claude reviews")
 - **Report:** `docs/reviews/ancient-suns-visuals.md`, on this branch only. **Reviewed revision:** main 8db5f91c5 (maps, content and kits unchanged on main 1b88e1e70).
 - **Scope:** read-only study of visual consistency and asset needs across stages J1-J3, D1-D3 and C1. Writes: that one report and this claim. No map format number, no map, content, code, queue, lane notes or GPT audit file; no build, test, capture, CI, asset or message. ART02-G3 and AS-B5/B6-JADE-D stay with their owners; look D stays Jade Empire only, activation held.
 
