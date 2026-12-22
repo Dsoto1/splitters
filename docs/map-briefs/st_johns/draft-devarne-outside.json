@@ -1,0 +1,8 @@
+{
+  "$comment": "DRAFT, NOT APPLIED. St. Jasper's: a lamp on each side of the way into DeVarne's gate tower, and its walk along the court front in brick. The lamps need nothing else first. The walk is marked skip: the brick has to end at the terrace, and a step list can't move the end of a path yet (MAPMAKER_REQUESTS.md, 18); as it is, it leaves a 4 m stub of brick beside the terrace. Applies to the map after step 17. RESTORATION_PLAN.md, section 4. Replay: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <scratch copy> docs/map-briefs/st_johns/draft-devarne-outside.json",
+  "steps": [
+    {"op": "pathstyle", "skip": true, "id": "osm_992045157_20", "style": "brick", "what": "The walk along DeVarne's court front becomes a brick walk (cobbles today)"},
+    {"op": "place", "pick": "prop:kit.lamp.post_banner", "x": 27.4, "z": -51.6, "what": "A lamp left of the way into the gate tower, off the paving"},
+    {"op": "place", "pick": "prop:kit.lamp.post_banner", "x": 27.4, "z": -44.2, "what": "A lamp right of it"}
+  ]
+}

@@ -576,15 +576,22 @@ const quarterOf = (b: WorldBox): Rot => boxQuat(Math.round((b.yaw ?? 0) / (Math.
  * texture in world space exactly as an unturned box there would: it runs on from one piece into the next instead of
  * starting again, mirrored or crossways, at every piece (seamless tunnels, owner 2026-11-18). A strip of a vault or an
  * arch says where it lies along its curve (`tex`, on the axis its tilt turns), so the texture runs on across the
- * strips too. A box that is not turned past 45 degrees lays its texture as it always did.
+ * strips too. A box that is not turned past 45 degrees lays its texture as it always did. A box with a `texOrigin` (a
+ * Trim band, ART02-G2) lays it from that point instead of the world's origin.
  */
 export function flatOf(b: WorldBox, p: readonly number[]): Vec3 {
-  if (!b.yaw && !b.pitch && !b.roll) return [p[0]!, p[1]!, p[2]!];
+  const o = b.texOrigin;
+  if (!b.yaw && !b.pitch && !b.roll) return o ? [p[0]! - o[0], p[1]! - o[1], p[2]! - o[2]] : [p[0]!, p[1]!, p[2]!];
   const c = centre(b);
   const d = rot(conj(boxQuat(b.yaw, b.pitch, b.roll)), [p[0]! - c[0], p[1]! - c[1], p[2]! - c[2]]);
   const k = quarterOf(b);
   const e = rot(k, d);
   const out: Vec3 = [c[0] + e[0], c[1] + e[1], c[2] + e[2]];
+  if (o) {
+    // (ART02-G2) A band's own texture origin, a point of the box before its turn, laid as the box is.
+    const f = rot(k, [o[0] - c[0], o[1] - c[1], o[2] - c[2]]);
+    for (let i = 0; i < 3; i++) out[i] = out[i]! - (c[i]! + f[i]!);
+  }
   if (b.tex !== undefined && (b.roll || b.pitch)) {
     // The axis the tilt turns (x for a roll, z for a pitch), as the quarter turns lay it: tex in place of the centre.
     const a = rot(k, b.roll ? [1, 0, 0] : [0, 0, 1]);
@@ -704,7 +711,7 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
       const fb = fragmentBox(m, f);
       const [corners, n] = axisFaces(fb.min, fb.max)[f.face]!;
       if (ident && !b.yaw && !b.pitch && !b.roll) {
-        out.push({ box: m.i, corners, normal: n, flat: corners, flatNormal: n });
+        out.push({ box: m.i, corners, normal: n, flat: b.texOrigin ? corners.map((p) => flatOf(b, p)) : corners, flatNormal: n });
         continue;
       }
       // Back to world, and into the box's own unturned frame for the texture.

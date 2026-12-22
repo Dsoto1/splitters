@@ -1,0 +1,16 @@
+{
+  "$comment": "DRAFT, NOT APPLIED: waits for the owner's decision C3; the version proposed. St. Jasper's: two grass banks, 1.5 m high, along the two walks on the drill field; three privet hedges, two beside the walk to the chapel's front and one in front of Harlan Pryce; six of the west team's spawns moved, to stand behind them or at the edge of the marked square. Applies to the map after step 17. Every step is one MapMaker action (Flatten with a soft edge; select and move; place). It adds three plants and nothing else. Measured beside today's map and a version with hedges only in EVIDENCE_2026-12-22.md, section 1; pictures/c3-cover.jpg. Replay: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <scratch copy> docs/map-briefs/st_johns/draft-c3-banks.json",
+  "steps": [
+    {"op": "plateau", "from": [-130, 30], "to": [-127.5, 75], "y": 0.35, "blend": 4, "what": "grass bank along the east side of the north walk", "snap": false},
+    {"op": "plateau", "from": [-130, -47.5], "to": [-127.5, -27.5], "y": 0.35, "blend": 4, "what": "grass bank along the east side of the south walk", "snap": false},
+    {"op": "move", "id": "spawn_2895", "to": [-188.0, null, 21.4], "what": "the marked square's west edge, north half"},
+    {"op": "move", "id": "spawn_2896", "to": [-188.9, null, -23.2], "what": "the marked square's west edge, south half"},
+    {"op": "move", "id": "spawn_2899", "to": [-141.6, null, -49.0], "what": "beside the south walk, at the end of the field's south wall"},
+    {"op": "move", "id": "spawn_2897", "to": [-141.4, null, 49.0], "what": "the west side of the north walk, behind its bank"},
+    {"op": "move", "id": "spawn_2906", "to": [-45, null, 63.5], "facing": 180, "what": "between the chapel's front wall and the hedge north of its walk, looking at the walk"},
+    {"op": "move", "id": "spawn_2898", "to": [-136, null, -61], "what": "in front of Harlan Pryce, behind its hedge"},
+    {"op": "place", "search": "Privet Hedge", "pick": "prop:env.hedge.privet", "x": -47, "z": 63.5, "facing": 0, "fields": {"Scale": 1.25}, "what": "north side of the chapel walk, in front of spawn_2906"},
+    {"op": "place", "search": "Privet Hedge", "pick": "prop:env.hedge.privet", "x": -47, "z": 53.25, "facing": 0, "fields": {"Scale": 1.25}, "what": "south side of the chapel walk, its twin"},
+    {"op": "place", "search": "Privet Hedge", "pick": "prop:env.hedge.privet", "x": -135, "z": -57.75, "facing": 90, "fields": {"Scale": 1.25}, "what": "between the two walks in front of Harlan Pryce, by spawn_2898"}
+  ]
+}

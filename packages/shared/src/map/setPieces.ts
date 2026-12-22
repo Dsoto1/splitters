@@ -640,7 +640,10 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
     if (e.kind !== 'block') continue;
     // (ART03-G1) A look's shade darkens the tint its material came with (damp: the wall itself, wet).
     if (t.shade) e.tint = shadeTint(e.tint, t.shade);
-    out.push({ ...blockBox(e), kind: 'trim' });
+    const box: WorldBox = { ...blockBox(e), kind: 'trim' };
+    // (ART02-G2) A band's texture from its own foot and start (its box before any turn; the copy's lift moves both).
+    if (t.texFoot !== undefined) box.texOrigin = [box.min[0], round6(box.min[1] + t.texFoot - t.block.position[1]), box.min[2]];
+    out.push(box);
   }
   return out;
 }

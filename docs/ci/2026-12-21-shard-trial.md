@@ -15,7 +15,7 @@ docs/ci/2026-12-21-shard-scheduling.md (on `wip/ci-sched-review`; 17 full runs, 
 | Expiry | `until` = `from` + 7 days. From that second the planner is the standard one again (16 shards, no reserve); no code change, no push needed. Renewal is the owner's call and writes a new window. |
 | Guards | A window longer than 7 days, `until` not after `from`, a non-UTC or bare-date time, `maxShards` outside 17-20 or a budget past the deadline doesn't read: standard plan, and the plan line says why. |
 | Seen in | the plan job's log and summary: `Shard plan: CI-SCHED-a trial: up to 20 shards, … until <until>` or `Shard plan: standard: up to 16 shards, no retry reserve (<why>)`; trial shard lines add `+N min retry reserve`. `node tools/ci/shardTrial.mjs` prints the state. |
-| Activated / expires | from 2026-12-21T22:11:36Z until 2026-12-28T22:11:36Z (opened by the lead as lane A's train was put together, so that train's own check is the first full run on 20 shards; its run id and the landing sha are recorded in HANDOFF, "CI-SCHED-a") |
+| Activated / expires | from 2026-12-21T22:11:36Z until 2026-12-28T22:11:36Z (opened by the lead as lane A's train was put together; landed in main 387b53f15 at 23:13 UTC, 2026-12-21; first full run on 20 shards: 50911611033) |
 
 ## What the planner does
 
@@ -110,6 +110,12 @@ workflow_dispatch; 321 on check branches incl. trains, 87 on main), every attemp
 | E2E job length p50 / p90 (min) | 23.0 / 31.6 | 23.2 / 31.6 | the same |
 | E2E queue time p50 / p90 (min) | 9.9 / **40.5** | 10.4 / 40.9 | each e2e job's started − created |
 | Ready → main p50 / p90 (min) | **124 / 393** (160 branches) | | per `check/<name>` branch (not trains), its last green run's completion to the first main CI run whose commit contains that sha (`git merge-base --is-ancestor`); 5 green branches not on main yet left out. Autoland's `[ready→main N min]` had no entries on main in the window. |
+
+## Trial runs so far
+
+| Full run | e2e jobs | longest / median job (min) | first attempts missed | retries never started | deadline cuts | e2e runner minutes | queue median / p90 / longest (min) |
+|---|---|---|---|---|---|---|---|
+| 50911611033 (lane A's train 221154, green, attempt 1) | 20 | 29.4 / 20.9 | 0 of 127 flows | 0 | 0 | 438 | 7.5 / 28.9 / 30.0 |
 
 ## Measuring the trial week
 
