@@ -308,3 +308,18 @@ in-house piece keeps the old one's size. The vehicles have other models; the pac
 - **The held lists place none of them any more.** Two did or built on them, and those steps are marked `skip`, their places kept:
   21 of the 71 things in `draft-pryce-officers.json`, and 20 of the 28 lights in `draft-lamps.json`, which sit in the street lanterns and
   light posts. The other lists use in-house pieces only: the hedges for C3, the banner lamps, the tall flagpole.
+
+**Which three to make better, not only replace.** Counted from eye height along the 205 ways that lead from the 41 start points to the
+flags and hills, a point every 4 m: how often one stands in clear sight.
+
+| | Size | Seen within 15 m, 30 m | From the start points | What a better one needs |
+|---|---|---:|---|---|
+| **Street lantern** | 2.6 m tall, thin, stops a shot at its post | on 16 and 42 % of the way | 26 of 41 see one within 60 m, the nearest 7 m | One walks right past it: black iron, clear panes, and a glass that glows from dusk (requests 8 and 26) |
+| **Cannon with its balls** | 1.1 m tall | 4 and 11 % | 9 of 41, the nearest 11 m | The drill field's showpiece, looked at from all sides: a real carriage and wheels, a dull bronze barrel; it is cover, so the same size |
+| **Gravestones** | 0.6, 0.9 and 1.2 m tall | 2 and 4 % | 12 of 41, the nearest 4 m | 39 in rows, three shapes: at close range the rows repeat. A few more shapes, some moss and a lean; low cover for whoever starts there |
+
+The light post (3 m; 1 and 3 %) stands where few ways run. It can be the street lantern's taller sister.
+
+**If only our own eight banner lamps were lit at night,** there would be light at three places: Lantern Hall's court, Harlan Pryce's door
+and the two gate piers in the east, which are lit today. 7 of 100 m of the open walks would have some lamplight, against 4 today and 16 with
+all 28; the streets, the drill field, the chapel and DeVarne would stay dark. So the hour shouldn't change before the lanterns are there.

@@ -6,10 +6,12 @@ For lane A, who own `packages/shared/src/map/settle.ts`; from the campus session
   No step of its own, no number reserved. Lane A builds it in then.
 - **This is the mended patch. Don't take the first one** (`27b8725ae`): it made the ground at the foot of Iron Coast's bluffs too
   steep for bots, drew dirt roads over floors on Iron Maw, and left start points and pickups under the raised ground.
-- Beside this page: `lawn-edges.patch`, made on main `7518fb984`; it applies to `f2d779bb1` as well (its first line says so). **No game
-  code is changed on this branch, and no map.**
+- Beside this page: `lawn-edges.patch`, made on main `7518fb984`; it applies to `f2d779bb1` and to lane A's next round `6311a378f` as
+  well (its first line says so). **No game code is changed on this branch, and no map.**
+- **Held against that round, which lands before any format step: every number here stands** ("On lane A's next round", below). The
+  browser flows that show or walk the ground were run there too.
 - The pictures: `pictures/lawn-edges.jpg`, before and after on four maps. Iron Coast's stair looks the same; the last pair got a
-  little worse ("What gets a little worse", below).
+  little worse ("What gets a little worse", below; its two places on St. Jasper's from near: `pictures/lawn-edges-two-places.jpg`).
 
 ## What is wrong today
 
@@ -174,13 +176,14 @@ withdrawn patch changes: 44,701 ways.
 ## Start points and pickups
 
 All 828 start points and 817 pickups on the 21 maps of the first table were looked at, and Apex Ring's 43 and 46, where none moves.
-**The ground changes at 20 and 20 of them; 16 of the 40 change their own height, by 20 cm at most. None ends under the ground or in a
-wall because of it,** and two that lie under the ground today come up (St. Jasper's `spawn_2898`, Glacier Line `pickup_392`). In a
+**The ground changes at 20 and 20 of them; 16 of the 40 change their own height, by 20 cm at most. None ends under the ground or in
+a wall because of it,** and two that lie under the ground today come up (St. Jasper's `spawn_2898`, Glacier Line `pickup_392`). In a
 real match a body was put on each of the 20 start points and walked off it in eight directions, and each of the 20 pickups was taken
-from every side it can be reached: **each stands and is taken as today,** two shotguns on Cinder Foundry from one side more, **but for
-one run:** from Rail Stockyard's `252`, S and D at once, a body now stops dead after half a metre on the open floor. The ground isn't
-the cause but a fault every floor has today (`DEAD_STOPS.md`); from the same start point W and A do it in today's game. On all the
-floors of the 21 maps it happens as often with the repair as without: 646 of 18,832 runs, and 646 of 18,813.
+from every side it can be reached: **each stands and is taken as today,** two shotguns on Cinder Foundry from one side more, **but
+for one run:** from Rail Stockyard's `252`, S and D at once, a body now stops dead after half a metre on the open floor. The ground
+isn't the cause but a fault every floor has today, with its cure already built (`DEAD_STOPS.md`); from the same start point W and A
+do it in today's game. On all the floors of the 21 maps it happens as often with the repair as without: 646 of 18,832 runs, and 646
+of 18,813.
 
 The 16: ten on Iron Maw, two on Eagle Spires (1 cm), one each on St. Jasper's, Backwoods, Glacier Line and Iron Coast. For the
 other 24 only the ground under their floor moves.
@@ -245,6 +248,26 @@ The gym's west front is the last pair in `pictures/lawn-edges.jpg`: a strip of d
 **All feet that stand 3 cm or more over the lawn:** 246 m today, 290 m with the withdrawn patch, **121 m** now. Those of 12 cm or
 more go from 155 m to 41.
 
+## On lane A's next round
+
+Everything above was measured on main `7518fb984`. Lane A's round (`wip/lane-a-next-3`, `6311a378f`) lands before any format step and
+changes campus pieces, so it was all held against that round on 22 December, 20:31 to 20:55 UTC. **The numbers stand:**
+
+- The patch applies as it is. No map file differs between the two, and nothing in the ground, the walks or the bots' net.
+- **The ground as played is the same byte for byte on all 90 maps,** without the patch and with it. The repair changes the same 21.
+- The loaded map as text and its solid boxes are the same on 88 maps. St. Jasper's and Test Coverage hold two pieces that the round
+  changes: the roof slabs over the chapel narthex's stairs lie 10 cm higher (7.8 m), and some leaded windows are a little larger.
+- **St. Jasper's was measured again all the same,** without and with the patch: its 1,888 ways, 41 start points and 35 pickups, the
+  patches on its floors, the feet of its walls. Every number is the one on this page.
+- The gym's west window and the gate tower's corner were looked at again at full size. They look as they did on `7518fb984`:
+  `pictures/lawn-edges-two-places.jpg`.
+- **It holds for the round as it is in its check too, `76defa2bd`** (21:49 UTC). Between the two no map differs, no set piece, no shared
+  and no server code, and none of the patch's eight files. Only the cliffs, the skyline and the coast outside the maps are drawn a
+  little differently, so pictures from the two don't compare. Should the round change once more, the same look at those folders tells.
+- One unit test was red on `6311a378f`, without the patch as well: `terrainGrid.test.ts`, where a test helper still had the old order of a
+  map file's sections. Lane A mended it, and on `76defa2bd` it passes: 12 of 12, and with the patch on it 102 of 102 together with the
+  patch's own three test files.
+
 ## At the format step: two versions of the page
 
 **A page and a host each work the ground out for themselves.** On one version they agree to the last digit. On two they don't, so
@@ -298,8 +321,46 @@ How to test it then (nothing to build now):
   typecheck. A second pass over the ground moves nothing, on any map.
 - **Loading** (both versions by turns, the middle of nine): the longest map, St. Jasper's, takes 224 ms instead of 198. Iron Coast 212
   instead of 197, Sandfall Colosseum 120 instead of 97, Iron Maw 116 instead of 97. All maps one after the other: 3.4 s instead of 3.2.
-- **Not run:** the browser flows, and nothing on a real graphics card. Screenshot baselines that show a floor's edge may need
-  making again.
+- The same tests on lane A's round `6311a378f`: 481 of 482, the one being `terrainGrid` above (mended since), and 90 of 90; all four
+  packages typecheck there too.
+- **Not run:** anything on a real graphics card.
+
+## The browser flows, with the patch on `6311a378f`
+
+Played on 22 December, 20:43 to 22:26 UTC, one after the other. The patch's shared files make `e2e/flowMap.mjs` choose the whole
+suite, so GitHub plays all of it at the format step anyway; these are the flows that show or walk the ground.
+
+**All of them pass, 910 checks, and no screenshot baseline has to be made again.**
+
+| Flow | What it has to do with the ground | Checks passed |
+|---|---|---:|
+| `visual` | the five screenshot baselines: menu, MapMaker, arena, env lab, canyon | 5 of 5 |
+| `editorpieces` | a room dragged over raised ground in MapMaker: the ground goes down under it and comes back where it was; Test plays the ground MapMaker showed | 87 of 87 |
+| `maps` | the 20 changed maps other than Citadel: a match on each, the player starts on solid ground; each opens in MapMaker with no error and nothing lost | 40 of 40 |
+| `citadel` | the 21st changed map, a match | 3 of 3 |
+| `canyon` | hills, lakes, rivers, ramps and plateaus made in MapMaker; a match on Canyon | 25 of 25 |
+| `coverage` | the map with one of everything, played and opened in MapMaker | 12 of 12 |
+| `traffic` | a track laid with the path tool; Apex Ring's cars drive theirs | 15 of 15 |
+| `ctf` | Capture the Flag on Bunker Cross, flags fetched and carried home over the ground | 18 of 18 |
+| `editorstructure` | buildings on a hillside: Fit, Cut and Snap, a basement | 78 of 78 |
+| `editorux` | MapMaker's tools and what it says about the ground | 252 of 252 |
+| `editorbuild` | the Build tool, storey by storey | 79 of 79 |
+| `editorenv` | the ground theme painted, tunnels | 69 of 69 |
+| `scenery` | plateau, ramp and Create terrain with scenery on them | 18 of 18 |
+| `editortools` | the ground painted and its grid changed, tunnels and levels below it | 209 of 209 |
+
+- **The five baselines show none of the 21 maps the repair changes.** With the patch they differ from the committed pictures by
+  2.60 % (menu), 0.52 (MapMaker), 0.91 (arena), 0.49 (env lab) and 1.55 (canyon); 8, 6, 8, 10 and 10 are allowed.
+- **The same five scenes without and with the patch, against each other:** MapMaker and the env lab are the same to the pixel. The
+  menu differs by 0.07 %, the arena by 0.29 and the canyon by 2.8, all of it things that move by themselves: a figure and a hand that
+  breathe, a turning pickup, idling cars.
+- **One run was red on the way, and it was this machine:** Bunker Cross didn't load within a minute in `ctf`. With the three minutes
+  GitHub gives it passes, with the patch and without it.
+- **What to expect at the step:** nothing of the ground's in the baselines. The maps' cards in the menu aren't tied to the ground
+  either; they show the old one until they are taken again, and no check turns red for it.
+- **Not run:** the flows that neither show nor walk the ground (weapons, menus, sound, network and so on). Three near ones were left
+  out because they had nothing new to tell: `horde` plays Sandgate and `testrange` the Training Range, two maps the repair doesn't
+  change; `splitbeds` listens to St. Jasper's rooms, and the ground at its outdoor stand is the same.
 
 ## In the patch
 
@@ -317,8 +378,9 @@ None of this is in the patch, and none of it needs the format step.
 
 - **Walks show through floors from a distance,** because they are drawn pulled towards the camera (`zOffset` -2 in `pathMeshes.ts` and
   `roadMeshes.ts`). Not drawing them where a floor lies over them would end it, and the thin line on Iron Maw's shed with it.
-- **A player can stop dead on open floor,** running exactly along its corner-to-corner line: `DEAD_STOPS.md`, with a count and a failing
-  test. (This line named a tile seam on Rail Stockyard before. That was wrong: a lamp post stands there.)
+- **A player can stop dead on open floor,** running exactly along its corner-to-corner line: `DEAD_STOPS.md`, with a count. Its cure
+  is built (`wip/fix-diagonal-stop`, def7bb005) and not on main yet. (This line named a tile seam on Rail Stockyard before. That was
+  wrong: a lamp post stands there.)
 - **MapMaker's ramp says "players and bots can walk it" up to 50 degrees** (`rampInfo` in `editor/groundFit.ts`). Bots find a way up to
   37 and none from 38.
 - **Ten things lie under solid ground today** and stay there: pickups on Cinder Foundry (`500`, `506`, `510`, 12 to 33 cm), Iron Coast

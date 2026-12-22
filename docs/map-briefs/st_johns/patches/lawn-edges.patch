@@ -1,4 +1,4 @@
-Applies to main f2d779bb1 (made on 7518fb984; its eight files are the same in both). Replaces the withdrawn patch of 27b8725ae.
+Made on main 7518fb984; applies to main up to d9a44c17c and to lane A's next round (6311a378f, in its check as 76defa2bd) as well: its eight files are the same in all of them. Replaces the withdrawn patch of 27b8725ae.
 What it does, what was measured and when it lands: LAWN_EDGES.md beside it. Take it with: git apply docs/map-briefs/st_johns/patches/lawn-edges.patch
 
 diff --git a/packages/client/src/editor/editorView.ts b/packages/client/src/editor/editorView.ts
