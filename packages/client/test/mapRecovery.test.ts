@@ -387,8 +387,8 @@ describe('MR01: a slow Save and a later draft', () => {
     expect([found.saved, found.drafts]).toEqual(['Mine', []]);
   });
 
-  /** A saved map as a Save before 22 Dec left it: a draft of the very edit saved (or of `name`), based on the save before. */
-  async function withDraftLeft(name = 'Mine', also: object = {}) {
+  /** A saved map as a Save before 22 Dec left it: a draft of the very edit saved (or of `name`; `as`: written that way), based on the save before. */
+  async function withDraftLeft(name = 'Mine', also: object = {}, as: (doc: MapDocument) => unknown = (doc) => doc) {
     const t = await tab(await starter('map_x', 'Alpha'));
     expect(await t.s.save()).toBe(true);
     const before = t.s.base;
@@ -397,7 +397,7 @@ describe('MR01: a slow Save and a later draft', () => {
     expect(await t.s.save()).toBe(true);
     await t.s.draftWrites;
     const doc = { ...t.history.doc, metadata: { ...t.history.doc.metadata, name }, ...also };
-    expect(await t.lib.writeDraftText('map_x', name, JSON.stringify(doc), { session: t.s.session, base: before, doc: t.s.docTag, editRev: t.history.revision })).toBe(true);
+    expect(await t.lib.writeDraftText('map_x', name, JSON.stringify(as(doc)), { session: t.s.session, base: before, doc: t.s.docTag, editRev: t.history.revision })).toBe(true);
     vi.resetModules();
     page.clear();
     return tab(await starter('map_blank', 'Blank'), t.session);
@@ -412,6 +412,28 @@ describe('MR01: a slow Save and a later draft', () => {
     await settle();
     const found = await whatAFreshPageFinds('map_x');
     expect([found.saved, found.drafts]).toEqual(['Next', []]);
+  });
+
+  it('the order its fields stand in says nothing: the very save written back to front is still nothing unsaved', async () => {
+    const backwards = (v: unknown): unknown =>
+      Array.isArray(v) ? v.map(backwards) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, backwards(x)])) : v;
+    const again = await withDraftLeft('Mine', {}, backwards);
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect([again.s.isDirty(), again.toasts]).toEqual([false, ['Back to "Mine" after the reload']]);
+    await settle();
+    expect(again.lib.listDraftEntries()).toEqual([]);
+  });
+
+  it('control: a list in another order is another map, so that draft stays unsaved', async () => {
+    const again = await withDraftLeft('Mine', {}, (doc) => {
+      const [room] = doc.setPieceDefs!;
+      expect(room!.parts.length).toBeGreaterThan(1);
+      return { ...doc, setPieceDefs: [{ ...room!, parts: [...room!.parts].reverse() }] };
+    });
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect(again.s.isDirty()).toBe(true);
+    await settle();
+    expect(again.lib.listDraftEntries()).toHaveLength(1);
   });
 
   it('control: a draft that differs from the newer save is still said and kept after a reload', async () => {

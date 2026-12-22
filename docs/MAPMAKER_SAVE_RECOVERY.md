@@ -46,7 +46,8 @@ save opens its newest readable version).
   newer save", the tab's own, and the next Save asked about one "somewhere else". Nothing was lost. The draft is written
   once more as the Save ends, on that save.
 - **A draft that is the very save isn't unsaved** (same). For those left from before: when a reload finds a newer save,
-  or Open… opens a draft, the two files are compared as they stand (their save time aside). Equal: the save opens and the
+  or Open… opens a draft, the two files are compared as they stand (their save time aside, and the order of their fields:
+  a save writes its sections in the file's order, a draft as the document holds them). Equal: the save opens and the
   draft goes, if it is still the row that was compared (another tab's newer write of it stays). Anything that differs, a
   section this build doesn't know included, is a draft like any other. (`savedAsItIs`, `clearDraftAsRead`;
   `mapRecovery.test.ts`, "MR01: a slow Save and a later draft")

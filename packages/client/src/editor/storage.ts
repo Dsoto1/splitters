@@ -76,14 +76,16 @@ export async function readDraft(id: string): Promise<{ map: MapDocument } | { is
 /**
  * Whether the map's saved copy is this very draft (its save time aside): the draft holds nothing unsaved
  * (DRAFT-AFTER-SAVE: a quick Save could leave one). The two files as they stand, read or not: anything that differs, a
- * section this build doesn't know included, makes it a draft like any other.
+ * section this build doesn't know included, makes it a draft like any other; only the order of their fields says nothing.
  */
 export async function savedAsItIs(draft: Draft): Promise<boolean> {
   const [mine, saved] = await Promise.all([readDraftText(draft.key), readLocalMap(draft.id)]);
   if (!mine || !saved) return false;
+  // (In one order: a save writes its sections in the file's order (serializeMap), a draft as the document holds them.)
+  const ordered = (_key: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
   const bare = (text: string) => {
     const m = JSON.parse(text) as MapDocument;
-    return JSON.stringify({ ...m, metadata: { ...m.metadata, updatedAt: '' } });
+    return JSON.stringify({ ...m, metadata: { ...m.metadata, updatedAt: '' } }, ordered);
   };
   try {
     return bare(mine) === bare(saved);
