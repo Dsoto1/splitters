@@ -12,9 +12,8 @@
 
 // `resume` gives the time back to the browser when the stepped part is over: the page's time carries on from where it
 // stands, and what waits (timers, frame callbacks) is asked of the browser again, so the page draws at the browser's own
-// pace. Never step a frozen page from a timer to make it run on instead: its frames then come without waiting for the
-// last one to be drawn, and on a runner whose graphics are slower than its page they queue up (RECUR-SS6: a screenshot
-// behind such a queue timed out).
+// pace. To read a picture, stay frozen and read the canvas (run.mjs `grabStill`): `page.screenshot` waits for more
+// frames of the running game, 60-85 s where the graphics are slow (RECUR-SS6, SS6-SHOT).
 
 /** The init script: `window.__frameClock` = { freeze(), step(ms) → errors, resume(), frozen, now() }. */
 export function installFrameClock() {
