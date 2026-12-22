@@ -1,0 +1,32 @@
+import { test, vi } from 'vitest'; import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine'; import { Scene } from '@babylonjs/core/scene';
+import * as shared from '@tiletrigger/shared';
+const { loadMap, buildMapGeometry, getEnvSpecies, resolveBackdrop, mapTimeOfDay, sunAt, presetDirection, SKIES } = shared as any;
+const got: any[] = [];
+const levels = new Map<string, any[]>();
+const lodsOf = (model: string): any[] => { const [m, v] = model.split('#'); const file = (shared as any).envModelFile(m, v === undefined ? undefined : Number(v)); let l = levels.get(file); if (l) return l; const b = readFileSync(`packages/client/public/${file}`); const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')); const by = new Map<number, any>(); for (const n of j.nodes) { if (n.mesh === undefined) continue; const me = j.meshes[n.mesh], e = n.extras ?? me.extras ?? {}, k = e.lod ?? 0; const q = by.get(k) ?? { distance: e.distance ?? 0, triangles: 0 }; for (const p of me.primitives) q.triangles += j.accessors[p.indices].count / 3; by.set(k, q); } l = [...by.entries()].sort((a, b2) => a[0] - b2[0]).map((x) => x[1]); levels.set(file, l); return l; };
+vi.mock('../src/environment/envScatter.ts', () => ({ EnvScatter: class { constructor(_s: any, public o: any) {} async set(c: any[]) { if (this.o.prefix === 'border_tree') got.push(...c); } dispose() {} setVisible() {} stats() { return null; } } }));
+const { BorderVisuals } = await import('../src/borderVisuals.ts');
+test('reach', async () => { const out: string[] = [];
+  // The day cycle's sun: how high it stands while it lights (its light's y), each half hour.
+  const day: string[] = []; for (let h = 0; h < 24; h += 1) { const s = sunAt(h, 'clear'); day.push(`${h}h ${(Math.asin(-s.direction[1]) * 180 / Math.PI).toFixed(0)}°`); } out.push('day cycle: ' + day.join(', '));
+  for (const f of readdirSync('maps').filter((f) => f.endsWith('.json'))) { const r = loadMap(JSON.parse(readFileSync(`maps/${f}`, 'utf8'))); if (!r.ok) continue; got.length = 0; const engine = new NullEngine(), scene = new Scene(engine);
+    if (!JSON.stringify(r.map.backdrop ?? {}).includes('forest')) { engine.dispose(); continue; }
+    const b = new BorderVisuals(scene, {} as any, {} as any); try { b.update(r.map, buildMapGeometry(r.map)); await b.ready; } catch (e) { out.push(`${f} ${String(e).slice(0, 100)}`); continue; }
+    if (!got.length) { engine.dispose(); continue; }
+    const bd = resolveBackdrop(r.map), hh = mapTimeOfDay(r.map, bd.sky); const own = hh !== null ? sunAt(hh, bd.sky).direction : presetDirection(SKIES.get(bd.sky)); const [x0, z0] = r.map.bounds.min, [x1, z1] = r.map.bounds.max;
+    const trees = got.map((c) => { const [m, v] = c.model.split('#'), sp = getEnvSpecies(m), va = sp.variants[Number(v ?? 0)] ?? sp.variants[0]; const dx = Math.max(x0 - c.x, 0, c.x - x1), dz = Math.max(z0 - c.z, 0, c.z - z1); return { c, h: va.size[1] * c.scale, w: Math.max(va.size[0], va.size[2] ?? va.size[0]) * c.scale / 2, d: Math.hypot(dx, dz), lods: lodsOf(c.model) }; });
+    if (!trees[0]!.lods) { out.push('keys ' + JSON.stringify(Object.keys(getEnvSpecies(got[0].model.split('#')[0]).variants[0]))); break; }
+    // Does its shadow meet the map's bounds, with the sun `dir`?
+    const reaches = (t: any, dir: number[]) => { const y = Math.max(1e-3, -dir[1]!), L = t.h / y; for (let k = 0; k <= 40; k++) { const x = t.c.x + dir[0]! * L * k / 40, z = t.c.z + dir[2]! * L * k / 40; if (x > x0 - t.w && x < x1 + t.w && z > z0 - t.w && z < z1 + t.w) return true; } return false; };
+    const dayDirs: number[][] = []; for (let h = 0; h < 24; h += 0.25) dayDirs.push(sunAt(h, bd.sky).direction);
+    const never = trees.filter((t) => !dayDirs.some((d) => reaches(t, d)) && !reaches(t, own)), neverOwn = trees.filter((t) => !reaches(t, own));
+    // Triangles cast today, from a grid of places inside the map; and with trees past D m casting from their lightest casting level.
+    const cast = (D: number | null, skip: Set<any> | null) => { let sum = 0, n = 0, top = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const cx = x0 + (x1 - x0) * (i + 0.5) / 6, cz = z0 + (z1 - z0) * (j + 0.5) / 6; let s = 0; for (const t of trees) { if (skip?.has(t)) continue; const q = Math.hypot(t.c.x - cx, t.c.z - cz), l = t.lods; let lv = 0; for (let k = 1; k < l.length; k++) if (q >= l[k].distance) lv = k; const cut = Math.max(2, l.length - 1); if (lv >= cut) continue; if (D !== null && t.d > D) lv = Math.max(lv, Math.min(l.length, cut) - 1); s += l[lv].triangles; } sum += s; n++; top = Math.max(top, s); } return `${(sum / n / 1000).toFixed(0)}k (most ${(top / 1000).toFixed(0)}k)`; };
+    const pct = (n: number) => `${n} (${(100 * n / trees.length).toFixed(0)}%)`;
+    out.push(`\n${f.slice(0, -5)}: ${trees.length} trees and bushes, sun ${(Math.asin(-own[1]) * 180 / Math.PI).toFixed(0)}°; within 5/10/20 m of the bounds ${[5, 10, 20].map((d) => trees.filter((t) => t.d <= d).length).join('/')}; heights ${Math.min(...trees.map((t) => t.h)).toFixed(1)}-${Math.max(...trees.map((t) => t.h)).toFixed(1)} m`);
+    out.push(`  shadow never meets the map with its own sun: ${pct(neverOwn.length)}, at any hour of the day cycle: ${pct(never.length)}`);
+    out.push(`  furthest tree whose shadow does, own sun: ${Math.max(0, ...trees.filter((t) => !neverOwn.includes(t)).map((t) => t.d)).toFixed(0)} m; any hour: ${Math.max(0, ...trees.filter((t) => !never.includes(t)).map((t) => t.d)).toFixed(0)} m`);
+    out.push(`  cast (one copy each, average over 36 places): today ${cast(null, null)}; lightest past 0 m ${cast(0, null)}, 10 m ${cast(10, null)}, 20 m ${cast(20, null)}; without the ones that never reach (own sun) ${cast(null, new Set(neverOwn))}, both with 0 m ${cast(0, new Set(neverOwn))}`);
+    b.dispose(); engine.dispose(); }
+  writeFileSync('/tmp/claude-0/s/819811973769/scratchpad/slit/forest-reach.txt', out.join('\n')); }, 600000);

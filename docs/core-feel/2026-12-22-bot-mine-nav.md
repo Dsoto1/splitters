@@ -1,6 +1,7 @@
 # Bots and Proximity Mines: what they do at one (BOT-MINE-NAV, 2026-12-22)
 
-For the owner's decision, through lane B's lead. Built and tested on `wip/bot-mine-nav`; nothing has landed.
+The owner approved both rules on 22 December 2026, on condition of a clean full scorecard. Built on `wip/bot-mine-nav`, to land from
+`wip/bot-mine-nav-land`; nothing has landed yet.
 
 ## In short
 - **Today every bot stops dead at every mine it knows of, your own team's too.** Bots never lay these mines, so every one in a real
@@ -55,10 +56,22 @@ Runway Nine's busiest place is one. A bot now takes a mine there for one on its 
 ladder's top and miss it); tested. On that map in King of the Hill, time stopped at mines goes from 27.7 % to 1.4 %.
 
 ## The full bot scorecard
-Running (368 matches, on top of NPC-COVER-RANGE and BOT-OWN-EYE: `proto/mine-nav-scorecard` dbe1d885c). Bots never lay Proximity Mines and none died
-to one in the 368 matches before, so these should come out the same, field for field. The result goes here.
+**All 368 matches come out the same, field for field (timings left out), and every one of the 20 limits held.** Commit `dbe1d885c` (the two rules on
+top of NPC-COVER-RANGE and BOT-OWN-EYE) against `42e546290` (the same without them); 75 maps, seeds 1 and 2, 180 s.
+- **What it proves:** nothing else moved. Bots never lay Proximity Mines, so no match had one: it says nothing about the rules themselves.
+- **It is not the code that lands.** That is `58c3cb951`, with four fixes since; lane B's lead plays the 368 on it.
 
-## Recommendation: both rules
+## Changed since the table above (which is the rules as at `277bc6ca8`)
+1. A mine is shot only after a finished look for a way round it, from about here, that found none. Before, a bot could shoot one straight
+   after a fight, from a ladder or in the air, without having looked.
+2. A bot holds its fire when a teammate walks into the blast after it set out to shoot.
+3. A small body judges its clear line from its own eye (it set out to shoot at mines it couldn't see over a ledge).
+4. The look for a way round is at most 4 route searches a tick, out of the game's budget (it was up to 30 at once).
+
+**What "no way round" means here:** no circle round the mine, and none of 16 places 7 or 13 m off with a way of at most 2.5 times the rest of the
+route plus 12 m. If only a longer way exists, the bot shoots.
+
+## Recommendation (as given; approved): both rules
 1. **The friendly rule is a plain fix:** your own mines shouldn't hold up your own team. On its own it removes about 60 % of the stopped time.
 2. **The enemy rule is the choice.** Without it one mine can all but shut a doorway to every bot, and bots stand at it for up to a
    minute or more; that looks broken, and long stops stay over the scorecard's limits. With it, mines slow bots down and
