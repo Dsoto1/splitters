@@ -13,7 +13,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
-import { BAY, BUILD_LEVELS, LEVEL_GRID_FADE, bayFrame, buildLimitRect, playableRect, rowLetters, terrainHeightAt, type AreaRect, type BayFrame, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
+import { BAY, BUILD_LEVELS, LEVEL_GRID_FADE, bayFrame, buildLimitRect, groundRegion, playableRect, rowLetters, terrainHeightAt, type AreaRect, type BayFrame, type EditRect, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
 
 /**
  * The grid of the level being edited in green (owner, 2026-11-16: the working level reads at a glance; the level
@@ -77,13 +77,17 @@ void main(void) {
 
 type Rect = AreaRect;
 
+/** What is drawn round the build area and stays there: the build limit, the playable boundary with its band, the bays' names. */
+type AreaPart = 'limit' | 'boundary' | 'bays';
+
 /**
  * MapMaker's build area (docs/BUILDING_KIT.md, "Where you can build"): one grid round the pointer, at the
  * level being edited (or the whole build area on demand: top bar Full grid), and two outlines that are always there:
  * the playable boundary (orange: the map's bounds, else its terrain's extent) and the build limit (white, dashed:
  * where placement stops), with a hatched "scenery zone" band just outside the boundary, since building there is
  * intended (owner, 2026-11-05). Cheap: the grid is one line system rebuilt only when its centre moves STEP cells, its
- * radius changes or the level does; the outlines only when the map's rectangles or the level change.
+ * radius changes or the level does; the outlines and names only when their rectangle, the level or the ground they lie
+ * on changes (an edit inside the map leaves them: docs/perf/2026-12-22-mapmaker-save.md).
  */
 export class BuildAreaVisuals {
   /** Everything here (photo mode hides it). */
@@ -101,8 +105,12 @@ export class BuildAreaVisuals {
   private groundRev = 0;
   /** Where the pointer meets the level being edited (null: off the view). */
   private pointer: { x: number; z: number } | null = null;
+  /** The meshes of the part being built (`outline`, `sideLabels` and the rest add to it). */
   private outlines: Mesh[] = [];
-  private outlineKey = '';
+  /** Each part's meshes and what they were made for. */
+  private readonly parts = new Map<AreaPart, { key: string; meshes: Mesh[] }>();
+  /** Parts made since MapMaker opened (tests, tools/perf). */
+  readonly redraws: Record<AreaPart, number> = { limit: 0, boundary: 0, bays: 0 };
   private full = false;
   private cellSize = 8;
   private levelHeight = 4;
@@ -111,6 +119,8 @@ export class BuildAreaVisuals {
   /** The ground as drawn: outlines, band and labels lie on it where it rises above the level. */
   private ground: TerrainData | null = null;
   private builtGround: TerrainData | null | undefined = undefined;
+  /** That ground's grid (its place, size and spacing), as text. */
+  private groundGrid = '';
   private hatchMat?: StandardMaterial;
   private labelMats = new Map<string, { mat: StandardMaterial; aspect: number }>();
 
@@ -134,18 +144,37 @@ export class BuildAreaVisuals {
     this.limit = buildLimitRect(doc);
     const play = playableRect(doc);
     const frame = bayFrame(doc);
-    const key = JSON.stringify([cellSize, levelHeight, level, play, frame]);
-    if (key === this.outlineKey && ground === this.builtGround) return;
-    this.outlineKey = key;
-    if (ground !== this.builtGround) this.groundRev++;
+    const y = level * levelHeight;
+    // Where the ground changed (null: all of it, or none before). A level below ground lies on its own floor, whatever
+    // the ground over it does (`lift`): there only the ground's grid counts.
+    const grid = ground ? `${ground.origin},${ground.cols},${ground.rows},${ground.spacing}` : '';
+    const moved = ground === this.builtGround || (y < 0 && this.builtGround !== undefined) ? [] : groundRegion(this.builtGround ?? null, ground, 0);
+    if (ground !== this.builtGround && (y >= 0 || grid !== this.groundGrid)) this.groundRev++;
+    this.groundGrid = grid;
     this.builtGround = ground;
     this.ground = ground;
-    for (const m of this.outlines) m.dispose();
+    const at = [cellSize, levelHeight, level, grid];
+    const names = Math.max(6, cellSize);
+    this.part('limit', JSON.stringify([at, this.limit]), moved, this.limit, names, () => this.buildLimitOutline(y));
+    this.part('boundary', play ? JSON.stringify([at, play]) : '', moved, play, 0, () => play && this.boundaryOutline(play, y));
+    const bays: Rect = { min: [(frame.west - 1) * BAY, (frame.north - frame.rows) * BAY], max: [(frame.west - 1 + frame.cols) * BAY, frame.north * BAY] };
+    this.part('bays', JSON.stringify([at, frame]), moved, bays, 0, () => this.bayLabels(frame, y));
+  }
+
+  /**
+   * One part, made again only when what it is made for (`key`) changed, or the ground did where it lies: on the edges of
+   * `r` and outside them, `inset` m inside them too. (An edit's ground change is nearly always well inside the map: a
+   * structure's Save used to make the outlines, their names and the names' picture again each time.)
+   */
+  private part(name: AreaPart, key: string, moved: readonly EditRect[] | null, r: Rect | null, inset: number, build: () => void): void {
+    const had = this.parts.get(name);
+    const under = moved === null || (!!r && moved.some((m) => m[0] <= r.min[0] + inset || m[1] <= r.min[1] + inset || m[2] >= r.max[0] - inset || m[3] >= r.max[1] - inset));
+    if (had?.key === key && !under) return;
+    for (const m of had?.meshes ?? []) m.dispose();
     this.outlines = [];
-    const y = level * levelHeight;
-    this.buildLimitOutline(y);
-    if (play) this.boundaryOutline(play, y);
-    this.bayLabels(frame, y);
+    build();
+    this.parts.set(name, { key, meshes: this.outlines });
+    this.redraws[name]++;
   }
 
   /** The bay names drawn now (for tests): every second row's letter and column's number, outside the north and west edges. */

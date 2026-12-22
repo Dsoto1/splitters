@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TERRAIN_SURFACES, buildMapDecor, buildMapGeometry, mapGroundBores, rememberTerrainCuts, terrainCuts, withGroundAsPlayed, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { changedChunks, place, type Placing } from '../src/foliage.ts';
+import { changedBoxes, changedChunks, changedPlants, place, type Placing } from '../src/foliage.ts';
 
 /** A flat 40 m square of grass at y = 0. */
 function flat(): TerrainData {
@@ -296,5 +296,65 @@ describe("plants after an edit (docs/FLAKES.md, Save with 10 copies)", () => {
     await fresh.grow(next, [], 'edit');
     expect([...after.keys()].sort()).toEqual([...fresh.sectorByKey.keys()].sort());
     for (const [k, s] of fresh.sectorByKey) expect(Array.from(after.get(k)!.buffer), k).toEqual(Array.from(s.buffer));
+  });
+
+  const wall = (x: number, z: number, y = 0): WorldBox => ({ min: [x - 3, y, z - 0.2], max: [x + 3, y + 3, z + 0.2], kind: 'wall', sourceId: `w${x},${z}` });
+  /** A step on: the sectors kept (the very objects) and made. */
+  const step = async (f: Awaited<ReturnType<typeof grower>>, t: TerrainData, boxes: WorldBox[]) => {
+    const before = new Set(f.sectorByKey.values());
+    await f.grow(t, boxes, 'edit');
+    const now = [...f.sectorByKey.values()];
+    return { kept: now.filter((s) => before.has(s)).length, made: now.filter((s) => !before.has(s)).length };
+  };
+
+  // (docs/perf/2026-12-22-mapmaker-save.md.)
+  it('works out only the plants of the cells an edit changed, and keeps every sector whose plants come out the same', async () => {
+    const t = field(256);
+    const f = await grower();
+    const boxes = Array.from({ length: 40 }, (_, i) => wall(-100 + (i % 8) * 28, -100 + Math.floor(i / 8) * 40));
+    await f.grow(t, boxes, 'edit');
+    const all = f.sectorByKey.size;
+    // The same walls made again (a moved set piece makes every tile's boxes anew): nothing to place, nothing made.
+    expect(changedBoxes(boxes, boxes.map((b) => ({ ...b })))).toEqual([]);
+    expect(await step(f, t, boxes.map((b) => ({ ...b })))).toEqual({ kept: all, made: 0 });
+    // A wall over head height comes: its chunk is placed again, and comes out as it was.
+    const prev: Placing = { t, boxes, seed: 'edit', water: '', cuts: terrainCuts(t), out: place(t, boxes, 'edit') };
+    const high = [...boxes, wall(10, 10, 6)];
+    expect(changedChunks(prev, t, high, 'edit', [])!.size).toBe(1);
+    expect(await step(f, t, high)).toEqual({ kept: all, made: 0 });
+    // One on the ground: only the sector it stands in, and of its chunk's 256 cells the few under it.
+    const low = [...boxes, wall(10, 10)];
+    expect(changedPlants(prev, t, low, 'edit', [])!.cells.reduce((n, v) => n + v, 0)).toBeLessThan(12);
+    const r = await step(f, t, low);
+    expect(r.made).toBeGreaterThan(0);
+    expect(r.made).toBeLessThan(8);
+    expect(r.kept + r.made).toBe(all);
+  });
+
+  it('the same plants as placing it all, through a run of edits', () => {
+    let seed = 3;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const at = () => Math.round(rand() * 200 - 100);
+    const sorted = (out: ReadonlyMap<string, ReadonlyMap<string, number[]>>) => [...out].map(([k, m]) => [k, [...m].sort(([a], [b]) => a.localeCompare(b))] as const).sort(([a], [b]) => a.localeCompare(b));
+    let t = field(256);
+    let boxes = Array.from({ length: 30 }, () => wall(at(), at()));
+    let marks = new Map<number, number>();
+    let prev: Placing = { t, boxes, seed: 's', water: '', cuts: terrainCuts(t), out: place(t, boxes, 's', [], undefined, marks), marks };
+    for (let n = 0; n < 12; n++) {
+      const heights = t.heights.slice();
+      // A pad raised or sunk (steep enough at its edge to keep plants off), a basement cut out, walls that come and go.
+      const [c0, r0] = [Math.floor(rand() * 110), Math.floor(rand() * 110)];
+      const by = n % 3 ? Math.round(rand() * 300 - 150) : 0;
+      if (by) for (let r = r0; r < r0 + 9; r++) for (let c = c0; c < c0 + 7; c++) heights[r * t.cols + c]! += by;
+      t = by ? { ...t, heights } : { ...t };
+      const [x, z] = [at(), at()];
+      if (n % 2) rememberTerrainCuts(t, [{ min: [x, -9, z], max: [x + 8, 9, z + 8] }]);
+      boxes = [...boxes.slice(n % 4 ? 1 : 0), wall(at(), at()), wall(at(), at(), 8)];
+      const changed = changedPlants(prev, t, boxes, 's', [])!;
+      marks = new Map();
+      const out = place(t, boxes, 's', [], { dirty: changed.chunks, cells: changed.cells, prev: prev.out, marks: prev.marks }, marks);
+      expect(sorted(out), `edit ${n}`).toEqual(sorted(place(t, boxes, 's')));
+      prev = { t, boxes, seed: 's', water: '', cuts: terrainCuts(t), out, marks };
+    }
   });
 });

@@ -161,6 +161,111 @@ const smooth = (v: number): number => {
 };
 
 /**
+ * What a laid path does to a ground's grid, whatever the ground's heights: worked out once a path and grid (each vertex
+ * and cell round the path looks for the nearest point of its line, most of what laying costs), so laying it again on a
+ * ground an edit changed is a walk through these lists.
+ */
+interface LayPlan {
+  /** The grid it is for: its origin, spacing, columns and rows. */
+  grid: readonly number[];
+  /** The vertices it lays, the point of its line each takes its height from, and how much (1: the path's own height; less over its shoulders). */
+  at: Int32Array;
+  from: Int32Array;
+  share: Float64Array;
+  /** The cells painted the path's ground, and the cells that lose their plants. */
+  paint: Int32Array;
+  bare: Int32Array;
+}
+const layPlans = new WeakMap<MapPath, LayPlan>();
+const gridOf = (t: TerrainData): readonly number[] => [t.origin[0], t.origin[1], t.spacing, t.cols, t.rows];
+const sameGrid = (a: readonly number[], b: readonly number[]): boolean => a.every((v, i) => v === b[i]);
+
+function layPlan(t: TerrainData, p: MapPath): LayPlan {
+  const grid = gridOf(t);
+  const had = layPlans.get(p);
+  if (had && sameGrid(had.grid, grid)) return had;
+  const g = pathGeometry(p);
+  const half = p.width / 2;
+  const shoulder = Math.min(4, Math.max(1, p.width * 0.6));
+  // Only the terrain round the path: its bounding box plus the shoulders.
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const s of g.samples) {
+    x0 = Math.min(x0, s.x);
+    x1 = Math.max(x1, s.x);
+    z0 = Math.min(z0, s.z);
+    z1 = Math.max(z1, s.z);
+  }
+  const reach = half + shoulder + 1;
+  const c0 = Math.max(0, Math.floor((x0 - reach - t.origin[0]) / t.spacing));
+  const c1 = Math.min(t.cols - 1, Math.ceil((x1 + reach - t.origin[0]) / t.spacing));
+  const r0 = Math.max(0, Math.floor((z0 - reach - t.origin[1]) / t.spacing));
+  const r1 = Math.min(t.rows - 1, Math.ceil((z1 + reach - t.origin[1]) / t.spacing));
+  // The points within `reach + 1` of a point of the line (the rest find none: off the line, nearest scans every
+  // point of it, and a ring road's box is the whole map).
+  const within = (rad: number, cell: number) => {
+    const cols = c1 - c0 + 1;
+    const mask = new Uint8Array(Math.max(0, cols * (r1 - r0 + 1)));
+    const o = cell ? 0.5 : 0;
+    for (const q of g.samples) {
+      const a0 = Math.max(c0, Math.floor((q.x - rad - t.origin[0]) / t.spacing - o));
+      const a1 = Math.min(c1, Math.ceil((q.x + rad - t.origin[0]) / t.spacing - o));
+      const b0 = Math.max(r0, Math.floor((q.z - rad - t.origin[1]) / t.spacing - o));
+      const b1 = Math.min(r1, Math.ceil((q.z + rad - t.origin[1]) / t.spacing - o));
+      for (let r = b0; r <= b1; r++) mask.fill(1, (r - r0) * cols + a0 - c0, (r - r0) * cols + a1 - c0 + 1);
+    }
+    return (c: number, r: number) => mask[(r - r0) * cols + c - c0] === 1;
+  };
+  const at: number[] = [];
+  const from: number[] = [];
+  const share: number[] = [];
+  const lays = within(reach + 1, 0);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      if (!lays(c, r)) continue;
+      const x = t.origin[0] + c * t.spacing;
+      const z = t.origin[1] + r * t.spacing;
+      const near = g.nearest(x, z, reach + 1);
+      if (!near) continue;
+      const d = Math.abs(near.lateral);
+      if (d > half + shoulder || near.dist > reach) continue;
+      at.push(r * t.cols + c);
+      from.push(near.index);
+      share.push(d <= half + 0.5 ? 1 : 1 - smooth((d - half - 0.5) / shoulder));
+    }
+  }
+  const paint: number[] = [];
+  const bare: number[] = [];
+  const paints = within(half + 2, 1);
+  for (let r = r0; r < Math.min(r1, t.rows - 1); r++) {
+    for (let c = c0; c < Math.min(c1, t.cols - 1); c++) {
+      if (!paints(c, r)) continue;
+      const x = t.origin[0] + (c + 0.5) * t.spacing;
+      const z = t.origin[1] + (r + 0.5) * t.spacing;
+      const near = g.nearest(x, z, half + 2);
+      if (!near) continue;
+      const d = Math.abs(near.lateral);
+      const i = r * (t.cols - 1) + c;
+      // How far past an open path's end the cell's centre is (negative: short of it; 0 for a cell nearer a sample
+      // between the ends). Past the end the lateral distance alone says nothing: a cell beyond the last point,
+      // in line with the path, was painted, a square of path ground beside the path's end (shown hard-edged on
+      // Low graphics, where the paint doesn't blend).
+      const end = g.loop ? 0 : near.index === 0 ? -1 : near.index === g.samples.length - 1 ? 1 : 0;
+      const past = end ? ((x - near.sample.x) * near.sample.dx + (z - near.sample.z) * near.sample.dz) * end : -Infinity;
+      // Paint only cells wholly under the path (the ground is one material per cell, so painting the edge
+      // cells drew a staircase of squares along the road); plants go a little wider.
+      if (d <= half - t.spacing * 0.71 && past <= -t.spacing * 0.71) paint.push(i);
+      if (d <= half + t.spacing * 0.35 && past <= t.spacing * 0.35) bare.push(i);
+    }
+  }
+  const plan: LayPlan = { grid, at: Int32Array.from(at), from: Int32Array.from(from), share: Float64Array.from(share), paint: Int32Array.from(paint), bare: Int32Array.from(bare) };
+  layPlans.set(p, plan);
+  return plan;
+}
+
+/**
  * The terrain with every laid path in it: under a path the ground is the
  * path's height, flat across; over `shoulder` metres either side it blends
  * back; the cells wholly under it are painted the path's ground, and the
@@ -179,90 +284,28 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
   let grounds = t.grounds;
   for (const p of laid) {
     const g = pathGeometry(p);
-    const half = p.width / 2;
-    const shoulder = Math.min(4, Math.max(1, p.width * 0.6));
-    // Only the terrain round the path: its bounding box plus the shoulders.
-    let x0 = Infinity;
-    let x1 = -Infinity;
-    let z0 = Infinity;
-    let z1 = -Infinity;
-    for (const s of g.samples) {
-      x0 = Math.min(x0, s.x);
-      x1 = Math.max(x1, s.x);
-      z0 = Math.min(z0, s.z);
-      z1 = Math.max(z1, s.z);
-    }
+    const plan = layPlan(t, p);
     // The path's height along it (pathTargets); a river's bed lies its depth under that.
     const river = pathRiver(p);
-    const ground = g.samples.map((q) => terrainHeightAt(t, q.x, q.z) ?? q.y);
-    const buried = g.samples.map((q, i) => ground[i]! - q.y > 2 && groundCutAt(cuts, q.x, q.y + 0.5, q.z));
+    const buried = g.samples.map((q) => (terrainHeightAt(t, q.x, q.z) ?? q.y) - q.y > 2 && groundCutAt(cuts, q.x, q.y + 0.5, q.z));
     const target = pathTargets(t, p).map((y) => (river ? y - riverDepth(p) : y));
-    const reach = half + shoulder + 1;
-    const c0 = Math.max(0, Math.floor((x0 - reach - t.origin[0]) / t.spacing));
-    const c1 = Math.min(t.cols - 1, Math.ceil((x1 + reach - t.origin[0]) / t.spacing));
-    const r0 = Math.max(0, Math.floor((z0 - reach - t.origin[1]) / t.spacing));
-    const r1 = Math.min(t.rows - 1, Math.ceil((z1 + reach - t.origin[1]) / t.spacing));
-    // The points within `reach + 1` of a point of the line (the rest find none: off the line, nearest scans every
-    // point of it, and a ring road's box is the whole map).
-    const within = (rad: number, cell: number) => {
-      const cols = c1 - c0 + 1;
-      const mask = new Uint8Array(cols * (r1 - r0 + 1));
-      const o = cell ? 0.5 : 0;
-      for (const q of g.samples) {
-        const a0 = Math.max(c0, Math.floor((q.x - rad - t.origin[0]) / t.spacing - o));
-        const a1 = Math.min(c1, Math.ceil((q.x + rad - t.origin[0]) / t.spacing - o));
-        const b0 = Math.max(r0, Math.floor((q.z - rad - t.origin[1]) / t.spacing - o));
-        const b1 = Math.min(r1, Math.ceil((q.z + rad - t.origin[1]) / t.spacing - o));
-        for (let r = b0; r <= b1; r++) mask.fill(1, (r - r0) * cols + a0 - c0, (r - r0) * cols + a1 - c0 + 1);
-      }
-      return (c: number, r: number) => mask[(r - r0) * cols + c - c0] === 1;
-    };
-    const lays = within(reach + 1, 0);
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
-        if (!lays(c, r)) continue;
-        const x = t.origin[0] + c * t.spacing;
-        const z = t.origin[1] + r * t.spacing;
-        const near = g.nearest(x, z, reach + 1);
-        if (!near || buried[near.index]) continue;
-        const d = Math.abs(near.lateral);
-        if (d > half + shoulder || near.dist > reach) continue;
-        const i = r * t.cols + c;
-        const want = Math.round((target[near.index]! - t.baseY) * 100);
-        const k = d <= half + 0.5 ? 1 : 1 - smooth((d - half - 0.5) / shoulder);
-        // (A river only ever digs: its banks are the ground as it was.)
-        const to = Math.round(heights[i]! + (want - heights[i]!) * k);
-        heights[i] = river ? Math.min(heights[i]!, to) : to;
-      }
+    const { at, from, share } = plan;
+    for (let n = 0; n < at.length; n++) {
+      const q = from[n]!;
+      if (buried[q]) continue;
+      const i = at[n]!;
+      const want = Math.round((target[q]! - t.baseY) * 100);
+      // (A river only ever digs: its banks are the ground as it was.)
+      const to = Math.round(heights[i]! + (want - heights[i]!) * share[n]!);
+      heights[i] = river ? Math.min(heights[i]!, to) : to;
     }
     const slot = groundIndex({ ...t, materials, grounds }, TERRAIN_SURFACES[PATH_LOOKS[p.style].ground]);
     if (slot) {
       materials = slot.terrain.materials;
       grounds = slot.terrain.grounds;
+      if (slot.value >= 0) for (const i of plan.paint) materials[i] = slot.value;
     }
-    const paint = slot ? slot.value : -1;
-    const paints = within(half + 2, 1);
-    for (let r = r0; r < Math.min(r1, t.rows - 1); r++) {
-      for (let c = c0; c < Math.min(c1, t.cols - 1); c++) {
-        if (!paints(c, r)) continue;
-        const x = t.origin[0] + (c + 0.5) * t.spacing;
-        const z = t.origin[1] + (r + 0.5) * t.spacing;
-        const near = g.nearest(x, z, half + 2);
-        if (!near) continue;
-        const d = Math.abs(near.lateral);
-        const i = r * (t.cols - 1) + c;
-        // How far past an open path's end the cell's centre is (negative: short of it; 0 for a cell nearer a sample
-        // between the ends). Past the end the lateral distance alone says nothing: a cell beyond the last point,
-        // in line with the path, was painted, a square of path ground beside the path's end (shown hard-edged on
-        // Low graphics, where the paint doesn't blend).
-        const end = g.loop ? 0 : near.index === 0 ? -1 : near.index === g.samples.length - 1 ? 1 : 0;
-        const past = end ? ((x - near.sample.x) * near.sample.dx + (z - near.sample.z) * near.sample.dz) * end : -Infinity;
-        // Paint only cells wholly under the path (the ground is one material per cell, so painting the edge
-        // cells drew a staircase of squares along the road); plants go a little wider.
-        if (paint >= 0 && d <= half - t.spacing * 0.71 && past <= -t.spacing * 0.71) materials[i] = paint;
-        if (foliage.length && d <= half + t.spacing * 0.35 && past <= t.spacing * 0.35) foliage[i] = 0;
-      }
-    }
+    if (foliage.length) for (const i of plan.bare) foliage[i] = 0;
   }
   return { ...t, heights, materials, grounds, foliage };
 }
