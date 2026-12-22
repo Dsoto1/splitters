@@ -21,7 +21,7 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -719,9 +719,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         const z = Number(first!.slice(0, first!.indexOf(':')));
         if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
       }
-      parts.push(q);
-      rules.push(rule);
-      addresses.push(n ? [at] : [at, ...more]);
+      // (A block too long for a map is laid in several: one part still, each of them answering to its addresses.)
+      for (const piece of q.kind === 'block' ? blockLengths(q) : [q]) {
+        parts.push(piece);
+        rules.push(rule);
+        addresses.push(n ? [at] : [at, ...more]);
+      }
     }
   };
   // (v69) Slabs are painted a bay at a time: bays with the same paint merge into rectangles, so a slab splits only
