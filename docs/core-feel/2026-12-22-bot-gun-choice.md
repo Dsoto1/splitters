@@ -28,7 +28,7 @@ go or dying. "On hand" is a loaded gun that does damage (the knife doesn't count
 
 **Seen on the way, not one of the questions:** short holds are not the Slicker's own. On Erosion (seed 1) holds under 0.3 s were
 29 of 29 for the Bubble Blaster, 32 of 34 Goo Gun, 31 of 42 Freeze Ray, 33 of 46 Blast Rockets, 70 of 84 Slicker, but 58 of 426 pistol.
-Bots change their minds before a special gun is up. The cause is not looked into.
+**Corrected by 2026-12-22-bot-short-holds.md:** most of these are spawns (a life starts with its last gun in hand and the bot takes the pistol), not a change of mind; the rest follow the distance.
 
 ## 2. Heart Taser: why it is carried and never held
 
@@ -58,5 +58,5 @@ enemy, which it can't hurt, and never aims at the teammate.
    away a play that works to save holds that are mostly over in a blink.
 2. **Heart Taser: leave it unless bots should heal,** which is a new behaviour and the owner's call: a rule of its own (a hurt
    teammate in sight within 25 m, no enemy near), not a score. The chance is small: 59 bot-seconds in 21 matches.
-3. **If anything here is worth work, it is the quick swapping** of special guns: a separate item, cause first.
+3. The quick swapping of special guns was looked into since (2026-12-22-bot-short-holds.md): leave it.
 Ring-outs, support items and Mixed's rolls are untouched, and BOT-INV-CAP stays parked. The Arena Disc wasn't counted here (it never came up in the 2026-12-21 sample).
