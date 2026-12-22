@@ -191,6 +191,9 @@ function designRefusal(before: MapDocument, after: MapDocument, library: SetPiec
   };
   if (theMaps || strays(after) > strays(before)) return 'a structure holds only its parts, props and lights; anything else goes on the map';
   if (after.entities.filter(isThing).length > DESIGN_THING_LIMIT) return `a structure holds at most ${DESIGN_THING_LIMIT} props and lights`;
+  // (Save counts storeys from Ground, so one drawn on the Basement alone is the structure's basement: v68, no plinth under it.)
+  const raisedBasement = (d: MapDocument) => buildingsOn(d, library).some(({ placement: p, def }) => def.building.plinth && def.building.storeys.some((s) => s.bays.length && p.z + s.z < 0));
+  if (raisedBasement(after) && !raisedBasement(before)) return 'a building with a basement can’t stand on a plinth';
   // (Joined, a mirrored building would come out unmirrored, somewhere else than it stands: mergeCommand.)
   const all = buildingsOn(after, library);
   return all.length > 1 && all.some((b) => b.placement.mirror) ? 'a mirrored structure takes no more parts; mirror it back first (M)' : null;

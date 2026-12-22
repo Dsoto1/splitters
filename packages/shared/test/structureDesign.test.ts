@@ -584,6 +584,50 @@ describe('a mirrored structure in the designer', () => {
   });
 });
 
+describe('a plinth and a basement in the designer', () => {
+  // Joined, the structure refused every step after that, or lost its plinth without a word (main until 2026-12-22).
+  const REFUSED = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+  const hall = { x0: 1, y0: 1, x1: 3, y1: 3 };
+  /** A room of 3 × 3 bays, alone in the designer. */
+  const drawn = (level: number): MapDocument => {
+    const { doc } = designerMap(null);
+    return run(doc, roomCommand(doc, hall, level, 'room', lib));
+  };
+  const raise = (doc: MapDocument) => plinthCommand(doc, doc.setPieces![0]!.id, 1, lib);
+
+  it('a room drawn apart under Ground, and a building with a basement pasted beside: refused in words', () => {
+    const low = drawn(0);
+    const doc = run(low, raise(low));
+    expect(() => run(doc, roomCommand(doc, { x0: 7, y0: 1, x1: 8, y1: 2 }, -1, 'room', lib))).toThrow(REFUSED);
+    const map = mapWithCopies();
+    const clip = ok(copySelection(map, { tiles: [], entities: [], setPieces: [map.setPieces![0]!.id] }, undefined, lib));
+    // (Pasted on the Basement: a copy's lowest storey goes on the level you are on.)
+    expect(() => run(doc, pasteCommand(doc, clip, [3, 3], -1, undefined, lib))).toThrow(REFUSED);
+    // With its Plinth at None, both go in.
+    const flat = run(doc, plinthCommand(doc, doc.setPieces![0]!.id, null, lib));
+    for (const next of [roomCommand(flat, { x0: 7, y0: 1, x1: 8, y1: 2 }, -1, 'room', lib), pasteCommand(flat, clip, [3, 3], -1, undefined, lib)]) {
+      expect(designedBuilding(run(flat, next), lib)!.def.building.storeys.map((s) => s.z)).toEqual([-1, 0]);
+    }
+  });
+
+  it('a building on a plinth pasted beside a structure with a basement: refused in words', () => {
+    const town = applyCommand(newMapDocument('Town'), ok(roomCommand(newMapDocument('Town'), { x0: 9, y0: 9, x1: 10, y1: 10 }, 0, 'room', lib)).command);
+    const map = applyCommand(town, ok(raise(town)).command);
+    const clip = ok(copySelection(map, { tiles: [], entities: [], setPieces: [map.setPieces![0]!.id] }, undefined, lib));
+    const { doc } = designerMap(gatehouse());
+    expect(() => run(doc, pasteCommand(doc, clip, [5, 5], 0, undefined, lib))).toThrow(REFUSED);
+  });
+
+  it('a room on the Basement alone is one too, by Save: no plinth under it', () => {
+    const doc = drawn(-1);
+    expect(() => run(doc, raise(doc))).toThrow('a building with a basement can’t stand on a plinth');
+    // (On the map its own floor is its ground storey.)
+    const map = newMapDocument('Town');
+    const low = applyCommand(map, ok(roomCommand(map, hall, -1, 'room', lib)).command);
+    expect(applyCommand(low, ok(raise(low)).command).setPieceDefs![0]!.building!.plinth).toBe(1);
+  });
+});
+
 describe('what the designer offers goes in', () => {
   it('every preset as a building (its loose blocks stay out), every light as a light', () => {
     const { doc } = designerMap(gatehouse());

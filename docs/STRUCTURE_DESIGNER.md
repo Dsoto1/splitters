@@ -68,6 +68,8 @@ the mode tabs. It opens:
     (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
   - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
     material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+    With a plinth there is none, as on the map (docs/MAPMAKER_BUILD_TOOL.md, "Plinth and porch steps"); a structure
+    drawn on the Basement alone has a basement too, since Save counts its storeys from Ground.
   - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose

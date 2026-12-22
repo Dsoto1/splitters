@@ -21,6 +21,7 @@ import {
   newMapDocument,
   newTerrain,
   openingCommand,
+  placePresetCommand,
   plinthCommand,
   roomCommand,
   serializeMap,
@@ -136,5 +137,47 @@ describe('plinth and porch steps (v68)', () => {
     const snap = snapHeight(up.terrain!, b.placement, b.def as never, 'average')!;
     // (A new map's flat ground is caught on the level: Ground, and the plinth over it.)
     expect(snap.datum).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('a building on a plinth and one with a basement, joined', () => {
+  // Until 2026-12-22 they joined: every step on the building was refused after that, or (the one with the basement drawn first) the plinth went without a word.
+  const REFUSED = { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
+  const room = (x: number, y: number) => ({ x0: x, y0: y, x1: x + 1, y1: y + 1 });
+  /** Rooms of 2 × 2 bays round a gap of the same size (bays 4 and 5 × 2 and 3), touching it and not each other. */
+  const ROOMS = { raised: room(2, 2), dug: room(6, 2), plain: room(4, 4) };
+  const town = (order: readonly (keyof typeof ROOMS)[]) => {
+    const ids: Partial<Record<keyof typeof ROOMS, string>> = {};
+    let doc = blank();
+    for (const w of order) {
+      doc = run(doc, roomCommand(doc, ROOMS[w], 0));
+      const id = (ids[w] = doc.setPieces!.at(-1)!.id);
+      if (w === 'raised') doc = run(doc, plinthCommand(doc, id, 1));
+      if (w === 'dug') doc = run(doc, digBasementCommand(doc, id));
+    }
+    return { doc, raised: ids.raised! };
+  };
+  const JOINS: [string, (doc: MapDocument) => { command: EditCommand } | { error: string }][] = [
+    ['a Room between them', (doc) => roomCommand(doc, room(4, 2), 0)],
+    ['a Floor between them', (doc) => roomCommand(doc, room(4, 2), 0, 'floor')],
+    ['a corridor preset between them', (doc) => placePresetCommand(doc, 'core.corridor', 2, 1, 0, 1)],
+    ['a Room in the basement, out under the other', (doc) => roomCommand(doc, { x0: 3, y0: 2, x1: 5, y1: 2 }, -1)],
+  ];
+
+  it.each([
+    ['the one on the plinth first', ['raised', 'dug']],
+    ['the one with the basement first', ['dug', 'raised']],
+    ['another before both', ['plain', 'raised', 'dug']],
+  ] as const)('%s: refused in words, and joined once the Plinth is None', (_, order) => {
+    const { doc, raised } = town(order);
+    for (const [how, join] of JOINS) expect(join(doc), how).toEqual(REFUSED);
+    const flat = run(doc, plinthCommand(doc, raised, null));
+    for (const [how, join] of JOINS) {
+      const one = run(flat, join(flat));
+      expect(one.setPieces!.length, how).toBeLessThan(doc.setPieces!.length);
+      // (Their next steps are theirs, on the one with the basement: a window in the wall of what stood on the plinth.)
+      const lit = run(one, openingCommand(one, { bay: [2, 2], side: 'S' }, 0, 'window'));
+      expect(buildingsOn(lit).filter((b) => b.def.building.storeys.some((s) => s.z === -1) && Object.values(b.def.building.storeys.find((s) => s.z === 0)?.edges ?? {}).includes('window')), how).toHaveLength(1);
+    }
   });
 });

@@ -103,8 +103,11 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
    ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall,
    so that bay belongs to the building (another piece there is refused, with the reason). A drawn building on a
-   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, or
-   a plinth over one, is refused with the reason. Stored as `building.plinth`; `plinthCommand` (shared
+   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, a
+   plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
+   first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
+   2026-12-22 the two joined: the building then refused every step, or its plinth went without a word.) Stored as
+   `building.plinth`; `plinthCommand` (shared
    editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
    the steps and in at the door).
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns

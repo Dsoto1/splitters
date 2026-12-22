@@ -150,6 +150,9 @@ export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 
   return atAnchor(p, ax + rx, ay + ry);
 }
 
+/** (v68) A plinth's base is solid ground under the floor: no basement under it, dug there or joined to it. */
+const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+
 /**
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
  * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
@@ -161,8 +164,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
-  // (v68) A plinth's base is solid ground under the floor: no basement under it.
-  if (building.plinth && storeys.some((s) => s.z < 0)) return { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
+  if (building.plinth && storeys.some((s) => s.z < 0)) return { error: PLINTH_ON_BASEMENT };
   const copies = structureCopies(doc, b.def.id);
   const before = copies.length ? copies : [b.placement];
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
@@ -1030,6 +1032,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
 function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>, roofs: readonly DressedRoofs[]): Result {
   if (!gone.length) return writeBuilding(doc, b, building, library, undefined, roofs);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
+  // (Whichever of them stands on a plinth: one the target hasn't got would go without a word.)
+  if ([b, ...gone].some((g) => g.def.building.plinth && storeys.some((s) => b.placement.z + s.z < g.placement.z))) return { error: PLINTH_ON_BASEMENT };
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
