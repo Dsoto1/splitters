@@ -101,9 +101,16 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
    from every ground-floor door (3 m wide), arch and open side (the whole 4 m edge) down to the ground. Every copy
    rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
-   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall,
-   so that bay belongs to the building (another piece there is refused, with the reason). A drawn building on a
-   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, a
+   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall.
+   (That bay isn't claimed: a building claims its storeys' own bays only, `setPieceFootprint`, so a tile or a wall
+   there isn't refused and the steps run into it.) A drawn building on a plinth is still the map's own: rooms drawn
+   against it join it. Buildings joined, one of them on a plinth, all stand on it, whichever was drawn first: the
+   first one's own, else the highest of the others' (`mergeCommand`). So does a room, a floor or a preset drawn
+   against one (the preset's loose blocks stand on the raised floor), a structure pasted beside another in the
+   Structure Designer, and every linked copy when one is edited in place. Paint on the base and the steps stays, the
+   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). Props and lights of the map's own stay at their height, as
+   when you set the Plinth. (Until 2026-12-22 only the first one's plinth stayed, without a word.) Not with a
+   basement: digging one under a plinth, a
    plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
    first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
    2026-12-22 the two joined: the building then refused every step, or its plinth went without a word.) Stored as

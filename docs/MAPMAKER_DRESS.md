@@ -32,6 +32,8 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     when its ridge turns. Where one goes on over several, it has the look of the one it covers most (of equals, the
     first). A side that is gone takes its paint with it. Another kind of roof moves nothing: what the first one had
     waits by its numbers for the way back, so bays changed in between do move it.
+    The base under a plinth goes by place the same way: a slab of it is named by its south-west bay, `0:plinth:0,0`,
+    which is another as soon as a room is drawn to its west or south.
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
     (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts. Where two
