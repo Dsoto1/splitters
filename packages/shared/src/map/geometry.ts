@@ -45,6 +45,12 @@ export interface WorldBox {
   roll?: number;
   /** A tilted strip's place along the curve it is one of, for its texture (LocalBox.tex). */
   tex?: number;
+  /**
+   * (ART02-G2) Where its texture starts (a point of the box before any turn), in place of the world's origin: a Trim
+   * band (the frieze) lays a pattern one band high from its own foot and start, whole repeats wherever it stands
+   * (map/faces.ts flatOf). Drawn trim only; a client without it draws the band with the world's texture origin.
+   */
+  texOrigin?: [number, number, number];
   /** Material for every face (free blocks), instead of the theme's. */
   surface?: { material: string; tint: string | null };
   /** A room's roof slab (room option Ceiling): its top is painted as the tile's `roof` surface. */
@@ -77,7 +83,7 @@ export interface WorldBox {
 }
 
 /**
- * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths, damp and salt,
+ * (MapMaker 3b) A map as played may carry its buildings' trim (map/setPieces.ts setPieceTrim: string courses, plinths, damp and salt, friezes,
  * skirting, sills, lintels, cornices, pilasters), worked out as its set pieces expand and never stored in a map file. It
  * is drawn with the other trim (buildMapDecor) and never collides. A joining player's welcome brings it with the map
  * (map/validate.ts reads it back), as it brings the structures' ground cuts.
