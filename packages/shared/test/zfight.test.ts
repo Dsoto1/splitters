@@ -142,6 +142,11 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
     const l = local(b, p);
     return Math.max(...[0, 1, 2].map((k) => Math.max(b.min[k]! - l[k]!, l[k]! - b.max[k]!)));
   };
+  // The boxes near enough to touch a point or hold it (their corners reach `reach` from their middle): the checks below
+  // ask for 1 cm at most. St. Jasper's has tens of thousands, and measuring every one for every point took a minute.
+  const middles = drawn.map(({ b }) => [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2));
+  const reach = drawn.map(({ b }) => Math.hypot(...[0, 1, 2].map((k) => (b.max[k]! - b.min[k]!) / 2)) + 0.02);
+  const around = (p: readonly number[]) => drawn.filter((_, j) => (p[0]! - middles[j]![0]!) ** 2 + (p[1]! - middles[j]![1]!) ** 2 + (p[2]! - middles[j]![2]!) ** 2 <= reach[j]! ** 2);
   const byBox = new Map<number, RenderFace[]>();
   for (const f of faces) byBox.set(f.box, [...(byBox.get(f.box) ?? []), f]);
   let seed = 7;
@@ -156,7 +161,7 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
     // Back to world.
     const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2);
     const w = quatRotate(boxQuat(b.yaw, b.pitch, b.roll), l[0]! - c[0]!, l[1]! - c[1]!, l[2]! - c[2]!).map((v, k) => v + c[k]!);
-    const others = drawn.filter((o) => o.i !== i);
+    const others = around(w).filter((o) => o.i !== i);
     const near = others.map((o) => dist(o.b, w));
     const hiders = others.filter((o) => sameFrame(o.b, b)).map((o) => dist(o.b, w));
     // The point and the face's normal in the frame the faces' `flat` corners are in (where the texture is laid out:
@@ -186,7 +191,7 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
 
 describe('visibleFaces on real maps', () => {
   // Plain tiles, turned (St John's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
-  // Norman Shores takes ~10 s alone and over 20 s on a busy CI runner: a generous timeout.
+  // (Seconds, now that only the boxes by a point are measured; St. Jasper's took 45 s of these 90 on CI.)
   it.each(['phase0_arena', 'st_johns', 'saltmarsh_harbor', 'norman_shores'])('%s: every open face point draws once, hidden ones not at all', { timeout: 90_000 }, (id) => {
     const boxes = drawnBoxes(id);
     checkCoverage(boxes, visibleFaces(boxes), 1500);
