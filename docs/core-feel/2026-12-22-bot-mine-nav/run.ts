@@ -1,14 +1,29 @@
 // bot-report with fixed Proximity Mines on the floor; nothing of this is in the game. From packages/server:
 //   ARM=main LAYOUT=l.json SWAP=0 OUT=c.json npx tsx run.ts <bot-report's arguments>
+// FF=on: team damage on. ff: hurt and killed by mines, by whose they are (self, mate, enemy), and by how each went off (shot or stepped on).
 // ARM: none | main (stop at every mine) | own | shoot | round | both | ignore (no mine a hazard: a bound only)
 import { readFileSync, writeFileSync } from 'node:fs';
 const T = new URL('../../../packages/shared/src/', import.meta.url).href;
 const { Match }: any = await import(`${T}match.ts`), { BOT_SWITCHES }: any = await import(`${T}bots/brain.ts`), { THROWABLE_DEFS, throwableWeaponId }: any = await import(`${T}sim/weapons.ts`);
-const { ARM = 'none', LAYOUT, SWAP, OUT } = process.env, P = Match.prototype, D3 = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const { ARM = 'none', LAYOUT, SWAP, OUT, FF } = process.env, P = Match.prototype, D3 = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 BOT_SWITCHES.minePass = ARM !== 'main'; BOT_SWITCHES.mineRound = ARM === 'round' || ARM === 'both'; BOT_SWITCHES.minePop = ARM === 'shoot' || ARM === 'both';
 if (ARM === 'ignore') P.armedMines = () => [];
+const damage = P.damage, explode = P.explode, MINE = throwableWeaponId('mine'), bangs = new WeakMap(); let how = 'other';
+const ffOf = (m: any) => bangs.get(m) ?? (bangs.set(m, { hits: {}, dmg: {}, kills: {}, bangs: {} }), bangs.get(m)), up = (o: any, k: string, n = 1) => (o[k] = (o[k] ?? 0) + n);
+P.explode = function (this: any, p: any, at: any) { if (p.weapon !== MINE) return explode.call(this, p, at); how = p.popped ? 'shot' : 'stepped'; up(ffOf(this).bangs, how); try { return explode.call(this, p, at); } finally { how = 'other'; } };
+P.damage = function (this: any, v: any, n: number, by: any, w: string, ...rest: any[]) {
+  if (w !== MINE) {
+    const h = v.health, was = v.alive; damage.call(this, v, n, by, w, ...rest);
+    // (Proof that team damage is on: what any other weapon does to a teammate.)
+    if (FF && was && by && by !== v && !this.hostile(by, v) && v.health < h) { up(ffOf(this).dmg, 'mate:other', h - Math.max(0, v.health)); if (!v.alive) up(ffOf(this).kills, 'mate:other'); }
+    return;
+  }
+  const h = v.health, was = v.alive; damage.call(this, v, n, by, w, ...rest); const lost = h - Math.max(0, v.health); if (!was || (lost <= 0 && v.alive)) return;
+  const k = `${by === v ? 'self' : by && !this.hostile(by, v) ? 'mate' : 'enemy'}:${how}`, f = ffOf(this); up(f.hits, k); up(f.dmg, k, lost); if (!v.alive) up(f.kills, k);
+};
 const spots0 = LAYOUT ? JSON.parse(readFileSync(LAYOUT, 'utf8')) : [], all: any[] = [], step = P.step;
 P.step = function (this: any) {
+  if (FF && this.rules.friendlyFire !== FF) this.rules = { ...this.rules, friendlyFire: FF };
   if (spots0.length && this.phase === 'playing') {
     if (!this.fx) all.push([this, (this.fx = { s: spots0.map((l: any) => ({ pos: l.pos, side: SWAP === '1' ? 1 - l.side : l.side, id: -1, gone: -1e9, near: new Map() })), ticks: 0, standing: 0, gone: 0, alive: 0, inBlast: 0, walked: spots0.map(() => 0) })]);
     const f = this.fx, live = new Map(this.projectiles.map((p: any) => [p.id, p])), who = this.actors(), sides = [...new Set(who.map((c: any) => c.faction))].filter((x) => x !== null).sort(); f.ticks++;
@@ -28,5 +43,5 @@ P.step = function (this: any) {
   }
   return step.call(this);
 };
-process.on('exit', () => OUT && writeFileSync(OUT, JSON.stringify(all.map(([m, f]) => { const b = m.combatants().map((c: any) => c.bot).filter(Boolean), sum = (k: string) => b.reduce((a: number, x: any) => a + (x[k] ?? 0), 0); return { standing: f.standing / f.ticks, gone: f.gone, alive: f.alive, inBlast: f.inBlast, walked: f.walked, rounds: sum('minesRounded'), vias: 0, pops: sum('proxPopped') }; }))));
+process.on('exit', () => OUT && writeFileSync(OUT, JSON.stringify(all.map(([m, f]) => { const b = m.combatants().map((c: any) => c.bot).filter(Boolean), sum = (k: string) => b.reduce((a: number, x: any) => a + (x[k] ?? 0), 0); return { standing: f.standing / f.ticks, gone: f.gone, alive: f.alive, inBlast: f.inBlast, walked: f.walked, rounds: sum('minesRounded'), ff: ffOf(m), vias: 0, pops: sum('proxPopped') }; }))));
 await import('../../../packages/server/src/tools/bot-report.ts');
