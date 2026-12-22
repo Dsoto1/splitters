@@ -1,0 +1,58 @@
+# TRIM-SUN-SLIT: thin lines of sun through solid walls (perf session, 2026-12-22)
+
+`wip/fix-trim-sun-slit`, from main 4269f4c93. High and Medium (Low has no sun shadows). **Software rendering**: pictures
+and counts; no hardware times.
+
+Sheets, before and after: `sheet-1.jpg` (Citadel, St. Jasper's), `sheet-2.jpg` (Qasr Medina; Citadel on Medium),
+`sheet-3.jpg` (St. Jasper's with two players; a house with lane A's new frieze).
+
+## Cause
+The shadow map draws every sunlit face pulled inwards by up to 1.4 cm (`normalBias`), so a face doesn't shade itself. The
+level's faces are cut where boxes meet. At an inside corner (a ledge's top against a wall) the two faces end on one line,
+each is pulled away from it, and sun shines through the gap into the room behind. It was live on main, not only with the
+frieze: Citadel, St. Jasper's, Qasr Medina (worst), Market Town, Iron Compound.
+
+## Fix
+`game/sunSkirts.ts`: a 2 cm strip of each such face carried on past the line, inside the other box, in the shadow map only.
+What the camera draws, the pull, faces.ts and the trim are unchanged. Strips are made only where the sun can light both
+faces at one hour and something lies below. `?perfoff=sunskirts` turns them off.
+
+## Checked
+- 27 unit tests, the fault shown first without the strips (ledges, turned building, four suns, a whole day in a shut room).
+- Matched pictures: Citadel, St. Jasper's, Market Town (High and Medium), Qasr Medina, Iron Compound, Pantry Raid and the two
+  frieze houses (High), St. Jasper's with two players (High). The lines are gone; no new thin shadow or acne seen.
+- Pantry Raid alone and merged with lane A's wip/fixes-a-20261222: the same result.
+- Breakable walls get no strips (of our maps only test_coverage has any).
+
+## Known rest
+**A few faint dots of sun remain**: on St. Jasper's landing and, with two players, on its stair rail. The landing's are gone
+with the sun off and with the pull at 0, so the pull lets them in. The ray trace predicts none there, and the cause is not
+found. Lapping the strips 5 mm back over their faces changed nothing and was taken out. The rail's were seen in the
+pictures only, not tested apart.
+
+## Costs (counts)
+| Shadow triangles stored | before | after |
+|---|---|---|
+| St. Jasper's | 502,790 | 604,840 |
+| Qasr Medina | 137,997 | 165,731 |
+| Iron Compound | 111,310 | 113,942 |
+| Citadel | 94,663 | 103,179 |
+| Market Town | 84,706 | 100,284 |
+| Pantry Raid | 8,254 | 9,364 |
+
+| St. Jasper's, 30 s walk | shadow triangles a second | typical frame | heaviest frame |
+|---|---|---|---|
+| High, one player | 35.34 → 35.46 M (+0.3%) | 580,986, unchanged | 1,204,565 → 1,332,114 (+11%) |
+| Medium, one player | 10.61 → 10.66 M (+0.5%) | 174,202 → 174,178 | 363,928 → 405,157 (+11%) |
+| High, two players | 306.5 → 325.1 M (+6.1%) | 5.13 → 5.43 M | 6.11 → 6.56 M |
+
+Two players pay more because the second seat's shadows have no still-shadow cache (SEAT-SHADOW-CACHE).
+
+Finding the strips, once per load, on this machine: St. Jasper's 0.80 s, Qasr Medina 0.29 s, Market Town 0.22 s, Citadel
+0.14 s, Iron Compound 0.06 s, Pantry Raid 0.04 s.
+
+## Still open
+- The share of the loading time (being measured).
+- Market Town, one view: the floor's coloured tint differs between the before and after pictures, beside the lines. It
+  looks like a lamp caught at another moment, not sun; the same view is being taken twice without the fix to tell.
+- Main merged in after lane A's MM-SAVE (it changes mapMeshes.ts too; a trial merge has no conflict), then prepush.
