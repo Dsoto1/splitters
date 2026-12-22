@@ -2,7 +2,7 @@
 
 Study, 2026-12-22. The Broken Crown environment and asset research session, working alongside lane A. Read-only research: this note changes no maps, content or code, claims no files or format number, and orders nothing. Existing map holds, the feature gate and Ancient Suns' place at the front of the queue all stand.
 
-Counts are from origin/main f2d779bb1; main d9a44c17c changes no map, prop or pack, so they still hold. The design bible is `docs/audits/gpt/PLAN.md` ("Broken Crown") on `wip/gpt-engine-audit` 0405f63d9.
+Counts are from origin/main f2d779bb1; main 8db5f91c5 changes no map, prop or pack, so they still hold. They cover all 90 files in `maps/` and leave out 166 placements the game already swaps for an in-house piece at load. QUEUE's item counts live maps only, so its totals are lower. The design bible is `docs/audits/gpt/PLAN.md` ("Broken Crown") on `wip/gpt-engine-audit` 0405f63d9.
 
 ## 1. What the owner decided (2026-12-22)
 
@@ -13,7 +13,7 @@ Counts are from origin/main f2d779bb1; main d9a44c17c changes no map, prop or pa
 | Eagle Spires keeps its 36 jump pads and gives them a timber look | "Keep pads, timber look" |
 | The shared character skeleton with its base clips, and the existing sounds, stay for now | "Keep both for now" |
 
-The rule line in `CLAUDE.md` ("Content rules") changes with this note.
+The rule is in `CLAUDE.md` ("Content rules"), and the work is on QUEUE under Features: "Kenney and Quaternius out of the game". This note is a study beside them; where they differ, they lead.
 
 **Not decided yet:**
 
@@ -125,14 +125,16 @@ Market Town's Loafbrr fence and its two CC0 Meshy community models (fountain, we
 
 ## 5. Suggested order for the whole game
 
-1. **Stop new use.** The `CLAUDE.md` rule changes with this note.
+QUEUE's item has a suggested order of its own. Neither is agreed by the owner. Its route for props is the better one: an in-house piece at the old piece's size and collision, then a line in `content/kitprops.json` `aliases`, so every map, players' saved ones too, draws the new piece with no map edit.
+
+1. **Stop new use.** The `CLAUDE.md` rule covers this.
 2. **Remove unused models** (appendix C) after a second check. Older and player-made maps may still name them, so each needs a load-time replacement, as the retired nature pack has (`packages/shared/src/map/natureAliases.ts`). The Kenney Nature Kit's retirement is already on QUEUE.
 3. **Build the Broken Crown sets** (section 4).
 4. **House interiors:** the biggest gain. `prop.hm_chair_wood` (191 placements, 0.41 × 0.95 × 0.44) is nearly the size of `kit.seat.chair` (0.40 × 0.95 × 0.40). The office chair, bookshelves, bunk and armchair differ more from their in-house counterparts and need a cover check.
 5. **The rest by family:** graveyard, space station, sci-fi, train, street. Swap them as each map comes up for rework, so holds and active work aren't cut across.
 6. **Buildings, creatures, vehicles, the old body and outfit parts and backup guns** last. The rig and the sounds are not in this order (section 1). Backup guns need an in-house stand-in before the old files go.
 
-**Ancient Suns** stays first, and one of its maps needs real work. Qasr Medina holds three of these props (two `tent`, one `cart`) and Sunken Kingdom three (`fountain`, `rn_urn`, `rn_urn_broken`), but Sunstone Crag holds 99 from 28 models. A first showcase free of both makers means building replacements for that map early.
+**Ancient Suns** stays first, and two of its maps need work. Cradle of Idols (`jungle_steps`) holds 22 of these props from 11 models. Qasr Medina holds three of these props (two `tent`, one `cart`) and Sunken Kingdom three (`fountain`, `rn_urn`, `rn_urn_broken`), but Sunstone Crag holds 99 from 28 models. A first showcase free of both makers means building replacements for those two maps early.
 
 ## 6. What this note doesn't show
 

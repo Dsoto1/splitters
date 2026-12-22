@@ -28,9 +28,12 @@ High: brightness is the mean of red, green and blue over the blocks' own pixels,
   along; the fix makes High look like Medium there.
 - No face missing, draw calls and triangles equal, flicker as before.
 
+## The electric fence's sign (`fence-sign-high.jpg`, Iron Compound, High)
+The face that had no bolt before has its black lightning bolt now, on the near sign and on the one behind it. Not pictured: the other face.
+
 ## The hairline
 A line one pixel wide on the diagonal of Serene City's nearest wall: 9 levels of 255 lighter than the wall on High, 7 on Medium (over the
-dark windows about 3), hardly there before the fix (1 or less). With the sun's light off it is gone (0.3); without shadows, with one-sided light or with back faces left out
+dark windows about 3), hardly there before the fix (1 or less); not on Low. With the sun's light off it is gone (0.3); without shadows, with one-sided light or with back faces left out
 it stays 7.2 (`sky-hair.mjs.txt`). Not found out why, nor whether a real graphics card draws it.
 
 Triangles wound against their stored normals (`faces-count.test.ts.txt`: every border kind on four sides, eleven shipped maps; library
