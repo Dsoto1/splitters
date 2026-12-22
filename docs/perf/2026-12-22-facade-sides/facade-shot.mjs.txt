@@ -1,0 +1,47 @@
+// TRIM-SUN-SLIT's matched set: one load, many views, at several suns. node slit-set.mjs <map> <quality> <on|off> <seats> <tag:cam:at>...
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const [MAP, OUTDIR, KIND] = process.argv.slice(2), Q = 'high', MODE = 'on', SEATS = '1';
+import { readFileSync } from 'node:fs'; const DOC = JSON.parse(readFileSync(`maps/${MAP}.json`, 'utf8')); const modes = DOC.metadata.supportedModes ?? []; process.env.SS_MODE = modes.includes('core.deathmatch') || !modes.length ? 'core.deathmatch' : modes[0];
+const OUT = `/tmp/claude-0/s/819811973769/scratchpad/slit/set/${OUTDIR}`; mkdirSync(OUT, { recursive: true });
+const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); }, Q);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=${process.env.SS_MODE ?? 'core.deathmatch'}&bots=1&test=1&seed=1&god=1${SEATS === '2' ? '&seats=2' : ''}${MODE === 'off' ? '&perfoff=sunskirts' : ''}`);
+await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 600000, polling: 500 });
+await sleep(6000);
+
+const r = await page.evaluate(async ([kind, lo, hi]) => {
+  const v = window.__cs.view, e = v.scene.getEngine(), sc = v.scene, gl = e._gl, cv = e.getRenderingCanvas();
+  e.stopRenderLoop(); for (const el of document.body.querySelectorAll('*')) if (el !== cv && !el.contains(cv)) el.style.visibility = 'hidden';
+  const t = performance.now(); performance.now = () => t; const d0 = Date.now(); Date.now = () => d0;
+  for (const a of v.avatars.values()) a.root.setEnabled(false); v.viewRoot?.setEnabled(false);
+  const det = (m, o) => m[o] * (m[o + 5] * m[o + 10] - m[o + 6] * m[o + 9]) - m[o + 1] * (m[o + 4] * m[o + 10] - m[o + 6] * m[o + 8]) + m[o + 2] * (m[o + 4] * m[o + 9] - m[o + 5] * m[o + 8]);
+  const turned = [], other = []; let copies = 0; const pieces = [];
+  for (const m of sc.meshes) { const d = m._thinInstanceDataStorage?.matrixData, n = m.thinInstanceCount ?? 0; if (!m.hasThinInstances || !d || !n) continue; if (det(d, 0) < 0) { turned.push(m); copies += n; for (let i = 0; i < n; i++) pieces.push([d[i * 16 + 12], d[i * 16 + 13], d[i * 16 + 14], d[i * 16 + 8], d[i * 16 + 10]]); } }
+  const sides = [...new Set(turned.map((m) => m.sideOrientation))];
+  const c = sc.activeCamera; c.parent = null; c.rotationQuaternion = null; c.fov = 1.15;
+  const look = (p, q) => { c.position.set(...p); const [x, y, z] = q.map((a, i) => a - p[i]); c.rotation.set(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0); c.computeWorldMatrix(true); };
+  const was = new Map(turned.map((m) => [m, m.sideOrientation])); const side = (after) => { for (const m of turned) m.sideOrientation = after ? was.get(m) : was.get(m) === 0 ? 1 : 0; };
+  const W = cv.width, H = cv.height, px = () => { const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+  const frames = (n) => { for (let i = 0; i < n; i++) sc.render(); };
+  // Places to try: before the fronts (either way out), or from inside the map out over its border.
+  const cand = []; const step = Math.max(1, Math.floor(pieces.length / 14));
+  if (kind === 'fronts') for (let i = 0; i < pieces.length; i += step) { const [x, y, z, nx, nz] = pieces[i], l = Math.hypot(nx, nz) || 1; for (const s of [1, -1]) cand.push({ cam: [x + (s * nx / l) * 9 + (nz / l) * 5, Math.max(y, 0) + 2, z + (s * nz / l) * 9 - (nx / l) * 5], at: [x, Math.max(y, 0) + 3.2, z] }); }
+  else { const mx = (lo[0] + hi[0]) / 2, mz = (lo[1] + hi[1]) / 2; for (let k = 0; k < 8; k++) for (const h of [3, 14]) { const a = (k * Math.PI) / 4, x = mx + Math.sin(a) * (hi[0] - lo[0]) * 0.42, z = mz + Math.cos(a) * (hi[1] - lo[1]) * 0.42; cand.push({ cam: [x, h, z], at: [x + Math.sin(a) * 60, h + 4, z + Math.cos(a) * 60] }); } }
+  for (const w of cand) { look(w.cam, w.at); side(true); frames(2); const a = px(); side(false); frames(2); const b = px(); let n = 0; for (let i = 0; i < a.length; i += 16) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; w.changed = n / (a.length / 16); }
+  cand.sort((a, b) => b.changed - a.changed); const pick = []; for (const w of cand) { if (pick.length === 3) break; if (pick.every((p) => Math.hypot(p.cam[0] - w.cam[0], p.cam[2] - w.cam[2]) > 12 && Math.hypot(p.at[0] - w.at[0], p.at[2] - w.at[2]) > 8)) pick.push(w); }
+  const shots = []; for (const w of pick) { look(w.cam, w.at); const s = []; for (const after of [true, false]) { side(after); frames(5); s.push(cv.toDataURL('image/png')); } shots.push(s); } side(true);
+  return { meshes: turned.length, names: [...new Set(turned.map((m) => m.name.replace(/[\d_]+$/, '')))].slice(0, 8), copies, sides, tried: cand.length, pick, shots };
+}, [KIND, DOC.bounds.min, DOC.bounds.max]);
+const { shots, ...info } = r; console.log(MAP, JSON.stringify(info)); shots.forEach((s, i) => { writeFileSync(`${OUT}/f${i}-own-on.png`, Buffer.from(s[0].split(',')[1], 'base64')); writeFileSync(`${OUT}/f${i}-own-off.png`, Buffer.from(s[1].split(',')[1], 'base64')); });
+await browser.close(); process.exit(0);
