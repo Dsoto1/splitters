@@ -254,7 +254,7 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 | Flatpack Depot | T240 B355 (v66) | Arcade | Polish | |
 | Capitol Mall | T105 B582 | Battlegrounds | ask | a real place; owner, 2026-11-03: "it feels strange"; rework batch 3 was pushed, never merged |
 | Norman Shores | T157, 956 props | Battlegrounds | Polish | a real place; bot snipers bunch up; stuck spots at 64 bots |
-| St. Jasper's (`st_johns`) | S121 B523 | Battlegrounds, its own track | from parts | order left: stairwell details, outside details, shells apart from interiors, DeKoven's side, the chapel from the blueprint's widths, the gym, the cairn buildings, the final pass; ways up for bots (75 % of the roofs have no route) |
+| St. Jasper's (`st_johns`) | S121 B523 | Battlegrounds, its own track (campus session since 2026-12-21) | from parts | the order now is `docs/map-briefs/st_johns/RESTORATION_PLAN.md`, section 3, and the live list is STATUS.md beside it (the gym and the cairn buildings are built); ways up for bots (75 % of the roofs have no route) come with the rebuild |
 | The Spillway | T27, 2,239 props, experimental | Battlegrounds | Rework | TDM only; stuck spots on the long stair; the crest's east end hangs over the ground; the gatehouses (check the owner's last word) |
 | Breakyard, Ironworks, Saltmarsh Harbor | small samples | Community | keep | MapMaker samples (owner's answer 4) |
 | Fernwood Moon, Primeval Park | B697 · 702 props | Community, for now | later | film homages (owner's answer 5); Serene City returns through the merge above |
@@ -297,7 +297,7 @@ From the 67 map files: 43 are still on format v50, 14 on v57-v59 and 10 on v66; 
 
 - QUEUE Maps, "Sandsweep plays weak as a battle map": Sandsweep Circuit is retired (`retired.ts`).
 - QUEUE Maps, "No Man's Field (still Kenney kits)": MAP_IDEAS says the map was built and then deleted on 2026-11-09; check.
-- QUEUE's plan item 2 says St. Jasper's chapel and gym landed 2026-12-01; the Maps section still lists both as later steps, and the owner (2026-12-02) set the chapel to wait for the rebuild from parts. QUEUE's Maps header still calls St. John's "lane B's track" although the remaining work moved to the map rework (2026-12-06).
+- St. Jasper's: settled 2026-12-22. The campus session's STATUS.md and RESTORATION_PLAN.md (docs/map-briefs/st_johns/) hold the current state and order.
 - QUEUE Maps, Iron Maw: one line says the old excavator isn't aliased to the walkable one, another that the alias exists.
 - QUEUE Maps, "Shingle Point layout from the owner's reference picture": that picture was built as Iron Coast (owner, 2026-11-07: "Yes follow the image, call it Iron Coast"); check what is left for Shingle Point itself.
 - QUEUE Maps, "Whiteout Station → Frostbite Station rebuild": the brief says it was rebuilt from MAP 03 already; check what is left.

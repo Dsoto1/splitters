@@ -20,6 +20,7 @@ import { LOOT_OUTLINE } from './lootGlow.ts';
 import type { PickupBatch } from './pickupBatch.ts';
 import { scaleWeaponModel } from './weaponScale.ts';
 import { keepSplatsOff } from './splatPlace.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /** The small health pickup's model: the medkit (it falls back to the boxes-in-code case when it can't load). */
 const HEALTH_MODEL = 'guns/medkit.glb';
@@ -118,6 +119,8 @@ function mat(scene: Scene, hex: string, glow = 0): StandardMaterial {
     m.diffuseColor = Color3.FromHexString(hex);
     m.specularColor = new Color3(0.1, 0.1, 0.1);
     m.emissiveColor = Color3.FromHexString(hex).scale(glow);
+    // WARM-CLOUD-2: made mid-match (a drop's first colour): the cloud shadow at once.
+    cloudReady(m);
     cache.set(key, m);
   }
   return m;
@@ -559,3 +562,6 @@ export function itemColor(itemId: string): string {
       return DISC_COLORS[fx.power];
   }
 }
+
+/** For test/cloudReadyWeapons.test.ts. */
+export { mat as pickupMaterial };
