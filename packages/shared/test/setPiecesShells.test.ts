@@ -620,6 +620,46 @@ describe("a hall's stone end: the Basement Stair Bay with End: Stone wall", () =
   });
 });
 
+describe('a window drawn on a wall shows its panes, not the wall', () => {
+  // The Leaded Windows are drawn on both faces of the wall they stand in: their panes lie 0.259 of the model's metres out
+  // from its middle, so a scaled one needs a wall less than that thick each way (the annex's small windows, 2026-12-22:
+  // stucco between the bars, and glass now and then, as the light and the angle had it).
+  const PANES = 0.259;
+  const has = (d: SetPieceDefinition) => d.parts.some((p) => p.kind === 'prop' && p.model.startsWith('kit.window.leaded'));
+  it.each(pieces.filter(has).map((d) => d.id))('%s', (id) => {
+    const behind: string[] = [];
+    let looked = 0;
+    for (const options of variants(library.pieces.get(id)!)) {
+      const map = withPiece(id, options);
+      const walls = buildMapGeometry(map).filter((b) => !b.pitch && !b.roll);
+      const inside = (b: (typeof walls)[number], [x, y, z]: P3) => {
+        const [cx, cz] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+        const [dx, , dz] = quatRotate(boxQuat(-(b.yaw ?? 0)), x - cx, 0, z - cz);
+        return Math.abs(dx) < (b.max[0] - b.min[0]) / 2 && Math.abs(dz) < (b.max[2] - b.min[2]) / 2 && y > b.min[1] && y < b.max[1];
+      };
+      for (const w of map.entities) {
+        // (Variant 2, "open", has no panes.)
+        if (w.kind !== 'prop' || !w.model.startsWith('kit.window.leaded') || w.variant === 2) continue;
+        looked++;
+        const size = w.scale ?? 1;
+        const [wide, high] = getProp(w.model)!.size;
+        for (const u of [-0.25, 0.25]) {
+          for (const v of [0.3, 0.7]) {
+            const at = (out: number): P3 => {
+              const [dx, , dz] = quatRotate(boxQuat(w.yaw), u * wide! * size, 0, out * size);
+              return [w.position[0] + dx, w.position[1] + v * high! * size, w.position[2] + dz];
+            };
+            // The wall it stands in reaches past the panes' own plane.
+            for (const side of [1, -1]) if (walls.some((b) => inside(b, at(0)) && inside(b, at(side * PANES)))) behind.push(`${w.id} ${side > 0 ? 'front' : 'back'} ${JSON.stringify(options ?? {})}`);
+          }
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(0);
+    expect([...new Set(behind)]).toEqual([]);
+  });
+});
+
 describe("a stair end bay's ground floor runs from wall to wall", () => {
   // (Grass at the foot of DeVarne's south stair was the lawn standing over this floor, not a gap in it: the map's
   // ground, 0.4 m up against the outside of the wall.)
