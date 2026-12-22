@@ -1,8 +1,8 @@
 # St. Jasper's: the proofs for steps 18 and 19 (walks and floors, C6)
 
 2026-12-22, the campus session. The owner approved these two lists alone: 33 walk steps, 5 floor steps, noon stays. Everything
-here was measured on the map as it stands on this branch (`197f8902f`, map file `bff8777e5963`), against main `9b636f39a` (map
-file `78ca6b16dd54`), with the game's own movement, physics and way-finding.
+here was measured on the applied map (`197f8902f`, map file `bff8777e5963`; on main since 13:30 UTC, `104c7b02d`), against main
+`9b636f39a` before it (map file `78ca6b16dd54`), with the game's own movement, physics and way-finding.
 
 | Asked | Result |
 |---|---|
@@ -110,11 +110,11 @@ Every line was walked both ways by the three bodies, walking, running and crouch
 | Along the wall, across the doorstep | 2 | 36 of 36 | 36 of 36 |
 | **All** | 27 | 480 of 486 | **480 of 486** |
 
-The six that don't arrive now:
+Six didn't arrive on main either: the same three at the washbasins, and three small crouched bodies at the doorstep's old edge. The six now:
 
 - Three are the large body at the gym's washbasins, 14 cm before the line's end. The same on main.
 - Two are the small body, crouched, at the south end of the doorstep, where the lawn lies 28 to 31 cm below it. Upright it gets up there;
-  20 cm further north it gets up crouched too. On main three runs stopped at the old edge, which was up to 52 cm high.
+  20 cm further north it gets up crouched too. The old edge was up to 52 cm high.
 - One is the large body walking out, stopped dead on the step's edge. That is a rare spot in the game's movement, 1 mm wide,
   and the old edge had more of them: of 660 straight walks out at random starts it stopped the large body 11 times and the
   standard one 3 times on main, and now 2 times and none. Turning by one degree or a jump frees it at once.
@@ -184,7 +184,10 @@ None of these comes from the two lists, and none is mended here.
 
 - **The paving at the chapel's porch** ends in a step of 35 cm down to the lawn at its south edge. All three bodies get up it. It can be levelled
   with a brush one day.
-- **On High the gym's side wall by the pool stair's door is black** when one stands close. The ambient shading does it: without it the wall is
-  brick again. Low is right.
-- **On High thin lines of sunlight cross the shadows of Brennock, Harlan Pryce and Aldergrove.** Main got a fix for such lines after these
-  pictures were taken (`e6dba73ca`, wip/fix-trim-sun-slit); whether it takes these away too has still to be looked at.
+- **On High the gym's brick fronts are black,** the wall by the pool stair's door and the whole long walls to the north and south. **Cause found:**
+  the drawing code turns these pieces' light side inwards (`cityVisuals.ts`, on every map that has them, since 2026-10-25). On High the
+  ambient shading then makes them black, and on every level a front that faces the sun gets none. A cure tried at run time brings the
+  brick back; it is with lane B's lead for the file's owner.
+- **On High thin lines of sunlight crossed the shadows of Brennock, Harlan Pryce and Aldergrove. They are gone:** looked at from the same
+  ten places on main `e6dba73ca`, whose fix (wip/fix-trim-sun-slit) takes them away at all three halls.
+  `pictures/sun-lines.jpg`, one row a hall.
