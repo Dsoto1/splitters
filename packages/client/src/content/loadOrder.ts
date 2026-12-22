@@ -54,6 +54,15 @@ export class LoadOrder {
     this.pump();
   }
 
+  /**
+   * The match is over (GameView.dispose): what still waits is dropped, not started, and no timer is left. Each waiting
+   * download holds its scene, so a match left while its characters still came in kept all of it until the hold's cap.
+   */
+  dispose(): void {
+    this.waiting.length = 0;
+    this.release();
+  }
+
   /** Whether other downloads are held back now. */
   get held(): boolean {
     const t = this.now();
