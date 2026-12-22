@@ -145,6 +145,9 @@ const TITLE = { A: 'A: accuracy', B: 'B: hits after cover' };
 /** What the page says to do for the one chosen, and the card in the run. */
 const TODO = { A: 'A: accuracy. Shoot at the body as you see it, not ahead of it, all along the run.', B: 'B: hits after cover. Shoot only as the runner reaches the white truck, right up to the moment it disappears.' };
 const CARD = { A: 'A: accuracy. Shoot all along the run.', B: TODO.B };
+/** What to expect of B, in the same words on the start page and in README.txt. */
+const EXPECT = 'because each pass leaves time for only one or two shots. Expect only a few hits after cover in a run: about 6 of 60 shots in our own trial. That is too few to compare Today with B1 by that number. Look at "Same shots", and at how it felt.';
+const plain = (s) => s.replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
 const rowOf = (block, name, fps, shooter) => `${block}-${name}-${fps}-${shooter}`;
 /** What that table's row must say of these results. */
 const row = (block, results) => {
@@ -246,18 +249,22 @@ try {
   await page.screenshot({ path: path.join(SHOTS, 'start-dark.png'), fullPage: true });
   await page.emulateMedia({ colorScheme: 'light' });
   // (1440 by 760: what a laptop's browser window leaves of a 1440 by 900 screen.)
-  for (const [w, h] of [[1440, 760], [1024, 700], [420, 800]]) {
+  for (const [w, h] of [[1440, 760], [1280, 720], [1024, 700], [420, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    if (w === 1440) {
-      const low = await page.evaluate(() => Math.round(document.getElementById('go-b1').getBoundingClientRect().bottom));
-      check(low <= h, 'the choices and the two buttons are on the first screen of a laptop', `the buttons end at ${low} of ${h}`);
-      await page.screenshot({ path: path.join(SHOTS, 'start-laptop.png') });
+    if (w >= 1280) {
+      const low = await page.evaluate(() => Math.max(...['go-today', 'go-b1'].map((id) => Math.ceil(document.getElementById(id).getBoundingClientRect().bottom))));
+      check(low <= h, `the choices and the two buttons are whole on the first screen of a laptop, ${w} by ${h}`, `the buttons end at ${low}`);
+      await page.screenshot({ path: path.join(SHOTS, `start-laptop-${w}.png`) });
     }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(over <= 0, `the start page fits a window ${w} wide`, `${over} px over`);
     if (w === 420) await page.screenshot({ path: path.join(SHOTS, 'start-narrow.png'), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 720 });
+  const few = page.locator('main > p', { hasText: 'Expect only a few hits after cover' });
+  check((await few.count()) === 1 && (await few.isVisible()) && plain(await few.innerText()).endsWith(EXPECT), 'the start page says what to expect of B, right after how long it takes', EXPECT.slice(EXPECT.indexOf('Expect')));
+  const inB = fs.readFileSync(path.join(KIT, 'README.txt'), 'utf8').split(/\n\s*\n/).map(plain).filter((p) => p.startsWith('B, HITS AFTER COVER.'));
+  check(inB.length === 1 && inB[0].endsWith(EXPECT), 'README.txt says the same at the end of its paragraph on B');
   const first = await picked();
   check(JSON.stringify(first) === JSON.stringify({ compare: 'A', shooter: '1', fps: '60', gfx: 'medium' }) && (await page.textContent('#todo')) === TODO.A, 'the first choices: A, Player 1, 60, Medium, and one sentence on what to do in A', JSON.stringify(first));
   const places = ['A', 'B'].flatMap((block) => [30, 60].flatMap((fps) => [1, 2].flatMap((who) => ['today', 'b1'].map((name) => `${rowOf(block, name, fps, who)} = ${TITLE[block]}, ${fps}, Player ${who}, ${LABEL[name]}`))));

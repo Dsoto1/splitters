@@ -11,7 +11,7 @@ const put = (f, text) => { const p = path.join(KIT, f); fs.mkdirSync(path.dirnam
 const real = JSON.parse(fs.readFileSync(path.join(HERE, 'kit', 'kit.json'), 'utf8'));
 delete real.length;
 put('kit.json', JSON.stringify({ ...real, shots: 60 }));
-put('README.txt', 'stand-in');
+put('README.txt', fs.readFileSync(path.join(HERE, 'src', 'README.txt')));
 put('start.mjs', fs.readFileSync(path.join(HERE, 'src', 'start.mjs')));
 for (const [name, sha] of [['today', '3dcd041de7'], ['b1', 'b29237fb81']]) {
   put(`${name}/index.html`, `<!doctype html><html><head><title>stand-in</title><link rel="icon" href="data:,"><script type="module" src="/assets/index-${name}.js"></script></head><body style="background:#345;height:100vh;margin:0"></body></html>`);

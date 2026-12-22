@@ -56,7 +56,10 @@ WHAT TO PLAY
   B, HITS AFTER COVER. The same eight runs, but shoot only as the runner
   reaches the white truck, right up to the moment it disappears. Write down
   for yourself whether any of those hits felt unfair. B takes longer than A,
-  because each pass leaves time for only one or two shots.
+  because each pass leaves time for only one or two shots. Expect only a few
+  hits after cover in a run: about 6 of 60 shots in our own trial. That is too
+  few to compare Today with B1 by that number. Look at "Same shots", and at
+  how it felt.
 
   The start page keeps A and B apart, each in its own table.
 

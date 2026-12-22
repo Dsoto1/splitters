@@ -443,10 +443,11 @@ function homePage() {
   @media (prefers-color-scheme: dark) { :root { --ground: #15171a; --card: #1e2125; --ink: #eceded; --quiet: #a9aeb5; --line: #3b4047; --go: #a9c7ec; --go-ink: #10161e; --pick: #2b3a4c; --key: #232d39; --warn: #f0a35c; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; }
+  /* (So that both buttons are whole in a window of 1280 by 720.) */
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 48px; }
   h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; }
   h2 { margin: 40px 0 4px; font-size: 21px; }
-  p { margin: 0 0 12px; max-width: 74ch; }
+  p { margin: 0 0 12px; max-width: 80ch; }
   .quiet { color: var(--quiet); font-size: 15px; }
   .choices { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 20px 0 12px; }
   #todo { max-width: none; margin-bottom: 16px; font-weight: 600; }
@@ -500,7 +501,7 @@ function homePage() {
 <h1>Tile Trigger: Today or B1</h1>
 <p>Both buttons start the same match with two players on one screen. They differ in one thing: Today judges a shot by where the target was one frame after the picture you aimed at, B1 by the picture itself.</p>
 <p>One person is enough. The mouse always shoots, whichever player’s half of the screen you play: the upper one for Player 1, the lower one for Player 2. The other player runs to cover and back by itself. A run opens in its own tab and ends after ${kit.shots ?? 60} shots. When its card says “Saved.”, come back by the card’s link or by closing that tab. Use one browser for everything, Chrome or Safari.</p>
-<p>Play A first: 30 and 60 frames a second, Player 1 and Player 2, each with Today and with B1. That is eight runs, about 20 minutes, and worth it alone if the evening is short. Then play the same eight for B, about 30 minutes, because each pass leaves time for only one or two shots.</p>
+<p>Play A first: 30 and 60 frames a second, Player 1 and Player 2, each with Today and with B1. That is eight runs, about 20 minutes, and worth it alone if the evening is short. Then play the same eight for B, about 30 minutes, because each pass leaves time for only one or two shots. Expect only a few hits after cover in a run: about 6 of 60 shots in our own trial. That is too few to compare Today with B1 by that number. Look at “Same shots”, and at how it felt.</p>
 <p>If the picture hitches for a tenth of a second or more while you shoot, B1 counts more hits after cover than a finished version would. Repeat that run: leave it before it ends, so that it isn’t counted, and start it again. If it has ended already, take it out first with “Take out the last run” under the tables.</p>
 
 <div class="choices">
