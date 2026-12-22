@@ -14,3 +14,12 @@ In their place, **the same bullet judged at both stamps** by the match's own cod
   on a shared screen and for one player online at 0, 50 and 100 ms. To run.
 - `cover-b1.json` was already made that way (96 passes, 36 aims each) and stands. It never fires once the target has
   left the shooter's screen, so it can't say how late the last hit comes.
+
+**Corrected (2026-12-22): the two-machine runs had no wire.** `trace-remote.mjs` held snapshots back by replacing the
+transport's `onMessage`, which a shared screen's transport has and a joined player's lacks, so online its LINK and
+DELAY did nothing. Every online row marked 50 ms or late was really 0 ms and on time: in the trace of 2026-12-21
+(`wip/diag-lagcomp`, 48 shots) and in today's `remote-b1friend-oldhost.json` and `remote-oldfriend-b1host.json`. What
+those show at 0 ms stands (the one-frame gap online, old and new versions together both ways). What they said of the
+wire and of late snapshots online ("the wire doesn't move the judged target") was never measured. The shared-screen
+rows are not affected. Both scripts now hold back what the joined page receives, and stop if they can't; at 50 ms the
+stamps are 3 ticks further back, as they should be.
