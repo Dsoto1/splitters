@@ -34,6 +34,11 @@ pictures only, not tested apart.
 test_coverage has such walls (5 sections; Riot Junction's and Glasswork Office's "breakable" entries are window panes). A
 trimmed outer wall marked breakable in MapMaker is expected to let the line through as before; not pictured.
 
+**Market Town, one view's floor tint: not the fix.** The first picture with the strips had a different coloured tint on the
+floor. The same view was loaded again: three loads without the strips and a second one with them all agree (371-618 pixels
+differ by more than 8 levels, against 23,000-46,000 for the odd one). So one load of five was off, and the strips alone don't
+do it. What did (a lamp caught at another moment is the guess) was not found.
+
 ## Costs (counts)
 | Shadow triangles stored | before | after |
 |---|---|---|
@@ -60,6 +65,4 @@ Finding the strips, once per load, on this machine: St. Jasper's 0.80 s, Qasr Me
 
 ## Still open
 - The strips' share of the load on the owner's Mac.
-- Market Town, one view: the floor's coloured tint differs between the before and after pictures, beside the lines. It
-  looks like a lamp caught at another moment, not sun; the same view is being taken twice without the fix to tell.
 - Main merged in after lane A's MM-SAVE (it changes mapMeshes.ts too; a trial merge has no conflict), then prepush.
