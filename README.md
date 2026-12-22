@@ -7,7 +7,7 @@ An original browser-first arcade FPS and community creation platform with a buil
 
 ## Quick start
 
-Requires Node 22+ and pnpm 10.
+Requires Node 22 and pnpm 10. (Later Node versions run the game, but `pnpm content:*` needs Node 22, as CI has: docs/CONTENT_PIPELINE.md.)
 
 ```bash
 pnpm install

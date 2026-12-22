@@ -51,6 +51,9 @@ assets-src/                 # source files (.blend, .psd, .wav): Git LFS or exte
 
 ## 3. Build: source to shipped asset
 
+**Build content with Node 22, as CI does.** Node 24 writes the sign of a zero differently in nine conifer models: the
+same plant, other bytes, so their locks no longer match and `pnpm content:check` fails.
+
 ```
 Blender / DCC export (glTF 2.0)
   -> validate (gltf-validator, naming, scale, skeleton)

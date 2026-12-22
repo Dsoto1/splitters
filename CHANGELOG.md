@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker no longer warns that a rule listening to **any** button, zone or door needs one picked, nor that the buttons and zones it listens to are unused.
 - Fixed: a thin dark line no longer flashes between a window and a door, or any two wall pieces side by side, as you walk past.
 - Fixed: the first shot that cracks a window no longer makes a short stutter; that work now happens on the loading screen.
 - Fixed: a quick message from a player whose place a bot had taken over for being idle now brings them back and goes out (it was lost unless they also moved or turned).

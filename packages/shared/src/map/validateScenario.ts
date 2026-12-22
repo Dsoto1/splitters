@@ -1,4 +1,4 @@
-import { ACTION_INFO, CONDITION_INFO, EVENT_INFO, entityFitsTarget, type ActionType, type ConditionType, type LogicAction, type LogicRule, type TargetKind } from './logic.ts';
+import { ACTION_INFO, CONDITION_INFO, EVENT_INFO, entityFitsTarget, eventTakesAny, type ActionType, type ConditionType, type LogicAction, type LogicRule, type TargetKind } from './logic.ts';
 import { isBreakableProp } from './geometry.ts';
 import { isMapId } from '../sim/playlist.ts';
 import { PLAYERS_FACTION, type MapDocument } from './schema.ts';
@@ -65,9 +65,14 @@ export function validateScenario(map: MapDocument): ValidationIssue[] {
   for (const rule of logic.rules) {
     const name = rule.name || rule.id;
     const when = EVENT_INFO[rule.when.event];
-    checkTarget(rule.id, name, `WHEN "${when.label}"`, rule.when.target, when.target);
-    if (rule.when.event === 'button_pressed' && rule.when.target) used.buttons.add(rule.when.target);
-    if ((rule.when.event === 'zone_enter' || rule.when.event === 'zone_exit') && rule.when.target) used.zones.add(rule.when.target);
+    const target = rule.when.target;
+    // What the WHEN listens to: the one it names, or with "any" (none named) everything of its kind. "any" is only a
+    // missing target where the map has none of the kind.
+    const any = target === null && eventTakesAny(rule.when.event);
+    const heard = any ? [...entities.keys()].filter((id) => matches(id, when.target!)) : target ? [target] : [];
+    if (!any || !heard.length) checkTarget(rule.id, name, `WHEN "${when.label}"`, target, when.target);
+    if (rule.when.event === 'button_pressed') for (const id of heard) used.buttons.add(id);
+    if (rule.when.event === 'zone_enter' || rule.when.event === 'zone_exit') for (const id of heard) used.zones.add(id);
 
     for (const c of rule.if) {
       const info = CONDITION_INFO[c.type];
