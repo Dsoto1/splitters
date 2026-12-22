@@ -165,6 +165,34 @@ describe('bots and Proximity Mines', () => {
     expect(r.goneAt).toBeGreaterThan(4);
     expect(r.there).toBeLessThan(20);
   });
+  it.each([[0.78, 0.7, false], [1, 0.7, true], [1, 0.95, false]])('a body of size %f and a ledge %f m high before the mine: it shoots only if its own eye sees over (%s)', (size, high, sees) => {
+    // (The ledge is in sight lines only: 2 m before the mine, so its route and its rounds are as in the lane.)
+    let turns = 0;
+    let last = 0;
+    let way = 0;
+    let bot: Any;
+    const r = walk(1, 'foe', 12, (m) => {
+      bot ??= m.combatants().find((c: Any) => c.name === 'bot');
+      if (!m.ledge) {
+        m.ledge = true;
+        const real = m.physics.lineOfSight.bind(m.physics);
+        m.physics.lineOfSight = (a: Vec3, b: Vec3, ...rest: Any[]) => {
+          const t = (12 - a.x) / (b.x - a.x);
+          return !(t > 0 && t < 1 && a.y + (b.y - a.y) * t < high) && real(a, b, ...rest);
+        };
+      }
+      const step = bot.move.pos.x - last;
+      last = bot.move.pos.x;
+      if (Math.abs(step) > 0.01 && Math.sign(step) !== way) { if (way) turns++; way = Math.sign(step); }
+    }, size);
+    expect(bot.bot.proxPopped > 0).toBe(sees);
+    if (sees) expect(r.there).toBeLessThan(12);
+    else {
+      // It stops at the mine, and doesn't walk back and forth between where it sees it and where it doesn't.
+      expect(r.unhurt).toBe(true);
+      expect(turns).toBeLessThan(3);
+    }
+  });
   it('takes a mine at a ladder\'s foot for one on its way up it', () => {
     const b = scene().bots[0].bot;
     const mine = { id: 1, pos: { x: 0, y: 0, z: 4 }, reach: 2.2, blast: 4 };
