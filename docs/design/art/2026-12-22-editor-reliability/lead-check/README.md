@@ -97,3 +97,46 @@ same on `587b97e1e`, so it is older than today's designer fix.
 and in `92d212543`, and `save()`'s last line and the 400 ms timer are unchanged. It was not run on 0.12.0.
 
 Not established: the window on real hardware, and whether other routes leave such a row.
+
+## The lead's fix for it, replayed (`wip/fix-draft-after-save` `b002f55c6`; 20:55 to 21:45 UTC)
+
+Lane A's lead claimed the fault at 20:20 UTC and pushed the fix at 20:33 UTC. It was replayed here in a worktree of
+that commit, built here; nothing of it was changed. (For one test run three source files were put back to main's and
+restored; the worktree was clean after.) Software rendering, one machine.
+
+**Headless.**
+
+| Check | Result |
+|---|---|
+| This folder's failing case (an earlier draft stored; one more edit; Save inside the delay; the timer fires into the Save) | passes: a fresh page finds the save and no draft; the reload says "Back to "Mine" after the reload", not dirty |
+| Save 390, 398, 399 and 400 ms after the last edit, nothing held back | no draft in any (398 and 399 left one before) |
+| The four cases that recorded what the wrong warning led to (Ctrl+S after the reload) | no longer get there: nothing is unsaved, Save asks nothing |
+| The fix's own test file on main's code (`d9a44c17c`; `localMaps.ts`, `mapSaving.ts`, `storage.ts` put back) | 6 of 103 fail, the six that describe the new behaviour; its four controls pass |
+| The same file on the fix | 103 of 103 |
+| The five save and draft files together (`mapRecovery`, `mapDrafts`, `localMaps`, `mapSaveGuard`, `refusedSave`) | 156 of 157 in one run beside a browser; the one is `refusedSave`'s "the second message stays its own full time on screen", timed out at 5.0 s (its limit). Alone that file passes 13 of 13 and the test takes 3.7 s here: a thin margin on a slow machine, not this fix |
+
+`lead-check4-fix-headless.json`: what the first three rows found.
+
+**A real page, the helper's timing script unchanged** (`relia-c8c.mjs` in this folder's parent; a build of the fix).
+The first Save of a new map; edit, 1 s, Save; one edit and Save at once; edit, 1 s, one more edit and Save 0, 200 and
+395 ms after it: **all six come back as saved, nothing unsaved** (before the fix four of these six brought the
+warning). In storage the order is as before, and one write more: for the first Save of a new map the Save's write
+ran 268 to 1250 ms after OK and deleted the earlier draft, the timer's draft row landed at 1660 ms, and the clean-up
+deleted it at 2651 ms. `lead-check5-timing-on-fix.json`.
+
+**The upgrade path: drafts made by the build before the fix, then the fix served at the same address**, in one
+browser whose storage is kept (`lead-check5-upgrade.mjs.txt`, `lead-check5-upgrade.json`; before: `92d212543`):
+
+| Made on the build before the fix | On the fix | Result |
+|---|---|---|
+| A left-over draft equal to the save (a new map, a room, 3 s, the first Ctrl+S with its name); its tab stays open | the tab reloaded | "Back to "Lead L1" after the reload"; not dirty; the screen is the save; the draft is gone from storage. Ctrl+S then asks nothing |
+| **Control:** tab one has a real unsaved edit (Roof: gable); tab two opened the same map, set Posts: timber and saved | tab one reloaded | the red warning stays ("your unsaved changes are here, and a newer save … is in your maps"); dirty; roof gable on screen; the draft kept. Ctrl+S asks "Saved somewhere else"; Cancel writes nothing and keeps the draft |
+| The same left-over draft, its tab closed | a fresh tab, File, Open…, its "Unsaved draft" row | "Opened "Lead L3": your save already holds what this draft held"; not dirty; the screen is the save; the draft gone, and its row gone from the list |
+| **Control:** a clean save, one real unsaved edit (Roof: gable), its tab closed | a fresh tab, File, Open…, its "Unsaved draft" row | "Opened the unsaved draft of "Lead C3""; dirty; roof gable on screen; the draft kept |
+
+12 of 12 rows pass. A first run marked two of them failed by this check's own comparison, which minded the order of
+a document's keys; with the keys sorted both pass, and the first run's toasts, dirty marks and storage were the same
+(the two runs made their drafts afresh).
+
+Not looked at: a real machine's timing, other browsers, the fallback without IndexedDB in a page (the fix's own test
+covers it headless), a draft whose map was deleted meanwhile, and more than two tabs.

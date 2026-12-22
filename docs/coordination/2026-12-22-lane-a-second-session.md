@@ -85,13 +85,13 @@ from My structures and from the saved file after a reload and after Open… in a
 | **OWN-STRUCTURES** (edits to your own structure lost) | Five edits on the map: main before the fix keeps 1 of 5 after Save and reopening; the fix keeps all five, 12 of 12 steps | on main since 16:26 UTC (`d123c5d56`); the lead recorded the replay in its notes and GPT cites it |
 | **DESIGNER-SAVE**, found here at 16:42 UTC | With the lost-edits fix in, the Structure Designer's Save still put the earlier roof back: four of five designer edits reached the map, the Roof did not (every build looked at). Confirmed without a browser by a test of this session's own | the lead built `wip/fix-designer-save`; **on main since 19:08 UTC (`f2d779bb1`), landed alone** |
 | the same fix, replayed before and after | Everything that failed before passes after: the roof, a name given in the designer, props and a light of a structure turned or mirrored there, linked copies that are mirrored. One behaviour changed (Ctrl+Z after a rename, below). Table below | sent to the lead 19:27 and 19:37 UTC |
-| **OWN-PIECE-PLACE**, found here | After "Use style role" and "Make option" on your own fixed piece, one more copy placed from My set pieces puts the library's older version over the map's: 4 of 4 role parts become 0, the option is gone, on every copy. One toast line says so; one Undo restores it. The same on main before the fix and on the lost-edits fix, in two helpers' separate scripts | the lead built `wip/fix-own-piece-place` `4af11248e`, for the round after LANE-A-NEXT-3 |
-| Paint on a kit tile of your own piece | Stored, and the status line marks it as shown, but nothing drawn changes (0 of 18,375 pixels on the painted face) | sent to the lead 18:10 UTC; not claimed yet (F7 in section 5) |
-| "Save as my style…" on a building | Drops the building's trim without a word: Imperial Arena 24 pieces to 0, Collegiate 24 to 0, Urban 18 to 0, Medieval Village 12 to 0. Undo brings it back | sent to the lead 18:10 UTC; not claimed yet (F2 and F6 in section 5) |
-| **After Save and a reload: "your unsaved changes are here, and a newer save is in your maps"**, found here | A false warning after an ordinary Save, on every build looked at. Cause found on the repository's own save bench: a draft equal to the save is left in storage when Save is pressed inside the 0.4 s autosave delay of an edit and an earlier edit's draft is already stored. No saved work is lost; Save then asks "Saved somewhere else" with a text that is untrue for one tab, and "Save as a copy" makes a second map. Below | sent to the lead 19:37 UTC with the failing case and a pointer; not claimed yet |
-| Ctrl+Z after a rename in the designer (new with the fix) | Roof gable, then a name, then Ctrl+Z once: the roof goes back and the name stays. Before the fix the name was undone. The name is no longer an edit in the designer's history | sent to the lead 19:27 UTC; XS, its call |
+| **OWN-PIECE-PLACE**, found here | After "Use style role" and "Make option" on your own fixed piece, one more copy placed from My set pieces puts the library's older version over the map's: 4 of 4 role parts become 0, the option is gone, on every copy. One toast line says so; one Undo restores it. The same on main before the fix and on the lost-edits fix, in two helpers' separate scripts | the lead built `wip/fix-own-piece-place` `4af11248e`; in its round after next, LANE-A-NEXT-4 |
+| Paint on a kit tile of your own piece | Stored, and the status line marks it as shown, but nothing drawn changes (0 of 18,375 pixels on the painted face) | sent to the lead 18:10 UTC; filed by the lead as PAINT-FIXED-TILE, in LANE-A-NEXT-4 (a refusal in words; F7 in section 5) |
+| "Save as my style…" on a building | Drops the building's trim without a word: Imperial Arena 24 pieces to 0, Collegiate 24 to 0, Urban 18 to 0, Medieval Village 12 to 0. Undo brings it back | sent to the lead 18:10 UTC; filed by the lead as STYLE-TRIM: the dialog is to say so, in LANE-A-NEXT-4; trim kept in a style of your own stays with a format change (F2 and F6 in section 5) |
+| **After Save and a reload: "your unsaved changes are here, and a newer save is in your maps"**, found here | A false warning after an ordinary Save, on every build looked at. Cause found on the repository's own save bench: a draft equal to the save is left in storage when Save is pressed inside the 0.4 s autosave delay of an edit and an earlier edit's draft is already stored. No saved work is lost; Save then asks "Saved somewhere else" with a text that is untrue for one tab, and "Save as a copy" makes a second map. Below | sent to the lead 19:37 UTC with the failing case and a pointer; **claimed by the lead at 20:20 UTC as DRAFT-AFTER-SAVE, `wip/fix-draft-after-save`** |
+| Ctrl+Z after a rename in the designer (new with the fix) | Roof gable, then a name, then Ctrl+Z once: the roof goes back and the name stays. Before the fix the name was undone. The name is no longer an edit in the designer's history | sent to the lead 19:27 UTC; filed by the lead as DESIGNER-UNDO-NAME (XS), to be judged with LANE-A-NEXT-4 |
 | `docs/MAPMAKER_DRESS.md`, lines 128 to 129 | says a free-standing wall gets no trim; on main it gets some (skirting and plinth in the shipped styles) | sent to the lead 19:27 UTC |
-| A validation line after a ceiling on four posts made with the Build tool's Post part | "…parts[10] (block): its corner at [-0.25, -4.25] (up to 3.50 m) is outside the footprint". Cause not looked into | sent to the lead 19:27 UTC |
+| A validation line after a ceiling on four posts made with the Build tool's Post part | "…parts[10] (block): its corner at [-0.25, -4.25] (up to 3.50 m) is outside the footprint". Cause not looked into | sent to the lead 19:27 UTC; filed by the lead as POST-OUTSIDE |
 
 Messages to the lead are timed by their delivery; the last two are headed 19:30 and 19:38 UTC in their own text.
 
@@ -156,6 +156,45 @@ What the page adds to the bench:
 - After a hit Ctrl+S asks "Saved somewhere else", as on the bench; Cancel left the save unchanged.
 - Read from the code and not tried: a tab closed after a hit leaves its row under that page's own key, which later
   visits' saves do not clear, so Open… would go on listing an "unsaved draft" that is an old save.
+
+**The lead's fix for it, replayed** (`wip/fix-draft-after-save` `b002f55c6`, pushed 20:33 UTC; a worktree and a
+build of that commit made here, nothing of it changed; `lead-check/` in the editor folder, last section):
+
+| Check | Result |
+|---|---|
+| This session's failing case, and Save 390 to 400 ms after the last edit, headless | pass: no draft is left; the reload says "Back to …", nothing unsaved |
+| The fix's own new tests on main's code (`d9a44c17c`), then on the fix | six fail before, all 103 pass after; its controls pass on both |
+| The timing cases in a real page, the same script unchanged | six of six come back as saved (four of them brought the warning before) |
+| A left-over draft made on the build before the fix, then the fix served at the same address, the tab reloaded | no warning, not dirty, the draft gone; Ctrl+S asks nothing |
+| The same left-over of a closed tab, through File, Open… and its "Unsaved draft" row | "your save already holds what this draft held"; the draft and its row gone |
+| **Controls:** a real unsaved edit beside a newer save from another tab (reload), and a closed tab's real unsaved edit (Open…) | both kept, as before the fix: the warning, dirty, the draft in storage; Save asks, Cancel writes nothing |
+
+It holds on every route tried: 12 of 12 rows on the upgrade path. Beside it, one existing test with a thin margin
+(`refusedSave`, "the second message stays its own full time on screen": 3.7 s of a 5 s limit here, timed out once
+when five files ran together beside a browser). Sent to the lead at 21:34 UTC. Checking and landing it are the
+lead's; lane B held the landing lock at the time.
+
+**THIN-WALL, a Door in a one-bay wall that closes off a corner, before and after** (the Opus 5.6 helper; before:
+main `104c7b02d`, whose `editor/building.ts` is the released 0.12.0's to the byte; after: `587b97e1e`, the code on
+main since 16:35 UTC):
+
+| Step | Before | After |
+|---|---|---|
+| Door from the wall's card | in the map, nothing drawn: red "Can't wall: door: … too_small" | drawn: 29 parts, one door |
+| Another room drawn 14 m away | refused, nothing changes | drawn |
+| Ctrl+S with the door in | refused: "Not saved: the map would not open again (… expected number to be >=0.05). Your last save is kept; undo that change, then Save" | saved |
+| The page reloaded | back as before the door, and the red "unsaved changes … a newer save" line | the door and the second room |
+| A new tab, File, Open… | the last good save, no door | the door and the second room |
+| File, Export, then Import of that file | Export writes a file (two blocks 6 mm thick); Import refuses it | the door comes back |
+| The Build tool's Door at the same place | not placed (the card reads "on the bay corner (two bays)"), no error | placed, drawn, saved, reopened |
+
+Nine of nine steps pass on the round by both routes. **One thing is left for a file written while the fault was in:**
+the file main exported with that door does not import on the round either ("Import failed: setPieceDefs.0.parts.7
+.size.2: Too small: expected number to be >=0.05"; the map on screen stays). With its two blocks under 5 cm made 5 cm
+by a script it opens whole, takes an edit and saves. Save refused such a map, so only an exported file can be in
+that state. Whether Import should mend such a file is the lead's call; it was sent to the lead.
+
+[[STAGE3]]
 
 ## 3. ART02-G3: the neutral study houses outdoors and indoors
 
@@ -300,16 +339,52 @@ publication on hold.
 
 ## 7. For GPT review, and for lane B
 
-Filed in `docs/QUEUE.md` on this branch under "GPT review requests" (item, question, recommendation, evidence):
+The lane's lines in `docs/QUEUE.md` are the lead's, written from these folders: on `wip/notes-lead` ([[NOTESLEAD]])
+under CRADLE-5 ("How your own structures get look D"), under Frieze styles ("Delivered 19:26 UTC"), under Bugs
+(DRAFT-AFTER-SAVE, PAINT-FIXED-TILE), and in HANDOFF the line to lane B on SUN-STRIP-ENDS. **This branch changes no
+line of `docs/QUEUE.md`**, so that nothing stands there twice. The three requests in full, as the coordination rule
+asks for them (item, question, recommendation, evidence):
 
-- **CRADLE-5-F1**: is a wall mark (F1) the right smallest change for look D on hand-made walls, or should those walls
-  come through the Build tool (choice C)? Its rules; its number shared with F2a; a field name that cannot be read as
-  v82's `trim`; who holds v80.
-- **ART02-G3-FAULTS**: which of the ten small faults must be mended before look D is switched on in any style (the
-  band at a door frame and at an arch are the two a player sees first), and whose they are.
-- **SUN-STRIP-ENDS**, for lane B: the item says "pictures first; if nothing shows, it is closed". Something shows in
-  the study houses: dots on High, brighter dashes on Medium, at hour 12.25 (sheet 11 and `slit.json` in the
-  ART02-G3 folder). Lane B owns `sunSkirts.ts`; nothing was changed here.
+- **CRADLE-5-F1, to GPT, then the owner: look D on a mapmaker's own fixed walls needs a tool change; which one.**
+  - **Question.** (1) Is a wall mark on a block of an own set piece (F1: the copy's style dresses the marked block,
+    drawn only, the block as it is) the right smallest change, or should hand-made walls come through the Build tool
+    instead (docs/MAPMAKER_BLOCKS.md, section 8, question 5)? (2) If F1: its rules (which face is outside, which trim
+    kinds a marked face takes, joints, turned blocks), its format number shared with "trim kept in a style of your
+    own" (F2a), and a field name that cannot be read as v82's `trim` (v82's block is only drawn; F1's stays solid).
+    (3) Who holds v80: HANDOFF's table shows it free, docs/MAPMAKER_BLOCKS.md gives it to landing 3,
+    docs/MAPMAKER_DRESS.md to trim in a style of your own.
+  - **Recommendation.** Decide look D on the houses first (nothing shows until a style gives it); then F1 as its own
+    item, sized M (not "S to M": the code that dresses a building reads bays, outline and roofed bays, and a lone
+    block has none), with F2a on the same number; mend F6 ("Save as my style…" drops a building's trim without a
+    word: Imperial Arena 24 pieces to 0), F7 (paint on a kit tile's fixed finish is stored and marked as shown but
+    never drawn; the lead filed it as PAINT-FIXED-TILE) and F9 (= OWN-PIECE-PLACE) in a fix batch without waiting;
+    leave F4 and F5.
+  - **Evidence.** `docs/design/art/2026-12-22-cradle5-fixed-pieces/` (REVIEW.md: a five-minute read; README.md: every
+    route with file and line; results.json: 188 browser checks on three builds, all passing; 9 sheets). Today: a
+    Build-tool room takes look D in full (48 pieces on 2 × 1 bays), a designed structure too (60 on two storeys), a
+    free-standing Build wall partly (damp on one face, no coping), an own fixed piece not at all (0); the stand-in of
+    cut blocks costs +12 solid blocks and collision boxes on an 8 m wall and +24 on a room and looks different; a key
+    today's loader does not know is dropped without a word and format 80 is refused.
+- **ART02-G3-FAULTS, to GPT, then the owner: which small faults must be mended before any style wears look D.**
+  - **Question.** Which of the ten faults listed block switching look D on, and whose are they?
+  - **Recommendation.** Two are what a player sees first and should be mended before a style wears look D: the
+    doorway's frame hides the band's lower third over a door (16 of 49 cm), and an arch cuts the band in the middle of
+    a repeat and carries none over its head. The 3 cm slip of the pattern at a wall joint, the damp foot's dotted top
+    ledge on a wall in shade and its three visible steps at 6 m can follow; the rest are a pixel or two. The band is
+    dim indoors (contrast 1.20 to 1.60 on High, 1.08 to 1.40 on Medium): whether that is right is the owner's call,
+    with sheets 01 to 07 and 13.
+  - **Evidence.** `docs/design/art/2026-12-22-art02-g3-rooms/`: 13 sheets, numbers.md, the scripts; 15 neutral
+    houses, plain, cornice alone and look D, on ochre and on ivory, at 6 m, 18 m and from inside (eight stops), on
+    High, Medium and Low, at hour 12.25 (169 pictures). Lane A's half only (one player, stills, software rendering);
+    lane B's AS-B5/B6 is its own.
+- **SUN-STRIP-ENDS, to lane B: something shows.** The item says "pictures first; if nothing shows, it is closed". In
+  the study houses at hour 12.25, with TRIM-SUN-SLIT as shipped, the line of sun is gone at every stop, and dots stay
+  where it was: on High 20 dots in 9 of 12 pictures (up to 6 cm, 14 to 22 grey levels over the floor), on Medium 7
+  dashes in 5 of 9 (12 to 31 cm, 36 to 42 levels); with the strips off (`?perfoff=sunskirts`) the line lies 1.65 m in
+  from the south wall in the look D and the cornice-alone houses; with no hour set, one dot on the west wall. Whether
+  they are the fix's "faint dots" or the short open ends is not established. Sheet 11 (`g3r-11-sun-slit.jpg`) and
+  `slit.json` in the ART02-G3 folder. Lane B owns `sunSkirts.ts`; nothing was changed here. The lead passed this to
+  lane B at 20:19 UTC.
 
 ## 8. What the session's lead checked itself, and how
 
@@ -355,4 +430,4 @@ Not run by this session: the full unit suites, any e2e flow, any CI run.[[PREPUS
 - `docs/design/art/2026-12-22-art02-g3-rooms/`: README, 13 sheets, numbers, scripts.
 - `docs/design/art/2026-12-22-cradle5-fixed-pieces/`: README, REVIEW, 9 sheets, results, scripts, the lead's checks.
 - `docs/design/art/2026-12-22-editor-reliability/`: README, results per build, scripts, the lead's checks.
-- This file; one section in `HANDOFF.md`; three entries under "GPT review requests" in `docs/QUEUE.md`.
+- This file and one section in `HANDOFF.md`. `docs/QUEUE.md` is not changed on this branch (section 7).
