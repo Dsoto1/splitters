@@ -42,6 +42,7 @@ owner's recordings (docs/PERF_TOOLS.md; the split-screen check: docs/perf/2026-1
 | Idea | Result | Evidence | Reopen if |
 |---|---|---|---|
 | Keep the city kit's facades and model tiles when an edit left them alone (`cityVisuals.ts`, asked again after every edit) | Not worth a change in code every match runs | an edit on Maple Court 2.5 → 0.8 ms, St. Jasper's 2.8 → 2.0 ms, 0.1–0.3 ms elsewhere (2026-12-22, script only; commits `dc5586527`, taken out again in `258090237` on `wip/fix-mm-save`) | a map with thousands of city facades edits slowly |
+| A warm-up edit before the five openings the times gate counts (MM-EDIT-WARM) | Not worth it, and the owner keeps the gate as it is | cold 73 ms, warmed 62 ms (middle of five runs each, limit 200); by position the first is as quick as the next three; in CI's 197 measurements the median is 154 ms with the first edit and without it (docs/perf/2026-12-22-mapmaker-edit-times.md) | the first edit turns out to be the slow one on CI's machines |
 
 ## How to measure (so the numbers compare)
 
