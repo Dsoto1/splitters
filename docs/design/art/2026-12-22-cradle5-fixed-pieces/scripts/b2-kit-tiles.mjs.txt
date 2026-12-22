@@ -1,0 +1,149 @@
+// CRADLE-5, questions A4 and B on kit tiles: an own set piece that holds two Jungle kit tiles (Temple Terrace and
+// Terrace Stair) and a prop. What paint, a copy's Materials and a style reach on it; what a PLAY TEST strikes.
+//   BUILD=main CLIENT=http://127.0.0.1:4821 /home/user/bin/heavy node b2-kit-tiles.mjs
+import { BUILD, RAW, at, changed, check, copies, edShot, editor, endTest, frames, look, newMap, note, open, playShot, playTest, playedTrim, rev, saveSelectionAs, select, status, strike, trimOf, writeResults } from './c5lib.mjs';
+
+const NAME = `b2-kit-tiles-${BUILD}`;
+const { browser, page, errors } = await open({ graphics: 'medium' });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+const section = async (name, fn) => { try { await fn(); } catch (e) { check(false, `${name}: the step threw`, String(e?.stack ?? e).slice(0, 600)); } lap(name); };
+const CLIP = { x: 320, y: 140, width: 820, height: 560 };
+let shotN = 0;
+/** MapMaker's view, the pointer away, nothing selected, as a PNG of the middle of the view (for a pixel comparison). */
+const clipShot = async (tag) => {
+  await page.mouse.move(1340, 760);
+  await page.evaluate(() => { const ed = window.__editor; ed.hoverPoint = null; ed.setSelection({ tiles: [], entities: [], setPieces: [] }); document.getElementById('ed-toast')?.classList.remove('on'); });
+  await frames(page, 8);
+  const file = `${RAW}/b2-${BUILD}-${String(++shotN).padStart(2, '0')}-${tag}.png`;
+  await page.screenshot({ path: file, clip: CLIP });
+  return file;
+};
+try {
+  await editor(page);
+  const map0 = await newMap(page);
+  note('a new empty 96 m map', map0);
+  let PID = null, A = null, B = null;
+  const state = () => page.evaluate(([a, b]) => { const ed = window.__editor; const o = {}; for (const id of [a, b]) { const p = ed.doc.setPieces?.find((x) => x.id === id); o[id] = p ? { pack: p.pack ?? null, overrides: p.overrides ?? null } : null; } return o; }, [A, B]);
+
+  await section('fixture', async () => {
+    // The two kit tiles and a crate, placed as the Place tool does (its commands), then "Save as set piece…".
+    await page.evaluate(() => {
+      const ed = window.__editor;
+      ed.history.execute('Place', { kind: 'addTiles', tiles: [{ id: 'kt_terrace', tile: 'jungle.terrace', x: 1, y: 1, z: 0, rotation: 0 }, { id: 'kt_stair', tile: 'jungle.terrace_stair', x: 2, y: 1, z: 0, rotation: 0 }] });
+      ed.history.execute('Place prop', { kind: 'addEntities', entities: [{ id: 'kt_crate', kind: 'prop', model: 'kit.crate.wood', position: [8, 4, 8], yaw: 0.3, scale: 1, solid: true, tint: null }] });
+    });
+    await frames(page, 4);
+    await select(page, { tiles: ['kt_terrace', 'kt_stair'], entities: ['kt_crate'] });
+    const saved = await saveSelectionAs(page, 'Neutral terrace');
+    PID = saved.id;
+    check(!!saved.id && saved.building === false && saved.parts.join() === 'tile,tile,prop', 'A4: two Jungle kit tiles (Temple Terrace, Terrace Stair) and a crate saved as a set piece of your own: three parts (tile, tile, prop), no building data', saved);
+    const placed = await page.evaluate(([pid]) => {
+      const ed = window.__editor;
+      ed.history.execute('Delete', { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('kt_')) }, { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('kt_')) }] });
+      ed.pieces.pieceLook = '';
+      const out = [];
+      for (const cell of [[1, 1], [-3, 1]]) { const n0 = (ed.doc.setPieces ?? []).length; ed.pieces.placeSetPiece(pid, cell[0], cell[1], 0); const all = ed.doc.setPieces ?? []; out.push(all.length > n0 ? all[all.length - 1].id : `not placed: ${document.getElementById('ed-toast')?.textContent}`); }
+      return out;
+    }, [PID]);
+    [A, B] = placed;
+    const boxes = await page.evaluate((id) => { const ed = window.__editor; const t = ed.viewDoc.classicStructure.tiles.filter((x) => x.id.startsWith(`sp_${id}_`)).map((x) => ({ id: x.id, tile: x.tile, cell: [x.x, x.y, x.z] })); const e = ed.viewDoc.entities.filter((x) => x.id.startsWith(`sp_${id}_`)).map((x) => ({ id: x.id, kind: x.kind, at: x.position })); return { tiles: t, entities: e }; }, A);
+    check(placed.every((x) => x.startsWith('setpiece')) , 'A4: two copies placed', { placed, copyA: boxes });
+    const t = await trimOf(page, null);
+    check(t.mapTotal === 0, 'A4: the own piece of kit tiles has 0 trim pieces', t);
+  });
+
+  // The Paint tool on copy A, "This surface only", with the pointer, at four places. For each: what the status line
+  // says, what is stored, and whether anything changed on screen (two pictures of the same view, compared afterwards).
+  const paintAt = async (label, point, material, scope = 'part') => {
+    await page.evaluate(([material, scope]) => { const ed = window.__editor; ed.setSelection({ tiles: [], entities: [], setPieces: [] }); ed.setTool({ kind: 'paint' }); ed.paint.pieceScope = scope; ed.paint.paintStyle = { material, tint: null }; }, [material, scope]);
+    const before = await clipShot(`${label}-before`);
+    await page.evaluate(() => window.__editor.setTool({ kind: 'paint' }));
+    const q = await at(page, ...point);
+    await page.mouse.move(q.x, q.y); await frames(page, 3); await page.mouse.move(q.x + 1, q.y); await frames(page, 4);
+    const line = await status(page);
+    const picked = await page.evaluate(() => window.__editor.hover.pickedPart?.() ?? null);
+    const r0 = await rev(page);
+    await page.mouse.click(q.x, q.y);
+    const did = await changed(page, r0, 4000);
+    await frames(page, 4);
+    const st = await state();
+    const after = await clipShot(`${label}-after`);
+    return { label, point, material, scope, statusLine: line, pickedPart: picked, historyChanged: did, stored: st[A]?.overrides ?? null, before, after };
+  };
+  const paints = [];
+  await section('paint', async () => {
+    // Copy A: terrace at x 4..12, z 4..12 (top at 4 m); stair at x 12..20, z 4..20. Seen from the south-east, above.
+    await look(page, [22, 13, -10], [11, 2, 9]);
+    paints.push(await paintAt('terrace-top', [8, 4.0, 6.5], 'core.jade_band'));
+    paints.push(await paintAt('terrace-side', [8, 2.0, 4.1], 'core.pbr_brick_red'));
+    paints.push(await paintAt('stair-tread', [16, 1.0, 6.5], 'core.pbr_brick_red'));
+    paints.push(await paintAt('stair-cheek', [18.8, 0.7, 6.6], 'core.jade_band'));
+    paints.push(await paintAt('crate', [8, 4.4, 8], 'core.jade_band'));
+    paints.push(await paintAt('terrace-side-across', [10, 2.5, 4.1], 'core.lapis_fan', 'piece'));
+    note('B on kit tiles: Paint with the pointer on copy A (the status line, what was stored; the pictures before and after are compared by b2-diff.py)', paints.map((p) => ({ label: p.label, scope: p.scope, material: p.material, statusLine: p.statusLine, historyChanged: p.historyChanged, stored: p.stored })));
+    const st = await state();
+    check(st[B]?.overrides == null, 'B: copy B took none of copy A\'s paint', st[B]);
+    await edShot(page, `${RAW}/b2-${BUILD}-painted-editor.jpg`);
+  });
+
+  await section('materials and style', async () => {
+    await select(page, { setPieces: [A] });
+    const rows = await page.evaluate(() => ({ materials: [...document.querySelectorAll('#ed-inspector select[data-role]')].map((s) => `${s.dataset.role}:${s.dataset.layer}:${s.value}`), defRows: [...document.querySelectorAll('.ed-sp-defmat')].map((r) => r.textContent.slice(0, 90)), picks: document.querySelectorAll('#ed-sp-def-picks input[data-pick]').length, options: [...document.querySelectorAll('#ed-inspector select[data-option]')].map((s) => s.dataset.option), style: document.getElementById('ed-sp-insp-look')?.value ?? null, text: (document.getElementById('ed-inspector')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 700) }));
+    note('B on kit tiles: copy A\'s card (Materials rows, "edit the piece" rows, options)', rows);
+    // The Style row: a shipped style on the copy. Does anything on the kit tiles change?
+    const before = await clipShot('style-before');
+    await select(page, { setPieces: [A] });
+    const r0 = await rev(page);
+    await page.selectOption('#ed-sp-insp-look', 'imperial');
+    const did = await changed(page, r0, 5000);
+    await frames(page, 4);
+    const after = await clipShot('style-after');
+    const st = await state();
+    paints.push({ label: 'style-imperial', statusLine: '(the Style row on the card)', historyChanged: did, stored: st[A], before, after });
+    note('B on kit tiles: the Style row set to Imperial Arena on copy A', { changed: did, stored: st[A] });
+    // Each Materials row the card offers, set to red brick.
+    for (const row of rows.materials) {
+      const role = row.split(':')[0];
+      const b = await clipShot(`mat-${role}-before`);
+      await select(page, { setPieces: [A] });
+      const r1 = await rev(page);
+      const ok = await page.selectOption(`#ed-inspector select[data-role="${role}"]`, 'core.pbr_brick_red').then(() => true, () => false);
+      const d = ok && (await changed(page, r1, 5000));
+      await frames(page, 4);
+      const a = await clipShot(`mat-${role}-after`);
+      paints.push({ label: `materials-${role}`, statusLine: '(the Materials row on the card)', historyChanged: d, stored: (await state())[A]?.overrides ?? null, before: b, after: a });
+    }
+    await edShot(page, `${RAW}/b2-${BUILD}-materials-editor.jpg`);
+  });
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(`${RAW}/b2-${BUILD}-pairs.json`, JSON.stringify(paints.map((p) => ({ label: p.label, before: p.before, after: p.after, historyChanged: p.historyChanged, stored: p.stored, statusLine: p.statusLine })), null, 1));
+
+  await section('play', async () => {
+    const started = await playTest(page);
+    check(started, 'PLAY TEST starts');
+    if (!started) return;
+    const pt = await playedTrim(page);
+    check(pt.total === 0, 'A4: PLAY TEST: the played map carries 0 trim pieces', pt);
+    const probes = await strike(page, [
+      ['terrace top (painted jade, this surface only), from above', [8, 7, 6.5], [0, -1, 0], 6],
+      ['terrace south face (painted brick, this surface only)', [8, 2.0, -1], [0, 0, 1], 8],
+      ['terrace south face, low (the mossy base)', [8, 0.25, -1], [0, 0, 1], 8],
+      ['stair tread (painted brick), from above', [16, 6, 6.5], [0, -1, 0], 8],
+      ['stair cheek (painted jade), from the south', [18.8, 0.7, 2], [0, 0, 1], 8],
+      ['copy B terrace south face (unpainted)', [-24, 2.0, -1], [0, 0, 1], 8],
+    ]);
+    note('B on kit tiles: PLAY TEST probes on copy A after all the paint, the style and the Materials (the finish the box struck carries, the surface kind)', probes);
+    const fixed = (p) => p?.wall?.fixed ?? null;
+    check(fixed(probes[0]) === 'core.mossy_stone' && fixed(probes[1]) === 'core.carved_stone' && fixed(probes[3]) === 'core.mossy_stone' && fixed(probes[4]) === 'core.carved_stone' && fixed(probes[5]) === 'core.carved_stone', 'B on kit tiles: PLAY TEST: the terrace\'s top and face and the stair\'s tread and cheek still carry the kit\'s own finishes (mossy stone, carved stone) after paint, a style and Materials on the copy', probes.map((p) => `${p.label}: ${fixed(p)} (${p.surface})`));
+    await playShot(page, `${RAW}/b2-${BUILD}-play.jpg`, [14, 0.05, -10], 0, 0.1);
+    await endTest(page);
+  });
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/b2-${BUILD}-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

@@ -1,0 +1,182 @@
+// CRADLE-5, questions C and G on the build with the throwaway D style: neutral fixtures side by side on one new map,
+// pictured in a PLAY TEST from the same stops.
+//   walls (8 m long, 4 m tall, 0.5 m thick):  the Build tool's free-standing wall in D | a fixed wall of four blocks,
+//     plain | the fixed wall with the per-part stand-in (each block cut at 0.6 and 3.0 m: darker foot, body, a jade
+//     band 0.5 m tall, a limestone coping)
+//   rooms (2 x 1 bays, one bay edge open to the south):  the Build tool's room in D | the same room exploded and saved
+//     as a fixed piece, plain | that fixed piece with the stand-in on its walls and posts and a proud coping
+// The stand-in is made HERE ONLY, on these neutral copies, to show what it is and is not. It is not a recommendation.
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 GRAPHICS=high /home/user/bin/heavy node c1-standin.mjs
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 GRAPHICS=low  /home/user/bin/heavy node c1-standin.mjs
+import { BUILD, RAW, blockEntity, build, check, copies, edShot, editor, endTest, fileItem, frames, look, newMap, note, open, playTest, playedTrim, sameKinds, saveSelectionAs, select, takeShots, trimOf, writeFileSync, writeResults } from './c5lib.mjs';
+
+const GRAPHICS = process.env.GRAPHICS ?? 'high';
+const SHOTS = process.env.SHOTS ?? 'walls'; // which fixtures' pictures this run takes: walls, rooms, all, or names
+const D = 'proto_g3_j3';
+const PLAIN = 'proto_g3_j0';
+const OCHRE = '#e8c078';
+const FOOT = '#b49864'; // the damp band's own darkest shade over this ochre (ochre x #c6cad4)
+const NAME = `c1-standin-${BUILD}-${GRAPHICS}`;
+const { browser, page, errors } = await open({ graphics: GRAPHICS });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+const styleOn = (id, style) =>
+  page.evaluate(([id, style]) => { const ed = window.__editor; ed.styles.scope = 'copy'; ed.styles.styleTool(style); const ok = ed.styles.applyAt(id); ed.setTool({ kind: 'select' }); return ok; }, [id, style]);
+const buildingIds = async () => (await copies(page)).filter((c) => c.building).map((c) => c.id);
+/** Place a copy of an own piece on cell (x, y) at the level its parts were saved from, in a style. */
+const place = (pid, x, y, z, pack) =>
+  page.evaluate(([pid, x, y, z, pack]) => {
+    const ed = window.__editor;
+    const n0 = (ed.doc.setPieces ?? []).length;
+    ed.pieces.pieceLook = pack;
+    ed.pieces.placeSetPiece(pid, x, y, z);
+    ed.pieces.pieceLook = '';
+    const all = ed.doc.setPieces ?? [];
+    return all.length > n0 ? all[all.length - 1].id : { error: document.getElementById('ed-toast')?.textContent ?? 'not placed' };
+  }, [pid, x, y, z, pack]);
+const removeEntities = (prefix) => page.evaluate((prefix) => { const ed = window.__editor; const es = ed.doc.entities.filter((e) => e.id.startsWith(prefix)); if (es.length) ed.history.execute('Delete', { kind: 'removeEntities', entities: es }); return es.length; }, prefix);
+const blocksOf = (id) => page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block').length, id);
+try {
+  await editor(page);
+  const map0 = await newMap(page);
+  note('a new empty 96 m map', map0);
+  const ids = {};
+
+  // ---- the Build tool's room in D: 2 x 1 bays at x 4..12, z 4..8, the east bay's south edge open.
+  {
+    const r = await build(page, [{ part: 'room', from: [6, 6], to: [10, 6] }, { part: 'opening', style: 'open', from: [10, 4.3] }]);
+    ids.roomD = (await buildingIds())[0];
+    const ok = await styleOn(ids.roomD, D);
+    const t = await trimOf(page, ids.roomD);
+    check(r.every((x) => x.ok) && ok && t.total === 40 && t.kinds.frieze === 10 && t.kinds.damp === 20 && t.kinds.cornice === 10, 'G: the Build tool\'s room (2 x 1 bays, one bay edge open) in D: 40 trim pieces (10 frieze, 20 damp, 10 cornice)', { steps: r.map((x) => `${x.part}: ${x.ok} ${x.title ?? ''}`), trim: t, blocks: await blocksOf(ids.roomD) });
+  }
+  // ---- the Build tool's free-standing wall in D: two bay edges, x -44..-36, on the line z 4.
+  {
+    const r = await build(page, [{ part: 'wall', from: [-42, 4.3], to: [-38, 4.3] }]);
+    ids.wallD = (await buildingIds()).find((x) => x !== ids.roomD);
+    const ok = await styleOn(ids.wallD, D);
+    const t = await trimOf(page, ids.wallD);
+    const blocks = await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block').map((e) => `${e.position.map((v) => +v.toFixed(2)).join(',')} size ${e.size.map((v) => +v.toFixed(2)).join('x')}`), ids.wallD);
+    check(r[0].ok && ok && t.total === 12 && t.kinds.frieze === 4 && t.kinds.damp === 8 && !t.kinds.cornice, 'C: the Build tool\'s free-standing wall (two bay edges, 8 m) in D: 12 trim pieces (4 frieze, 8 damp, no cornice)', { step: r[0], trim: t, blocks });
+  }
+  lap('Build tool fixtures');
+
+  // ---- the fixed wall, plain: four blocks 2 x 4 x 0.5 m, ochre plaster; saved as a set piece; a copy in the D style.
+  const saveAndPlace = async (prefix, name, cell, label) => {
+    const sel = await page.evaluate((prefix) => window.__editor.doc.entities.filter((e) => e.id.startsWith(prefix)).map((e) => e.id), prefix);
+    await select(page, { entities: sel });
+    const level = await page.evaluate((sel) => Math.min(...window.__editor.doc.entities.filter((e) => sel.includes(e.id)).map((e) => Math.floor((e.position[1] + 0.01) / 4))), sel);
+    const saved = await saveSelectionAs(page, name);
+    const removed = await removeEntities(prefix);
+    const id = saved.id ? await place(saved.id, cell[0], cell[1], level, D) : { error: 'not saved' };
+    const ok = typeof id === 'string';
+    const c = ok ? (await copies(page)).find((x) => x.id === id) : null;
+    const t = ok ? await trimOf(page, id) : null;
+    check(ok && saved.building === false && c.pack === D && t.total === 0, `${label}: saved as a set piece of your own (no building data), a copy placed in the D style: 0 trim pieces`, { saved: { id: saved.id, summary: saved.summary, problems: saved.problems, parts: saved.parts?.length, blocks: saved.parts?.filter((k) => k === 'block').length }, sourceRemoved: removed, placed: id, level, trim: t });
+    return { id: ok ? id : null, parts: saved.parts?.length ?? 0, piece: saved.id };
+  };
+  {
+    await page.evaluate(([blocks]) => window.__editor.history.execute('Place blocks', { kind: 'addEntities', entities: blocks }), [[0, 1, 2, 3].map((i) => blockEntity(`fwp_${i}`, [37 + 2 * i, 0, 4.25], [2, 4, 0.5], 'core.plaster', OCHRE))]);
+    const r = await saveAndPlace('fwp_', 'Neutral wall', [-3, 1], 'C: the fixed wall, plain (four blocks)');
+    ids.wallPlain = r.id; ids.wallPlainParts = r.parts;
+  }
+  // ---- the fixed wall with the stand-in: each of the four blocks cut at 0.6 and 3.0 m, band 3.0 to 3.5, coping 3.5 to 4.0.
+  {
+    const cut = [];
+    for (let i = 0; i < 4; i++) {
+      const x = 37 + 2 * i;
+      cut.push(blockEntity(`fws_${i}_foot`, [x, 0, 4.25], [2, 0.6, 0.5], 'core.plaster', FOOT));
+      cut.push(blockEntity(`fws_${i}_body`, [x, 0.6, 4.25], [2, 2.4, 0.5], 'core.plaster', OCHRE));
+      cut.push(blockEntity(`fws_${i}_band`, [x, 3.0, 4.25], [2, 0.5, 0.5], 'core.jade_band', null));
+      cut.push(blockEntity(`fws_${i}_cope`, [x, 3.5, 4.25], [2, 0.5, 0.5], 'core.pbr_limestone', null));
+    }
+    await page.evaluate(([blocks]) => window.__editor.history.execute('Place blocks', { kind: 'addEntities', entities: blocks }), [cut]);
+    const r = await saveAndPlace('fws_', 'Neutral wall stand-in', [-1, 1], 'C: the fixed wall with the stand-in (16 blocks: each of the four cut into foot, body, band, coping)');
+    ids.wallStandin = r.id; ids.wallStandinParts = r.parts;
+  }
+  lap('fixed walls');
+
+  // ---- the same room as a fixed piece: a second Build-tool room (plain style), "Explode to tiles", saved as a set piece.
+  const sourceRoom = async () => {
+    const before = await buildingIds();
+    const r = await build(page, [{ part: 'room', from: [38, 6], to: [42, 6] }, { part: 'opening', style: 'open', from: [42, 4.3] }]);
+    const id = (await buildingIds()).find((x) => !before.includes(x));
+    await styleOn(id, PLAIN);
+    await page.evaluate((id) => window.__editor.pieces.explode(id), id);
+    await frames(page, 4);
+    const parts = await page.evaluate((id) => window.__editor.doc.entities.filter((e) => e.id.startsWith(`sp_${id}_`)).map((e) => ({ id: e.id, kind: e.kind, y: e.position[1], size: e.size, material: e.material, tint: e.tint })), id);
+    return { id, ok: r.every((x) => x.ok), parts };
+  };
+  {
+    const src = await sourceRoom();
+    check(src.ok && src.parts.length === 20 && src.parts.every((p) => p.kind === 'block'), 'G: the source room (the Build tool\'s, plain style) exploded: 20 ordinary blocks', { parts: src.parts.length });
+    const r = await saveAndPlace(`sp_${src.id}_`, 'Neutral room fixed', [3, 1], 'G: the same room as a fixed piece, plain');
+    ids.roomPlain = r.id; ids.roomPlainParts = r.parts;
+  }
+  {
+    const src = await sourceRoom();
+    // The stand-in on the room: every upright block that stands on the floor and is 3.5 m tall (5 walls, 5 posts) is cut
+    // at 0.6 and 3.0 m; a limestone coping 0.5 m tall stands 0.1 m proud of the roof slab's edge where D has its cornice.
+    const made = await page.evaluate(([id, FOOT]) => {
+      const ed = window.__editor;
+      const prefix = `sp_${id}_`;
+      const up = ed.doc.entities.filter((e) => e.id.startsWith(prefix) && e.kind === 'block' && Math.abs(e.position[1]) < 0.01 && Math.abs(e.size[1] - 3.5) < 0.01);
+      const add = [];
+      for (const e of up) {
+        const mk = (s, y, h, material, tint) => ({ ...e, id: `${e.id}_${s}`, position: [e.position[0], y, e.position[2]], size: [e.size[0], h, e.size[2]], material, tint });
+        add.push(mk('foot', 0, 0.6, 'core.plaster', FOOT), mk('body', 0.6, 2.4, e.material, e.tint), mk('band', 3.0, 0.5, 'core.jade_band', null));
+      }
+      const proto = up[0];
+      const cope = (s, pos, size) => ({ ...proto, id: `${prefix}cope_${s}`, position: pos, size, material: 'core.pbr_limestone', tint: null });
+      // The room stands at x 36..44, z 4..8; its open edge is the east bay's south side (x 40..44).
+      add.push(cope('n', [40, 3.5, 8.05], [8.2, 0.5, 0.1]), cope('w', [35.95, 3.5, 6], [0.1, 0.5, 4]), cope('e', [44.05, 3.5, 6], [0.1, 0.5, 4]), cope('s', [37.95, 3.5, 3.95], [4.1, 0.5, 0.1]));
+      ed.history.execute('Stand-in', { kind: 'batch', commands: [{ kind: 'removeEntities', entities: up }, { kind: 'addEntities', entities: add }] });
+      return { cut: up.length, walls: up.filter((e) => e.material === 'core.plaster').length, posts: up.filter((e) => e.material !== 'core.plaster').length, added: add.length, total: ed.doc.entities.filter((e) => e.id.startsWith(prefix)).length };
+    }, [src.id, FOOT]);
+    check(made.cut === 10 && made.added === 34 && made.total === 44, 'G: the stand-in on the exploded room: 10 upright blocks (5 walls, 5 posts) cut into 30, and 4 coping blocks: 44 blocks where the room had 20', made);
+    const r = await saveAndPlace(`sp_${src.id}_`, 'Neutral room stand-in', [5, 1], 'G: the fixed room with the stand-in');
+    ids.roomStandin = r.id; ids.roomStandinParts = r.parts;
+  }
+  lap('fixed rooms');
+
+  // ---- counts in MapMaker's view, and the map exported for the headless count of collision boxes.
+  const table = {};
+  for (const k of ['wallD', 'wallPlain', 'wallStandin', 'roomD', 'roomPlain', 'roomStandin']) {
+    const id = ids[k];
+    if (!id) { table[k] = null; continue; }
+    const t = await trimOf(page, id);
+    table[k] = { copy: id, solidBlocks: await blocksOf(id), trim: t.total, kinds: t.kinds };
+  }
+  note('the six fixtures in MapMaker\'s view: solid blocks and trim pieces', table);
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), fileItem(page, 'ed-export')]);
+  const file = `${RAW}/c1-${BUILD}-map.json`;
+  await download.saveAs(file);
+  writeFileSync(`${RAW}/c1-${BUILD}-ids.json`, JSON.stringify(ids, null, 1));
+  note('the map exported (for the headless count of collision boxes; a throwaway file in the scratch folder)', { file });
+  await look(page, [0, 40, -44], [0, 0, 6]);
+  await edShot(page, `${RAW}/c1-${GRAPHICS}-editor-all.jpg`);
+  lap('counts');
+
+  writeResults(NAME, { partial: true });
+
+  // ---- PLAY TEST: the same stops at every fixture (a smaller window: software rendering draws a frame in seconds).
+  const started = await playTest(page);
+  check(started, 'PLAY TEST starts');
+  if (started) {
+    await page.setViewportSize({ width: 1120, height: 660 });
+    await frames(page, 2);
+    const pt = await playedTrim(page);
+    const quality = await page.evaluate(() => window.__cs.view.atmosphere?.quality ?? null);
+    check(pt.total === 52 && sameKinds(pt.byCopy[ids.roomD], { frieze: 10, damp: 20, cornice: 10 }) && sameKinds(pt.byCopy[ids.wallD], { frieze: 4, damp: 8 }) && Object.keys(pt.byCopy).length === 2, `PLAY TEST (${quality}): the played map carries 52 trim pieces: the Build tool's room 40 and wall 12; the four fixed pieces none`, pt);
+    await takeShots(page, NAME, GRAPHICS, SHOTS, T0);
+    await endTest(page);
+  }
+  lap('play');
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/c1-${GRAPHICS}-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

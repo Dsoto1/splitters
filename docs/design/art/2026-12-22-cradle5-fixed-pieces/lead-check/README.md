@@ -16,3 +16,20 @@ Shipped styles that give any trim: Collegiate, Medieval, Imperial, Urban. None g
 salt line, and no shipped style is a Jade Empire style: look D is in no build until a style file opts in.
 
 This agrees with the lead's answer of 15:28 UTC (0 on a fixed piece, 48 on the room).
+
+## A second check: a key today's loader does not know (19:16 UTC)
+
+The review document's case for a format number rests on one claim: a MapMaker of today that meets a key written by a
+later one drops it without a word. Checked with a fixture of my own, not the helper's (`lead-check2.test.ts.txt`, run
+the same way; result `lead-check2.json`; main 104c7b02d's shared code, format 79, nothing saved):
+
+| The file MapMaker writes today, plus | Loads? | The key after loading | Anything said? |
+|---|---|---|---|
+| `wall` on a block part of an own set piece | yes | gone | nothing |
+| `building: { trim }` on a style of your own (`lookDefs`) | yes | gone | nothing |
+| `takesTrim` on a free block | yes | gone | nothing |
+| the same file as format 80 | **no** | – | "map format v80 is newer than this game supports (v79)" |
+
+Written out again after loading, none of the three keys is in the file. So the helper's finding holds: a wall mark or
+trim in a saved style added without a format number would be lost by an older MapMaker's next Save, silently; with a
+number the older MapMaker refuses the map instead.

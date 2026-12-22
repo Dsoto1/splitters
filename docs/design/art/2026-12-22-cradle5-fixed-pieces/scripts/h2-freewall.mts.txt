@@ -1,0 +1,53 @@
+// CRADLE-5, headless: where the trim of a free-standing Build-tool wall lies (which faces), in the D style.
+//   node --experimental-transform-types --no-warnings h2-freewall.mts
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const { newMapDocument, applyCommand, builtInSetPieces, wallCommand, roomCommand, dressBuildingCommand, buildingsOn, deriveBuilding, buildingTrim, ceilingCommand, postCommand, expandSetPieces } = await import(`${S}/index.ts`);
+const lib = builtInSetPieces();
+const D = 'proto_g3_j3';
+const run = (doc: any, r: any, what: string) => { if (!r || 'error' in r) throw new Error(`${what}: ${r?.error}`); return { doc: applyCommand(doc, r.command ?? r), placement: r.placement as string }; };
+const list = (doc: any, id: string) => {
+  const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === id);
+  const d = deriveBuilding(b.def.building);
+  const trim = buildingTrim(b.def.building, d, () => lib.packs.get(D).building.trim);
+  return { walls: d.parts.map((q: any, i: number) => ({ rule: d.rules[i], at: d.addresses[i], pos: q.position, size: q.size })).filter((q: any) => q.rule !== 'parapet'), trim: trim.map((t: any) => `${t.kind.padEnd(8)} pos ${t.block.position.map((v: number) => v.toFixed(3)).join(', ')}  size ${t.block.size.map((v: number) => v.toFixed(3)).join(' x ')}${t.shade ? `  shade ${t.shade}` : ''}`) };
+};
+{
+  let doc = newMapDocument('n');
+  const a = run(doc, wallCommand(doc, [{ bay: [2, 2], side: 'N' }], 0, 'wall', lib), 'wall');
+  doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: D }, lib), 'D').doc;
+  const l = list(doc, a.placement);
+  console.log('== free wall, one bay edge (the wall on the north edge of its bay; +z is north?)');
+  for (const w of l.walls) console.log('  part', JSON.stringify(w));
+  for (const t of l.trim) console.log('  ', t);
+}
+{
+  let doc = newMapDocument('n');
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 'room', lib), 'room');
+  doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: D }, lib), 'D').doc;
+  const l = list(doc, a.placement);
+  console.log('== room 1 x 1');
+  for (const w of l.walls) console.log('  part', JSON.stringify(w));
+  for (const t of l.trim) console.log('  ', t);
+}
+{
+  // Pier and span: a ceiling over one bay on open ground, then posts at its corners: what stands, and its trim.
+  let doc = newMapDocument('n');
+  const a = run(doc, ceilingCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'ceiling', lib), 'ceiling');
+  doc = a.doc;
+  const posts: string[] = [];
+  for (const [X, Y] of [[2, 2], [4, 2], [2, 3], [4, 3]]) {
+    const r = postCommand(doc, X, Y, 0, 'square', lib, { bay: [2, 2] });
+    if ('error' in r) { posts.push(`post ${X},${Y}: ${r.error}`); continue; }
+    doc = applyCommand(doc, r.command);
+    posts.push(`post ${X},${Y}: ok`);
+  }
+  doc = run(doc, dressBuildingCommand(doc, a.placement, { style: D }, lib), 'D').doc;
+  const l = list(doc, buildingsOn(doc, lib)[0].placement.id);
+  console.log('== ceiling over 2 bays on open ground + posts', posts.join(' | '), 'buildings', buildingsOn(doc, lib).length);
+  const b = buildingsOn(doc, lib)[0];
+  const d = deriveBuilding(b.def.building);
+  const rules: Record<string, number> = {};
+  d.rules.forEach((r: string) => (rules[r] = (rules[r] ?? 0) + 1));
+  console.log('  rules', JSON.stringify(rules), 'trim', l.trim.length, 'played', (expandSetPieces(doc, lib).map.setPieceTrim ?? []).length);
+  for (const w of l.walls) console.log('  part', JSON.stringify(w));
+}
