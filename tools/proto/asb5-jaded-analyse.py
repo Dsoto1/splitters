@@ -92,6 +92,39 @@ for mf in sorted(glob.glob(f'{RAW}/*.json')):
             if b['id'].endswith('-band') and y1 - y0 >= 4:
                 rows = y.mean(1)
                 for i, val in enumerate(rows): bandrows.append([tag, shot, vi + 1, b['id'], i, y1 - y0, round(float(val), 4)])
+# ---- Specks: single bright pixels on a wall's lower part (sun showing at the tide line of a shaded wall) ----
+def specks(Y, x0, y0, x1, y1):
+    """Pixels more than 0.06 brighter than every pixel two away from them (left, right, up, down): lone bright dots."""
+    a = Y[y0:y1, x0:x1]
+    if a.shape[0] < 6 or a.shape[1] < 6: return 0, []
+    c = a[2:-2, 2:-2]
+    ring = np.maximum.reduce([a[2:-2, :-4], a[2:-2, 4:], a[:-4, 2:-2], a[4:, 2:-2]])
+    hit = c > ring + 0.06
+    ys, xs = np.nonzero(hit)
+    return int(hit.sum()), [(int(x) + x0 + 2, int(y) + y0 + 2) for x, y in list(zip(xs, ys))[:8]]
+speckrows = []
+for mf in sorted(glob.glob(f'{RAW}/*.json')):
+    base = mf[:-5]; name = os.path.basename(base); tag = run_of(name)
+    if tag is None or not os.path.exists(base + '.png'): continue
+    shot = name[len(tag) + 1:]
+    if not re.match(r'(corner|cornerw|east|north|near|far)-', shot): continue
+    meta = fix(json.load(open(mf))); Y = None
+    for vi, v in enumerate(meta['views']):
+        byw = {}
+        for b in v['boxes']:
+            w, rid = b['id'].split('-')
+            if rid in ('foot', 'tide', 'above', 'mid') and not b.get('behind'): byw.setdefault(w, []).append(b)
+        for w, bs in byw.items():
+            if len(bs) < 4: continue
+            rx, ry, rw, rh = v['rect']
+            x0 = int(max(rx, min(b['x0'] for b in bs))) + 2; x1 = int(min(rx + rw, max(b['x1'] for b in bs))) - 2
+            y0 = int(max(ry, min(b['y0'] for b in bs))); y1 = int(min(ry + rh, max(b['y1'] for b in bs)))
+            if x1 - x0 < 8 or y1 - y0 < 8: continue
+            if Y is None: Y = luma(load(base + '.png'))
+            n, where = specks(Y, x0, y0, x1, y1)
+            speckrows.append([tag, RUNS[tag]['quality'], RUNS[tag]['seats'], RUNS[tag]['hour'], shot, vi + 1, w, (x1 - x0) * (y1 - y0), n, ' '.join(f'{x}:{y}' for x, y in where)])
+write('specks.csv', ['tag', 'quality', 'seats', 'hour', 'shot', 'view', 'wall', 'px', 'specks', 'first_at'], speckrows)
+
 write('regions.csv', ['tag', 'quality', 'seats', 'hour', 'serve', 'shot', 'view', 'region', 'w', 'h', 'luma', 'sd', 'L', 'a', 'b', 'exposure', 'max'], regions)
 write('band-rows.csv', ['tag', 'shot', 'view', 'region', 'row_from_top', 'rows', 'luma'], bandrows)
 
