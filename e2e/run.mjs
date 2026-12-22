@@ -28100,6 +28100,15 @@ async function sceneretentionFlow(browser) {
       refused = true;
       return route.abort();
     });
+    // SCENERET-DECODER: the key card's match is left the moment play starts, and on a loaded machine a texture decoder made
+    // just before is still at work then. So that decoder's own script (the page's fifth: two for the menu, two for the
+    // loading screen) is answered at Home, 15 s at most after it was asked for.
+    const lateDecoder = { asked: 0, go: null };
+    if (hooks)
+      await context.route(/babylon\.ktx2Decoder\.js/, async (route) => {
+        if (++lateDecoder.asked === 5) await Promise.race([new Promise((r) => (lateDecoder.go = r)), sleep(T(15000))]);
+        await route.continue().catch(() => {});
+      });
     await page.addInitScript((setup) => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify(setup ?? { map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })), setup);
     // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
     if (closing)
@@ -28226,6 +28235,11 @@ async function sceneretentionFlow(browser) {
       await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+      if (lateDecoder.go) {
+        lateDecoder.go();
+        lateDecoder.go = null;
+        console.log(`sceneretention: ${label}: a texture decoder was still starting as the match was left`);
+      }
       const left = await settle();
       return { ...left, workers: page.workers().length };
     };
