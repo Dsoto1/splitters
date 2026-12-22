@@ -15,7 +15,7 @@ Everything here is from software rendering (SwiftShader, 1280x720; two players =
 | Indoors, south wall: plain wall / band | 0.229 / 0.144 | 0.229 / 0.144 | 0.252 / 0.135 |
 
 - **No sun line, at noon or at 07:30.** From inside, plain, cornice alone and D side by side: seven views each at 07:30 on High and Medium (all four walls, the corners, the wall's foot), six at noon on High. The thin line of sun the earlier study found is on none of the three. Sun comes in through the arch, the window and the door's plank gaps only, and the sunlit share of each picture is the same in the three houses to within 0.01 of the picture (never larger with trim).
-- **A faint sun spot, trimmed houses only (07:30).** One soft spot, about 5 pixels, on the inner west wall: on High in the cornice-alone house (both views that show that wall), on Medium in the D house (one view of two); never in the plain house (8 pictures). It is in one view and not in the other, so it comes and goes with the camera's shadow map and does not sit on the wall. It has to be enlarged to be found. It belongs with the earlier study's defect: "a spot, with cornice or D, not plain", not a line.
+- **A faint sun spot, trimmed houses only (07:30).** One soft spot, about 5 pixels, on the inner west wall: on High in the cornice-alone house (both views that show that wall), on Medium in the D house (one view of two); never in the plain house (8 pictures). It is not a mote: taken twice a few seconds apart in one page, and again in a separate load, it is at the same place each time (Medium, D house, the south-west view), and each time absent from the west view of the same wall. So it is sun let through, steady for a given view, there or not depending on where the camera stands. It has to be enlarged to be found. It belongs with the earlier study's defect: "a spot, with cornice or D, not plain", not a line.
 - **The cornice's shadow does not swallow the band.** At noon on High it darkens the band's top fifth (about 10 cm; those rows fall to 40 to 85 % of their unshadowed value), the rest is untouched; the band's contrast stays (sd 0.181 against 0.188 unshadowed). On Medium the same, softer. Low has no shadows.
 - **Indoors** the band is drawn (darker than outside, pattern clear), the damp foot is not (outside walls only): one design inside and out.
 - **Defect 1, High only: a row of single bright pixels along the top of the damp foot on a wall the sun only grazes** (east wall at 12:15, seen from the south-east corner at 10 m: 10 dots on ochre D and on ivory D, none on Low). Steps: `--q high --parts extra`, picture `high-s1-h12-mix-b-corner-od.png`, about x 690 to 790, y 417 to 426. My guess: the damp slab stands 1.2 cm proud (`TRIM.damp.proud`, `packages/shared/src/editor/buildingTrim.ts`), its narrow top catches sun the shadow map is too coarse to keep off, and being thinner than a pixel it shows as dots. They will crawl when the camera moves. Whether a plain wall's own edges do the same there was queued, not looked at.
@@ -60,10 +60,34 @@ Same place, seat 1 against seat 2 (both orders), exposure equal in every pair (1
 
 ## Cost
 
-- Trim is part of the map's merged wall meshes (`map_merged_*`, one material), so by construction it adds triangles and vertices to those and no mesh, material, texture or draw of its own; I did not get to confirm that with loads of all-plain against all-D houses.
-- **Shader programs built after the warm-up, with all seven houses in view over a whole tour: Low +1, Medium 0, High +1 (one view); Medium 0 (two views).**
-- Whole scene with the seven houses (not a comparison): Low 399,870 vertices, 136 MiB textures, 33 MiB geometry; High 539,816 vertices, 206 MiB textures, 38 MiB geometry.
-- Not measured: plain against cornice alone against D per setting, one and two players, three loads on High, and so what twenty houses would add.
+All seven houses in one version per load (plain, cornice alone, D), the same stops, software rendering throughout. Whole scene after the tour; "a frame" is the 6 m stop at the ochre house.
+
+| One view | Low: plain / cornice / D | Medium: plain / cornice / D | High: plain / cornice / D |
+|---|---|---|---|
+| Vertices, whole scene | 387,963 / 392,903 / 409,293 | 511,445 / 522,177 / 558,741 | 516,117 / 526,849 / 563,413 |
+| Triangles, whole scene | 295,569 / 298,047 / 306,139 | 336,253 / 338,927 / 347,915 | 340,417 / 343,091 / 352,079 |
+| Vertex and index memory, MiB | 31.82 / 32.13 / 33.18 | 36.72 / 37.04 / 38.14 | 37.02 / 37.34 / 38.44 |
+| Texture memory, MiB | 136.24 / 136.24 / 136.33 | 154.94 / 154.94 / 155.02 | 205.66 / 205.66 / 205.74 |
+| Meshes, materials, textures (count) | 462, 375, 195 in all three | 520, 380, 197 | 527, 381, 211 |
+| Draw calls in a frame | 25 / 25 / 25 | 28 / 28 / 28 | 70 / 70 / 70 |
+| Triangles in a frame | 60,586 / 62,926 / 70,588 | 64,960 / 67,300 / 74,962 | 104,066 / 106,406 / 114,068 |
+| Shader programs at the end | 129 / 129 / 130 | 173 / 165 / 158 | 177 / 189 / 177 |
+| Programs built after the warm-up | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| A frame's work in software, ms (comparison only, steps of 17) | 233 / 267 / 233 | 250 / 300 / 283 | 1,333 / 1,317 / 1,400 |
+
+| Two views, Medium (6 m and 18 m together) | plain / cornice / D |
+|---|---|
+| Vertices; triangles, whole scene | 436,751 / 447,483 / 484,047; 310,897 / 313,571 / 322,559 |
+| Vertex and index memory; texture memory, MiB | 27.74 / 28.07 / 29.16; 186.94 / 170.94 / 171.02 |
+| Draw calls; triangles in a frame | 58 / 58 / 58; 149,872 / 154,638 / 169,976 |
+| Programs after the warm-up; a frame in software, ms | 0 / 0 / 0; 367 / 367 / 367 |
+
+- **D adds geometry to the walls' own meshes and nothing else:** no mesh, no material, no draw call at any of the six stops on any setting, one small texture (the band's, 0.09 MiB).
+- **Per house, D against plain:** Low 3,047 vertices, 1,510 triangles, 0.19 MiB; Medium and High 6,757 vertices, 1,666 triangles, 0.20 MiB. The cornice is about a quarter of that (706 and 1,533 vertices, 354 and 382 triangles, 0.045 MiB). **Twenty houses in D: about 61,000 vertices on Low and 135,000 on Medium and High, 30,000 to 33,000 triangles, 4 MiB**, and still no draw call. The earlier study's +34,102 vertices for five houses with band and damp is the same rate.
+- **A frame near a house draws about 10,000 more triangles with D** (7 to 17 %), 20,000 over two views. The software frame time does not separate the three versions: the differences are within the steps the measure can resolve and go both ways.
+- **Programs:** the count at the end differs between loads of the same setting more than between versions (Medium 173, 165, 158), as the earlier study found, so it says nothing about D. On Low, where it is steady, D has one more program than plain and cornice alone (130 against 129), built during the warm-up, not after.
+- **"No shader built after the warm-up", made right:** in the nine one-version loads above and the three two-view loads the count after the warm-up is 0, plain, cornice and D alike; so are the tours at 07:30 (High, Medium) and the noon side-wall tour (High). My first Low and High tours each showed +1; which program that was is being named by a repeat that is still in the queue (below when it is in). The fighter loads build 2 to 7 late: the fighter's own body and weapon, and the flat paint my outline measure uses. None is the wall's.
+- Not measured: three repeats on High (one load each); two views on Low and High.
 
 ## Not looked at (by 20:30 UTC), and what only real hardware can answer
 
