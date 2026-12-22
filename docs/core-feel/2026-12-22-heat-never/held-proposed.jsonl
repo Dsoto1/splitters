@@ -1,0 +1,16 @@
+{"what":"held","arm":"proposed","model":"turret_mg","weapon":"core.mount_mg","rapid":false,"style":"held","shots60s":732,"peak":1,"overheatsAt":8.07,"shotsFirst":122,"cool":2.08,"lockedShare":0.192}
+{"what":"held","arm":"proposed","model":"turret_mg","weapon":"core.mount_mg","rapid":true,"style":"held","shots60s":746,"peak":1,"overheatsAt":1.37,"shotsFirst":42,"cool":2.08,"lockedShare":0.59}
+{"what":"held","arm":"proposed","model":"gun_jeep","weapon":"core.mount_mg","rapid":false,"style":"held","shots60s":732,"peak":1,"overheatsAt":8.07,"shotsFirst":122,"cool":2.08,"lockedShare":0.192}
+{"what":"held","arm":"proposed","model":"gun_jeep","weapon":"core.mount_mg","rapid":true,"style":"held","shots60s":746,"peak":1,"overheatsAt":1.37,"shotsFirst":42,"cool":2.08,"lockedShare":0.59}
+{"what":"held","arm":"proposed","model":"speeder","weapon":"core.speeder_guns","rapid":false,"style":"held","shots60s":421,"peak":1,"overheatsAt":6.07,"shotsFirst":53,"cool":1.67,"lockedShare":0.194}
+{"what":"held","arm":"proposed","model":"speeder","weapon":"core.speeder_guns","rapid":true,"style":"held","shots60s":420,"peak":1,"overheatsAt":1.33,"shotsFirst":21,"cool":1.67,"lockedShare":0.55}
+{"what":"held","arm":"proposed","model":"skyfighter","weapon":"core.speeder_guns","rapid":false,"style":"held","shots60s":421,"peak":1,"overheatsAt":6.07,"shotsFirst":53,"cool":1.67,"lockedShare":0.194}
+{"what":"held","arm":"proposed","model":"skyfighter","weapon":"core.speeder_guns","rapid":true,"style":"held","shots60s":420,"peak":1,"overheatsAt":1.33,"shotsFirst":21,"cool":1.67,"lockedShare":0.55}
+{"what":"held","arm":"proposed","model":"tank","weapon":"core.tank_cannon","rapid":false,"style":"held","shots60s":45,"peak":0.25,"overheatsAt":null,"shotsFirst":null,"cool":null,"lockedShare":0}
+{"what":"held","arm":"proposed","model":"tank","weapon":"core.tank_cannon","rapid":true,"style":"held","shots60s":59,"peak":1,"overheatsAt":5.33,"shotsFirst":9,"cool":4.17,"lockedShare":0.417}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.stormvolt","rapid":false,"style":"held","shots60s":3,"peak":0.132,"overheatsAt":null,"shotsFirst":null,"cool":null,"lockedShare":0}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.stormvolt","rapid":false,"style":"clicked","shots60s":431,"peak":1,"overheatsAt":11.87,"shotsFirst":99,"cool":2.08,"lockedShare":0.139}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.stormvolt","rapid":true,"style":"held","shots60s":3,"peak":0.132,"overheatsAt":null,"shotsFirst":null,"cool":null,"lockedShare":0}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.stormvolt","rapid":true,"style":"clicked","shots60s":442,"peak":1,"overheatsAt":1.53,"shotsFirst":26,"cool":2.08,"lockedShare":0.561}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.freeze_ray","rapid":false,"style":"held","shots60s":1200,"peak":0.018,"overheatsAt":null,"shotsFirst":null,"cool":null,"lockedShare":0}
+{"what":"held","arm":"proposed","model":null,"weapon":"core.freeze_ray","rapid":true,"style":"held","shots60s":1305,"peak":1,"overheatsAt":4.1,"shotsFirst":124,"cool":1.67,"lockedShare":0.278}

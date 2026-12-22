@@ -1,0 +1,57 @@
+## held 60 s
+today turret_mg mount_mg  held shots 900 peak 0.022 hot at None after None cools None locked 0
+today turret_mg mount_mg Rapid Fire held shots 994 peak 1 hot at 2.33 after 71 cools 2.08 locked 0.452
+today gun_jeep mount_mg  held shots 900 peak 0.022 hot at None after None cools None locked 0
+today gun_jeep mount_mg Rapid Fire held shots 994 peak 1 hot at 2.33 after 71 cools 2.08 locked 0.452
+today speeder speeder_guns  held shots 515 peak 0.05 hot at None after None cools None locked 0
+today speeder speeder_guns Rapid Fire held shots 609 peak 1 hot at 3.2 after 49 cools 1.67 locked 0.333
+today skyfighter speeder_guns  held shots 515 peak 0.05 hot at None after None cools None locked 0
+today skyfighter speeder_guns Rapid Fire held shots 609 peak 1 hot at 3.2 after 49 cools 1.67 locked 0.333
+today tank tank_cannon  held shots 45 peak 0.25 hot at None after None cools None locked 0
+today tank tank_cannon Rapid Fire held shots 59 peak 1 hot at 5.33 after 9 cools 4.17 locked 0.417
+today - stormvolt  held shots 3 peak 0.132 hot at None after None cools None locked 0
+today - stormvolt  clicked shots 431 peak 1 hot at 11.87 after 99 cools 2.08 locked 0.139
+today - stormvolt Rapid Fire held shots 3 peak 0.132 hot at None after None cools None locked 0
+today - stormvolt Rapid Fire clicked shots 442 peak 1 hot at 1.53 after 26 cools 2.08 locked 0.561
+today - freeze_ray  held shots 1200 peak 0.018 hot at None after None cools None locked 0
+today - freeze_ray Rapid Fire held shots 1305 peak 1 hot at 4.1 after 124 cools 1.67 locked 0.278
+proposed turret_mg mount_mg  held shots 732 peak 1 hot at 8.07 after 122 cools 2.08 locked 0.192
+proposed turret_mg mount_mg Rapid Fire held shots 746 peak 1 hot at 1.37 after 42 cools 2.08 locked 0.59
+proposed gun_jeep mount_mg  held shots 732 peak 1 hot at 8.07 after 122 cools 2.08 locked 0.192
+proposed gun_jeep mount_mg Rapid Fire held shots 746 peak 1 hot at 1.37 after 42 cools 2.08 locked 0.59
+proposed speeder speeder_guns  held shots 421 peak 1 hot at 6.07 after 53 cools 1.67 locked 0.194
+proposed speeder speeder_guns Rapid Fire held shots 420 peak 1 hot at 1.33 after 21 cools 1.67 locked 0.55
+proposed skyfighter speeder_guns  held shots 421 peak 1 hot at 6.07 after 53 cools 1.67 locked 0.194
+proposed skyfighter speeder_guns Rapid Fire held shots 420 peak 1 hot at 1.33 after 21 cools 1.67 locked 0.55
+proposed tank tank_cannon  held shots 45 peak 0.25 hot at None after None cools None locked 0
+proposed tank tank_cannon Rapid Fire held shots 59 peak 1 hot at 5.33 after 9 cools 4.17 locked 0.417
+proposed - stormvolt  held shots 3 peak 0.132 hot at None after None cools None locked 0
+proposed - stormvolt  clicked shots 431 peak 1 hot at 11.87 after 99 cools 2.08 locked 0.139
+proposed - stormvolt Rapid Fire held shots 3 peak 0.132 hot at None after None cools None locked 0
+proposed - stormvolt Rapid Fire clicked shots 442 peak 1 hot at 1.53 after 26 cools 2.08 locked 0.561
+proposed - freeze_ray  held shots 1200 peak 0.018 hot at None after None cools None locked 0
+proposed - freeze_ray Rapid Fire held shots 1305 peak 1 hot at 4.1 after 124 cools 1.67 locked 0.278
+## scene: gunner who never lets go
+damage today 4479.9 proposed 4009.1 difference -470.8 [-763.7, -147.3]
+kills today 42.2 proposed 37.9 difference -4.2 [-7.1, -1.2]
+shots today 898.2 proposed 732.4 difference -165.8 [-167.9, -162.8]
+overheats today 0 proposed 5.7 difference +5.7 [+5.4, +5.9]
+## bot matches
+today iron_maw mount_mg matches 6 kills 0 of 268 damage 50 shots 28 manned 39s overheats 0 (would 0) peak 0.02 (would 0.06) bursts 1 median 3.55s 95% 3.55s longest 3.55s
+today iron_tide mount_mg matches 6 kills 1 of 226 damage 25 shots 78 manned 186s overheats 0 (would 0) peak 0.02 (would 0.06) bursts 8 median 0.78s 95% 4.12s longest 4.12s
+today iron_tide speeder_guns matches 6 kills 0 of 226 damage 31 shots 4 manned 38s overheats 0 (would 0) peak 0.05 (would 0.08) bursts 1 median 0.87s 95% 0.87s longest 0.87s
+today coldwater_gulch mount_mg matches 6 kills 1 of 220 damage 55 shots 7 manned 7s overheats 0 (would 0) peak 0.02 (would 0.08) bursts 1 median 0.40s 95% 0.40s longest 0.40s
+today coldwater_gulch speeder_guns matches 6 kills 1 of 220 damage 311 shots 99 manned 271s overheats 0 (would 0) peak 0.05 (would 0.08) bursts 35 median 0.60s 95% 1.30s longest 1.50s
+today norman_shores speeder_guns matches 6 kills 0 of 163 damage 98 shots 30 manned 72s overheats 0 (would 0) peak 0.05 (would 0.08) bursts 7 median 0.73s 95% 2.75s longest 2.75s
+today norman_shores mount_mg matches 6 kills 0 of 163 damage 0 shots 0 manned 0s overheats 0 (would 0) peak 0.00 (would 0.00) bursts 0 median 0.00s 95% 0.00s longest 0.00s
+today frost_basin mount_mg matches 6 kills 0 of 195 damage 0 shots 3 manned 8s overheats 0 (would 0) peak 0.02 (would 0.05) bursts 1 median 0.13s 95% 0.13s longest 0.13s
+today frost_basin speeder_guns matches 6 kills 0 of 195 damage 0 shots 14 manned 58s overheats 0 (would 0) peak 0.05 (would 0.08) bursts 6 median 0.27s 95% 1.12s longest 1.12s
+proposed iron_maw mount_mg matches 6 kills 0 of 268 damage 50 shots 28 manned 39s overheats 0 (would 0) peak 0.06 (would 0.06) bursts 1 median 3.55s 95% 3.55s longest 3.55s
+proposed iron_tide mount_mg matches 6 kills 1 of 226 damage 25 shots 78 manned 186s overheats 0 (would 0) peak 0.06 (would 0.06) bursts 8 median 0.78s 95% 4.12s longest 4.12s
+proposed iron_tide speeder_guns matches 6 kills 0 of 226 damage 31 shots 4 manned 38s overheats 0 (would 0) peak 0.08 (would 0.08) bursts 1 median 0.87s 95% 0.87s longest 0.87s
+proposed coldwater_gulch mount_mg matches 6 kills 1 of 220 damage 55 shots 7 manned 7s overheats 0 (would 0) peak 0.08 (would 0.08) bursts 1 median 0.40s 95% 0.40s longest 0.40s
+proposed coldwater_gulch speeder_guns matches 6 kills 1 of 220 damage 311 shots 99 manned 271s overheats 0 (would 0) peak 0.08 (would 0.08) bursts 35 median 0.60s 95% 1.30s longest 1.50s
+proposed norman_shores speeder_guns matches 6 kills 0 of 163 damage 98 shots 30 manned 72s overheats 0 (would 0) peak 0.08 (would 0.08) bursts 7 median 0.73s 95% 2.75s longest 2.75s
+proposed norman_shores mount_mg matches 6 kills 0 of 163 damage 0 shots 0 manned 0s overheats 0 (would 0) peak 0.00 (would 0.00) bursts 0 median 0.00s 95% 0.00s longest 0.00s
+proposed frost_basin mount_mg matches 6 kills 0 of 195 damage 0 shots 3 manned 8s overheats 0 (would 0) peak 0.05 (would 0.05) bursts 1 median 0.13s 95% 0.13s longest 0.13s
+proposed frost_basin speeder_guns matches 6 kills 0 of 195 damage 0 shots 14 manned 58s overheats 0 (would 0) peak 0.08 (would 0.08) bursts 6 median 0.27s 95% 1.12s longest 1.12s
