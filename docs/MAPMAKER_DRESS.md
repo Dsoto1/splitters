@@ -140,7 +140,9 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
     (CI-like) 564 against 549 ms (before: 374 against 206 ms).
   - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
-    building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
+    building's outline, so a deck or a stair gets none, and a free-standing wall only its foot (counted 22 Dec: in
+    Collegiate, Medieval Village and Imperial Arena the plinth on one face and the skirting on the other, in Urban City
+    one of them; nothing on top of it); a hand-painted wall keeps its trim in the
     style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
     draw the sample house's parts only), and the card has no row per kind (the owner picks per style in the file, then
     a card row if wanted).
