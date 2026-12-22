@@ -8025,7 +8025,7 @@ export class BotBrain {
       }
     }
     if (!BOT_SWITCHES.minePop || fighting || this.sidestep) return undefined;
-    const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
+    const eye = ownEye(view.self);
     if (!this.canPop(view, m.pos) || !view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) return undefined;
     if (dist < m.blast + PLAYER.radius + 0.2) {
       const away = Math.atan2(me.x - m.pos.x, me.z - m.pos.z);
