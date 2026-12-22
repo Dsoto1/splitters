@@ -62,11 +62,12 @@ one bot alone, 12 seeds each (`arrive.ts`, the study's own four mines):
 | Riot Junction, the ladder to the hill on the roof | 12 of 12, 12–17 s, 69 m | 12 of 12, 32–44 s, 200 m |
 | Iron Compound, the North gate | 12 of 12, 25–28 s, 45–61 m | **10 of 12**, 26–63 s, 45–221 m |
 
-None hurt. **The two that don't arrive** (seeds 1 and 7) stand in front of a mine from about 22 s to the end of the 2 minutes. The door ahead opens by a button, and
-the mine is on the way to that button. The mine rules find a safe place to go by; the walking code puts the button first and never goes there, nor drops
-the place when its time is up; and while there is such a place, the mine rules neither look again nor shoot. **Trial cure, not in the code**
-(`press-side.patch`, three lines: a place chosen because of a mine comes before the button): 12 of 12, 26–56 s, none hurt; Riot Junction the same to the
-tenth. It can only act where a Proximity Mine is on the way.
+None hurt. **On main (f2d779bb1) none of 12 gets past the mines at the North gate**: every one stands before the first to the end of the 2 minutes.
+
+**The two that didn't arrive** (seeds 1 and 7) stood in front of a mine from about 22 s on. The door ahead opens by a button, and the mine was on the way to that button.
+The mine rules found a safe place to go by; the walking code put the button first and never went there; and while there was such a place, the mine rules neither
+looked again nor shot. **Cured** (`wip/bot-mine-nav-land` 1a1eb877b, failing test b1502d270: a place chosen because of a mine comes before the button): **12 of 12, 26–56 s**,
+none hurt; Riot Junction the same to the tenth.
 
 **In the way** means the route would set the mine off (its trigger, the body and 0.15 m). One whose blast alone reaches the route, a bot walks past.
 
