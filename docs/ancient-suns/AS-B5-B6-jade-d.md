@@ -44,7 +44,18 @@ Same place, seat 1 against seat 2 (both orders), exposure equal in every pair (1
 - **Band and damp foot read at both distances on every setting, in one view and in two.** At 18 m in a split view the band is 6 pixels tall and its triangles still separate. The band is the same picture on ochre and on ivory (0.407 on both); the damp foot is the wall's own colour darkened, so it follows the plaster.
 - **Crawl:** none on Low. On High at 18 m the patches under the cornice step by up to 3 of 255 between positions (plain house: under 1): the cornice's shadow edge moving, small, and only real hardware in motion can say whether one sees it.
 - **One design or busy?** Outside it holds together: foot, plain middle, band, cornice, three clear storeys of tone (`outside.jpg`). The band is the strongest thing on the house (contrast 0.18 against a plain wall's 0.01) and it sits above head height (3.0 to 3.5 m), so it does not sit behind a fighter standing on the ground. A whole street of it was not looked at.
-- **A fighter in front of D (the half that was measured):** Low, 09:00, standing 0.6 m before D's sunlit wall, 6 m away, eight bodies (`fighter.jpg`). Colour difference along the body's outline (dE; under 10 is hard to see), legs against the damp foot / upper body against the plain wall above: light body 40 / 40, dark body 64 / 75, green body 46 / 58; the share of outline with dE under 10 is at most 5 % for any body. So the damp foot costs a dark or green body about 15 to 20 % of its legs' contrast and leaves it four times over the line; a light body loses nothing. **Missing: the same pictures against the plain house, 18 m and 30 m, crouched, on the crate (head against the band), High, and two views.**
+- **A fighter in front of D against the same fighter in front of plaster** (same spots, poses, light: 09:00, 0.6 m before the sunlit wall; light, dark and green body; `fighter.jpg`). Colour difference along the body's outline (dE; under 10 is hard to see), plain / D:
+
+| Low, 6 m (18 m the same within 2) | light body | dark body | green body |
+|---|---|---|---|
+| Standing or crouched: legs against the wall's foot | 41 / 40 | 76 / 64 | 54 / 48 |
+| Standing or crouched: body against the wall | 40 / 40 | 75 / 75 | 58 / 57 |
+| On a 1.3 m crate: head against the band's height | 37 / 32 | 69 / 35 | 55 / **17** (18 m: 55 / **12**) |
+
+  - **On the ground D hides nobody.** The band is above every head; the damp foot takes 12 to 15 % off dark and green legs and leaves them four to six times over the line; a light body loses nothing.
+  - **At the band's height a green head runs into the jade triangles.** The plain wall has a pale strip at that height (the floor slab's edge), and against it all three bodies read well (37, 69, 55). Against D's band the light body keeps 32, the dark one halves to 35 and is still plain to see, the green one falls to 17 at 6 m and 12 at 18 m, where a third of those outline pixels are under 10. By eye: the green helmet merges with the triangles, the body below stays clear. It is the top 20 cm of a figure whose head is between 3.0 and 3.5 m.
+  - **How often can that happen (by reading only):** I took `maps/jade_sanctum.json` as the Jade Empire placeholder. It is built from tiles and has no styled building, so no wall there gets D today. If its walls did: feet must be 1.2 to 1.7 m above a storey's floor. No crate, barrel or pedestal there reaches (tops 1.0 to 1.1 m: head under the band); four broken columns stand 1.8 to 1.9 m (head just over the band, shoulders in it); the six stairs pass through that height for about a metre of their run. So: no standing spot found with the head in the band, four near it, and stairs in passing.
+  - Medium, High and two views: below as they come in.
 
 ## Cost
 
