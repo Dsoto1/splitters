@@ -88,7 +88,7 @@ describe('bots and Proximity Mines', () => {
     expect(v.get(bots[1].slot).mines).toEqual([p.id]);
   });
   /** A bot sent 28 m down a yard `w` tiles wide with a mine half way, laid by a teammate or an enemy. */
-  function walk(w: number | 'loop', whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void, size = 1, from = 0) {
+  function walk(w: number | 'loop', whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void, size = 1, from = 0, moving?: (t: number) => Vec3) {
     const m: Any = new Match(w === 'loop' ? loop() : yard(w), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
     const foe = m.addHuman('far')!;
     const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
@@ -108,7 +108,7 @@ describe('bots and Proximity Mines', () => {
     const act = brain.act;
     brain.act = function (v: Any, ...r: Any[]) {
       const f = this.followPathTo;
-      this.followPathTo = (vv: Any) => f.call(this, vv, goal, false);
+      this.followPathTo = (vv: Any) => f.call(this, vv, { ...goal }, !!moving);
       try {
         return act.call(this, { ...v, others: [] }, ...r);
       } finally {
@@ -119,6 +119,7 @@ describe('bots and Proximity Mines', () => {
     const out = { near: Infinity, goneAt: Infinity, there: Infinity, unhurt: true, rounds: 0 };
     const d = () => Math.hypot(bot.move.pos.x - 14, bot.move.pos.z - z);
     for (let k = 0; k < 60 * seconds && out.there === Infinity; k++) {
+      if (moving) Object.assign(goal, moving(k / 60));
       foe.move = { ...foe.move, pos: { x: 32, y: 0, z: 90 } };
       if (mate) mate.move = { ...mate.move, pos: { x: 32, y: 0, z: 95 } };
       more?.(m, mate ?? bot, k, mine);
@@ -336,6 +337,53 @@ describe('bots and Proximity Mines', () => {
     expect(m.nav.findPathClear(a, b, [one, { pos: { x: 16, y: 0, z: 48 }, r: 4.4 }])).toBeNull();
     expect(m.nav.findPath(a, b)).toEqual(plain);
     expect(len(m.nav.findPathClear(a, b, [one])!)).toBeGreaterThan(100);
+  });
+  it('keeps to the longer way while its goal walks 15 m sideways behind the mined lane (a flag carrier), and never turns back', () => {
+    let shots = 0;
+    let rounds = 0;
+    let top = 0;
+    let low = 0;
+    let out = true;
+    const r = walk('loop', 'foe', 60, (m) => {
+      shots = brainOf(m).proxPopped;
+      const { x, z } = m.combatants().find((c: Any) => c.name === 'bot').move.pos;
+      // (Each time it turns round on the first side, by 3 m or more either way.)
+      if (x > 16) return;
+      if (out) {
+        top = Math.max(top, z);
+        if (z < top - 3) (rounds++, (out = false), (low = z));
+      } else {
+        low = Math.min(low, z);
+        if (z > low + 3) (rounds++, (out = true), (top = z));
+      }
+    }, 1, 0, (t) => ({ x: 32, y: 0, z: Math.min(15, t * 1.5) }));
+    expect(rounds).toBe(0);
+    expect(shots).toBe(0);
+    expect(r.near).toBeGreaterThan(4);
+    expect(r.there).toBeLessThan(45);
+    expect(r.unhurt).toBe(true);
+  });
+  it('on the longer way with the tick\'s searches spent it goes on along the route it has', () => {
+    let closed = 0;
+    let refused = 0;
+    let on = false;
+    const r = walk('loop', 'foe', 60, (m, _mate, k) => {
+      const brain = brainOf(m);
+      if (!on && brain.mineDetour) {
+        on = true;
+        const clear = brain.clearRoute;
+        brain.clearRoute = function (...a: Any[]) { closed++; return clear.apply(this, a); };
+        // (One search a tick: its route's own, none for the one with the mines' ground closed.)
+        let tick = -1;
+        m.nav.takeSearch = () => (tick === m.tick ? (refused++, false) : ((tick = m.tick), true));
+      }
+      if (on && k % 30 === 0) brain.lastPathTick = -Infinity, (brain.goal = null);
+    });
+    expect(refused).toBeGreaterThan(5);
+    expect(closed).toBeLessThan(3);
+    expect(r.goneAt).toBe(Infinity);
+    expect(r.near).toBeGreaterThan(4);
+    expect(r.there).toBeLessThan(45);
   });
   it('doesn\'t shoot while the search for a longer way waits for the tick\'s budget', () => {
     let shots = 0;
