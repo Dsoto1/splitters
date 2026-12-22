@@ -1,0 +1,37 @@
+## today
+idle    gap med 10.9 p90 17.8 max 29.1 over5 181 cut 21 straight 195 elL 174 elR 133 wL 93 wR 54 hip 22.2 palm 0.86 {'small': 12.2, 'standard': 10.4, 'large': 11.4}
+walk    gap med 8.5 p90 15.8 max 26.8 over5 161 cut 2 straight 195 elL 174 elR 133 wL 91 wR 62 hip 27.0 palm 0.86 {'small': 10.2, 'standard': 7.7, 'large': 10.2}
+run     gap med 8.8 p90 15.3 max 25.7 over5 167 cut 2 straight 195 elL 174 elR 133 wL 89 wR 63 hip 30.0 palm 0.80 {'small': 10.3, 'standard': 8.4, 'large': 9.8}
+strafe  gap med 8.3 p90 15.5 max 26.3 over5 165 cut 0 straight 195 elL 174 elR 133 wL 92 wR 63 hip 35.8 palm 0.87 {'small': 9.9, 'standard': 7.6, 'large': 8.9}
+crouch  gap med 10.6 p90 18.6 max 32.7 over5 186 cut 28 straight 195 elL 174 elR 133 wL 56 wR 54 hip 33.6 palm 0.71 {'small': 12.1, 'standard': 9.9, 'large': 12.6}
+up      gap med 20.7 p90 28.3 max 39.4 over5 195 cut 21 straight 195 elL 174 elR 133 wL 105 wR 51 hip 21.1 palm 0.73 {'small': 22.1, 'standard': 20.0, 'large': 21.1}
+down    gap med 5.9 p90 12.7 max 24.1 over5 117 cut 18 straight 193 elL 174 elR 133 wL 86 wR 59 hip 22.9 palm 0.93 {'small': 7.1, 'standard': 5.2, 'large': 7.1}
+worst [('core.axolotl', 29.1, 0), ('core.magmajuggernaut', 27.6, 0), ('core.gorillag', 27.3, 0), ('core.fishyfred', 24.4, 0), ('core.elephantwarrior', 24, 0), ('core.wackyshark', 24, 0)] cut idle [('core.dustycolt', 4.6), ('core.pruitt', 14.5), ('core.zencapybara', 49.1), ('core.crewmedic', 35.8), ('core.franklin', 43.3), ('core.stealthop', 7.2), ('core.crewalchemist', 18.8), ('core.churchill', 47.1), ('core.rourke', 7.2), ('core.crewcyborg', 8.8), ('core.timetraveler', 6.8), ('core.outlawranger', 2.6)]
+## fixed60
+idle    gap med 3.5 p90 5.7 max 17.5 over5 22 cut 34 straight 104 elL 174 elR 105 wL 87 wR 53 hip 25.0 palm 0.81 {'small': 3.5, 'standard': 3.5, 'large': 3.6}
+walk    gap med 3.4 p90 5.5 max 15.8 over5 27 cut 2 straight 105 elL 174 elR 105 wL 89 wR 63 hip 28.6 palm 0.76 {'small': 3.1, 'standard': 3.3, 'large': 4.0}
+run     gap med 3.2 p90 5.3 max 14.6 over5 23 cut 0 straight 107 elL 174 elR 105 wL 87 wR 64 hip 31.3 palm 0.68 {'small': 2.9, 'standard': 3.1, 'large': 4.0}
+strafe  gap med 3.3 p90 5.2 max 15.3 over5 22 cut 0 straight 99 elL 173 elR 105 wL 89 wR 63 hip 37.0 palm 0.71 {'small': 3.2, 'standard': 3.2, 'large': 4.0}
+crouch  gap med 5.3 p90 9.5 max 25.8 over5 111 cut 13 straight 78 elL 149 elR 105 wL 68 wR 55 hip 31.2 palm 0.75 {'small': 5.6, 'standard': 5.1, 'large': 5.8}
+up      gap med 5.9 p90 13.6 max 26.1 over5 114 cut 47 straight 185 elL 174 elR 105 wL 103 wR 54 hip 23.1 palm 0.56 {'small': 7.7, 'standard': 5.5, 'large': 7.5}
+down    gap med 4.3 p90 5.7 max 15.1 over5 39 cut 21 straight 53 elL 124 elR 105 wL 85 wR 57 hip 25.7 palm 0.95 {'small': 4.6, 'standard': 4.3, 'large': 4.1}
+worst [('core.magmajuggernaut', 17.5, 0), ('core.axolotl', 16.9, 0), ('core.gorillag', 14.5, 0), ('core.fishyfred', 13.6, 0), ('core.wackyshark', 13, 0), ('core.elephantwarrior', 10.8, 0)] cut idle [('core.dustycolt', 3.6), ('core.pruitt', 33.1), ('core.badgeragent', 14.3), ('core.zencapybara', 57.2), ('core.abnormalalien', 22), ('core.shiba', 30.8), ('core.coachtortoise', 5.1), ('core.crewmedic', 29.1), ('core.warthog', 12.8), ('core.franklin', 57.1), ('core.grandpachains', 1.8), ('core.bandit', 13.6)]
+## both
+idle    gap med 3.1 p90 5.5 max 9.0 over5 25 cut 40 straight 156 elL 174 elR 102 wL 90 wR 49 hip 25.0 palm 0.79 {'small': 3.3, 'standard': 3.0, 'large': 3.4}
+walk    gap med 2.8 p90 4.5 max 10.8 over5 8 cut 5 straight 155 elL 174 elR 101 wL 90 wR 59 hip 28.3 palm 0.78 {'small': 2.7, 'standard': 2.7, 'large': 3.2}
+run     gap med 2.6 p90 4.5 max 10.6 over5 9 cut 1 straight 157 elL 174 elR 102 wL 88 wR 60 hip 30.5 palm 0.71 {'small': 2.3, 'standard': 2.5, 'large': 2.8}
+strafe  gap med 2.7 p90 4.4 max 11.4 over5 10 cut 1 straight 151 elL 174 elR 102 wL 90 wR 59 hip 36.7 palm 0.73 {'small': 2.5, 'standard': 2.5, 'large': 3.2}
+crouch  gap med 4.9 p90 6.4 max 7.9 over5 85 cut 30 straight 68 elL 148 elR 99 wL 67 wR 50 hip 28.1 palm 0.73 {'small': 5.1, 'standard': 4.9, 'large': 4.3}
+up      gap med 6.9 p90 11.5 max 18.3 over5 145 cut 72 straight 192 elL 174 elR 97 wL 103 wR 51 hip 22.8 palm 0.54 {'small': 7.9, 'standard': 6.4, 'large': 7.2}
+down    gap med 4.2 p90 5.3 max 7.7 over5 23 cut 26 straight 64 elL 139 elR 103 wL 85 wR 54 hip 25.7 palm 0.94 {'small': 4.3, 'standard': 4.2, 'large': 3.9}
+worst [('core.windupbot', 9, 0), ('core.magmajuggernaut', 8.5, 0), ('core.teddy', 8.2, 0), ('core.gorillag', 8, 0), ('core.coachtortoise', 7.9, 34.1), ('core.turkeypilgrim', 7.8, 0)] cut idle [('core.dustycolt', 3.3), ('core.pruitt', 26.2), ('core.octobuddy', 28.9), ('core.badgeragent', 17.6), ('core.zencapybara', 53.1), ('core.germanpara', 11.1), ('core.abnormalalien', 22.6), ('core.shiba', 29.9), ('core.coachtortoise', 34.1), ('core.crewmedic', 29.5), ('core.warthog', 16.4), ('core.franklin', 52.7)]
+## bothlow
+idle    gap med 3.0 p90 6.4 max 9.3 over5 43 cut 50 straight 186 elL 174 elR 113 wL 92 wR 53 hip 22.9 palm 0.80 {'small': 3.6, 'standard': 3.0, 'large': 3.5}
+walk    gap med 2.1 p90 4.5 max 10.7 over5 12 cut 10 straight 191 elL 174 elR 111 wL 91 wR 60 hip 26.3 palm 0.81 {'small': 2.4, 'standard': 2.0, 'large': 2.9}
+run     gap med 2.2 p90 5.0 max 10.4 over5 14 cut 4 straight 190 elL 174 elR 112 wL 89 wR 61 hip 28.8 palm 0.73 {'small': 2.4, 'standard': 2.0, 'large': 3.0}
+strafe  gap med 2.2 p90 4.4 max 11.3 over5 14 cut 2 straight 189 elL 174 elR 113 wL 92 wR 60 hip 34.9 palm 0.78 {'small': 2.5, 'standard': 2.1, 'large': 2.8}
+crouch  gap med 4.9 p90 6.3 max 7.9 over5 84 cut 56 straight 73 elL 153 elR 107 wL 64 wR 53 hip 26.6 palm 0.73 {'small': 5.2, 'standard': 5.0, 'large': 4.3}
+up      gap med 7.8 p90 12.2 max 18.7 over5 165 cut 87 straight 194 elL 174 elR 101 wL 104 wR 51 hip 20.6 palm 0.55 {'small': 8.8, 'standard': 7.1, 'large': 8.0}
+down    gap med 4.1 p90 5.2 max 7.7 over5 22 cut 26 straight 113 elL 174 elR 116 wL 85 wR 58 hip 23.9 palm 0.95 {'small': 4, 'standard': 4.2, 'large': 3.7}
+worst [('core.windupbot', 9.3, 0), ('core.magmajuggernaut', 9, 0), ('core.gorillag', 8.6, 22.3), ('core.coachtortoise', 8.5, 47.2), ('core.tuxedocat', 8.3, 0), ('core.baseballbot', 8.3, 0)] cut idle [('core.dustycolt', 2.6), ('core.pruitt', 53.7), ('core.octobuddy', 55.1), ('core.gorillag', 22.3), ('core.badgeragent', 30.7), ('core.zencapybara', 56.2), ('core.abnormalalien', 10.6), ('core.shiba', 7.9), ('core.coachtortoise', 47.2), ('core.crewmedic', 27.1), ('core.tasmaniandevil', 32.4), ('core.warthog', 31.6)]
+
