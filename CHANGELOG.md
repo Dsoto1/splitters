@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Third person: a character's gun now kicks back and up with every shot (the shoulder and upper body go with it; a pistol, a rifle and a shotgun each kick their own way, a burst builds up to a limit, and it settles within about a fifth of a second). Only the picture changes: aim, recoil and where rounds go are as before.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
+- MapMaker: when the browser refuses a Save, the message now says whether your changes are safe in Open… as a draft, and after a refused Save as a copy, that you're now editing the copy.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
