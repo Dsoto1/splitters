@@ -23,11 +23,13 @@ Scope:
 Files in `docs/ci/2026-12-21-ci-sched-trial-lane-b/`:
 - `baseline-runs.md`: the per-run, per-flow and per-job tables (the baseline, main's attempt 2 and the check run).
 - `baseline-per-flow.md`: each flow across the runs.
+- `trial-50911611033.md`: the trial's first run.
 - The scripts:
   - `jobs.mjs` lists each attempt's jobs;
   - `logs.mjs` pulls each e2e job's flow lines;
   - `tables.mjs` rebuilds the plan's table;
-  - `analyse.mjs` makes the tables.
+  - `analyse.mjs` makes the tables;
+  - `retryroom.mjs` counts the flows a retry would not have fitted.
 
 ## How it is measured
 
@@ -151,6 +153,68 @@ inside the window.
 
 Per flow and per job: `baseline-runs.md`.
 
+## Trial run 1: 50911611033 (check/train-20261221-221154, 34cdd76ad), success, attempt 1
+
+**The first full run planned inside the window. It is one run**, with its own changes and its own runners, and it ran
+beside corefeel2's re-run (50895310579) and the 0.12.0 release check (50912461192), so its queue numbers are not the
+trial's alone. The release check planned 16 shards (its main had no trial) and isn't a trial run.
+
+Its plan log: `CI-SCHED-a trial: up to 20 shards, a retry reserved beside each flow estimated at 400 s or more (planned
++ retry within 2300 s), until 2026-12-28T22:11:36Z`. All 20 shards were planned at about 22 min.
+
+| Lane B flows | Planned s | Observed s | First attempts missed | Retries not started | Deadline overruns | Not run (time up) | Stopped by another shard | Queue wait per e2e job, min / median / max s |
+|---|---|---|---|---|---|---|---|---|
+| 35 | 9,540 | 8,968 (0.94×) | 0 | 0 | 0 | 0 | 0 | 190 / 474 / 1,801 |
+
+No flow of either lane needed a second attempt, so **the retry reserve wasn't used**. What can be measured is whether
+it was there.
+
+### Room for a retry at the end of each shard
+
+A flow counts here if a repeat as long as its own run would not have fitted after the shard's last flow
+(`retryroom.mjs`, with run.mjs's rule of 60 s to spare).
+
+| Run | Shards | Time left, min / median s | Flows without room for a retry | Shards with such a flow |
+|---|---|---|---|---|
+| 50831083978/1 | 16 | 56 / 947 | 24 of 129 | 6 |
+| 50846408335/1 | 16 | 75 / 1035 | 9 of 127 | 3 |
+| 50863028423/1 | 16 | 392 / 1100 | 6 of 127 | 4 |
+| 50879276956/1 | 16 | 249 / 686 | 16 of 127 | 8 |
+| 50911611033/1 | 20 | 759 / 1292 | 0 of 127 | 0 |
+
+The last row is the trial. In every 16-shard run some flows had no room; here none did, and the tightest shard (8/20)
+still had 759 s.
+
+### Cost
+
+| Run | Shards | Runner minutes, whole run | of it e2e | Longest e2e job | Queue wait, median / max s | Run created to last job done |
+|---|---|---|---|---|---|---|
+| 50831083978 | 16 | 551 | 468 | 41 min | 1,378 / 1,915 | 70 min |
+| 50846408335 (1), failed | 16 | 513 | 426 | 41 min | 3 / 418 | 46 min |
+| 50863028423 | 16 | 499 | 417 | 36 min | 2 / 273 | 46 min |
+| 50879276956 | 16 | 562 | 467 | 38 min | 2,872 / 4,399 | 145 min |
+| **50911611033, trial** | **20** | **519** | **438** | **29 min** | 474 / 1,801 | 60 min |
+
+- **Runner minutes:** inside the 16-shard runs' range (499–562). No sign that four more jobs cost more; one run can't
+  show a small difference.
+- **Longest job:** 29 min against 36–41.
+- **Queue:** 14 of the 20 e2e jobs started within 13 min; the other six waited 21–30 min. That is where 20 shards could
+  cost time when other runs are going. This run can't separate it from the two runs beside it.
+- **Whole run:** 60 min, slower than the two trains that had the runners to themselves (46 min) and faster than the two
+  that queued (70 and 145).
+
+### Lane B's flows against plan
+
+- **Longest over plan:** splitscreen10 1.49, flashing5 1.45, splitsun 1.43, flashingSplit4 1.39, flashing11 1.36.
+- **splitpose** was planned at 826 s and took 595: the estimate still carried main's slow, cut run.
+- Whole shards ran within 0.77–1.31 of plan (16-shard runs: 0.68–1.58).
+
+Per flow and per job: `trial-50911611033.md`. (Its shard 2 reads 956 s planned because sceneretention has no measured
+time in the source log and `analyse.mjs` counts it as 60 s; CI's own plan had the shard at about 22 min.)
+
+**So far:** the reserve does what it was built for, at no visible runner cost. Not known yet: the queue cost on a busy
+evening, and a real retry running inside the reserve.
+
 ## Next
 
-Once the window is open, the same tables for the first full runs planned at 20 shards.
+The same tables for each further full run inside the window, to 28 December.
