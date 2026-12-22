@@ -1,0 +1,21 @@
+heart_taser+pistol+knife | starts with heart_taser | enemy only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 2868
+heart_taser+pistol+knife | starts with pistol | enemy only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 2868
+heart_taser+pistol+knife | starts with heart_taser | hurt ally only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 0
+heart_taser+pistol+knife | starts with pistol | hurt ally only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 0
+heart_taser+pistol+knife | starts with heart_taser | both | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3010
+heart_taser+pistol+knife | starts with pistol | both | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3010
+heart_taser+knife | starts with heart_taser | enemy only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3300
+heart_taser+knife | starts with knife | enemy only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3300
+heart_taser+knife | starts with heart_taser | hurt ally only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 0
+heart_taser+knife | starts with knife | hurt ally only | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 0
+heart_taser+knife | starts with heart_taser | both | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3410
+heart_taser+knife | starts with knife | both | taser in hand 0% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 3410
+heart_taser | starts with heart_taser | enemy only | taser in hand 100% | taser rounds spent 120 | heals 0 (0 health) | damage to the enemy 0
+heart_taser | starts with heart_taser | hurt ally only | taser in hand 100% | taser rounds spent 0 | heals 0 (0 health) | damage to the enemy 0
+heart_taser | starts with heart_taser | both | taser in hand 100% | taser rounds spent 121 | heals 3 (75 health) | damage to the enemy 0
+score core.heart_taser 1m -0.03 4m -0.12 8m -0.24 15m -0.45 25m -0.60 40m -0.60
+score core.pistol 1m 0.71 4m 0.71 8m 0.82 15m 0.95 25m 1.02 40m 0.13
+score core.knife 1m 0.85 4m 0.19 8m 0.07 15m -0.14 25m -0.35 40m -0.35
+score core.oil_slicker 1m 0.36 4m 1.05 8m 1.05 15m 1.05 25m 0.18 40m -0.15
+score core.rifle 1m 1.05 4m 1.05 8m 1.16 15m 1.41 25m 1.46 40m 1.51
+score core.shotgun 1m 1.45 4m 1.45 8m 1.18 15m 0.18 25m -0.13 40m -0.35
