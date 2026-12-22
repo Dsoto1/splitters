@@ -591,7 +591,7 @@ export class BackdropVisuals {
     const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), uv(w, dpt), uv(w, dpt)], wrap: true }, this.scene);
     box.position.set(x, y + h / 2 - 0.3, z);
     box.rotation.y = yaw;
-    box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['pbr_glass_facade', 'pbr_brick_red', 'pbr_concrete', 'pbr_plaster', 'pbr_siding', 'pbr_brick_old']), null);
+    box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['core.pbr_glass_facade', 'core.pbr_brick_red', 'core.pbr_concrete', 'core.pbr_plaster', 'core.pbr_siding', 'core.pbr_brick_old']), null);
     box.isPickable = false;
     box.freezeWorldMatrix();
     if (perfOn('propbatch')) this.blocks.push(box);
