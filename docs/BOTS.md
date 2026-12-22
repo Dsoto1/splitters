@@ -1011,6 +1011,21 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
 
+## Its own eye (December 2026)
+The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
+full-size one, 1.89 m on a large one (1.18). Against players bots always aimed from there (`aimContext`); four other places took
+the full-size eye. A small bot never hit a Gravity Inverter 5 m off, a large one took 23 rounds, and their throws came
+down 0.5-1 m off. All four now use `ownEye`: shooting an Inverter in the way, grenades (and walkers), the smoke screen,
+laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
+- **Left as they are, they only turn the look or cast a sight line:** `lookAt`, `lookAlongPath`, `keepWatch`, `glanceAt`,
+  `scanFrom`, `checkCorners`, `hearsThrough`, and `noteMines` (a small bot can notice an Inverter over something it can't quite see over).
+- **Right as they are:** `pressReach` and the turn to a button's face (the match measures a press from the full-size eye
+  for everyone), vehicles, turrets, drones and breakables shot as targets (`aimContext`, already the own eye), and a
+  gunner in a seat (`eyeScaleOf`: full-size for everyone).
+
+Measured on the full scorecard (368 matches, docs/core-feel/2026-12-22-bot-own-eye/README.md): every limit held, and small,
+standard and large bots are as strong as before.
+
 ## Scored choices (Bot AI Phase B)
 
 With nobody in sight, a bot chooses what to do next by score (`bots/choices.ts`, a pure function the brain feeds about
