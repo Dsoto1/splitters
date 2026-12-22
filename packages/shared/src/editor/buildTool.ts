@@ -691,11 +691,13 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
     const worn: Record<string, SurfaceStyle> = { ...own.paint };
     const roles = P.overrides?.roles;
     const def = roles && pieceAsItStands(stood, pieces, P);
-    def?.parts.forEach((_, i) => {
-      const d = buildingPartDress(def, i);
-      const style = d?.role && roles[d.role];
-      if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
-    });
+    if (roles && def) {
+      def.parts.forEach((_, i) => {
+        const d = buildingPartDress(def, i);
+        const style = d?.role && roles[d.role];
+        if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
+      });
+    }
     const carry = (at: string): string | null => {
       const [, z, what, side, where, n] = /^(-?\d+):([a-z]+):([hv]?)(-?\d+,-?\d+)(#\d+)?$/.exec(at) ?? [];
       if (!where) return null;

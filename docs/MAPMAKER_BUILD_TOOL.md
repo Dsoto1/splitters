@@ -567,6 +567,12 @@ went into one building's wall and the other wall still stood behind it, so it wa
   room: no wall across where it meets them, the outline walls round the union; an opening that stood there keeps its
   wall. A room drawn wholly inside a building says so ("Already part of …"). The hover card says what it joins
   ("joins 2 buildings into one", "takes in the building's bays (one room)").
+- **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
+  first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
+  copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
+  Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A roof, a
+  base or a deck that becomes one piece over both has the look of the building its south-west bay came from. Not carried:
+  a parapet and the rails round a stairwell, which are numbered along the whole outline, and that is another one now.
 - **Maps whose buildings already touch** (built before this, or a building moved against another) draw one wall on
   each shared edge, at derive time (`editor/buildingJoins.ts`, called as set pieces expand): the side with an opening
   draws it, else the building placed first; the other leaves its wall and its parapet there out. Nothing in the map

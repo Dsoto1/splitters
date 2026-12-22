@@ -31,6 +31,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
 - Fixed: in MapMaker, linked copies of a structure that touch each other: painting "This surface only" colours the part you click, on every copy (on one of the two, most clicks coloured another part or nothing), "Keep current look" keeps the look of every part, and "Explode to tiles" no longer puts the wall they share there twice.
 - Fixed: in MapMaker, after a theme change with "Keep current look", the first click with Paint on a building now shows (it took two), Reset puts a part in the new theme's look (it did nothing), and "Clear its paint too" clears the building at once, every linked copy with it.
+- Fixed: in MapMaker, after a theme change with "Keep current look", drawing a room between two buildings (which joins them into one) keeps the second one's look too: its walls, floors, ceilings, posts, stairs and decks turned to the new theme's.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
 
 ## 0.12.0 (2026-12-21)
