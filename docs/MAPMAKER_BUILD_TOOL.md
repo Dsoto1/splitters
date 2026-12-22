@@ -311,7 +311,8 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   floor slot: themes have no roof slot), so set-piece looks re-theme them as any piece.
 - **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
   this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
-  `building`, category My buildings), so the Build tool edits every copy placed from it.
+  `building`, category My buildings), so the Build tool edits every copy placed from it, and saves it in the look that
+  copy has (`withCopyLook`), with the style of your own it wears.
 - A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11).
 - **A mirrored building** (M on one, or a mirrored copy) takes none of the Build tools: they work in a building's own
   bays, and its run the other way round. Pointed at its bays or its walls, from inside or outside, each says so on its
@@ -594,7 +595,7 @@ went into one building's wall and the other wall still stood behind it, so it wa
   ("joins 2 buildings into one", "takes in the building's bays (one room)").
 - **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
   first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
-  copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
+  copies hold of their own ("Keep current look", older maps: a style, Materials, paint by number), put on part by part, as paint.
   Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A base or a
   deck that becomes one piece over both has the look of the building its south-west bay came from. Roofs go along by
   place (`roofsKept`; docs/MAPMAKER_DRESS.md, "A roof's paint"): where a side of the parapet or a sloped roof goes on over

@@ -103,10 +103,13 @@ the mode tabs. It opens:
   side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
   (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
   structure turned there.)
-- **What its copies hold by part number** ("Keep current look", maps from before v69) is the structure's own once it is
-  opened from that map: the designer shows it, it stays with its parts through every change there, and Save takes it off
-  the copies (docs/MAPMAKER_DRESS.md, "Old data"). Before, the numbers stayed on the copies and pointed at other parts
-  after a Save, and paint given in the designer did not show on the map.
+- **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
+  opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
+  alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
+  it off the copies (docs/MAPMAKER_DRESS.md, "Old data"). Where copies differ, each keeps its own through a Save, except
+  what was changed in the designer: a style or Materials chosen there show on every copy. Before 2026-12-22 the numbers
+  stayed on the copies and pointed at other parts after a Save, the designer showed the map theme's look, and a style or
+  paint given there did not show on the map.
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -115,7 +118,9 @@ the mode tabs. It opens:
 - **Back to map** with unsaved changes asks: Save and go back, Discard, Keep designing. The map's copies change only
   on Save.
 - **The structure's origin** is its ground storey's south-west bay. If a change grows it west or south, Save moves each
-  copy's anchor so the copies stay where they stand (none jumps). A mirrored copy is turned over about the middle of
+  copy's anchor so the copies stay where they stand (none jumps). How far is measured in the structure's own frame
+  (`movedInFrame`): moved about the scratch ground as a whole, by an arrow key or a drag, it moves no copy (until
+  2026-12-22 one arrow step moved every copy 8 m). A mirrored copy is turned over about the middle of
   its footprint, which moves as the structure gets wider or narrower; its anchor makes up for that too, on Save, on
   Edit in place, a room joined, a plinth's steps and Update to a newer version (`copyInPlace`, editor/buildTool.ts;
   until 2026-12-22 it jumped, by 8 m or more).

@@ -68,7 +68,8 @@ Also: ground painting lives in two places, Paint over bare ground and the Terrai
 | 3. Your paint | A tile's `surfaces`; a free block's `material`; a set piece's `overrides.roles` and its new per-part paint | A painted terrain cell |
 
 The top layer that has a value wins. A theme change only ever changes layer 1. Layers 2 and 3 are never rewritten by it.
-The one exception is **Keep current look**: it copies today's look into layer 3, on purpose, in one undo step.
+The one exception is **Keep current look**: it copies today's look into layer 3, on purpose, in one undo step. (Since
+2026-12-22 a set piece in the theme's style keeps that style as its own, layer 2, and only what then still differs goes into layer 3.)
 
 Most of this already exists for structures:
 - `resolveSurface` (`shared/src/map/surfaces.ts`) is already "tile override, else theme".
@@ -339,9 +340,10 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     blocks, a set piece's painted roles and part paint. Set pieces with a look of their own (`pack`). The sky line when
     the map has no backdrop of its own. A change where none of it changes skips the dialog (the toast says so).
   - **Keep current look** pins exactly today's resolved look: tile slots in `surfaces` (the floor before the roof,
-    which follows it), unpainted blocks a `material`, set pieces their look's roles in `overrides.roles` (facade, door
-    and glass too: an absent one pinned as none, sliding, none) and any part still following the theme in
-    `overrides.paint`; then `setTheme`, all one batch (one undo step). **One exception, for the owner:** an unpainted
+    which follows it), unpainted blocks a `material`, a set piece in the theme's style that style as its own (`pack`,
+    2026-12-22: with it a building's columns, ledges and skirting; docs/MAPMAKER_DRESS.md, "Old data"), any other its
+    look's roles in `overrides.roles` (facade, door and glass too: an absent one pinned as none, sliding, none), and any
+    part still following the theme in `overrides.paint`; then `setTheme`, all one batch (one undo step). **One exception, for the owner:** an unpainted
     block shows the theme's floor on top and its underside on the sides, and a block holds one material, so a block
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).

@@ -37,10 +37,20 @@ holds: build on the systems we have; nothing new beside an old one left derelict
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
     (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts. Where two
-    copies painted the same part differently, the copy being edited wins. "Keep current look" holds what it keeps the
-    same way, by number. A click with Paint or Reset is put on after the move, so it shows at once. Opening a structure
-    in the Structure Designer moves them too (the designer shows the look the map shows), and so does "Update to rev N"
-    (`withCopyPaint`); with nothing edited, the first copy wins.
+    copies painted the same part differently, the copy being edited wins. A click with Paint or Reset is put on after
+    the move, so it shows at once. "Update to rev N" moves them too (`withCopyPaint`); with nothing edited, the first
+    copy wins.
+  - **"Keep current look"** (a theme change) holds what it keeps on each copy the same way. A building in the theme's
+    style keeps that style as the copy's own (`pack`), so its columns, ledges and skirting stay (section "3b"; until
+    2026-12-22 only its materials were kept and the trim went, or the new theme's came). What still looks different is
+    pinned by number: all of it where the old theme has no style (8 of our 36). A building with a storey in a style of its
+    own, which a copy's `pack` would cover, has its Materials pinned on the copy instead, and its other storeys' trim is
+    the new theme's.
+  - **What every linked copy holds alike counts as the structure's:** a style, a storey's style, Materials or paint across
+    the piece, put on one copy, goes to all that hold the same as it (`dressBuildingCommand`); a copy in another style of
+    its own is let be. The Structure Designer opens a structure as its copies show it, with all of that as its own
+    (`withCopyLook`), and Save takes it off the copies; what was changed there shows on every copy. "Save as set piece" of
+    one building saves it in that copy's look.
   - **Posts follow the style** (fault 2): a style file names its post look (`building.posts`: Collegiate quoins,
     Medieval and Frontier timber), replacing the guess from the style's name. The card's Posts row still wins.
   - **One file a style:** `content/styles/<id>.json` (was `content/setpieces/roles.json`), the same ids and order.
@@ -141,7 +151,10 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     back to a full pass (about 200 ms against 65 for the partial one). It now falls back past 40 % (partial stays
     cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
     (CI-like) 564 against 549 ms (before: 374 against 206 ms).
-  - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
+  - **Left for later:** a building can't say that it has no trim: kept through a theme change ("Keep current look") from a
+    theme without a style to one of the four whose style gives some (castle, temple, imperial, medieval), it gets the new
+    style's (32 of the 1,260 changes from one theme to another; it needs a field in the map format). The sizes are fixed
+    in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
     building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
     style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
     draw the sample house's parts only), and the card has no row per kind (the owner picks per style in the file, then
