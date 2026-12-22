@@ -5439,7 +5439,8 @@ async function editorstructureFlow(browser) {
       const ed = window.__editor;
       const p = ed.doc.setPieces.find((q) => q.id === id);
       const parts = ed.doc.setPieceDefs.find((d) => d.id === p.piece).parts;
-      const walls = parts.map((x, i) => [x, i]).filter(([x]) => x.kind === 'block' && x.size[1] > 3 && x.position[1] > 0);
+      // (A block stands on its bottom edge: the ground storey's walls are at 0, the basement's below.)
+      const walls = parts.map((x, i) => [x, i]).filter(([x]) => x.kind === 'block' && x.size[1] > 3 && x.position[1] >= 0);
       const [, i] = walls.sort(([a], [b]) => b.position[0] - a.position[0])[0];
       ed.run('A look kept by part number', { kind: 'updateSetPieces', before: [p], after: [{ ...p, overrides: { ...p.overrides, paint: { [i]: { material: 'core.pbr_steel', tint } } } }] });
     },
