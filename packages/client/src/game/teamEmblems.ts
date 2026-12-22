@@ -78,6 +78,38 @@ const swirl = (): string =>
     })
     .join('') + circle(50, 50, 10);
 
+/**
+ * A leaf from its base (22, 78) to its tip (90, 10), bowed a little to the upper left: the blade wide near its base and
+ * pointed at the tip, then its midrib and two pairs of side veins as one cut (one outline, so no two cuts overlap: an
+ * even-odd overlap would fill back in), each vein angled towards the tip and stopping short of the edge.
+ */
+const leaf = (): string => {
+  const [bx, by, tx, ty] = [22, 78, 90, 10];
+  const len = Math.hypot(tx - bx, ty - by);
+  const [ax, ay] = [(tx - bx) / len, (ty - by) / len];
+  const [nx, ny] = [-ay, ax];
+  // Half the blade's width, s from base (0) to tip (1): widest about a third of the way up, 24 there.
+  const half = (s: number) => (24 * s ** 0.6 * (1 - s) ** 1.1) / 0.331;
+  const p = (s: number, v: number): number[] => {
+    const off = v - 4 * Math.sin(Math.PI * s);
+    return [r1(bx + ax * s * len + nx * off), r1(by + ay * s * len + ny * off)];
+  };
+  const blade: number[] = [];
+  for (let i = 0; i <= 32; i++) blade.push(...p(i / 32, half(i / 32)));
+  for (let i = 31; i >= 1; i--) blade.push(...p(i / 32, -half(i / 32)));
+  // The midrib's half-width, 2.6 at its foot narrowing to 0.8; the veins' roots and ends along the leaf.
+  const rib = (s: number) => 2.6 - (1.8 * (s - 0.08)) / 0.78;
+  const veins = [[0.3, 0.46], [0.56, 0.68]] as const;
+  const w = 2.2 / len;
+  const side = (k: 1 | -1): number[][] => [
+    p(0.08, k * rib(0.08)),
+    ...veins.flatMap(([r, e]) => [p(r - w, k * rib(r - w)), p(e, k * (half(e) - 6)), p(r + w, k * rib(r + w))]),
+    p(0.86, k * rib(0.86)),
+  ];
+  const cut = [p(0.05, 0), ...side(1), p(0.9, 0), ...side(-1).reverse()].flat();
+  return poly(...blade) + poly(...cut);
+};
+
 export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
   // A wave curling into a bird's head: three nested arcs of water sweep up and over into the head at the crest (an
   // eye, a beak to the right).
@@ -156,6 +188,15 @@ export const TEAM_EMBLEM_ART: Readonly<Record<string, EmblemArt>> = {
   rook: {
     fill: poly(16, 6, 32, 6, 32, 18, 42, 18, 42, 6, 58, 6, 58, 18, 68, 18, 68, 6, 84, 6, 84, 34, 74, 42, 76, 80, 86, 94, 14, 94, 24, 80, 26, 42, 16, 34) + 'M42 82L42 68A8 8 0 0 1 58 68L58 82Z' + poly(46.5, 46, 53.5, 46, 53.5, 58, 46.5, 58),
     rule: 'evenodd',
+  },
+  // A leaf on its stem, tip to the upper right: a pointed blade with its midrib and two pairs of side veins cut out.
+  grove: { fill: leaf(), rule: 'evenodd', stroke: 'M23 77C18 81 13 87 9 93', w: 9 },
+  // A branching coral on a rock: thick round-tipped branches spreading up from one trunk.
+  coral: {
+    fill: 'M24 96C24 86 36 82 50 82C64 82 76 86 76 96Z' + circle(26, 16, 7) + circle(11, 30, 6) + circle(50, 22, 7) + circle(75, 12, 7) + circle(89, 30, 6),
+    rule: 'nonzero',
+    stroke: 'M50 86C50 74 48 66 50 58C50 46 46 36 50 22M50 68C38 62 30 56 29 44C28 36 30 28 26 16M29 50C20 48 14 42 11 30M50 62C60 54 70 50 72 38C73 30 71 22 75 12M71 46C80 44 86 40 89 30',
+    w: 10,
   },
 };
 

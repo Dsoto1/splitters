@@ -10,10 +10,13 @@ import { ImpactVisuals } from '../src/game/impactVisuals.ts';
 import { Splats } from '../src/game/splatDecals.ts';
 import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
 import { SteadyArcs } from '../src/game/steadyArcs.ts';
+import { GlassVisuals } from '../src/game/glassVisuals.ts';
 import { warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { MapEntity } from '@tiletrigger/shared';
+import { makeMap } from '../../shared/test/helpers.ts';
 
 // The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
 // the e2e flow warmvariants checks the programs): here, that each draws nothing to see and leaves nothing behind.
@@ -141,6 +144,55 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect(arcs.count).toBe(0);
     end();
     expect(names(s)).toEqual(before);
+  });
+
+  it('glass cracks: one zero-size crack on a map with panes, back to none at the end; the first real one then makes nothing new', () => {
+    const s = scene();
+    const map = makeMap([]);
+    const pane = { id: 'p1', kind: 'destructible', model: 'glass', position: [10, 0, 10], yaw: 0 } as MapEntity;
+    const glass = new GlassVisuals(s);
+    glass.build({ ...map, entities: [...map.entities, pane] });
+    expect(s.getMeshByName('glass_cracks')).toBeNull();
+    const end = glass.warmDraw();
+    const sheet = s.getMeshByName('glass_cracks') as Mesh;
+    expect(allZero(sheet)).toBe(true);
+    expect(glass.counts.cracks).toBe(0);
+    end();
+    expect(sheet.thinInstanceCount).toBe(0);
+    // A round stopped by the pane, 2 m in front of it: drawn on the same sheet, no mesh or material of its own.
+    const mats = s.materials.length;
+    const before = names(s);
+    const box = (glass as unknown as { panes: { box: { center: { x: number; y: number; z: number }; half: { x: number; z: number } } }[] }).panes[0]!.box;
+    const { x, y, z } = box.center;
+    const hit = box.half.z < box.half.x ? glass.strike({ x, y, z: z - 2 }, { x, y, z: z - box.half.z }) : glass.strike({ x: x - 2, y, z }, { x: x - box.half.x, y, z });
+    expect(hit).not.toBeNull();
+    expect(sheet.thinInstanceCount).toBe(1);
+    expect(allZero(sheet)).toBe(false);
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it('glass cracks: a crack made during the warm-up stays, and a map without panes makes nothing', () => {
+    const s = scene();
+    const map = makeMap([]);
+    const pane = { id: 'p1', kind: 'destructible', model: 'glass', position: [10, 0, 10], yaw: 0 } as MapEntity;
+    const glass = new GlassVisuals(s);
+    glass.build({ ...map, entities: [...map.entities, pane] });
+    const end = glass.warmDraw();
+    const { center: c, half } = (glass as unknown as { panes: { box: { center: { x: number; y: number; z: number }; half: { x: number; z: number } } }[] }).panes[0]!.box;
+    if (half.z < half.x) glass.strike({ x: c.x, y: c.y, z: c.z - 2 }, { x: c.x, y: c.y, z: c.z - half.z });
+    else glass.strike({ x: c.x - 2, y: c.y, z: c.z }, { x: c.x - half.x, y: c.y, z: c.z });
+    end();
+    const sheet = s.getMeshByName('glass_cracks') as Mesh;
+    expect(sheet.thinInstanceCount).toBe(1);
+    expect(allZero(sheet)).toBe(false);
+    const bare = scene();
+    const none = new GlassVisuals(bare);
+    none.build(map);
+    const before = names(bare);
+    none.warmDraw()();
+    expect(names(bare)).toEqual(before);
+    expect(bare.materials.some((m) => m.name === 'glassCrackMat')).toBe(false);
   });
 
   it('a sight\'s glass: a speck on the stage, gone at the end', () => {

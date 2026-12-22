@@ -7,6 +7,7 @@ import {
   EVENT_INFO,
   EVENT_TYPES,
   entityFitsTarget,
+  eventTakesAny,
   isBreakableProp,
   LOGIC_LIMITS,
   MAX_FACTIONS,
@@ -273,7 +274,7 @@ export class LogicPanel {
         (v) => edit('Edit WHEN', (r) => (r.when = { event: v as EventType, target: EVENT_INFO[v as EventType].target === EVENT_INFO[r.when.event].target ? r.when.target : null })),
       ),
     );
-    if (info.target) when.append(this.targetSelect(doc, info.target, rule.when.target, (v) => edit('Edit WHEN', (r) => (r.when.target = v)), info.target !== 'objective' && info.target !== 'variable' && info.target !== 'timer'));
+    if (info.target) when.append(this.targetSelect(doc, info.target, rule.when.target, (v) => edit('Edit WHEN', (r) => (r.when.target = v)), eventTakesAny(rule.when.event)));
     card.append(when);
 
     // IF

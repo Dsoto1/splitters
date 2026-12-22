@@ -46,7 +46,7 @@ export function tidyDefaults(d: MatchDefaults): MatchDefaults | null {
  * owner 2026-12-14): what Custom match starts from when this map is picked. The mode, the bots' skill, the bots in a
  * free-for-all, the score and time limits (blank: they follow the match's size, as without defaults), and in team modes
  * each team's name, colour (the team colour wheel, with its closeness warning and Nudge) and identity (Random: one of the
- * owner's 20 teams). How many teams and players on each is the map's Teams layout above (the same `teamSetup` Custom
+ * 22 ready-made teams). How many teams and players on each is the map's Teams layout above (the same `teamSetup` Custom
  * match already used); its card steppers here change that layout. Every change is one undoable step; Clear removes the
  * defaults (the map then starts as before). Players can still change everything in Match setup.
  */
@@ -145,7 +145,7 @@ export function matchDefaultsPanel(host: MatchDefaultsHost): HTMLElement {
         set(layout.length ? 'Match defaults: teams' : 'Match defaults: team names and colours', { teamNames: names, teamColors: colors, teamEmblems: emblems }, layout);
       },
     });
-    box.append(editor, small("Each team's name, colour and identity (Random: one of the owner's 20 teams). Sizes are the map's Teams layout; bots fill every team."));
+    box.append(editor, small("Each team's name, colour and identity (Random: one of the 22 ready-made teams). Sizes are the map's Teams layout; bots fill every team."));
   }
 
   const clear = button('Clear match defaults', () => {

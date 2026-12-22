@@ -1,4 +1,8 @@
-# Lane A delivery board (2026-12-16, 18:30 UTC; the lead keeps it current)
+# Lane A delivery board (16 and 17 December 2026; history)
+
+**No longer kept (lane A lead, 22 December 2026).** What is in flight, ready, held or waiting is in docs/QUEUE.md; claims,
+checks and lock turns are in HANDOFF.md; the holds are in docs/ci/holds.json. Below is the board as it stood on
+17 December: don't plan from it.
 
 **Rolling pipeline (owner, 2026-12-16):** each lane keeps three stages going at once when capacity allows:
 **landing** (tested work onto main), **preparing** (dependencies, local checks, the next CI batch), **developing**

@@ -1915,7 +1915,11 @@ Jump on the bottom pushes off at 1 m/s (`SWIM_PUSH_OFF`; docs/SET_PIECES.md, Wat
 jump, a few of up to 52 cm at a ladder); a newer page on an older host is corrected on every snapshot while the key is
 held (5–12 cm) and stays down as before the fix (seen on a real host and page, software-drawn at about 10 frames a
 second: the view first floats up by as much as 2.7 m, then hangs up to 1.2 m over where the player really is,
-shivering, and drops back within half a second of letting go: a false hope of being nearly out, while they drown as before). An older host is a host's tab left open since before the update, or a
+shivering, and drops back within half a second of letting go: a false hope of being nearly out, while they drown as before). The
+2.7 m came with that slow page: at 60 frames a second (the page's own prediction and smoothing on a fixed clock) the view is
+never more than 50 cm over the player at the bottom and trembles by 1 cm a frame, and at a ladder it shakes 5 to 7 cm up and
+down on every frame, as corrections on a ladder aren't eased; an older page on a newer host sees two jumps of up to 53 cm as
+it takes the ladder (docs/core-feel/2026-12-22-pool-two-versions.md; two real pages over a network not run). An older host is a host's tab left open since before the update, or a
 player's own Dedicated host (docs/HOSTING.md) until its owner updates it.
 
 ### Dodge-step and combat roll (owner, 2026-11-18, "a (ensure any of the more substantial moves use stamina too)"; built 2026-11-25)
