@@ -179,7 +179,8 @@ async function pageFighter([slot, regions, grabSrc]) {
   const v = window.__cs.view, sc = v.scene;
   const av = v.avatars?.get?.(slot);
   if (!av) return { error: 'no avatar' };
-  const all = av.root.getChildMeshes(false).filter((m) => m.getTotalVertices?.() > 0);
+  // (Its body's meshes are the animator's own, not under the avatar's root; what it holds is.)
+  const all = [...new Set([...av.root.getChildMeshes(false), ...(av.anim?.ch?.meshes ?? [])])].filter((m) => m.getTotalVertices?.() > 0);
   // Marks over its head (a team disc, a rank, an aura) are not its body: off.
   const marks = new Set([av.tag?.node, av.rankHalo, av.aura, av.crown].filter(Boolean).flatMap((n) => [n, ...(n.getChildMeshes?.(false) ?? [])]));
   for (const n of marks) n.setEnabled?.(false);
@@ -298,8 +299,9 @@ await page.evaluate((q) => {
   v.setWeather?.({ fall: 'none', amount: 0, wind: 0, fog: 0, clouds: 0 }, q);
   // The first-person weapon and the players' own bodies are hidden; the fighter (window.__fighter) is not.
   v.scene.onBeforeRenderObservable.add(() => {
-    const keepRoot = window.__fighter != null ? v.avatars?.get?.(window.__fighter)?.root : null;
-    for (const m of v.scene.meshes) if (m.skeleton && m.isVisible && !(keepRoot && m.isDescendantOf(keepRoot))) m.isVisible = false;
+    const av = window.__fighter != null ? v.avatars?.get?.(window.__fighter) : null;
+    const body = av?.anim?.ch?.meshes ?? [];
+    for (const m of v.scene.meshes) if (m.skeleton && m.isVisible && !(av && (body.includes(m) || m.isDescendantOf(av.root)))) m.isVisible = false;
     for (const cam of v.scene.cameras) for (const m of cam.getChildMeshes(false)) if (m.isVisible) m.isVisible = false;
   });
 }, Q);
@@ -396,6 +398,20 @@ if (PARTS.includes('pair') && SEATS > 1) {
   }
 }
 
+// (debug: what the fighter's avatar is made of.)
+if (PARTS.includes('debug') && info.fighter !== null) {
+  const at = [geo('od').xE + 0.6, 0, geo('od').zC];
+  await sim((m, _me, [f, p]) => { const c = m.slots[f]; c.move = { ...c.move, pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, grounded: true }; return 1; }, [info.fighter, at]);
+  await place(0, { pos: [at[0] + 6, 0, at[2]], look: [at[0], 1.3, at[2]] });
+  await sleep(3000); await settle();
+  console.log(JSON.stringify(await page.evaluate(([f, at]) => {
+    const v = window.__cs.view, av = v.avatars.get(f);
+    const chain = (m) => { const o = []; for (let n = m; n; n = n.parent) o.push(n.name); return o.join(' < '); };
+    return { avatars: [...v.avatars.keys()], keys: av && Object.keys(av), anim: av?.anim?.constructor?.name, animKeys: av?.anim && Object.keys(av.anim).slice(0, 60), chKeys: av?.anim?.ch && Object.keys(av.anim.ch),
+      near: v.scene.meshes.filter((m) => m.getTotalVertices?.() > 0 && Math.hypot(m.getAbsolutePosition().x - at[0], m.getAbsolutePosition().z - at[2]) < 2.5).map((m) => `${chain(m)} | skel ${!!m.skeleton} vis ${m.isVisible} en ${m.isEnabled()} inst ${m.isAnInstance}`) };
+  }, [info.fighter, at]), null, 1));
+}
+
 // A fighter in front of the wall: three pictures of the same frame's pose (the page's animation time held): as it
 // is, painted flat (its outline), and without it. Standing and crouched at the pier between window and door, standing
 // on the crate (head and shoulders before the band), and standing at the north wall in the shade.
@@ -404,7 +420,7 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
   await page.evaluate((f) => { window.__fighter = f; }, f);
   const LOOKS = String(a.looks ?? info.look).split(',');
   const DIST = String(a.dist ?? '6,18').split(',').map(Number);
-  const POSES = String(a.poses ?? 'stand,crouch,crate').split(',');
+  const POSES = String(a.poses ?? 'stand,crouch,crate,shade').split(',');
   const putFighter = (pos, crouch, yaw) => page.evaluate(([f, pos, crouch, yaw]) => {
     const set = () => window.__sim.eval(((m, _me, x) => { const c = m.slots[x.f]; if (!c) return 0; c.queue.fire = x.crouch ? 256 : 0; c.queue.yaw = x.yaw; c.move = { ...c.move, pos: { x: x.pos[0], y: x.pos[1], z: x.pos[2] }, velY: 0, grounded: true }; c.health = 100; return 1; }).toString(), { f, pos, crouch, yaw });
     clearInterval(window.__fighterHold); window.__fighterHold = setInterval(() => void set(), 100);
@@ -415,23 +431,26 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
     for (const k of (a.fhouses ? String(a.fhouses).split(',') : houses(['o0', 'od']))) {
       const g = geo(k);
       for (const pose of POSES) {
-        // Stand 0.6 m off the wall; the crate (1 x 1.3 x 1 m) stands against the wall west of the window.
-        const south = pose !== 'shade';
-        const at = pose === 'crate' ? [g.xW + CRATE.u, CRATE.h, g.zS - 0.6] : south ? [g.xW + PIER.u, 0, g.zS - 0.6] : [g.xC, 0, g.zN + 0.6];
-        await putFighter(at, pose === 'crouch', south ? Math.PI : 0);
-        for (const d of pose === 'shade' ? DIST.filter((x) => x === 18) : DIST) {
-          const eyeAt = south ? [at[0], 0, at[2] - d] : [at[0], 0, at[2] + d];
+        // Standing and crouched 0.6 m off the middle of the east wall (a whole wall: no door near that would open for
+        // it), on the crate against the south wall (1 x 1.3 x 1 m, by the west corner), in the shade at the north wall.
+        const wall = pose === 'crate' ? 'S' : pose === 'shade' ? 'N' : 'E';
+        const at = wall === 'S' ? [g.xW + CRATE.u, CRATE.h, g.zS - 0.6] : wall === 'E' ? [g.xE + 0.6, 0, g.zC] : [g.xC, 0, g.zN + 0.6];
+        const out = wall === 'S' ? [0, -1] : wall === 'E' ? [1, 0] : [0, 1];
+        await putFighter(at, pose === 'crouch', Math.atan2(out[0], out[1]));
+        for (const d of DIST) {
+          const eyeAt = [at[0] + out[0] * d, 0, at[2] + out[1] * d];
           await place(0, { pos: eyeAt, look: [at[0], pose === 'crate' ? 2.6 : 1.3, at[2]] });
           await sleep(pose === 'crouch' ? 1200 : 600);
           const loops = await settle();
           const name = `fighter-${look}-${k}-${pose}-${d}`;
-          const regs = [{ id: 'body', pts: [[at[0] - 0.5, at[1], at[2]], [at[0] + 0.5, at[1], at[2]], [at[0] - 0.5, at[1] + 2, at[2]], [at[0] + 0.5, at[1] + 2, at[2]]] }, ...regions(k, south ? 'S' : 'N')];
+          const side = [out[1] * 0.5, out[0] * 0.5];
+          const regs = [{ id: 'body', pts: [[at[0] - side[0], at[1], at[2] - side[1]], [at[0] + side[0], at[1], at[2] + side[1]], [at[0] - side[0], at[1] + 2.2, at[2] - side[1]], [at[0] + side[0], at[1] + 2.2, at[2] + side[1]]] }, ...regions(k, wall)];
           // Its body there and drawn (a new look's model may still be loading)?
           let r = null;
           for (let i = 0; i < 60; i++) { r = await page.evaluate(pageFighter, [f, regs, pageGrab.toString()]); if (r.a && !r.seen.placeholder) break; await sleep(500); }
           const seen = r.seen ?? r;
           if (r.a) for (const x of ['a', 'm', 'b']) { writeFileSync(`${OUT}/${TAG}-${name}-${x}.png`, Buffer.from(r[x].png, 'base64')); if (x === 'a') writeFileSync(`${OUT}/${TAG}-${name}-a.json`, JSON.stringify(r.a.meta)); }
-          results.fighterShots.push({ look, house: k, pose, dist: d, name, loops, seen });
+          results.fighterShots.push({ look, house: k, pose, wall, dist: d, name, loops, seen });
           log(`${name} ${JSON.stringify(seen).slice(0, 200)}`);
         }
         save();

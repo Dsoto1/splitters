@@ -77,11 +77,11 @@ for mf in sorted(glob.glob(f'{RAW}/*.json')):
             if not p: continue
             x0, y0, x1, y1 = p
             y = Y[y0:y1, x0:x1]; l = L[y0:y1, x0:x1].reshape(-1, 3).mean(0)
-            regions.append([tag, r['quality'], r['seats'], r['hour'], r['serve'], shot, vi + 1, b['id'], x1 - x0, y1 - y0, round(float(y.mean()), 4), round(float(y.std()), 4), *[round(float(c), 2) for c in l], round(view_exposure(meta, vi), 4)])
+            regions.append([tag, r['quality'], r['seats'], r['hour'], r['serve'], shot, vi + 1, b['id'], x1 - x0, y1 - y0, round(float(y.mean()), 4), round(float(y.std()), 4), *[round(float(c), 2) for c in l], round(view_exposure(meta, vi), 4), round(float(y.max()), 4)])
             if b['id'].endswith('-band') and y1 - y0 >= 4:
                 rows = y.mean(1)
                 for i, val in enumerate(rows): bandrows.append([tag, shot, vi + 1, b['id'], i, y1 - y0, round(float(val), 4)])
-write('regions.csv', ['tag', 'quality', 'seats', 'hour', 'serve', 'shot', 'view', 'region', 'w', 'h', 'luma', 'sd', 'L', 'a', 'b', 'exposure'], regions)
+write('regions.csv', ['tag', 'quality', 'seats', 'hour', 'serve', 'shot', 'view', 'region', 'w', 'h', 'luma', 'sd', 'L', 'a', 'b', 'exposure', 'max'], regions)
 write('band-rows.csv', ['tag', 'shot', 'view', 'region', 'row_from_top', 'rows', 'luma'], bandrows)
 
 # ---- Camera moving sideways: how much each row of a region changes from step to step ----
@@ -102,6 +102,13 @@ for (tag, view, house), files in sorted(seqs.items()):
             x0, y0, x1, y1 = p
             y = Y[y0:y1, x0:x1]
             per.setdefault(b['id'], []).append((float(y.mean()), float(y.std()), y.mean(1)))
+    # The eye may re-adapt a little while the camera moves (every region steps together, the plain house's too): each
+    # step is scaled by its own middle-of-the-wall mean, so what is left is the region's own change.
+    midk = next((k for k in per if k.endswith('-mid')), None)
+    if midk:
+        ref = np.array([x[0] for x in per[midk]]); ref = ref / ref.mean()
+        for rid in per:
+            if len(per[rid]) == len(ref): per[rid] = [(m / f, sd / f, rows / f) for (m, sd, rows), f in zip(per[rid], ref)]
     for rid, steps in per.items():
         if len(steps) < 4: continue
         n = min(len(s[2]) for s in steps)
@@ -157,7 +164,7 @@ for af in sorted(glob.glob(f'{RAW}/*-fighter-*-a.png')):
         Ya = luma(a); La = lab(a)
         ys, _ = np.nonzero(mask)
         top, bot = int(ys.min()), int(ys.max())
-        wall = 'S' if pose != 'shade' else 'N'
+        wall = {'crate': 'S', 'shade': 'N'}.get(pose, 'E')
         def sy(rid, key):
             b = boxes.get(f'{wall}-{rid}'); return None if not b or b.get('behind') else b[key] - y0
         tide = sy('tide', 'y0'); band0 = sy('band', 'y0'); band1 = sy('band', 'y1')
