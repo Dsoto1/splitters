@@ -52,6 +52,11 @@ nobody else's damage gets through until it runs out or you fire, throw or strike
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
 `packages/shared/src/content/matchPlay.generated.ts`).
 
+**A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
+own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
+(sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
+(`packages/shared/test/roundStartSpawns.test.ts`).
+
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
 

@@ -4814,6 +4814,63 @@ async function editordressFlow(browser) {
   });
   const cmats = await storeyMats(copy.last);
   check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  // ---- A style of your own (My styles) put on the upper storey in the designer: Save brings it onto the map; deleting
+  // another set piece leaves it on; another map takes it with the structure. (All three lost it until 2026-12-22.)
+  await page.evaluate(() => {
+    localStorage.setItem('cs.looks', JSON.stringify([{ savedAt: '2026-12-22T00:00:00.000Z', look: { id: 'my_harbour_brick', displayName: 'Harbour Brick', roles: { stone: { material: 'core.pbr_brick_red', tint: '#cc4411' } } } }]));
+    window.__editor.pieces.loadMyLooks();
+  });
+  const worn = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const parts = (id) => ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#cc4411').length;
+      return { looks: (ed.doc.lookDefs ?? []).map((l) => l.id), parts: (ed.doc.setPieces ?? []).filter((p) => p.piece === 'local.storey_mix').map((p) => parts(p.id)) };
+    });
+  const wears = (w, copies) => w.looks.join() === 'my_harbour_brick' && w.parts.length === copies && w.parts.every((n) => n > 0);
+  await page.keyboard.press('KeyV');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hid);
+  await settle();
+  await tap('#ed-struct-designer');
+  await page.waitForFunction(() => window.__editor.designer.on, null, { timeout: T(10000) });
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
+  await page.waitForSelector('#ed-sp-storey-style-1', { timeout: T(5000) });
+  r0 = await rev();
+  await page.selectOption('#ed-sp-storey-style-1', 'my_harbour_brick');
+  check(await changed(r0), 'a style of your own chosen for the upper storey in the designer');
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForFunction(() => window.__editor.designer.mapHistory?.undoLabel?.startsWith('Storey Mix changed'), null, { timeout: T(10000) });
+  await tap('#ed-design-back');
+  await page.waitForFunction(() => !window.__editor.designer.on, null, { timeout: T(10000) });
+  await settle();
+  const saved = await worn();
+  check(wears(saved, 2), `the designer's Save brings your style onto the map, and both copies wear it (${JSON.stringify(saved)})`);
+  await look([18, 14, -26], [18, 3, 4]);
+  await shot('own-style-saved');
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.history.execute('Place', { kind: 'addSetPieces', setPieces: [{ id: 'spare', piece: 'setpiece.cage_block', x: -4, y: -4, z: 0, rotation: 0, mirror: false }] });
+    ed.setSelection({ tiles: [], entities: [], setPieces: ['spare'] });
+  });
+  await settle();
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => !window.__editor.doc.setPieces.some((p) => p.id === 'spare'), null, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  const left = await worn();
+  check(wears(left, 2) && JSON.stringify(left) === JSON.stringify(saved) && !(await page.evaluate(() => window.__editor.doc.setPieces.some((p) => p.id === 'spare'))), `deleting another set piece leaves your style on the buildings (${JSON.stringify(left)})`);
+  await shot('own-style-after-delete');
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'setpiece', piece: 'local.storey_mix' }));
+  await look([30, 40, -20], [30, 0, 4]);
+  const n = await at(30, 0, 4);
+  await pointAt([30, 0, 4], n);
+  r0 = await rev();
+  await page.mouse.click(n.x, n.y);
+  check(await changed(r0), `the structure placed on another map (${await status()})`);
+  await settle();
+  const taken = await worn();
+  check(wears(taken, 1) && taken.parts[0] === saved.parts[0], `another map takes your style with the structure (${JSON.stringify(taken)})`);
+  await shot('own-style-other-map');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -5235,6 +5292,22 @@ async function editorstructureFlow(browser) {
   await drag([2, 0, -6], [6, 0, 2], 'designer: Room B against it');
   sc = await scratch();
   check(sc.pieces === 1 && storey(sc, 0)?.bays === 15, `touching rooms are one structure (${JSON.stringify(sc.storeys)})`);
+  // What a structure can't hold isn't offered (tiles, set pieces, liquids), nor taken (until 2026-12-22 Save left it out).
+  {
+    const offered = await page.evaluate(() => ({
+      tabs: [...document.querySelectorAll('#ed-pal-tabs .tab[data-ws="build"]')].filter((t) => t.checkVisibility()).map((t) => t.dataset.pane).join(),
+      liquids: getComputedStyle(document.querySelector('#ed-lights .ed-group[data-group="lights:Liquids"]')).display,
+    }));
+    await page.evaluate(() => window.__editor.setTool({ kind: 'pickup', item: 'core.health_small' }));
+    const q = await at(-6, 0, -12);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    await settle();
+    const said = (await page.textContent('#ed-toast')) ?? '';
+    check(offered.tabs === 'parts' && offered.liquids === 'none' && (await rev()) === r0 && /a structure holds only its parts, props and lights/.test(said), `the designer offers only what a structure holds, and refuses a pickup (${JSON.stringify(offered)}; ${said})`);
+  }
   await tool('opening', { style: 'door' });
   await click([-6, 0, -7.6], 'designer: a door on the south wall');
   await tool('stair');
@@ -5364,6 +5437,18 @@ async function editorstructureFlow(browser) {
   await drag([anchor[0] - 10, 0, anchor[1] - 2], [anchor[0] - 6, 0, anchor[1] - 2], 'designer: a room west of the structure');
   sc = await scratch();
   check(storey(sc, 0)?.bays === 8, `the structure grew west (${JSON.stringify(storey(sc, 0))})`);
+  // A roof and a name given in the designer's inspector, for the Save below (which dropped both until 2026-12-22).
+  await select(await page.evaluate(() => window.__editor.doc.setPieces[0].id));
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  await page.$eval('#ed-bld-name', (el) => {
+    el.value = 'Gatehouse';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle();
+  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
+  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
   await tap('#ed-design-back');
   await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
   await tap('#ed-design-keep');
@@ -5371,7 +5456,7 @@ async function editorstructureFlow(browser) {
   check((await designing()).on, 'Back to map with unsaved changes asks first; Keep designing stays');
   await page.keyboard.press('Control+KeyS');
   await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
-  await page.fill('#ed-design-name-input', 'Gatehouse');
+  check((await page.inputValue('#ed-design-name-input')) === 'Gatehouse', `the first Save suggests the name given (${await page.inputValue('#ed-design-name-input')})`);
   await tap('#ed-design-name-ok');
   await settle();
   const mapUndo = await page.evaluate(() => window.__editor.designer.mapHistory.undoLabel ?? '');
@@ -5388,7 +5473,7 @@ async function editorstructureFlow(browser) {
     return was.filter((b) => now.has(b)).length / Math.max(1, was.length);
   });
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
-  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
   await shot('back-3-copies');
@@ -19869,8 +19954,8 @@ async function fireteamsFlow(browser) {
 /**
  * Story (docs/CAMPAIGN.md): the main menu's Story opens the Operations Database (a card per sector, its status in
  * words, an Unknown tile beside each and no convergence named); a sector's maps open one at a time; Launch starts a
- * normal bot match on its first map with the map's own mode and size; its win completes the map once (the test hook
- * stands in for the match's end) and opens the next; with the map locks on (&maplocks=1; tests have them off), Match
+ * normal bot match on its first map with the map's own mode and size; the match lost changes nothing, won at its own
+ * end it completes the map once and opens the next; with the map locks on (&maplocks=1; tests have them off), Match
  * Setup won't host a map not yet won and Quick Play never picks one.
  */
 async function storyFlow(browser) {
@@ -19904,10 +19989,41 @@ async function storyFlow(browser) {
   check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
   // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
   check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
-  // The match's end reports a win: the map is won, once (a second win changes nothing).
-  await page.evaluate(() => (window.__storyResult('win'), window.__storyResult('win')));
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.campaign')));
-  check(JSON.stringify(saved?.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved?.characters) === '["core.chimp_aztec"]', `a Story win completes the map once and unlocks its character (${JSON.stringify(saved)})`);
+  // The match's own end decides it, played three times on the page to its final score (the host's End match): lost, it
+  // counts in the career and Story stays as it was; won on the card's Play again, the map is won (that starts a new
+  // match, still this stage's: STORY-PLAY-AGAIN); won once more after the host's Restart, nothing more.
+  // (The career's clock is moved back each time: a match you were in for under half a minute doesn't count.)
+  const kept = () => page.evaluate(() => ({ career: JSON.parse(localStorage.getItem('tiletrigger.career') ?? 'null'), story: JSON.parse(localStorage.getItem('tiletrigger.campaign') ?? 'null') }));
+  const next = {
+    again: async () => {
+      const card = await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && !!document.getElementById('am-again'), null, { timeout: T(30000) }).then(() => true, () => false);
+      if (card) await page.evaluate(() => document.getElementById('am-again').click());
+    },
+    restart: () => sim(page, (m) => m.restartMatch()),
+  };
+  const playOut = async (us, them, nth, start) => {
+    if (start) await next[start]();
+    // (A match that has only just come up says "playing" before its page has heard from it; its clock then still reads 0.)
+    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0 && window.__cs.career()?.done === false, null, { timeout: T(start === 'again' ? 120000 : 30000) }).then(() => true, () => false);
+    await page.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(
+      page,
+      (m, me, points) => {
+        for (const t of m.teams) m.teamPoints.set(t.id, t.id === me.faction ? points[0] : points[1]);
+        m.endMatch();
+      },
+      [us, them],
+    );
+    const counted = await page.waitForFunction((n) => JSON.parse(localStorage.getItem('tiletrigger.career') ?? 'null')?.matches === n, nth, { timeout: T(30000) }).then(() => true, () => false);
+    const { career, story } = await kept();
+    return { on, counted, wins: career?.wins ?? 0, maps: story?.maps ?? [], characters: story?.characters ?? [] };
+  };
+  const lost = playing && (await playOut(3, 9, 1));
+  check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
+  const saved = playing && (await playOut(9, 3, 2, 'again'));
+  check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
+  const again = playing && (await playOut(9, 3, 3, 'restart'));
+  check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
   await menu();
   await page.click('#nav-story');
   await page.click('#story-sector-jade_empire');
@@ -26184,13 +26300,17 @@ async function splitscreen8Flow(browser) {
     const e = o.ear();
     const at = { x: e.pos.x + Math.sin(e.yaw) * 3, y: e.pos.y, z: e.pos.z + Math.cos(e.yaw) * 3 };
     const near = a.earNear(at);
+    // (Another sound of the world by them still rings, as a bullet's strike or a fighter's gun can: the one read below is
+    // the one played here, not the first of theirs that is found. CI read a voice 18.9 m off so, run 50974058178.)
+    a.play('footstep', { at: { x: e.pos.x + Math.sin(e.yaw) * 9, y: e.pos.y, z: e.pos.z + Math.cos(e.yaw) * 9 }, reach: 0.5 });
+    const ringing = new Set(a.voices);
     const before = { ...a.stats };
     const made = window.__panners.length;
     // (A step carries 30 m; `reach` halves it, so the yard is wide enough.)
     a.play('footstep', { at: { x: at.x, y: at.y + 300, z: at.z }, reach: 0.5 });
     const culled = a.stats.culled - before.culled;
     a.play('footstep', { at, reach: 0.5 });
-    const voice = a.voices.find((v) => v.ear === 1) ?? null;
+    const voice = a.voices.find((v) => v.ear === 1 && !ringing.has(v)) ?? null;
     window.__loop = a.loop('footstep', { at, gain: 0 });
     window.__loopAt = at;
     window.__loopPanner = window.__panners.at(-1);
@@ -28457,8 +28577,10 @@ async function sceneretentionFlow(browser) {
           },
         });
       });
-    // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise.)
-    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0${hooks ? '&keycard=1' : ''}`);
+    // (`keycard=1`: the key card as a new player's first matches show it; automation never does otherwise. `leaveprompt=1`:
+    // "Leave this game?", which every player's match has and automation leaves out: made anew for each match and left on
+    // the window, it held every match played until the page was closed, and no test or probe saw it.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&vote=0&leaveprompt=1${hooks ? '&keycard=1' : ''}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden && !!document.getElementById('nav-play'), null, { timeout: T(60000) });
     const cdp = await context.newCDPSession(page);
     await page.evaluate(() => {
@@ -28810,6 +28932,10 @@ async function sceneretentionFlow(browser) {
     check(atHome.every((h) => h.workers.length === 0), `${label}: no worker left at Home (${atHome.map((h) => (h.workers.length ? `${h.workers.length}: ${h.workers.join(' + ')}` : 0)).join()})`);
     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
+    // "Leave this game?" is a match's question only. (Asked last: the old listeners took themselves off at the first such
+    // event after their match, so any earlier it would have cleared away what they held.)
+    const asks = await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+    check(!asks, `${label}: back in the menu, a reload or a closed tab asks nothing`);
     await cdp.detach().catch(() => {});
     await context.close();
   };

@@ -7,8 +7,19 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
+- Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
+- Fixed: in MapMaker, the Structure Designer says so when you place something a structure can't hold (a pickup, a tile, a loose block); it took it, and Save left it out. A structure pasted there keeps its props and lights, and drawing a room no longer turns a mirrored structure over.
+- Fixed: in MapMaker, a building in a style of your own (My styles) keeps it when you delete or explode something else, copy the building to another map, place or update it from My structures, or save it in the Structure Designer. It went back to the theme's look. A building that has already lost its style is now listed among the map's problems: pick the style and click the building to put it back.
+- Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
+- Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
+- Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
+- **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
+- **Bots no longer get trapped behind a jump:** a bot that came back to a jump it had just made was counted as held up there, and the jump was then closed to every bot for the rest of the match. On Iron Coast that shut the only way out of a sunken floor, and bots piled up in it. And a bot that falls short of a jump counts as one miss: every hop it made down in the gap was a miss of its own, and three misses shut the jump too.
+- Fixed: in MapMaker, a door in a wall one bay long, such as that of a small room walled off in the corner of a bigger one, can be built. It failed, or left a map that could be neither drawn nor saved until you undid it (with some posts a slit, a window, an embrasure or a round arch did it too).
+- Fixed: a new round (Elimination, Bomb, Hostage Rescue, Breakthrough, each Fort Wars phase) starts everyone at their own spawns; part of a team could start far forward, where a teammate had finished the round before.
 - **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water (St. Jasper's pool, Saltmarsh Harbor's docks); bots no longer stay stuck there.
 - **Jump swims up from the bottom:** standing on the bottom of deep water, jump now takes you up; before, you could not leave the floor and drowned (Iron Tide's sea, Saltmarsh Harbor).
 - **No more torn ground round a basement open to the sky:** the ground by the edge of a basement room's roof at ground level (St. Jasper's, by the chapel) meets the roof instead of hanging over it with a light gap.
@@ -27,14 +38,32 @@ made only on a commit that passed CI on a check branch.
 - Fixed: from far away, hedges, bushes and wide trees now stand as high as they do close by; they were drawn too low and off the ground, so a player behind a hedge could be seen from afar while the hedge still stopped the shots.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
+- Fixed: set pieces with a stair open to the sky now have a roof over it: the Pool Locker Wing (the stair up to the gallery), the Chapel Narthex, wide (both spiral stairs) and the Chapel Narthex at two storeys.
+- Fixed: the Pool Locker Wing's stone corner column stands on the ground (its lower half was missing).
+- Fixed: the Pool Locker Wing's outside walls and the Gym Front's two side walls are the gym's dark brick; they showed patches of the orange brick kept for indoors.
+- Fixed: the two-storey library set pieces are plaster indoors from floor to roof upstairs, and the Faceted Hall End's spiral stair is stone; the outside's roof shingles no longer show round the windows, in the corners or on the steps.
+- MapMaker: the Stair End Bay (3 floors) can have windows in its end wall (option **End front**): on every floor, in pairs, or over the lobby's door only. The one with the roof stair has the paired set too.
+- MapMaker: the Basement Stair Bay can end a hall (option **End**, Stone wall): a stone wall with a round-arched doorway to the outside.
+- MapMaker: the Gable Annex's bare west wall can have a blind stone arch or the tall leaded window of its other side (option **West wall**).
 - MapMaker: when the browser refuses a Save, the message now says whether your changes are safe in Open… as a draft, and after a refused Save as a copy, that you're now editing the copy.
 - Fixed: small and large bots now throw grenades and smoke, and shoot a Gravity Inverter in their way, as accurately as medium ones (they aimed from a medium body's height).
 - MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), undoing the Save of a structure with ten linked copies, or doing it again, takes about half as long as before; with one copy, or moving a set piece, about 30% less.
 - Fixed: in MapMaker, a ceiling light no longer hangs a few centimetres under its ceiling after you go up a level (until its next edit).
 - Fixed: a thin bright upright line no longer comes and goes in the sky due west (strongest at dusk).
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
+- Fixed: in big matches (more than 40 bots), bots waiting to respawn no longer take thinking time from the ones still fighting, which could answer a tick late while many were down.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
+- Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
+- Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
+- Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
+- Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
+- MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
+- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
+- **Matches no longer pile up in memory:** each match played from the menu stayed in the browser's memory after you left it, until the page was closed; it now goes with the match.
+- Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
+- Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
+- Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

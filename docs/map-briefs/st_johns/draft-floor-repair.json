@@ -1,0 +1,8 @@
+{
+ "$comment": "HELD, NOT APPROVED, NOT APPLIED: one small floor repair. The short way, in three MapMaker steps, with the shared cure for lawns beside floors (patches/LAWN_EDGES.md) in the game: that mends the rest by itself, here and on every map. Without the cure this walk would leave a bump of lawn on the paving: then take draft-floor-repair-alone.json instead. MAPMAKER_REQUESTS.md, section 3. Applies to today's map (after step 19). Replay: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-floor-repair.json",
+ "steps": [
+  {"op": "role", "id": "setpiece_184pwv0rae", "role": "roof", "value": {"material": "core.pbr_grass"}, "what": "East of the chapel: the cellar's ceiling, roof slates lying in the lawn, looks like the lawn"},
+  {"op": "pathmove", "id": "osm_992045160_18", "point": 7, "to": [-37.5, 48.0], "what": "The walk to the chapel goes round the porch's corner"},
+  {"op": "pathmove", "id": "osm_992045160_18", "point": 8, "to": [-37.4, 57.9], "what": "and along its front, touching the paving, so that it leads to the door"}
+ ]
+}

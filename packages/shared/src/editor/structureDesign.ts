@@ -9,15 +9,16 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
+import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
+import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
-import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { mirrorWidth, piecesFor, placePoint, placeYaw, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
-import type { BuildingData, BuildingEdge, BuildingStorey, MapDocument, MapEntity, Rotation, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingStorey, MapDocument, MapEntity, Rotation, SetPieceDefinition, SetPieceLookDef, SetPiecePlacement } from '../map/schema.ts';
 
 /** The scratch ground's least size (m): 16 bays a side (section 2). */
 export const DESIGN_GROUND = 64;
@@ -87,20 +88,6 @@ export function buildingOrigin(b: Pick<BuildingData, 'storeys'>): [number, numbe
   return [Math.min(...bays.map((p) => p[0])), Math.min(...bays.map((p) => p[1]))];
 }
 
-/** A placement's anchor in whole bays from the map's origin (its cell, two bays a cell, and its `bay` offset). */
-export const anchorBays = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
-
-/** A placement at an anchor in whole bays (its cell and `bay` offset). */
-export function atAnchor<P extends SetPiecePlacement>(p: P, bx: number, by: number): P {
-  const x = Math.floor(bx / 2);
-  const y = Math.floor(by / 2);
-  const { bay: _b, ...rest } = p;
-  void _b;
-  const ox = bx - 2 * x;
-  const oy = by - 2 * y;
-  return { ...rest, x, y, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) } as P;
-}
-
 /** The world point (x, z) of a placement's frame origin (unturned: metre 0 of its frame). */
 const frameOrigin = (p: Pick<SetPiecePlacement, 'x' | 'y' | 'bay'>): [number, number] => {
   const [bx, by] = anchorBays(p);
@@ -118,9 +105,9 @@ export interface DesignStart {
  * The scratch map a structure is designed on (section 2): flat ground at the datum (64 m and more, room round the
  * structure), the map's theme and ground, a spawn at the south edge for Test structure, and the structure placed
  * unturned at level 0 (its datum on the ground) with its props and lights as the scratch map's own things. `def` null:
- * a new, empty structure.
+ * a new, empty structure. `looks`: where the styles of your own it names are found (the map's, then your library's).
  */
-export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null } = {}): DesignStart {
+export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null; looks?: readonly SetPieceLookDef[] } = {}): DesignStart {
   const base = newMapDocument('Structure Designer');
   const b = def?.building;
   // The structure's extent in bays (its frame), to size the ground round it and set it in the middle.
@@ -155,9 +142,26 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
     void _thumb;
     const inner: Built = { ...def, ...buildingDefinition(placement.piece, def.displayName, rest), packs: def.packs, family: def.family, category: def.category, ...(def.roles ? { roles: def.roles } : {}) };
     const entities = (things ?? []).map((t, i): MapEntity => ({ ...structuredClone(t), id: `design_thing_${i}`, position: [t.position[0] + origin[0], t.position[1], t.position[2] + origin[1]] }) as MapEntity);
-    doc = { ...doc, setPieceDefs: [inner], setPieces: [placement], entities: [...doc.entities, ...entities] };
+    const lookDefs = looksOf(def, opts.looks ?? []);
+    doc = { ...doc, setPieceDefs: [inner], ...(lookDefs.length ? { lookDefs } : {}), setPieces: [placement], entities: [...doc.entities, ...entities] };
   }
   return { doc, origin };
+}
+
+/**
+ * A prop or a light of the scratch map as the structure's own thing: where it stands and faces in the structure's frame
+ * (metre 0 of `P`'s frame), which is not the scratch map's once the structure was turned or mirrored there (R, M). The
+ * inverse of placePoint and placeYaw across the ground; heights stay from the datum.
+ */
+function thingInFrame(P: SetPiecePlacement, def: Pick<SetPieceDefinition, 'footprint'>, e: Extract<MapEntity, { kind: 'prop' | 'light' }>): Thing {
+  const { id: _id, ...rest } = e;
+  void _id;
+  const [ox, oz] = frameOrigin(P);
+  const [mx, z] = rotateXZ(e.position[0] - ox, e.position[2] - oz, ((4 - P.rotation) % 4) as Rotation);
+  const x = P.mirror ? mirrorWidth(def) * 2 * BAY - mx : mx;
+  const turned = P.rotation !== 0 || P.mirror;
+  const back = (yaw: number) => snapYaw(P.mirror ? P.rotation * (Math.PI / 2) - yaw : yaw - P.rotation * (Math.PI / 2));
+  return { ...rest, position: [x, e.position[1], z], ...(turned && 'yaw' in rest && rest.yaw !== undefined ? { yaw: back(rest.yaw) } : {}) } as Thing;
 }
 
 /** The structure on the scratch map: its one building (null while it has none). */
@@ -166,10 +170,64 @@ export function designedBuilding(doc: MapDocument, library: SetPieceLibrary = bu
   return all.find((b) => b.placement.id === DESIGN_PLACEMENT) ?? all[0] ?? null;
 }
 
+/** Props and lights: what a structure holds besides its parts (question 7). */
+const isThing = (e: MapEntity): e is Extract<MapEntity, { kind: 'prop' | 'light' }> => e.kind === 'prop' || e.kind === 'light';
+
+/** Why an edit of the scratch map can't be (Save would lose what it places), in plain words; null when it can. */
+function designRefusal(before: MapDocument, after: MapDocument, library: SetPieceLibrary): string | null {
+  // Everything placed that is no part of the structure: tiles, gameplay pieces, blocks, fixed set pieces, paths, bot hints, notes.
+  const strays = (d: MapDocument) => {
+    const pieces = piecesFor(d, library);
+    const fixed = (d.setPieces ?? []).filter((p) => !isBuilding(pieces.get(p.piece)));
+    return d.classicStructure.tiles.length + d.entities.filter((e) => !isThing(e)).length + fixed.length + (d.paths?.length ?? 0) + (d.botHints?.length ?? 0) + (d.editorNotes?.length ?? 0);
+  };
+  if (strays(after) > strays(before)) return 'a structure holds only its parts, props and lights; anything else goes on the map';
+  if (after.entities.filter(isThing).length > DESIGN_THING_LIMIT) return `a structure holds at most ${DESIGN_THING_LIMIT} props and lights`;
+  // (Joined, a mirrored building would come out unmirrored, somewhere else than it stands: mergeCommand.)
+  const all = buildingsOn(after, library);
+  return all.length > 1 && all.some((b) => b.placement.mirror) ? 'a mirrored structure takes no more parts; mirror it back first (M)' : null;
+}
+
+/**
+ * A structure brought onto the scratch map (pasted) made a plain building of it, as designerMap opens one: its props
+ * and lights come out as the scratch map's own, where they stand (joined as it came, they would be lost), and it has no
+ * rev or thumbnail. Nothing to do for a building drawn there.
+ */
+function unpackCommands(doc: MapDocument, library: SetPieceLibrary): EditCommand[] {
+  const packed = buildingsOn(doc, library).filter(({ def }) => def.building.things || def.building.rev !== undefined || def.building.thumb);
+  if (!packed.length) return [];
+  const taken = new Set(doc.entities.map((e) => e.id));
+  let n = 0;
+  const freeId = () => {
+    while (taken.has(`design_thing_${n}`)) n++;
+    return `design_thing_${n++}`;
+  };
+  // (Its height over its own ground goes with the join: everything in the designer stands on one datum.)
+  const entities = packed.flatMap(({ placement: p, def }) =>
+    (def.building.things ?? []).map((t): MapEntity => ({ ...structuredClone(t), id: freeId(), position: placePoint({ ...p, lift: 0 }, def, t.position), yaw: placeYaw(p, t.yaw ?? 0) })),
+  );
+  const plain = new Map(
+    packed.map(({ def }): [string, Built] => {
+      const { things: _t, rev: _r, thumb: _th, ...building } = def.building;
+      void _t;
+      void _r;
+      void _th;
+      return [def.id, { ...def, ...buildingDefinition(def.id, def.displayName, building), packs: def.packs, family: def.family, category: def.category, ...(def.roles ? { roles: def.roles } : {}) }];
+    }),
+  );
+  const before = doc.setPieceDefs ?? null;
+  return [
+    { kind: 'setSetPieceDefs', before, after: [...(before ?? []).filter((d) => !plain.has(d.id)), ...plain.values()] },
+    ...(entities.length ? [{ kind: 'addEntities', entities } as const] : []),
+  ];
+}
+
 /**
  * A command on the scratch map with every building it leaves joined into one (the structure): a room drawn apart, or a
  * basement drawn under the ground storey, joins it in the same undo step (the join rule of section 11 holds for parts
- * that touch; the designer holds one structure). The ground grows when the structure nears its edge.
+ * that touch; the designer holds one structure), and so does a structure pasted there, with its props and lights. The
+ * ground grows when the structure nears its edge. Throws, with the reason in plain words, for what a structure can't
+ * hold: taken in, Save would lose it.
  */
 export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: SetPieceLibrary = builtInSetPieces()): EditCommand {
   let after: MapDocument;
@@ -179,6 +237,12 @@ export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: Se
     return cmd;
   }
   const commands: EditCommand[] = [cmd];
+  for (const c of unpackCommands(after, library)) {
+    commands.push(c);
+    after = applyCommand(after, c);
+  }
+  const refused = designRefusal(doc, after, library);
+  if (refused) throw new Error(refused);
   const all = buildingsOn(after, library);
   if (all.length > 1) {
     const main = all.find((b) => b.placement.id === DESIGN_PLACEMENT) ?? all[0]!;
@@ -218,8 +282,6 @@ export interface DesignedStructure {
   building: BuildingData;
   /** Where its frame's metre 0 now lies on the scratch ground (world x, z). */
   origin: [number, number];
-  /** Props and lights left out (more than the limit), and gameplay pieces (they stay on the map: question 7). */
-  leftOut: number;
 }
 
 /** The structure as Save takes it from the scratch map: null when nothing is built. */
@@ -243,20 +305,13 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
   const building = shiftBuilding(levelled, -mx, -my);
   const [px, pz] = frameOrigin(P);
   const origin: [number, number] = [px + mx * BAY, pz + my * BAY];
-  const things: Thing[] = [];
-  let leftOut = 0;
-  for (const e of doc.entities) {
-    if (e.id === DESIGN_SPAWN) continue;
-    if ((e.kind !== 'prop' && e.kind !== 'light') || things.length >= DESIGN_THING_LIMIT) {
-      leftOut++;
-      continue;
-    }
-    const { id: _id, ...rest } = e;
-    void _id;
-    const r = (v: number) => Math.round(v * 1000) / 1000;
-    things.push({ ...rest, position: [r(e.position[0] - origin[0]), r(e.position[1]), r(e.position[2] - origin[1])] } as Thing);
-  }
-  return { building: { ...building, ...(things.length ? { things } : {}) }, origin, leftOut };
+  // (Nothing else stands there, nor more of them than it holds: withDesignJoined refuses it as it is placed.)
+  const things = doc.entities.filter(isThing).map((e): Thing => {
+    const t = thingInFrame(P, b.def, e);
+    const r = (v: number) => Math.round(v * 1000) / 1000 + 0;
+    return { ...t, position: [r(t.position[0] - mx * BAY), r(t.position[1]), r(t.position[2] - my * BAY)] };
+  });
+  return { building: { ...building, ...(things.length ? { things } : {}) }, origin };
 }
 
 export interface StructureSave {
@@ -273,18 +328,20 @@ export interface StructureSave {
  * Save (section 3): the designed structure as definition `id` (its name, its rev one more than `prev`'s, the thumbnail
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
  * every copy's anchor moved by how far the structure's origin moved (`moved`, in the structure's frame, whole bays),
- * turned with the copy, so none jumps. Snap copies are re-seated on the ground under their new footprint.
+ * turned with the copy, so none jumps, a mirrored one included (`copyInPlace`). Snap copies are re-seated on the
+ * ground under their new footprint. `looks`: the scratch map's own looks; those the structure names go into the map
+ * with it, as they do when a style is chosen on the map. Throws when the map can't hold them (its limit).
  */
 export function saveStructureCommand(
   map: MapDocument,
   designed: Pick<DesignedStructure, 'building'>,
-  opts: { id: string; displayName: string; prev: Built | null; moved: [number, number]; thumb?: BuildingData['thumb'] | null },
+  opts: { id: string; displayName: string; prev: Built | null; moved: [number, number]; thumb?: BuildingData['thumb'] | null; looks?: readonly SetPieceLookDef[] },
 ): StructureSave {
   const rev = (opts.prev?.building.rev ?? 0) + 1;
   const thumb = opts.thumb === null ? undefined : (opts.thumb ?? opts.prev?.building.thumb);
-  // (v69: the style is the designed one's. The scratch map opens with the structure's own, so it is there unless changed.)
+  // (The structure as designed, its style and roof too: the scratch map opens with the structure's own, so what nobody
+  // changed is there. Until 2026-12-22 the roof it had before won here, and one chosen in the designer was lost.)
   const building: BuildingData = { ...designed.building, rev, ...(thumb ? { thumb } : {}) };
-  if (opts.prev?.building.roof) building.roof = opts.prev.building.roof;
   const base = buildingDefinition(opts.id, opts.displayName, building);
   const def: Built = { ...base, category: 'My structures', ...(opts.prev ? { packs: opts.prev.packs, ...(opts.prev.roles ? { roles: opts.prev.roles } : {}) } : {}), building };
   const prevId = opts.prev?.id;
@@ -293,29 +350,30 @@ export function saveStructureCommand(
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   const copies = prevId ? structureCopies(map, prevId) : [];
   if (copies.length) {
-    const [dx, dy] = opts.moved;
-    const after = copies.map((p) => {
-      const [rx, ry] = rotateXZ(dx, dy, p.rotation);
-      const [ax, ay] = anchorBays(p);
-      const moved = atAnchor({ ...p, piece: def.id }, ax + (p.mirror ? -rx : rx), ay + ry);
-      return reseated(map.terrain, moved, def);
-    });
+    const was = defsBefore?.find((d) => d.id === prevId) ?? opts.prev!;
+    const after = copies.map((p) => reseated(map.terrain, { ...copyInPlace(p, was, def, opts.moved), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after });
   }
+  const looks = mapLooksCommand(map, { setPieces: map.setPieces, setPieceDefs: defsAfter }, opts.looks);
+  if (looks && 'error' in looks) throw new Error(looks.error);
+  if (looks) commands.push(looks);
   const n = copies.length;
   const label = n ? `${def.displayName} changed: ${n} cop${n === 1 ? 'y' : 'ies'}` : `${def.displayName} saved`;
   return { def, command: { kind: 'batch', commands }, label, copies: n };
 }
 
-/** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are). */
-export function updateStructureCommand(map: MapDocument, from: Built): EditCommand | { error: string } {
+/** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are), the styles of your own it names brought along from `looks` (your library's) where the map hasn't got them. */
+export function updateStructureCommand(map: MapDocument, from: Built, looks: Iterable<SetPieceLookDef> = []): EditCommand | { error: string } {
   const defsBefore = map.setPieceDefs ?? null;
   const was = defsBefore?.find((d) => d.id === from.id);
   if (!was) return { error: `${from.displayName} is not in this map` };
   const defsAfter = defsBefore!.map((d) => (d.id === from.id ? from : d));
   const copies = structureCopies(map, from.id);
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, p, from)) });
+  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, copyInPlace(p, was, from), from)) });
+  const brought = bringLooksCommand(map, from, looks);
+  if (brought && 'error' in brought) return brought;
+  if (brought) commands.push(brought);
   return { kind: 'batch', commands };
 }
 
@@ -344,7 +402,7 @@ const WALK_THROUGH = /door|arch|wide|open/;
 
 /**
  * The designer's issues (section 2): nothing built yet, the ground storey with no way in, a basement or an upper storey
- * no stair reaches, the part count near the limit, and what Save leaves out.
+ * no stair reaches, and the part count near the limit.
  */
 export function designIssues(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): DesignIssue[] {
   const out: DesignIssue[] = [];
@@ -371,13 +429,9 @@ export function designIssues(doc: MapDocument, library: SetPieceLibrary = builtI
     if (reached.has(s.z) || !zs.has(0)) continue;
     out.push(s.z < 0 ? { severity: 'warning', message: `${levelName(s.z)}: no way down (a Stair on ${levelName(s.z)} up to the level above)` } : { severity: 'warning', message: `${levelName(s.z)}: no way up (a Stair on ${levelName(s.z - 1)})` });
   }
-  const parts = b.def.parts.length + doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'light').length;
+  const parts = b.def.parts.length + doc.entities.filter(isThing).length;
   if (parts > DESIGN_PART_LIMIT) out.push({ severity: 'error', message: `${parts} parts: a structure holds at most ${DESIGN_PART_LIMIT}` });
   else if (parts >= DESIGN_PART_WARN) out.push({ severity: 'warning', message: `${parts} parts: near the limit of ${DESIGN_PART_LIMIT}` });
-  const things = doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'light').length;
-  if (things > DESIGN_THING_LIMIT) out.push({ severity: 'error', message: `${things} props and lights: a structure holds at most ${DESIGN_THING_LIMIT}` });
-  const gameplay = doc.entities.filter((e) => e.id !== DESIGN_SPAWN && e.kind !== 'prop' && e.kind !== 'light').length;
-  if (gameplay) out.push({ severity: 'info', message: `${gameplay} gameplay piece${gameplay === 1 ? '' : 's'} (spawns, pickups, doors…) stay on the map: Save leaves ${gameplay === 1 ? 'it' : 'them'} out` });
   return out;
 }
 

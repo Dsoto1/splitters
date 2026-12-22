@@ -6,8 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  blockBoxes,
   buildingDefinition,
   builtInSetPieces,
+  copySelection,
+  DESIGN_PLACEMENT,
+  DESIGN_SPAWN,
   designIssues,
   designTestStart,
   designedBuilding,
@@ -15,14 +19,26 @@ import {
   designerMap,
   designerOutline,
   outlineEntries,
+  pasteCommand,
   expandSetPieces,
+  mirrorSetPieceCommand,
   newMapDocument,
+  newScenarioEntities,
   newTerrain,
   newerInLibrary,
   openingCommand,
+  placePoint,
+  placePresetCommand,
   placeStructureCommand,
+  placeYaw,
+  plinthCommand,
+  presetTiles,
   roomCommand,
+  ROOF_KINDS,
+  rotateSetPieceCommand,
   saveStructureCommand,
+  SCENARIO_PALETTE,
+  setRoofCommand,
   stairCommand,
   structureDatum,
   structureGroups,
@@ -32,6 +48,7 @@ import {
   type BuildingData,
   type EditCommand,
   type MapDocument,
+  type MapEntity,
   type SetPieceDefinition,
 } from '../src/index.ts';
 
@@ -199,6 +216,369 @@ describe('Save', () => {
   it('the outliner groups copies under their structure', () => {
     const g = structureGroups(mapWithCopies(), lib);
     expect([...g.values()]).toEqual(['Gatehouse', 'Gatehouse', 'Gatehouse']);
+  });
+});
+
+describe('a structure that is also in My structures', () => {
+  // MapMaker hands its tools the shipped pieces and the player's own together (EditorApp.placeLib): the structure as it
+  // was last saved there has the id of the map's own version.
+  const mine = { pieces: new Map([...lib.pieces, ['local.gatehouse', gatehouse() as SetPieceDefinition]]), packs: lib.packs };
+  const edges = (d: SetPieceDefinition | undefined) => d?.building?.storeys.find((s) => s.z === 0)?.edges ?? {};
+
+  it('on the map: a change starts from the version there, so the changes before it stay', () => {
+    let doc = mapWithCopies();
+    const bay = (dx: number): [number, number] => {
+      const p = doc.setPieces![0]!;
+      return [p.x * 2 + (p.bay?.[0] ?? 0) + dx, p.y * 2 + (p.bay?.[1] ?? 0)];
+    };
+    const change = (r: { command: EditCommand } | { error: string }) => (doc = applyCommand(doc, cmdOf(r)));
+    change(openingCommand(doc, { bay: bay(0), side: 'S' }, 0, 'window', false, mine));
+    change(openingCommand(doc, { bay: bay(2), side: 'S' }, 0, 'window', false, mine));
+    change(setRoofCommand(doc, doc.setPieces![0]!.id, 'gable', mine));
+    const now = doc.setPieceDefs!.find((d) => d.id === 'local.gatehouse')!;
+    expect(edges(now)).toEqual({ '0,0:S': 'window', '1,0:S': 'door', '2,0:S': 'window' });
+    expect(now.building!.roof).toBe('gable');
+  });
+
+  it('in the designer: every change stays, and Save saves the structure as it stands there', () => {
+    const def = gatehouse();
+    let { doc } = designerMap(def);
+    const p = doc.setPieces![0]!;
+    const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+    const change = (r: { command: EditCommand } | { error: string }) => (doc = applyCommand(doc, withDesignJoined(doc, cmdOf(r), mine)));
+    change(roomCommand(doc, { x0: ax + 3, y0: ay, x1: ax + 4, y1: ay + 1 }, 0, 'room', mine));
+    change(openingCommand(doc, { bay: [ax + 4, ay], side: 'S' }, 0, 'window', false, mine));
+    const d = designedStructure(doc, mine)!;
+    expect(d.building.storeys.find((s) => s.z === 0)!.bays).toHaveLength(10);
+    const map = mapWithCopies();
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
+    expect([s.def.building.rev, edges(s.def)['1,0:S'], edges(s.def)['4,0:S']]).toEqual([3, 'door', 'window']);
+  });
+});
+
+describe('Save writes the structure as it stands in the designer', () => {
+  /** The Gatehouse opened with `before` in its data, changed on the scratch map, then saved on a map with three copies. */
+  const saved = (before: Partial<BuildingData>, change: (doc: MapDocument) => MapDocument) => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, ...before }), category: 'My structures' } as Built;
+    const map: MapDocument = { ...mapWithCopies(), setPieceDefs: [def] };
+    const { doc, origin } = designerMap(def);
+    const there = change(doc);
+    const d = designedStructure(there, lib)!;
+    const moved: [number, number] = [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4];
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved });
+    return { def, there, s, after: applyCommand(map, s.command) };
+  };
+
+  it('its roof: every kind changed into every other, on the structure and on each of its copies', () => {
+    for (const from of ROOF_KINDS) {
+      for (const to of ROOF_KINDS) {
+        const r = saved({ roof: from }, (doc) => run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, to, lib)));
+        expect(r.s.def.building.roof, `${from} changed to ${to}`).toBe(to);
+        // The parts every copy is drawn and played with are that roof's.
+        expect(r.after.setPieceDefs![0]!.parts, `${from} changed to ${to}: its parts`).toEqual(buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, roof: to }).parts);
+      }
+    }
+  });
+
+  it('a roof nobody touches stays, also when a room is added', () => {
+    for (const roof of ROOF_KINDS) {
+      const r = saved({ roof }, (doc) => {
+        const p = doc.setPieces![0]!;
+        const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+        return run(doc, roomCommand(doc, { x0: ax + 3, y0: ay, x1: ax + 4, y1: ay + 1 }, 0, 'room', lib));
+      });
+      expect([r.s.def.building.roof, r.s.def.building.storeys.find((x) => x.z === 0)!.bays.length]).toEqual([roof, 10]);
+    }
+  });
+
+  it('everything else a structure holds: each setting changed, taken off, or left as it was', () => {
+    const settings: Partial<BuildingData> = {
+      style: 'timber',
+      roles: { stone: { material: 'core.pbr_brick_old', tint: null } },
+      paint: { '0:wall:h1,0': { material: 'core.pbr_steel', tint: '#aa2233' } },
+      hide: ['0:wall:h1,2'],
+      roof: 'gable',
+      posts: 'round',
+      off: ['rails'],
+      plinth: 0.5,
+    };
+    const base: BuildingData = { ...GATEHOUSE, storeys: GATEHOUSE.storeys.filter((x) => x.z === 0) };
+    const with_ = (doc: MapDocument, data: Partial<BuildingData>): MapDocument => {
+      const old = doc.setPieceDefs![0]! as Built;
+      const { rev: _rev, things: _things, ...rest } = { ...base, ...data };
+      return { ...doc, setPieceDefs: [{ ...old, ...buildingDefinition(old.id, old.displayName, rest) }] };
+    };
+    const plain = (b: BuildingData) => {
+      const { rev: _rev, ...rest } = b;
+      return rest;
+    };
+    for (const [name, value] of Object.entries(settings)) {
+      const one = { [name]: value } as Partial<BuildingData>;
+      const put = saved({ ...base }, (doc) => with_(doc, one));
+      expect(plain(put.s.def.building), `${name} put on`).toEqual({ ...plain(base), ...one });
+      const left = saved({ ...base, ...one }, (doc) => doc);
+      expect(plain(left.s.def.building), `${name} left as it was`).toEqual({ ...plain(base), ...one });
+      const off = saved({ ...base, ...one }, (doc) => with_(doc, {}));
+      expect(plain(off.s.def.building), `${name} taken off`).toEqual(plain(base));
+    }
+  });
+});
+
+describe('Save after the structure was turned or mirrored in the designer (R, M)', () => {
+  it('its props and lights stay where they stood against its walls, on every copy', () => {
+    const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', GATEHOUSE), category: 'My structures' } as Built;
+    // Points of the structure's own frame, with a facing: inside its south-west bay, by its east wall, up on its first floor.
+    const spots: { at: [number, number, number]; yaw: number }[] = [
+      { at: [-1, 0, 1], yaw: Math.PI / 4 },
+      { at: [6.5, 0, -2.25], yaw: Math.PI / 2 },
+      { at: [2, 4, -1], yaw: 0 },
+    ];
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const { doc: start, origin } = designerMap(def);
+        let doc: MapDocument = start;
+        if (rotation) doc = run(doc, rotateSetPieceCommand(doc, DESIGN_PLACEMENT, rotation, undefined, lib));
+        if (mirror) doc = run(doc, mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib));
+        const p = doc.setPieces![0]!;
+        expect([p.rotation, p.mirror]).toEqual([rotation, mirror]);
+        const here = doc.setPieceDefs![0]!;
+        const things = spots.flatMap((s, i): MapEntity[] => [
+          { id: `crate_${i}`, kind: 'prop', model: 'prop.cargo_wooden_crate', position: placePoint(p, here, s.at), yaw: placeYaw(p, s.yaw), scale: 1, solid: true, tint: null },
+          { id: `lamp_${i}`, kind: 'light', position: placePoint(p, here, [s.at[0], s.at[1] + 2, s.at[2]]), yaw: placeYaw(p, s.yaw), color: '#fff1d6', intensity: 1, range: 10, fixture: 'ceiling' },
+        ]);
+        doc = { ...doc, entities: [...doc.entities.filter((e) => e.id === DESIGN_SPAWN), ...things] };
+        const d = designedStructure(doc, lib)!;
+        const name = `${rotation * 90}°${mirror ? ', mirrored' : ''}`;
+        expect(d.building.things!.map((t) => t.position.map((v) => +v.toFixed(2))), name).toEqual(spots.flatMap((s) => [s.at, [s.at[0], s.at[1] + 2, s.at[2]]]));
+        expect(d.building.things!.map((t) => +t.yaw.toFixed(4)), name).toEqual(spots.flatMap((s) => [+s.yaw.toFixed(4), +s.yaw.toFixed(4)]));
+        // The saved structure with that same turn shows what the designer showed.
+        const s = saveStructureCommand({ ...doc, setPieceDefs: [def], setPieces: [] }, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
+        expect(d.origin, name).toEqual(origin);
+        const seen = (m: MapDocument) => expandSetPieces(m, lib).map.entities.filter((e) => e.id !== DESIGN_SPAWN).map((e) => `${e.kind} ${e.position.map((v) => (Math.round(v * 100) / 100 + 0).toFixed(2))} ${e.kind === 'block' ? e.size.map((v) => v.toFixed(2)) : ''}`).sort();
+        expect(seen({ ...doc, setPieceDefs: [s.def], entities: doc.entities.filter((e) => e.id === DESIGN_SPAWN) }), name).toEqual(seen(doc));
+      }
+    }
+  });
+});
+
+describe('every copy stays where it stands as its structure grows or is cut back', () => {
+  const HOUSE: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], edges: { '1,0:S': 'door' } }], rev: 2 };
+  const house = (data: BuildingData = HOUSE): Built => ({ ...buildingDefinition('local.house', 'House', data), category: 'My structures' }) as Built;
+  const anchor = (doc: MapDocument): [number, number] => {
+    const p = doc.setPieces![0]!;
+    return [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+  };
+  /** The bays drawn against a side of the house whose south-west bay is (a, b). */
+  const SIDES: Record<string, (a: number, b: number, n: number) => { x0: number; y0: number; x1: number; y1: number }> = {
+    west: (a, b, n) => ({ x0: a - n, y0: b, x1: a - 1, y1: b + 1 }),
+    south: (a, b, n) => ({ x0: a, y0: b - n, x1: a + 2, y1: b - 1 }),
+    east: (a, b, n) => ({ x0: a + 3, y0: b, x1: a + 2 + n, y1: b + 1 }),
+    north: (a, b, n) => ({ x0: a, y0: b + 2, x1: a + 2, y1: b + 1 + n }),
+  };
+  /** An unturned copy of the house on a flat map, and one in each turn, mirrored and not. */
+  const TURNS = [false, true].flatMap((mirror) => ([0, 1, 2, 3] as const).map((rotation) => ({ mirror, rotation, name: `${mirror ? 'mirrored, ' : ''}turned ${rotation * 90}°` })));
+  const town = (mirror: boolean, rotation: 0 | 1 | 2 | 3): MapDocument => {
+    const d = newMapDocument('Town');
+    let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], terrain: { ...newTerrain(192, 2), baseY: -0.15 }, setPieceDefs: [house()] };
+    for (const [x, r] of [[-8, 0], [6, rotation]] as const) doc = applyCommand(doc, ok(placeStructureCommand(doc, doc.setPieceDefs![0]!, { x, y: 0, rotation: r, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
+    return mirror ? applyCommand(doc, ok(mirrorSetPieceCommand(doc, doc.setPieces![1]!.id, undefined, lib))) : doc;
+  };
+  /** Where two points of the house (in its south-west bay, by its door) are on the map, on each copy; `moved`: how far its own origin moved since (bays). */
+  const stands = (doc: MapDocument, [dx, dy]: [number, number] = [0, 0]) =>
+    doc.setPieces!.map((p) => ([[0, 0, 0], [2, 0, -2]] as const).map(([x, y, z]) => placePoint(p, doc.setPieceDefs![0]!, [x - dx * 4, y, z - dy * 4])));
+  /** How many of each copy's parts are still drawn where they were: the same number on both. */
+  const still = (was: MapDocument, now: MapDocument) =>
+    was.setPieces!.map((p) => {
+      const there = new Set(blocksOf(now, p.id));
+      return blocksOf(was, p.id).filter((b) => there.has(b)).length;
+    });
+
+  it('saved from the designer', () => {
+    for (const t of TURNS) {
+      const map = town(t.mirror, t.rotation);
+      for (const [side, rect] of Object.entries(SIDES)) {
+        for (const n of [1, 2]) {
+          const { doc, origin } = designerMap(house());
+          const d = designedStructure(run(doc, roomCommand(doc, rect(...anchor(doc), n), 0, 'room', lib)), lib)!;
+          const moved: [number, number] = [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4];
+          const after = applyCommand(map, saveStructureCommand(map, d, { id: 'local.house', displayName: 'House', prev: house(), moved }).command);
+          expect(stands(after, moved), `${t.name}: ${n} more to the ${side}`).toEqual(stands(map));
+          const [plain, turned] = still(map, after);
+          expect(plain, `${side}, ${n}`).toBeGreaterThan(6);
+          expect(turned, `${t.name}: ${n} more to the ${side}`).toBe(plain);
+        }
+      }
+      // Cut back by its west side (which moves its origin a bay east), then by its east side.
+      for (const moved of [[1, 0], [0, 0]] as [number, number][]) {
+        const building: BuildingData = { ...HOUSE, storeys: [{ z: 0, bays: ['0,0', '1,0', '0,1', '1,1'], edges: { [moved[0] ? '0,0:S' : '1,0:S']: 'door' } }] };
+        const after = applyCommand(map, saveStructureCommand(map, { building }, { id: 'local.house', displayName: 'House', prev: house(), moved }).command);
+        expect(stands(after, moved), `${t.name}: cut back ${moved[0] ? 'west' : 'east'}`).toEqual(stands(map));
+      }
+    }
+  });
+
+  it('changed with Edit in place on another copy', () => {
+    for (const t of TURNS) {
+      const map = town(t.mirror, t.rotation);
+      for (const [side, rect] of Object.entries(SIDES)) {
+        for (const n of [1, 2]) {
+          const after = applyCommand(map, ok(roomCommand(map, rect(...anchor(map), n), 0, 'room', lib, { inPlace: map.setPieces![0]!.id })).command);
+          expect(after.setPieces).toHaveLength(2);
+          expect(stands(after), `${t.name}: ${n} more to the ${side}`).toEqual(stands(map));
+          const [plain, turned] = still(map, after);
+          expect(plain, `${side}, ${n}`).toBeGreaterThan(6);
+          expect(turned, `${t.name}: ${n} more to the ${side}`).toBe(plain);
+        }
+      }
+    }
+  });
+
+  it('joined with the building next to it, or set on a plinth whose steps widen it', () => {
+    for (const t of TURNS) {
+      // A shed two bays west of the first copy, and a room between them: one building after.
+      const base = town(t.mirror, t.rotation);
+      const [a, b] = anchor(base);
+      const map = applyCommand(base, ok(roomCommand(base, { x0: a - 4, y0: b, x1: a - 3, y1: b + 1 }, 0, 'room', lib)).command);
+      expect(map.setPieces).toHaveLength(3);
+      const joined = applyCommand(map, ok(roomCommand(map, { x0: a - 2, y0: b, x1: a - 1, y1: b + 1 }, 0, 'room', lib, { inPlace: map.setPieces![0]!.id })).command);
+      expect(joined.setPieces).toHaveLength(2);
+      expect(stands(joined), `${t.name}: joined`).toEqual(stands(base));
+      // The steps up to a door in its west wall stand on the cell next to it.
+      const low: MapDocument = { ...base, setPieceDefs: [house({ ...HOUSE, storeys: [{ ...HOUSE.storeys[0]!, edges: { '0,0:W': 'door' } }] })] };
+      const up = applyCommand(low, ok(plinthCommand(low, low.setPieces![0]!.id, 1, lib)).command);
+      const cells = (doc: MapDocument) => doc.setPieceDefs![0]!.footprint.cells.length;
+      expect(cells(up)).toBeGreaterThan(cells(low));
+      const flat = (doc: MapDocument) => stands(doc).map((c) => c.map(([x, , z]) => [x, z]));
+      expect(flat(up), `${t.name}: on a plinth`).toEqual(flat(low));
+    }
+  });
+
+  it('updated to a newer one from My structures', () => {
+    const newer = house({ ...HOUSE, storeys: [{ ...HOUSE.storeys[0]!, bays: [...HOUSE.storeys[0]!.bays, '3,0', '3,1', '4,0', '4,1'] }], rev: 5 });
+    for (const t of TURNS) {
+      const map = town(t.mirror, t.rotation);
+      expect(stands(applyCommand(map, ok(updateStructureCommand(map, newer)))), t.name).toEqual(stands(map));
+    }
+  });
+});
+
+// Question 7: a structure holds its parts, props and lights. Until 2026-12-22 the designer took whatever its palettes
+// and the clipboard gave it, and Save dropped the rest: tiles without a word, the others "left out (they stay on the map)".
+describe('what a structure can\'t hold is refused as it is placed', () => {
+  const crate = (i: number): MapEntity => ({ id: `crate${i}`, kind: 'prop', model: 'prop.cargo_wooden_crate', position: [i % 20, 0, Math.floor(i / 20)], yaw: 0, scale: 1, solid: true, tint: null }) as never;
+  const entity = (e: object): EditCommand => ({ kind: 'addEntities', entities: [{ id: 'e1', position: [10, 0, 10], ...e } as never] });
+  const fixed = [...lib.pieces.values()].find((d) => !d.building)!;
+  const path = { id: 'path1', kind: 'road', points: [[0, 0, 0], [8, 0, 0]], width: 4 };
+  const strays: Record<string, EditCommand> = {
+    'a floor tile': { kind: 'addTiles', tiles: [{ id: 't1', tile: 'core.room', x: 4, y: 4, z: 0, rotation: 0 }] },
+    'a pickup': entity({ kind: 'pickup', item: 'core.health_small', respawnSeconds: null }),
+    'a ladder': entity({ kind: 'ladder', yaw: 0, height: 4 }),
+    'a second spawn': entity({ kind: 'spawn', yaw: 0, faction: null }),
+    'a fixed set piece': { kind: 'addSetPieces', setPieces: [{ id: 'f1', piece: fixed.id, x: 4, y: 4, z: 0, rotation: 0, mirror: false }] },
+    'a path': { kind: 'setPaths', before: null, after: [path as never] },
+    'a prop with a pickup (one paste)': { kind: 'batch', commands: [{ kind: 'addEntities', entities: [crate(1)] }, entity({ kind: 'pickup', item: 'core.health_small', respawnSeconds: null })] },
+  };
+
+  it.each(Object.keys(strays))('%s', (what) => {
+    for (const { doc } of [designerMap(gatehouse()), designerMap(null)]) expect(() => withDesignJoined(doc, strays[what]!, lib)).toThrow('a structure holds only its parts, props and lights; anything else goes on the map');
+  });
+
+  it('props and lights go in, 256 of them at most; more can always be taken away', () => {
+    const { doc } = designerMap(gatehouse());
+    const lamp = entity({ kind: 'light', color: '#ffffff', intensity: 1, range: 6 });
+    const with2 = run(doc, lamp);
+    const full = run(with2, { kind: 'addEntities', entities: Array.from({ length: 254 }, (_, i) => crate(i)) });
+    expect(designedStructure(full, lib)!.building.things).toHaveLength(256);
+    expect(() => withDesignJoined(full, { kind: 'addEntities', entities: [crate(300)] }, lib)).toThrow('a structure holds at most 256 props and lights');
+    expect(designedStructure(run(full, { kind: 'removeEntities', entities: [crate(3)] }), lib)!.building.things).toHaveLength(255);
+  });
+
+  /** Where the map is solid, on a half-metre grid at five heights (its floors, walls, over its doors, its roof): the same shape, however its parts are cut. */
+  const solid = (doc: MapDocument): string[] => {
+    const at = new Set<string>();
+    const steps = (lo: number, hi: number) => Array.from({ length: Math.max(0, Math.floor((hi - 0.1) * 2) - Math.ceil((lo - 0.1) * 2) + 1) }, (_, i) => (Math.ceil((lo - 0.1) * 2) + i) / 2 + 0.1);
+    for (const { min, max } of blockBoxes(expandSetPieces(doc, lib).map))
+      for (const y of [-0.3, 1, 2.9, 3.7, 4.2]) if (min[1] < y && y < max[1]) for (const x of steps(min[0], max[0])) for (const z of steps(min[2], max[2])) at.add(`${x.toFixed(1)} ${y} ${z.toFixed(1)}`);
+    return [...at].sort();
+  };
+
+  const HUT = {
+    roof: 'flat',
+    storeys: [{ z: 0, bays: ['0,0', '1,0', '2,0', '2,1'], edges: { '1,0:S': 'door' } }],
+    things: [...GATEHOUSE.things!, { kind: 'light', position: [-1, 3, -3], yaw: 0.5, color: '#ffffff', intensity: 1, range: 6 }],
+    rev: 4,
+    thumb: { yaw: 1, pitch: 0.4 },
+  } as BuildingData;
+  /** A Hut copied off a map (Ctrl+C) where it stands turned, and mirrored. */
+  const copied = (rotation: 0 | 1 | 2 | 3, mirror: boolean) => {
+    const hut = { ...buildingDefinition('local.hut', 'Hut', HUT), category: 'My structures' } as Built;
+    const town = { ...newMapDocument('Town'), setPieceDefs: [hut] };
+    const map = applyCommand(town, ok(placeStructureCommand(town, hut, { x: 2, y: 2, rotation, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
+    const id = map.setPieces!.at(-1)!.id;
+    return ok(copySelection(mirror ? applyCommand(map, ok(mirrorSetPieceCommand(map, id, undefined, lib))) : map, { tiles: [], entities: [], setPieces: [id] }, undefined, lib));
+  };
+  const pasted = (doc: MapDocument, clip: ReturnType<typeof copied>) => ok(pasteCommand(doc, clip, [5, 5], 0, undefined, lib)).command;
+
+  it('a structure pasted there joins with its props and lights, each where it stood against its walls', () => {
+    for (const [rotation, mirror] of [[0, false], [1, false], [2, false], [3, false], [0, true], [3, true]] as const) {
+      const clip = copied(rotation, mirror);
+      // (Mirrored, only as the structure itself: see below.)
+      for (const start of [designerMap(null).doc, ...(mirror ? [] : [designerMap(gatehouse()).doc])]) {
+        const paste = pasted(start, clip);
+        const drawn = expandSetPieces(applyCommand(start, paste), lib).map.entities;
+        const things = (list: readonly MapEntity[]) => list.flatMap((e) => (e.kind === 'prop' || e.kind === 'light' ? [[e.kind, ...e.position, 'yaw' in e ? (e.yaw ?? 0) : 0].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join(' ')] : [])).sort();
+        const after = run(start, paste);
+        expect(after.setPieces, `turn ${rotation} ${mirror}`).toHaveLength(1);
+        expect(new Set(after.entities.map((e) => e.id)).size).toBe(after.entities.length);
+        expect(things(after.entities)).toEqual(things(drawn));
+        expect(solid(after), `turn ${rotation} ${mirror}`).toEqual(solid(applyCommand(start, paste)));
+        const saved = designedStructure(after, lib)!.building;
+        expect(saved.things).toHaveLength(things(drawn).length);
+        expect([saved.rev, saved.thumb]).toEqual([undefined, undefined]);
+      }
+    }
+  });
+});
+
+describe('a mirrored structure in the designer', () => {
+  // Joined, it came out unmirrored, half of it somewhere else (main until 2026-12-22): a room drawn after M turned the house over.
+  const MIRRORED = 'a mirrored structure takes no more parts; mirror it back first (M)';
+  it('takes no more rooms until it is mirrored back', () => {
+    const { doc } = designerMap(gatehouse());
+    const turned = applyCommand(doc, ok(mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib)));
+    const room = { x0: 20, y0: 0, x1: 21, y1: 1 };
+    expect(() => run(turned, roomCommand(turned, room, 0, 'room', lib))).toThrow(MIRRORED);
+    const back = applyCommand(turned, ok(mirrorSetPieceCommand(turned, DESIGN_PLACEMENT, undefined, lib)));
+    expect(designedBuilding(run(back, roomCommand(back, room, 0, 'room', lib)), lib)!.def.building.storeys.find((s) => s.z === 0)!.bays).toHaveLength(10);
+  });
+
+  it('is not joined when pasted beside another', () => {
+    const { doc } = designerMap(gatehouse());
+    const map = mapWithCopies();
+    const id = map.setPieces![1]!.id;
+    const clip = ok(copySelection(applyCommand(map, ok(mirrorSetPieceCommand(map, id, undefined, lib))), { tiles: [], entities: [], setPieces: [id] }, undefined, lib));
+    const free = { ...clip, setPieceDefs: clip.setPieceDefs.map((d) => ({ ...d, id: 'local.other' })), setPieces: clip.setPieces.map((p) => ({ ...p, piece: 'local.other' })) };
+    expect(() => run(doc, pasteCommand(doc, free, [5, 5], 0, undefined, lib))).toThrow(MIRRORED);
+  });
+});
+
+describe('what the designer offers goes in', () => {
+  it('every preset as a building (its loose blocks stay out), every light as a light', () => {
+    const { doc } = designerMap(gatehouse());
+    let loose = 0;
+    for (const t of presetTiles()) {
+      const r = ok(placePresetCommand(doc, t.id, 6, 6, 0, 0, undefined, lib, true));
+      const after = run(doc, r);
+      expect(after.setPieces, t.id).toHaveLength(1);
+      expect(after.entities.length, t.id).toBe(doc.entities.length);
+      const onMap = applyCommand(doc, ok(placePresetCommand(doc, t.id, 6, 6, 0, 0, undefined, lib)).command);
+      expect(onMap.entities.length - doc.entities.length, t.id).toBe(r.without);
+      loose += r.without;
+    }
+    expect(loose).toBeGreaterThan(5);
+    const lights = SCENARIO_PALETTE.filter((e) => e.key.startsWith('light:'));
+    expect(lights.length).toBeGreaterThan(5);
+    for (const { key } of lights) expect(designedStructure(run(doc, { kind: 'addEntities', entities: newScenarioEntities(key, [1, 2, 1], 0, doc) }), lib)!.building.things!.length, key).toBeGreaterThan(1);
   });
 });
 

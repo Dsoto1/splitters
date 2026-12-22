@@ -24,6 +24,7 @@ import {
   newTerrain,
   placeStructureCommand,
   saveStructureCommand,
+  setThemeCommand,
   type BuildingData,
   type EditCommand,
   type MapDocument,
@@ -149,7 +150,7 @@ function shape(m: AbstractMesh): string {
     }
   const own = m instanceof Mesh && m.thinInstanceCount > 0 ? `${m.thinInstanceCount}:${m.thinInstanceGetWorldMatrices().map((x) => hash(x.asArray().map(r3).join(','))).reduce((a, b) => (a + b) | 0, 0)}` : '';
   // (Meshes numbered in the order they were made: the same whatever the number.)
-  const name = m.name.replace(/^(glass_panes|glass_bars)_\d+$/, '$1');
+  const name = m.name.replace(/^(glass_panes|glass_bars|backdrop_blocks_-?\d+_-?\d+)_\d+$/, '$1');
   return `${name}|${look(m.material)}|${r3(m.visibility)}|${m.computeWorldMatrix(true).asArray().map(r3).join(',')}|${n}|${idx.length}|${sum}|${area.toFixed(1)}|${own}`;
 }
 /** Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out). */
@@ -304,6 +305,51 @@ describe('the view after edits is what a fresh view draws', () => {
       ['an edit in place', (h, show) => (h.undo(), show)],
       ['done editing in place', () => ({ level: 0, showAll: false })],
     ]), 180_000);
+});
+
+describe('what a thing is drawn from', () => {
+  const thing = (e: object): MapEntity => ({ yaw: 0, ...e }) as unknown as MapEntity;
+  const things = [
+    thing({ id: 'cover', kind: 'block', position: [12, 0, 22], size: [2, 1, 2], material: null, tint: null, behaviour: 'breakable' }),
+    thing({ id: 'lamp', kind: 'light', position: [16, 2.4, 22], color: '#fff1d6', intensity: 1, range: 10, fixture: 'bulb' }),
+    thing({ id: 'gate_in', kind: 'portal', position: [20, 0, 22], size: [2.4, 3.2], pair: 'p', startEnabled: true, swirl: 'painted', color: '#ff8030' }),
+    thing({ id: 'gate_out', kind: 'portal', position: [26, 0, 22], size: [2.4, 3.2], pair: 'p', startEnabled: true, swirl: 'painted', color: '#ff8030' }),
+  ];
+  const side = (id: string, color: string) => ({ id, name: id, color, relations: {} });
+  const change = (id: string, to: object) => (h: EditHistory) => {
+    const e = h.doc.entities.find((x) => x.id === id)!;
+    h.execute('Change', { kind: 'updateEntities', before: [e], after: [{ ...e, ...to } as MapEntity] });
+  };
+
+  it('a breakable block with no material of its own takes the Structure theme; a light and a portal show their own colour as it changes', () =>
+    run([
+      ['placed', (h) => h.execute('Place', { kind: 'addEntities', entities: things })],
+      ['another theme', (h) => h.execute('Theme', setThemeCommand(h.doc, 'core.factory'))],
+      ['undone', (h) => void h.undo()],
+      ['done again', (h) => void h.redo()],
+      ["the light's colour", change('lamp', { color: '#3060ff' })],
+      ["a portal's colour", change('gate_in', { color: '#30ff60' })],
+    ]), 120_000);
+
+  it("a side's vehicle is drawn again when the side's colour changes, and nothing else is", async () => {
+    const d = newMapDocument('Sides');
+    const h = new EditHistory({
+      ...d,
+      factions: [side('red', '#d04a3a'), side('blue', '#3a6ad0')],
+      entities: [
+        ...d.entities,
+        thing({ id: 'ours', kind: 'mount', model: 'troop_buggy', position: [10, 0, 0], faction: 'red', respawnSeconds: 20 }),
+        thing({ id: 'theirs', kind: 'mount', model: 'troop_buggy', position: [16, 0, 0], faction: 'blue', respawnSeconds: 20 }),
+        thing({ id: 'nobodys', kind: 'mount', model: 'troop_buggy', position: [22, 0, 0], faction: null, respawnSeconds: 20 }),
+      ],
+    } as MapDocument);
+    const view = newView();
+    await draw(view, h.doc, { level: 0, showAll: false });
+    const before = view.redraws.nodes;
+    h.execute('Colour', { kind: 'setFactions', before: h.doc.factions, after: [side('red', '#20c060'), h.doc.factions[1]!] });
+    await draw(view, h.doc, { level: 0, showAll: false });
+    expect(view.redraws.nodes - before).toBe(1);
+  }, 60_000);
 });
 
 /** The parts of the map as drawn, by their meshes' names. */

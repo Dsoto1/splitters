@@ -208,6 +208,25 @@ sky: a bright upright line two pixels wide (dark among the stars of space), stro
 (and the stars of space) have that filter at 1 (`backdrop.ts`), which also covers the water, as it reads the same picture.
 Any new sky picture needs the same. Test: `packages/client/test/skySeam.test.ts`.
 
+### Where the map's ground ends
+
+The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so
+both bend in the same places. It used to take a height every 4 m from the nearest point, with straight lines between: over
+a dip it stood above the map's edge, and the sky showed under it as a thin bright line in the grass (over 10 cm on 24 of
+49 maps). Where walls or bounds reach up to 12 m past the terrain (`EDGE_STRIP`), a level strip fills what lies between;
+farther than that (the coverage map, 364 m) the land starts at the area's edge as before. The far plain and scenery keep
+their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
+itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
+triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
+A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
+same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
+trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
+`packages/client/test/coastEdge.test.ts`.
+
+In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
+ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
+scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
+
 ### Lamps' tiles: no dark band at the view's edge
 
 Map lamps light a pixel only if the lamp mask says the lamp reaches that pixel's screen tile (Babylon's clustered

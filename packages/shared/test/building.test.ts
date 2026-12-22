@@ -4,13 +4,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   BAY,
+  BUILDING_EDGE_STYLES,
   MAP_FORMAT_VERSION,
+  POST_LOOKS,
   applyCommand,
   boxBounds,
   buildMapDecor,
   buildMapGeometry,
   buildingDefinition,
   buildingsOn,
+  builtInSetPieces,
   isBuildNote,
   canonicalEdgeKey,
   checkSetPieceDefinition,
@@ -19,6 +22,7 @@ import {
   edgesLeftToNeighbours,
   deriveBuilding,
   eraseCommand,
+  expandSetPieces,
   gridEdgeOf,
   invertCommand,
   loadMap,
@@ -33,14 +37,17 @@ import {
   roomCommand,
   serializeMap,
   setPieceFootprint,
+  setPostsCommand,
   stairCommand,
   toFrame,
   toMap,
   visibleFaces,
   wallCommand,
   type BuildingData,
+  type BuildingEdgeStyle,
   type EditCommand,
   type MapDocument,
+  type PostLook,
   type TilePlacement,
   type WorldBox,
 } from '../src/index.ts';
@@ -595,5 +602,84 @@ describe('an opening on a wall cut back at a corner', () => {
       expect(min[2]).toBeGreaterThan(0.5 - 1e-6);
       expect(max[2]).toBeLessThan(4.25);
     }
+  });
+
+  // A door in the one-bay wall of a room walled off in a corner: its frame only just ran into the walls across, the
+  // plain blocks beside it came out 6 mm along, and a map block is 5 cm at least: such a map could be neither drawn nor,
+  // once saved, opened again (2026-12-22).
+  type Corner = 'SW' | 'SE' | 'NW' | 'NE';
+  /** A room of `n` × `m` bays with one of `w` × `h` walled off in a corner, and an opening in the last bay of one of its two walls. */
+  const cornerRoom = (n: number, m: number, w: number, h: number, corner: Corner, wall: 'north to south' | 'east to west', style: BuildingEdgeStyle, posts?: PostLook): MapDocument => {
+    const [toN, toE] = [corner[0] === 'S', corner[1] === 'W'];
+    const bays = (count: number, of: number, up: boolean) => Array.from({ length: count }, (_, k) => (up ? k : of - 1 - k));
+    const [xs, ys] = [bays(w, n, toE), bays(h, m, toN)];
+    const [x, y] = [xs.at(-1)!, ys.at(-1)!];
+    const across = (bay: [number, number]) => ({ bay, side: toN ? ('N' as const) : ('S' as const) });
+    const up = (bay: [number, number]) => ({ bay, side: toE ? ('E' as const) : ('W' as const) });
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: n - 1, y1: m - 1 }, 0));
+    doc = run(doc, wallCommand(doc, [...xs.map((bx) => across([bx, y])), ...ys.map((by) => up([x, by]))], 0));
+    if (posts) doc = run(doc, setPostsCommand(doc, doc.setPieces![0]!.id, posts));
+    return run(doc, openingCommand(doc, wall === 'east to west' ? across([x, y]) : up([x, y]), 0, style));
+  };
+  const rooms: [n: number, m: number, w: number, h: number][] = [[2, 2, 1, 1], [3, 3, 1, 1], [3, 3, 2, 1], [3, 3, 1, 2], [4, 3, 1, 1], [4, 3, 2, 1], [4, 3, 1, 2]];
+
+  it('a door in the one-bay wall of a room walled off in a corner is drawn, whatever the room, the corner and the wall', () => {
+    const undrawn: string[] = [];
+    let cases = 0;
+    for (const [n, m, w, h] of rooms) {
+      for (const corner of ['SW', 'SE', 'NW', 'NE'] as const) {
+        for (const wall of ['north to south', 'east to west'] as const) {
+          if ((wall === 'east to west' ? w : h) !== 1) continue;
+          cases++;
+          try {
+            expandSetPieces(cornerRoom(n, m, w, h, corner, wall, 'door'), builtInSetPieces());
+          } catch {
+            undrawn.push(`${n} × ${m} bays, ${w} × ${h} walled off at ${corner}, the wall ${wall}`);
+          }
+        }
+      }
+    }
+    expect(cases).toBe(40);
+    expect(undrawn).toEqual([]);
+  });
+
+  it('and its map, once saved, opens again: in MapMaker and in play', () => {
+    const doc = cornerRoom(2, 2, 1, 1, 'SW', 'north to south', 'door');
+    const editing = loadMap(serializeMap(doc), undefined, { forEditing: true, openWithErrors: true });
+    expect(editing.ok ? [] : editing.issues.map((e) => e.message)).toEqual([]);
+    const doors = played(doc).entities.filter((e) => e.kind === 'block' && e.doorways?.some((d) => d.style === 'door'));
+    expect(doors).toHaveLength(1);
+  });
+
+  it('every block of a wall is 5 cm along at least, beside every kind of opening and every look of posts', () => {
+    const four = ['0,0', '1,0', '0,1', '1,1'];
+    const places: [name: string, bays: string[], walls: Record<string, BuildingEdgeStyle>, at: string][] = [
+      ['a room walled off in a corner, its wall north to south', four, { '0,0:N': 'wall' }, '0,0:E'],
+      ['a room walled off in a corner, its wall east to west', four, { '0,0:E': 'wall' }, '0,0:N'],
+      ['four rooms', four, { '0,0:N': 'wall', '1,0:N': 'wall', '0,1:E': 'wall' }, '0,0:E'],
+      ['a room of one bay', ['0,0'], {}, '0,0:E'],
+      ['two rooms side by side', ['0,0', '1,0'], {}, '0,0:E'],
+    ];
+    const thin: string[] = [];
+    for (const [name, bays, walls, at] of places) {
+      for (const style of BUILDING_EDGE_STYLES) {
+        for (const posts of ['none', ...POST_LOOKS] as const) {
+          const { parts } = deriveBuilding({ roof: 'flat', posts, storeys: [{ z: 0, bays, edges: { ...walls, [at]: style } }] });
+          const least = Math.min(...parts.flatMap((p) => (p.kind === 'block' ? [p.size[0], p.size[2]] : [])));
+          if (least < 0.05) thin.push(`${name}, ${style}, posts ${posts}: ${least} m`);
+        }
+      }
+    }
+    expect(thin).toEqual([]);
+  });
+
+  it('the plain block beside it is there for the frame that would run into the wall across: that stays off', () => {
+    // (Timber posts: the middle of the frame's uprights is on the wall, 15 mm from its end. Without the plain blocks they
+    // would be drawn, partly in the post.)
+    const map = played(cornerRoom(2, 2, 1, 1, 'SW', 'north to south', 'door', 'timber'));
+    const wall = map.entities.find((e) => e.kind === 'block' && e.doorways?.some((d) => d.style === 'door'));
+    const frame = buildMapDecor(map).filter((b) => b.sourceId === wall!.id).map(boxBounds);
+    expect(frame.length).toBeGreaterThan(0);
+    expect(frame.filter((b) => b.max[1]! - b.min[1]! > 2)).toEqual([]);
   });
 });
