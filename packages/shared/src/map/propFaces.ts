@@ -99,33 +99,73 @@ function steadyProps(map: MapDocument): { e: PropEntity; i: number }[] {
  */
 export function propPatches(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[], lifts: ReadonlyMap<string, Vec3> = new Map()): PropPatch[] {
   const out: PropPatch[] = [];
-  for (const { e, i } of steadyProps(map)) {
-    const groups = table[e.model];
-    if (!groups?.length || !getProp(e.model)) continue;
-    const c = Math.cos(e.yaw);
-    const s = Math.sin(e.yaw);
-    const lift = lifts.get(e.id) ?? [0, 0, 0];
-    const pos: Vec3 = [e.position[0] + lift[0], e.position[1] + hungPropLift(boxes, e) + lift[1], e.position[2] + lift[2]];
-    // Model space to world: scale, turn about y (local +Z goes to (sin, cos)), move.
-    const world = (p: readonly number[]): Vec3 => {
-      const x = p[0]! * e.scale;
-      const z = p[2]! * e.scale;
-      return [pos[0] + x * c + z * s, pos[1] + p[1]! * e.scale, pos[2] - x * s + z * c];
+  for (const { e, i } of steadyProps(map)) if (table[e.model]?.length && getProp(e.model)) out.push(...patchesOf(e, i, table, hungPropLift(boxes, e), lifts.get(e.id) ?? [0, 0, 0]));
+  return out;
+}
+
+/** One prop's contact faces (entity `i` of its map), drawn `hung` higher and moved by `lift`. */
+function patchesOf(e: PropEntity, i: number, table: PropContactTable, hung: number, lift: Vec3): PropPatch[] {
+  const out: PropPatch[] = [];
+  const c = Math.cos(e.yaw);
+  const s = Math.sin(e.yaw);
+  const pos: Vec3 = [e.position[0] + lift[0], e.position[1] + hung + lift[1], e.position[2] + lift[2]];
+  // Model space to world: scale, turn about y (local +Z goes to (sin, cos)), move.
+  const world = (p: readonly number[]): Vec3 => {
+    const x = p[0]! * e.scale;
+    const z = p[2]! * e.scale;
+    return [pos[0] + x * c + z * s, pos[1] + p[1]! * e.scale, pos[2] - x * s + z * c];
+  };
+  const dir = (k: number): Vec3 => (k === 1 ? [0, 1, 0] : k === 0 ? [c, 0, -s] : [s, 0, c]);
+  for (const g of table[e.model]!) {
+    const [k, side, facing, , x0, y0, z0, x1, y1, z1] = g;
+    const lo = [x0, y0, z0];
+    const hi = [x1, y1, z1];
+    const [u, v] = k === 0 ? [1, 2] : k === 1 ? [0, 2] : [0, 1];
+    const corner = (a: number[], b: number[], ua: boolean, vb: boolean) => {
+      const p = [...a];
+      p[u] = ua ? b[u]! : a[u]!;
+      p[v] = vb ? b[v]! : a[v]!;
+      return world(p);
     };
-    const dir = (k: number): Vec3 => (k === 1 ? [0, 1, 0] : k === 0 ? [c, 0, -s] : [s, 0, c]);
-    for (const g of groups) {
-      const [k, side, facing, , x0, y0, z0, x1, y1, z1] = g;
-      const lo = [x0, y0, z0];
-      const hi = [x1, y1, z1];
-      const [u, v] = k === 0 ? [1, 2] : k === 1 ? [0, 2] : [0, 1];
-      const corner = (a: number[], b: number[], ua: boolean, vb: boolean) => {
-        const p = [...a];
-        p[u] = ua ? b[u]! : a[u]!;
-        p[v] = vb ? b[v]! : a[v]!;
-        return world(p);
-      };
-      const axis = dir(k);
-      out.push({ entity: i, id: e.id, axis, out: [axis[0] * side, axis[1] * side, axis[2] * side], facing, corners: [corner(lo, hi, false, false), corner(lo, hi, true, false), corner(lo, hi, true, true), corner(lo, hi, false, true)] });
+    const axis = dir(k);
+    out.push({ entity: i, id: e.id, axis, out: [axis[0] * side, axis[1] * side, axis[2] * side], facing, corners: [corner(lo, hi, false, false), corner(lo, hi, true, false), corner(lo, hi, true, true), corner(lo, hi, false, true)] });
+  }
+  return out;
+}
+
+/** A contact face as propCoplanar compares it: with its plane, its bounds, and its plane's bucket and the next one. */
+interface Flat {
+  p: PropPatch;
+  it: Item;
+  key: string;
+  next: string;
+}
+
+/**
+ * Each prop's faces so, not lifted, kept from one asking to the next by a caller who asks again and again (MapMaker,
+ * after every edit that moves a prop: nearly all of a map's props stand where they stood, and an entity is never changed
+ * in place).
+ */
+export type PropFlats = WeakMap<PropEntity, { table: PropContactTable; hung: number; flats: Flat[] }>;
+
+function propFlats(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[], lifts: ReadonlyMap<string, Vec3>, keep?: PropFlats): Flat[] {
+  const out: Flat[] = [];
+  for (const { e, i } of steadyProps(map)) {
+    if (!table[e.model]?.length || !getProp(e.model)) continue;
+    const hung = hungPropLift(boxes, e);
+    const lift = lifts.get(e.id);
+    let kept = keep?.get(e);
+    if (lift || !kept || kept.table !== table || kept.hung !== hung) {
+      const flats = patchesOf(e, i, table, hung, lift ?? [0, 0, 0]).map((p) => {
+        const d = dot(p.axis, p.corners[0]!);
+        return { p, it: { poly3: p.corners, n: p.axis, d, bb: boundsOf(p.corners) }, key: bucketKey(p.axis, d), next: bucketKey(p.axis, d, 1) };
+      });
+      kept = { table, hung, flats };
+      if (!lift) keep?.set(e, kept);
+    }
+    for (const f of kept.flats) {
+      f.p.entity = i;
+      out.push(f);
     }
   }
   return out;
@@ -176,15 +216,12 @@ function overlap(n: Vec3, at: readonly number[], a: readonly Vec3[], b: readonly
  * contact faces in one plane both seen from one side. The level ones are drawn right by the level's depth bias; the
  * prop ones by `propFlushLifts`.
  */
-export function propCoplanar(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[], faces: readonly RenderFace[], lifts: ReadonlyMap<string, Vec3> = new Map()): { level: PropOverlap[]; props: PropOverlap[] } {
-  const patches = propPatches(map, table, boxes, lifts);
-  const byPlane = new Map<string, { p: PropPatch; it: Item }[]>();
-  for (const p of patches) {
-    const it: Item = { poly3: p.corners, n: p.axis, d: dot(p.axis, p.corners[0]!), bb: boundsOf(p.corners) };
-    const key = bucketKey(p.axis, it.d);
-    let l = byPlane.get(key);
-    if (!l) byPlane.set(key, (l = []));
-    l.push({ p, it });
+export function propCoplanar(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[], faces: readonly RenderFace[], lifts: ReadonlyMap<string, Vec3> = new Map(), keep?: PropFlats): { level: PropOverlap[]; props: PropOverlap[] } {
+  const byPlane = new Map<string, Flat[]>();
+  for (const f of propFlats(map, table, boxes, lifts, keep)) {
+    const l = byPlane.get(f.key);
+    if (l) l.push(f);
+    else byPlane.set(f.key, [f]);
   }
   const near = (n: readonly number[], d: number) => [-1, 0, 1].flatMap((s) => byPlane.get(bucketKey(n, d, s)) ?? []);
   const level: PropOverlap[] = [];
@@ -204,7 +241,7 @@ export function propCoplanar(map: MapDocument, table: PropContactTable, boxes: r
   }
   const props: PropOverlap[] = [];
   const seen = new Set<string>();
-  const pair = (x: { p: PropPatch; it: Item }, y: { p: PropPatch; it: Item }) => {
+  const pair = (x: Flat, y: Flat) => {
     const [{ p, it }, { p: q, it: jt }] = x.p.entity < y.p.entity ? [x, y] : [y, x];
     if (q.entity === p.entity || apart(it.bb, jt.bb)) return;
     const along = dot(p.axis, q.axis);
@@ -218,10 +255,11 @@ export function propCoplanar(map: MapDocument, table: PropContactTable, boxes: r
     seen.add(key);
     props.push({ a: p.id, b: q.id, ...o, normal: n, outs: [p.out, q.out] });
   };
-  for (const [key, own] of byPlane) {
+  for (const own of byPlane.values()) {
     // This plane's patches and the next bucket's (planes straddling a rounding edge), swept along x.
-    const [nk, dk] = key.split(':');
-    const list = [...own, ...(byPlane.get(`${nk}:${Number(dk) + 1}`) ?? [])].sort((a, b) => a.it.bb[0]! - b.it.bb[0]!);
+    const next = byPlane.get(own[0]!.next);
+    if (own.length === 1 && !next) continue;
+    const list = [...own, ...(next ?? [])].sort((a, b) => a.it.bb[0]! - b.it.bb[0]!);
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         if (list[j]!.it.bb[0]! > list[i]!.it.bb[3]! + PROP_FLUSH) break;
@@ -237,14 +275,15 @@ export function propCoplanar(map: MapDocument, table: PropContactTable, boxes: r
  * map order; each one flush with props before it moves FLUSH_LIFT (or a few times that, past a neighbour that moved)
  * along the shared plane's normal, away from the other: a prop on a crate is drawn a hair higher, one of two
  * overlapping pieces (rail lengths laid end over end) a hair lower. A pair flush on several planes (one prop inside
- * another) gets a step on each axis, one a round. Run at load (the game and MapMaker views), drawn only.
+ * another) gets a step on each axis, one a round. Run at load (the game and MapMaker views), drawn only. `keep`: the
+ * props' faces from the last asking (PropFlats), for MapMaker's edits.
  */
-export function propFlushLifts(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[]): Map<string, Vec3> {
+export function propFlushLifts(map: MapDocument, table: PropContactTable, boxes: readonly WorldBox[], keep?: PropFlats): Map<string, Vec3> {
   const lifts = new Map<string, Vec3>();
   const index = new Map(map.entities.map((e, i) => [e.id, i]));
   const off = (id: string): Vec3 => lifts.get(id) ?? [0, 0, 0];
   for (let round = 0; round < 3; round++) {
-    const { props } = propCoplanar(map, table, boxes, [], lifts);
+    const { props } = propCoplanar(map, table, boxes, [], lifts, keep);
     if (!props.length) break;
     // Each pair once, as (earlier, later), with the way the later one moves off the earlier.
     const pairs = new Map<string, { earlier: string; n: Vec3; away: Vec3 }[]>();

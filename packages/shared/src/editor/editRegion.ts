@@ -74,6 +74,40 @@ export function inEditRegion(region: readonly EditRect[] | null, x: number, z: n
   return false;
 }
 
+/** The squares (m) `regionTest` sorts a region's rectangles into. */
+const TEST_SQUARE = 16;
+
+/**
+ * inEditRegion for many points of one region: the same answer, asked only of the rectangles in the point's own square. A
+ * structure's Save changes some two thousand rectangles (a part, a run of ground each), and a big map asks for each of
+ * its thousands of props and entities.
+ */
+export function regionTest(region: readonly EditRect[] | null): (x: number, z: number) => boolean {
+  if (!region) return () => true;
+  if (region.length < 8) return (x, z) => inEditRegion(region, x, z);
+  const squares = new Map<number, EditRect[]>();
+  const wide: EditRect[] = [];
+  const at = (v: number) => Math.floor(v / TEST_SQUARE);
+  const id = (c: number, r: number) => (c + 32768) * 65536 + (r + 32768);
+  for (const rect of region) {
+    const [c0, r0, c1, r1] = [at(rect[0]), at(rect[1]), at(rect[2]), at(rect[3])];
+    if ((c1 - c0 + 1) * (r1 - r0 + 1) > 1024) {
+      wide.push(rect);
+      continue;
+    }
+    for (let c = c0; c <= c1; c++)
+      for (let r = r0; r <= r1; r++) {
+        const l = squares.get(id(c, r));
+        if (l) l.push(rect);
+        else squares.set(id(c, r), [rect]);
+      }
+  }
+  return (x, z) => {
+    const l = squares.get(id(at(x), at(z)));
+    return (!!l && inEditRegion(l, x, z)) || (wide.length > 0 && inEditRegion(wide, x, z));
+  };
+}
+
 /**
  * Where the heights of ground `b` differ from `a`'s: each run of changed vertices along a row, a cell and `reach` (m)
  * wider all round (what stands on the ground reads it round itself: a prop under its footprint). Null when they can't
@@ -82,12 +116,15 @@ export function inEditRegion(region: readonly EditRect[] | null, x: number, z: n
 export function groundRegion(a: TerrainData | null, b: TerrainData | null, reach = 0): EditRect[] | null {
   if (!a || !b || a.cols !== b.cols || a.rows !== b.rows || a.spacing !== b.spacing || a.baseY !== b.baseY || a.origin[0] !== b.origin[0] || a.origin[1] !== b.origin[1]) return null;
   const out: EditRect[] = [];
+  if (a.heights === b.heights) return out;
+  const { heights: was, cols } = a;
+  const now = b.heights;
   const s = b.spacing;
   for (let r = 0; r < b.rows; r++) {
     let from = -1;
-    for (let c = 0; c <= b.cols; c++) {
-      const i = r * b.cols + c;
-      const changed = c < b.cols && a.heights[i] !== b.heights[i];
+    for (let c = 0; c <= cols; c++) {
+      const i = r * cols + c;
+      const changed = c < cols && was[i] !== now[i];
       if (changed && from < 0) from = c;
       if (!changed && from >= 0) {
         const z = b.origin[1] + r * s;

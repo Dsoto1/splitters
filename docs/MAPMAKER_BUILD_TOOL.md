@@ -399,6 +399,9 @@ move 883 → ~510 ms (the plants regrow when a piece's outline moves: phase 1 le
 - Props are re-bedded only inside the edit's region; the markers of light fixtures and hung props likewise.
 - The ports' check after each edit indexes the walls by 8 m square (each in every square it can reach), so a port
   looks at one square's list (`editor/setPieceEdit.ts`; about 260 ms a check on St. Jasper's before).
+- Since 2026-12-22 the ground (its heights, tunnels and basements), the roads' ribbons, the plants, the outlines and the
+  parts an undo brings back are redrawn the same way, only where the edit reached
+  (docs/perf/2026-12-22-mapmaker-save.md).
 
 **The arched opening by a corner.** A wall along a building's z stops at the wall along x (plain corners), so an
 opening centred on its bay edge could run into the crossing wall: a round arch in an inside wall lost its jamb, half
