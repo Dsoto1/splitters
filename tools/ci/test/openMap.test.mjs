@@ -2,7 +2,7 @@
 // after 30 s (GPT's audit, E07).
 import { afterEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { isMap, matchAsAsked, openInMapMaker, rowOf, testWithBots } from '../../perf/openMap.mjs';
+import { isMap, matchAsAsked, openInMapMaker, rowOf, startTest, testWithBots } from '../../perf/openMap.mjs';
 
 const LIST = ['Sandgate', 'Rockfall Canyon', 'Iron Maw', 'Iron Coast', "St. Jasper's Military Academy", "St. Jasper's High"];
 
@@ -101,6 +101,17 @@ describe('the match a reading is of', () => {
     await expect(matchAsAsked(page, want)).rejects.toThrow('map is sandgate, not maple_court; mode is core.deathmatch, not core.tdm');
     playing({ watching: true });
     await expect(matchAsAsked(page, want)).rejects.toThrow('watching is true, not false');
+  });
+
+  it("a map MapMaker won't Test stops the tool with its errors, not after a wait", async () => {
+    let tests = 0;
+    const issues = [{ severity: 'warning', message: 'over the prop budget' }];
+    globalThis.window = { __editor: { checks: { allIssues: () => issues }, test: () => { tests++; } } };
+    await startTest(page);
+    expect(tests).toBe(1);
+    issues.push({ severity: 'error', message: 'Block Hall overlaps Block Annex' });
+    await expect(startTest(page)).rejects.toThrow("the map has errors, so Test won't start: Block Hall overlaps Block Annex");
+    expect(tests).toBe(1);
   });
 
   it("a Test takes the bots asked for, not the map's team sizes, and the rest of the request as it was", async () => {

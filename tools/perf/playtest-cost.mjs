@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { matchAsAsked, openInMapMaker, testWithBots } from './openMap.mjs';
+import { matchAsAsked, openInMapMaker, startTest, testWithBots } from './openMap.mjs';
 
 const MAP = process.argv[2] ?? 'backwoods';
 const MAP_NAME = process.argv[3] ?? 'Backwoods Lodge';
@@ -166,7 +166,7 @@ async function run(browser, path) {
     // As the owner works: the map open a while (its checks, thumbnails and panels done) before Test.
     await sleep(15000);
     await testWithBots(page, BOTS);
-    await page.evaluate(() => window.__editor.test());
+    await startTest(page);
   }
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 600000, polling: 1000 });
   await page.evaluate(() => {

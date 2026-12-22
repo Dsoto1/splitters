@@ -55,6 +55,21 @@ export async function testWithBots(page, bots) {
   }, bots + 1);
 }
 
+/** What stops the map from being played, in MapMaker's own words (worked out now if an edit isn't checked yet). */
+export const mapErrors = (page) => page.evaluate(() => window.__editor.checks.allIssues().filter((i) => i.severity === 'error').map((i) => i.message));
+
+/** Stop, with MapMaker's words, if the map has errors: it refuses to Test one and says so on the page only. */
+export async function testable(page) {
+  const errors = await mapErrors(page);
+  if (errors.length) throw new Error(`the map has errors, so Test won't start: ${errors.join('; ')}`);
+}
+
+/** Press Test (on a map that can be). */
+export async function startTest(page) {
+  await testable(page);
+  await page.evaluate(() => window.__editor.test());
+}
+
 /**
  * Stop unless the match running is the one asked for: `want` is any of its map's id, its mode and the players in it, you
  * and the bots counted; you must be playing, not watching. A reading of another map or crowd must not carry this one's

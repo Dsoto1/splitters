@@ -7,8 +7,9 @@
 //   node tools/perf/memory-probe.mjs                      (after `pnpm build`; serves the build on PROBE_PORT)
 //   PROBE_MAP="Iron Maw"      the map as the Open dialog lists it (its remix is opened)
 //   PROBE_ROUNDS=10           Test rounds;  PROBE_MATCHES=10  plain matches (0: none)
-//   PROBE_EDIT=prop           each round's edit: `prop` (a prop moved 1 m and back), `piece` (the map's last set piece moved a
-//                             cell and back) or `walls` (breakable walls on its first set piece, on and off)
+//   PROBE_EDIT=prop           each round's edit: `prop` (a prop moved 1 m and back), `piece` (a set piece moved a cell and back:
+//                             the map's last one with room beside it) or `walls` (breakable walls on its first set piece, on and off)
+//   PROBE_PIECE=<id>          the set piece `piece` moves
 //   PROBE_SCENES=1            also what each of the engine's scenes holds (MapMaker's, the match's, the rest)
 //   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15 (in the plain matches: two teams of you and them)
 //   PROBE_ARCADE_MAP=iron_maw the plain matches' map, by its key
@@ -29,7 +30,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, createWriteStream } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { matchAsAsked, openInMapMaker, testWithBots } from './openMap.mjs';
+import { mapErrors, matchAsAsked, openInMapMaker, startTest, testWithBots } from './openMap.mjs';
 
 const PORT = process.env.PROBE_PORT ?? '5003';
 const CLIENT = process.env.PROBE_URL ?? `http://localhost:${PORT}`;
@@ -44,6 +45,7 @@ const SAMPLE_S = Number(process.env.PROBE_SAMPLE_S ?? 0);
 const LATER_S = Number(process.env.PROBE_LATER_S ?? 0);
 const QUERY = process.env.PROBE_QUERY ?? '';
 const EDIT = process.env.PROBE_EDIT ?? 'prop';
+const PIECE = process.env.PROBE_PIECE;
 const COLD = process.env.PROBE_COLD === '1';
 /** The plain matches' setup, whole: without `teams` a match takes the map's own team sizes, whatever the bots. */
 const ARCADE = { map: ARCADE_MAP, mode: 'core.tdm', bots: BOTS, teams: [Math.ceil((BOTS + 1) / 2), Math.floor((BOTS + 1) / 2)], skill: 'normal', scoreLimit: 999, minutes: 20 };
@@ -174,6 +176,29 @@ async function inMatch(page, want) {
   await matchAsAsked(page, want);
 }
 
+/** The set piece PROBE_EDIT=piece moves: the one named, else the map's last one that can go a cell over without an error. */
+async function pieceWithRoom(page) {
+  const ids = PIECE ? [PIECE] : await page.evaluate(() => (window.__editor.doc.setPieces ?? []).map((p) => p.id).reverse());
+  let why = 'it has none';
+  for (const id of ids) {
+    if (!(await movePiece(page, id, 1))) throw new Error(`this map has no set piece ${id}`);
+    const errors = await mapErrors(page);
+    await page.evaluate(() => window.__editor.undo());
+    if (!errors.length) return id;
+    why = `${id}: ${errors[0]}`;
+  }
+  throw new Error(`no set piece of this map can be moved a cell (${why})`);
+}
+
+/** Move a set piece `by` cells, as one edit. False when the map has no such piece. */
+const movePiece = (page, id, by) =>
+  page.evaluate(([id, by]) => {
+    const ed = window.__editor;
+    const p = (ed.doc.setPieces ?? []).find((x) => x.id === id);
+    if (p) ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + by }] });
+    return !!p;
+  }, [id, by]);
+
 /** Back out of the match. Resolves to ' (cold)' if its warm-up was still going, else '': for the labels of what follows. */
 async function leave(page) {
   return page.evaluate(() => {
@@ -208,15 +233,16 @@ async function main() {
   await read(page, cdp, 'MapMaker, map open');
   await heapSnapshot(cdp, 'map-open');
 
+  const piece = EDIT === 'piece' && ROUNDS ? await pieceWithRoom(page) : null;
+  if (piece) console.log(`each round moves the set piece ${piece} a cell`);
+
   for (let i = 1; i <= ROUNDS; i++) {
     // An edit, taken back by the next round's (PROBE_EDIT).
-    await page.evaluate(([i, kind]) => {
+    if (piece) await movePiece(page, piece, i % 2 ? 1 : -1);
+    else await page.evaluate(([i, kind]) => {
       const ed = window.__editor;
       const pieces = ed.doc.setPieces ?? [];
-      if (kind === 'piece' && pieces.length) {
-        const p = pieces[pieces.length - 1];
-        ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? 1 : -1) }] });
-      } else if (kind === 'walls' && pieces.length) {
+      if (kind === 'walls' && pieces.length) {
         const { breakWalls, ...rest } = pieces[0];
         ed.run('Breakable walls', { kind: 'updateSetPieces', before: [pieces[0]], after: [breakWalls ? rest : { ...pieces[0], breakWalls: {} }] });
       } else {
@@ -226,7 +252,7 @@ async function main() {
     }, [i, EDIT]);
     await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 60000 }).catch(() => {});
     await sleep(1000);
-    await page.evaluate(() => window.__editor.test());
+    await startTest(page);
     await inMatch(page, { map: opened, players: BOTS + 1 });
     if (SAMPLE_S > 0) {
       for (let t = SAMPLE_S; t <= PLAY_S; t += SAMPLE_S) {

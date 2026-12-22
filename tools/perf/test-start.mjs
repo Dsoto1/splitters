@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { openInMapMaker } from './openMap.mjs';
+import { openInMapMaker, testable } from './openMap.mjs';
 
 const PORT = process.env.START_PORT ?? '4991';
 const CLIENT = process.env.START_URL ?? `http://localhost:${PORT}`;
@@ -76,6 +76,7 @@ async function run(browser, mapName, variant) {
     requestAnimationFrame(tick);
   });
   await sleep(500);
+  await testable(page);
   const t0 = await page.evaluate(() => {
     const t = performance.now();
     document.getElementById('ed-bots').value = '3';
