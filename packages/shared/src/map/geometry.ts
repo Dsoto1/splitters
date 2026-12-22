@@ -1629,11 +1629,21 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
   return out;
 }
 const CITY_FACADE_FILE = 'city/facades.glb';
+/**
+ * What shuts the end of a facade whose panels are skins (the city kit's; the packs' own panels are boxes with sides):
+ * a plain piece and how tall it is, for the ground floor and the storeys above, and over the roof line a piece as tall
+ * as the cornice, with how far the cornice reaches behind its face and in front of it (the plaster one has its own ends).
+ */
+interface FacadeEnd {
+  ground: readonly [piece: string, tall: number];
+  upper: readonly [piece: string, tall: number];
+  cornice?: readonly [piece: string, behind: number, before: number];
+}
 /** Facades drawn from models (the city kit, and the Orbital and Neon packs' own pieces); the box-built Style Pack facades are packFacadeBoxes. */
-const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; column: string; file: string }>> = {
-  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', column: 'Trim_Column_Center', file: CITY_FACADE_FILE },
-  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', column: 'Metal_Column_Center', file: CITY_FACADE_FILE },
-  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', column: 'Trim_Column_Center', file: CITY_FACADE_FILE },
+const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; column: string; end?: FacadeEnd; file: string }>> = {
+  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', column: 'Trim_Column_Center', end: { ground: ['Brick_Plain_3', 4], upper: ['Brick_Plain_3', 4], cornice: ['Brick_Plain_1', 0.533, 0] }, file: CITY_FACADE_FILE },
+  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', column: 'Metal_Column_Center', end: { ground: ['Metal_Plain_1', BAND], upper: ['Brick_Plain_3', 4], cornice: ['Metal_Plain_1', 0.133, 0.133] }, file: CITY_FACADE_FILE },
+  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', column: 'Trim_Column_Center', end: { ground: ['Trim_Plain_3', 4], upper: ['Trim_Plain_3', 4] }, file: CITY_FACADE_FILE },
   // Style Packs: our own pieces (tools/content/prepare-packs.mjs), on the same 8/3 m bays and 4 m storeys.
   hull: { ground: ['Hull_Viewport', 'Hull_Panel'], upper: ['Hull_Viewport', 'Hull_Panel'], band: 'Hull_Band', cornice: 'Hull_Cornice', column: 'Hull_Column', file: 'packs/facades_orbital.glb' },
   glass: { ground: ['Glass_Lobby', 'Glass_Pane'], upper: ['Glass_Lit', 'Glass_Pane'], band: 'Glass_Band', cornice: 'Glass_Cornice', column: 'Glass_Column', file: 'packs/facades_neon.glb' },
@@ -1657,7 +1667,8 @@ const FACADE_WALLS = new Set<ResolvedEdge>(FACADE_EDGE_STYLES);
  * wall (nothing beyond it, or open ground) is split into bays: windows and
  * plain wall in turn on the upper floors, a shopfront or base on the ground
  * floor, bands over doorways and under windows, a cornice along the top where
- * nothing is built above, and a column on each outer corner. Openings are left
+ * nothing is built above, a column on each outer corner, and a plain panel
+ * across its end where the dressed wall stops without one. Openings are left
  * as they are, so what you see matches what you can walk and shoot through.
  */
 export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalog): FacadePiece[] {
@@ -1676,6 +1687,27 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
     const [dx, dy] = SIDE_DIRS[side];
     const walled = cells.has(`${gx + dx},${gy + dy},${gz}`) && resolveEdge(cells, gx + dx, gy + dy, gz, OPPOSITE[side]) !== 'none';
     return (walled ? TILE_DIMENSIONS.wallThickness : 0) + FACADE_OUT;
+  };
+  /** The model facade on one side of a cell, if it wears one there. */
+  const skin = (gx: number, gy: number, gz: number, side: Side) => {
+    const facade = cells.get(cellKey(gx, gy, gz))?.placement.options?.facade;
+    const set = facade && FACADE_SETS[facade];
+    const style = resolveEdge(cells, gx, gy, gz, side);
+    return set && FACADE_WALLS.has(style) && exterior(gx, gy, gz, side) ? { set, style, off: standOff(gx, gy, gz, side) } : undefined;
+  };
+  /** How high a style's wall stands at its corners, alike at both (0: a railing, bars, nothing). */
+  const rise = (style: ResolvedEdge) => Math.max(0, ...edgeSegments(style, half, levelHeight).filter(([u0, , , , t]) => u0 <= 1e-6 - half && t >= 0.3).map((g) => g[3]));
+  /** The facade on one side of a cell with a cornice on it: nothing is built above, and the wall reaches the roof line. */
+  const crowned = (gx: number, gy: number, gz: number, side: Side) => {
+    const on = skin(gx, gy, gz, side);
+    return on && rise(on.style) >= levelHeight - 1e-6 && !cells.has(cellKey(gx, gy, gz + 1)) ? on : undefined;
+  };
+  /** How high the end toward `to` of a facade on `side`, `off` out, is shut in a storey: the facade goes on there, or a wall stands across. */
+  const shut = (gx: number, gy: number, gz: number, side: Side, to: Side, off: number) => {
+    const [sx, sy] = SIDE_DIRS[side];
+    const [ax, ay] = SIDE_DIRS[to];
+    const on = skin(gx + ax, gy + ay, gz, side);
+    return Math.max(on && on.off > off - 1e-6 ? rise(on.style) : 0, rise(resolveEdge(cells, gx + sx, gy + sy, gz, to)), rise(resolveEdge(cells, gx + sx + ax, gy + sy + ay, gz, OPPOSITE[to])));
   };
   for (const [key, occ] of cells) {
     const facade = occ.placement.options?.facade;
@@ -1717,6 +1749,32 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
           }
           if (!roofed && y1 >= levelHeight - 1e-6 && (y0 > 0 || y1 - y0 >= levelHeight - 1e-6)) out.push({ piece: set.cornice, file: set.file, at: at(u, baseY + y1), yaw, sx: w / BAY, sy: 1 });
         }
+      }
+    }
+    // Ends: a skin that stops with nothing round it is looked into from the side (its 32 cm, a window's inside behind it).
+    for (const [side, style] of set.end ? sides : []) {
+      const [ox, oz] = outward[side];
+      const off = standOff(gx, gy, gz, side);
+      const top = rise(style);
+      for (const to of (ox !== 0 ? ['N', 'S'] : ['E', 'W']) as Side[]) {
+        // (Its own next side dressed too: a column stands on the corner.)
+        if (sides.has(to)) continue;
+        const [ax, az, yaw] = outward[to];
+        // (5 mm past the end: the ends of the trim on our wall, behind it, lie in the line between the cells.)
+        const reach = half + 0.005;
+        const across = (piece: string, tall: number, y: number, height: number, from: number, wide: number) =>
+          out.push({ piece, file: set.file, at: [cx + ax * reach + ox * (half + from), baseY + y, cz + az * reach + oz * (half + from)], yaw, sx: wide / BAY, sy: height / tall });
+        if (shut(gx, gy, gz, side, to, off) < top - 1e-6) {
+          for (let y = 0; y < top - 1e-6; y += levelHeight) across(...(ground && y === 0 ? set.end!.ground : set.end!.upper), y, Math.min(levelHeight, top - y), off - FACADE_OUT / 2, FACADE_OUT);
+        }
+        // Its cornice's end, unless the next one goes on from it, one turns off at an inner corner, or the next storey stands there.
+        if (!set.end!.cornice || !crowned(gx, gy, gz, side)) continue;
+        const next = crowned(gx + ax, gy + az, gz, side);
+        const turn = crowned(gx + ax + ox, gy + az + oz, gz, OPPOSITE[to]);
+        if (next?.set === set && Math.abs(next.off - off) < 1e-6 && rise(next.style) === top) continue;
+        if ((turn && rise(turn.style) === top) || shut(gx, gy, gz + Math.round(top / levelHeight), side, to, off) >= BAND) continue;
+        const [piece, behind, before] = set.end!.cornice;
+        across(piece, BAND, top, BAND, off + (before - behind) / 2, behind + before);
       }
     }
     // Columns on outer corners (both sides dressed and solid at the corner).

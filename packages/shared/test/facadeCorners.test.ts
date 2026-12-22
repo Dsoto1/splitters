@@ -1,0 +1,158 @@
+// Nobody looks in behind a facade drawn from models (map/geometry.ts buildFacades: city/facades.glb and the packs' own
+// files). Most of its panels are skins that stand 32 cm in front of our wall, so they need an end where the dressed wall
+// ends (St. Jasper's Gym Front, 2026-12-22: a pale strip beside the last window). Checked on the models' own triangles.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { FACADE_FILES, MODEL_FACADES, buildFacades, buildMapDecor, buildMapGeometry, type Facade, type FacadePiece, type MapDocument } from '../src/index.ts';
+import { makeMap } from './helpers.ts';
+
+type P3 = readonly [number, number, number];
+type Triangle = readonly [P3, P3, P3];
+type Tile = MapDocument['classicStructure']['tiles'][number];
+type Edges = NonNullable<Tile['edges']>;
+
+/** Every facade piece's triangles, as its file has them (each node stands at the origin), by the piece's name. */
+const MESHES = new Map<string, Triangle[]>();
+interface Gltf {
+  nodes: { name: string; mesh?: number }[];
+  meshes: { primitives: { attributes: { POSITION: number }; indices: number }[] }[];
+  accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number }[];
+  bufferViews: { byteOffset?: number; byteStride?: number }[];
+}
+for (const file of Object.keys(FACADE_FILES)) {
+  const glb = readFileSync(new URL(`../../client/public/${file}`, import.meta.url));
+  const json = glb.readUInt32LE(12);
+  const { nodes, meshes, accessors, bufferViews } = JSON.parse(glb.subarray(20, 20 + json).toString('utf8')) as Gltf;
+  const start = (a: Gltf['accessors'][number]) => 28 + json + (bufferViews[a.bufferView]!.byteOffset ?? 0) + (a.byteOffset ?? 0);
+  for (const node of nodes) {
+    if (node.mesh === undefined) continue;
+    MESHES.set(
+      node.name,
+      meshes[node.mesh]!.primitives.flatMap(({ attributes, indices }) => {
+        const p = accessors[attributes.POSITION]!;
+        const stride = bufferViews[p.bufferView]!.byteStride ?? 12;
+        const point = (i: number): P3 => [0, 4, 8].map((o) => glb.readFloatLE(start(p) + i * stride + o)) as unknown as P3;
+        const ix = accessors[indices]!;
+        const index = (i: number) => (ix.componentType === 5125 ? glb.readUInt32LE(start(ix) + i * 4) : glb.readUInt16LE(start(ix) + i * 2));
+        return Array.from({ length: ix.count / 3 }, (_, t): Triangle => [point(index(t * 3)), point(index(t * 3 + 1)), point(index(t * 3 + 2))]);
+      }),
+    );
+  }
+}
+
+/** A map's facades as triangles, each piece placed as the game places it (client game/cityVisuals.ts: turned to face out, x mirrored). */
+function drawn(map: MapDocument): Triangle[] {
+  return buildFacades(map).flatMap((f) => {
+    const [c, s] = [Math.cos(f.yaw), Math.sin(f.yaw)];
+    const at = ([x, y, z]: P3): P3 => [f.at[0] - x * f.sx * c + z * s, f.at[1] + y * f.sy, f.at[2] + x * f.sx * s + z * c];
+    return MESHES.get(f.piece)!.map(([p, q, r]): Triangle => [at(p), at(q), at(r)]);
+  });
+}
+
+const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** How far a ray goes until it meets a triangle, from either side of it (the kit's materials are drawn from both). */
+function reach(triangles: readonly Triangle[], from: P3, dir: P3): number {
+  let best = Infinity;
+  for (const [a, b, c] of triangles) {
+    const [e, f] = [sub(b, a), sub(c, a)];
+    const p = cross(dir, f);
+    const det = dot(e, p);
+    if (Math.abs(det) < 1e-9) continue;
+    const t = sub(from, a);
+    const u = dot(t, p) / det;
+    if (u < 0 || u > 1) continue;
+    const q = cross(t, e);
+    const v = dot(dir, q) / det;
+    if (v < 0 || u + v > 1) continue;
+    const d = dot(f, q) / det;
+    if (d > 0 && d < best) best = d;
+  }
+  return best;
+}
+/** The triangles with a corner within `r` of a place. */
+const near = (triangles: readonly Triangle[], [x, , z]: P3, r: number) => triangles.filter((t) => t.some((p) => Math.hypot(p[0] - x, p[2] - z) < r));
+
+const KITS = [...MODEL_FACADES];
+const room = (id: string, x: number, y: number, z: number, facade?: Facade, edges?: Edges): Tile => ({ id, tile: 'core.room', x, y, z, rotation: 0, ...(facade ? { options: { facade } } : {}), ...(edges ? { edges } : {}) });
+/** The four ways along a wall, and for each the two sides of a room whose walls run that way: unit vectors in x and z. */
+const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+
+/**
+ * Looks out along the wall from 5 cm before the end of the facade on side `out` of the room at the origin (its end
+ * toward `along`), everywhere behind the facade's skin from height `y0` to the top of the parapet over the roof line
+ * `roof`: how many looks, and those that get out.
+ */
+function atEnd(map: MapDocument, along: readonly [number, number], out: readonly [number, number], y0: number, roof: number): { looks: number; open: string[] } {
+  const place = (u: number, v: number, y: number): P3 => [along[0] * u + out[0] * v, y, along[1] * u + out[1] * v];
+  const triangles = near(drawn(map), place(4, 4, 0), 3.2);
+  const open: string[] = [];
+  let looks = 0;
+  for (let y = y0 + 0.07; y < roof + 4 / 3; y += 0.19) {
+    for (let v = 4.03; v < 5.1; v += 0.05) {
+      const from = place(3.95, v, y);
+      // Behind the facade: something of it stands farther out, and over the roof line (a parapet) also overhead.
+      if (reach(triangles, from, [out[0], 0, out[1]]) > 0.6 || (y > roof && reach(triangles, from, [0, 1, 0]) > 1.4)) continue;
+      looks++;
+      if (reach(triangles, from, [along[0], 0, along[1]]) > 0.07) open.push(`${y.toFixed(2)} m up, ${(v - 4).toFixed(2)} m out`);
+    }
+  }
+  return { looks, open };
+}
+
+/** The kits whose panels are skins (the packs' own panels are boxes, with sides of their own). */
+const SKINS = ['brick', 'storefront', 'plaster'] as const satisfies readonly Facade[];
+/** The panels across a facade's ends: no bay is as narrow as 53 cm. */
+const ends = (map: MapDocument) => buildFacades(map).filter((f) => f.sx <= 0.2);
+/** Where a panel stands, in centimetres. */
+const spot = (f: FacadePiece) => f.at.map((v) => Math.round(v * 100)).join(' ');
+
+describe('a facade drawn from models is shut where it ends', () => {
+  it.each(KITS)('%s: beside a wall without one, from the ground to the top of its parapet, on every side', (facade) => {
+    for (const [ax, ay] of WAYS) {
+      // Two rooms side by side, two storeys high; only the first wears the facade.
+      const map = makeMap([room('a', 0, 0, 0, facade), room('b', 0, 0, 1, facade), room('c', ax, ay, 0), room('d', ax, ay, 1)]);
+      for (const out of [[ay, ax], [-ay, -ax]] as const) {
+        const { looks, open } = atEnd(map, [ax, ay], out, 0, 8);
+        expect(looks, 'looks from behind it').toBeGreaterThan(200);
+        expect(open.slice(0, 5), `along ${ax}, ${ay} on side ${out.join(', ')}: ${open.length} of ${looks} looks get out`).toEqual([]);
+      }
+    }
+  });
+
+  it.each(SKINS)('%s: nothing is added where the end is shut already', (facade) => {
+    const dressed = (id: string, x: number, y: number, z = 0) => room(id, x, y, z, facade);
+    // The facade goes on, or turns a corner: outward (a column) or inward.
+    expect(ends(makeMap([dressed('a', 0, 0), dressed('b', 1, 0)])).map(spot), 'a wall that goes on').toEqual([]);
+    expect(ends(makeMap([dressed('a', 0, 0), dressed('b', 1, 0), dressed('c', 1, 1)])).map(spot), 'an L of three rooms').toEqual([]);
+    // A plain room stands across the end to the north (up to the roof line), none to the south.
+    const across = ends(makeMap([dressed('a', 0, 0), room('b', 1, 0, 0), room('c', 1, 1, 0)])).filter((f) => f.at[1] < 4);
+    expect(across.length, 'a wall across one of the two ends').toBeGreaterThan(0);
+    expect(across.filter((f) => f.at[2] > 0).map(spot), 'a wall across it').toEqual([]);
+    // The next room is a storey higher: its own facade stands beside the parapet's end.
+    expect(ends(makeMap([dressed('a', 0, 0), dressed('b', 1, 0), dressed('c', 1, 0, 1)])).map(spot), 'a higher house next to it').toEqual([]);
+  });
+
+  it.each(SKINS)('%s: the end beside a lower wall of the same facade is shut too', (facade) => {
+    const map = makeMap([room('a', 0, 0, 0, facade), room('b', 1, 0, 0, facade, { '0,0,0:N': 'half' })]);
+    const { looks, open } = atEnd(map, [1, 0], [0, 1], 1.2, 4);
+    expect(looks).toBeGreaterThan(100);
+    expect(open.slice(0, 5), `${open.length} of ${looks} looks get out`).toEqual([]);
+  });
+
+  it.each(SKINS)('%s: an end shares no plane with the trim on the wall behind it', (facade) => {
+    // A courtyard's own wall stands behind the facade to the north, and ends with it where the open part begins.
+    const yard = (id: string, x: number, edges?: Edges): Tile => ({ id, tile: 'core.yard', x, y: 1, z: 0, rotation: 0, ...(edges ? { edges } : {}) });
+    const map = makeMap([room('a', 0, 0, 0, facade), room('b', 1, 0, 0), yard('c', 0), yard('d', 1, { '0,0,0:S': 'open' })]);
+    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+    const panels = ends(map);
+    expect(panels.length).toBeGreaterThan(1);
+    for (const f of panels) {
+      const [u, wide] = [f.at[2], (f.sx * 8) / 3 / 2];
+      const facing = Math.sin(f.yaw) > 0 ? 'max' : 'min';
+      const level = boxes.filter((b) => Math.abs(b[facing][0] - f.at[0]) < 0.004 && b.min[2] < u + wide - 0.005 && b.max[2] > u - wide + 0.005 && b.max[1] > f.at[1] + 0.005 && b.min[1] < f.at[1] + 1.3);
+      expect(level.map((b) => `${b.kind} ${b.sourceId}`), `the end at ${spot(f)}`).toEqual([]);
+    }
+  });
+});
