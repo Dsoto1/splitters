@@ -1,7 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import type { RenderFace } from '@tiletrigger/shared';
+import { SKIES, presetDirection, sunAt, type RenderFace } from '@tiletrigger/shared';
 import { shadowProxyMaterial } from './shadowProxy.ts';
 
 /**
@@ -15,7 +15,9 @@ import { shadowProxyMaterial } from './shadowProxy.ts';
  * A skirt is a strip of each such face carried on past the line, inside the other box, where nothing draws: with both, the
  * pulled faces still cross. Only the shadow map gets them (merged into shadowProxy.ts' meshes); what the camera draws
  * and the pull itself are as they were. Only where two faces meet in an inside corner: never past a box's own outer edge,
- * where a strip would stick out and cast.
+ * where a strip would stick out and cast. And only where the sun or moon lights both faces at one and the same hour: a
+ * face it never reaches isn't in the shadow map, and beside one the light would have to come through the other box first
+ * (it always comes from the southern half of the sky, which spares a third of the strips).
  */
 
 /** How far a skirt runs on (m): past the most a face is pulled (atmosphere.ts SHADOW_NORMAL_BIAS), with a little over. */
@@ -24,19 +26,29 @@ export const SKIRT = 0.02;
 const NEAR = 1.2e-3;
 /** Lines are found by cells of this size (m): an odd one, so that round measures don't lie on the cells' edges. */
 const GRID = 0.01171;
-/**
- * Meetings shorter than this (m) are left: the line that comes through is a speck. On St. Jasper's it saves a third of the
- * strips for a twentieth of their length.
- */
-const SHORT = 0.25;
+/** Meetings shorter than this (m) are left: the line that comes through is a speck. */
+const SHORT = 0.1;
 /** Edges are kept by stretches of this length (m) along their line, and what lies under a corner by squares of it. */
 const REACH = 8;
 
 type V = readonly [number, number, number];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+/** Every way the light travels in a match: each half hour of the day, and each sky's own when a map has no hour. */
+export function sunDirections(): V[] {
+  const out: V[] = [];
+  for (let h = 0; h < 24; h += 0.5) out.push(sunAt(h, 'clear').direction);
+  for (const sky of SKIES.values()) out.push(presetDirection(sky));
+  return out;
+}
+
+/** Which of the light's ways reach a face with this normal. */
+const reached = (n: V, ways: readonly V[]): boolean[] => ways.map((d) => dot(n, d) < -1e-3);
+
 interface Edge {
   face: number;
+  /** Its normal's number (sunSkirts `lit`). */
+  side: number;
   /** Along the line (its sign made one way), where the line passes nearest the origin, and the ends along it. */
   dir: V;
   foot: V;
@@ -87,9 +99,26 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
         if (y0 < (low.get(k) ?? Infinity)) low.set(k, y0);
       }
   }
+  // The faces' normals (few), each with the ways the light reaches it, and which pairs it ever reaches at once.
+  const ways = sunDirections();
+  const sides = new Map<string, number>();
+  const lit: boolean[][] = [];
+  const pairs = new Map<number, boolean>();
+  const together = (a: number, b: number): boolean => {
+    const id = a * 65536 + b;
+    let is = pairs.get(id);
+    if (is === undefined) pairs.set(id, (is = lit[a]!.some((x, i) => x && lit[b]![i]!)));
+    return is;
+  };
   faces.forEach((f, face) => {
-    // (A ceiling, or anything facing down, never catches the sun.)
-    if (f.normal[1] < -0.01) return;
+    const id = `${Math.round(f.normal[0] * 1e3)},${Math.round(f.normal[1] * 1e3)},${Math.round(f.normal[2] * 1e3)}`;
+    let side = sides.get(id);
+    if (side === undefined) {
+      sides.set(id, (side = lit.length));
+      lit.push(reached(f.normal, ways));
+    }
+    // (A ceiling, or a wall to the north, never catches the sun.)
+    if (!lit[side]!.includes(true)) return;
     const n = f.corners.length;
     let c: V | null = null;
     for (let i = 0; i < n; i++) {
@@ -111,7 +140,7 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
       let out: V = [d[1] * m[2] - d[2] * m[1], d[2] * m[0] - d[0] * m[2], d[0] * m[1] - d[1] * m[0]];
       c ??= [0, 1, 2].map((k) => f.corners.reduce((sum, v) => sum + v[k]!, 0) / n) as unknown as V;
       if (dot(out, [c[0] - p[0], c[1] - p[1], c[2] - p[2]]) > 0) out = [-out[0], -out[1], -out[2]];
-      const e: Edge = { face, dir: d, foot, t0: Math.min(a, b), t1: Math.max(a, b), out, met: null };
+      const e: Edge = { face, side, dir: d, foot, t0: Math.min(a, b), t1: Math.max(a, b), out, met: null };
       edges.push(e);
       const [fx, fy, fz] = [Math.floor(foot[0] / GRID), Math.floor(foot[1] / GRID), Math.floor(foot[2] / GRID)];
       const [nx, ny, nz] = [next(foot[0]), next(foot[1]), next(foot[2])];
@@ -121,7 +150,7 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
           for (const o of cells.get(key(d, w & 1 ? fx + nx : fx, w & 2 ? fy + ny : fy, w & 4 ? fz + nz : fz, t)) ?? []) {
             const t0 = Math.max(e.t0, o.t0);
             const t1 = Math.min(e.t1, o.t1);
-            if (t1 - t0 < SHORT || o.face === face) continue;
+            if (t1 - t0 < SHORT || o.face === face || !together(side, o.side)) continue;
             // An inside corner: each face stands in front of the other.
             if (-dot(o.out, m) < 0.05 || -dot(out, faces[o.face]!.normal) < 0.05) continue;
             if (Math.hypot(o.foot[0] - foot[0], o.foot[1] - foot[1], o.foot[2] - foot[2]) > NEAR || dot(o.dir, d) < 0.99999) continue;
@@ -183,6 +212,7 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
 
 /** The skirts as a mesh only the shadow map draws (atmosphere.ts sorts it in with the level); null when there are none. `like`: a level mesh, for which winding is its front. */
 export function sunSkirtMesh(scene: Scene, faces: readonly RenderFace[], name: string, like: Mesh, ground: Iterable<V> = []): Mesh | null {
+  const t = performance.now();
   const s = sunSkirts(faces, ground);
   if (!s.indices.length) return null;
   const mesh = new Mesh(name, scene);
@@ -196,6 +226,7 @@ export function sunSkirtMesh(scene: Scene, faces: readonly RenderFace[], name: s
   mesh.isPickable = false;
   mesh.layerMask = 0;
   mesh.freezeWorldMatrix();
-  mesh.metadata = { shadowOnly: true };
+  // (`ms`: how long they took to find, for the perf tools.)
+  mesh.metadata = { shadowOnly: true, ms: performance.now() - t };
   return mesh;
 }

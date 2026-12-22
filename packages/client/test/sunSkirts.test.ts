@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { visibleFaces, type WorldBox } from '@tiletrigger/shared';
+import { SKIES, SKY_IDS, presetDirection, sunAt, visibleFaces, type WorldBox } from '@tiletrigger/shared';
 import { boxVertexData } from '../src/mapMeshes.ts';
-import { SKIRT, sunSkirts } from '../src/game/sunSkirts.ts';
+import { SKIRT, sunDirections, sunSkirts } from '../src/game/sunSkirts.ts';
 
 // TRIM-SUN-SLIT: the shadow map draws each sunlit face pulled inwards (normalBias). Where a ledge meets a wall the pulled
 // faces part, and sun lands inside the room. Traced as the shadow map draws it: a ray from a point in the room towards the
@@ -88,6 +88,52 @@ describe('the sun through a wall with a ledge', () => {
     const [straight, there] = [sunSkirts(faces), sunSkirts(turned)];
     expect(straight.indices.length).toBeGreaterThan(0);
     expect(there.indices).toHaveLength(straight.indices.length);
+  });
+});
+
+describe('through the whole day', () => {
+  // A closed room with a ledge all round, outside: a band half way up each wall and a sill over it.
+  const [a, b, h] = [4, 3, 3];
+  const shut = [
+    box([-a, -0.3, -b], [a, 0, b], 'floor'),
+    box([-a, h, -b], [a, h + 0.3, b], 'floor'),
+    box([-a, 0, -b], [a, h, -b + 0.35], 'wall'),
+    box([-a, 0, b - 0.35], [a, h, b], 'wall'),
+    box([-a, 0, -b + 0.35], [-a + 0.35, h, b - 0.35], 'wall'),
+    box([a - 0.35, 0, -b + 0.35], [a, h, b - 0.35], 'wall'),
+  ];
+  const band = [box([-a - 0.06, 1.4, -b - 0.06], [a + 0.06, 2.1, -b + 0.01], 'trim'), box([-a - 0.06, 1.4, b - 0.01], [a + 0.06, 2.1, b + 0.06], 'trim'), box([-a - 0.06, 1.4, -b], [-a + 0.01, 2.1, b], 'trim'), box([a - 0.01, 1.4, -b], [a + 0.06, 2.1, b], 'trim')];
+  // An upright line of points 5 cm inside each wall, and one across the floor each way.
+  const inside: V[] = [];
+  for (let y = 0.02; y < h; y += 0.01) for (const p of [[0.2, y, -b + 0.4], [0.2, y, b - 0.4], [-a + 0.4, y, 0.2], [a - 0.4, y, 0.2]] as V[]) inside.push(p);
+  for (let x = -a + 0.4; x < a - 0.4; x += 0.01) inside.push([x, 0.005, 0.1]);
+  for (let z = -b + 0.4; z < b - 0.4; z += 0.01) inside.push([0.1, 0.005, z]);
+  const reach = (sun: V, skirts: boolean) => {
+    const t = casters([...shut, ...band], sun, PULL, skirts);
+    return inside.filter((p) => !stopped(p, sun, t)).length;
+  };
+
+  it('nothing gets into a shut room with a ledge on every side, at any half hour or preset', () => {
+    let before = 0;
+    for (const way of sunDirections()) {
+      const sun = unit([...way] as V);
+      before += reach(sun, false);
+      expect(reach(sun, true), `${way.map((v) => v.toFixed(2))}`).toBe(0);
+    }
+    expect(before).toBeGreaterThan(100);
+  }, 60000);
+
+  it('the light never comes from the north, which the skirts count on (sunSkirts.ts: change the sun\'s path and they must be made there too)', () => {
+    for (const sky of SKY_IDS) for (let t = 0; t < 24; t += 0.1) expect(sunAt(t, sky).direction[2], `${sky} ${t.toFixed(1)}`).toBeGreaterThanOrEqual(-1e-9);
+    for (const sky of SKIES.values()) expect(presetDirection(sky)[2], sky.id).toBeGreaterThanOrEqual(0);
+    expect(sunDirections().length).toBe(48 + SKIES.size);
+  });
+
+  it('so a ledge on the north side gets none, and one on the south side does', () => {
+    const wall = box([-3, 0, 0], [3, 3, 0.35], 'wall');
+    const strips = (l: WorldBox) => sunSkirts(visibleFaces([box([-9, -1, -9], [9, -0.7, 9], 'floor'), wall, l])).indices.length;
+    expect(strips(box([-3, 1, 0.34], [3, 1.2, 0.45], 'trim'))).toBe(0);
+    expect(strips(box([-3, 1, -0.1], [3, 1.2, 0.01], 'trim'))).toBeGreaterThan(0);
   });
 });
 
