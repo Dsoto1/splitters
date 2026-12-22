@@ -100,6 +100,7 @@ export class StructureDesigner {
     s.renamed = n === s.name ? undefined : n;
     this.syncBar();
     this.app.inspector.renderInspector();
+    this.app.outliner.update(true);
   }
 
   /** Unsaved changes in the designer (Back to map asks). */
@@ -234,6 +235,7 @@ export class StructureDesigner {
     this.app.pieces.loadMyPieces();
     this.syncBar();
     this.app.inspector.renderInspector();
+    this.app.outliner.update(true);
     this.app.toast(`Saved ${name} · rev ${r.def.building.rev}${r.copies ? ` · ${r.copies} cop${r.copies === 1 ? 'y' : 'ies'} on the map updated` : ' · in My structures'}${d.leftOut ? ` · ${d.leftOut} gameplay piece${d.leftOut === 1 ? '' : 's'} left out (they stay on the map)` : ''}${kept ? '' : room ? ' · the browser refused it: it is in this map only' : ' · My set pieces is full (delete one to make room): it is in this map only'}`);
     then?.();
   }

@@ -5391,8 +5391,8 @@ async function editorstructureFlow(browser) {
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await settle();
-  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
-  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
+  const given = await page.evaluate(() => ({ bar: document.getElementById('ed-design-name')?.textContent, field: document.getElementById('ed-bld-name')?.value, listed: window.__editor.outliner.entries.filter((e) => e.kind === 'setpiece').map((e) => e.name).join(), roof: document.getElementById('ed-bld-roof')?.value, dirty: window.__editor.designer.dirty }));
+  check(given.bar === 'Gatehouse' && given.field === 'Gatehouse' && given.listed === 'Gatehouse' && given.roof === 'gable' && given.dirty, `a roof and a name given in the designer's inspector show at once (${JSON.stringify(given)})`);
   const oneCopys = await page.evaluate(() => ['ed-struct-insp-seat', 'ed-struct-insp-ground', 'ed-struct-inplace', 'ed-sp-insp-mirror', 'ed-break-walls'].filter((id) => document.getElementById(id)));
   check(oneCopys.length === 0, `the designer shows no rows that belong to one copy on the map, which Save doesn't take (${JSON.stringify(oneCopys)})`);
   await tap('#ed-design-back');
