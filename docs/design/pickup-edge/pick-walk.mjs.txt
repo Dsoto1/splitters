@@ -1,0 +1,70 @@
+// PICKUP-SHADOWS, the edge on a floor in the sun: a pickup in its own place, a player walking away and back, the other player far off,
+// the game's own frames on a made clock. What changes in the picture as its shadow goes and comes, and whether it blinks.
+// node pick-walk.mjs <map> <quality> <out folder> <seats>  (SITE=<built site>)
+import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [MAP, Q, OUT, SEATS = '2'] = process.argv.slice(2); mkdirSync(OUT, { recursive: true }); const PORT = String(4600 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--outDir', process.env.SITE, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.frameCap', '0'); }, Q);
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=core.deathmatch&bots=1&test=1&seed=1&god=1${SEATS === '2' ? '&seats=2' : ''}`);
+await page.waitForFunction((n) => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && !!window.__cs.view.prewarmed && (n === 1 || window.__couch?.seats?.[0]?.seat.local?.alive), Number(SEATS), { timeout: 900000, polling: 1000 });
+await sleep(4000);
+
+
+const r = await page.evaluate(async ([want, two]) => {
+  const v = window.__cs.view, at = v.atmosphere, sc = v.scene, gl = sc.getEngine()._gl, cv = sc.getEngine().getRenderingCanvas(), pb = v.pickupBatch, m = window.__match, sd = v.sunLight.direction, SL = Math.hypot(sd.x, sd.y, sd.z), toSun = { x: -sd.x / SL, y: -sd.y / SL, z: -sd.z / SL }, S = two ? [0, 1] : [0];
+  const slotOf = (k) => (k ? window.__couch.seats[0].slot : window.__cs.slot), down = (x, y, z) => v.raycastLevel({ x, y, z }, { x: 0, y: -1, z: 0 }, 6);
+  const p0 = [...v.pickups].filter(([id, p]) => want.includes(id) || !want.length); const spots = [];
+  for (const [id, p] of p0) { const q = p.root.position, g = down(q.x, p.baseY + 0.3, q.z); if (!g) continue; const y = p.baseY + 0.3 - g.dist; if (v.raycastLevel({ x: q.x, y: y + 0.05, z: q.z }, toSun, 200)) continue; for (let a = 0; a < 48; a++) { const yaw = (a * Math.PI) / 24, d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }; let ok = true; for (const h of [0.35, 1, 1.6]) if (v.raycastLevel({ x: q.x, y: y + h, z: q.z }, d, 28.5)) ok = false; for (let t = 3; ok && t <= 28; t += 1) { const f = down(q.x + d.x * t, y + 2, q.z + d.z * t); if (!f || Math.abs(f.dist - 2) > 0.4) ok = false; } if (ok) spots.push({ id, item: p.item, x: q.x, y, z: q.z, d, side: Math.abs(d.x * toSun.z - d.z * toSun.x) }); } }
+  if (!spots.length) return { error: 'no such pickup in the sun with a clear way' };
+  // The way with most other pickups 10 to 35 m off, then the one across the sun.
+  const others = (s) => [...v.pickups.values()].filter((p) => { const D = Math.hypot(p.root.position.x - (s.x + s.d.x * 23), p.root.position.z - (s.z + s.d.z * 23)); return D > 10 && D < 35; }).length;
+  for (const s of spots) s.others = others(s); spots.sort((a, b) => b.others - a.others || b.side - a.side); const s = want.length ? spots.sort((a, b) => b.side - a.side)[0] : spots[0];
+  let now = performance.now(); const d0 = Date.now() - now; performance.now = () => now; Date.now = () => Math.round(d0 + now); let queue = []; window.requestAnimationFrame = (f) => (queue.push(f), queue.length); window.cancelAnimationFrame = () => {}; await new Promise((k) => setTimeout(k, 300));
+  let built = 0; const link = gl.linkProgram.bind(gl); gl.linkProgram = (p) => { built++; return link(p); };
+  let real = false, draws = 0, inShadow = 0, sdraws = 0; for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = gl[f].bind(gl); gl[f] = (...a) => { draws++; if (inShadow) sdraws++; return real ? o(...a) : undefined; }; }
+  // Every shadow map watched: a pickup's own batch must never be drawn beside its shadow-only mesh (a double shadow).
+  const hooked = new Set(); let whole = 0, own = 0; const hook = () => { for (const g of [at.shadows, ...(at.seatShadows?.values() ?? [])]) { if (!g || hooked.has(g)) continue; hooked.add(g); const map = g.getShadowMap(); map.onBeforeRenderObservable.add(() => inShadow++); map.onAfterRenderObservable.add(() => inShadow--); const was = g._renderSubMeshForShadowMap; g._renderSubMeshForShadowMap = function (sm, ...a) { const n = sm.getMesh().name, b0 = sdraws; const r = was.call(this, sm, ...a); if (/^pickupBatch_/.test(n)) { if (/_shadow$/.test(n)) own += sdraws - b0; else whole += sdraws - b0; } return r; }; } };
+  const place = [null, null]; const frame = (dt = 1000 / 60) => { for (const k of S) { const L = place[k]; if (!L) continue; const c = m.slots[slotOf(k)]; c.move = { ...c.move, pos: { x: L.x, y: L.y, z: L.z } }; const inp = k ? window.__couch.seats[0].seat.input : window.__cs.input; inp.yaw = L.yaw; inp.pitch = L.pitch; } now += dt; hook(); const q = queue; queue = []; for (const f of q) f(now); };
+  const pause = () => new Promise((k) => setTimeout(k, 0)), cam = (k) => v.seats[k].camera;
+  const W = cv.width, H = cv.height, px = () => { const a = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; }; const lum = (a, i) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
+  const diff = (a, b) => { let n = 0, most = 0; for (let i = 0; i < a.length; i += 4) { const x = Math.abs(lum(b, i) - lum(a, i)); if (x > 3) n++; if (x > most) most = x; } return { pixels: n, most: Math.round(most) }; };
+  const settled = (max = 10) => { let a = null; for (let i = 0; i < max; i++) { frame(0); const b = px(); if (a && !diff(a, b).pixels) return b; a = b; } return a; };
+  const fill = pb.fillCaster, bare = (on) => { pb.fillCaster = on ? (b) => { if (b.caster) { b.caster.mesh.setEnabled(false); b.caster.shown = 0; } } : fill; };
+  const spawns = m.map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position), farP = spawns.reduce((b, p) => (Math.hypot(p[0] - s.x, p[2] - s.z) > Math.hypot(b[0] - s.x, b[2] - s.z) ? p : b));
+  const setAt = (k, t) => { place[k] = { x: s.x + s.d.x * t, y: s.y, z: s.z + s.d.z * t, yaw: Math.atan2(-s.d.x, -s.d.z) + 0.18, pitch: -Math.atan2(1.2, t) }; };
+  const all = () => { const o = []; for (const b of pb.batches.values()) if (b.caster) b.slots.forEach((n, i) => { const id = [...v.pickups].find(([, p]) => n.isDescendantOf(p.root))?.[0]; const j = i * 16, dd = Math.min(...S.map((k) => { const c = cam(k).globalPosition; return Math.hypot(b.matrices[j + 12] - c.x, b.matrices[j + 13] - c.y, b.matrices[j + 14] - c.z); })) - b.caster.radius; o.push({ id, n, on: b.caster.near.has(n), d: dd, live: !!b.on[i] }); }); return o; };
+  const mine = () => all().filter((x) => x.id === s.id);
+  const spot = (k) => { const c = cam(k), vm = c.getViewMatrix().m, pm = c.getProjectionMatrix().m, P = [s.x, s.y + 0.25, s.z, 1], mul = (M, q) => [0, 1, 2, 3].map((r) => q[0] * M[r] + q[1] * M[4 + r] + q[2] * M[8 + r] + q[3] * M[12 + r]); const q = mul(pm, mul(vm, P)), vp = c.viewport; return [Math.round((vp.x + ((q[0] / q[3] + 1) / 2) * vp.width) * W), Math.round(H - (vp.y + ((q[1] / q[3] + 1) / 2) * vp.height) * H)]; };
+  const out = [], pics = []; const shoot = (name, k, o = {}) => { pics.push({ name, at: spot(k), url: cv.toDataURL('image/png'), ...o }); };
+  for (const k of S) {
+    if (two) place[1 - k] = { x: farP[0], y: farP[1], z: farP[2], yaw: 0, pitch: 0 }; const o = { player: k + 1 };
+    const go = async (t, n) => { setAt(k, t); for (let i = 0; i < n; i++) { frame(); await pause(); } };
+    await go(15, 60);
+    // Right inside (20 and 23 m) and right outside.
+    for (const t of [20, 23.2]) { await go(t, 20); real = true; const a = settled(); shoot(`P${k + 1}-${t}`, k); bare(true); const b = settled(); bare(false); const c2 = settled(); real = false; o[`at ${t}`] = { ...diff(a, b), noise: diff(a, c2).pixels, casting: mine().filter((x) => x.on).length }; }
+    // Across the edge at a walk (5 m/s): six frames in a row, drawn. Where the edge is, found first without drawing.
+    let g = 23.2; for (; g < 27; g += 0.01) { setAt(k, g); frame(); await pause(); if (mine().every((x) => !x.on)) break; } await go(15, 30); const st = 5 / 60; await go(g - 3.5 * st, 25);
+    // (One unbroken walk, drawn from 16 frames before the edge, so the player moves as in play; the last three frames with the shadow, the first three without.)
+    if (at.shadows) {
+      const keep = []; let after = 0, t = g - 40 * st; o.steps = []; for (let i = 0; i < 90 && after < 3; i++, t += st) { setAt(k, t); await pause(); if (t > g - 20 * st && !real) { real = true; at.cache?.invalidate(); } frame(); if (!real) continue; const on = mine().some((x) => x.on); keep.push({ px: px(), url: cv.toDataURL('image/png'), at: spot(k), on, d: +Math.min(...mine().map((x) => x.d)).toFixed(2) }); if (!on) after++; else if (keep.length > 4) keep.shift(); }
+      const six = keep.slice(-6); six.forEach((f, i) => { pics.push({ name: `P${k + 1}-step${i + 1}`, at: f.at, url: f.url, on: f.on }); o.steps.push({ d: f.d, shadow: f.on, change: i ? diff(six[i - 1].px, f.px).pixels : null }); }); real = false;
+    }
+    await go(24.8, 20); real = true; let a = settled(); shoot(`P${k + 1}-outside`, k); bare(true); let b = settled(); bare(false); const c3 = settled(); real = false; o.outside = { ...diff(a, b), noise: diff(a, c3).pixels, casting: mine().filter((x) => x.on).length };
+    // Taken at the edge, its shadow still there; and back again.
+    const pk = m.pickups.find((x) => x.id === s.id); await go(15, 30); await go(23.2, 20); const before = mine().filter((x) => x.on).length; pk.availableAt = m.tick + 100000; for (let i = 0; i < 90 && mine().some((x) => x.live); i++) { frame(); await pause(); } for (let i = 0; i < 5; i++) frame();
+    real = true; a = settled(); shoot(`P${k + 1}-taken`, k); bare(true); b = settled(); bare(false); frame(0); real = false; o.taken = { castingBefore: before, castingAfter: mine().filter((x) => x.on).length, leftBehind: diff(a, b).pixels };
+    pk.availableAt = m.tick; for (let i = 0; i < 90 && !mine().some((x) => x.live); i++) { frame(); await pause(); } for (let i = 0; i < 5; i++) frame(); o.back = { at: +Math.min(...mine().map((x) => x.d)).toFixed(1), casting: mine().filter((x) => x.on).length }; await go(19, 20); o.back.then19 = mine().filter((x) => x.on).length;
+    // The cost of crossing against a walk of the same length that stays inside; every pickup near the way watched.
+    const cost = async (lo, hi) => { await go(lo, 40); const b0 = built, w0 = whole; let dr = 0, sh = 0, mx = 0, n = 0; const seen = new Map(), out = [], inn = []; const N = Math.round(((hi - lo) / st) * 2); for (let i = 0; i <= N; i++) { const u = i / N; setAt(k, u < 0.5 ? lo + (hi - lo) * 2 * u : hi - (hi - lo) * (2 * u - 1)); draws = sdraws = 0; frame(); dr += draws; sh += sdraws; mx = Math.max(mx, draws); n++; await pause(); for (const x of all()) { const w = seen.get(x.n); if (w !== undefined && w !== x.on && x.live) (x.on ? inn : out).push(+x.d.toFixed(2)); seen.set(x.n, x.on); } } return { frames: n, drawsPerFrame: Math.round(dr / n), most: mx, shadowDraws: +(sh / n).toFixed(1), programs: built - b0, wholeBatchDraws: whole - w0, wentOut: out, cameIn: inn }; };
+    o.inside = await cost(12, 18); o.across = await cost(19, 25); out.push(o);
+  }
+  return { pickup: { id: s.id, item: s.item, at: [s.x, s.y, s.z].map((x) => +x.toFixed(1)), others: s.others }, sunHeight: Math.round((Math.asin(toSun.y) * 180) / Math.PI), apart: two ? Math.round(Math.hypot(farP[0] - s.x, farP[2] - s.z)) : null, maps: hooked.size, wholeBatchDraws: whole, ownDraws: own, out, pics };
+}, [(process.env.PICK ?? '').split(',').filter(Boolean), SEATS === '2']);
+if (r.error) { console.log(`${MAP} ${Q}: ${r.error}`); process.exit(1); }
+for (const p of r.pics) { writeFileSync(`${OUT}/${p.name}.png`, Buffer.from(p.url.split(',')[1], 'base64')); delete p.url; } writeFileSync(`${OUT}/walk.json`, JSON.stringify(r, null, 1));
+const { out, pics, ...head } = r; console.log(`${MAP} ${Q} x${SEATS}: ${JSON.stringify(head)}`); for (const o of out) console.log(`  ${JSON.stringify(o)}`); await browser.close(); process.exit(0);
