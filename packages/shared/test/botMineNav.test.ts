@@ -429,6 +429,54 @@ describe('bots and Proximity Mines', () => {
     expect(r.there).toBeLessThan(15);
     expect(r.unhurt).toBe(true);
   });
+  it('finds the way inside one large open polygon past the end of a 40 m row of mines, and shoots none', () => {
+    let shots = 0;
+    let laid = false;
+    const row: Any[] = [];
+    const r = walk(7, 'foe', 40, (m) => {
+      shots = brainOf(m).proxPopped;
+      if (laid) return;
+      laid = true;
+      const far = m.combatants().find((c: Any) => c.name === 'far');
+      for (const z of [-2, 3, 13, 18, 23, 28, 33, 38]) row.push(plant(m, far, { x: 14, y: 0, z }));
+    });
+    expect(shots).toBe(0);
+    expect(r.goneAt).toBe(Infinity);
+    expect(r.near).toBeGreaterThan(30);
+    expect(r.there).toBeLessThan(25);
+    expect(r.unhurt).toBe(true);
+  });
+  it('the same row from wall to wall leaves none: it shoots', () => {
+    let laid = false;
+    const r = walk(7, 'foe', 40, (m) => {
+      if (laid) return;
+      laid = true;
+      const far = m.combatants().find((c: Any) => c.name === 'far');
+      for (const z of [-2, 3, 13, 18, 23, 28, 33, 38, 43, 48]) plant(m, far, { x: 14, y: 0, z });
+    });
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.unhurt).toBe(true);
+  });
+  it('looks once more just before it shoots: a way that opened since its look is taken', () => {
+    let second: Any = null;
+    let opened = false;
+    let shots = 0;
+    const r = walk('loop', 'foe', 60, (m, mate) => {
+      const brain = brainOf(m);
+      shots = brain.proxPopped;
+      second ??= plant(m, m.combatants().find((c: Any) => c.name === 'far'), { x: 16, y: 0, z: 48 });
+      // (A teammate in the blast holds its fire until then.)
+      if (!opened) mate.move = { ...mate.move, pos: { x: 17, y: 0, z: 0 } };
+      if (!opened && brain.noWayRound && m.tick - brain.noWayRound.tick >= 20) {
+        opened = true;
+        m.projectiles.splice(m.projectiles.indexOf(second), 1);
+      }
+    });
+    expect(opened).toBe(true);
+    expect(shots).toBe(0);
+    expect(r.goneAt).toBe(Infinity);
+    expect(r.there).toBeLessThan(50);
+  });
   it('steps back out of the blast to the side when straight back is blocked, and then shoots', () => {
     const r = walk(1, 'foe', 12, (m) => {
       if (m.blocked) return;
