@@ -870,7 +870,8 @@ Below level 8 its datum is Ground all the same: what is drawn under it or beside
 basement. The Problems list names a floor that stands in the air; one right on the roof of another building, or on a set
 piece or a tile, isn't in the air. Right over the roof of a building it joins it is a storey of that building, as before.
 In the Structure Designer everything drawn is one structure, so a room there joins it on its supports ("part of the
-structure: supports carry it down"). The doors of a copy placed on a level over a house are an upper floor's: the check of
-door sills against the ground outside passes them over (`map/doorSills.ts`; its "Fit ground to it" would bury the house).
-Checks: `packages/shared/test/roomAbove.test.ts`, `packages/client/test/buildToolDrag.test.ts` (the card),
-`packages/shared/test/doorSills.test.ts`.
+structure: supports carry it down"): inside one building the posts stand on the roof of the room under them, never in it
+(docs/MAPMAKER_SHELL.md, "Supports"). The doors of a copy placed on a level over a house are an upper floor's: the check
+of door sills against the ground outside passes them over (`map/doorSills.ts`; its "Fit ground to it" would bury the
+house). Checks: `packages/shared/test/roomAbove.test.ts`, `supportsBays.test.ts` (what a post stands on),
+`doorSills.test.ts`, `packages/client/test/buildToolDrag.test.ts` (the card).

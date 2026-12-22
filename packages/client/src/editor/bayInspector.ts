@@ -119,7 +119,7 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
     sel.append(new Option('On', 'on'), new Option('Off', 'off'));
     sel.value = sup.on ? 'on' : 'off';
     sel.title = sup.rule
-      ? 'Posts and a beam under this bay of the floor, down to the ground or the floor below. Off: this bay hangs free; a post it shares with a bay still carried stays. Erase on a support post does the same.'
+      ? 'Posts and a beam under this bay of the floor, down to the floor or roof under it, else the ground. Off: this bay hangs free; a post it shares with a bay still carried stays. Erase on a support post does the same.'
       : 'Supports are off for the whole building (Why this shape? on its card): this choice is kept and shows when they are on again.';
     sel.addEventListener('change', () => {
       const r = supportsHereCommand(app.doc, [[mx, my]], level, sel.value === 'on', app.placeLib);
