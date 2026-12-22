@@ -286,3 +286,11 @@ in, looking up 40°](sheet-2-walk-strike-up.jpg); [the rest of D's worst ten at 
 **D is worse than today at rest on four bodies:** Snowman 7.4 to 9.9 cm, Abyssal Hunter 1.1 to 5.1, Crew Quartermaster 1.3 to 3.5, Turkey Pilgrim 5.0 to 6.1
 (half a centimetre or more; 13 walking, 8 running, 6 crouched, none looking up). Snowman's and Brickman's left arm isn't stretched in D (158° and 156°), so reach is not
 what keeps their hands off; the cause isn't known.
+
+## For the owner: one sheet, before and D
+[owner-sheet.jpg](owner-sheet.jpg): Balam Nightclaw, Shaka Mpande, Axel Gainz at rest, close on the left hand. [gpt-three-bodies.jpg](gpt-three-bodies.jpg): Balam, Snowman and
+Brickman, today and D. Pictures only, nothing built.
+
+**14 bodies are worse with D by half a centimetre or more in at least one pose, and keep today's:** Snowman (Chilly Flakes), Abyssal Hunter (Dredge Marrow), Crew
+Quartermaster (Mags Petrov) and Turkey Pilgrim (Gobbles Plymouth) at rest too; T-350, Freaky Frida, Rad Rootley, Flicker, Lyra Vantis, Hazel Hexley, Shiba, Scary Larry, Nova Kade and
+Genghis Khan only walking, running or crouched. The other 181 take D. Brickman (Bricksby) is better with D in every pose (13.2 to 9.8 at rest) but still visibly off the shaft.
