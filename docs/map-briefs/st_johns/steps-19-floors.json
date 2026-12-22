@@ -1,0 +1,10 @@
+{
+ "$comment": "St. Jasper's step 19, the floors (released by the owner, 2026-12-22): no more grass indoors along DeVarne's north stair and in the gym's front hall (steps 1 to 3): the ground just outside those walls stood higher than the floor inside, so its slope came up through the floor's edge. Steps 4 and 5: the pool stair's outside door, on the gym's north side. The lawn before it stood 19 cm higher than its floor and dipped half a metre right at the wall, so bots went round, 129 m instead of 38. Now the lawn is level with it and a doorstep lies over the dip, in Sun Plaster, the paint nearest to the cream stone of the gym's window sills. Applies to the map after step 18. Five MapMaker actions (Flatten to an exact height, soft edge; one block). Before and after: pictures/step19-floors.jpg. Replay (its own SEED, or MapMaker says an ID already exists): SEED=2 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/steps-19-floors.json",
+ "steps": [
+  {"op": "flatten", "y": 0.2, "radius": 2, "hold": 900, "points": [[52.5, -35], [52.5, -32.5], [52.5, -30], [52.5, -27.5]], "what": "The ground against DeVarne's north stair (its east wall): low enough that no grass comes up through the floor inside"},
+  {"op": "flatten", "y": 0.1, "radius": 2, "hold": 900, "points": [[107.5, 12.5], [107.5, 15], [107.5, 22.5]], "what": "The same against the gym's front hall (its west wall)"},
+  {"op": "flatten", "y": 0.0, "radius": 2, "hold": 900, "points": [[107.5, 17.5], [107.5, 20]], "what": "and lower where the hall's two floors meet"},
+  {"op": "flatten", "y": -0.1, "radius": 2, "hold": 900, "points": [[152.5, 30], [155, 30]], "what": "The lawn before the pool stair's outside door, on the gym's north side: it stood 19 cm above the door's floor"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 155.25, "z": 29.5, "pos": [155.25, -0.4, 29.5], "fields": {"Width": 1.5, "Thickness": 0.4, "Depth": 2.75}, "rowSelects": {"Material": "core.plaster"}, "what": "A doorstep as cream as the gym's window sills, over the dip before that door: people step across it, bots could not"}
+ ]
+}
