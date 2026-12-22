@@ -3,6 +3,7 @@ import { session, feats, DIR } from './lib.mjs';
 import { readFileSync } from 'node:fs';
 const FILE = process.env.FILE ?? `${DIR}/main/export-door-card.json`;
 const s = await session('4-recovery');
+const drawnRaw = s.drawn; s.drawn = () => drawnRaw().catch((e) => ({ cannotBeDrawn: String(e.message).split('\n')[0] }));
 try {
   const text = readFileSync(FILE, 'utf8'); const doc = JSON.parse(text);
   const thin = doc.setPieceDefs.flatMap((d) => d.parts.map((q, i) => ({ piece: d.id, part: i, size: q.size })).filter((q) => q.size?.some((v) => v < 0.05)));
@@ -10,11 +11,11 @@ try {
   await s.open(); await s.newMap(96); const was = await s.page.evaluate(() => window.__editor.doc.metadata.id);
   const said = await s.importText(text, 'relia-door.cmap.json'); const got = await s.page.evaluate(() => ({ id: window.__editor.doc.metadata.id, name: window.__editor.doc.metadata.name, copies: window.__editor.doc.setPieces?.length ?? 0 }));
   await s.pic('4-refused');
-  s.row('4', 'File, Import file… with the file as main wrote it', 'opens', { said, map: got, stillTheOldMap: got.id === was }, got.id === doc.metadata.id);
+  s.row('4', 'File, Import file… with the file as main wrote it', 'opens', { said, map: got, stillTheOldMap: got.name === 'Untitled Map' }, got.name === doc.metadata.name && got.copies === doc.setPieces.length);
   const m = structuredClone(doc); for (const d of m.setPieceDefs) for (const q of d.parts) if (q.size) q.size = q.size.map((v) => Math.max(v, 0.05));
   const said2 = await s.importText(JSON.stringify(m), 'relia-door-mended.cmap.json'); const got2 = await s.page.evaluate(() => { const d = window.__editor.doc; return { id: d.metadata.id, name: d.metadata.name, pieces: d.setPieceDefs?.length, copies: d.setPieces?.length ?? 0 }; });
-  const whole = got2.id === doc.metadata.id && JSON.stringify(await s.page.evaluate(() => { const d = window.__editor.doc; return [d.setPieces, d.setPieceDefs.map((x) => x.building), d.entities, d.classicStructure.tiles, d.terrain?.heights?.length]; })) === JSON.stringify([doc.setPieces, doc.setPieceDefs.map((x) => x.building), doc.entities, doc.classicStructure.tiles, doc.terrain?.heights?.length]);
+  const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)); const whole = got2.id === doc.metadata.id && canon(await s.page.evaluate(() => { const d = window.__editor.doc; return [d.setPieces, d.setPieceDefs.map((x) => x.building), d.entities, d.classicStructure.tiles, d.terrain?.heights?.length]; })) === canon([doc.setPieces, doc.setPieceDefs.map((x) => x.building), doc.entities, doc.classicStructure.tiles, doc.terrain?.heights?.length]);
   s.row('4', 'the same file, only its blocks under 5 cm made 5 cm (by a script, outside MapMaker)', 'opens; everything else as in the file', { said: said2, map: got2, restWhole: whole, drawn: await s.drawn() }, whole);
   const cid = doc.setPieces[0].id; await s.select(cid); const ch = await s.choose('#ed-bld-roof', 'gable').catch(() => 'no roof row'); await s.toasts();
-  const sv = await s.save(); s.row('4', 'then an edit (Roof: gable) and Ctrl+S on the mended map', 'edit drawn, saved', { edited: ch, said: sv, drawn: await s.drawn() }, ch === true && /Saved/.test(sv));
+  const sv = await s.save('Relia Mended'); s.row('4', 'then an edit (Roof: gable) and Ctrl+S on the mended map', 'edit drawn, saved', { edited: ch, said: sv, drawn: await s.drawn() }, ch === true && /Saved/.test(sv));
 } catch (e) { s.row('4', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); } finally { await s.end(); }

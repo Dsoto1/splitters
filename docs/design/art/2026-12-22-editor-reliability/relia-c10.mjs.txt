@@ -3,10 +3,10 @@ import { session, canon } from './lib.mjs';
 const s = await session('10-linked');
 try {
   await s.open(); await s.newMap(96); await s.look([6, 34, -14], [6, 0, 6]); await s.part('build:room'); await s.drag([2, 0, 2], [6, 0, 6]); const id = (await s.copies())[0].piece;
-  await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); await s.look([10, 40, -16], [10, 0, 6]); const r = await s.click([12, 0, 4]); await s.page.keyboard.press('Escape');
+  await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`); await s.look([18, 40, -16], [18, 0, 6]); const r = await s.click([28, 0, 4]); console.log('  placing:', r, await s.toasts()); await s.page.keyboard.press('Escape');
   const cs = (await s.copies()).map((c) => c.id); const c2 = cs[1];
   const box = () => s.page.evaluate((ids) => ids.map((c) => { const b = window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${c}_`) && e.kind === 'block'); return [Math.min(...b.map((e) => e.position[0] - e.size[0] / 2)), Math.max(...b.map((e) => e.position[0] + e.size[0] / 2)), Math.min(...b.map((e) => e.position[2] - e.size[2] / 2)), Math.max(...b.map((e) => e.position[2] + e.size[2] / 2))].map((v) => Math.round(v * 10) / 10); }), cs);
-  const bx = await box(); s.row('LC', 'setup: a room of 2 x 2 bays, a second linked copy placed right beside it', 'two copies touching', { placed: r.ok, xzBounds: bx, drawn: await s.drawn() }, cs.length === 2);
+  let bx = await box(); if (bx[1]) { await s.select(c2); for (let i = 0; i < 6 && bx[1][0] > bx[0][1] + 0.5; i++) { await s.toasts(); await s.page.keyboard.press('ArrowLeft'); await s.frames(3); bx = await box(); console.log('  left:', JSON.stringify(bx[1]), await s.toasts(), await s.status()); } if (Math.abs(bx[1][0] - bx[0][1]) > 0.6 || Math.abs(bx[1][2] - bx[0][2]) > 0.6) console.log('  not flush', bx); } s.row('LC', 'setup: a room of 2 x 2 bays, a second linked copy placed and moved up against it with the arrow keys', 'two copies touching', { placed: r.ok, xzBounds: bx, drawn: await s.drawn() }, cs.length === 2 && Math.abs(bx[1][0] - bx[0][1]) < 0.6);
   const X = bx[1][0], X1 = bx[1][1]; const mats = ['core.red_brick', 'core.concrete', 'core.marble'];
   const target = async (name, eye, p, k) => {
     await s.page.evaluate((m) => { window.__editor.showPane('paint'); document.querySelector(`.mat-btn[data-material="${m}"]`)?.click(); }, mats[k % 2]); await s.page.selectOption('#ed-piece-scope', 'part');

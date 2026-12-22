@@ -140,3 +140,34 @@ a document's keys; with the keys sorted both pass, and the first run's toasts, d
 
 Not looked at: a real machine's timing, other browsers, the fallback without IndexedDB in a page (the fix's own test
 covers it headless), a draft whose map was deleted meanwhile, and more than two tabs.
+
+## An edit made while a Save is writing (21:47 to 22:05 UTC)
+
+GPT's list of 21:23 UTC asks one more thing of the fix: "a genuinely newer edit while autosave overlaps a quick Save.
+Keep the newer draft recoverable." Tried in a real page (`lead-check6-edit-during-save.mjs.txt`,
+`lead-check6-edit-during-save.json`): a map saved and settled; edit 1 (Roof: gable); 1 s, so its draft is stored;
+Ctrl+S; edit 2 (Posts: timber) a set time after the key press; 6 s; a reload; Ctrl+S once more. Ten delays on the fix
+(`b002f55c6`), five on the build before it (`92d212543`). Here the Save's write finished 1.0 to 1.25 s after the key
+press.
+
+| Edit 2 made … after Ctrl+S | 6 s later | After the reload | Ctrl+S then |
+|---|---|---|---|
+| 12 ms and 377 ms (fix); 5 ms (before) | on screen, unsaved; the save holds edit 1; **a draft with both edits is in storage** | both edits back, unsaved, with the red line "your unsaved changes are here, and a newer save (time) is in your maps" | asks "Saved somewhere else"; "Replace it" saves both edits, no draft left |
+| 578, 965, 1093, 1522, 1948, 2440, 2761 and 3696 ms (fix); 527, 1248, 1909 and 2758 ms (before) | the same | both edits back, unsaved, with the plain line "your unsaved changes are here" | saves both edits, asks nothing, no draft left |
+
+- **The newer edit was kept and came back in every case, on both builds: 30 of 30 rows on the fix, 15 of 15 before
+  it.** The fix's clean-up never took the newer draft (it drops a row only when its edit is no newer than the save;
+  the read and the delete are one transaction, `dropDraftIf`). This part worked before the fix and still does.
+- **One thing is untrue, on both builds, and is not part of this fix:** an edit made within about 0.4 s after Ctrl+S,
+  then a reload before the next Save. The page then says a newer save is in your maps, and Save asks whether to
+  replace a map "saved somewhere else … in another tab, or a file with the same map was imported". The only save is
+  this tab's own, a moment before the edit. Nothing is lost on any answer tried ("Replace it").
+- By reading: a draft is stamped with the save the tab held when the draft was made (`flushDraft`, `base:
+  this.base`), and the tab takes the new save as its base only when the Save has ended (`mapSaving.ts`, after
+  `saveToLibraryChecked`: "A later edit (made while saving) keeps its draft"). A draft made in between names the
+  earlier save, so the reload finds a save it does not name. Writing that draft once more when the Save ends, or
+  reading a save of the tab's own document at an earlier edit as not newer, would end it; which, and whether at all,
+  is lane A's lead's call.
+- Where the line between the two rows lies depends on when the draft's timer fires against the Save's end; it was not
+  traced further than the two rows above. "Save as a copy" and Cancel were not tried in this state, nor a tab closed
+  instead of reloaded.

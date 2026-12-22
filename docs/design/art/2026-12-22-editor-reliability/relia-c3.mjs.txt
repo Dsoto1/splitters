@@ -1,8 +1,13 @@
 // Checks 3 and 4: a 2 x 2 bay room, one corner bay walled off, a Door in its one-bay wall. HOW=build (Build tool) | card (the wall's card).
-import { session, feats, plain, snap, DIR, BUILD } from './lib.mjs';
+import { session, feats, plain, canon, snap as snapT, DIR, BUILD } from './lib.mjs';
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 const HOW = process.env.HOW ?? 'card';
 const s = await session(`3-door-${HOW}`);
+// On a map that can't be drawn the editor throws from most of what follows: each step is tried and written down.
+for (const k of ['look', 'pic', 'part', 'drag', 'frames']) { const f = s[k]; s[k] = (...a) => f(...a).catch((e) => { console.log(`  (${k}: ${String(e.message).split('\n')[0]})`); return false; }); }
+const snap = async (s) => canon(JSON.parse(await snapT(s)));
+// A map that can't be drawn throws when its drawing is asked for: written down, not a stop.
+const drawnRaw = s.drawn; s.drawn = () => drawnRaw().catch((e) => { const m = String(e.message).split('\n')[0]; return new Proxy({ cannotBeDrawn: m }, { get: (o, k) => (k in o || typeof k === 'symbol' || k === 'toJSON' || k === 'then' ? o[k] : { parts: null, doors: 0 }) }); });
 const tag = `3 (${HOW === 'card' ? "wall's card" : 'Build tool'})`;
 try {
   await s.open(); await s.newMap(96); await s.look([4, 22, -10], [4, 0, 4]);
@@ -29,7 +34,7 @@ try {
   await s.look([14, 30, -10], [14, 0, 6]); await s.part('build:room'); const d2 = await s.drag([22, 0, 2], [26, 0, 6]); const cs = await s.copies(); const dr = await s.drawn(); const other = cs.find((x) => x.id !== c.id);
   s.row(tag, 'another room drawn 14 m away', 'in the map and drawn', { documentChanged: d2, copies: cs.length, drawnParts: other ? dr[other.id]?.parts : null, toasts: await s.toasts() }, !!other && dr[other.id].parts > 0);
   await s.look([14, 18, -20], [14, 0, 6]); await s.pic(`3-${HOW}-after-second-room`);
-  await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' })).catch((e) => console.log('  (setTool:', String(e.message).split('\n')[0], ')'));
   const now = await snap(s);
   const text = await s.exportText().catch((e) => `no download: ${String(e).slice(0, 150)}`); writeFileSync(`${DIR}/${BUILD}/export-door-${HOW}.json`, text);
   s.row(tag, 'File, Export file', 'a file', { bytes: text.length, toasts: await s.toasts(), thinnestBlock: (() => { try { return Math.min(...JSON.parse(text).setPieceDefs.flatMap((d) => d.parts).filter((q) => q.kind === 'block').flatMap((q) => q.size)); } catch { return null; } })() }, text[0] === '{');

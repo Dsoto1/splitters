@@ -1,8 +1,1278 @@
 {
- "build": "main since 17:00 UTC (f6962206d), tested as 587b97e1e, the same code",
+ "build": "main since 16:35 UTC (f6962206d), tested as 587b97e1e, the same code",
  "commit": "587b97e1e08cfb08731cc413ad9661fa41126ca4",
  "renderer": "headless Chromium, SwiftShader (software)",
  "runs": {
+  "1a-map-edits": [
+   {
+    "check": "1a",
+    "step": "setup: room of 3 x 3 bays drawn, saved in the Structure Designer, second copy placed from My structures",
+    "expected": "in the map and in My structures, two copies",
+    "observed": {
+     "id": "local.relia_house",
+     "copies": [
+      "bld_ov4a4hj4au",
+      "struct_axkncezblv"
+     ],
+     "map": {
+      "bays": 9,
+      "openings": {},
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "libraryHas": true,
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)",
+      "Structure Designer: Building · Save updates every copy on the map · ◀ Back to map leaves",
+      "Saved Relia House · rev 1 · 1 copy on the map updated",
+      "Back to the map · Relia House: 1 copy updated",
+      "Placed Relia House (copy 2, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 1: Window card, click the south wall",
+    "expected": "on the map: window",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": [
+      "Placed Relia House (copy 2, linked) · Snap · average at 0.00 m · Ground: Fit"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 2: Door card, click the south wall",
+    "expected": "on the map: window, door",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 3: inspector, Roof: gable",
+    "expected": "on the map: window, door, roof",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "gable",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 4: inspector, Posts: timber",
+    "expected": "on the map: window, door, roof, posts",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "edit 5: Arch card, click the south wall",
+    "expected": "on the map: window, door, roof, posts, arch",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "My structures after the five edits on the map",
+    "expected": "unchanged",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1a)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "Ctrl+S, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia One\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "page reloaded",
+    "expected": "all five edits there; drawn as before Save",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "sameAsBeforeSave": true,
+     "sameDrawing": true,
+     "librarySame": true,
+     "toasts": "[red] Back to \"Relia One\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 8:34:57 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1a",
+    "step": "a new tab, File, Open…, the saved map",
+    "expected": "all five edits there; drawn as before Save",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "roof",
+      "posts",
+      "arch"
+     ],
+     "lost": [],
+     "map": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "arch": 1
+      },
+      "roof": "gable",
+      "posts": "timber",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 1
+     },
+     "sameAsBeforeSave": true,
+     "sameDrawing": true,
+     "librarySame": true,
+     "toasts": "Opened \"Relia One\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1a)",
+    "step": "PLAY TEST",
+    "expected": "starts; wall under the window at about 4.8 m, nothing in the arch",
+    "observed": {
+     "started": true,
+     "loadingScreenGone": true,
+     "hits": {
+      "under the window": 5,
+      "the arch": null
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "1b-designer-edits": [
+   {
+    "check": "1b",
+    "step": "Open in designer",
+    "expected": "the structure of 3 x 3 bays",
+    "observed": {
+     "bays": 9,
+     "openings": {},
+     "roof": "flat",
+     "posts": "style",
+     "plinth": 0,
+     "stairs": 0,
+     "paint": 0,
+     "rev": null,
+     "scratchPiece": {
+      "id": "design",
+      "piece": "local.relia_house",
+      "x": -1,
+      "y": -1,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "bay": [
+       1,
+       1
+      ]
+     },
+     "corner": [
+      -8,
+      -8
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 1: Window card, click the south wall",
+    "expected": "in the designer: window",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 9,
+      "openings": {
+       "window": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": [
+      "Structure Designer: Relia House · Save updates every copy on the map · ◀ Back to map leaves"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 2: Door card, click the south wall",
+    "expected": "in the designer: window, door",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 9,
+      "openings": {
+       "window": 1,
+       "door": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 3: Room card, drag 1 x 3 bays against the east wall",
+    "expected": "in the designer: window, door, room",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 4: inspector, Roof: hip",
+    "expected": "in the designer: window, door, room, roof",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "roof"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3
+      },
+      "roof": "hip",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "edit 5: Arch card, click the south wall",
+    "expected": "in the designer: window, door, room, roof, arch",
+    "observed": {
+     "applied": true,
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "roof",
+      "arch"
+     ],
+     "lost": [],
+     "now": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "hip",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": null
+     },
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "6 (edits of 1b)",
+    "step": "Ctrl+Z 5 times, then Ctrl+Y 5 times",
+    "expected": "every stop equals the document as it was there",
+    "observed": {
+     "back": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "forward": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "Ctrl+S in the designer, Back to map",
+    "expected": "all five edits in the map; My structures holds the same version (the designer's Save writes both)",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "arch"
+     ],
+     "lost": [
+      "roof"
+     ],
+     "map": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "librarySameAsMap": true,
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "Ctrl+S on the map, named",
+    "expected": "saved",
+    "observed": "Saved \"Relia Two\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "page reloaded",
+    "expected": "all five edits in the map; My structures holds the same version (the designer's Save writes both)",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "arch"
+     ],
+     "lost": [
+      "roof"
+     ],
+     "map": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "librarySameAsMap": true,
+     "toasts": "[red] Back to \"Relia Two\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 7:41:13 PM) is in your maps. Save asks before replacing it"
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "a new tab, File, Open…, the saved map",
+    "expected": "all five edits in the map; My structures holds the same version (the designer's Save writes both)",
+    "observed": {
+     "kept": [
+      "window",
+      "door",
+      "room",
+      "arch"
+     ],
+     "lost": [
+      "roof"
+     ],
+     "map": {
+      "bays": 12,
+      "openings": {
+       "window": 1,
+       "door": 1,
+       "wall": 3,
+       "arch": 1
+      },
+      "roof": "flat",
+      "posts": "style",
+      "plinth": 0,
+      "stairs": 0,
+      "paint": 0,
+      "rev": 2
+     },
+     "librarySameAsMap": true,
+     "toasts": "Opened \"Relia Two\""
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1b",
+    "step": "drawing after reopening",
+    "expected": "as before Save",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "1c-designer-roof": [
+   {
+    "check": "1c",
+    "step": "a room drawn on the map (not in My structures), Open in designer, Roof: hip, Ctrl+S, named",
+    "expected": "the map and My structures have the hip roof",
+    "observed": {
+     "applied": true,
+     "roofInDesigner": "hip",
+     "roofInMap": "flat",
+     "roofInLibrary": "flat",
+     "toasts": [
+      "Saved Relia Roof · rev 1 · 1 copy on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1c",
+    "step": "Back to map",
+    "expected": "hip roof on the map; the maker is told if something was left out",
+    "observed": {
+     "askedAnything": false,
+     "card": "flat"
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "1c",
+    "step": "the same Roof on the map, in the inspector",
+    "expected": "gable",
+    "observed": {
+     "applied": true,
+     "roof": "gable"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "1c",
+    "step": "+ New structure: Roof hip, Save; Roof gable, Save",
+    "expected": "hip, then gable",
+    "observed": {
+     "afterFirstSave": "hip",
+     "afterSecondSave": "hip",
+     "inDesigner": "gable",
+     "toasts": [
+      "Saved Relia New · rev 2 · in My structures"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   }
+  ],
+  "3-door-build": [
+   {
+    "check": "3 (Build tool)",
+    "step": "setup: Room of 2 x 2 bays, Wall drawn round its south-west bay",
+    "expected": "one building, two one-bay inner walls",
+    "observed": {
+     "w1": true,
+     "w2": true,
+     "edges": {
+      "0,0:E": "wall",
+      "0,0:N": "wall"
+     },
+     "n": 1,
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "Ctrl+S before the door",
+    "expected": "saved",
+    "observed": "Saved \"Relia Door\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "the Door put in",
+    "expected": "the door stands in the wall, drawn, no error",
+    "observed": {
+     "documentChanged": true,
+     "card": "Doorway: West wall · the bay’s middle · Ground · bay L14 · Click to build",
+     "doorInMap": true,
+     "drawnBefore": {
+      "parts": 26,
+      "doors": 0,
+      "hash": "5c396424"
+     },
+     "drawnAfter": {
+      "parts": 29,
+      "doors": 1,
+      "hash": "e4066922"
+     },
+     "toasts": [
+      "Saved \"Relia Door\""
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "another room drawn 14 m away",
+    "expected": "in the map and drawn",
+    "observed": {
+     "documentChanged": true,
+     "copies": 2,
+     "drawnParts": 22,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "File, Export file",
+    "expected": "a file",
+    "observed": {
+     "bytes": 42274,
+     "toasts": [],
+     "thinnestBlock": 0.05
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "Ctrl+S with the door in",
+    "expected": "saved",
+    "observed": "Saved \"Relia Door\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "the autosave, 4 s later",
+    "expected": "(what it says)",
+    "observed": [
+     "Saved \"Relia Door\""
+    ],
+    "pass": null,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "page reloaded",
+    "expected": "the door and the second room are there",
+    "observed": {
+     "said": "Back to \"Relia Door\" after the reload",
+     "sameAsBeforeReload": true,
+     "sameAsBeforeTheDoor": false,
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_4kquunkh5i": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "a new tab, File, Open…",
+    "expected": "the door and the second room are there",
+    "observed": {
+     "said": "Opened \"Relia Door\"",
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_4kquunkh5i": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (Build tool)",
+    "step": "New map, then the exported file imported",
+    "expected": "opens with the door",
+    "observed": {
+     "said": "Imported Relia Door",
+     "name": "Relia Door",
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_4kquunkh5i": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "3-door-card": [
+   {
+    "check": "3 (wall's card)",
+    "step": "setup: Room of 2 x 2 bays, Wall drawn round its south-west bay",
+    "expected": "one building, two one-bay inner walls",
+    "observed": {
+     "w1": true,
+     "w2": true,
+     "edges": {
+      "0,0:E": "wall",
+      "0,0:N": "wall"
+     },
+     "n": 1,
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "Ctrl+S before the door",
+    "expected": "saved",
+    "observed": "Saved \"Relia Door\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "the Door put in",
+    "expected": "the door stands in the wall, drawn, no error",
+    "observed": {
+     "documentChanged": true,
+     "card": "east side of L13 · Ground · Building | {\"kind\":\"building\",\"placement\":\"bld_m9bimqh945\",\"level\":0,\"edge\":{\"bay\":[1,1],\"side\":\"E\"}}",
+     "doorInMap": true,
+     "drawnBefore": {
+      "parts": 26,
+      "doors": 0,
+      "hash": "5c396424"
+     },
+     "drawnAfter": {
+      "parts": 29,
+      "doors": 1,
+      "hash": "e4066922"
+     },
+     "toasts": [
+      "Saved \"Relia Door\""
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "another room drawn 14 m away",
+    "expected": "in the map and drawn",
+    "observed": {
+     "documentChanged": true,
+     "copies": 2,
+     "drawnParts": 22,
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "File, Export file",
+    "expected": "a file",
+    "observed": {
+     "bytes": 42274,
+     "toasts": [],
+     "thinnestBlock": 0.05
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "Ctrl+S with the door in",
+    "expected": "saved",
+    "observed": "Saved \"Relia Door\"",
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "the autosave, 4 s later",
+    "expected": "(what it says)",
+    "observed": [
+     "Saved \"Relia Door\""
+    ],
+    "pass": null,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "page reloaded",
+    "expected": "the door and the second room are there",
+    "observed": {
+     "said": "Back to \"Relia Door\" after the reload",
+     "sameAsBeforeReload": true,
+     "sameAsBeforeTheDoor": false,
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_g88mcpjjwa": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "a new tab, File, Open…",
+    "expected": "the door and the second room are there",
+    "observed": {
+     "said": "Opened \"Relia Door\"",
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_g88mcpjjwa": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "3 (wall's card)",
+    "step": "New map, then the exported file imported",
+    "expected": "opens with the door",
+    "observed": {
+     "said": "Imported Relia Door",
+     "name": "Relia Door",
+     "doors": 1,
+     "buildings": 2,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "e4066922"
+      },
+      "bld_g88mcpjjwa": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "49af870c"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "4-recovery": [
+   {
+    "check": "4",
+    "step": "the file itself (read with JSON.parse, no build)",
+    "expected": "(what is in it)",
+    "observed": {
+     "bytes": 31056,
+     "name": "Relia Door",
+     "buildings": 1,
+     "copies": 1,
+     "doors": [
+      {
+       "door": 1,
+       "wall": 1
+      }
+     ],
+     "terrain": true,
+     "blocksUnder5cm": [
+      {
+       "piece": "local.building_1",
+       "part": 7,
+       "size": [
+        0.5,
+        3.5,
+        0.006
+       ]
+      },
+      {
+       "piece": "local.building_1",
+       "part": 9,
+       "size": [
+        0.5,
+        3.5,
+        0.006
+       ]
+      }
+     ]
+    },
+    "pass": null,
+    "pageErrors": []
+   },
+   {
+    "check": "4",
+    "step": "File, Import file… with the file as main wrote it",
+    "expected": "opens",
+    "observed": {
+     "said": "[red] Import failed: setPieceDefs.0.parts.7.size.2: Too small: expected number to be >=0.05",
+     "map": {
+      "id": "map_fy3ht90jzi",
+      "name": "Untitled Map",
+      "copies": 0
+     },
+     "stillTheOldMap": true
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "4",
+    "step": "the same file, only its blocks under 5 cm made 5 cm (by a script, outside MapMaker)",
+    "expected": "opens; everything else as in the file",
+    "observed": {
+     "said": "[red] Import failed: setPieceDefs.0.parts.7.size.2: Too small: expected number to be >=0.05 | Imported Relia Door",
+     "map": {
+      "id": "map_fy3ht90jzi",
+      "name": "Relia Door",
+      "pieces": 1,
+      "copies": 1
+     },
+     "restWhole": true,
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 29,
+       "doors": 1,
+       "hash": "a4126b7b"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "4",
+    "step": "then an edit (Roof: gable) and Ctrl+S on the mended map",
+    "expected": "edit drawn, saved",
+    "observed": {
+     "edited": true,
+     "said": "Saved \"Relia Mended\"",
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 33,
+       "doors": 1,
+       "hash": "76cab56d"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "8c-C200": [
+   {
+    "check": "8C200",
+    "step": "edit, 1 s, one more edit, Save 200 ms after it, 5 s, reload",
+    "expected": "back as saved, nothing unsaved",
+    "observed": {
+     "editsMade": {
+      "rev1": 5,
+      "rev2": 6,
+      "cleanRev": 4
+     },
+     "before": {
+      "firstSave": "Saved \"Relia Eight\"",
+      "listed": 0,
+      "rows": 0
+     },
+     "draftListedBeforeTheLastEdit": 1,
+     "pressedAfterLastEdit": 476,
+     "timerPendingAtPress": true,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -1253,
+       "done": -659
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 218,
+       "done": 1238
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 602,
+       "done": 1238
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 217,
+       "done": 1640
+      }
+     ],
+     "saveWriteMs": 1020,
+     "saveWriteDoneAfterPress": 1238,
+     "toastAfterPress": 1640,
+     "beforeReload": {
+      "dirty": false,
+      "listed": 0,
+      "rowsInStorage": 1
+     },
+     "atPagehide": {
+      "timerPending": false,
+      "revision": 6,
+      "savedRevision": 6,
+      "listed": 0
+     },
+     "after": {
+      "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+      "dirty": true,
+      "listed": 1,
+      "rows": [
+       {
+        "editRev": 6,
+        "savedAt": "2026-12-22T20:04:51.948Z"
+       }
+      ],
+      "saveUpdatedAt": "2026-12-22T20:04:51.732Z"
+     },
+     "onScreen": {
+      "name": "Relia Eight",
+      "copies": 1,
+      "bays": 9,
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "saved": {
+      "name": "Relia Eight",
+      "copies": 1,
+      "bays": 9,
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "screenSameAsSaved": true,
+     "draftSameAsSaved": true,
+     "hit": true
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "8E",
+    "step": "after that: Ctrl+S, Cancel",
+    "expected": "nothing written",
+    "observed": {
+     "asks": {
+      "title": "Saved somewhere else",
+      "text": "\"Relia Eight\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+      "choices": [
+       "Save as a copy",
+       "Replace it",
+       "Cancel"
+      ]
+     },
+     "savedUnchanged": true,
+     "dirty": true,
+     "rowsInStorage": 1,
+     "toasts": [
+      "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 8:04:51 PM) is in your maps. Save asks before replacing it"
+     ]
+    },
+    "pass": null,
+    "pageErrors": []
+   }
+  ],
   "d2-name": [
    {
     "check": "d2",
@@ -173,6 +1443,70 @@
      ]
     },
     "pass": null,
+    "pageErrors": []
+   }
+  ],
+  "d2b-name-undo": [
+   {
+    "check": "d2b",
+    "step": "designer: Roof gable, Name Relia Barn, Ctrl+Z, Ctrl+Y",
+    "expected": "after Ctrl+Y both are there again",
+    "observed": [
+     {
+      "what": "Roof gable",
+      "name": "Relia House",
+      "bar": "Relia House",
+      "roof": "gable",
+      "unsaved": true
+     },
+     {
+      "what": "Name Relia Barn",
+      "name": "Relia Barn",
+      "bar": "Relia House",
+      "roof": "gable",
+      "unsaved": true
+     },
+     {
+      "what": "Ctrl+Z",
+      "name": "Relia House",
+      "bar": "Relia House",
+      "roof": "gable",
+      "unsaved": true
+     },
+     {
+      "what": "Ctrl+Y",
+      "name": "Relia Barn",
+      "bar": "Relia House",
+      "roof": "gable",
+      "unsaved": true
+     }
+    ],
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d2b",
+    "step": "the name typed back by hand, Ctrl+S, Back to map",
+    "expected": "Relia House, roof gable",
+    "observed": {
+     "steps": [
+      {
+       "what": "Name put back by hand: Relia House",
+       "name": "Relia House",
+       "bar": "Relia House",
+       "roof": "gable",
+       "unsaved": true
+      }
+     ],
+     "map": [
+      "Relia House",
+      "flat"
+     ],
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
     "pageErrors": []
    }
   ],
@@ -798,6 +2132,610 @@
     "pageErrors": []
    }
   ],
+  "d3b-turned-together": [
+   {
+    "check": "d3b",
+    "step": "door, a crate and a light placed in front of the south wall",
+    "expected": "all three there",
+    "observed": {
+     "door": true,
+     "crate": true,
+     "light": true,
+     "lightCard": "scenario:light:ceiling",
+     "things": [
+      {
+       "kind": "prop",
+       "at": [
+        1,
+        -0.18,
+        -8.75
+       ],
+       "yaw": 0
+      },
+      {
+       "kind": "light",
+       "at": [
+        -2.5,
+        0,
+        -9.5
+       ],
+       "yaw": 0
+      }
+     ],
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "not turned: Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 6.774,
+       "height": -0.18,
+       "facesDoor": 0.15,
+       "nearestBlock": 1.221
+      },
+      {
+       "kind": "light",
+       "toDoor": 3.647,
+       "height": 0,
+       "facesDoor": 0.48,
+       "nearestBlock": 1.724
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0,
+        0
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 6.774,
+         "height": -0.18,
+         "facesDoor": 0.15,
+         "nearestBlock": 1.221
+        },
+        {
+         "kind": "light",
+         "toDoor": 3.647,
+         "height": 0,
+         "facesDoor": 0.48,
+         "nearestBlock": 1.724
+        }
+       ],
+       "offByMetres": [
+        0,
+        0
+       ]
+      }
+     ],
+     "copiesMoved": null
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "structure, crate and light selected together in the designer, then R; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 14.734,
+       "height": -0.18,
+       "facesDoor": 0.07,
+       "nearestBlock": 5.403
+      },
+      {
+       "kind": "light",
+       "toDoor": 11.336,
+       "height": 0,
+       "facesDoor": 0.15,
+       "nearestBlock": 2.546
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 9.74,
+         "height": -0.18,
+         "facesDoor": 0.31,
+         "nearestBlock": 9.359
+        },
+        {
+         "kind": "light",
+         "toDoor": 6.892,
+         "height": 0,
+         "facesDoor": 0.55,
+         "nearestBlock": 6.073
+        }
+       ],
+       "offByMetres": [
+        3.994,
+        3.933
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 9.74,
+         "height": -0.18,
+         "facesDoor": 0.31,
+         "nearestBlock": 9.359
+        },
+        {
+         "kind": "light",
+         "toDoor": 6.892,
+         "height": 0,
+         "facesDoor": 0.55,
+         "nearestBlock": 6.073
+        }
+       ],
+       "offByMetres": [
+        3.994,
+        3.933
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "selected": {
+      "pieces": 1,
+      "things": 2
+     },
+     "beforeTheTurn": [
+      {
+       "kind": "prop",
+       "toDoor": 6.774,
+       "height": -0.18,
+       "facesDoor": 0.15,
+       "nearestBlock": 1.221
+      },
+      {
+       "kind": "light",
+       "toDoor": 3.647,
+       "height": 0,
+       "facesDoor": 0.48,
+       "nearestBlock": 1.724
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 1,
+      "mirror": false
+     },
+     "toasts": [
+      "Saved Relia House · rev 3 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "structure, crate and light selected together in the designer, then R R; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 5.105,
+       "height": -0.18,
+       "facesDoor": -0.97,
+       "nearestBlock": 1.699
+      },
+      {
+       "kind": "light",
+       "toDoor": 4.765,
+       "height": 0,
+       "facesDoor": -0.88,
+       "nearestBlock": 2.305
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 8.886,
+         "height": -0.18,
+         "facesDoor": -0.18,
+         "nearestBlock": 0.86
+        },
+        {
+         "kind": "light",
+         "toDoor": 5.311,
+         "height": 0,
+         "facesDoor": -0.15,
+         "nearestBlock": 1.346
+        }
+       ],
+       "offByMetres": [
+        1.949,
+        0.999
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 8.886,
+         "height": -0.18,
+         "facesDoor": -0.18,
+         "nearestBlock": 0.86
+        },
+        {
+         "kind": "light",
+         "toDoor": 5.311,
+         "height": 0,
+         "facesDoor": -0.15,
+         "nearestBlock": 1.346
+        }
+       ],
+       "offByMetres": [
+        1.949,
+        0.999
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "selected": {
+      "pieces": 1,
+      "things": 2
+     },
+     "beforeTheTurn": [
+      {
+       "kind": "prop",
+       "toDoor": 9.74,
+       "height": -0.18,
+       "facesDoor": 0.31,
+       "nearestBlock": 9.359
+      },
+      {
+       "kind": "light",
+       "toDoor": 6.892,
+       "height": 0,
+       "facesDoor": 0.55,
+       "nearestBlock": 6.073
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 2,
+      "mirror": false
+     },
+     "toasts": [
+      "Saved Relia House · rev 4 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "structure, crate and light selected together in the designer, then M; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 10.87,
+       "height": -0.18,
+       "facesDoor": 0.59,
+       "nearestBlock": 2.909
+      },
+      {
+       "kind": "light",
+       "toDoor": 8.911,
+       "height": 0,
+       "facesDoor": 0.81,
+       "nearestBlock": 2.305
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 10.053,
+         "height": -0.18,
+         "facesDoor": -0.49,
+         "nearestBlock": 3.021
+        },
+        {
+         "kind": "light",
+         "toDoor": 6.723,
+         "height": 0,
+         "facesDoor": -0.63,
+         "nearestBlock": 0.707
+        }
+       ],
+       "offByMetres": [
+        1.349,
+        2.871
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 10.053,
+         "height": -0.18,
+         "facesDoor": -0.49,
+         "nearestBlock": 3.021
+        },
+        {
+         "kind": "light",
+         "toDoor": 6.723,
+         "height": 0,
+         "facesDoor": -0.63,
+         "nearestBlock": 0.707
+        }
+       ],
+       "offByMetres": [
+        1.349,
+        2.871
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 0,
+       "north": 0
+      }
+     ],
+     "selected": {
+      "pieces": 1,
+      "things": 2
+     },
+     "beforeTheTurn": [
+      {
+       "kind": "prop",
+       "toDoor": 8.886,
+       "height": -0.18,
+       "facesDoor": -0.18,
+       "nearestBlock": 0.86
+      },
+      {
+       "kind": "light",
+       "toDoor": 5.311,
+       "height": 0,
+       "facesDoor": -0.15,
+       "nearestBlock": 1.346
+      }
+     ],
+     "turned": {
+      "x": -1,
+      "y": -1,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 0,
+      "mirror": true
+     },
+     "toasts": [
+      "Saved Relia House · rev 5 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "structure, crate and light selected together in the designer, then R M; Ctrl+S, Back to map",
+    "expected": "each thing as far from every wall as in the designer, facing the same way; no copy moves",
+    "observed": {
+     "designer": [
+      {
+       "kind": "prop",
+       "toDoor": 21.172,
+       "height": -0.18,
+       "facesDoor": -0.61,
+       "nearestBlock": 6.379
+      },
+      {
+       "kind": "light",
+       "toDoor": 18.011,
+       "height": 0,
+       "facesDoor": -0.68,
+       "nearestBlock": 3.329
+      }
+     ],
+     "copies": [
+      {
+       "copy": "rotation 0",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 11.311,
+         "height": -0.18,
+         "facesDoor": 0.04,
+         "nearestBlock": 9.311
+        },
+        {
+         "kind": "light",
+         "toDoor": 7.9,
+         "height": 0,
+         "facesDoor": 0.16,
+         "nearestBlock": 5.805
+        }
+       ],
+       "offByMetres": [
+        3.465,
+        2.904
+       ]
+      },
+      {
+       "copy": "rotation 1, mirrored",
+       "things": [
+        {
+         "kind": "prop",
+         "toDoor": 11.311,
+         "height": -0.18,
+         "facesDoor": 0.04,
+         "nearestBlock": 9.311
+        },
+        {
+         "kind": "light",
+         "toDoor": 7.9,
+         "height": 0,
+         "facesDoor": 0.16,
+         "nearestBlock": 5.805
+        }
+       ],
+       "offByMetres": [
+        3.465,
+        2.904
+       ]
+      }
+     ],
+     "copiesMoved": [
+      {
+       "blocksFoundAgain": "25 of 26",
+       "east": 8,
+       "north": -8
+      },
+      {
+       "blocksFoundAgain": "26 of 26",
+       "east": 8,
+       "north": -8
+      }
+     ],
+     "selected": {
+      "pieces": 1,
+      "things": 2
+     },
+     "beforeTheTurn": [
+      {
+       "kind": "prop",
+       "toDoor": 10.053,
+       "height": -0.18,
+       "facesDoor": -0.49,
+       "nearestBlock": 3.021
+      },
+      {
+       "kind": "light",
+       "toDoor": 6.723,
+       "height": 0,
+       "facesDoor": -0.63,
+       "nearestBlock": 0.707
+      }
+     ],
+     "turned": {
+      "x": 0,
+      "y": -2,
+      "bay": [
+       1,
+       1
+      ],
+      "rotation": 3,
+      "mirror": true
+     },
+     "toasts": [
+      "Saved Relia House · rev 6 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "map saved (Saved \"Relia Together\"), page reloaded",
+    "expected": "as before",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d3b",
+    "step": "a new tab, File, Open…",
+    "expected": "as before",
+    "observed": {
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
   "d4-mirrored-copies": [
    {
     "check": "d4",
@@ -1192,8 +3130,8 @@
         0.25
        ],
        "moved": {
-        "blocksFoundAgain": "1 of 42",
-        "east": -4,
+        "blocksFoundAgain": "42 of 42",
+        "east": 0,
         "north": 0
        }
       },
@@ -1230,8 +3168,8 @@
         0.25
        ],
        "moved": {
-        "blocksFoundAgain": "1 of 42",
-        "east": 4,
+        "blocksFoundAgain": "42 of 42",
+        "east": 0,
         "north": 0
        }
       },
@@ -1268,9 +3206,9 @@
         26.175
        ],
        "moved": {
-        "blocksFoundAgain": "1 of 42",
+        "blocksFoundAgain": "42 of 42",
         "east": 0,
-        "north": -4
+        "north": 0
        }
       }
      ],
@@ -1278,7 +3216,7 @@
       "Redo: Relia House changed: 3 copies"
      ]
     },
-    "pass": false,
+    "pass": true,
     "pageErrors": []
    },
    {
@@ -1290,6 +3228,307 @@
      "open": true
     },
     "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "d5-other-things": [
+   {
+    "check": "d5",
+    "step": "designer: Posts: timber; Ctrl+S",
+    "expected": "the same in the designer, the map and My structures",
+    "observed": {
+     "applied": true,
+     "designer": "timber",
+     "map": "timber",
+     "library": "timber",
+     "toasts": [
+      "Saved Relia House · rev 2 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "designer: Plinth: 0.5 m; Ctrl+S",
+    "expected": "the same in the designer, the map and My structures",
+    "observed": {
+     "applied": true,
+     "designer": 0.5,
+     "map": 0.5,
+     "library": 0.5,
+     "toasts": [
+      "Saved Relia House · rev 3 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "designer: Stair card, a click in the middle bay; Ctrl+S",
+    "expected": "the same in the designer, the map and My structures",
+    "observed": {
+     "applied": true,
+     "designer": 1,
+     "map": 1,
+     "library": 1,
+     "toasts": [
+      "Saved Relia House · rev 4 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "designer: Style: another style; Ctrl+S",
+    "expected": "the same in the designer, the map and My structures",
+    "observed": {
+     "applied": true,
+     "designer": "medieval",
+     "map": "medieval",
+     "library": "medieval",
+     "toasts": [
+      "Saved Relia House · rev 5 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "designer: \"Use this view for the thumbnail\"; Ctrl+S",
+    "expected": "the same in the designer, the map and My structures",
+    "observed": {
+     "applied": true,
+     "map": {
+      "yaw": 0.785,
+      "pitch": -0.615
+     },
+     "library": {
+      "yaw": 0.785,
+      "pitch": -0.615
+     },
+     "toasts": [
+      "Saved Relia House · rev 6 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "a pickup placed in the designer (pickup:core.health_small); Ctrl+S",
+    "expected": "Save says it is left out",
+    "observed": {
+     "placed": true,
+     "toasts": [
+      "Saved Relia House · rev 7 · 2 copies on the map updated · 1 gameplay piece left out (they stay on the map)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "Back to map",
+    "expected": "nothing asked after a Save",
+    "observed": {
+     "asked": null,
+     "toasts": [
+      "Back to the map · Relia House: 2 copies updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "on the map",
+    "expected": "all of it still there",
+    "observed": {
+     "missing": [],
+     "sameDefinition": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "map saved (Saved \"Relia Other\"), reloaded",
+    "expected": "all of it still there",
+    "observed": {
+     "missing": [],
+     "sameDefinition": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d5",
+    "step": "a new tab, File, Open…",
+    "expected": "all of it still there",
+    "observed": {
+     "missing": [],
+     "sameDefinition": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "d6-moved-in-designer": [
+   {
+    "check": "d6",
+    "step": "designer: the structure moved one step with the right arrow, Ctrl+S, Back to map",
+    "expected": "no copy on the map moves",
+    "observed": {
+     "copies": [
+      {
+       "doorwayBefore": [
+        2.3,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        10.3,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "26 of 26",
+        "east": 8,
+        "north": 0
+       }
+      },
+      {
+       "doorwayBefore": [
+        30.3,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        38.3,
+        0,
+        0.25
+       ],
+       "moved": {
+        "blocksFoundAgain": "26 of 26",
+        "east": 8,
+        "north": 0
+       }
+      }
+     ],
+     "inDesigner": [
+      {
+       "x": -1,
+       "y": -1,
+       "bay": [
+        1,
+        1
+       ]
+      },
+      {
+       "x": 0,
+       "y": -1,
+       "bay": [
+        1,
+        1
+       ]
+      }
+     ],
+     "toasts": [
+      "Saved Relia House · rev 3 · 2 copies on the map updated"
+     ]
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "d6",
+    "step": "designer: turned (R), then a room against the west side there (9 to 12 bays), Ctrl+S, Back to map",
+    "expected": "no copy on the map moves",
+    "observed": {
+     "copies": [
+      {
+       "doorwayBefore": [
+        10.3,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        10.3,
+        0,
+        0
+       ],
+       "moved": {
+        "blocksFoundAgain": "11 of 26",
+        "east": 0,
+        "north": 0
+       }
+      },
+      {
+       "doorwayBefore": [
+        38.3,
+        0,
+        0.25
+       ],
+       "doorwayAfter": [
+        38.3,
+        0,
+        0
+       ],
+       "moved": {
+        "blocksFoundAgain": "11 of 26",
+        "east": 0,
+        "north": 0
+       }
+      }
+     ],
+     "drew": true,
+     "toasts": [
+      "Saved Relia House · rev 4 · 2 copies on the map updated"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "d6",
+    "step": "on the map: a crate beside a structure, both selected, R",
+    "expected": "they turn as one: the crate as far from the doorway as before",
+    "observed": {
+     "placed": true,
+     "bayOffset": {
+      "x": 1,
+      "y": 0,
+      "bay": [
+       1,
+       0
+      ],
+      "rotation": 1,
+      "mirror": false
+     },
+     "before": [
+      {
+       "kind": "prop",
+       "toDoor": 7.18,
+       "height": -0.18,
+       "facesDoor": 0.8,
+       "nearestBlock": 3.081
+      }
+     ],
+     "after": [
+      {
+       "kind": "prop",
+       "toDoor": 9.755,
+       "height": -0.18,
+       "facesDoor": 1,
+       "nearestBlock": 6.007
+      }
+     ]
+    },
+    "pass": false,
     "pageErrors": []
    }
   ]

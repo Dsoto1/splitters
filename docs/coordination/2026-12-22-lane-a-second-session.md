@@ -88,7 +88,7 @@ from My structures and from the saved file after a reload and after Open… in a
 | **OWN-PIECE-PLACE**, found here | After "Use style role" and "Make option" on your own fixed piece, one more copy placed from My set pieces puts the library's older version over the map's: 4 of 4 role parts become 0, the option is gone, on every copy. One toast line says so; one Undo restores it. The same on main before the fix and on the lost-edits fix, in two helpers' separate scripts | the lead built `wip/fix-own-piece-place` `4af11248e`; in its round after next, LANE-A-NEXT-4 |
 | Paint on a kit tile of your own piece | Stored, and the status line marks it as shown, but nothing drawn changes (0 of 18,375 pixels on the painted face) | sent to the lead 18:10 UTC; filed by the lead as PAINT-FIXED-TILE, in LANE-A-NEXT-4 (a refusal in words; F7 in section 5) |
 | "Save as my style…" on a building | Drops the building's trim without a word: Imperial Arena 24 pieces to 0, Collegiate 24 to 0, Urban 18 to 0, Medieval Village 12 to 0. Undo brings it back | sent to the lead 18:10 UTC; filed by the lead as STYLE-TRIM: the dialog is to say so, in LANE-A-NEXT-4; trim kept in a style of your own stays with a format change (F2 and F6 in section 5) |
-| **After Save and a reload: "your unsaved changes are here, and a newer save is in your maps"**, found here | A false warning after an ordinary Save, on every build looked at. Cause found on the repository's own save bench: a draft equal to the save is left in storage when Save is pressed inside the 0.4 s autosave delay of an edit and an earlier edit's draft is already stored. No saved work is lost; Save then asks "Saved somewhere else" with a text that is untrue for one tab, and "Save as a copy" makes a second map. Below | sent to the lead 19:37 UTC with the failing case and a pointer; **claimed by the lead at 20:20 UTC as DRAFT-AFTER-SAVE, `wip/fix-draft-after-save`** |
+| **After Save and a reload: "your unsaved changes are here, and a newer save is in your maps"**, found here | A false warning after an ordinary Save, on every build looked at. Cause found on the repository's own save bench: a draft equal to the save is left in storage when Save is pressed inside the 0.4 s autosave delay of an edit and an earlier edit's draft is already stored. No saved work is lost; Save then asks "Saved somewhere else" with a text that is untrue for one tab, and "Save as a copy" makes a second map. Below | sent to the lead 19:37 UTC with the failing case and a pointer; **claimed by the lead at 20:20 UTC as DRAFT-AFTER-SAVE; its fix `wip/fix-draft-after-save` `b002f55c6` (20:33 UTC) is replayed below and holds; not landed** |
 | Ctrl+Z after a rename in the designer (new with the fix) | Roof gable, then a name, then Ctrl+Z once: the roof goes back and the name stays. Before the fix the name was undone. The name is no longer an edit in the designer's history | sent to the lead 19:27 UTC; filed by the lead as DESIGNER-UNDO-NAME (XS), to be judged with LANE-A-NEXT-4 |
 | `docs/MAPMAKER_DRESS.md`, lines 128 to 129 | says a free-standing wall gets no trim; on main it gets some (skirting and plinth in the shipped styles) | sent to the lead 19:27 UTC |
 | A validation line after a ceiling on four posts made with the Build tool's Post part | "…parts[10] (block): its corner at [-0.25, -4.25] (up to 3.50 m) is outside the footprint". Cause not looked into | sent to the lead 19:27 UTC; filed by the lead as POST-OUTSIDE |
@@ -174,6 +174,24 @@ It holds on every route tried: 12 of 12 rows on the upgrade path. Beside it, one
 when five files ran together beside a browser). Sent to the lead at 21:34 UTC. Checking and landing it are the
 lead's; lane B held the landing lock at the time.
 
+**An edit made while a Save is writing** (GPT's list of 21:23 UTC asks for it: "a genuinely newer edit while autosave
+overlaps a quick Save. Keep the newer draft recoverable"). In a real page: edit 1, its draft stored, Ctrl+S, edit 2 a
+set time after the key press, 6 s, a reload, Ctrl+S again; ten delays from 12 ms to 3.7 s on the fix, five on the
+build before it; the Save's write ended 1.0 to 1.25 s after the key press.
+
+| | The fix `b002f55c6` | The build before it `92d212543` |
+|---|---|---|
+| Edit 2 stays on screen, unsaved, and a draft with both edits is in storage | 10 of 10 | 5 of 5 |
+| After the reload both edits are back, unsaved | 10 of 10 | 5 of 5 |
+| Ctrl+S then saves both and leaves no draft | 10 of 10 | 5 of 5 |
+| The reload's line and Save's question when edit 2 came within about 0.4 s of Ctrl+S | red "a newer save is in your maps"; Save asks "Saved somewhere else" (2 of the 10: 12 ms and 377 ms) | the same (1 of the 5: 5 ms) |
+
+**The newer edit is kept on both builds; the fix's clean-up never takes it.** What is untrue, before and after the fix
+alike and no part of it: an edit made just after Ctrl+S, then a reload before the next Save, and the page speaks of a
+save "somewhere else … in another tab, or a file" where the only save is the tab's own. Nothing is lost ("Replace it"
+saved both edits). By reading, the draft is stamped with the save the tab held when the draft was made, and the tab
+takes the new save as its base only when the Save has ended. `lead-check/README.md`, last section; sent to the lead.
+
 **THIN-WALL, a Door in a one-bay wall that closes off a corner, before and after** (the Opus 5.6 helper; before:
 main `104c7b02d`, whose `editor/building.ts` is the released 0.12.0's to the byte; after: `587b97e1e`, the code on
 main since 16:35 UTC):
@@ -194,7 +212,32 @@ the file main exported with that door does not import on the round either ("Impo
 by a script it opens whole, takes an edit and saves. Save refused such a map, so only an exported file can be in
 that state. Whether Import should mend such a file is the lead's call; it was sent to the lead.
 
-[[STAGE3]]
+**The lead's next round, replayed before it lands** (`wip/lane-a-next-3` at `b9b29ca48`, the Opus 5.6 helper;
+before: `92d212543`, main's code from 19:08 UTC. The branch has moved on since, to `76defa2bd` at 21:17 UTC with lane
+B's round joined; no file of the editor or of the shared code differs between the two):
+
+| Part of the round | Before | On the round |
+|---|---|---|
+| LONG-BUILDING: a room 17 bays long (68 m), or two of 10 bays joined | nothing is built and nothing is said (16 bays work) | built, in blocks of 34 m at most, on the map and in the designer; on the 80 m building paint on one surface, a gable roof, Save and reopening hold |
+| A ninth storey | built and drawn, then Save refuses the map: "Not saved: the map would not open again" | refused at once with the reason; nine storeys made the allowed ways save and reopen |
+| LINKED-COPY-PARTS: Paint, "this surface only", on a linked copy standing wall to wall with its twin | 4 of 7 clicks paint another part, one of them a wall of the other copy; Explode makes 44 blocks of 40 | 7 of 7: the part clicked and its twin; 40 |
+| KEPT-LOOKS: a theme changed with "Keep current look", then Paint; then a room that joins two | the first click shows nothing; 6 of 8 parts of the second room change look | shows at once; all keep their look |
+| FILE-ORDER: one building moved one step, saved, exported | two sections change places and 1,114 of 5,901 lines differ; reopening changes the file again | one line differs; reopened and exported, the same file line for line |
+
+All four hold in the page. Seen on the way, for the lead to judge (none is part of a fix):
+
+- **In the Structure Designer, the same before and after DESIGNER-SAVE:** the structure moved one arrow step there,
+  then Save, moves every copy on the map 8 m, without a word (`structureDesigner.ts:214` takes the move from the
+  origin's difference, so a move reads as growth to the west or south). R on a structure and a prop selected together
+  parts them (a crate 7.18 m from the doorway ends 9.76 m from it), on the map too.
+- **New with DESIGNER-SAVE:** R on the structure alone in the designer leaves its props and lights where they lie,
+  and Save now writes what the designer shows, so a crate and a light in front of a wall end up inside the room on
+  every copy. Before, Save kept them at their old walls. `docs/STRUCTURE_DESIGNER.md` says turning there "only shows
+  it from another side".
+- A linked copy of a room drawn half an 8 m cell off cannot be set flush against its twin ("its footprint overlaps",
+  though the ground is free), on both builds. On the round, a room on level 9 is accepted as a building of its own in
+  the air above the refused level 8. After "Dig basement" the warnings list shows internal words ("parts[24](block):
+  its corner … is outside the footprint"), the kind the lead filed as POST-OUTSIDE.
 
 ## 3. ART02-G3: the neutral study houses outdoors and indoors
 
@@ -227,6 +270,23 @@ player, stills). Lane B's half (two players, seat orders, costs) is its own and 
 For the owner's indoor review: sheets 01 to 03 (the three walls, outdoors and indoors), 04 and 05 (the rooms, plain
 beside look D), 06 and 07 (the three presets) and 13 (the two lights). Sheets 08 to 12 are enlargements for the
 faults.
+
+**Beside lane B's half** (its report `docs/ancient-suns/AS-B5-B6-jade-d.md` on `proto/as-b5-jade-d` at `d3f31f017`,
+21:20 UTC; read here, not run again; its houses are seven of its own on the same code, its light is noon):
+
+| Question | Lane A's half (here) | Lane B's half | |
+|---|---|---|---|
+| Does look D read at 6 m and 18 m on every preset? | yes, one player, on ochre and on ivory | yes, one view and two, both seats; the band is 30 and 9 pixels tall (22 and 6 in a split view) | agree |
+| The damp foot | 27 % (ochre) and 25 % (ivory) darker than the same wall's plain foot | 40 % and 37 % under the wall above on High, where a plain foot is 19 % under it already; worked out here from those figures, 26 % and 22 % against the plain foot | agree |
+| The cornice's shadow on the band | the band's top 12 cm, on High and softer on Medium, none on Low | its top fifth, about 10 cm; the rest untouched | agree |
+| Indoors | the band runs round the room, dim; no damp foot, no cornice | the band is drawn, darker than outside; no damp foot | agree |
+| Bright dots along the damp foot's top | a dotted line on the west wall from 9.9 m on High; measured: the sun grazes that wall at 1.77° and meets the 1.2 cm ledge in full | ten dots on the east wall from 10 m on High; its guess is the same ledge (filed as DAMP-FOOT-DOTS) | the same fault, seen twice |
+| Sun through the fix | no line at any stop; dots stay on the floor where it was (20 on High, 7 dashes on Medium) | no line; it looked at the wall's edge under the ceiling and at the wall's foot, not for dots on the floor | no contradiction; lane B has the dots as SUN-STRIP-ENDS |
+| Only here | the door frame over the band, the arch through it, the pattern's 3 cm slip, the damp fade's steps, the stripe over a wall without a cornice | – | this study recommends the first two before a style wears look D (section 7) |
+| Only there | – | a green fighter's head at the band's height (standing 1.2 to 1.7 m up) merges with the band; the two seats shade the cornice differently on High; one shader more on Low and on High; cost not yet compared | lane B's, open |
+
+Nothing in the two halves contradicts. Lane B's verdict is "not ready to propose yet", for the fighter and the cost
+it has not finished; that verdict is lane B's and stands beside this study, it is not answered here.
 
 ## 4. CRADLE-5: how a mapmaker's own structures receive look D through MapMaker
 
@@ -423,7 +483,12 @@ Not run by this session: the full unit suites, any e2e flow, any CI run.[[PREPUS
 - Other hours, other resolutions, night.
 - How many shipped buildings would change if an existing style were given look D: no map was opened.
 - F1 to F9 are read from code, not prototyped; their sizes are estimates.
-[[NOT-DONE-RELIA]]
+- The editor replay: main's newest commit was not replayed by itself, and the next round only for the four parts
+  named; the right-click menu, touch, other browsers and a walked Play test were not tried (rays were cast); the
+  largest map was 40 copies of one room. What a real machine's Save takes, and so how often the false warning after
+  a Save shows there, is not known.
+- The lead's fix for the left-over draft was not tried in a page without IndexedDB, with a map deleted meanwhile, or
+  with more than two tabs.
 
 ## 11. Files
 

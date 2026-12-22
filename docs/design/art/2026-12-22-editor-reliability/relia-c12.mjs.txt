@@ -9,7 +9,7 @@ try {
   await s.open(); await s.newMap(96); await s.look([12, 44, -20], [12, 0, 8]);
   await s.part('build:room'); await s.drag([2, 0, 2], [6, 0, 6]); await s.part('build:room'); await s.drag([18, 0, 2], [22, 0, 6]);
   await s.save('Relia Order'); await s.openInNewTab('Relia Order'); const A = strip(await s.exportText());
-  const c = (await s.copies())[0].id; await s.select(c); const r = await s.rev(); await s.page.keyboard.press('ArrowUp'); const moved = await s.changed(r); const said = await s.save(); const B = strip(await s.exportText());
+  const c = (await s.copies())[0].id; await s.select(c); await s.page.evaluate(() => document.activeElement?.blur?.()); await s.toasts(); const r = await s.rev(); await s.page.keyboard.press('ArrowDown'); const moved = await s.changed(r); if (!moved) console.log('  not moved:', await s.toasts()); const said = await s.save(); const B = strip(await s.exportText());
   const keys = (t) => Object.keys(JSON.parse(t)); s.row('FO', `one building moved one step with an arrow key (${moved}), Ctrl+S (${said}), exported before and after`, 'the sections in the same order; only the moved building differs', { before: keys(A), after: keys(B), diff: firstLast(A, B) }, moved && keys(A).join() === keys(B).join() && firstLast(A, B).changedStretch < 40);
   await s.openInNewTab('Relia Order'); const C = strip(await s.exportText()); s.row('FO', 'opened again in a new tab and exported', 'the same file, line for line', { same: C === B, order: keys(C), diff: firstLast(B, C) }, C === B);
 } catch (e) { s.row('FO', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); } finally { await s.end(); }
