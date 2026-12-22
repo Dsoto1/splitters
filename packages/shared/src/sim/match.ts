@@ -3227,7 +3227,8 @@ export class Match {
           view.spawnPoints = npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints;
         }
         input = c.bot.think(view);
-        thoughts++;
+        // (A fallen bot's is over at once: the budget is the living ones', as it was worked out from.)
+        if (c.alive) thoughts++;
         if (simProfile.on) {
           const took = performance.now() - tt;
           simProfile.add('botThink', took);
@@ -3531,13 +3532,15 @@ export class Match {
 
   /**
    * Between its thinks, a bot that is alive, on foot, not fighting and not
-   * under fire repeats the move it thought out last (without one-shot buttons).
+   * under fire repeats the move it thought out last (without one-shot buttons),
+   * and a fallen one, its death taken in, waits.
    * `force` (over the think budget): a fighting bot too. Returns false when it
    * should think now.
    */
   private coastBot(c: Combatant, every: number, force = false): boolean {
-    if (!c.alive || c.mount) return false;
-    if (!force && (c.bot!.target !== null || (c.shotAt && this.tick - c.shotAt.tick <= every))) return false;
+    const fallen = !c.alive;
+    if (c.mount || (fallen && c.bot!.state !== 'dead')) return false;
+    if (!force && !fallen && (c.bot!.target !== null || (c.shotAt && this.tick - c.shotAt.tick <= every))) return false;
     const last = this.botThought.get(c.slot);
     if (!last || this.tick - last.tick >= every) return false;
     // Field by field (no rest/spread copy: two bots in three coast on any tick of a big match).
