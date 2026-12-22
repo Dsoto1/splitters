@@ -21,6 +21,9 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     `1:wall:h3,2` is the wall on grid edge h3,2 of storey 1; `0:floor:2,1` the floor of bay 2,1. Walls are one bay side
     each; a floor or ceiling slab answers to one address a bay and splits only where its bays' paint differs. Paint is
     written into the parts as they are derived, so the game still reads parts only (`setPieceParts`).
+    A part has the same address on every linked copy, also on one that leaves a wall to the building beside it (its
+    parapet's other sides, a corner's stones: `numberAlone`). Its number (`sp_<copy>_<n>`) differs there: a tool given
+    a number, or making a copy's parts, reads the copy as it stands (`pieceAsItStands`, `editor/buildingJoins.ts`).
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
     (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two
