@@ -31955,7 +31955,7 @@ async function handoffFlow(browser) {
   // others; that wait was the "frozen friend" the host dropped as silent.
   const own = [];
   const separate = async () => {
-    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}) });
+    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM || CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM || CHROMIUM } : {}) });
     instrumentBrowser(b);
     own.push(b);
     return b;
