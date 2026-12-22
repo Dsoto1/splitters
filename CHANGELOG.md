@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
+- Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water (St. Jasper's pool, Saltmarsh Harbor's docks); bots no longer stay stuck there.
 - **Jump swims up from the bottom:** standing on the bottom of deep water, jump now takes you up; before, you could not leave the floor and drowned (Iron Tide's sea, Saltmarsh Harbor).

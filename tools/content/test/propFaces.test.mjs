@@ -1,5 +1,8 @@
+// The faces of the props are there from the side they are looked at (a face is drawn from its front only).
 // `backs` (tools/content/backs.mjs): a sheet modelled with one side gets its other one. St. Jasper's request 29: a
 // shower's curtain wasn't there from behind, so a shower had to stand with its curtain to the door.
+// Pieces we model ourselves (tools/content/pieces.mjs, build-kit-props.mjs): no face is wound against its own normal.
+// Ten were (22 December 2026): the Pediment had no roof seen from above, half of the Ornate Arch was inside out.
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +10,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { describe, expect, it } from 'vitest';
 import { addBacks } from '../backs.mjs';
+import { Piece } from '../pieces.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -79,5 +83,64 @@ describe('a sheet’s other side', () => {
       expect(total, p.id).toBeGreaterThan(0);
       for (const axis of [0, 1, 2]) expect(Math.abs(list.reduce((s, f) => s + f.area * f.facing[axis], 0)) / total, `${p.id}, axis ${axis}`).toBeLessThan(0.001);
     }
+  });
+});
+
+describe('pieces we model ourselves face outward', () => {
+  /** A piece as it is written: its faces, in metres. */
+  const drawn = (make) => {
+    const piece = new Piece('test', { m: { color: [1, 1, 1] } });
+    make(piece);
+    const { pos, nrm, idx } = piece.parts.get('m');
+    const doc = new Document();
+    const buffer = doc.createBuffer();
+    const list = (of) => doc.createAccessor().setType('VEC3').setArray(new Float32Array(of)).setBuffer(buffer);
+    return faces(doc.createPrimitive().setAttribute('POSITION', list(pos)).setAttribute('NORMAL', list(nrm)).setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(idx)).setBuffer(buffer)));
+  };
+
+  it('a box: whichever two opposite corners it is given (a mirrored pair is `s * a, s * b`)', () => {
+    for (let swap = 0; swap < 8; swap++) {
+      const [lo, hi] = [[-3, 0, 1], [-1, 2, 5]];
+      const pick = (one, other) => one.map((v, i) => (swap & (1 << i) ? other[i] : v));
+      for (const yaw of [0, 0.7]) {
+        const all = drawn((p) => p.box('m', pick(lo, hi), pick(hi, lo), yaw));
+        expect(all).toHaveLength(12);
+        for (const f of all) {
+          // Out of the box's middle, as the side is lit.
+          const out = f.corners.reduce((s, c) => s.map((v, i) => v + c[i] / 3), [0, 0, 0]).map((v, i) => v - [-2, 1, 3][i]);
+          expect(dot(out, f.facing), `corners swapped ${swap}, turned ${yaw}`).toBeGreaterThan(0);
+          for (const n of f.normals) expect(dot(n, f.facing)).toBeCloseTo(1);
+        }
+      }
+    }
+  });
+
+  it('a flat face: whichever way round its corners go', () => {
+    const [a, b, c, d] = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]];
+    for (const n of [[0, 0, 1], [0, 0, -1]]) {
+      for (const make of [(p) => p.quad('m', a, b, c, d, n), (p) => p.quad('m', d, c, b, a, n), (p) => p.tri('m', a, b, c, n), (p) => p.tri('m', c, b, a, n)]) {
+        for (const f of drawn(make)) expect(dot(f.facing, n)).toBeCloseTo(1);
+      }
+    }
+  });
+
+  it('every shipped prop of our own packs', async () => {
+    const lock = JSON.parse(readFileSync(join(ROOT, 'content/props.lock.json'), 'utf8'));
+    const own = lock.files.filter((f) => f.source.startsWith('tiletrigger-'));
+    expect(own.length).toBeGreaterThan(200);
+    const wrong = [];
+    for (const { file } of own) {
+      const doc = await io.read(join(ROOT, 'packages/client/public', file));
+      let [all, against] = [0, 0];
+      for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+        for (const f of faces(prim)) {
+          all += f.area;
+          if (f.normals.length && f.normals.reduce((s, n) => s + dot(n, f.facing), 0) / 3 < -0.3) against += f.area;
+        }
+      }
+      // (The dory's twisted end planks are 0.4 % of it.)
+      if (against > all * 0.005) wrong.push(`${file}: ${((100 * against) / all).toFixed(1)} %`);
+    }
+    expect(wrong).toEqual([]);
   });
 });
