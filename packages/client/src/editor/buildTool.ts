@@ -63,7 +63,7 @@ import type { BuildToolState } from './editorParts.ts';
 interface BuildAction {
   key: string;
   label: string;
-  result: { command: EditCommand; placement: string } | { error: string };
+  result: { command: EditCommand; placement: string; ownLevel?: true } | { error: string };
   /** The bay or edge it acts on (the red ghost of a refusal or an erase). */
   at: { bay?: readonly [number, number]; edge?: MapEdge; edges?: readonly MapEdge[]; rect?: BayRect; corner?: readonly [number, number] };
   lines: string[];
@@ -171,7 +171,7 @@ export class BuildTool {
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
-              ? ' · no building under it: it stands on the ground level, supports carry it down'
+              ? result.ownLevel ? ' · it stands at its own level, with no supports under it' : ' · no building under it: it stands on the ground level, supports carry it down'
               : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
         const beside = 'error' in result ? [] : this.besideFor(key, rect, level);

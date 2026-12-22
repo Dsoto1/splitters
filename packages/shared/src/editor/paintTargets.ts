@@ -13,11 +13,13 @@ import type { WorldBox } from '../map/geometry.ts';
 import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import type { MapDocument, MapEntity, SetPieceDefinition, SetPiecePart, SetPiecePlacement, SurfaceStyle, TilePlacement, TileSurfaces } from '../map/schema.ts';
 import { piecesFor, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { faceSlot } from '../map/surfaces.ts';
 import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
 import { buildingPartDress } from './building.ts';
-import { dressBuildingCommand, type BuildingDress } from './buildTool.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
+import { dressBuildingCommand, structureCopies, type BuildingDress } from './buildTool.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -29,7 +31,7 @@ export type PieceScope = 'piece' | 'part';
 export type StructureTarget =
   | { kind: 'tile'; tile: TilePlacement; slot: SurfaceSlot }
   | { kind: 'block'; block: Block }
-  /** A set-piece part: a tile part's slot, or a block part (slot null). `drawn` is the part as expanded. */
+  /** A set-piece part: a tile part's slot, or a block part (slot null). `def` is the piece as this copy stands (buildingJoins.ts pieceAsItStands), `index` its part's number there, `drawn` the part as expanded. */
   | { kind: 'part'; placement: SetPiecePlacement; def: SetPieceDefinition; index: number; slot: SurfaceSlot | null; drawn: TilePlacement | Block };
 
 /** Why Structure paint won't paint what is under the pointer (shown on the status line and by the cursor). */
@@ -62,7 +64,7 @@ export function structurePaintTarget(
   const placementId = expansion.partOf.get(box.sourceId);
   if (placementId) {
     const placement = doc.setPieces?.find((p) => p.id === placementId);
-    const def = placement && piecesFor(doc, library).get(placement.piece);
+    const def = placement && pieceAsItStands(doc, piecesFor(doc, library), placement);
     const index = partIndex(box.sourceId);
     const part = def?.parts[index];
     if (placement && def && part) {
@@ -225,10 +227,16 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
     if (pieceScope === 'part') change = { paint: [{ at: dress.addresses, style }] };
     else {
       // Across the structure: its role (Materials), the paint of the parts that wear the role cleared so all show it;
-      // a part with no role, every part painted like it.
-      const all = target.def.parts.map((_, i) => buildingPartDress(target.def, i));
+      // a part with no role, every part painted like it. Every part of the structure, whichever copy is clicked: the
+      // piece's own, and those of each copy as it stands (one beside another leaves a wall, and may have a post there).
+      const pieces = piecesFor(doc, builtInSetPieces());
+      const copies = structureCopies(doc, target.placement.piece);
+      const defs = new Set([pieces.get(target.placement.piece), target.def, ...copies.map((p) => pieceAsItStands(doc, pieces, p))]);
+      const all = [...defs].flatMap((def) => (def ? def.parts.map((_, i) => buildingPartDress(def, i)) : []));
       const reach = all.filter((d): d is NonNullable<typeof d> => !!d && (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
-      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+      // (Paint a copy holds by part number moves to the building before the change, on any of these: cleared as well.)
+      const byNumber = copies.some((p) => p.overrides?.paint);
+      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint || byNumber).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
     }
     const r = dressBuildingCommand(doc, target.placement.id, change);
     return 'error' in r ? { kind: 'updateSetPieces', before: [], after: [] } : r.command;

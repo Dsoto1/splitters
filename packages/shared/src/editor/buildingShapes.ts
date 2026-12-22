@@ -11,6 +11,7 @@
  * to 45°, BlockEntity.pitch/roll), with a board along each sloped end covering the courses' steps.
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
+import { boxQuat, quatRotate } from '../map/geometry.ts';
 import type { BuildingStair, SetPiecePart } from '../map/schema.ts';
 
 /** A bay's size (m): half a cell. */
@@ -42,6 +43,32 @@ export const block = (x: number, y: number, z: number, w: number, h: number, d: 
     health: 120,
     ...extra,
   }) as BlockPart;
+
+/** The most a map's block may measure along and across (m; map/schema.ts BlockEntity `size`). */
+export const BLOCK_LENGTH = 64;
+/**
+ * A block as a map can hold it: one longer or wider than BLOCK_LENGTH (the floor, parapet or roof of a building more
+ * than 16 bays long) is several equal ones, end to end. They lie in the plane the one would, turned and tilted with it,
+ * and a texture lies in world metres (map/faces.ts flatOf), so nothing shows where they meet.
+ */
+export function blockLengths(q: BlockPart): BlockPart[] {
+  const [w, h, d] = q.size;
+  if (w <= BLOCK_LENGTH && d <= BLOCK_LENGTH) return [q];
+  const spans = (len: number): [number, number][] => {
+    const n = Math.ceil(len / BLOCK_LENGTH);
+    const at = (i: number) => r3((len * i) / n) - len / 2;
+    return Array.from({ length: n }, (_, i) => [at(i), at(i + 1)]);
+  };
+  const turn = boxQuat(q.yaw, q.pitch, q.roll);
+  return spans(d).flatMap(([z0, z1]) =>
+    spans(w).map(([x0, x1]) => {
+      const to = quatRotate(turn, (x0 + x1) / 2, 0, (z0 + z1) / 2);
+      // (To a tenth of a millimetre: a piece an odd number of millimetres long keeps both its ends.)
+      const position = q.position.map((v, k) => Math.round((v + to[k]!) * 1e4) / 1e4 + 0) as [number, number, number];
+      return { ...q, position, size: [r3(x1 - x0), h, r3(z1 - z0)] };
+    }),
+  );
+}
 
 /** A rectangle in plan (metres, the building's frame). */
 export interface PlanRect {
