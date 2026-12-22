@@ -208,3 +208,45 @@ describe('LoadOrder: a character file holds the rest only while its bytes come i
     expect(log).toEqual(['body', 'gun1', 'gun2']);
   });
 });
+
+describe('LoadOrder: the match is over', () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => void vi.useRealTimers());
+
+  it('drops what still waits and leaves no timer (each waiting download held its scene, for up to 90 s)', async () => {
+    let now = 0;
+    const order = new LoadOrder(1, () => now);
+    const log: string[] = [];
+    order.hold(90000, 3000);
+    // Left while a bot's body still comes in, with a gun loading and two more behind it.
+    const body = download(log, 'body');
+    void order.first(body.start);
+    const gun1 = download(log, 'gun1');
+    void order.other(gun1.start);
+    void order.other(download(log, 'gun2').start);
+    void order.other(download(log, 'gun3').start);
+    expect([order.queued, vi.getTimerCount()]).toEqual([2, 1]);
+    order.dispose();
+    expect([order.queued, vi.getTimerCount()]).toEqual([0, 0]);
+    // What was on its way comes in after all: nothing of the match that is gone starts behind it.
+    now = 5000;
+    gun1.finish();
+    body.finish();
+    await flush();
+    expect(log).toEqual(['body', 'gun1']);
+    expect([order.queued, vi.getTimerCount()]).toEqual([0, 0]);
+  });
+
+  it('a build step that asks for one more afterwards is not queued again', () => {
+    const order = new LoadOrder(1, () => 0);
+    const log: string[] = [];
+    order.hold(90000, 3000);
+    void order.first(download(log, 'body').start);
+    void order.other(download(log, 'gun1').start);
+    order.dispose();
+    // It goes straight to the loader, which starts nothing in a scene that is gone (models.ts, envModels.ts).
+    void order.other(download(log, 'late').start);
+    expect(log).toEqual(['body', 'gun1', 'late']);
+    expect([order.queued, vi.getTimerCount()]).toEqual([0, 0]);
+  });
+});
