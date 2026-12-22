@@ -66,7 +66,7 @@ export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' 
     case 'rail':
       return { name: 'Stairwell rails', why: 'The floor round a stairwell gets a rail on each open side but the one the stair arrives over.', switch: 'rails' };
     case 'support':
-      return { name: 'Supports', why: 'A floor with no storey of the building under it is carried by posts at its outline’s corners, down to the floor below or the ground, with a beam under its edge and knee braces on tall posts.', switch: 'supports' };
+      return { name: 'Supports', why: 'A floor with no storey of the building under it is carried by posts at its outline’s corners, down to the floor or roof under them, else the ground, with a beam under its edge and knee braces on tall posts.', switch: 'supports' };
     case 'thing':
       return { name: 'Props and lights', why: 'The props and lights that belong to the structure: every copy has them.' };
   }

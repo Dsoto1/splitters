@@ -123,10 +123,17 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   Switch: Rails.
 - **Supports** (1d's open point (b), "a room standing in the air has no supports"): a floor with no storey of the
   building under it (an overhang, a balcony, a room drawn on Level 1 over open ground) is carried by posts at its
-  outline's corners, down to the building's floor below or the ground level, with a footing on the ground, a beam under
-  the outline and knee braces on posts over 3 m (never lower than 2.25 m over the foot). Timber for a timber building,
-  else stone, half a footing in from the outline. A room drawn on an upper level over open ground is stored on the
-  ground level (its storey on the level drawn), so its supports reach the ground. Switch: Supports.
+  outline's corners, with a footing on the ground, a beam under the outline and knee braces on posts over 3 m (never
+  lower than 2.25 m over the foot). Timber for a timber building, else stone, half a footing in from the outline. A room
+  drawn on an upper level over open ground is stored on the ground level (its storey on the level drawn), so its
+  supports reach the ground. Switch: Supports.
+  **What a post stands on:** the highest of the building's floors and ceilings right under it (a flat roof is the
+  ceiling of the room under it), else the ground level. Where that floor or ceiling is open under the post (a stairwell,
+  a hole, a ceiling taken out) it goes on down. Until 2026-12-22 it was the highest floor in any bay round the corner:
+  under a room two storeys over another the posts went down through the lower room, and beside a taller house they
+  ended in the air. Parts painted or left out by hand keep their numbers through the change (a footing or brace a post
+  has no more leaves its number free, a new one comes last), and a map saved before keeps its posts, as drawn, until
+  that building's next edit (`supportParts`, `deriveStored` in `editor/building.ts`).
   **Per bay (v70):** the bay inspector's "Supports here: On / Off" on a bay that hangs (and for the whole floor), or
   Erase on a support post, turns off single bays; the posts and beams follow the bays still carried, so a shared post
   stays. The choices are kept under the building's switch. The Air check then names only the bays left hanging.
@@ -163,9 +170,9 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
 one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
 sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
-the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor below or the ground, never through a
-floor; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight stair; the
-"before" pictures are the same scene with the rule off (or phase 1's straight stairs).
+the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor or ceiling under them or the ground,
+never through one; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight
+stair; the "before" pictures are the same scene with the rule off (or phase 1's straight stairs).
 
 ## Tests (2b)
 

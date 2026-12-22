@@ -22,7 +22,7 @@
 import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
-import { deriveBuilding } from '../editor/building.ts';
+import { deriveStored } from '../editor/building.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
   MAX_TILE_CELL,
@@ -631,7 +631,7 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
     return own ? library.packs.get(own)?.building?.trim : pack?.building?.trim;
   };
   if (!b.storeys.some((s) => s.bays.length && trimOf(s.z))) return [];
-  const d = deriveBuilding(b, left);
+  const { d } = deriveStored(def.parts, b, left);
   // (A copy's parts as stored match what derivation makes now, but for a map older than the rules: then the trim takes
   // the piece's first part's id.)
   const same = d.parts.length === def.parts.length;

@@ -1695,27 +1695,18 @@ export function digBasementCommand(doc: MapDocument, placementId: string, librar
 /**
  * The support post at a map grid corner on a level (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): the building it
  * belongs to, the storey it holds up and that storey's hanging bays round the corner whose supports are on (the bays
- * the post carries). A post passes every level from its foot to the floor it carries.
+ * the post carries). A post passes every level from the one its foot stands on to the floor it carries.
  */
 export function supportAt(doc: MapDocument, X: number, Y: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { b: PlacedBuilding; z: number; bays: string[] } | null {
   for (const b of buildingsOn(doc, library)) {
     const data = b.def.building;
-    if (!ruleOn(data, 'supports')) continue;
     const rel = level - b.placement.z;
-    const quad = cornerBays(...cornerToFrame(b.placement, X, Y));
-    for (const st of [...data.storeys].sort((p, q) => p.z - q.z)) {
-      if (st.z <= rel) continue;
-      // (A storey of the building round the corner between here and there: the post, if any, stands on it, above.)
-      if (data.storeys.some((s) => s.z > rel && s.z < st.z && quad.some((q) => s.bays.includes(q)))) break;
-      const bare = new Set(st.noSupports ?? []);
-      const hang = new Set(hangingBays(data, st.z));
-      const bays = quad.filter((q) => hang.has(q) && !bare.has(q));
-      if (!bays.length) continue;
-      // (A corner inside the carried floor, or one the storey below carries, has no post.)
-      const below = new Set(data.storeys.find((s) => s.z === st.z - 1)?.bays ?? []);
-      if (bays.length === 4 || quad.some((q) => below.has(q))) continue;
-      return { b, z: st.z, bays };
-    }
+    const corner = cornerToFrame(b.placement, X, Y);
+    const [post] = derivationOf(b.def)!.supports.filter((q) => q.key === bayKey(...corner) && q.z > rel && Math.round(q.foot / STOREY) <= rel).sort((p, q) => p.z - q.z);
+    if (!post) continue;
+    const bare = new Set(data.storeys.find((s) => s.z === post.z)!.noSupports ?? []);
+    const hang = new Set(hangingBays(data, post.z));
+    return { b, z: post.z, bays: cornerBays(...corner).filter((q) => hang.has(q) && !bare.has(q)) };
   }
   return null;
 }
