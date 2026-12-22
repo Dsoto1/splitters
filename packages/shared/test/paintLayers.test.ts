@@ -13,20 +13,25 @@ import {
   coreMaterials,
   coreThemes,
   drawnSlots,
+  emptyPaint,
   expandSetPieces,
   groundLayerAt,
   impactChanges,
   keepCurrentLookCommand,
   loadMap,
   newTerrain,
+  resetWords,
   resolveSurface,
+  roomCommand,
   setThemeCommand,
+  structurePaintCommand,
   structurePaintTarget,
   styleKey,
   surfaceLayer,
   themeChangeImpact,
   type MapDocument,
   type MapEntity,
+  type PieceScope,
   type SetPiecePlacement,
   type StructureTarget,
   type TilePlacement,
@@ -297,6 +302,71 @@ describe('surfaceLayer: the cursor\'s chain', () => {
     expect(l.surface).toBe('Block');
     expect(l.winner).toBe('base');
     expect(surfaceLayer(doc, library, at((b) => b.sourceId === 'blk_painted')).winner).toBe('paint');
+  });
+});
+
+describe('resetWords: what a right-click takes off, as the card says it', () => {
+  const STEEL = { material: 'core.pbr_steel', tint: '#aa2233' };
+  /** The part of a set piece with its first wall, under the pointer (a built room's walls are blocks, over 3 m high). */
+  const wallOf = (doc: MapDocument, id: string): StructureTarget => {
+    const exp = expandSetPieces(doc, library);
+    const box = buildMapGeometry(exp.map).find((b) => b.sourceId.startsWith(`sp_${id}_`) && (b.kind === 'wall' || b.max[1] - b.min[1] > 3))!;
+    return structurePaintTarget(doc, exp, library, { box, normal: [1, 0, 0] }) as StructureTarget;
+  };
+  const words = (doc: MapDocument, id: string, scope: PieceScope) => resetWords(wallOf(doc, id), surfaceLayer(doc, library, wallOf(doc, id)), scope);
+  const reset = (doc: MapDocument, id: string, scope: PieceScope) => structurePaintCommand(doc, wallOf(doc, id), null, 'surface', scope);
+  const shown = (doc: MapDocument, id: string): string => {
+    const l = surfaceLayer(doc, library, wallOf(doc, id));
+    return l[l.winner].style!.material.id;
+  };
+  const cage = (overrides?: SetPiecePlacement['overrides']): MapDocument => {
+    const doc = scene();
+    return { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'cage_theme' ? { ...p, ...(overrides ? { overrides } : {}) } : p)) };
+  };
+  /** A room of the Build tool, in `from`'s look, kept as the theme changes to `to`. */
+  const kept = (from: string, to: string): { doc: MapDocument; id: string } => {
+    const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
+    const empty: MapDocument = { ...blank, classicStructure: { ...blank.classicStructure, theme: from } };
+    const r = roomCommand(empty, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0);
+    if ('error' in r) throw new Error(r.error);
+    const doc = applyCommand(empty, r.command);
+    return { doc: applyCommand(doc, keepCurrentLookCommand(doc, library, to).command), id: doc.setPieces![0]!.id };
+  };
+
+  it('nothing painted, or the brush across the piece: back to the style', () => {
+    for (const scope of ['part', 'piece'] as const) expect(words(cage(), 'cage_theme', scope)).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    const painted = cage({ roles: { stone: BRICK } });
+    expect(words(painted, 'cage_theme', 'piece')).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    expect(shown(applyCommand(painted, reset(painted, 'cage_theme', 'piece')), 'cage_theme')).toBe(shown(cage(), 'cage_theme'));
+  });
+
+  it('painted across the piece, with "This surface only": nothing comes off, and it says so', () => {
+    const doc = cage({ roles: { stone: BRICK } });
+    const w = words(doc, 'cage_theme', 'part');
+    expect(w.click).toMatch(/^Right-click changes nothing: .+ is painted across the piece/);
+    expect(w.nothing).toMatch(/^Nothing is painted on this surface only: .+ Set Paint to "Across the piece" to reset it$/);
+    expect(emptyPaint(reset(doc, 'cage_theme', 'part'))).toBe(true);
+  });
+
+  it('a surface painted by itself on top of that: its paint comes off, and the one across the piece shows', () => {
+    const across = cage({ roles: { stone: BRICK } });
+    const doc = applyCommand(across, structurePaintCommand(across, wallOf(across, 'cage_theme'), STEEL, 'surface', 'part'));
+    expect(shown(doc, 'cage_theme')).toBe(STEEL.material);
+    expect(words(doc, 'cage_theme', 'part')).toEqual({ click: `Right-click takes the paint off this surface: ${coreMaterials.get(BRICK.material)!.displayName}, painted across the piece, shows.`, nothing: null });
+    expect(shown(applyCommand(doc, reset(doc, 'cage_theme', 'part')), 'cage_theme')).toBe(BRICK.material);
+  });
+
+  it('after "Keep current look" the words fit both ways a look is kept', () => {
+    // Prototype has no style of its own: each part keeps its look, and Reset gives one surface the new theme's.
+    const plain = kept('core.prototype', 'core.tomb');
+    expect(words(plain.doc, plain.id, 'part').nothing).toBeNull();
+    expect(emptyPaint(reset(plain.doc, plain.id, 'part'))).toBe(false);
+    // Imperial Arena has one: the building keeps it as its Materials, across the piece.
+    const styled = kept('core.imperial', 'core.industrial');
+    expect(words(styled.doc, styled.id, 'part').nothing).toMatch(/painted across the piece/);
+    expect(emptyPaint(reset(styled.doc, styled.id, 'part'))).toBe(true);
+    expect(words(styled.doc, styled.id, 'piece').nothing).toBeNull();
+    expect(emptyPaint(reset(styled.doc, styled.id, 'piece'))).toBe(false);
   });
 });
 

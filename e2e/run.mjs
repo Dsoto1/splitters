@@ -4745,6 +4745,35 @@ async function editordressFlow(browser) {
   const windows = h.building.storeys.find((s) => s.z === 0)?.edges ? Object.values(h.building.storeys.find((s) => s.z === 0).edges).filter((v) => (typeof v === 'string' ? v : v.style) === 'window').length : 0;
   check(windows === 1 && JSON.stringify(Object.keys(h.building.paint ?? {})) === JSON.stringify(painted) && JSON.stringify(after) === JSON.stringify(before), `the paint stays on its wall through the edit (${JSON.stringify({ windows, paint: Object.keys(h.building.paint ?? {}), before, after })})`);
 
+  // ---- Reset says what it does: brick painted across the house takes the wall's own paint along; "This surface only"
+  // then has nothing to take off a wall, the card says so and a right-click changes nothing. Undo: the wall's paint again.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'paint' });
+    ed.paint.pieceScope = 'piece';
+    ed.paint.paintStyle = { material: 'core.pbr_brick_old', tint: null };
+  });
+  await look([6, 6, -14], [6, 2, 4]);
+  const south = await spots(hid, 0, (e) => Math.abs(e.position[2]) < 0.6 && e.size[0] > 2);
+  await clickWhere(south, /across this .*Right-click resets to the style\./, 'paint across the house');
+  const across = await rev();
+  await page.evaluate(() => (window.__editor.paint.pieceScope = 'part'));
+  let resetSays = '';
+  for (const s of south.slice(0, 24)) {
+    await page.mouse.move(s.x + 1, s.y);
+    await settle();
+    resetSays = await status();
+    if (!/Right-click changes nothing/.test(resetSays)) continue;
+    await page.mouse.click(s.x + 1, s.y, { button: 'right' });
+    await settle();
+    break;
+  }
+  const resetToast = (await page.textContent('#ed-toast')) ?? '';
+  check(/Right-click changes nothing: .+ is painted across the piece/.test(resetSays) && /Nothing is painted on this surface only: .+Across the piece/.test(resetToast) && (await rev()) === across, `with "This surface only" the card says a right-click changes nothing there, and it says why (${JSON.stringify({ resetSays, resetToast })})`);
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  check(JSON.stringify(await paintedAt()) === JSON.stringify(before), "undo: the wall's own paint is back");
+
   // ---- Pictures of the storey mix: MapMaker's view from above (the upper storey edited, so drawn solid; the ground
   // storey half see-through under it) and top-down, then as played (Test from here, both storeys solid) from the street.
   if (shots) {

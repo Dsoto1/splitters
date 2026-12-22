@@ -20,7 +20,7 @@ import { expandSetPieces, piecesFor, placementPack, setPieceParts, withMapLooks,
 import { faceSlot, resolveSurface, styleKey, type ResolvedStyle } from '../map/surfaces.ts';
 import { cellGround, cellPainted, groundBase, groundIndex, groundThemeDef, terrainGroundTheme, type TerrainData } from '../map/terrain.ts';
 import type { EditCommand } from './commands.ts';
-import { partRole, type StructureTarget } from './paintTargets.ts';
+import { partRole, type PieceScope, type StructureTarget } from './paintTargets.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type Themed = Pick<MapDocument, 'classicStructure'>;
@@ -355,9 +355,13 @@ export interface SurfaceLayers {
   paint: LayerStep;
   /** The layer whose value shows. */
   winner: 'base' | 'look' | 'paint';
+  /** What is painted across the piece here (a building's Materials), also where this surface has paint of its own on top; else null. */
+  across: ResolvedStyle | null;
 }
 
 const step = (layer: LayerStep['layer'], source: string, style: ResolvedStyle | null): LayerStep => ({ layer, title: layer === 'base' ? 'Structure theme' : layer === 'look' ? 'Style' : 'Your paint', source, style });
+/** Where paint comes from that is on one surface of a set piece, not across it (LayerStep.source). */
+const ONE_SURFACE = 'this surface only';
 const styled = (s: SurfaceStyle | undefined | null): ResolvedStyle | null => {
   const m = s ? coreMaterials.get(s.material) : undefined;
   return m ? { material: m, tint: s!.tint ?? null } : null;
@@ -375,12 +379,12 @@ export function surfaceLayer(doc: MapDocument, library: SetPieceLibrary, target:
     const slot = target.slot;
     const own = target.tile.surfaces?.[slot] ?? (slot === 'roof' ? target.tile.surfaces?.floor : undefined);
     const paint = step('paint', own && !target.tile.surfaces?.[slot] ? 'the floor\'s paint' : 'this piece', styled(own));
-    return { surface: SLOT_SHORT[slot], base: step('base', theme, resolveSurface(doc, undefined, slot)), look: step('look', 'not a set piece', null), paint, winner: paint.style ? 'paint' : 'base' };
+    return { surface: SLOT_SHORT[slot], base: step('base', theme, resolveSurface(doc, undefined, slot)), look: step('look', 'not a set piece', null), paint, winner: paint.style ? 'paint' : 'base', across: null };
   }
   if (target.kind === 'block') {
     const slot = faceSlotHint ?? 'solids';
     const paint = step('paint', 'this block', styled(target.block.material ? { material: target.block.material, tint: target.block.tint ?? null } : null));
-    return { surface: 'Block', base: step('base', theme, resolveSurface(doc, undefined, slot)), look: step('look', 'not a set piece', null), paint, winner: paint.style ? 'paint' : 'base' };
+    return { surface: 'Block', base: step('base', theme, resolveSurface(doc, undefined, slot)), look: step('look', 'not a set piece', null), paint, winner: paint.style ? 'paint' : 'base', across: null };
   }
   const { placement: p, def, index } = target;
   const part = def.parts[index]!;
@@ -402,9 +406,25 @@ export function surfaceLayer(doc: MapDocument, library: SetPieceLibrary, target:
   const partPaint = p.overrides?.paint?.[String(index)];
   const own = dress?.paint ?? (partPaint ? ('material' in partPaint ? partPaint : target.slot ? partPaint[target.slot] : undefined) : undefined);
   const across = role ? (p.overrides?.roles?.[role] ?? def.building?.roles?.[role]) : undefined;
-  const paint = own ? step('paint', 'this surface only', styled(own)) : across ? step('paint', 'across the piece', styled(across)) : step('paint', 'none', null);
+  const paint = own ? step('paint', ONE_SURFACE, styled(own)) : across ? step('paint', 'across the piece', styled(across)) : step('paint', 'none', null);
   const base = step('base', theme, resolveSurface(doc, undefined, slot));
-  return { surface: target.slot ? SLOT_SHORT[target.slot] : 'Block', base, look, paint, winner: paint.style ? 'paint' : look.style ? 'look' : 'base' };
+  return { surface: target.slot ? SLOT_SHORT[target.slot] : 'Block', base, look, paint, winner: paint.style ? 'paint' : look.style ? 'look' : 'base', across: styled(across) };
+}
+
+/**
+ * What a right-click (Reset) does here, in the words of Structure paint's card; and, where it takes nothing off, why
+ * (`nothing`). Reset takes off the paint the brush reaches. With "This surface only" what is painted across the piece
+ * stays under it: a building's Materials, which is also where "Keep current look" keeps the look of a theme that has a
+ * style (28 of the 36). A surface with no paint of its own then has nothing to take off.
+ */
+export function resetWords(target: StructureTarget, l: SurfaceLayers, scope: PieceScope): { click: string; nothing: string | null } {
+  if (target.kind !== 'part' || scope !== 'part' || !l.across) return { click: `Right-click resets to ${l.look.style ? 'the style' : 'the theme'}.`, nothing: null };
+  const across = l.across.material.displayName;
+  if (l.paint.source === ONE_SURFACE) return { click: `Right-click takes the paint off this surface: ${across}, painted across the piece, shows.`, nothing: null };
+  return {
+    click: `Right-click changes nothing: ${across} is painted across the piece ("Across the piece" resets it).`,
+    nothing: `Nothing is painted on this surface only: ${across} is painted across the piece. Set Paint to "Across the piece" to reset it`,
+  };
 }
 
 // ---------------------------------------------------------------- the ground

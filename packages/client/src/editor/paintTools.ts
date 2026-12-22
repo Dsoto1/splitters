@@ -16,6 +16,7 @@ import {
   setEdgeCommand,
   setEdgeGlassCommand,
   paintLabel,
+  resetWords,
   structurePaintCommand,
   structurePaintTarget,
   surfaceLayer,
@@ -97,9 +98,8 @@ export class PaintTools {
     if (refusal) return { name, layers, click: refusal, bad: true };
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
     const shown = layerStyle(layers);
-    // Right-click takes your paint off: the look below shows (the set piece's look, else the theme).
-    const below = layers.look.style ? 'the style' : 'the theme';
-    return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. Right-click resets to ${below}.`, bad: false };
+    // Right-click takes your paint off: the look below shows (the set piece's look, else the theme; resetWords).
+    return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. ${resetWords(t, layers, this.pieceScope).click}`, bad: false };
   }
 
   /** The ground layer under the pointer (Structure paint over bare ground names it), as "Gravel (Ground theme: Quarry)". */
@@ -152,7 +152,12 @@ export class PaintTools {
       }
     }
     const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
-    if (emptyPaint(cmd)) return;
+    if (emptyPaint(cmd)) {
+      // A Reset that takes nothing off says why, once a stroke.
+      const why = clear && first ? resetWords(target, this.layers(target), this.pieceScope).nothing : null;
+      if (why) this.app.toast(why);
+      return;
+    }
     this.app.run(paintLabel(target, clear, this.paintScope, this.pieceScope), cmd);
   }
 
