@@ -74,6 +74,12 @@ describe("your own shots' clip on your character in third person", () => {
     expect(r.clips).toEqual(['melee', 'shoot']);
   });
 
+  it("a thrown spear plays the shot alone, as it does on everyone else's body", () => {
+    const r = rig();
+    r.shoot('core.spear', true);
+    expect(r.clips).toEqual(['shoot']);
+  });
+
   it('none alone in first person, scoped or not, nor by the quick swing with no slot', () => {
     // Alone on the screen, your body is hidden in first person (and with the camera squeezed in against a wall):
     // with the gun in view, and with it hidden by a scope.

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BUTTON_FIRE, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_THROW, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, initPhysics, unarmedStrike, weaponCode, type MapDocument, type PlayerInput } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { eventClip } from '../src/game/eventClip.ts';
+import { OwnSwings, eventClip } from '../src/game/eventClip.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
 import { GameView } from '../src/game/view.ts';
 
@@ -85,6 +85,7 @@ function play(act: Act, who: 'first' | 'second', screen: Screen) {
     punches.set(slot, !jab);
     return jab ? ('jab' as const) : ('melee' as const);
   };
+  const swings = new OwnSwings();
   let events = 0;
   for (let press = 0; press < act.clips.length; press++) {
     if (act.stock) actor.throwable = { kind: 'frag', count: 1 };
@@ -97,12 +98,14 @@ function play(act: Act, who: 'first' | 'second', screen: Screen) {
         else r.view.localStrike(unarmedStrike(forward, 1e9), press % 2 === 0);
       }
       const { input, shot } = local.tick({ forward, right: 0, buttons: down ? act.buttons : 0 }, Math.PI / 2, 0, 0, 0);
+      const now = (press * act.every + t) * (1000 / 60);
+      if (shot && !shot.alt && shot.def.kind === 'melee' && who === 'first') swings.drawn(now);
       if (shot && who === 'first') r.view.kick(shot.def, shot.alt, one.slot, { off: false, tick: input.seq, paired: false });
       match.queueInputs(actor.slot, [input as PlayerInput]);
       for (const e of match.step()) {
         if (e.e !== 'melee' && e.e !== 'throw' && e.e !== 'plant') continue;
         events++;
-        const clip = eventClip(e, one.slot, punch);
+        const clip = eventClip(e, one.slot, swings, now, punch);
         if (clip) r.view.avatarAction(e.s, clip);
       }
       back();
@@ -129,4 +132,19 @@ describe('a swing, punch, kick, throw and shield plant play on the body of whoev
       expect(play(act, 'first', { players: 1, view: 'first' })).toEqual({ first: [], second: [], events: act.clips.length });
     });
   }
+
+  it("a swing the match didn't take leaves the next ones their motion", () => {
+    const swings = new OwnSwings();
+    const word = (now: number) => eventClip({ e: 'melee', s: 0, hit: null }, 0, swings, now, () => 'jab');
+    swings.drawn(0);
+    expect(word(80)).toBe(null);
+    expect(word(600)).toBe('melee');
+    // (Drawn and never taken; the quick melee key's swing two seconds on.)
+    swings.drawn(1000);
+    expect(word(3000)).toBe('melee');
+    // Two on their way at once, over a slow line.
+    swings.drawn(4000);
+    swings.drawn(4400);
+    expect([word(4500), word(4900), word(5300)]).toEqual([null, null, 'melee']);
+  });
 });

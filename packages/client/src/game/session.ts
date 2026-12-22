@@ -1,4 +1,4 @@
-import { eventClip, type ActedEvent } from './eventClip.ts';
+import { OwnSwings, eventClip, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -843,9 +843,11 @@ export class GameSession {
     this.punches.set(slot, !jab);
     return jab ? 'jab' : 'melee';
   }
+  /** Your own swings drawn on your body as you made them, until the match's word on each. */
+  private readonly ownSwings = new OwnSwings();
   /** The motion of a swing, punch, kick, throw or shield plant on the body of the one who did it (eventClip.ts). */
   private actOut(ev: ActedEvent): void {
-    const clip = eventClip(ev, this.slot, (slot) => this.nextPunch(slot));
+    const clip = eventClip(ev, this.slot, this.ownSwings, performance.now(), (slot) => this.nextPunch(slot));
     if (clip) this.view.avatarAction(ev.s, clip);
   }
   /** Quick melee, as you see it: the key held last input, when the next strike is ready, the last punch (ms), and jab or cross next. */
@@ -5601,6 +5603,7 @@ export class GameSession {
             const len = Math.hypot(d.x, d.y, d.z);
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
+          if (shot.def.kind === 'melee' && !shot.alt) this.ownSwings.drawn(now);
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
           // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
           // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick
