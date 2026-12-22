@@ -13,7 +13,7 @@ import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structure
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
-import { mirrorWidth, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
+import { mirrorWidth, piecesFor, placePoint, placeYaw, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
@@ -403,19 +403,17 @@ export function designTestStart(doc: MapDocument, library: SetPieceLibrary = bui
   const ground = b.def.building.storeys.find((s) => s.z + b.placement.z === 0);
   if (!ground) return fallback;
   const bays = new Set(ground.bays);
-  const [ox, oz] = frameOrigin(b.placement);
   for (const [k, v] of Object.entries(ground.edges ?? {})) {
     const g = parseEdgeKey(k);
     if (!isOutline(bays, g) || !WALK_THROUGH.test(edgeStyleOf(v).style)) continue;
     const [bayAt, side] = k.split(':') as [string, 'N' | 'E' | 'S' | 'W'];
     const [x, y] = parseBay(bayAt);
-    // The bay's middle in the world, then 3 m out through the edge, facing back in.
-    const cx = ox + x * BAY - BAY / 2;
-    const cz = oz + y * BAY - BAY / 2;
+    // The bay's middle in the structure's frame, then 3 m out through the edge, facing back in; from there to the
+    // ground it stands on, turned or mirrored (R, M) as it is.
     const dir = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side];
-    const pos: [number, number, number] = [cx + dir[0]! * (BAY / 2 + 3), 0, cz + dir[1]! * (BAY / 2 + 3)];
+    const at = placePoint(b.placement, b.def, [x * BAY - BAY / 2 + dir[0]! * (BAY / 2 + 3), 0, y * BAY - BAY / 2 + dir[1]! * (BAY / 2 + 3)]);
     // Yaw: +Z toward (sin, cos); facing in is the opposite of `dir`.
-    return { pos, yaw: Math.atan2(-dir[0]!, -dir[1]!) };
+    return { pos: [at[0], 0, at[2]], yaw: placeYaw(b.placement, Math.atan2(-dir[0]!, -dir[1]!)) };
   }
   return fallback;
 }

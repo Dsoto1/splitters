@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  blockBoxes,
   buildingDefinition,
   builtInSetPieces,
   DESIGN_PLACEMENT,
@@ -466,6 +467,30 @@ describe('Test structure', () => {
     expect(s.pos[0]).toBeCloseTo(origin[0] + 2, 5);
     expect(s.pos[2]).toBeCloseTo(origin[1] - 2 - 5, 5);
     expect(s.yaw).toBeCloseTo(0, 5);
+  });
+
+  it('and does when the structure was turned or mirrored there (R, M)', () => {
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        let { doc } = designerMap(gatehouse());
+        if (rotation) doc = run(doc, rotateSetPieceCommand(doc, DESIGN_PLACEMENT, rotation, undefined, lib));
+        if (mirror) doc = run(doc, mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib));
+        const s = designTestStart(doc, lib);
+        const name = `${rotation * 90}°${mirror ? ', mirrored' : ''}`;
+        // Straight ahead through the door, at the height of a chest, nothing solid for 6 m; a step to either side there is wall.
+        const walls = blockBoxes(expandSetPieces(doc, lib).map);
+        const solid = (ahead: number, aside: number) => {
+          const [x, y, z] = [s.pos[0] + Math.sin(s.yaw) * ahead + Math.cos(s.yaw) * aside, 1.2, s.pos[2] + Math.cos(s.yaw) * ahead - Math.sin(s.yaw) * aside];
+          return walls.some((w) => {
+            const [dx, dz, c, n] = [x - (w.min[0] + w.max[0]) / 2, z - (w.min[2] + w.max[2]) / 2, Math.cos(w.yaw ?? 0), Math.sin(w.yaw ?? 0)];
+            return y > w.min[1] && y < w.max[1] && Math.abs(dx * c - dz * n) < (w.max[0] - w.min[0]) / 2 && Math.abs(dx * n + dz * c) < (w.max[2] - w.min[2]) / 2;
+          });
+        };
+        const steps = Array.from({ length: 61 }, (_, i) => i / 10);
+        expect(steps.some((d) => solid(d, 0)), `${name}: the way in is free`).toBe(false);
+        for (const aside of [-1.6, 1.6]) expect(steps.some((d) => solid(d, aside)), `${name}: wall beside the door`).toBe(true);
+      }
+    }
   });
 });
 
