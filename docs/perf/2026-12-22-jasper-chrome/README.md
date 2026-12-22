@@ -47,12 +47,12 @@ not drawing time. The match runs in its worker, as it does for players. Tool: `r
 
 | Program | Builds | What is missing |
 |---|---|---|
-| Six for the river's mirror (level and backdrop, mirrored and clipped at the water) | both | The mirror is only drawn while water is in view. A match that starts with no water in sight builds all six in the frame the river first shows: 296 to 380 ms here, the four runs' same place at 13.6 s. |
+| Six for the pool's mirror (level and backdrop, mirrored and clipped at the water) | both | The mirror is only drawn on High, for still water, while that water is in view. A match that starts with no water in sight builds all six in the frame the pool first shows: 296 to 380 ms here, the four runs' same place at 13.6 s. |
 | A bullet hole on a wooden prop | both | A new hole is drawn for one frame without receiving shadows, before the shadow sweep marks it. The warm-up's sample hole only sometimes gets that first frame. |
 | A scorch mark's glow | both | The warm-up compiles the glow on a bare mesh, which is another variant, and never draws a `_glow` copy. |
 
 The last two showed in an earlier run with the match on the page's own thread (13 programs on v0.11.0, 2 on v0.12.0); the
-river's six did not show there on either build; why was not checked.
+pool's six did not show there on either build; why was not checked.
 
 Gone on v0.12.0: the rocket's flame, the sun-shaft pass, the pickup ring, the blood and scorch splats, the grenade, the
 glass cracks.
