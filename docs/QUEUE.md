@@ -298,6 +298,7 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
+- `wip/fix-sceneret-ask · 858cf7cd3 · 50925672745` (lane B, core-feel; tests only: RIG-ONCE-CLOCK, SCENERET-ASK, SCENERET-SPARE; lands first, version 0.12.0's check needs it)
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
