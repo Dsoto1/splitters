@@ -1,0 +1,31 @@
+diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
+index d9935eb91..472e88774 100644
+--- a/packages/shared/src/bots/brain.ts
++++ b/packages/shared/src/bots/brain.ts
+@@ -1078,7 +1078,7 @@ export class BotBrain {
+   /** A corridor picked with its roaming goal (toward the enemy's side), for that goal only. */
+   private roamRoute: { c: Corridor; goal: Vec3 } | null = null;
+   /** A few steps aside after getting stuck on the same spot again and again (planSidestep). */
+-  private sidestep: { pos: Vec3; until: number } | null = null;
++  private sidestep: { pos: Vec3; until: number; mine?: boolean } | null = null;
+   /** Waiting for a lift since (-1: not waiting), and until when routes keep off lifts after waiting too long. */
+   private liftWaitSince = -1;
+   private offLiftsUntil = -Infinity;
+@@ -7164,7 +7164,7 @@ export class BotBrain {
+       return c ? Math.atan2(c.x - me.pos.x, c.z - me.pos.z) : null;
+     }
+     // A door in the way that a button opens: the button first.
+-    if (this.pressPlan) {
++    if (this.pressPlan && !this.sidestep?.mine) {
+       goal = this.pressPlan.stand;
+       movingGoal = false;
+     } else if (this.sidestep) {
+@@ -8055,7 +8055,7 @@ export class BotBrain {
+             this.sidestep = null;
+             return Math.atan2(via.route[1]!.x - me.x, via.route[1]!.z - me.z);
+           }
+-          this.sidestep = { pos: via.pos, until: tick + TICK_RATE * Math.max(8, via.there / 3) };
++          this.sidestep = { pos: via.pos, until: tick + TICK_RATE * Math.max(8, via.there / 3), mine: true };
+           this.lastPathTick = -Infinity;
+           return undefined;
+         }
