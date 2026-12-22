@@ -13,7 +13,8 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 - [x] **The visible repairs** (step 17, released by the owner on 2026-12-22). Four trees, five shrubs and four lamps off
   the walks and roads, the hanging armour down to the ground, the ground raised to Wexcombe's floor along Tamarack
   Street. Nothing built; no spawn, objective or route changed. Lands alone, after the flagpole. Pictures:
-  `pictures/step17-repairs.jpg`.
+  `pictures/step17-repairs.jpg`. Checked: routes, traps and budgets as before, the pre-push check and the same three
+  browser flows pass. One bot test that plays on this map needed a longer match (its own commit).
 
 ## A. The campus session can do alone
 
