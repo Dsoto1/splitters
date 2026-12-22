@@ -13,3 +13,19 @@ and Elimination, seeds 1 and 2, 180 s. Files: `<tree>-<mode>.json.gz`; `more<tre
   Seeds 1 and 2 alone gave 112 → 140. Kills, stuck time and spawn deaths: no difference shown either. 18 matches can't
   rule out a shift smaller than that range. Over the whole suite Elimination's rounds were 37 → 36 s.
 - A round here takes three times the suite's average with or without the fixes, so 120 s is a tight line for this map alone.
+
+## Judged by the lead's rule (set at 11:14 UTC, before the lead had seen these numbers)
+
+Only the 16 new seeds (3 to 18), paired by seed, tree 3 minus tree 2. **In** if the mean difference is under 10 s and its 95 % interval
+holds zero. **Result: in.** Mean 110.2 → 111.9 s, difference +1.7 s, interval −9.6 to +13.3 (t interval −11.2 to +14.6).
+
+| Elimination, seeds 3 to 18 | tree 2 | tree 3 |
+|---|---|---|
+| Rounds finished | 18 | 16 |
+| Mean of all rounds | 107.3 s | 111.9 s |
+| Rounds that ran to the 150 s limit | 3 | 2 |
+| Won by embers / tide | 4 / 14 | 4 / 12 |
+| Frag Grenade kills | 7 | 8 |
+
+Seen in both trees, so not from the fixes: **tide wins about three rounds of four here** (14 of 18, 12 of 16; the same seeds, so not two
+separate proofs). For whoever owns the map.
