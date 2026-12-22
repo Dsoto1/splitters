@@ -24,6 +24,14 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     A part has the same address on every linked copy, also on one that leaves a wall to the building beside it (its
     parapet's other sides, a corner's stones: `numberAlone`). Its number (`sp_<copy>_<n>`) differs there: a tool given
     a number, or making a copy's parts, reads the copy as it stands (`pieceAsItStands`, `editor/buildingJoins.ts`).
+  - **A roof's paint** (2026-12-22): its parts are numbered along the whole roof (`0:parapet:0#3` counts the sides of a
+    parapet round the outline, `0:roof:0,0#8` a sloped roof's parts from its south-west bay), so after an edit that
+    changes the roof the same numbers are other parts. Each edit puts the paint back by place (`roofsKept`,
+    `editor/buildTool.ts`), and so the parts left out: a side of the parapet keeps its colour, goes on in it where the
+    side goes on, and a new side has none; a sloped roof that gets longer or deeper keeps its colours part for part, also
+    when its ridge turns. Where one goes on over several, it has the look of the one it covers most (of equals, the
+    first). A side that is gone takes its paint with it. Another kind of roof moves nothing: what the first one had
+    waits by its numbers for the way back, so bays changed in between do move it.
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
     (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two

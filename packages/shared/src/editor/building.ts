@@ -688,15 +688,15 @@ export interface StoreyPost {
 /** The rules whose parts come out differently beside a wall left to a neighbour: the wall across it, the corner's post, the parapet over it. */
 const BESIDE: ReadonlySet<PartRule> = new Set(['wall', 'opening', 'corner', 'parapet']);
 const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
-/** The blocks these rules make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
-function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
+/** The blocks these rules (and a sloped roof's) make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
+export function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
   const kept = aloneCache.get(b);
   if (kept) return kept;
   const { paint, hide, ...bare } = b;
   const d = paint || hide ? deriveBuilding(bare) : derivationOf({ building: b })!;
   const sites = new Map<string, BlockPart[]>();
   d.parts.forEach((q, i) => {
-    if (q.kind !== 'block' || !BESIDE.has(d.rules[i]!)) return;
+    if (q.kind !== 'block' || !(BESIDE.has(d.rules[i]!) || d.rules[i] === 'roof')) return;
     const [site, number] = d.addresses[i]![0]!.split('#') as [string, string?];
     const n = Number(number ?? 0);
     const there = sites.get(site) ?? [];
