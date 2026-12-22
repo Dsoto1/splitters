@@ -28171,6 +28171,14 @@ async function sceneretentionFlow(browser) {
     let n = 0;
     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
     const play = async (range = false) => {
+      if (n === 0) {
+        // SCENERET-SPARE: the idle menu preloads Play's next match and starts a match worker for it (main.ts prefetchPlay),
+        // which the first match takes. Late (a slow page), the spare was made after that match had its own worker, and
+        // stood at Home: "no worker left at Home (1,0)". So the page's first match waits for the preload, 30 s at most.
+        const t0 = Date.now();
+        const ready = await page.waitForFunction(() => !!window.__playPreload, null, { timeout: T(30000) }).then(() => true, () => false);
+        console.log(`sceneretention: ${label}: ${ready ? 'the menu\'s preload was in after a wait of' : 'the menu\'s preload never came; going on after'} ${Date.now() - t0} ms`);
+      }
       if (range) {
         // The Practice range, from Home's Quick Play.
         await page.evaluate(() => document.getElementById('nav-go').click());
@@ -28372,6 +28380,13 @@ async function sceneretentionFlow(browser) {
       check(styled, `${label}: the hung stylesheet answered, the recap shown is styled`);
       await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
       await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(30000) }).catch(() => {});
+      // SCENERET-ASK: alive comes with the snapshot, the gun in the view's hands (view.heldWeapon) with the next frame. On
+      // a slow page the ask came between them, for no gun, and openLoadout refused it (CI run 50873167733, both attempts:
+      // id null, core.rifle in hand). The pause menu's button asks with the player's own gun, so only this ask waits.
+      await page.waitForFunction(() => {
+        const { view, local } = window.__cs;
+        return !!view.heldWeapon && view.heldWeapon === local.weapon?.id;
+      }, null, { timeout: T(30000) }).catch(() => {});
       // (Diagnostics, train 215008, 20 Dec: this step failed on CI on both attempts, "display: null", the panel never
       // drawn in 90 s, and no local run reproduced it. The ask is unchanged; what it was asked with, what the player held
       // then and whether openLoadout settled are kept, and printed once each run, so a red and a green run compare.)
