@@ -113,7 +113,8 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    basement: digging one under a plinth, a
    plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
    first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
-   2026-12-22 the two joined: the building then refused every step, or its plinth went without a word.) Stored as
+   2026-12-22 the two joined: the building then refused every step, or its plinth went without a word. One joined so
+   before takes no change until its Plinth is None, and every tool says so, Paint too.) Stored as
    `building.plinth`; `plinthCommand` (shared
    editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
    the steps and in at the door).
@@ -311,7 +312,18 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
 - **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
   this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
   `building`, category My buildings), so the Build tool edits every copy placed from it.
-- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11); a mirrored building is not edited by the Build tool (it says so).
+- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11).
+- **A mirrored building** (M on one, or a mirrored copy) takes none of the Build tools: they work in a building's own
+  bays, and its run the other way round. Pointed at its bays or its walls, from inside or outside, each says so on its
+  card and on a click: "the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M
+  to turn it back, or Open in designer" (`mirroredWords`). **Edit in place** says the same and doesn't open, and ends
+  when its copy is turned over; the bay inspector says it in place of the sides. A Room or Floor beside or on top of one
+  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its 8 m cells are free, and refused with
+  the same words where they aren't; in the Structure Designer, where all is one structure, nothing goes up beside it.
+  Roof, Plinth, style and paint work as on any building. (Until 2026-12-22 most tools blamed its footprint, "pick a free
+  spot, or move the Building", and Erase found no building; a wall, window or post pointed at from outside was built
+  loose in front of its wall where its cells were free; a side chosen in the bay inspector went into the building next to
+  it, or was built loose beside it.) `packages/shared/test/mirroredTools.test.ts`, `packages/client/test/editInPlace.test.ts`.
 - **The bay inspector** is in the building's inspector: a tab per storey, the storey's bays as a plan (north up),
   and the picked bay's four sides, each a choice (wall, no wall / left open, an opening at the bay's middle). The
   Tile View stays for tiles until they leave the palette.

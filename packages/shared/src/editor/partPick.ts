@@ -7,13 +7,13 @@ import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument } from '../map/schema.ts';
 import { BAY, bayKey, ceilingBays, edgeAt, gridEdgeOf, mapBayAt, mapBayCentre, mapBayCornerAt, mapBayEdgeAt, parseBay, stairBays, stairwells } from './building.ts';
-import { buildingAt, buildingsOn, eraseCommand, postAt, sideToFrame, toMap, type EraseTarget, type MapEdge, type PlacedBuilding } from './buildTool.ts';
+import { buildingAt, buildingsOn, eraseCommand, mirroredAt, postAt, sideToFrame, toMap, type EraseTarget, type MapEdge, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 
 /** How near a bay's edge (metres) the point is on its wall; near two edges, on its corner's post. */
 export const PART_EDGE_REACH = 0.9;
 
-/** What stands on a bay edge of a level (a building's): 'wall', an opening's style, or null (nothing, or no building). */
+/** What stands on a bay edge of a level (a building's, a mirrored one's too): 'wall', an opening's style, or null (nothing, or no building). */
 export function edgeStyleAt(doc: MapDocument, edge: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): string | null {
   const [dx, dy] = edge.side === 'N' ? [0, 1] : edge.side === 'S' ? [0, -1] : edge.side === 'E' ? [1, 0] : [-1, 0];
   const opposite = { N: 'S', S: 'N', E: 'W', W: 'E' } as const;
@@ -21,9 +21,10 @@ export function edgeStyleAt(doc: MapDocument, edge: MapEdge, level: number, libr
     [edge.bay[0], edge.bay[1], edge.side],
     [edge.bay[0] + dx, edge.bay[1] + dy, opposite[edge.side]],
   ] as const) {
-    const hit = buildingAt(doc, x, y, level, library);
+    const hit = buildingAt(doc, x, y, level, library) ?? mirroredAt(doc, [[x, y]], level, library);
     if (!hit) continue;
-    const g = gridEdgeOf(hit.bay[0], hit.bay[1], sideToFrame(hit.b.placement, s));
+    const own = sideToFrame(hit.b.placement, s);
+    const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.b.placement.mirror && (own === 'E' || own === 'W') ? opposite[own] : own);
     const style = edgeAt(hit.storey, new Set(hit.storey.bays), g).style;
     return style === 'none' ? null : style;
   }

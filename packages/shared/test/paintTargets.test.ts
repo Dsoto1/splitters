@@ -5,15 +5,28 @@
 // Explode and the map file.
 import { describe, expect, it } from 'vitest';
 import {
+  EDGE_STYLES,
+  FACADES,
   GROUND_REFUSAL,
+  MapActions,
+  SetPieceDefinition,
   applyCommand,
+  blockBoxes,
+  buildMapDecor,
   buildMapGeometry,
+  buildingDefinition,
   builtInSetPieces,
+  coreCatalog,
+  coreMaterials,
+  drawnSlots,
+  emptyPaint,
   explodeSetPieceCommand,
   expandSetPieces,
   loadMap,
   materialRefusal,
+  plinthCommand,
   roleTakesGround,
+  roomCommand,
   serializeMap,
   structurePaintCommand,
   structurePaintTarget,
@@ -21,6 +34,8 @@ import {
   type MapEntity,
   type SetPiecePlacement,
   type StructureTarget,
+  type SurfaceSlot,
+  type TilePlacement,
   type WorldBox,
 } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
@@ -95,6 +110,109 @@ describe('Structure paint: what it takes', () => {
   });
 });
 
+describe("Structure paint: a kit tile's box in a finish of its own", () => {
+  const FACES: [number, number, number][] = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+  const refusal = (name: string) => ({ kind: 'refused', reason: 'finish', message: `${name}: this part has its own finish, not paintable` });
+  /** A tile alone on a map, and every box of it the pointer can meet (its trim too). */
+  const alone = (tile: string, more: Partial<TilePlacement> = {}) => {
+    const doc = makeMap([{ id: 'only', tile, x: 0, y: 0, z: 0, rotation: 0, ...more }]);
+    return { doc, boxes: [...buildMapGeometry(doc), ...buildMapDecor(doc)].filter((b) => b.sourceId === 'only' && b.kind !== 'barrier') };
+  };
+  const targetsOf = (doc: MapDocument, boxes: readonly WorldBox[]) => boxes.flatMap((b) => FACES.map((n) => target(doc, b, n)));
+
+  it('is refused in words, as a prop is; the rest of the tile is painted as before', () => {
+    // Its floor slab wears the theme; the slabs, stubs and rubble round it their own stone.
+    const terrace = alone('jungle.terrace');
+    const own = terrace.boxes.filter((b) => b.surface);
+    expect([own.length, terrace.boxes.length]).toEqual([9, 10]);
+    for (const t of targetsOf(terrace.doc, own)) expect(t).toEqual(refusal('Temple Terrace'));
+    const floor = terrace.boxes.find((b) => !b.surface)!;
+    expect(target(terrace.doc, floor, [0, 1, 0])).toMatchObject({ kind: 'tile', slot: 'floor' });
+    expect(target(terrace.doc, floor, [0, -1, 0])).toMatchObject({ kind: 'tile', slot: 'underside' });
+    // Every box of the stair is stone.
+    const stair = alone('jungle.terrace_stair');
+    expect(stair.boxes).toHaveLength(39);
+    for (const t of targetsOf(stair.doc, stair.boxes)) expect(t).toEqual(refusal('Terrace Stair'));
+  });
+
+  it('is refused on a part of a set piece too; a block of its own material is painted, on the map and in a piece', () => {
+    const piece = SetPieceDefinition.parse({
+      id: 'local.ruin',
+      displayName: 'Ruin',
+      family: 'test',
+      category: 'Test',
+      footprint: { cells: [[0, 0], [1, 0]], levels: [0, 0] },
+      parts: [
+        { kind: 'tile', tile: 'jungle.terrace', x: 0, y: 0, z: 0, rotation: 0, surfaces: { floor: { role: 'floor' }, trim: { role: 'trim' }, solids: { role: 'stone' } } },
+        { kind: 'block', position: [8, 0, 0], size: [2, 2, 2], yaw: 0, material: 'core.red_brick', tint: null },
+      ],
+    });
+    const doc: MapDocument = { ...makeMap([]), entities: [block('blok', { position: [40, 0, 0], material: 'core.red_brick' })], setPieceDefs: [piece], setPieces: [{ id: 'ruin', piece: piece.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] };
+    const boxes = [...boxesOf(doc), ...buildMapDecor(expansion(doc).map)];
+    const terrace = boxes.filter((b) => b.sourceId === 'sp_ruin_0' && b.kind !== 'barrier');
+    expect(terrace.filter((b) => b.surface)).toHaveLength(9);
+    for (const b of terrace) for (const n of FACES) expect(target(doc, b, n)).toEqual(b.surface ? refusal('Temple Terrace') : expect.objectContaining({ kind: 'part', index: 0 }));
+    for (const [id, kind] of [['sp_ruin_1', 'part'], ['blok', 'block']] as const) {
+      const own = boxes.find((b) => b.sourceId === id)!;
+      expect(own.surface?.material).toBe('core.red_brick');
+      expect(target(doc, own)).toMatchObject({ kind });
+    }
+  });
+
+  /** What Paint takes and refuses on a piece's boxes against what shows paint there (paintLayers.ts drawnSlots, box by box). */
+  const compare = (doc: MapDocument, boxes: readonly WorldBox[]): string[] => {
+    const wrong: string[] = [];
+    const reached = new Set<SurfaceSlot>();
+    boxes.forEach((b, i) => {
+      const shows = drawnSlots(doc, [b]).get(b.sourceId);
+      for (const n of FACES) {
+        const t = target(doc, b, n);
+        if (t.kind === 'refused' ? shows : !shows?.has((t as { slot: SurfaceSlot }).slot)) wrong.push(`box ${i} (${b.kind}): ${t.kind === 'refused' ? t.message : (t as { slot: SurfaceSlot }).slot}, shows ${[...(shows ?? [])].join()}`);
+        if (t.kind === 'tile') reached.add(t.slot);
+      }
+      // What is refused is drawn in its own finish whatever the paint (a model's box isn't drawn at all).
+      if (!shows && b.kind !== 'prop' && !coreMaterials.get(b.surface!.material)) wrong.push(`box ${i}: no material ${b.surface!.material}`);
+    });
+    // And nothing drawn in paint is out of reach: every surface the piece shows is taken on some box of it.
+    const drawn = drawnSlots(doc, boxes).get('only') ?? new Set<SurfaceSlot>();
+    for (const slot of drawn) if (!reached.has(slot)) wrong.push(`${slot} is drawn and never taken`);
+    return wrong;
+  };
+  const first = (what: string, wrong: readonly string[]): string[] => (wrong.length ? [`${what}: ${wrong.length} wrong, the first: ${wrong[0]}`] : []);
+
+  it('for every tile kind: refused is exactly what shows no paint', () => {
+    const wrong = coreCatalog.all().flatMap((def) => {
+      const { doc, boxes } = alone(def.id);
+      return first(def.id, compare(doc, boxes));
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("for a room with every facade and wall style: the cladding, sashes and frames of their own are refused, its walls and trim aren't", () => {
+    const wrong = [...FACADES.map((facade) => ({ options: { facade }, edges: { '0,0,0:S': 'window', '0,0,0:N': 'door' } })), ...EDGE_STYLES.map((style) => ({ edges: { '0,0,0:S': style } }))].flatMap((more) => {
+      const { doc, boxes } = alone('core.room', more as Partial<TilePlacement>);
+      return first(JSON.stringify(more), compare(doc, boxes));
+    });
+    expect(wrong).toEqual([]);
+    // A facade's cover (what one stands against) says so as its cladding does; a facade made of models isn't boxes.
+    const { doc, boxes } = alone('core.room', { options: { facade: 'temple' } });
+    const cover = boxes.filter((b) => b.kind === 'prop');
+    expect(cover.length).toBeGreaterThan(0);
+    for (const b of cover) expect(target(doc, b)).toEqual(refusal('Room'));
+    expect(target(doc, boxes.find((b) => b.kind === 'wall')!)).toMatchObject({ kind: 'tile', slot: 'walls' });
+  });
+
+  it('a paint step by click is refused in the same words, and changes nothing', () => {
+    const m = new MapActions(alone('jungle.terrace_stair').doc);
+    const step = () => m.step({ op: 'paint', from: [0, 40, 0], at: [0, topAt(m.doc, 0, 0), 0], material: 'core.red_brick' });
+    expect(step).toThrow("Can't paint: Terrace Stair: this part has its own finish, not paintable");
+    expect(m.history).toHaveLength(0);
+  });
+});
+
+/** The highest box top over (x, z). */
+const topAt = (doc: MapDocument, x: number, z: number): number => Math.max(...boxesOf(doc).filter((b) => b.kind !== 'barrier' && b.min[0] < x && b.max[0] > x && b.min[2] < z && b.max[2] > z).map((b) => b.max[1]));
+
 describe('Structure paint: what a click does', () => {
   it('a tile surface, a block, with the old scopes', () => {
     const doc = scene();
@@ -155,6 +273,31 @@ describe('Structure paint: what a click does', () => {
     expect(Object.keys(after.setPieces![0]!.overrides!.paint!).map(Number)).toEqual(asphalt);
     const drawn = expansion(after).map.entities.filter((e) => asphalt.some((i) => e.id === `sp_dock_${i}`));
     expect(drawn.every((e) => e.kind === 'block' && e.material === 'core.pbr_brick_old')).toBe(true);
+  });
+});
+
+describe('Structure paint on a building that takes no change', () => {
+  it('says why: a plinth and a basement at once (joined so before 2026-12-22); it changed nothing without a word', () => {
+    const run = (doc: MapDocument, r: ReturnType<typeof roomCommand>): MapDocument => {
+      if ('error' in r) throw new Error(r.error);
+      return applyCommand(doc, r.command);
+    };
+    const bays = { x0: 20, y0: 20, x1: 21, y1: 21 };
+    const ground = run(makeMap([]), roomCommand(makeMap([]), bays, 0, 'room', library));
+    const dug = run(ground, roomCommand(ground, bays, -1, 'room', library));
+    const both: MapDocument = { ...dug, setPieceDefs: dug.setPieceDefs!.map((d) => ({ ...d, ...buildingDefinition(d.id, d.displayName, { ...d.building!, plinth: 0.5 }) })) };
+    const id = both.setPieces![0]!.id;
+    const wall = (doc: MapDocument) => ok(target(doc, blockBoxes(expansion(doc).map).find((b) => b.sourceId.startsWith(`sp_${id}_`))!));
+    const WHY = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+    expect(emptyPaint(structurePaintCommand(both, wall(both), BRICK, 'surface', 'part'))).toBe(true);
+    expect(materialRefusal(wall(both), BRICK.material)).toBe(WHY);
+    expect(() => new MapActions(both).step({ op: 'paint', id, part: 0, material: BRICK.material, scope: 'piece' })).toThrow(`Can't paint: ${WHY}`);
+    // As told: its Plinth at None, it takes paint. So does a building with only one of the two.
+    const mended = run(both, plinthCommand(both, id, null, library));
+    for (const doc of [mended, dug, run(ground, plinthCommand(ground, id, 0.5, library))]) {
+      expect(materialRefusal(wall(doc), BRICK.material)).toBeNull();
+      expect(emptyPaint(structurePaintCommand(doc, wall(doc), BRICK, 'surface', 'part'))).toBe(false);
+    }
   });
 });
 

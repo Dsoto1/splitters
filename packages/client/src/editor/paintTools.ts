@@ -54,7 +54,7 @@ export class PaintTools {
 
   /**
    * What Structure paint (B) would paint under the pointer: a tile's surface, a free block, a set-piece part, or why
-   * not (the ground: Ground paint is Shift+B; a prop; glass). Painting plan Phase 1.
+   * not (the ground: Ground paint is Shift+B; a prop; glass; a kit tile's own finish). Painting plan Phase 1.
    */
   paintTarget(): StructureTarget | PaintRefusal {
     return structurePaintTarget(this.app.doc, this.app.expansion, this.app.setPieceLib, this.app.hoverFace);
@@ -183,11 +183,16 @@ export class PaintTools {
     this.app.run(label, 'error' in glassCmd || (!glazed && !had) ? cmd : { kind: 'batch', commands: [cmd, glassCmd] });
   }
 
-  /** Eyedropper: copy the hovered surface's effective style into the brush. */
+  /** Eyedropper: copy the hovered surface's effective style into the brush (a kit tile's own finish too: it can't be painted, but picked up). */
   pickStyleAtHover(): void {
     const target = this.paintTarget();
-    if (target.kind === 'refused') return this.app.toast(target.message, target.reason !== 'ground');
-    const s = this.currentLook(target);
+    let s: ResolvedStyle;
+    if (target.kind === 'refused') {
+      const own = target.reason === 'finish' ? this.app.hoverFace?.box.surface : undefined;
+      const material = own && coreMaterials.get(own.material);
+      if (!material) return this.app.toast(target.message, target.reason !== 'ground');
+      s = { material, tint: own.tint };
+    } else s = this.currentLook(target);
     this.paintStyle = { material: s.material.id, tint: s.tint };
     this.app.palettes.syncPaintUi();
     this.app.toast(`Picked ${s.material.displayName}${s.tint ? ` tinted ${s.tint}` : ''}`);

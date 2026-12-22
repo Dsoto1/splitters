@@ -105,6 +105,37 @@ export function buildingAt(doc: MapDocument, bx: number, by: number, level: numb
   return null;
 }
 
+/** A map bay in a building's own frame, a mirrored one's too (turned over about the middle of its footprint, which toFrame leaves out). */
+function ownBay({ placement: p, def }: PlacedBuilding, bx: number, by: number): [number, number] {
+  const [x, y] = toFrame(p, bx, by);
+  return [p.mirror ? 2 * mirrorWidth(def) + 1 - x : x, y];
+}
+
+/**
+ * The mirrored building with one of these map bays on a level, and that bay in its frame. The Build tools work in a
+ * building's frame as toFrame gives it, so they pass a mirrored one by (buildingAt); where one stands they say so
+ * (mirroredWords).
+ */
+export function mirroredAt(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary): { b: PlacedBuilding; bay: [number, number]; storey: BuildingStorey } | null {
+  if (!doc.setPieces?.some((p) => p.mirror)) return null;
+  for (const b of buildingsOn(doc, library)) {
+    const st = b.placement.mirror ? storeyAt(b, level) : undefined;
+    const bay = st && bays.map(([x, y]) => ownBay(b, x, y)).find((f) => st.bays.includes(bayKey(...f)));
+    if (st && bay) return { b, bay, storey: st };
+  }
+  return null;
+}
+
+/** Why no Build tool works on a mirrored building, and the two ways out (in the Structure Designer one: it is open there already). */
+export const mirroredWords = (doc: MapDocument, name: string): string =>
+  `the ${name} is mirrored, and no Build tool works on a mirrored building: select it and press M to turn it back${doc.metadata.id === DESIGN_MAP ? '' : ', or Open in designer'}`;
+
+/** The refusal of a part at map bays where a mirrored building stands; null where none does. */
+function mirroredRefusal(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary): { error: string } | null {
+  const hit = mirroredAt(doc, bays, level, library);
+  return hit && { error: mirroredWords(doc, hit.b.def.displayName) };
+}
+
 // ---------------------------------------------------------------- writing a building back
 
 /**
@@ -155,7 +186,7 @@ export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 
 }
 
 /** (v68) A plinth's base is solid ground under the floor: no basement under it, dug there or joined to it. */
-const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
 
 /**
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
@@ -554,10 +585,10 @@ export function rectSize(r: BayRect): string {
 export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string, structures = false): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
   const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
-    if (b.placement.mirror || skip.has(b.placement.id)) continue;
-    // A structure's copy is joined only while it is edited in place (question 5a). `structures`: only the copies it
-    // touches and doesn't join (MapMaker's hover card names them).
-    if ((b.placement.id !== inPlace && isStructureCopy(doc, b)) !== structures) continue;
+    if (skip.has(b.placement.id)) continue;
+    // A structure's copy is joined only while it is edited in place (question 5a), a mirrored building never.
+    // `structures`: only what it touches and doesn't join (MapMaker's hover card names it).
+    if ((b.placement.mirror || (b.placement.id !== inPlace && isStructureCopy(doc, b))) !== structures) continue;
     let touches = false;
     let overlaps = false;
     // (Only over the storey below: the new bays are a storey built on it.)
@@ -569,8 +600,7 @@ export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [numb
       for (const [x, y] of bays) {
         const near: [number, number][] = dz === 0 ? [[x, y], ...(['N', 'E', 'S', 'W'] as Side[]).map((s): [number, number] => [x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]])] : [[x, y]];
         for (const [nx, ny] of near) {
-          const f = toFrame(b.placement, nx, ny);
-          if (!set.has(bayKey(f[0], f[1]))) continue;
+          if (!set.has(bayKey(...ownBay(b, nx, ny)))) continue;
           touches = true;
           if (dz !== -1) beside = true;
           if (dz === 0 && nx === x && ny === y) overlaps = true;
@@ -651,8 +681,7 @@ export function builtUnder(doc: MapDocument, bays: readonly (readonly [number, n
       if (setPieceFootprint(p, def).some(([x, y, z]) => between(z) && cells.has(`${x},${y}`))) return true;
       continue;
     }
-    // The bays in its own frame (toFrame reads a mirrored copy as if it weren't: turned over about its footprint's middle).
-    const over = new Set(bays.map(([x, y]) => toFrame(p, x, y)).map(([x, y]) => bayKey(p.mirror ? 2 * mirrorWidth(def) + 1 - x : x, y)));
+    const over = new Set(bays.map(([x, y]) => bayKey(...ownBay({ placement: p, def }, x, y))));
     for (const s of def.building.storeys) {
       const under = between(p.z + s.z) ? s.bays.filter((k) => over.has(k)) : [];
       if (under.length && (p.z + s.z > 0 || !isPavingFloor(s, under, def.building.roof !== 'none'))) return true;
@@ -668,6 +697,21 @@ export function builtUnder(doc: MapDocument, bays: readonly (readonly [number, n
  * `ownLevel`: no supports carry it down from that upper level.
  */
 function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
+  const r = placeOrJoin(doc, building, minX, minY, bays, level, library, opts);
+  // A mirrored building takes nothing in: said where that is why it can't be. In the Structure Designer all that is
+  // drawn is one structure, so nothing goes up beside a mirrored one; on the map, what a mirrored building it touches
+  // leaves no room for (a set piece holds its 8 m cells).
+  const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)},${level}`));
+  const holds = (b: PlacedBuilding) => b.placement.mirror && setPieceFootprint(b.placement, b.def).some((c) => cells.has(`${c}`));
+  const b =
+    doc.metadata.id === DESIGN_MAP ? buildingsOn(doc, library).find((x) => x.placement.mirror)
+    : 'error' in r ? buildingsToJoin(doc, bays, level, library, new Set(), undefined, true).find((x) => holds(x.b))?.b
+    : undefined;
+  return b ? { error: mirroredWords(doc, b.def.displayName) } : r;
+}
+
+/** What placePiece makes, or why it can't, whatever stands in the way. */
+function placeOrJoin(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const ax = Math.floor(minX / 2);
   const ay = Math.floor(minY / 2);
   const ox = minX - 2 * ax;
@@ -1203,6 +1247,9 @@ export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: Se
   return buildingAt(doc, across[0], across[1], level, library) ? { bay: across, side: OPPOSITE[e.side] } : e;
 }
 
+/** The two map bays an edge is between, its own first. */
+const edgeBays = ({ bay: [x, y], side }: MapEdge): [number, number][] => [[x, y], [x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]]];
+
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
 function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
@@ -1251,6 +1298,8 @@ export function wallCommand(doc: MapDocument, edges: readonly MapEdge[], level: 
     st.edges = sortRecord(edgesNow);
     changed++;
   }
+  const turned = mirroredRefusal(doc, free.flatMap(edgeBays), level, library);
+  if (turned) return turned;
   const standing = (d: MapDocument) => freeWalls(d, free, level, library, opts.inPlace);
   if (!b || !building || !changed) return style === 'wall' && free.length ? standing(doc) : { error: style === 'wall' ? 'Nothing to build here' : 'No building wall here' };
   const r = writeBuilding(doc, b, building, library);
@@ -1343,10 +1392,12 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
  * corner opening: its two bays along), no floor or ceiling, joining any building it touches.
  */
 function freeOpening(doc: MapDocument, e: MapEdge, level: number, style: BuildingEdgeStyle, corner: boolean, library: SetPieceLibrary, inPlace?: string): Result {
-  if (style === 'open') return { error: 'Leave open takes out a building’s outer wall: there is none here' };
-  if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   const along: [number, number] = e.side === 'N' || e.side === 'S' ? [1, 0] : [0, 1];
   const next: MapEdge = { bay: [e.bay[0] + along[0], e.bay[1] + along[1]], side: e.side };
+  const turned = mirroredRefusal(doc, [...edgeBays(e), ...(corner ? edgeBays(next) : [])], level, library);
+  if (turned) return turned;
+  if (style === 'open') return { error: 'Leave open takes out a building’s outer wall: there is none here' };
+  if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   if (corner && edgeOn(doc, next, level, library)) return { error: 'At a bay corner an opening spans two bays, and a building’s wall already stands in the second: point at the middle of the bay for a one-bay opening' };
   const bays: [number, number][] = corner ? [[e.bay[0], e.bay[1]], [next.bay[0], next.bay[1]]] : [[e.bay[0], e.bay[1]]];
   const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), corner ? { style, anchor: 'corner' } : style]]);
@@ -1813,7 +1864,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
   }
   if (target.kind === 'edge') {
     const hit = edgeOn(doc, target.edge, level, library);
-    if (!hit) return { error: 'No building wall here' };
+    if (!hit) return mirroredRefusal(doc, edgeBays(target.edge), level, library) ?? { error: 'No building wall here' };
     const building = cloneBuilding(hit.b.def.building);
     const st = storeyFor(building, hit.st.z);
     const set = new Set(st.bays);
@@ -1832,7 +1883,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     return writeBuilding(doc, hit.b, building, library);
   }
   const hit = buildingAt(doc, target.bay[0], target.bay[1], level, library);
-  if (!hit) return { error: 'Nothing of a building here' };
+  if (!hit) return mirroredRefusal(doc, [target.bay], level, library) ?? { error: 'Nothing of a building here' };
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.storey.z);
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2101,7 +2152,7 @@ export function holeAt(doc: MapDocument, bx: number, by: number, level: number, 
 export function holeCommand(doc: MapDocument, hx: number, hy: number, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
   const at = floorQuarterAt(hx, hy);
   const hit = buildingAt(doc, at.bay[0], at.bay[1], level, library);
-  if (!hit) return { error: 'No floor here: a hole is cut in a building’s floor (a Floor or a Room first)' };
+  if (!hit) return mirroredRefusal(doc, [at.bay], level, library) ?? { error: 'No floor here: a hole is cut in a building’s floor (a Floor or a Room first)' };
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.storey.z);
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2152,8 +2203,10 @@ export function postAt(doc: MapDocument, X: number, Y: number, level: number, li
 export function postCommand(doc: MapDocument, X: number, Y: number, level: number, look: PostLook | 'none', library: SetPieceLibrary = builtInSetPieces(), opts: { bay?: readonly [number, number]; inPlace?: string } = {}): Result {
   const hit = postAt(doc, X, Y, level, library);
   if (!hit) {
-    if (look === 'none') return { error: 'No post here' };
     const quads = cornerBays(X, Y).map(parseBay);
+    const turned = mirroredRefusal(doc, quads, level, library);
+    if (turned) return turned;
+    if (look === 'none') return { error: 'No post here' };
     const bay = opts.bay && quads.some((q) => q[0] === opts.bay![0] && q[1] === opts.bay![1]) ? opts.bay : quads[3]!;
     return freePiece(doc, [bay], level, library, { floor: false, inPlace: opts.inPlace, posts: new Map([[bayKey(X, Y), look]]) });
   }
