@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { SKIES, SKY_IDS, presetDirection, sunAt, visibleFaces, type WorldBox } from '@tiletrigger/shared';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SKIES, SKY_IDS, boxesPrint, facesFromHanded, handFaces, handPackedFaces, packFaces, presetDirection, sunAt, visibleFaces, type RenderFace, type WorldBox } from '@tiletrigger/shared';
 import { boxVertexData } from '../src/mapMeshes.ts';
 import { SKIRT, sunDirections, sunSkirts } from '../src/game/sunSkirts.ts';
 
@@ -181,5 +181,33 @@ describe('where the skirts are', () => {
       expect(boxes.some((b) => [0, 1, 2].every((k) => p[k]! >= b.min[k]! - 1e-3 && p[k]! <= b.max[k]! + 1e-3)), `${p}`).toBe(true);
     }
     expect(SKIRT).toBeGreaterThan(PULL);
+  });
+});
+
+describe("MapMaker's Test, which hands the match its own faces", () => {
+  /** The strips' corners, whatever order they come in. */
+  const strips = (faces: readonly RenderFace[]): string[] => {
+    const s = sunSkirts(faces);
+    const out: string[] = [];
+    for (let i = 0; i < s.positions.length; i += 12) out.push([0, 3, 6, 9].map((k) => s.positions.slice(i + k, i + k + 3).map((v) => (Math.round(v * 1e4) / 1e4 + 0).toFixed(4)).join()).sort().join(' '));
+    return out.sort();
+  };
+  afterEach(() => {
+    handPackedFaces(0, null);
+    handFaces(null);
+  });
+
+  it('gets the strips a match gets', () => {
+    const boxes = room(...ledges.flatMap(([, l]) => l));
+    handPackedFaces(boxesPrint(boxes), packFaces(visibleFaces(boxes)));
+    expect(strips(visibleFaces(boxes)).length).toBeGreaterThan(0);
+    expect(strips(facesFromHanded(boxes))).toEqual(strips(visibleFaces(boxes)));
+  });
+
+  it('and with some boxes drawn apart (breakable walls), the ones the rest gets', () => {
+    const whole = room(...ledges.flatMap(([, l]) => l), box([3, 0, 0], [6, 3, 0.35], 'wall'));
+    const rest = whole.slice(0, -1);
+    handPackedFaces(boxesPrint(whole), packFaces(visibleFaces(whole)));
+    expect(strips(facesFromHanded(rest, whole))).toEqual(strips(visibleFaces(rest)));
   });
 });
