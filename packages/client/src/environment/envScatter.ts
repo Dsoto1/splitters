@@ -28,7 +28,8 @@ export class EnvScatter {
 
   constructor(
     private readonly scene: Scene,
-    private readonly options: { sector?: number; farOnly?: boolean; prefix: string },
+    /** `shadowSets`: they cast through static batches made once, which the still-shadow cache keeps (environmentVisuals.ts). */
+    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadowSets?: boolean | 'first' },
   ) {}
 
   /** Draw these copies (replaces any before). Resolves once their models are in. */
@@ -36,7 +37,7 @@ export class EnvScatter {
     if (!copies.length) return;
     const { EnvironmentVisuals } = await import('./environmentVisuals.ts');
     if (this.disposed) return;
-    this.env ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { sector: this.options.sector ?? 160 });
+    this.env ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { sector: this.options.sector ?? 160, shadowSets: this.options.shadowSets });
     if (this.options.farOnly) this.env.forceLevel(99);
     const entities = copies.map((c, i): PropEntity => {
       const [model, v] = c.model.split('#');

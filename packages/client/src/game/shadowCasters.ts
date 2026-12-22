@@ -70,6 +70,35 @@ export function envShadowSets(levels: readonly { crossed: boolean }[], small = f
   ];
 }
 
+/**
+ * The one static set of a tree that is always far or half hidden (a map's forest border): the lightest level that casts,
+ * in every cascade, so that a redraw of the static cache stays light.
+ */
+export function lightShadowSets(levels: readonly { crossed: boolean }[], small = false): { level: number; mask: number }[] {
+  const sets = envShadowSets(levels, small);
+  if (small || !sets.length) return sets;
+  return [{ level: sets[sets.length - 1]!.level, mask: ALL_CASCADES }];
+}
+
+/**
+ * Split screen on High: this frame's casters for the first view's map and for the further views' (metadata `shadowView`:
+ * 'first' or 'further' casts into those alone, none into all). `all` is left with the first view's; the further views' come
+ * back in `further`, or as `all` itself when nothing is marked.
+ */
+export function byView<T extends { metadata: unknown }>(all: T[], further: T[]): T[] {
+  further.length = 0;
+  let marked = false;
+  let n = 0;
+  for (const m of all) {
+    const view = (m.metadata as { shadowView?: 'first' | 'further' } | null)?.shadowView;
+    if (view) marked = true;
+    if (view !== 'first') further.push(m);
+    if (view !== 'further') all[n++] = m;
+  }
+  all.length = n;
+  return marked ? further : all;
+}
+
 /** The shadow sets' squares (m): the near set's are small (the near cascades are), the far set's wide (fewer draws). */
 export function envShadowSector(mask: number): number {
   return mask === FAR_CASCADES ? 256 : 64;

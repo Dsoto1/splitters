@@ -8,7 +8,7 @@ import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
 import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
-import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
+import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets, lightShadowSets } from '../game/shadowCasters.ts';
 
 /**
  * The environment renderer (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3), behind `?env=1` until Phase 4: every placed
@@ -27,6 +27,9 @@ import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets } from '
  * cast nothing; each species variant casts through static shadow-only batches made once per square (its full detail for
  * the near cascades, its lightest casting level for the far one), which never change as the camera walks, so the static
  * shadow cache keeps them. Without it the drawn batches cast as they draw.
+ * `shadowSets: 'first'` (a map's forest border on High): each copy casts from its lightest casting level into the first
+ * view's map only, which has the cache; split screen's further views, which have none and draw every caster every frame,
+ * take the drawn batches as before (shadowCasters.ts byView).
  *
  * Gameplay rule: no graphics tier removes a `cover` or `blocking` species. They are never culled by distance (the
  * farthest level is a two-card stand-in, then fog); tiers only move where levels change. Ground cover (grass) is
@@ -117,14 +120,14 @@ export class EnvironmentVisuals {
   private tier: EnvTier;
   private visible = true;
   private readonly sector: number;
-  private readonly shadowSets: boolean;
+  private readonly shadowSets: boolean | 'first';
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean | 'first' } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.materials = new EnvMaterials(scene, this.tier);
@@ -178,7 +181,7 @@ export class EnvironmentVisuals {
       const m = this.loaded.get(g.file)!;
       const species = g.file.slice(4, -4);
       const small = SMALL_ENV_CATEGORIES.has(getEnvSpecies(`env.${speciesOfFile(g.file)}`)?.category ?? '');
-      for (const set of envShadowSets(m.levels, small)) {
+      for (const set of this.shadowSets === 'first' ? lightShadowSets(m.levels, small) : envShadowSets(m.levels, small)) {
         const shared = g.shared[set.level];
         if (shared) {
           if (shared.set.files[0] !== g.file || done.has(`${shared.set.key}|${set.mask}`)) continue;
@@ -200,7 +203,7 @@ export class EnvironmentVisuals {
             mesh.layerMask = 0;
             mesh.isVisible = this.visible;
             mesh.setEnabled(true);
-            mesh.metadata = { envShadow: true, shadowLayers: set.mask, staticCaster: true };
+            mesh.metadata = { envShadow: true, shadowLayers: set.mask, staticCaster: true, ...(this.shadowSets === 'first' ? { shadowView: 'first' } : {}) };
             this.shadowMeshes.push(mesh);
           });
         }
@@ -401,7 +404,7 @@ export class EnvironmentVisuals {
       // Light levels and the stand-in cast no shadow (a far shadow is a smudge; near levels cast). With the static
       // shadow sets none of the drawn batches casts: the sets do.
       // (Set outright: the template's own metadata says it casts nothing, and a clone takes it.)
-      mesh.metadata = far || this.shadowSets ? { castsNoShadow: true } : null;
+      mesh.metadata = far || this.shadowSets === true ? { castsNoShadow: true } : this.shadowSets === 'first' ? { shadowView: 'further' } : null;
       return mesh;
     });
     b = { level, copies, meshes, buffer, looks, set, dirty: false };

@@ -82,6 +82,33 @@ describe('split screen at High: each seat its own cascades', () => {
     expect([...seatList]).toEqual([...mainList]);
   });
 
+  it("what casts for one view's map alone (a map's forest border) is in that map only, before, while and after a second player is there", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const [light, drawn, crate] = ['light', 'drawn', 'crate'].map((n, i) => {
+      const b = CreateBox(n, { size: 2 }, scene);
+      b.position.set(5 + 3 * i, 1, 0);
+      return b;
+    });
+    light!.metadata = { shadowView: 'first', staticCaster: true };
+    drawn!.metadata = { shadowView: 'further' };
+    main.renderList!.push(light!, drawn!, crate!);
+    const names = (list: readonly { name: string }[] | null) => (list ?? []).map((m) => m.name).filter((n) => ['light', 'drawn', 'crate'].includes(n)).sort();
+    const firsts = () => (scene.render(), names(main.getCustomRenderList!(0, main.renderList!, main.renderList!.length)));
+    expect(firsts()).toEqual(['crate', 'light']);
+    // A second player joins.
+    scene.activeCameras = [first, second];
+    second.position.set(10, 2, 0);
+    atmosphere.setCameras([first, second]);
+    expect(firsts()).toEqual(['crate', 'light']);
+    const own = (sun.getShadowGenerator(second) as CascadedShadowGenerator).getShadowMap()!;
+    expect(names(own.getCustomRenderList!(0, [], 0))).toEqual(['crate', 'drawn']);
+    // And leaves.
+    atmosphere.setCameras([first]);
+    scene.activeCameras = [first];
+    expect(firsts()).toEqual(['crate', 'light']);
+  });
+
   it("a mesh first drawn in the second seat's view compiles with its shadows", () => {
     const { scene, first, second, sun, atmosphere } = high();
     scene.activeCameras = [first, second];

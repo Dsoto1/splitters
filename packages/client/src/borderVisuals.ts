@@ -84,6 +84,8 @@ export class BorderVisuals {
     private readonly scene: Scene,
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
+    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
+    private readonly options: { shadowSets?: boolean | 'first' } = {},
   ) {}
 
   /** (Re)build for this map; cheap to call again when nothing changed. */
@@ -430,7 +432,7 @@ export class BorderVisuals {
       this.add(cone);
     }
     if (!copies.length) return;
-    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree' });
+    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets });
     this.scatters.push(scatter);
     await scatter.set(copies);
     if (build !== this.build) scatter.dispose();
