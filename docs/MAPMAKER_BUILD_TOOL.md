@@ -633,8 +633,8 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **A stair in the stairwell** of the stair from below was allowed (a flight standing in the hole): refused, "This is
   the stairwell of the stair from below".
 - **The hover card** names a stairwell ("Stairwell: the stair from Ground arrives here (open, no floor)"), a room on
-  the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
-  level with no building under it ("no building under it: a storey standing in the air").
+  the level above a building ("a storey on Building, over its roof", not "one wall between"), and how a room on an
+  upper level is carried ("Drawn on an upper level", below).
 
 **A selected building's outline (owner, 2026-12-11: "what are the yellow lines that outline a tile … seems visually
 noisy").** A selected set piece (a building) was drawn as a wire box on every cell of every level, a grid of yellow boxes
@@ -848,6 +848,20 @@ same way; Save runs the format's check too.
 | Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
 | Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
 
-A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
-The Room tool's card says so (`ownLevel` in what `roomCommand` returns).
 Checks: `packages/shared/test/longBuildings.test.ts`.
+
+**Drawn on an upper level.** A room (or any other part) on an upper level that joins no building is carried by what lies
+under its bays, from Ground up to it (`builtUnder` in `editor/buildTool.ts`):
+
+| Under it | It stands | The card says |
+| --- | --- | --- |
+| Open ground, paving too: a street, yard or other open tile with nothing in it over a step high, a Floor with nothing on it or round it | on the ground, on posts (the Supports rule) | no building under it: it stands on the ground level, supports carry it down |
+| Something built under any one of its bays: a building's bay (turned, mirrored and linked copies too), another set piece's cell or a tile's | at its own level, with no posts (until 2026-12-22 they went down through the house) | it stands at its own level, with no supports under it |
+| Open ground, from level 8 up | at its own level: on posts it would be too tall | the same |
+
+Right over the roof of a building it joins it is a storey of that building, as before. In the Structure Designer
+everything drawn is one structure, so a room over a part of it joins it on its supports ("part of the structure:
+supports carry it down"). The door of a room that stands over a house is an upper floor's: the check of door sills against
+the ground outside passes it over (`map/doorSills.ts`; its "Fit ground to it" would bury the house).
+Checks: `packages/shared/test/roomAbove.test.ts`, `packages/client/test/buildToolDrag.test.ts` (the card),
+`packages/shared/test/doorSills.test.ts`.

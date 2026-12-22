@@ -9,9 +9,9 @@
  * or under it) joins it (the shared wall stays one wall), else starts a new building. The same commands serve the
  * browser's tool and an agent's step (the queued "MapMaker's actions without the browser").
  */
-import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
+import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -22,10 +22,11 @@ import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { PLAYER } from '../sim/constants.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
-import { checkLayout, levelName } from './operations.ts';
+import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
@@ -579,6 +580,46 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   return placePiece(doc, building, minX, minY, bays, level, library, { inPlace: opts.inPlace, clearCeiling: kind === 'room' });
 }
 
+/** Ground to walk on and nothing else: a street, yard or other open tile with nothing in it over a step high. */
+const isPavingTile = (def: TileDefinition): boolean => !!def.open && ![...(def.solids ?? []), ...(def.extraFloors ?? [])].some((b) => b.kind !== 'trim' && b.max[1] > PLAYER.maxStepHeight);
+/** The same of a building's bays (a Floor drawn on open ground): under the sky, no wall round them, no stair or deck on them. */
+function isPavingFloor(st: BuildingStorey, bays: readonly string[], roofed: boolean): boolean {
+  const set = new Set(st.bays);
+  const taken = new Set([...ceilingBays(st, set, roofed), ...(st.decks ?? []).map((d) => d.bay), ...(st.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y)))]);
+  return bays.every((k) => !taken.has(k) && SIDES.every((side) => edgeAt(st, set, gridEdgeOf(...parseBay(k), side)).style === 'none'));
+}
+
+/**
+ * Whether something is built under these map bays, between Ground and an upper level: a building's bay (every copy's,
+ * turned and mirrored ones too), or the cell of another set piece or of a tile. Paving on Ground is ground like any
+ * other: posts stand on it.
+ */
+function builtUnder(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary): boolean {
+  const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)}`));
+  for (const t of doc.classicStructure.tiles) {
+    const def = coreCatalog.get(t.tile);
+    if (def && placementCells(t)!.some(([x, y, z]) => z >= 0 && z < level && cells.has(`${x},${y}`) && !(z === 0 && isPavingTile(def)))) return true;
+  }
+  const pieces = piecesFor(doc, library);
+  for (const p of doc.setPieces ?? []) {
+    const def = pieces.get(p.piece);
+    if (!def) continue;
+    // (Raised over the level under Ground, it stands over Ground all the same.)
+    const between = (z: number) => z < level && z >= ((p.lift ?? 0) > 0 ? -1 : 0);
+    if (!isBuilding(def)) {
+      if (setPieceFootprint(p, def).some(([x, y, z]) => between(z) && cells.has(`${x},${y}`))) return true;
+      continue;
+    }
+    // The bays in its own frame (toFrame reads a mirrored copy as if it weren't: turned over about its footprint's middle).
+    const over = new Set(bays.map(([x, y]) => toFrame(p, x, y)).map(([x, y]) => bayKey(p.mirror ? 2 * mirrorWidth(def) + 1 - x : x, y)));
+    for (const s of def.building.storeys) {
+      const under = between(p.z + s.z) ? s.bays.filter((k) => over.has(k)) : [];
+      if (under.length && (p.z + s.z > 0 || !isPavingFloor(s, under, def.building.roof !== 'none'))) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * A new small building (its storey 0 in frame bays from map bay (minX, minY): an unturned placement anchored there) on a
  * level: it joins every building it touches or is drawn over (mergeCommand: one wall on each shared edge), else it is a
@@ -604,8 +645,8 @@ function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY
   const id = uniqueDefId(doc, 'local.building');
   // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level over open ground (nothing under it), it stands on the
   // ground level: its storey is that many over its datum, so the Supports rule carries it down. Where something stands
-  // under it, or it would be too tall that way, as before (at its level).
-  if (level > 0 && !opts.inPlace) {
+  // under it (until 2026-12-22 its posts went down through that), or it would be too tall that way: at its own level.
+  if (level > 0 && !opts.inPlace && !builtUnder(doc, bays, level, library)) {
     const up: BuildingData = { ...building, storeys: building.storeys.map((s) => ({ ...s, z: s.z + level })) };
     const def = buildingDefinition(id, 'Building', up);
     const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
