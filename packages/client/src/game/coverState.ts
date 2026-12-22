@@ -5,6 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { THROWABLE_DEFS, deployBoxes, deployExtent, weaponByCode, type CoverSnapshot, type DeployBox, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
+import { cloudReady } from './cloudShadows.ts';
 
 /** Use within this of your planted shield's foot takes it back (sim/match.ts TAKE_REACH, a little less: never a prompt Use won't answer). */
 const COVER_TAKE_REACH = 1.7;
@@ -99,7 +100,7 @@ export class CoverState {
 
   /** Its model filling the collision box (sandbags without one: two staggered rows of bags). */
   private build(id: number, pos: Vec3, yaw: number, shape: ReturnType<typeof coverShape>): TransformNode {
-    this.material ??= Object.assign(new StandardMaterial('sandbag', this.scene), { diffuseColor: Color3.FromHexString('#b39b6b'), specularColor: Color3.Black() });
+    this.material ??= sandbagMaterial(this.scene);
     const node = new TransformNode(`cover_${id}`, this.scene);
     node.position.set(pos.x, pos.y, pos.z);
     node.rotation.y = yaw;
@@ -154,4 +155,11 @@ export function fitToBox(m: TransformNode, hx: number, hy: number, hz: number): 
   m.scaling.x *= kx;
   m.scaling.y *= hy / h;
   m.scaling.z *= d > 0 ? Math.max(kx, Math.min(hz / d, kx * 2)) : kx;
+}
+
+/** The sandbags' one material, made with the first cover a match builds (mid-match). Exported for test/cloudReadyModes.test.ts. */
+export function sandbagMaterial(scene: Scene): StandardMaterial {
+  const m = Object.assign(new StandardMaterial('sandbag', scene), { diffuseColor: Color3.FromHexString('#b39b6b'), specularColor: Color3.Black() });
+  cloudReady(m);
+  return m;
 }
