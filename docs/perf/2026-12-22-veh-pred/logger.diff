@@ -1,0 +1,81 @@
+--- ../wt-veh/e2e/run.mjs	2026-12-22 01:07:33.452499523 +0000
++++ ../wt-veh/e2e/run-veh.mjs	2026-12-22 02:29:42.636675805 +0000
+@@ -17889,6 +17889,62 @@
+   const [kr, kg, kb] = look.key ?? [0, 0, 0];
+   check(look.text.slice(0, 3).every((v) => v >= 240) && /rgba?\(0, 0, 0/.test(look.shadow) && kg >= 200 && kg > kr && kg > kb && look.keyOnCap >= 7, `the use prompt is white with a light green key on a dark cap, outlined (${JSON.stringify(look)})`);
+   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vehicles-prompt.png`, timeout: T(60000) }).catch(() => {});
++  // VEH-PRED logger (not committed): passive, every correction of the driver's own buggy.
++  await page.evaluate(() => {
++    const L = (window.__vehLog = { t0: performance.now(), n: 0, rows: [], marks: [] });
++    const I = (window.__inq = { taken: 0, dropped: 0, given: 0 });
++    const M = window.__match;
++    const step = M.step;
++    M.step = function () {
++      const me = this.slots[window.__cs.slot];
++      const had = me.queue.length;
++      const out = step.call(this);
++      I.taken += had - me.queue.length;
++      return out;
++    };
++    const enq = M.queueInputs;
++    M.queueInputs = function (slot, inputs) {
++      const me = this.slots[slot];
++      if (slot !== window.__cs.slot) return enq.call(this, slot, inputs);
++      const last = me.queue.length ? me.queue[me.queue.length - 1].seq : me.lastSeq;
++      const fresh = inputs.filter((q) => q.seq > last).length;
++      const had = me.queue.length;
++      const out = enq.call(this, slot, inputs);
++      I.given += fresh;
++      I.dropped += had + fresh - me.queue.length;
++      return out;
++    };
++    let last = performance.now();
++    let dt = 0;
++    const loop = () => {
++      const now = performance.now();
++      dt = now - last;
++      last = now;
++      const v = window.__cs.local.vehicle;
++      if (v && !v.constructor.prototype.__logged) {
++        const P = v.constructor.prototype;
++        P.__logged = true;
++        const own = P.reconcile;
++        P.reconcile = function (wire, pending) {
++          const b = { ...this.state.pos };
++          const n = pending.length;
++          const first = pending[0]?.seq;
++          const end = pending[n - 1]?.seq;
++          const r = own.call(this, wire, pending);
++          const f = this.state.pos;
++          const err = Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z);
++          L.n++;
++          const M = window.__match, me = M.slots[window.__cs.slot], m = me.mount ? M.mounts[me.mount.index] : {};
++          const I = (window.__inq ??= { taken: 0, dropped: 0, given: 0 });
++          const i = window.__autoInput ?? {};
++          if (err > 0.05) L.rows.push({ ms: Math.round(performance.now() - L.t0), tick: window.__match.tick, err: +err.toFixed(2), dx: +(f.x - b.x).toFixed(2), dy: +(f.y - b.y).toFixed(2), dz: +(f.z - b.z).toFixed(2), pending: n, seq: [first, end], frame: Math.round(dt), mount: this.mount, hostMount: m.index, ack: me.lastSeq, queue: me.queue.length, taken: I.taken, dropped: I.dropped, given: I.given, wire: wire.slice(1, 4).map((q) => +q.toFixed(2)), speed: +(m.speed ?? 0).toFixed(1), at: [f.x, f.y, f.z].map((q) => +q.toFixed(1)), host: m.pos && [m.pos.x, m.pos.y, m.pos.z].map((q) => +q.toFixed(1)), input: [i.forward ?? 0, i.right ?? 0, i.buttons ?? 0] });
++          return r;
++        };
++      }
++      requestAnimationFrame(loop);
++    };
++    requestAnimationFrame(loop);
++  });
+   // Press E (again, if a slow frame swallowed the press) until we're aboard.
+   // A late press can still land after the wait: never press again once aboard (that gets you out).
+   for (let i = 0; i < 4; i++) {
+@@ -17934,6 +17990,7 @@
+   });
+   const parts = await page.evaluate(() => window.__cs.view.cockpitInteriorState());
+   check(interiorOn && bodyCut.some((share) => share < 0.9) && parts?.triangles > 5000, `in the cockpit the buggy's cockpit parts are drawn and its body's cockpit triangles are left out (${interiorOn}, ${parts?.triangles} triangles, body drawn ${bodyCut.map((v) => v.toFixed(2)).join(', ')})`);
++  await page.evaluate(() => window.__vehLog.marks.push(['drive starts', Math.round(performance.now() - window.__vehLog.t0), window.__match.tick]));
+   const start = await page.evaluate(() => ({ ...window.__match.slots[window.__cs.slot].move.pos }));
+   // Kept whole while it's driven about (a loaded runner drives it a long way, past the sentries); undone before the
+   // blast checks below.
+@@ -17984,6 +18041,7 @@
+     const ahead = Math.abs(m?.speed ?? 0) * ((window.__cs.local.pendingCount + 4) / 60) + 0.5;
+     return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: v ? +v.worstCorrection.toFixed(2) : null };
+   });
++  console.log('VEHLOG ' + JSON.stringify(await page.evaluate(() => ({ ...window.__vehLog, now: Math.round(performance.now() - window.__vehLog.t0), tick: window.__match.tick }))));
+   check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5, `the buggy drives as a rigid body and your own is predicted, with the host's (${JSON.stringify(rigid)})`);
+   // Dropped from 8 m leaning half a radian: it falls, lands (on its wheels, or tips and rights itself) and ends up
+   // on four wheels; the drawn body leans with the sim's roll (the snapshot's ms) on the way. Logged every tick.

@@ -11,6 +11,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { SHIELD_ARM_TURN, SHIELD_FACE_YAW, type WeaponHold } from '@tiletrigger/shared';
 import { freshWorld } from './freshWorld.ts';
 import { PAIR_AWAY_DROP } from './pairView.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 // The first-person shield's place, raise and bash: only a match draws them, so they stay out of the menu's first load
 // (docs/LOADING.md, "The budget": pairView.ts is on the menu's path through the character animator).
@@ -294,11 +295,17 @@ function insideMaterial(source: Material | null | undefined, name: string, colou
     m.roughness = 0.75;
     m.environmentIntensity = source.environmentIntensity;
     m.directIntensity = source.directIntensity;
+    // WARM-CLOUD-2: made when a shield is first held, mid-match: the cloud shadow at once.
+    cloudReady(m);
     return m;
   }
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = colour;
   m.emissiveColor = colour.scale(0.5);
   m.specularColor = new Color3(0.04, 0.04, 0.04);
+  cloudReady(m);
   return m;
 }
+
+/** For test/cloudReadyWeapons.test.ts. */
+export { insideMaterial as shieldInsideMaterial };

@@ -1,0 +1,142 @@
+{
+ "j0": [
+  {
+   "name": "near",
+   "pos": [
+    1,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    2,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    2,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  }
+ ],
+ "j1": [
+  {
+   "name": "near",
+   "pos": [
+    41,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    42,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    42,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  }
+ ],
+ "l1": [
+  {
+   "name": "near",
+   "pos": [
+    81,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    82,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    82,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  }
+ ],
+ "jL": [
+  {
+   "name": "near",
+   "pos": [
+    121,
+    3.2,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    122,
+    3.2,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    122,
+    3.2,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  }
+ ]
+}

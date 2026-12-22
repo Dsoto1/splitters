@@ -35,6 +35,12 @@ Drawing only: the match, hit judgement, lag compensation, tick pairing and the s
   | Fix | torso 4/4 | head 4/4 | 0.49 m |
   | First person, both builds | torso 4/4 | — | 0 |
 
+- **e2e `splitposereverse`** (2026-12-21, the other seat order): the second player runs in third person and the first
+  player shoots, with splitpose's clock alignment and its one-frame aim lead (the same compensation for the product's
+  frame of aim lag, LAGCOMP-ROUND). The second player's third person comes on through their R3's own action. On main
+  2cc7b6ece at E2E_THROTTLE=3, 5 of 5 passed (262-273 s): the views drew them 0.66-0.69 m apart at a run, and the chest
+  and head rounds struck torso 4/4 and head 4/4 every time. First person is not run again there (splitpose covers it).
+
 - **e2e `splitposeshadow`** (the same run at High, no rounds): mid-run, the second player's own cascades draw the body
   where their view does. Drawn again with the per-view shadow pose switched off, they read it at the prediction: a
   built-in fault proof.

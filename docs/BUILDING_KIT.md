@@ -621,6 +621,7 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   sunk trench carves its slot), the same as the map does when it loads; moving or deleting it gives the ground back
   (MapMaker keeps the ground you sculpted and works out the ground under floors from it, after every edit). MapMaker's **Overlaps** warning leaves a
   piece's own parts out: it points only at your blocks flush with a piece in another look.
+- **A basement open to the sky meets the ground (2026-12-12).** A basement room or stairwell (`bore.sky`: `core.room_basement`, `core.stairwell_basement`) cuts the ground over its cell exactly. Ground as made a little over its roof (up to 0.6 m, `SEAL_LIP`) on the grid squares its edge crosses now comes down to 1 cm under the roof's top (groundBore.ts `GroundSeal`), worked out, never stored. Only where nothing stands on the room: a building over its cellar (DeVarne Hall) covers the edge itself, and the ground meets its walls as made. Before, that ground stayed up and the cut left its edge hanging over the roof with nothing under it: a light sliver along the edge (St. Jasper's admin basement by the chapel; pictures `docs/pictures/stj-chapel-tear-before.jpg`, `-after.jpg`). Ground higher than that (a hill the room is dug into) stays as it was.
 - **Ground and floors (MapMaker fixes 2, 2026-11-09).** The worked-out ground (settle.ts `terrainUnderFloors`, never
   stored) does two things:
   - **Under a floor** it lowers the ground within 3 m of the floor's top (`FLOOR_REACH`). Deeper ground is kept: a hill
@@ -776,6 +777,53 @@ with no texture, no shader and nothing that moves (ART03-Q1: 0 texture bytes).
   steps, the broken salt line, doorways, outside only, a raised floor, the
   shade, and the shipped styles' trim
   fingerprinted as on main so their pictures are unchanged).
+
+### The frieze: a band over the door head, outside and in (Trim kind, ART02-G2)
+
+A style may give one more look-only Trim kind, `frieze` (`building.trim` in
+content/styles/<id>.json; code `editor/buildingTrim.ts`): the place for a
+band pattern "above the opening, repeated once inside" (PLAN; study
+ART02-Q2). Made exactly as the other kinds: never in collision, the navmesh or
+the map file; no map format number; nothing on the server.
+
+- **Where:** from the **door head (3.0 m) to the ceiling (3.5 m) over each
+  storey's floor** (`TRIM.frieze`), 3 cm proud: round the storey's outline
+  outside (meeting at corners as the other outside bands do) and on every
+  inner wall face inside (outline walls' inner faces and both faces of inner
+  walls, as skirting finds them). A raised floor keeps it 3.0 m over the floor.
+  It runs on over a 3 m door's head; an opening that reaches above 3.0 m (an
+  arch, a wide opening, a tall school window) cuts it, inside and out, so the
+  doorway's clearance is untouched. Only on walls that reach its top.
+- **Its texture starts at the band:** a band box carries `texOrigin` (the
+  point its texture starts from, its box before any turn; `WorldBox`,
+  map/faces.ts `flatOf`), so its pattern's v starts at its own foot and u at
+  its own start along the wall, not at the world's origin. A 0.5 m pattern
+  (`core.jade_band`, `core.lapis_fan`, both 0.5 m units) therefore shows one
+  whole repeat in its height wherever the band stands (a copy lifted 3.2 m,
+  whose band foot is at 6.20 m, shows the same whole repeat; with the world's
+  origin it was cut 0.4 of a repeat in, as on the span lintel in
+  docs/design/art/2026-12-21-art02-prep.md), and each span between openings
+  starts on a whole repeat. Turned and mirrored copies lay it the same way.
+  A joining player gets the origin with the trim (map/validate.ts reads it
+  back); a client without it draws the band with the world's origin.
+- **Drawn 4 mm inside 3.0..3.5 m** (`TRIM.frieze.inset`), so none of its
+  faces lies on a lintel's foot (the door head) or a pilaster's, cornice's or
+  string course's face at 3.5 m; the texture is still laid from 3.0 m, so the
+  pattern loses a 4 mm edge top and bottom (one pixel of a 128 px band), not
+  a step. Inner faces along z stop 5 mm lower still, as skirting does, so two
+  never meet in one plane in a corner.
+- **Which styles:** none of the shipped styles gives it (the 4-style trim
+  fingerprint in buildingTrim.test.ts is unchanged). Its first use is for
+  the two new styles, Jade Empire and Sunken Dynasty, chosen by the owner at
+  the ART02-G3 picture review (`{ "frieze": { "material": "core.jade_band" } }`
+  or a role).
+- **Cost:** for a 4 × 2-bay house of two storeys, 48 boxes, merged with
+  the other trim; one surface style where a map uses the band's material.
+- Tests: `packages/shared/test/buildingTrim.test.ts` ("the frieze (ART02-G2)":
+  heights outside and inside, over the door, cut at an arch, a raised floor,
+  the texture origin on a copy lifted to 6.20 m and on turned copies, the map
+  as played, no shipped style changed). Pictures:
+  docs/design/art/2026-12-21-art02-g2.md.
 
 ## Where you can build: grid, playable boundary, build limit
 

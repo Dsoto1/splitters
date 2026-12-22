@@ -1,0 +1,236 @@
+--- e2e/run.mjs (2e41ed041)
++++ e2e/run-idprobe.mjs (never committed as a test)
+@@ -28089,6 +28089,75 @@
+     const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+     const page = await context.newPage();
+     livePages.add(page);
++    const RATE = Number(process.env.PROBE_RATE ?? 1);
++    const HOLD = process.env.PROBE_HOLD === '1';
++    const FIXED = process.env.PROBE_FIXED === '1';
++    const seen = [];
++    const t00 = Date.now();
++    page.on('worker', (w) => {
++      const r = { url: w.url().startsWith('blob:') ? 'blob' : w.url().split('/').pop(), from: Date.now() - t00, to: null };
++      seen.push(r);
++      w.on('close', () => void (r.to = Date.now() - t00));
++    });
++    if (RATE > 1) {
++      const c0 = await context.newCDPSession(page);
++      await c0.send('Emulation.setCPUThrottlingRate', { rate: RATE });
++    }
++    const mapsAsked = [];
++    page.on('request', (q) => /maps?[/-]|\/maps\//.test(q.url()) && mapsAsked.push({ at: Date.now() - t00, u: q.url().split('/').pop() }));
++    const heldBack = [];
++    let holding = HOLD;
++    if (HOLD) await page.route((u) => /\.json|assets\/.*\.js/.test(u.pathname) && new RegExp(process.env.PROBE_HOLD_MAP ?? '$^').test(u.pathname), (route) => (holding ? void heldBack.push(route) : route.continue()));
++    const texAsked = [];
++    page.on('request', (q) => /\.ktx2/.test(q.url()) && texAsked.push({ at: Date.now() - t00, u: q.url().split('/').slice(-2).join('/') }));
++    const lateHeld = [];
++    let lateHolding = !!process.env.PROBE_LATE || !!process.env.PROBE_DEC;
++    // PROBE_DEC=5: the 5th decoder worker's own start-up script answers only once the match is left.
++    let decSeen = 0;
++    if (process.env.PROBE_DEC) await page.context().route(/babylon\.ktx2Decoder\.js/, (route) => {
++      decSeen++;
++      if (lateHolding && process.env.PROBE_DEC.split(',').includes(String(decSeen))) return void lateHeld.push(route);
++      return route.continue().catch(() => {});
++    });
++    if (process.env.PROBE_LATE) await page.route(/\.ktx2/, async (route) => {
++      const from = await page.evaluate(() => !!window.__cs?.local?.alive).catch(() => false);
++      const n = lateHeld.length;
++      if (lateHolding && from && new RegExp(process.env.PROBE_LATE).test(route.request().url()) && n < Number(process.env.PROBE_LATE_N ?? 1)) return void lateHeld.push(route);
++      return route.continue().catch(() => {});
++    });
++    const KTX = Number(process.env.PROBE_KTX ?? 0);
++    if (KTX) await page.route(/\.ktx2/, async (route) => (await sleep(KTX), route.continue().catch(() => {})));
++    await page.addInitScript(() => {
++      const W = window.Worker;
++      const log = (window.__workerLog = []);
++      const marks = (window.__marks = []);
++      let id = 0;
++      const now = () => Math.round(performance.now());
++      window.Worker = new Proxy(W, {
++        construct(target, args) {
++          const w = Reflect.construct(target, args, target);
++          const u = String(args[0]);
++          const rec = { id: ++id, name: args[1]?.name ?? '', url: u.startsWith('blob:') ? 'blob' : u.split('/').pop(), made: now(), menu: !document.getElementById('menu')?.hidden, msgs: [], ended: null };
++          log.push(rec);
++          const post = w.postMessage;
++          w.postMessage = function (m, ...rest) {
++            const k = m && typeof m === 'object' ? (m.k ?? m.action ?? '?') : typeof m;
++            const last = rec.msgs.at(-1);
++            if (last && last.k === k) last.n++;
++            else if (rec.msgs.length < 12 || k === 'start' || k === 'stop') rec.msgs.push({ k, at: now(), n: 1 });
++            return post.call(this, m, ...rest);
++          };
++          const end = w.terminate;
++          w.terminate = function () {
++            rec.ended ??= now();
++            return end.call(this);
++          };
++          return w;
++        },
++      });
++      let v;
++      Object.defineProperty(window, '__playPreload', { configurable: true, get: () => v, set: (x) => { v = x; marks.push(['preload done', now()]); } });
++    });
+     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+     let refused = !failCss;
+     // 'stall': after the refusal, every later ask for the recap's stylesheet hangs unanswered until released.
+@@ -28124,6 +28193,16 @@
+       class WeakControl {}
+       window.__kept = { refs: [], strong: new StrongControl(), weak: new WeakRef(new WeakControl()) };
+     });
++    await page.evaluate(() => {
++      const now = () => Math.round(performance.now());
++      const iv = setInterval(() => {
++        const p = window.__front?.playReady;
++        if (!p) return;
++        clearInterval(iv);
++        window.__marks.push(['preload asked', now()]);
++        p.then((v) => window.__marks.push(['preload map in: ' + (v?.key ?? 'none') + (document.getElementById('menu').hidden ? ' (menu hidden)' : ' (menu up)'), now()]));
++      }, 20);
++    });
+     // (No watcher before the first match: the module loads with it.)
+     const watchers0 = await page.evaluate(() => window.__propShotListeners?.() ?? 0);
+     /** The visits' scenes or views still in the heap, after two frames and two forced collections. */
+@@ -28171,6 +28250,11 @@
+     let n = 0;
+     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
+     const play = async (range = false) => {
++      if (FIXED && n === 0) {
++        const t0 = Date.now();
++        const ready = await page.waitForFunction(() => !!window.__playPreload, null, { timeout: T(30000) }).then(() => true, () => false);
++        console.log(`PROBE ${label}: the fix's wait: ${ready ? 'in after' : 'never came, went on after'} ${Date.now() - t0} ms`);
++      }
+       if (range) {
+         // The Practice range, from Home's Quick Play.
+         await page.evaluate(() => document.getElementById('nav-go').click());
+@@ -28214,12 +28298,38 @@
+       return shown;
+     };
+     const home = async () => {
+-      await page.evaluate(() => document.getElementById('exitmatch').click());
++      const exitAt = Date.now() - t00;
++      console.log(`PROBE ${label}: textures asked for in the 12 s before leaving: ${JSON.stringify(texAsked.filter((x) => x.at > exitAt - 12000).map((x) => [((x.at - exitAt) / 1000).toFixed(1), x.u]))}`);
++      await page.evaluate(() => (window.__marks.push(['exit', Math.round(performance.now())]), document.getElementById('exitmatch').click()));
+       await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
++      await page.evaluate(() => window.__marks.push(['home', Math.round(performance.now())]));
++      if (lateHolding) {
++        lateHolding = false;
++        console.log(`PROBE ${label}: letting ${lateHeld.length} held texture(s) go, back at Home: ${lateHeld.map((r) => r.request().url().split('/').slice(-2).join('/')).join(', ')}`);
++        for (const r of lateHeld.splice(0)) await r.continue().catch(() => {});
++      }
++      if (holding) {
++        holding = false;
++        console.log(`PROBE ${label}: letting ${heldBack.length} held request(s) go, back at Home`);
++        for (const r of heldBack.splice(0)) await r.continue().catch(() => {});
++      }
+       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
+       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
+       const left = await settle();
+-      return { ...left, workers: page.workers().length };
++      const workers = page.workers().length;
++      const countAt = Date.now() - t00;
++      const urls = page.workers().map((w) => (w.url().startsWith('blob:') ? 'blob' : w.url().split('/').pop()));
++      await page.evaluate((c) => window.__marks.push(['count ' + c, Math.round(performance.now())]), workers);
++      const after = [];
++      for (const ms of [1500, 3000]) {
++        await sleep(ms);
++        after.push(page.workers().map((w) => (w.url().startsWith('blob:') ? 'blob' : w.url().split('/').pop())));
++      }
++      console.log(`PROBE ${label}: visit ${atHome.length + 1}: at the count ${JSON.stringify(urls)}, 1.5 s and 4.5 s later ${JSON.stringify(after)}`);
++      const gone = seen.filter((r) => !/blob/.test(r.url) && r.to !== null).at(-1);
++      const dec = seen.filter((r) => r.url === 'blob' && r.from < countAt).map((r) => (r.to === null ? 'still there' : ((r.to - countAt) / 1000).toFixed(1)));
++      console.log(`PROBE ${label}: seen by the test: the match's worker closed ${gone ? ((gone.to - exitAt) / 1000).toFixed(2) : '?'} s after leaving; count at +${((countAt - exitAt) / 1000).toFixed(1)} s; decoders closed relative to the count: ${dec.slice(-4).join(', ')}`);
++      return { ...left, workers };
+     };
+     const atHome = [];
+     const hudKids = [];
+@@ -28293,6 +28403,12 @@
+       const card = await page.waitForFunction(() => window.__keyCard?.shown?.() === true, null, { timeout: T(30000) }).then(() => true, () => false);
+       check(card, `${label}: the key card shows (keycard=1)`);
+       atHome.push(await home());
++      if (process.env.PROBE_FIRST === '1') {
++        const wl = await page.evaluate(() => ({ log: window.__workerLog, marks: window.__marks }));
++        console.log(`PROBE ${label}: marks ${JSON.stringify(wl.marks)}`);
++        for (const r of wl.log) console.log(`PROBE ${label}: worker ${r.id} ${r.name || r.url} made ${r.made} (menu ${r.menu ? 'up' : 'hidden'}) ended ${r.ended} msgs ${r.msgs.map((m) => `${m.k}${m.n > 1 ? '×' + m.n : ''}@${m.at}`).join(' ')}`);
++        return void (await context.close());
++      }
+       // (2) The Practice range's weapon picker, still open when the match is left: its controller listener
+       // (inputMode.ts onPadPress) and the test reader `__rangePicker`.
+       check(await play(true), `${label}: the Practice range from Quick Play`);
+@@ -28428,67 +28544,16 @@
+     check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
+     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
++    const wl = await page.evaluate(() => ({ log: window.__workerLog, marks: window.__marks }));
++    console.log(`PROBE ${label}: marks ${JSON.stringify(wl.marks)}`);
++    for (const r of wl.log) console.log(`PROBE ${label}: worker ${r.id} ${r.name || r.url} made ${r.made} (menu ${r.menu ? 'up' : 'hidden'}) ended ${r.ended} msgs ${r.msgs.map((m) => `${m.k}${m.n > 1 ? '×' + m.n : ''}@${m.at}`).join(' ')}`);
++    console.log(`PROBE ${label}: maps asked ${JSON.stringify(mapsAsked.slice(0, 12))}`);
+     await cdp.detach().catch(() => {});
+     await context.close();
+   };
+-  await run('recap and loadout', false);
+-  await run('a failed stylesheet load', true);
+-  await run('the key card and the range picker', false, true);
+-  await run('a hung stylesheet retry', 'stall');
+-  await run('a second welcome and a match left mid-frame', false, false, true);
+-  await run('Fort Wars, its status line', false, false, false, { map: 'fort_meadow', mode: 'core.forts', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30 });
+-  // M01e: a second welcome over a live Fort Wars match. The last map's Forts client goes with its world: a welcome for
+-  // another mode leaves none (the old one, on the freed world, would act on the next snapshot's Forts state), and a
+-  // Forts welcome makes one again with the old one disposed once (one barrier, one panel).
+-  {
+-    const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+-    const page = await context.newPage();
+-    livePages.add(page);
+-    const own = [];
+-    page.on('pageerror', (e) => own.push(process.env.E2E_STACKS ? e.stack : e.message));
+-    await page.addInitScript(() => {
+-      const d = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+-      Object.defineProperty(Worker.prototype, 'onmessage', {
+-        configurable: true,
+-        get() {
+-          return d.get.call(this);
+-        },
+-        set(fn) {
+-          d.set.call(this, fn && ((e) => (e.data?.k === 'local' && e.data.msg?.t === 'welcome' && (window.__welcomeSeen = e.data.msg), fn(e))));
+-        },
+-      });
+-    });
+-    await page.goto(`${CLIENT}/?offline=fort_meadow&gamemode=core.forts&test=1&god=1&name=Tester&vote=0`);
+-    const ready = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.forts?.barrierUp && !!window.__welcomeSeen, null, { timeout: T(60000) }).then(() => true, () => false);
+-    check(ready, 'Fort Wars from the address, in its build phase (barrier up)');
+-    // (1) Forts → Forts: one client again, the old one disposed once.
+-    const again = await page.evaluate(async () => {
+-      const f0 = window.__cs.forts;
+-      window.__cs.transport.onMessage(window.__welcomeSeen);
+-      for (let i = 0; i < 600 && window.__cs.forts === f0; i++) await new Promise((r) => setTimeout(r, 50));
+-      await new Promise((r) => setTimeout(r, 300));
+-      const scene = window.__cs.view.scene;
+-      return { replaced: !!window.__cs.forts && window.__cs.forts !== f0, barriers: scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+-    });
+-    await frames(page, 10);
+-    check(again.replaced && again.barriers === 1 && again.panels === 1, `M01e: a second Forts welcome: a new Forts client, the last one disposed (one barrier, one panel) (${JSON.stringify(again)})`);
+-    // (2) Forts → Team Deathmatch: no Forts client after it, and the match's next Forts states (the build phase ending)
+-    // touch nothing of the last map's.
+-    const other = await page.evaluate(async () => {
+-      const w0 = window.__cs.local.physics;
+-      window.__cs.transport.onMessage({ ...window.__welcomeSeen, rules: { ...window.__welcomeSeen.rules, mode: 'core.tdm' } });
+-      for (let i = 0; i < 600 && window.__cs.local?.physics === w0; i++) await new Promise((r) => setTimeout(r, 50));
+-      await new Promise((r) => setTimeout(r, 300));
+-      // (The match runs in its worker here: reached through the simulation hook.)
+-      const t = await window.__sim.eval(((m) => ((m.mode.phaseEnd = m.tick + 2), m.tick)).toString());
+-      for (let i = 0; i < 200 && (await window.__sim.eval(((m) => m.tick).toString())) < t + 30; i++) await new Promise((r) => setTimeout(r, 50));
+-      return { forts: !!window.__cs.forts, oldFreed: !w0.world?.bodies?.raw?.__wbg_ptr, barriers: window.__cs.view.scene.transformNodes.filter((n) => n.name === 'fort_barrier').length, panels: document.querySelectorAll('#fort-panel').length };
+-    });
+-    await frames(page, 10);
+-    check(other.forts === false && other.oldFreed && other.barriers === 0 && other.panels === 0 && own.length === 0, `M01e: a welcome for another mode leaves no Forts client, the last world freed, and the match's next Forts state touches nothing of it (${JSON.stringify({ ...other, errors: own })})`);
+-    errors.push(...own);
+-    await context.close();
+-  }
++  const N = Number(process.env.PROBE_N ?? 3);
++  const PAR = Number(process.env.PROBE_PAR ?? 1);
++  for (let i = 0; i < N; i += PAR) await Promise.all(Array.from({ length: Math.min(PAR, N - i) }, (_, k) => run(`the key card and the range picker #${i + k + 1}`, false, true)));
+   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+ }
+ 

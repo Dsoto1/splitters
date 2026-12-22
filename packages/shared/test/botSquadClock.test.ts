@@ -73,7 +73,8 @@ describe('squad members read their leader on their own clocks (fix 2)', () => {
     const searches = new Map<number, number>();
     const refresh: number[] = [];
     const periods = new Set<number>();
-    for (let t = 0; t < TICK_RATE * 60; t++) {
+    // Three minutes: one gives only 10 to 55 re-routes, too few for a share of them (and any edit of the map plays another match).
+    for (let t = 0; t < TICK_RATE * 180; t++) {
       match.step();
       const tick = match.tick;
       for (const c of match.combatants()) {
@@ -94,7 +95,8 @@ describe('squad members read their leader on their own clocks (fix 2)', () => {
     expect(Math.max(...periods)).toBeLessThanOrEqual(TICK_RATE / 2 + 6);
     expect(periods.size).toBeGreaterThan(8);
     // (Fewer since jobs by weapon, 2026-12-11: bots carrying a sniper's rifle play recon, out of the squads.)
-    expect(refresh.length).toBeGreaterThan(12);
+    // Guards the sample: the shares below mean little on a few re-routes (nine three-minute matches gave 38 to 137).
+    expect(refresh.length).toBeGreaterThan(30);
     // Evenly spread, the 3 ticks from the director's would hold 5 %; before the fix 40-48 % did, and as many half a second on.
     const onTick = refresh.filter((p) => p <= 2).length / refresh.length;
     const half = refresh.filter((p) => p >= 30 && p <= 32).length / refresh.length;

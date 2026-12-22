@@ -12,9 +12,20 @@ import type { WorldBox } from './geometry.ts';
  */
 export interface FaceCache {
   boxes: readonly WorldBox[];
-  faces: RenderFace[];
-  /** Each box's faces (indices into `faces`), by the box's index: box i's are `at[start[i]]` to `at[start[i + 1] - 1]`. */
-  byBox: { start: Int32Array; at: Int32Array };
+  /** Every face drawn, each with its box's index: put together from `of` when it is asked for (a whole build of the meshes, a match started from them), never by an edit. */
+  readonly faces: RenderFace[];
+  /**
+   * Each box's faces, by the box's index (null: it draws none, or they are left out). An update hands an unchanged box's
+   * list on as it is, so an edit costs its boxes, not the map's faces (on St. Jasper's a moved set piece clips 100 boxes
+   * again, and 110,000 faces were listed anew for it). A face's own `box` may be the index it had: `faces` sets it right.
+   */
+  of: readonly (readonly RenderFace[] | null)[];
+  /**
+   * The boxes an edit touched whose faces are not worked out again (1 by index; null: none), because the caller doesn't
+   * draw them (`want`: MapMaker's level view cuts the levels above away). They hide and cut the others' faces all the
+   * same, and are clipped by the first update that wants them.
+   */
+  left: Uint8Array | null;
   /** What the last update did: the boxes clipped again (all of them after a full pass). */
   redone: number;
   full: boolean;
@@ -64,6 +75,49 @@ function worldBounds(b: WorldBox): Aabb {
 
 const touches = (a: Aabb, b: Aabb): boolean => a[0] <= b[3] + REACH && b[0] <= a[3] + REACH && a[1] <= b[4] + REACH && b[1] <= a[4] + REACH && a[2] <= b[5] + REACH && b[2] <= a[5] + REACH;
 
+/** The ground squares (m) `anyTouches` sorts bounds into. */
+const SQUARE = 8;
+
+/**
+ * Whether any of these bounds touches a box's, asked of thousands of boxes: only the bounds in the squares the box
+ * stands on are compared (a Save of a structure with ten copies changes 1,500 boxes over the whole of St. Jasper's, and
+ * each of its 4,500 was compared with each of them).
+ */
+function anyTouches(list: readonly Aabb[]): (a: Aabb) => boolean {
+  if (list.length <= 8) return (a) => list.some((b) => touches(a, b));
+  const squares = new Map<number, Aabb[]>();
+  const wide: Aabb[] = [];
+  const at = (v: number) => Math.floor(v / SQUARE);
+  const id = (c: number, r: number) => (c + 32768) * 65536 + (r + 32768);
+  const span = (a: Aabb): [number, number, number, number] => [at(a[0] - REACH), at(a[2] - REACH), at(a[3] + REACH), at(a[5] + REACH)];
+  const size = (q: readonly [number, number, number, number]) => (q[2] - q[0] + 1) * (q[3] - q[1] + 1);
+  for (const b of list) {
+    const q = span(b);
+    if (size(q) > 1024) {
+      wide.push(b);
+      continue;
+    }
+    for (let c = q[0]; c <= q[2]; c++)
+      for (let r = q[1]; r <= q[3]; r++) {
+        const l = squares.get(id(c, r));
+        if (l) l.push(b);
+        else squares.set(id(c, r), [b]);
+      }
+  }
+  return (a) => {
+    for (const b of wide) if (touches(a, b)) return true;
+    const q = span(a);
+    // (A box over more squares than there are bounds: they are as few to go through.)
+    if (size(q) > list.length) return list.some((b) => touches(a, b));
+    for (let c = q[0]; c <= q[2]; c++)
+      for (let r = q[1]; r <= q[3]; r++) {
+        const l = squares.get(id(c, r));
+        if (l) for (const b of l) if (touches(a, b)) return true;
+      }
+    return false;
+  };
+}
+
 /** The same box: everything its faces (and how they are painted) come from. */
 function sameBox(a: WorldBox, b: WorldBox): boolean {
   return (
@@ -83,30 +137,70 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
   );
 }
 
-function index(faces: readonly RenderFace[], count: number): FaceCache['byBox'] {
-  const start = new Int32Array(count + 1);
-  for (const f of faces) start[f.box + 1]!++;
-  for (let i = 0; i < count; i++) start[i + 1]! += start[i]!;
-  const fill = start.slice(0, count);
-  const at = new Int32Array(faces.length);
-  for (let k = 0; k < faces.length; k++) at[fill[faces[k]!.box]!++] = k;
-  return { start, at };
+/** Faces sorted into their boxes' lists. */
+function byBox(faces: readonly RenderFace[], count: number): (RenderFace[] | null)[] {
+  const of = new Array<RenderFace[] | null>(count).fill(null);
+  for (const f of faces) (of[f.box] ??= []).push(f);
+  return of;
+}
+
+/**
+ * A FaceCache, its flat list of faces put together when first asked for (`take`: its faces are its own, so one still
+ * under the index its box had is set right; else it is copied).
+ */
+class Faces implements FaceCache {
+  private flat: RenderFace[] | null = null;
+  removed?: RenderFace[];
+  added?: RenderFace[];
+  why?: FaceCache['why'];
+
+  constructor(
+    readonly boxes: readonly WorldBox[],
+    readonly of: readonly (readonly RenderFace[] | null)[],
+    readonly left: Uint8Array | null,
+    readonly redone: number,
+    readonly full: boolean,
+    readonly changed: boolean,
+    private readonly take: boolean,
+    faces?: RenderFace[],
+  ) {
+    if (faces) this.flat = faces;
+  }
+
+  get faces(): RenderFace[] {
+    if (this.flat) return this.flat;
+    const out: RenderFace[] = [];
+    this.of.forEach((list, i) => {
+      for (const f of list ?? []) {
+        if (f.box === i) out.push(f);
+        else if (this.take) {
+          f.box = i;
+          out.push(f);
+        } else out.push({ ...f, box: i });
+      }
+    });
+    return (this.flat = out);
+  }
 }
 
 function fullPass(boxes: readonly WorldBox[], why: FaceCache['why'] = 'first'): FaceCache {
   const faces = visibleFaces(boxes);
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true, why };
+  const out = new Faces(boxes, byBox(faces, boxes.length), null, boxes.length, true, true, false, faces);
+  out.why = why;
+  return out;
 }
 
 /**
  * The faces to draw for `boxes` (as visibleFaces gives them, in another order), from the faces of the list before
  * (`prev`, or null: a full pass). The same list again returns `prev` itself. `take`: `prev` is not used again (the
- * editor's own cache), so a kept face whose box moved in the list is the same object with its index moved, not a copy
- * (an edit early in St. Jasper's list moved 160,000 faces).
+ * editor's own cache), so a kept face whose box moved in the list is the same object with its index moved, not a copy.
+ * `want`: the boxes (by index) whose faces are drawn; the rest, where the change touches them, are left until they are
+ * (FaceCache `left`): most of what a Save of a building changes stands above its lowest level.
  */
-export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly WorldBox[], take = false): FaceCache {
+export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly WorldBox[], take = false, want?: (i: number) => boolean): FaceCache {
   if (!prev) return fullPass(boxes);
-  if (prev.boxes === boxes) return prev;
+  const wanted = (i: number): boolean => !want || want(i);
+  if (prev.boxes === boxes && !prev.left?.some((v, i) => v === 1 && wanted(i))) return prev;
   // Pair each drawn box with the same box in the list before (props and barriers draw nothing and hide nothing): the
   // very object, next in the list before or a few further on (the geometry keeps the boxes of everything an edit left
   // alone, in order: most of a big map passes here, with no lookups); else by its source (the boxes of one tile or
@@ -171,32 +265,31 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   const gone: number[] = [];
   for (let j = 0; j < old.length; j++) if (!taken[j] && isDrawnBox(old[j]!)) gone.push(j);
   if (reordered || fresh.length + gone.length > Math.max(8, MANY_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes, reordered ? 'order' : 'many');
-  const faces: RenderFace[] = [];
-  /** Box i's faces as they were (box from[i] in the list before), under its index now. */
-  const keep = (i: number) => {
+  const of = new Array<readonly RenderFace[] | null>(boxes.length).fill(null);
+  let left: Uint8Array | null = null;
+  const leave = (i: number) => void ((left ??= new Uint8Array(boxes.length))[i] = 1);
+  /** Boxes the list before left out and this one wants. */
+  const show: number[] = [];
+  // An unchanged box's faces are handed on as they are (those left out stay so).
+  for (let i = 0; i < boxes.length; i++) {
     const j = from[i]!;
-    const { start, at } = prev.byBox;
-    for (let n = start[j]!; n < start[j + 1]!; n++) {
-      const f = prev.faces[at[n]!]!;
-      if (j === i) faces.push(f);
-      else if (take) {
-        f.box = i;
-        faces.push(f);
-      } else faces.push({ ...f, box: i });
-    }
-  };
-  if (!fresh.length && !gone.length) {
-    // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
-    for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) keep(i);
-    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false, removed: [], added: [] };
+    if (j < 0) continue;
+    if (!prev.left?.[j]) of[i] = prev.of[j]!;
+    else if (wanted(i)) show.push(i);
+    else leave(i);
   }
+  // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
+  if (!fresh.length && !gone.length && !show.length) return patched(new Faces(boxes, of, left, 0, false, false, take), [], []);
   const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
   // (Everything that changed inside one box, to pass over the boxes far from it at once: most of a big map.)
+  const nearChange = anyTouches(changed);
   const hull = changed.reduce<Aabb>((h, c) => [Math.min(h[0], c[0]), Math.min(h[1], c[1]), Math.min(h[2], c[2]), Math.max(h[3], c[3]), Math.max(h[4], c[4]), Math.max(h[5], c[5])], [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
-  // Clipped again: the new boxes, and every box touching where something appeared, went or moved.
+  // Clipped again: the new boxes, and every box touching where something appeared, went or moved (and those only now
+  // wanted). One that isn't wanted loses the faces it had, if any, and waits (2).
   const bounds: (Aabb | null)[] = new Array(boxes.length).fill(null);
   const again = new Uint8Array(boxes.length);
   for (const i of fresh) again[i] = 1;
+  for (const i of show) again[i] = 1;
   const redo: number[] = [];
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i]!;
@@ -204,8 +297,13 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     // (An upright box far from the hull is passed over without its bounds being made.)
     if (!again[i] && !b.yaw && !b.pitch && !b.roll && !(b.min[0] <= hull[3] + REACH && hull[0] <= b.max[0] + REACH && b.min[1] <= hull[4] + REACH && hull[1] <= b.max[1] + REACH && b.min[2] <= hull[5] + REACH && hull[2] <= b.max[2] + REACH)) continue;
     const bb = (bounds[i] = worldBounds(b));
-    if (!again[i] && touches(bb, hull) && changed.some((c) => touches(bb, c))) again[i] = 1;
-    if (again[i]) redo.push(i);
+    if (!again[i] && touches(bb, hull) && nearChange(bb)) again[i] = 1;
+    if (!again[i]) continue;
+    if (wanted(i)) redo.push(i);
+    else {
+      again[i] = 2;
+      leave(i);
+    }
   }
   if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes, 'redo');
   // Among them and everything that touches one of them (which hides and outranks, but keeps its own faces).
@@ -214,18 +312,18 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     const bb = bounds[i]!;
     lo = [Math.min(lo[0], bb[0]), Math.min(lo[1], bb[1]), Math.min(lo[2], bb[2]), Math.max(lo[3], bb[3]), Math.max(lo[4], bb[4]), Math.max(lo[5], bb[5])];
   }
-  const redoBounds = redo.map((i) => bounds[i]!);
+  const nearRedo = anyTouches(redo.map((i) => bounds[i]!));
   const part: number[] = [];
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i]!;
     if (!isDrawnBox(b)) continue;
-    if (again[i]) {
+    if (again[i] === 1) {
       part.push(i);
       continue;
     }
     if (!b.yaw && !b.pitch && !b.roll && !(b.min[0] <= lo[3] + REACH && lo[0] <= b.max[0] + REACH && b.min[1] <= lo[4] + REACH && lo[1] <= b.max[1] + REACH && b.min[2] <= lo[5] + REACH && lo[2] <= b.max[2] + REACH)) continue;
     const bb = (bounds[i] ??= worldBounds(b));
-    if (touches(bb, lo) && redoBounds.some((r) => touches(bb, r))) part.push(i);
+    if (touches(bb, lo) && nearRedo(bb)) part.push(i);
   }
   const partBoxes = part.map((i) => boxes[i]!);
   // Turned boxes among them: in the whole list's frames and their order (a frame's turn comes from the first box in it,
@@ -233,24 +331,27 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   const turned = partBoxes.some((b) => isDrawnBox(b) && (b.yaw || b.pitch || b.roll));
   const clipped = visibleFaces(partBoxes, (k) => again[part[k]!] === 1, turned ? faceFrames(boxes) : undefined);
   const removed: RenderFace[] = [];
-  const { start, at } = prev.byBox;
-  for (const j of gone) for (let n = start[j]!; n < start[j + 1]!; n++) removed.push(prev.faces[at[n]!]!);
+  for (const j of gone) for (const f of prev.of[j] ?? []) removed.push(f);
   for (let i = 0; i < boxes.length; i++) {
-    const j = from[i]!;
-    if (j < 0) continue;
-    if (again[i]) {
-      for (let n = start[j]!; n < start[j + 1]!; n++) removed.push(prev.faces[at[n]!]!);
-      continue;
-    }
-    keep(i);
+    if (!again[i]) continue;
+    for (const f of of[i] ?? []) removed.push(f);
+    of[i] = null;
   }
   const added: RenderFace[] = [];
   for (const f of clipped) {
-    const g = { ...f, box: part[f.box]! };
-    faces.push(g);
-    added.push(g);
+    const i = part[f.box]!;
+    f.box = i;
+    added.push(f);
+    ((of[i] ??= []) as RenderFace[]).push(f);
   }
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true, removed, added };
+  return patched(new Faces(boxes, of, left, redo.length, false, true, take), removed, added);
+}
+
+/** A partial update's cache, with what it took away and what it put in its place. */
+function patched(cache: Faces, removed: RenderFace[], added: RenderFace[]): FaceCache {
+  cache.removed = removed;
+  cache.added = added;
+  return cache;
 }
 
 /**
@@ -290,7 +391,7 @@ export function facesFromHanded(boxes: readonly WorldBox[], whole: readonly Worl
 
 /** A face cache of `faces`, the faces visibleFaces drew for `boxes` (worked out elsewhere: unpackFaces). */
 export function faceCacheOf(boxes: readonly WorldBox[], faces: RenderFace[]): FaceCache {
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true };
+  return new Faces(boxes, byBox(faces, boxes.length), null, boxes.length, true, true, false, faces);
 }
 
 /**

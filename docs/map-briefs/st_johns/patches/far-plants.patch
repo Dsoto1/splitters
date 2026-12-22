@@ -1,0 +1,105 @@
+diff --git a/tools/content/env/impostor.mjs b/tools/content/env/impostor.mjs
+index f47a41bb4..f162b8d0d 100644
+--- a/tools/content/env/impostor.mjs
++++ b/tools/content/env/impostor.mjs
+@@ -28,7 +28,7 @@ function sampler(tex) {
+  * front... i.e. from +Z) into width × height RGBA, fitted to `frame` [x0, y0, x1, y1] in view space (or the
+  * meshes' bounds). `background` fills empty pixels (else alpha 0).
+  */
+-export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
++export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
+   const cy = Math.cos((yaw * Math.PI) / 180);
+   const sy = Math.sin((yaw * Math.PI) / 180);
+   const cp = Math.cos((pitch * Math.PI) / 180);
+@@ -52,9 +52,12 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
+       }
+   }
+   const [fx0, fy0, fx1, fy1] = frame;
+-  const scale = Math.min(width / (fx1 - fx0), height / (fy1 - fy0));
+-  const ox = (width - (fx1 - fx0) * scale) / 2;
+-  const oy = (height - (fy1 - fy0) * scale) / 2;
++  // `fill`: the picture covers the whole frame each way (its card is stretched to the frame), else one scale both ways.
++  const fit = Math.min(width / (fx1 - fx0), height / (fy1 - fy0));
++  const scaleX = fill ? width / (fx1 - fx0) : fit;
++  const scaleY = fill ? height / (fy1 - fy0) : fit;
++  const ox = (width - (fx1 - fx0) * scaleX) / 2;
++  const oy = (height - (fy1 - fy0) * scaleY) / 2;
+   const depth = new Float32Array(width * height).fill(-Infinity);
+   const rgb = new Float32Array(width * height * 3);
+   const sl = Math.hypot(...sun);
+@@ -69,7 +72,7 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
+     }
+     for (let t = 0; t < mesh.I.length; t += 3) {
+       const ids = [mesh.I[t], mesh.I[t + 1], mesh.I[t + 2]];
+-      const p = ids.map((k) => [ox + (V[k][0] - fx0) * scale, height - (oy + (V[k][1] - fy0) * scale), V[k][2]]);
++      const p = ids.map((k) => [ox + (V[k][0] - fx0) * scaleX, height - (oy + (V[k][1] - fy0) * scaleY), V[k][2]]);
+       const area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+       if (Math.abs(area) < 1e-9) continue;
+       const minX = Math.max(0, Math.floor(Math.min(p[0][0], p[1][0], p[2][0])));
+@@ -131,7 +134,10 @@ export function crossedImpostor(parts, size, colour = [1, 1, 1]) {
+   const w = Math.round(size * Math.min(1, (2 * half) / (y1 - y0)));
+   const W = Math.max(8, w - (w % 4));
+   const frame = [-half, y0, half, y1];
+-  const views = [0, 90].map((yaw) => render(parts, { width: W, height: size, yaw, frame }).data);
++  // Wider than tall: the card's picture is no wider than it is high, so it fills the card, or the plant would sit
++  // squashed in the middle of it (a hedge 1.5 m high drawn 0.7 m high, off the ground).
++  const fill = 2 * half > y1 - y0;
++  const views = [0, 90].map((yaw) => render(parts, { width: W, height: size, yaw, frame, fill }).data);
+   const pic = new Uint8Array(W * 2 * size * 4);
+   for (let y = 0; y < size; y++)
+     for (let v = 0; v < 2; v++)
+diff --git a/tools/content/test/environment.test.mjs b/tools/content/test/environment.test.mjs
+index 51ba66926..b58932fd6 100644
+--- a/tools/content/test/environment.test.mjs
++++ b/tools/content/test/environment.test.mjs
+@@ -7,6 +7,8 @@ import { join } from 'node:path';
+ import { createHash } from 'node:crypto';
+ import { describe, expect, it } from 'vitest';
+ import { ROOT, budgetProblems, build, load, validate } from '../environment.mjs';
++import { crossedImpostor } from '../env/impostor.mjs';
++import { Mesh } from '../env/mesh.mjs';
+ import { cliffMesh } from '../env/rock.mjs';
+ 
+ /** Environment Phase 4, more variety (2026-11-17): species added through the existing generators. */
+@@ -22,6 +24,16 @@ const NATURE_SWAP = ['env.broadleaf.dead', 'env.rock.sandstone_spires'];
+ /** The Meshy banana plant's replacement (owner, 2026-12-13: "make in house banana plant"). */
+ const BANANA = ['env.palm.banana'];
+ const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
++/** A closed box standing on the ground, `w` wide (x), `h` high and `d` deep (z). */
++const box = (w, h, d) => {
++  const m = new Mesh();
++  const face = (n, ps) => m.quad(...ps.map(([x, y, z]) => m.vertex([(x * w) / 2, y * h, (z * d) / 2], n)));
++  face([0, 0, 1], [[-1, 0, 1], [1, 0, 1], [1, 1, 1], [-1, 1, 1]]);
++  face([0, 0, -1], [[1, 0, -1], [-1, 0, -1], [-1, 1, -1], [1, 1, -1]]);
++  face([1, 0, 0], [[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 1, 1]]);
++  face([-1, 0, 0], [[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 1, -1]]);
++  return m;
++};
+ 
+ describe('environment generator', () => {
+   const content = load();
+@@ -107,6 +119,24 @@ describe('environment generator', () => {
+     for (const [k, c] of Object.entries(first.atlas.cards)) expect(c.coverage, k).toBeGreaterThanOrEqual(0.55);
+   }, 60000);
+ 
++  it('a far stand-in is as tall as its plant and stands on the ground, however wide the plant is', () => {
++    // A hedge is much wider than it is tall. Drawn at one scale and stretched over its wide card, its picture was a low
++    // band above the ground: a player behind it showed from far away, while the hedge still stopped shots.
++    for (const [w, h, d] of [[4.8, 1.2, 0.8], [2, 2, 2], [1, 8, 1]]) {
++      const { mesh, picture } = crossedImpostor([{ mesh: box(w, h, d), texture: null, alphaTest: false }], 128);
++      expect([mesh.P[1], mesh.P[7]]).toEqual([0, h]);
++      const card = picture.width / 2;
++      for (const [k, wide] of [[0, w], [1, d]]) {
++        const rows = new Set();
++        const cols = new Set();
++        for (let y = 0; y < picture.height; y++)
++          for (let x = 0; x < card; x++) if (picture.data[(y * picture.width + k * card + x) * 4 + 3]) (rows.add(y), cols.add(x));
++        expect(rows.size / picture.height, `${w} x ${h} x ${d} m, card ${k}: its height`).toBeGreaterThan(0.97);
++        expect(cols.size / card, `${w} x ${h} x ${d} m, card ${k}: its width`).toBeCloseTo(wide / Math.max(w, d), 1);
++      }
++    }
++  });
++
+   it('cliff panels butt seamlessly: the left edge of one is the right edge of the next, in every family, variant and level', () => {
+     const cliffs = species.filter((s) => s.category === 'cliff');
+     expect(cliffs.map((s) => s.id).sort()).toEqual(['env.cliff.crag', 'env.cliff.face', 'env.cliff.sandstone']);
