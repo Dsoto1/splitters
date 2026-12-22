@@ -87,6 +87,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
 - Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
 - Bots no longer stop dead at a Proximity Mine: they walk over their own side's, and go round an enemy's or shoot it from outside its blast when nobody is there to fight.
+- Fixed: a Story match now ends on its own card and waits for you, instead of a vote that led out of Story to another map.
+- Fixed: when the vote for the next map is up, it no longer covers the buttons under your XP (Play again, Menu and the others) on laptops and phones.
+- Fixed: with several players on one screen, the card after a match, the awards and the vote for the next map stand over the whole screen (they were cut off at the first player's view, buttons and all).
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
