@@ -19,7 +19,7 @@ const yard = () => {
 
 describe('the think budget of a big match', () => {
   it('is the living bots’ alone: a crowd of fallen ones puts nobody off, and thinks no more often than they do', () => {
-    const match = new Match(yard(), { ...DEFAULT_RULES, scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: TICK_RATE * 60 }, 7);
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: TICK_RATE * 60 }, 7);
     try {
       for (let i = 0; i < 96; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!);
       for (let i = 0; i < TICK_RATE * 10 && match.phase !== 'playing'; i++) match.step();
