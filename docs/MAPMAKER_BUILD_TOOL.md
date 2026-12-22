@@ -469,8 +469,15 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too).
 - `time`: `hour` (0 to 24, kept to quarter hours; null: the sky's own) and `cycle` (minutes a day, `"off"`, null).
 
-These share the editor's code (the paint, path and row functions moved out of the client's tools) but no list has been
-replayed through the browser with them yet: `tools/maps/replay-steps.mjs` doesn't know them.
+These share the editor's code (the paint, path and row functions moved out of the client's tools), and both ways were
+compared: the campus session played four held St. Jasper's lists, 68 steps, by mouse and keyboard in MapMaker and got
+the same maps, but for one Flatten's soft rim (up to 2 cm: `docs/map-briefs/st_johns/EVIDENCE_2026-12-22.md`, "The same
+lists in the browser"). `tools/maps/replay-steps.mjs` knows these steps too; it paints by a click (`from`, `at`), as a
+hand does, so a `paint` or `probe` whose target is named by its part stays headless. In `?test=1` new things get their
+ids from a fixed row: on a map already edited that way, open it with another `&seed=` (`SEED=<n>` for either tool).
+
+`pathadd` refuses a spot within a metre of one of the path's own points, as a click there takes hold of that point. Beside
+another path's point it adds one, and so does Shift-click in MapMaker (until 2026-12-22 that click picked the other path).
 
 **Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
