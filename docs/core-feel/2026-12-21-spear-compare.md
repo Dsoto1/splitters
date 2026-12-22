@@ -76,3 +76,6 @@ Rows: `2026-12-21-spear-compare/main-4032b904c.json`.
 - **Two counting differences, not play:** the first counter wasn't kept, so this one was rebuilt from the description above. It puts
   crossbow hits under throw hits (the first had them under shots' hits). It counts 817 strike hits against 789, from the
   same strikes and the same strike kills; why isn't known (leaving out strikes a shield blocked doesn't explain it).
+- **The same main with only the melee fix taken out** (aim.ts of 13f4ed7fe reversed; `main-4032b904c-without-melee-fix.json`): all 14
+  matches equal the first table's "main" side in the same way, with every limit held. So the first table's before and after
+  is what the fix does on the integrated main too.
