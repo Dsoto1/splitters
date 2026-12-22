@@ -8,6 +8,7 @@ import {
   matchEditorKey,
   coreCatalog,
   transformCommand,
+  moveCarriers,
   moveEntitiesCommand,
   moverGroupOf,
   partTargetName,
@@ -242,7 +243,8 @@ export class EditorInput {
     if (this.app.selection.entities.length) {
       const cs = this.app.doc.classicStructure.cellSize;
       const [ex, ez] = byCell ? [cellOffset[0] * cs, cellOffset[1] * cs] : freeOffset;
-      const moved = applyCommand(this.app.viewDoc, moveEntitiesCommand(this.app.viewDoc, this.app.selection.entities, ex, 0, ez));
+      const carriers = () => (d.carriers ??= moveCarriers(this.app.doc, this.app.selection, coreCatalog, this.app.setPieceLib));
+      const moved = applyCommand(this.app.viewDoc, moveEntitiesCommand(this.app.viewDoc, this.app.selection.entities, ex, 0, ez, carriers));
       this.app.view.setEntities(moved, this.app.level, this.app.showAll, new Set(this.app.selection.entities));
     }
   }
