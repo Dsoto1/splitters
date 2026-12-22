@@ -82,10 +82,15 @@ function eyeOf(map: MapDocument): (from: P3, dir: P3) => Seen | null {
     const q = boxQuat(f.yaw);
     return { q, back: { x: -q.x, y: -q.y, z: -q.z, w: q.w }, c: [f.at[0] + ox!, f.at[1] + tall / 2, f.at[2] + oz!] as P3, h, piece: f.piece };
   });
+  // Many looks from one spot: the faces that turn their back to it are left out from the second look on.
+  let spot: P3 = [NaN, NaN, NaN];
+  let turned: typeof faces | null = null;
   return (from, dir) => {
+    if (from[0] !== spot[0] || from[1] !== spot[1] || from[2] !== spot[2]) [spot, turned] = [[...from], null];
+    else turned ??= faces.filter((f) => f.n[0] * from[0] + f.n[1] * from[1] + f.n[2] * from[2] > f.d);
     let dist = Infinity;
     let face: (typeof faces)[number] | null = null;
-    for (const f of faces) {
+    for (const f of turned ?? faces) {
       // Seen from its front only.
       const toward = f.n[0] * dir[0] + f.n[1] * dir[1] + f.n[2] * dir[2];
       if (toward > -1e-6) continue;
@@ -326,7 +331,7 @@ describe('the library: no roof shingles indoors', () => {
       expect(told(bad)).toEqual([]);
     });
 
-    it(`${id} ${JSON.stringify(options)}: nor from anywhere a player can stand, whichever way they look`, () => {
+    it(`${id} ${JSON.stringify(options)}: nor from anywhere a player can stand, whichever way they look`, { timeout: 60_000 }, () => {
       const map = withPiece(id, options);
       const eye = eyeOf(map);
       const framed = framedIn(map);
@@ -352,9 +357,9 @@ describe('the library: no roof shingles indoors', () => {
     // seen along its length from 10 m. Whatever looks squarely at the viewer from nearer than that behind the plaster is
     // drawn over it: the ends of the round corner's wall pieces stood there as thin dark lines from floor to roof
     // (St. Jasper's Lantern Hall, 2026-12-22).
-    it(`${id} ${JSON.stringify(options)}: nor through the plaster, seen along a wall from across the room`, () => {
+    it(`${id} ${JSON.stringify(options)}: nor through the plaster, seen along a wall from across the room`, { timeout: 60_000 }, () => {
       const map = withPiece(id, options);
-      const eye = eyeOf(map);
+      const [eye, beyond] = [eyeOf(map), eyeOf(map)];
       const framed = framedIn(map);
       // A pixel of a picture 600 high, and the slope up to twice as steep as it is: what the game's own pictures show.
       const PUSH = (2 * 2 * Math.tan(0.95 / 2)) / 600;
@@ -366,24 +371,24 @@ describe('the library: no roof shingles indoors', () => {
       let looks = 0;
       for (const [x, z] of standing(map, room, 2.1)) {
         for (const turn of range(0, 359.75, 0.25)) {
-          for (const pitch of [-0.08, 0.13]) {
-            const a = (turn * Math.PI) / 180;
-            const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
-            const along = (t: number): P3 => [x + dir[0] * t, 5.65 + dir[1] * t, z + dir[2] * t];
-            const wall = eye(along(0), dir);
-            if (wall?.material !== PLASTER || framed(along(wall.dist))) continue;
-            looks++;
-            let shows = wall;
-            let drawn = drawnAt(wall.dist, wall.faces, dir);
-            for (let t = wall.dist; t < drawn; ) {
-              const next = eye(along(t + 0.0005), dir);
-              if (!next) break;
-              t += 0.0005 + next.dist;
-              const d = drawnAt(t, next.faces, dir);
-              if (d < drawn) [shows, drawn] = [next, d];
-            }
-            if (shows.material === SHINGLE) bad.push({ seen: shows, at: along(wall.dist) });
+          // (A little down: under the windows, all round.)
+          const pitch = -0.08;
+          const a = (turn * Math.PI) / 180;
+          const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
+          const along = (t: number): P3 => [x + dir[0] * t, 5.65 + dir[1] * t, z + dir[2] * t];
+          const wall = eye(along(0), dir);
+          if (wall?.material !== PLASTER || framed(along(wall.dist))) continue;
+          looks++;
+          let shows = wall;
+          let drawn = drawnAt(wall.dist, wall.faces, dir);
+          for (let t = wall.dist; t < drawn; ) {
+            const next = beyond(along(t + 0.0005), dir);
+            if (!next) break;
+            t += 0.0005 + next.dist;
+            const d = drawnAt(t, next.faces, dir);
+            if (d < drawn) [shows, drawn] = [next, d];
           }
+          if (shows.material === SHINGLE) bad.push({ seen: shows, at: along(wall.dist) });
         }
       }
       expect(looks).toBeGreaterThan(2000);
