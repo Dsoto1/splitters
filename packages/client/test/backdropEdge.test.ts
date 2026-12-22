@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { buildMapGeometry, newTerrain, terrainHeightAt, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+import { buildMapGeometry, groundKind, newTerrain, terrainHeightAt, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BackdropVisuals } from '../src/backdrop.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -139,5 +139,97 @@ describe('the ground past the edge of a map meets the map', () => {
       worst = Math.max(worst, Math.abs(p.y - out.at(p.x, p.z)!));
     }
     expect(worst).toBeLessThan(0.02);
+  });
+});
+
+describe('sculpting at the edge in MapMaker', () => {
+  /** The same map after an edit: new objects, as every edit makes them. */
+  function edited(doc: MapDocument, change: (t: TerrainData) => void): MapDocument {
+    const terrain = structuredClone(doc.terrain!);
+    change(terrain);
+    return { ...doc, terrain };
+  }
+  function open(theme?: string) {
+    const doc = bumpy(2);
+    // (A city stands past the edge, and one on the horizon.)
+    if (theme) {
+      doc.classicStructure.theme = theme;
+      doc.backdrop = { ...doc.backdrop!, sky: 'clear', scenery: 'city' };
+    }
+    const engine = new NullEngine();
+    engines.push(engine);
+    const s = new Scene(engine);
+    const plain = new StandardMaterial('block', s);
+    const backdrop = new BackdropVisuals(s, { groundMaterial: (name: string) => new StandardMaterial(name, s), groundScale: () => 8, surfaceMaterial: () => plain } as unknown as MapStyler);
+    const show = (d: MapDocument) => backdrop.build(d, buildMapGeometry(d));
+    show(doc);
+    return { doc, s, show, land: () => s.getMeshByName('backdrop_ground')!, heights: () => [...s.getMeshByName('backdrop_ground')!.getVerticesData('position')!] };
+  }
+  const edgeUp = (t: TerrainData) => {
+    for (let r = 20; r < 26; r++) t.heights[r * t.cols] = t.heights[r * t.cols]! + 400;
+  };
+
+  it('the land outside follows once the edge has moved, and goes back with an undo', () => {
+    const { doc, show, heights } = open();
+    const before = heights();
+    const up = edited(doc, edgeUp);
+    show(up);
+    const after = heights();
+    // The edge's first points, on their own height (2 cm under it).
+    const t = up.terrain!;
+    const near = (x: number, z: number) => {
+      for (let i = 0; i < after.length; i += 3) if (Math.abs(after[i]! - x) < 1e-6 && Math.abs(after[i + 2]! - z) < 1e-6) return after[i + 1]!;
+      return NaN;
+    };
+    for (const r of [19, 20, 23, 25, 26]) {
+      const z = t.origin[1] + r * t.spacing;
+      expect(near(t.origin[0], z)).toBeCloseTo(terrainHeightAt(t, t.origin[0], z)! - 0.02, 5);
+    }
+    show(doc);
+    expect(heights()).toEqual(before);
+  });
+
+  it('is left alone, the very same mesh, when the edit was anywhere else', () => {
+    const { doc, show, land } = open();
+    const was = land();
+    show(edited(doc, (t) => {
+      t.heights[30 * t.cols + 30] = t.heights[30 * t.cols + 30]! + 300;
+    }));
+    show({ ...doc, terrain: structuredClone(doc.terrain) });
+    expect(land()).toBe(was);
+  });
+
+  it('draws only the land and what stands on it again: the sky and the far city stay, and nothing is left behind', () => {
+    const { doc, s, show, land } = open('core.industrial');
+    const names = () => s.meshes.map((m) => m.name).sort();
+    const first = names();
+    const materials = s.materials.length;
+    const kept = s.meshes.filter((m) => m.name === 'backdrop_sky' || m.name === 'backdrop_city');
+    expect(first.some((n) => n.startsWith('backdrop_block'))).toBe(true);
+    expect(kept.length).toBeGreaterThan(0);
+    const was = land();
+    show(edited(doc, edgeUp));
+    expect(land()).not.toBe(was);
+    expect(names()).toEqual(first);
+    // (This test's styler makes a new ground material each time; the game's keeps one.)
+    expect(s.materials.length).toBeLessThanOrEqual(materials + 1);
+    for (const m of kept) expect(m.isDisposed(), m.name).toBe(false);
+  });
+
+  it('takes the edge\'s new ground too, on a map whose land outside is the theme\'s', () => {
+    const { doc, show, land } = open();
+    // (From snow to ice, both the snow kind: a different kind of ground changes the backdrop itself, and all of it is built again.)
+    const own = { ...edited(doc, (t) => {
+      t.materials = t.materials.map(() => 1);
+      t.grounds = ['core.pbr_snow'];
+    }), backdrop: undefined } as unknown as MapDocument;
+    expect(groundKind('core.pbr_ice')).toBe(groundKind('core.pbr_snow'));
+    show(own);
+    const was = land().material!.name;
+    show(edited(own, (t) => {
+      t.materials = t.materials.map(() => 1);
+      t.grounds = ['core.pbr_ice'];
+    }));
+    expect(land().material!.name).not.toBe(was);
   });
 });

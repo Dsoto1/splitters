@@ -40,6 +40,8 @@ export class BackdropVisuals {
   private meshes: Mesh[] = [];
   private materials: (StandardMaterial | Texture | RawTexture)[] = [];
   private key = '';
+  /** What the land outside was drawn from (`landKey`), and how many of `meshes` and `materials`, the first ones, are its own. */
+  private land = { key: '', meshes: 0, materials: 0 };
 
   constructor(
     private readonly scene: Scene,
@@ -102,19 +104,49 @@ export class BackdropVisuals {
     const backdrop = resolveBackdrop(doc);
     const area = playArea(doc, boxes);
     const key = JSON.stringify([backdrop, area, doc.classicStructure.theme, dim, doc.timeOfDay ?? null]);
-    if (key === this.key) return backdrop;
+    const land = backdrop.ground === 'none' ? '' : landKey(doc);
+    if (key === this.key) {
+      if (land === this.land.key) return backdrop;
+      // (With models, in play, the belt's plants and props are drawn together with the far forest's: all of it again.)
+      if (!this.models) {
+        this.redrawLand(doc, backdrop, area, land);
+        return backdrop;
+      }
+    }
     this.dispose();
     this.key = key;
     this.dim = dim;
     const sky = this.applySky(backdrop, doc, dim);
     const rand = seeded(doc.metadata.id);
     this.profile = beltProfile(backdrop, doc.classicStructure.theme);
+    this.buildLand(doc, backdrop, area, rand, land);
+    this.buildScenery(backdrop.scenery, area, sky, rand);
+    return backdrop;
+  }
+
+  /** The land past the border and what stands close by on it. */
+  private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
     }
-    this.buildScenery(backdrop.scenery, area, sky, rand);
-    return backdrop;
+    this.land = { key, meshes: this.meshes.length, materials: this.materials.length };
+  }
+
+  /**
+   * MapMaker: the map's edge was sculpted or painted, so the land outside is drawn again to meet it, with what stands on
+   * it; the sky and the far scenery don't depend on the edge and stay.
+   */
+  private redrawLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, key: string): void {
+    for (const m of this.meshes.splice(0, this.land.meshes)) m.dispose();
+    for (const m of this.materials.splice(0, this.land.materials)) m.dispose();
+    const [meshes, materials] = [this.meshes, this.materials];
+    this.meshes = [];
+    this.materials = [];
+    // (The same seed as the first time: everything stands where it stood.)
+    this.buildLand(doc, backdrop, area, seeded(doc.metadata.id), key);
+    this.meshes.push(...meshes);
+    this.materials.push(...materials);
   }
 
   /** Sky picture(s), light, clear colour and haze for the map's sky at its time of day (or the sky's own look). */
@@ -987,6 +1019,17 @@ function perimeter(min: [number, number], max: [number, number], step: number): 
 
 /** How far walls or bounds may reach past a map's own ground and still have a level strip fill what lies between, metres. */
 const EDGE_STRIP = 12;
+
+/** What the land outside takes from the terrain: its edge's heights and place, and the ground it carries on with. */
+function landKey(doc: MapDocument): string {
+  const t = doc.terrain;
+  if (!t) return '';
+  const edge: number[] = [];
+  const last = (t.rows - 1) * t.cols;
+  for (let c = 0; c < t.cols; c++) edge.push(t.heights[c]!, t.heights[last + c]!);
+  for (let r = 0; r < t.rows; r++) edge.push(t.heights[r * t.cols]!, t.heights[r * t.cols + t.cols - 1]!);
+  return `${backdropGroundSurface(doc)}|${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${edge.join()}`;
+}
 
 /** The far corner of a map's own ground. */
 function terrainEnd(t: TerrainData): [number, number] {
