@@ -234,6 +234,67 @@ describe('bots and Proximity Mines', () => {
     expect(after).toEqual({ search: null, sidestep: null });
     expect(r.there).toBeLessThan(6);
   });
+  /** Shots at the mine set out on with no finished look for a way round it (one that found none, from within 3 m and 2 s of here). */
+  function shotUnlooked(w: number, change: (brain: Any, k: number) => { fighting?: boolean; self?: Any }) {
+    let bad = 0;
+    let shots = 0;
+    let look: { x: number; k: number } | null = null;
+    let now = 0;
+    let set = false;
+    const r = walk(w, 'foe', 14, (m, _mate, k) => {
+      now = k;
+      const bot = m.combatants().find((c: Any) => c.name === 'bot');
+      if (set) return;
+      set = true;
+      const brain = bot.bot;
+      const { proxVia, proxWay } = brain;
+      brain.proxRound = () => null;
+      brain.proxVia = function (...a: Any[]) {
+        const v = proxVia.apply(this, a);
+        if (v === null) look = { x: bot.move.pos.x, k: now };
+        return v;
+      };
+      brain.proxWay = function (v: Any, yaw: number, fighting: boolean) {
+        const c = change(this, now);
+        const before = this.proxPopped;
+        const way = proxWay.call(this, c.self ? { ...v, self: { ...v.self, ...c.self } } : v, yaw, c.fighting ?? fighting);
+        if (this.proxPopped > before) {
+          shots++;
+          if (!look || now - look.k > 120 || Math.abs(look.x - bot.move.pos.x) > 3) bad++;
+        }
+        return way;
+      };
+    });
+    return { bad, shots, r };
+  }
+  it('shoots only after a finished look for a way round found none, whenever a fight ends', () => {
+    let bad = 0;
+    for (let n = 20; n <= 120; n += 5) bad += shotUnlooked(3, (_b, k) => ({ fighting: k < n })).bad;
+    expect(bad).toBe(0);
+    // With no way round it still shoots, a fight or not.
+    const lane = shotUnlooked(1, (_b, k) => ({ fighting: k < 60 }));
+    expect(lane.bad).toBe(0);
+    expect(lane.shots).toBeGreaterThan(0);
+    expect(lane.r.there).toBeLessThan(14);
+  });
+  it.each([{ climbing: true }, { grounded: false }])('doesn\'t shoot from a ladder or the air, where it doesn\'t look (%o)', (self) => {
+    expect(shotUnlooked(1, () => ({ self })).shots).toBe(0);
+  });
+  it('holds its fire when a teammate walks into the blast after it set out to shoot', () => {
+    let since = -1;
+    let early = false;
+    const r = walk(1, 'foe', 20, (m, mate, k, mine) => {
+      const brain = m.combatants().find((c: Any) => c.name === 'bot').bot;
+      if (since < 0 && brain.popPlan) since = k;
+      if (since < 0 || k > since + 300) return;
+      mate.move = { ...mate.move, pos: { x: 17.2, y: 0, z: 0 } };
+      if (!m.projectiles.some((x: Any) => x.id === mine.id)) early = true;
+    });
+    expect(since).toBeGreaterThan(0);
+    expect(early).toBe(false);
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.there).toBeLessThan(20);
+  });
   it('takes a mine at a ladder\'s foot for one on its way up it', () => {
     const b = scene().bots[0].bot;
     const mine = { id: 1, pos: { x: 0, y: 0, z: 4 }, reach: 2.2, blast: 4 };
