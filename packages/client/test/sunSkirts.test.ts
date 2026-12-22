@@ -184,6 +184,28 @@ describe('where the skirts are', () => {
   });
 });
 
+describe('faces whose edges run a hair past the line they meet on (map/faces.ts carries each up to 0.9 mm on)', () => {
+  const PAST = 0.0009;
+  const floor = { corners: [[-9, -1, -9], [-9, -1, 9], [9, -1, 9], [9, -1, -9]] as V[], normal: [0, 1, 0] as V };
+  /** Two faces meeting along `along` (3 m) at the origin: each runs 2 m back from it, against `out`, and PAST beyond it. */
+  const corner = (along: V, faces: { out: V; normal: V }[]) =>
+    faces.map(({ out, normal }) => {
+      const at = (t: number, w: number): V => [0, 1, 2].map((k) => along[k]! * t + out[k]! * w) as V;
+      return { corners: [at(0, PAST), at(3, PAST), at(3, -2), at(0, -2)], normal };
+    });
+  const strips = (faces: { corners: V[]; normal: V }[]) => sunSkirts([floor, ...faces]).indices.length / 6;
+
+  it('at a right angle: a strip from each', () => {
+    // A ledge's top, running north into a wall that faces south.
+    expect(strips(corner([1, 0, 0], [{ out: [0, 0, 1], normal: [0, 1, 0] }, { out: [0, -1, 0], normal: [0, 0, -1] }]))).toBe(2);
+  });
+
+  it("at the 14 degrees between a curved wall's facets, where they are furthest apart: a strip from each", () => {
+    const [s, c] = [Math.sin((7 * Math.PI) / 180), Math.cos((7 * Math.PI) / 180)];
+    expect(strips(corner([0, 1, 0], [{ out: [c, 0, s], normal: [s, 0, -c] }, { out: [-c, 0, s], normal: [-s, 0, -c] }]))).toBe(2);
+  });
+});
+
 describe("MapMaker's Test, which hands the match its own faces", () => {
   /** The strips' corners, whatever order they come in. */
   const strips = (faces: readonly RenderFace[]): string[] => {

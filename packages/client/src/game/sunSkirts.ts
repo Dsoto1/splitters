@@ -22,8 +22,11 @@ import { shadowProxyMaterial } from './shadowProxy.ts';
 
 /** How far a skirt runs on (m): past the most a face is pulled (atmosphere.ts SHADOW_NORMAL_BIAS), with a little over. */
 export const SKIRT = 0.02;
-/** Two edges this near (m) are the same line: a cut face reaches half a millimetre past its cut (map/faces.ts SEAM). */
-const NEAR = 1.2e-3;
+/**
+ * Two edges this near (m) are the same line. A cut face reaches half a millimetre past its cut (map/faces.ts SEAM), and
+ * 0.4 mm more where the surface goes on (its JOIN): 0.9 mm each, away from each other, so up to 1.8 mm apart.
+ */
+const NEAR = 1.9e-3;
 /** Lines are found by cells of this size (m): an odd one, so that round measures don't lie on the cells' edges. */
 const GRID = 0.01171;
 /** Meetings shorter than this (m) are left: the line that comes through is a speck. */
