@@ -1329,12 +1329,12 @@ blocks behind its band, our crest on its crown, and a panelled porch recessed 3 
 door on in), **Library End Bay (two storeys, spiral stair)**, **Library Faceted End (spire, spiral stair)** (the
 octagon's whole square: the hall's last bay, with the same Arch porch option west or east, and the faceted end),
 **Small Stucco Wing (steps)** (blocks, no tile: 5 × 6 m on a concrete base, three steps and a black handrail up to a
-red door under its half-timbered gable). The upper storeys are hung with Clay Roof Tiles as shingles (a wall of one
-material shows it on both faces, so the upper rooms' walls are shingled inside too). A roof prop's eaves may overhang a
-set piece's footprint: a prop that collides as nothing and stands a storey or more over the piece's lowest floor may
-reach 0.75 m past it (`map/setPieceCheck.ts`, `EAVE`). The roofs collide as nothing (nobody reaches them; a grenade
-thrown high leaves through them). Walked: `setPiecesCampus.test.ts` (every piece, every turn, each Arch porch) and
-`setPiecesAcademy.test.ts`, "Memorial Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
+red door under its half-timbered gable). The upper storeys are hung with Clay Roof Tiles as shingles (a tile's wall is
+one material on both faces, so the upper rooms are lined with plaster: "The campus pieces' shells" below). A roof prop's
+eaves may overhang a set piece's footprint: a prop that collides as nothing and stands a storey or more over the piece's
+lowest floor may reach 0.75 m past it (`map/setPieceCheck.ts`, `EAVE`). The roofs collide as nothing (nobody reaches
+them; a grenade thrown high leaves through them). Walked: `setPiecesCampus.test.ts` (every piece, every turn, each Arch
+porch) and `setPiecesAcademy.test.ts`, "Memorial Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
 
 **The library kit, rounded (the Memorial Hall pass, owner 2026-11-23; PLAN 4q).** Tiles (`content/tiles/core.json`,
 made by a script from their dimensions): **Hall Bay (two storeys)** and **Hall Bay (two storeys, east side open
@@ -1364,6 +1364,23 @@ its back open in a doorway, two steps down inside. Academy: the **Dorm Bay End**
 Washroom: two toilet stalls, two showers, two sinks with mirrors / Closed: walled and filled). Walked: `setPiecesCampus.test.ts` (each new option, every turn; every pane fills a clear
 opening) and `setPiecesAcademy.test.ts` ("Memorial Hall with rounded corners and its annex", "the Dorm Bay End's Room
 option"); the verge and the hip's join in `tools/content/test/kitprops.test.mjs`. No map format change.
+
+**The campus pieces' shells (St. Jasper's requests 2 to 7, 2026-12-22).** What each academy and campus piece owes whoever
+looks at it, with any choice: a roof over every stair, no corner column over air, no indoor brick or plaster out of
+doors, no roof shingles indoors, a floor from wall to wall (`setPiecesShells.test.ts`). New choices, each as before by
+default: **Stair End Bay (3 floors)** End front (`front`: solid / windows / paired / over_door; the one with the roof
+stair: windows / solid / paired), **Basement Stair Bay** End (`end`: open / stone, a stone wall with a round-arched
+doorway 2.4 m clear), **Gable Annex** West wall (`west`: plain / arch / window). What it took, for the next piece:
+- **A wall that is another material inside** is lined with 6 cm plaster boards set into it, 3.5 mm proud of its face and
+  cut to the wall's own openings. Boards that meet in one plane overlap by 1 cm: where two only touch, a 1 mm strip of
+  the wall behind stays drawn and shows as a dark dash from about 10 m. A board's end stays 10 cm or more behind the
+  outside of a wall turned another way, or it shows through that wall from far off. The same indoors: a wall seen along
+  its length from 10 m is drawn some 20 cm further back than it is (`LEVEL_DEPTH_BIAS`), so whatever faces the viewer
+  close behind its lining shows as a line from floor to roof. In a round corner the boards therefore stand 4.5 cm or
+  more before the joints of the wall's own pieces, and each runs on until its end is 4.5 cm behind the next one's face.
+- **A facade's corner column** stands only where the storey below has walls on both sides too; an Open side has none.
+  The Archway has: 6.5 m wide and 3.4 m high between two piers of 0.75 m, with a block wall in the part to close.
+- **A wall is one block a storey** with its doorways cut in it (`doorways`), not a block for each pier and head.
 
 #### Far looks baked from the real model
 
