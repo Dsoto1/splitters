@@ -1,0 +1,15 @@
+import { expect, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { CORE_WEAPONS } from '@tiletrigger/shared';
+import { muzzleEffectFor } from '../src/game/fxMap.ts';
+import { SessionAudio } from '../src/game/sessionAudio.ts';
+it('x', () => {
+  const rows = Object.values(CORE_WEAPONS).filter((d) => d.kind === 'projectile').map((d) => {
+    const plays: string[] = []; const audio: any = new Proxy({}, { get: (_t, k) => (k === 'play' ? (id: string) => void plays.push(id) : () => undefined) });
+    let err = '';
+    try { const a: any = Object.create(SessionAudio.prototype); Object.assign(a, { audio, seats: [], localSlot: () => 0, armorBreaks: { event: () => false }, localOf: (s: number) => (s === 0 ? { slot: () => 0 } : null), hitSound: () => undefined });
+      for (const s of [5, 0]) { a.event({ e: 'shot', s, w: d.id, from: [0, 1, 0], to: [], hit: [] }, () => [], 0); plays.push('|'); } } catch (e) { err = String(e); }
+    return [d.id, muzzleEffectFor(d)?.id ?? 'NONE', plays.join(','), d.heard ?? '', err].join('  ');
+  });
+  writeFileSync(process.env.OUT!, rows.join('\n')); expect(rows.length).toBeGreaterThan(0);
+});
