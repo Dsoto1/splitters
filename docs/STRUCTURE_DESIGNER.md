@@ -104,7 +104,7 @@ the mode tabs. It opens:
   copy's anchor so the copies stay where they stand (none jumps). A mirrored copy is turned over about the middle of
   its footprint, which moves as the structure gets wider or narrower; its anchor makes up for that too, on Save, on
   Edit in place, a room joined, a plinth's steps and Update to a newer version (`copyInPlace`, editor/buildTool.ts;
-  until 2026-12-22 it jumped by up to 16 m).
+  until 2026-12-22 it jumped, by 8 m or more).
 
 ## 4. Placing it on a map
 
