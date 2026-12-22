@@ -123,12 +123,15 @@ workflow_dispatch; 321 on check branches incl. trains, 87 on main), every attemp
 | 50975105983 (`fixes-b-20261222`, red: `splitscreen6`) | 20 | 33.1 / 23.0 | 2 of 130 (`breakthrough`, `splitscreen6`) | **1** (`splitscreen6`: 852 s for the attempt, 867 s left) | 0 | 456 | 22.6 / 38.4 / 40.6 |
 | 50975470404 (`art02-frieze`, green, attempt 1) | 20 | 31.3 / 21.0 | 0 of 127 | 0 | 0 | 456 | 13.4 / 41.5 / 47.3 |
 | 50981897734 (`cq01-recoil-r2`, green, attempt 1) | 20 | **40.4** / 27.4 | 1 of 127 (`sceneretention`) | 0 | 0 | 528 | 20.5 / 25.1 / 29.6 |
+| 50995418248 (lane A's train 065810, green, attempt 1) | 20 | 31.4 / 22.3 | 0 of 127 | 0 | 0 | 468 | 0.1 / 7.4 / 12.0 |
+| 51005274925 (`fix-mm-save`, green, attempt 1) | 20 | 30.9 / 22.6 | 0 of 127 | 0 | 0 | 456 | 0.1 / 9.1 / 12.0 |
 
 Left out: runs cancelled by a newer push, runs with a partial plan (1 to 2 jobs), and 50912461192 (release 0.12.0's first
 commit, 16 jobs: it was made before the trial's file reached it).
 
-**After eight full runs (07:20 UTC, 22 Dec).** No job was cut at the deadline. Six flows of about 1,020 missed their first
-attempt (5.9 per 1,000; the baseline's 38,541 flow runs: 8.5); five passed on their retry. One retry never started:
+**After ten full runs (08:50 UTC, 22 Dec).** No job was cut at the deadline. Six flows of 1,274 missed their first
+attempt (4.7 per 1,000; the baseline's 38,541 flow runs: 8.5); five passed on their retry. The two newest ran alone, 45 and
+48 minutes from push to green, with no miss. One retry never started:
 `splitscreen6` is estimated at about 280 s, so no retry is kept for it (the reserve starts at 400 s), and its failing attempt took 852 s
 of the job. The 40-minute job was `sceneretention`'s two attempts (1,615 s together) on R2's shard 2: the reserve held, with 1 minute
 45 seconds to spare. **Overlap is what costs:** alone, a full run took 42 to 60 minutes;
