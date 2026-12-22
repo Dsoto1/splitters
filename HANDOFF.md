@@ -5,10 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-22 23:05 UTC, independent asset review; this branch only): `in-house-replacements`, the review report on replacing Kenney and Quaternius assets (GPT MASTER 613d8862a, "Parallel Claude reviews"; owner approved publishing on GitHub, 2026-12-22)
+## Done, claim released (2026-12-22 23:07 UTC; claimed 23:05, independent asset review; this branch only): `in-house-replacements`, the review report on replacing Kenney and Quaternius assets (GPT MASTER 613d8862a, "Parallel Claude reviews"; owner approved publishing on GitHub, 2026-12-22)
 - **File:** `docs/reviews/in-house-replacements.md` and this section, on `claude/vigilant-fermat-6ntl2e` alone. Nothing else is written: no code, maps, assets, queue, lane notes or GPT files. No map format number.
 - **Reviewed revision:** main 1b88e1e70, with the first pass on 8db5f91c5; both lanes' notes (`wip/notes-lead` 2b95a74e3, `wip/notes-b` 7880c5159).
 - **Scope:** which in-house pieces to build first, how old IDs, collision, cover and saved maps are kept, order, risks and rollback. Evidence and proposals only: no builds, tests, CI or captures; no feature start, landing or removal. Migration timing stays with the owner.
+- **Result:** `docs/reviews/in-house-replacements.md` at a8fd3b3ef, Complete. Read from code, maps and model files; nothing was rendered, built or run. For the leads: the scenery past the border has no owner yet, the alias test doesn't compare finer collision boxes, and an older guest refuses a map that names a new kit piece.
 - Not for a train: no Ready to land entry.
 
 ## St. Jasper's pool exit and chapel ground tear, `wip/stj-pool-chapel` (helper of lane B's lead, 2026-12-12; owner's live TDM report on St. Jasper's: bots stay in the pool; a torn edge round the paving by the chapel)
