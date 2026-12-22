@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -29,8 +30,31 @@ export const FULL_RATE_M = 40;
 export const SLOW_RATE_M = 120;
 /** Frames between measurements of a batch's bounds while its copies only spin and bob. */
 const BOUNDS_EVERY = 30;
-/** What a shadow-only mesh keeps of its model. */
-const CASTER_KINDS: ReadonlySet<string> = new Set([VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind]);
+/** What the depth needs of a model: where it is, which way it faces (the normal bias) and its picture's cut-outs. */
+const CASTER_KINDS = [VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind];
+
+/**
+ * Give `mesh` a geometry of its own that stands on `source`'s buffers, so its copies are its own and its shape costs no
+ * memory. False when there is nothing to share (no index buffer yet). The source's geometry must outlive the mesh.
+ */
+function shareShape(source: Mesh, mesh: Mesh): boolean {
+  const from = source.geometry;
+  const index = from?.getIndexBuffer();
+  if (!from || !index || !from.getVertexBuffer(VertexBuffer.PositionKind)) return false;
+  const engine = source.getEngine();
+  const shape = new Geometry(`${mesh.name}_shape`, source.getScene());
+  for (const kind of CASTER_KINDS) {
+    const b = from.getVertexBuffer(kind);
+    if (b) shape.setVerticesBuffer(new VertexBuffer(engine, b.getWrapperBuffer(), kind, { updatable: false, stride: b.byteStride, offset: b.byteOffset, size: b.getSize(), type: b.type, normalized: b.normalized, useBytes: true, takeBufferOwnership: false }));
+  }
+  // Each geometry releases its index buffer once.
+  index.references++;
+  shape.setIndexBuffer(index, from.getTotalVertices(), from.getTotalIndices(), index.is32Bits);
+  // After a lost context the engine makes it again from these; setIndexBuffer leaves none.
+  (shape as unknown as { _indices: unknown })._indices = from.getIndices();
+  shape.applyToMesh(mesh);
+  return true;
+}
 
 export class PickupBatch {
   private readonly batches = new Map<Mesh, Batch>();
@@ -95,9 +119,7 @@ export class PickupBatch {
     const meta = mesh.metadata as { castsNoShadow?: boolean } | null;
     if (meta?.castsNoShadow || !perfOn('pickupshadows')) return null;
     const caster = mesh.clone(`${mesh.name}_shadow`, null, true, false)!;
-    caster.makeGeometryUnique();
-    // The depth needs where it is, which way it faces (the normal bias) and its picture's cut-outs, nothing else.
-    for (const kind of caster.getVerticesDataKinds()) if (!CASTER_KINDS.has(kind)) caster.removeVerticesData(kind);
+    if (!shareShape(source, caster)) caster.makeGeometryUnique();
     const matrices = new Float32Array(16);
     // One (empty) copy from the start, so its shaders are the thin-instanced ones from the first check on.
     caster.thinInstanceSetBuffer('matrix', matrices, 16, false);
