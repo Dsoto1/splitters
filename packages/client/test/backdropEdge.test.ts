@@ -200,6 +200,15 @@ describe('the ground past the edge of a map meets the map', () => {
     expect(looseSides(cut).length).toBeGreaterThan(0);
   });
 
+  it('spends nothing on the edge where water lies outside, flat under every floor', () => {
+    const doc = bumpy(1.25);
+    const { cols, rows, spacing } = doc.terrain!;
+    doc.backdrop!.ground = 'water';
+    const out = outside(doc);
+    expect(out.triangles).toBe(2 * 14 * 2 * (Math.round(((cols - 1) * spacing) / 4) + Math.round(((rows - 1) * spacing) / 4)));
+    for (const { x, z, edge } of pastEdge(doc.terrain!)) if (out.at(x, z)! > edge) throw new Error(`stands over the edge at ${x}, ${z}`);
+  });
+
   it('carries the trees and rocks near the edge: they stand on the ground that is drawn', () => {
     for (const spacing of [2, 2.5]) {
       const out = outside(bumpy(spacing));

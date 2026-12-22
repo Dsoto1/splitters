@@ -363,8 +363,10 @@ export class BackdropVisuals {
     // On terrain the mesh starts at the grid's own edge points, where the map's ground bends too: a straight line between
     // other points stands over it in places, and the sky shows underneath. Where walls or bounds reach a little past the
     // ground, a level strip (ring -1 to 0) fills what lies between; where they reach far past it (a map's ground under a
-    // part of it only), the land starts at the area's edge.
-    const own = t && pastTerrain(area, t) <= EDGE_STRIP ? terrainRim(t, area) : null;
+    // part of it only), the land starts at the area's edge. (Water lies flat under every floor, so nothing can stand over
+    // the edge: there only a strip to fill needs the terrain's own points.)
+    const past = t ? pastTerrain(area, t) : Infinity;
+    const own = t && past <= EDGE_STRIP && (ground !== 'water' || past > 0.01) ? terrainRim(t, area) : null;
     const rim: RimPoint[] = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0, far: true }));
     // The belt stands at the places it always did, on the ground as it is drawn now; the far plain stays where it was.
     this.ground = { per, edgeHeights: own ? per.map(([x, z]) => rimHeightAt(t!, area, x, z)) : edgeHeights, plain };

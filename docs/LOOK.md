@@ -205,8 +205,8 @@ a dip it stood above the map's edge, and the sky showed under it as a thin brigh
 49 maps). Where walls or bounds reach up to 12 m past the terrain (`EDGE_STRIP`), a level strip fills what lies between;
 farther than that (the coverage map, 364 m) the land starts at the area's edge as before. The far plain and scenery keep
 their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
-itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 4 % more
-triangles (all 49 maps together; Iron Coast, the largest, 9,800 → 11,272).
+itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
+triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
