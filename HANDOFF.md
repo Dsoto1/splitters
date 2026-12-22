@@ -5,9 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-22 23:05 UTC, independent review session; owner approved): CQ01-PROJ-SHOT review, branch `claude/upbeat-mccarthy-ruzqoh`
+## DONE, claim released (claimed 2026-12-22 23:05 UTC, independent review session; owner approved): CQ01-PROJ-SHOT review, branch `claude/upbeat-mccarthy-ruzqoh`; closed 23:05 UTC
 - **File:** `docs/reviews/cq01-proj-shot.md` only, and this claim. Reviewed revision: main 1b88e1e70, with lane B's notes 7880c5159 and GPT's MASTER 613d8862a.
 - **Scope:** reading and planning only (GPT's MASTER, "Parallel Claude reviews"). No map format number, code, tests, checks or landing. Lane B's weapons session keeps CQ01-P1-ACTIONS and CQ01-PROJ-SHOT.
+- **Result:** report Complete. Option A is sound; Arena Disc needs the event on its own exit; play a fresh 368-match baseline after SPAWN-DOUBLE and DIAGONAL-STOP. Nothing to land.
 
 ## St. Jasper's pool exit and chapel ground tear, `wip/stj-pool-chapel` (helper of lane B's lead, 2026-12-12; owner's live TDM report on St. Jasper's: bots stay in the pool; a torn edge round the paving by the chapel)
 - **Claim: no map format number, no protocol change, no hand edits to maps/*.json.** Expected files: shared bot movement / navmesh (`bots/` nav links, ladders, water, `sim/` movement only where the cause is), the ground/floor sealing code in client or shared terrain (only where the cause is), unit tests under `packages/shared/test/` (or the client's), docs (a note in docs/BOTS.md or docs/LOOK.md, CHANGELOG, QUEUE), pictures `docs/pictures/stj-chapel-tear-*.jpg`, `docs/pictures/stj-pool-exit*.jpg`. If the map's data needs a change it is reported for MapMaker, not edited. Not touched: lane A's files (frameGovernor, godotVfx, eventFx, splatDecals, splatSurfaces, blastMarks, freshMaterials, vfx.json, `editor/`, the Structure Designer).
