@@ -26291,13 +26291,17 @@ async function splitscreen8Flow(browser) {
     const e = o.ear();
     const at = { x: e.pos.x + Math.sin(e.yaw) * 3, y: e.pos.y, z: e.pos.z + Math.cos(e.yaw) * 3 };
     const near = a.earNear(at);
+    // (Another sound of the world by them still rings, as a bullet's strike or a fighter's gun can: the one read below is
+    // the one played here, not the first of theirs that is found. CI read a voice 18.9 m off so, run 50974058178.)
+    a.play('footstep', { at: { x: e.pos.x + Math.sin(e.yaw) * 9, y: e.pos.y, z: e.pos.z + Math.cos(e.yaw) * 9 }, reach: 0.5 });
+    const ringing = new Set(a.voices);
     const before = { ...a.stats };
     const made = window.__panners.length;
     // (A step carries 30 m; `reach` halves it, so the yard is wide enough.)
     a.play('footstep', { at: { x: at.x, y: at.y + 300, z: at.z }, reach: 0.5 });
     const culled = a.stats.culled - before.culled;
     a.play('footstep', { at, reach: 0.5 });
-    const voice = a.voices.find((v) => v.ear === 1) ?? null;
+    const voice = a.voices.find((v) => v.ear === 1 && !ringing.has(v)) ?? null;
     window.__loop = a.loop('footstep', { at, gain: 0 });
     window.__loopAt = at;
     window.__loopPanner = window.__panners.at(-1);
