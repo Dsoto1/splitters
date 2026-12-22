@@ -90,12 +90,16 @@ export function textHandler(conn: DataConnection, cb: (text: string) => void, o:
     noteLink(`we close it: ${noted}`);
     conn.close();
   };
-  /** A whole message to the game. One it can't read closes the link too; its error quotes the message, so the link's record (fixed words only) says just that. */
+  /**
+   * A whole message to the game. One it can't take closes the link too. A parse error quotes the message, so it is said in
+   * fixed words; another error is the game's own fault, and only the console has its words (the link's record never).
+   */
   const hand = (text: string) => {
     try {
       cb(text);
     } catch (e) {
-      abuse((e as Error).message, "a message we couldn't read");
+      const unread = "a message we couldn't read";
+      abuse(e instanceof SyntaxError ? unread : `a message we couldn't use: ${(e as Error).message}`, unread);
     }
   };
   return (data) => {

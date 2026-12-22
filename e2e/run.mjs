@@ -25,6 +25,7 @@ import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
+import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -268,20 +269,11 @@ function joinWatch(page) {
   if (joinLogs.has(page)) return page;
   const lines = [];
   const began = Date.now();
-  // (PeerJS's words name the game by its join code: left out.)
-  const add = (text) => lines.push(`${((Date.now() - began) / 1000).toFixed(0)} s ${text.replace(/tiletrigger-\w+/gi, 'the game').slice(0, 160)}`) > 40 && lines.shift();
+  const add = (text) => lines.push(pageLine((Date.now() - began) / 1000, text)) > 40 && lines.shift();
   joinLogs.set(page, lines);
   page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && add(m.text()));
-  // (Which file, without its query: a join link's carries the game's code and party.)
-  const file = (url) => {
-    try {
-      return new URL(url).pathname;
-    } catch {
-      return 'a request';
-    }
-  };
-  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${file(r.url())}`));
-  page.on('response', (r) => r.status() >= 400 && add(`${r.status()} ${file(r.url())}`));
+  page.on('requestfailed', (r) => add(`${r.failure()?.errorText ?? 'failed'} ${requestedFile(r.url())}`));
+  page.on('response', (r) => r.status() >= 400 && add(`${r.status()} ${requestedFile(r.url())}`));
   return page;
 }
 
@@ -307,14 +299,9 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
   // (The host's page from here on: it warns when it closes a friend's link, "closing Friend's link: silent 21 s (loading)".)
   if (host) joinWatch(host);
   const t0 = Date.now();
-  const said = async () => {
-    const lines = joinLogs.get(page) ?? [];
-    const hosts = (host && joinLogs.get(host)) || [];
-    // Both ends of the link, in each page's own time: "closed" alone didn't say who closed it (docs/FLAKES.md, "The hosted-match joins").
-    const mine = await linkEvents(page);
-    const theirs = host ? await linkEvents(host) : '';
-    return `${lines.length ? `; the page said: ${lines.slice(-6).join(' / ')}` : ''}${hosts.length ? `; the host said: ${hosts.slice(-6).join(' / ')}` : ''}${mine ? `; its link: ${mine}` : ''}${theirs ? `; the host's links: ${theirs}` : ''}`;
-  };
+  // Both ends of the link, in each page's own time: "closed" alone didn't say who closed it (docs/FLAKES.md, "The hosted-match joins").
+  const line = async (why = '') =>
+    joinLine({ why, after: (Date.now() - t0) / 1000, page: joinLogs.get(page), host: host ? joinLogs.get(host) : [], link: await linkEvents(page), hostLinks: host ? await linkEvents(host) : '' });
   const out = await page
     .waitForFunction(() => {
       if (window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown') return { ok: true, why: '' };
@@ -322,20 +309,19 @@ async function joinOutcome(page, timeout, { polling, host = null } = {}) {
       return /^(Disconnected:|Couldn't rejoin)/.test(status) ? { ok: false, why: status } : null;
     }, null, { timeout, ...(polling ? { polling } : {}) })
     .then((h) => h.jsonValue(), () => null);
-  const after = `after ${Math.round((Date.now() - t0) / 1000)} s`;
   if (out?.ok) {
     // One line of a good join too, to lay beside a failed one's (is a 404 in it part of every join?).
-    console.log(`joined ${after}${await said()}`);
+    console.log(await line());
     return out;
   }
-  if (out) return { ok: false, why: `${out.why}, ${after}${await said()}` };
+  if (out) return { ok: false, why: await line(out.why) };
   const stood = await page
     .evaluate(() => {
       const t = window.__cs?.transport;
       return JSON.stringify({ phase: window.__cs?.phase?.() ?? null, inventory: window.__cs?.local?.inventory?.size ?? null, status: document.getElementById('menu-status')?.textContent ?? null, banner: document.getElementById('reconnect')?.textContent ?? null, linked: t?.linked ?? null, welcomed: t?.welcomed ?? null, hidden: document.hidden });
     })
     .catch((e) => `the page didn't answer: ${String(e.message ?? e).slice(0, 120)}`);
-  return { ok: false, why: `not in play ${after}: ${stood}${await said()}` };
+  return { ok: false, why: await line(`not in play: ${stood}`) };
 }
 
 async function until(pred, ms) {

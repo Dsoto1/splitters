@@ -54,7 +54,7 @@ describe("the record of a hosted match's links (window.__net.links)", () => {
     expect(said()).toEqual(['friend 2: open', 'friend 2: channel error data-channel-failure', 'friend 2: channel error unknown', 'friend 2: channel error unknown']);
   });
 
-  it("a message this page can't read closes the link, and the record quotes none of it", () => {
+  it("a message this page can't read closes the link, and neither the record nor the console quotes it", () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     let open = true;
     const conn = { get open() { return open; }, close: () => void (open = false) } as unknown as Parameters<typeof textHandler>[0];
@@ -65,8 +65,19 @@ describe("the record of a hosted match's links (window.__net.links)", () => {
     expect(heard).toEqual([{ t: 'hello' }]);
     expect(open).toBe(false);
     expect(said()).toEqual(["we close it: a message we couldn't read"]);
-    // (The browser's console keeps the reason in full, as before.)
-    expect(warned.mock.calls[0]?.[0]).toMatch(/^closing a connection: /);
+    expect(warned.mock.calls).toEqual([["closing a connection: a message we couldn't read"]]);
+    warned.mockRestore();
+  });
+
+  it("a message the game stumbles over closes the link: the console has the error's words, the record doesn't", () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let open = true;
+    const conn = { get open() { return open; }, close: () => void (open = false) } as unknown as Parameters<typeof textHandler>[0];
+    const take = textHandler(conn, () => { throw new TypeError('no such slot'); }, { limits: { maxBytes: 1000, maxChunks: 4, maxPartials: 2, timeoutMs: 1000 } });
+    take('{"t":"snapshot"}');
+    expect(open).toBe(false);
+    expect(said()).toEqual(["we close it: a message we couldn't read"]);
+    expect(warned.mock.calls).toEqual([["closing a connection: a message we couldn't use: no such slot"]]);
     warned.mockRestore();
   });
 
