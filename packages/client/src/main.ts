@@ -860,8 +860,8 @@ class App {
       onExit: (reason, travel) => {
         forgetLiveMatch();
         // The host changed map (or the rotation moved on): the same rules, players and bot skill there (Host game friends follow).
-        // Another map (the host's Change map, a rotation): no longer the Story stage.
-        if (reason === 'travel') this.storyRun = null;
+        // Another map (the host's Change map, a rotation): no longer the Story stage. Play again is: lost, then won there, it is won.
+        if (reason === 'travel' && !travel?.again) this.storyRun = null;
         if (reason === 'travel' && travel?.host) {
           if (travel.host.botSet !== undefined) this.botSet = travel.host.botSet;
           return this.playLocal(travel.host.map, travel.host.rules, travel.host.fill, travel.host.skill, undefined, travel.hosting);

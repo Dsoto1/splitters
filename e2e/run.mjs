@@ -19989,13 +19989,21 @@ async function storyFlow(browser) {
   check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
   // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
   check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
-  // The match's own end decides it, played three times on the page to its final score (the host's End match and
-  // Restart): lost, it counts in the career and Story stays as it was; won, the map is won; won again, nothing more.
+  // The match's own end decides it, played three times on the page to its final score (the host's End match): lost, it
+  // counts in the career and Story stays as it was; won on the card's Play again, the map is won (that starts a new
+  // match, still this stage's: STORY-PLAY-AGAIN); won once more after the host's Restart, nothing more.
   // (The career's clock is moved back each time: a match you were in for under half a minute doesn't count.)
   const kept = () => page.evaluate(() => ({ career: JSON.parse(localStorage.getItem('tiletrigger.career') ?? 'null'), story: JSON.parse(localStorage.getItem('tiletrigger.campaign') ?? 'null') }));
-  const playOut = async (us, them, nth) => {
-    if (nth > 1) await sim(page, (m) => m.restartMatch());
-    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.career()?.done === false, null, { timeout: T(30000) }).then(() => true, () => false);
+  const next = {
+    again: async () => {
+      const card = await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && !!document.getElementById('am-again'), null, { timeout: T(30000) }).then(() => true, () => false);
+      if (card) await page.evaluate(() => document.getElementById('am-again').click());
+    },
+    restart: () => sim(page, (m) => m.restartMatch()),
+  };
+  const playOut = async (us, them, nth, start) => {
+    if (start) await next[start]();
+    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.career()?.done === false, null, { timeout: T(start === 'again' ? 120000 : 30000) }).then(() => true, () => false);
     await page.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
     await sim(
       page,
@@ -20011,9 +20019,9 @@ async function storyFlow(browser) {
   };
   const lost = playing && (await playOut(3, 9, 1));
   check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
-  const saved = playing && (await playOut(9, 3, 2));
-  check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won at its end, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
-  const again = playing && (await playOut(9, 3, 3));
+  const saved = playing && (await playOut(9, 3, 2, 'again'));
+  check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
+  const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
   await menu();
   await page.click('#nav-story');
