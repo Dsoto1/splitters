@@ -190,6 +190,7 @@ export class BackdropVisuals {
     if (!t) {
       t = new Texture(versioned(`${import.meta.env.BASE_URL}${sky.file}`), this.scene, true, false);
       t.coordinatesMode = Texture.FIXED_EQUIRECTANGULAR_MODE;
+      t.anisotropicFilteringLevel = 1; // No line where the picture meets itself (buildSky).
       this.skyTextures.set(sky.file, t);
       this.skyParts.materials.push(t);
     }
@@ -297,6 +298,9 @@ export class BackdropVisuals {
     mat.specularColor = Color3.Black();
     const tex = kept ?? (sky.file ? new Texture(versioned(`${import.meta.env.BASE_URL}${sky.file}`), this.scene, true, false) : starfield(this.scene));
     tex.coordinatesMode = Texture.FIXED_EQUIRECTANGULAR_MODE;
+    // Due west the picture's two ends meet: a pixel block across the join seems to span the whole picture, and Babylon's
+    // default filter (4) averages places all round the sky there, drawn as a bright upright line (docs/LOOK.md).
+    tex.anisotropicFilteringLevel = 1;
     mat.reflectionTexture = tex;
     mat.reflectionTexture.level = dim;
     if (alpha < 1) {

@@ -21,6 +21,7 @@ import {
   inEditRegion,
   newMapDocument,
   openingCommand,
+  regionTest,
   roomCommand,
   updateVisibleFaces,
   visibleFaces,
@@ -176,5 +177,24 @@ describe("a Save's redraw keeps what the ground change didn't reach (docs/FLAKES
     const [x0, z0, x1, z1] = r[0]!;
     expect(x1 - x0).toBeLessThanOrEqual(3 * t.spacing);
     expect(z1 - z0).toBeLessThanOrEqual(2 * t.spacing);
+  });
+});
+
+describe('asking a region of many points', () => {
+  it('says what inEditRegion says, on the edges too, for a few rectangles and for thousands', () => {
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const n of [0, 3, 40, 2000]) {
+      const region = Array.from({ length: n }, () => {
+        const [x, z] = [Math.round(rand() * 400 - 200), Math.round(rand() * 300 - 150)];
+        // (Some as wide as the map.)
+        const wide = rand() < 0.02;
+        return [x, z, x + (wide ? 900 : rand() * 20), z + (wide ? 900 : rand() * 9)] as const;
+      });
+      const inside = regionTest(region);
+      const points = [...Array.from({ length: 500 }, () => [rand() * 500 - 250, rand() * 400 - 200]), ...region.slice(0, 200).flatMap((r) => [[r[0], r[1]], [r[2], r[3]], [r[2] + 1e-6, r[3]]])] as [number, number][];
+      for (const [x, z] of points) expect(inside(x, z), `${n} at ${x}, ${z}`).toBe(inEditRegion(region, x, z));
+    }
+    expect(regionTest(null)(1e9, 0)).toBe(true);
   });
 });
