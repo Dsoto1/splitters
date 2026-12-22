@@ -1157,8 +1157,10 @@ export class EditorView {
     const region = this.boxRegion;
     this.boxRegion = undefined;
     // (A light's fixture is made to reach the ceiling over it: where ceilings may have changed (all over when another level
-    // is drawn), the lights are asked again.)
+    // is drawn), the lights are asked again, there among the boxes over the edit alone.)
     const overhead = on?.ceilings === this.scenario.ceilings ? null : region ? regionTest(region) : () => true;
+    let overEdit: readonly WorldBox[] | null = null;
+    const ceilingsAt = (x: number, z: number) => (region && overhead?.(x, z) ? (overEdit ??= boxesRound(this.scenario.ceilings, region)) : this.scenario.ceilings);
     let again: readonly EditRect[] | null = null;
     if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || on.ceilings !== this.scenario.ceilings) {
       // (The ground asked for is the one the map was last drawn with: `region` is what that drawing changed.)
@@ -1188,7 +1190,7 @@ export class EditorView {
       let m = this.markers.get(e.id);
       // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
       if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;
-      const gap = e.kind !== 'light' ? 0 : m?.placed === e && !overhead?.(e.position[0], e.position[2]) ? m.gap! : fixtureGap(this.scenario.ceilings, e);
+      const gap = e.kind !== 'light' ? 0 : m?.placed === e && !overhead?.(e.position[0], e.position[2]) ? m.gap! : fixtureGap(ceilingsAt(e.position[0], e.position[2]), e);
       if (gap) key += `|gap:${gap}`;
       if (m && m.key !== key) {
         this.nodeEntity.delete(m.node);
@@ -2212,6 +2214,24 @@ const PROP_REACH = 6;
  */
 const RETIRED_MAX = 1024;
 const RETIRED_EACH = 2;
+
+/** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */
+function boxesRound(boxes: readonly WorldBox[], region: readonly EditRect[]): WorldBox[] {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const r of region) {
+    x0 = Math.min(x0, r[0]);
+    z0 = Math.min(z0, r[1]);
+    x1 = Math.max(x1, r[2]);
+    z1 = Math.max(z1, r[3]);
+  }
+  const out: WorldBox[] = [];
+  for (const b of boxes) {
+    const { min, max } = b.yaw || b.pitch || b.roll ? worldBoxBounds(b) : b;
+    if (min[0]! <= x1 && max[0]! >= x0 && min[2]! <= z1 && max[2]! >= z0) out.push(b);
+  }
+  return out;
+}
+
 /** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
 const PATH_KEEP_MARGIN = 6;
 
