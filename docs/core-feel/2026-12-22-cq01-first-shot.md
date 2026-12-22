@@ -37,6 +37,11 @@ Players get the match in its own worker, which keeps 60 ticks/s whatever the pag
 
 It never stands: a long frame hands over its inputs at once (15 at most) and the match clears them before the next.
 
+**A running clock, first shots measured** (`running.mjs`; main, match in its worker, seat 2, small and Low, about 6
+frames/s; three fresh pages). From the round leaving on the player's page to the clip on their character: first shots
+184, 166 and 187 ms; the later ones 101-190 ms. That is the next drawn frame each time. (8 rounds only: at 6 frames/s the
+probe's short taps were often missed, and this machine can't show 60 frames/s.)
+
 What is left in real play, by the code rather than measured on a fast machine:
 - Just after a hitch of 250 ms or more, a shot can reach the match (and other players) up to about a quarter second late.
   That is the hitch being caught up. The shooter's own gun shows it at once, and with R1 so does seat 1's body.
