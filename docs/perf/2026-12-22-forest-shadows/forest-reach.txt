@@ -1,0 +1,40 @@
+day cycle: 0h 40°, 1h 39°, 2h 35°, 3h 28°, 4h 20°, 5h 9°, 6h 6°, 7h 16°, 8h 31°, 9h 44°, 10h 54°, 11h 60°, 12h 62°, 13h 60°, 14h 54°, 15h 44°, 16h 31°, 17h 16°, 18h 6°, 19h 7°, 20h 18°, 21h 28°, 22h 35°, 23h 39°
+
+apex_ring: 1958 trees and bushes, sun 43°; within 5/10/20 m of the bounds 386/560/1041; heights 0.8-27.1 m
+  shadow never meets the map with its own sun: 1507 (77%), at any hour of the day cycle: 461 (24%)
+  furthest tree whose shadow does, own sun: 19 m; any hour: 74 m
+  cast (one copy each, average over 36 places): today 61k (most 265k); lightest past 0 m 41k (most 144k), 10 m 49k (most 185k), 20 m 58k (most 240k); without the ones that never reach (own sun) 18k (most 75k), both with 0 m 11k (most 36k)
+
+backwoods: 2222 trees and bushes, sun 48°; within 5/10/20 m of the bounds 331/490/958; heights 0.8-26.5 m
+  shadow never meets the map with its own sun: 1808 (81%), at any hour of the day cycle: 992 (45%)
+  furthest tree whose shadow does, own sun: 19 m; any hour: 77 m
+  cast (one copy each, average over 36 places): today 308k (most 426k); lightest past 0 m 177k (most 215k), 10 m 233k (most 263k), 20 m 281k (most 345k); without the ones that never reach (own sun) 99k (most 209k), both with 0 m 45k (most 60k)
+
+cedar_lane: 1342 trees and bushes, sun 43°; within 5/10/20 m of the bounds 117/197/436; heights 0.8-27.1 m
+  shadow never meets the map with its own sun: 1184 (88%), at any hour of the day cycle: 797 (59%)
+  furthest tree whose shadow does, own sun: 24 m; any hour: 78 m
+  cast (one copy each, average over 36 places): today 569k (most 626k); lightest past 0 m 216k (most 220k), 10 m 322k (most 342k), 20 m 454k (most 490k); without the ones that never reach (own sun) 125k (most 203k), both with 0 m 26k (most 27k)
+
+fernwood_moon: 2940 trees and bushes, sun 9°; within 5/10/20 m of the bounds 501/721/1385; heights 0.8-27.2 m
+  shadow never meets the map with its own sun: 1651 (56%), at any hour of the day cycle: 1029 (35%)
+  furthest tree whose shadow does, own sun: 101 m; any hour: 101 m
+  cast (one copy each, average over 36 places): today 192k (most 349k); lightest past 0 m 121k (most 143k), 10 m 155k (most 229k), 20 m 176k (most 286k); without the ones that never reach (own sun) 98k (most 326k), both with 0 m 58k (most 137k)
+iron_coast.json TypeError: this.styler.groundScale is not a function
+
+market_town: 1898 trees and bushes, sun 48°; within 5/10/20 m of the bounds 267/389/770; heights 0.8-27.1 m
+  shadow never meets the map with its own sun: 1574 (83%), at any hour of the day cycle: 884 (47%)
+  furthest tree whose shadow does, own sun: 20 m; any hour: 78 m
+  cast (one copy each, average over 36 places): today 388k (most 499k); lightest past 0 m 214k (most 251k), 10 m 283k (most 305k), 20 m 348k (most 404k); without the ones that never reach (own sun) 111k (most 223k), both with 0 m 45k (most 49k)
+norman_shores.json TypeError: this.styler.groundScale is not a function
+primeval_park.json TypeError: this.styler.surfaceMaterial is not a function
+shingle_point.json TypeError: this.styler.surfaceMaterial is not a function
+
+verdant_ziggurat: 1398 trees and bushes, sun 20°; within 5/10/20 m of the bounds 132/214/473; heights 0.8-27.2 m
+  shadow never meets the map with its own sun: 1090 (78%), at any hour of the day cycle: 772 (55%)
+  furthest tree whose shadow does, own sun: 68 m; any hour: 76 m
+  cast (one copy each, average over 36 places): today 529k (most 586k); lightest past 0 m 222k (most 228k), 10 m 320k (most 348k), 20 m 439k (most 472k); without the ones that never reach (own sun) 181k (most 339k), both with 0 m 50k (most 51k)
+
+vinefall_sanctum: 1798 trees and bushes, sun 20°; within 5/10/20 m of the bounds 229/346/699; heights 0.8-27.1 m
+  shadow never meets the map with its own sun: 1313 (73%), at any hour of the day cycle: 875 (49%)
+  furthest tree whose shadow does, own sun: 60 m; any hour: 78 m
+  cast (one copy each, average over 36 places): today 404k (most 518k); lightest past 0 m 222k (most 254k), 10 m 289k (most 308k), 20 m 361k (most 431k); without the ones that never reach (own sun) 159k (most 356k), both with 0 m 70k (most 75k)
