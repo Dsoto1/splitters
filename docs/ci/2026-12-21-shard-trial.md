@@ -116,6 +116,24 @@ workflow_dispatch; 321 on check branches incl. trains, 87 on main), every attemp
 | Full run | e2e jobs | longest / median job (min) | first attempts missed | retries never started | deadline cuts | e2e runner minutes | queue median / p90 / longest (min) |
 |---|---|---|---|---|---|---|---|
 | 50911611033 (lane A's train 221154, green, attempt 1) | 20 | 29.4 / 20.9 | 0 of 127 flows | 0 | 0 | 438 | 7.5 / 28.9 / 30.0 |
+| 50923489650 (lane B's `fixes-b-client`, green, attempt 1) | 20 | 29.6 / 23.8 | 0 of 127 | 0 | 0 | 470 | 6.0 / 12.2 / 18.3 |
+| 50954993385 (release 0.12.0, green, attempt 1) | 20 | 32.0 / 20.8 | 0 of 127 | 0 | 0 | 447 | 0.1 / 10.9 / 15.7 |
+| 50963404994 (train 032818, green, attempt 1) | 20 | 30.3 / 21.4 | 1 of 127 (`sandgate`) | 0 | 0 | 458 | 0.1 / 6.8 / 7.4 |
+| 50974058178 (`stj-flagpole`, green, attempt 1) | 20 | 33.3 / 20.8 | 2 of 128 (`hostgame`, `splitscreen8`) | 0 | 0 | 443 | 0.0 / 6.5 / 7.8 |
+| 50975105983 (`fixes-b-20261222`, red: `splitscreen6`) | 20 | 33.1 / 23.0 | 2 of 130 (`breakthrough`, `splitscreen6`) | **1** (`splitscreen6`: 852 s for the attempt, 867 s left) | 0 | 456 | 22.6 / 38.4 / 40.6 |
+| 50975470404 (`art02-frieze`, green, attempt 1) | 20 | 31.3 / 21.0 | 0 of 127 | 0 | 0 | 456 | 13.4 / 41.5 / 47.3 |
+| 50981897734 (`cq01-recoil-r2`, green, attempt 1) | 20 | **40.4** / 27.4 | 1 of 127 (`sceneretention`) | 0 | 0 | 528 | 20.5 / 25.1 / 29.6 |
+
+Left out: runs cancelled by a newer push, runs with a partial plan (1 to 2 jobs), and 50912461192 (release 0.12.0's first
+commit, 16 jobs: it was made before the trial's file reached it).
+
+**After eight full runs (07:20 UTC, 22 Dec).** No job was cut at the deadline. Six flows of about 1,020 missed their first
+attempt (5.9 per 1,000; the baseline's 38,541 flow runs: 8.5); five passed on their retry. One retry never started:
+`splitscreen6` is estimated at about 280 s, so no retry is kept for it (the reserve starts at 400 s), and its failing attempt took 852 s
+of the job. The 40-minute job was `sceneretention`'s two attempts (1,615 s together) on R2's shard 2: the reserve held, with 1 minute
+45 seconds to spare. **Overlap is what costs:** alone, a full run took 42 to 60 minutes;
+the three that ran side by side between 05:00 and 07:00 UTC took 85 to 104, because each wants all 20 runners. The work
+done is the same, so two full runs at once finish no sooner than one after the other.
 
 ## Measuring the trial week
 
