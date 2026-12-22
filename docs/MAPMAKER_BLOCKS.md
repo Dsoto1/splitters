@@ -266,9 +266,9 @@ other: landings 1 to 5 and 6 to 10 both write mapActions.ts and setPieceTools.ts
 other rooms of ROOMS.md (classroom, mess hall and so on) need no code: each is furnished once in MapMaker, saved, and
 shipped as content.
 
-**Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82, once St.
-Jasper's halls are emptied and it has solid blocks to spare). Each landing keeps its own merge, so one can be taken back
-alone.
+**Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82). Each landing
+keeps its own merge, so one can be taken back alone. **None of them waits for a map** (section 10). Asked of GPT on 22 Dec:
+6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's first halls need none of 2 to 5.
 
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
@@ -292,7 +292,7 @@ alone.
   fit-outs take their places from the kit's numbers, so both look the same meanwhile.
 - **A wall that is only drawn would fool players.** `trim` is for thin blocks only, 0.4 m at most two ways.
 
-## 7. Questions for the owner
+## 7. Questions for the owner: answered on 22 Dec 2026, all four as picked (✓)
 
 1. **When should MapMaker ask which copies a change is for?** a) ✓ At the first change to a copy; the answer holds while
    that copy stays picked, and the card shows it. b) After every change, as the old plan says. c) Never: a switch on the
@@ -325,3 +325,32 @@ alone.
 - A group's ghost (16 ms a move), one room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.
+
+## 10. What St. Jasper's rooms change in this plan (22 Dec 2026)
+
+The campus session read the plan against its 148 cadet rooms (docs/map-briefs/st_johns/BLOCKS_PLAN_REVIEW.md on its branch,
+693aacbcf; every number below is its own). It fits them. These points are taken in:
+
+1. **Landing 10 lands without the map.** Its test is a room of its own. Each hall then changes over in one step list.
+2. **A fit-out may hold its door leaf,** hung in the room's own doorway: a prop, not a working door. A cadet room's doorway
+   (1.5 m) is too narrow for the bots' routes, and the open leaf carries their way in (120 rooms). Routing knows 14 openings a
+   map; this map has 482. So "in a doorway: left out" doesn't count for a leaf.
+3. **The lane is measured as Dress room will measure it.** Between bunk and desks there are 1.93 m; its 0.2 m grid finds 1.8.
+   Saved as 1.9, the room would refuse itself.
+4. **A hall bay is one side of the hall:** its wall and two rooms, not both sides. 24 of the 148 rooms have a stair, a way in or
+   a corner opposite.
+5. **Two bays side by side share their wall:** the second leaves it out, as linked copies do. The kit doubles it 96 times today.
+6. **Every room in a bay has its own `from`,** so one changed by hand doesn't stop Fit all again for its neighbours; and a bay has
+   the choice "two rooms in one" (7.9 x 5.6 m, six pairs in Harlan Pryce).
+7. **Two washrooms:** the halls' own (8 x 4.2 m) and one made of a cadet room (3.9 x 5.6 m).
+8. **The fit test allows 1 cm, not 5,** and requests 27 (a moved prop sank into the floor; built) and 28 (walls thinner than 20 cm
+   by hand) come before landing 9.
+9. **The looks need models.** "Packed" wants a bare bunk, "lived in" an unmade one and untidy desks; only empty desks exist. They
+   are built in-house first. The model counter shows 120 here where 151 are drawn, so it learns to count variants.
+
+**Drawn only (v82), wider:** at most 0.4 m two ways, or at most 5 cm thick and 1 m the other ways (picture boxes). The kit's own
+pieces may use it too: 294 of the campus's 514 thin blocks stand out at most 12 cm from a wall, lie flat on the floor or hang out
+of reach. A partition (6 cm and more, over 1 m) stays solid. A counter for solid blocks comes with the first landing that is built.
+
+**On section 8, the session's answers agree with the picks:** 1 kept and shown; 2 either; 3 v82 by itself, and early; 4 from 5001;
+5 blocks in a fit-out; 6 fixed names now, while no shipped map holds a building of parts.
