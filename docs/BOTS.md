@@ -962,6 +962,18 @@ The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion
   shoves an enemy at the edge from 7 m and they fall out; in the open it still waits; a teammate in the cone holds its
   fire; the wail and it runs sideways).
 
+## Its own eye (December 2026)
+The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
+full-size one, 1.89 m on a large one (1.18). Against players bots always aimed from there (`aimContext`); four other places took
+the full-size eye. A small bot never hit a Gravity Inverter 5 m off, a large one took 23 rounds, and their throws came
+down 0.5-1 m off. All four now use `ownEye`: shooting an Inverter in the way, grenades (and walkers), the smoke screen,
+laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
+- **Left as they are, they only turn the look or cast a sight line:** `lookAt`, `lookAlongPath`, `keepWatch`, `glanceAt`,
+  `scanFrom`, `checkCorners`, `hearsThrough`, and `noteMines` (a small bot can notice an Inverter over something it can't quite see over).
+- **Right as they are:** `pressReach` and the turn to a button's face (the match measures a press from the full-size eye
+  for everyone), vehicles, turrets, drones and breakables shot as targets (`aimContext`, already the own eye), and a
+  gunner in a seat (`eyeScaleOf`: full-size for everyone).
+
 ## Mines (December 2026)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
