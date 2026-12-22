@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; Diamond Park and others with twelve a side).
+- Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side).
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
