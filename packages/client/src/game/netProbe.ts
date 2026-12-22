@@ -27,6 +27,8 @@ export const netProbe = {
   resyncs: 0,
   /** Friend: far players frozen in a frame (no later snapshot had them yet), summed over frames. */
   frozen: 0,
+  /** What happened to a hosted match's links (linkLog.ts): kept whether the probe is on or not, and by reset(). */
+  links: [] as string[],
   reset(): void {
     this.sent = this.sentChars = this.sentBytes = this.sendMs = 0;
     this.recvBytes = this.recvChars = this.inflateMs = this.parseMs = 0;

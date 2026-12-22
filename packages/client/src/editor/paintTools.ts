@@ -15,10 +15,10 @@ import {
   resolveSurface,
   setEdgeCommand,
   setEdgeGlassCommand,
+  paintLabel,
   structurePaintCommand,
   structurePaintTarget,
   surfaceLayer,
-  SURFACE_SLOT_LABELS,
   targetName,
   groundThemeDef,
   type EdgeStyle,
@@ -225,16 +225,3 @@ export function groundWords(g: GroundLayer): string {
 }
 
 const SCOPE_WORDS: Record<PaintScope, string> = { surface: 'on this surface', sameType: 'on every piece of this type', level: 'on this level', all: 'on the whole map' };
-
-/** The undo label: "Paint walls", "Paint block", "Paint paving across Cage Block", "Reset metal (part of Cage Block)". */
-function paintLabel(t: StructureTarget, clear: boolean, scope: PaintScope, pieceScope: PieceScope): string {
-  const verb = clear ? 'Reset' : 'Paint';
-  if (t.kind === 'block') return `${verb} block${scope === 'surface' ? '' : 's'}`;
-  if (t.kind === 'tile') {
-    const scopeLabel: Record<PaintScope, string> = { surface: '', sameType: ' (all of this piece)', level: ' (whole level)', all: ' (whole map)' };
-    return `${verb} ${SURFACE_SLOT_LABELS[t.slot].toLowerCase()}${scopeLabel[scope]}`;
-  }
-  const what = t.slot ? SURFACE_SLOT_LABELS[t.slot].toLowerCase() : 'block';
-  return pieceScope === 'part' ? `${verb} ${what} (part of ${t.def.displayName})` : `${verb} ${what} across ${t.def.displayName}`;
-}
-
