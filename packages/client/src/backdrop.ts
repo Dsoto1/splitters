@@ -11,7 +11,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
@@ -40,6 +40,8 @@ export class BackdropVisuals {
   private meshes: Mesh[] = [];
   private materials: (StandardMaterial | Texture | RawTexture)[] = [];
   private key = '';
+  /** What the land outside was drawn from (`landKey`), and how many of `meshes` and `materials`, the first ones, are its own. */
+  private land = { key: '', meshes: 0, materials: 0 };
 
   constructor(
     private readonly scene: Scene,
@@ -102,19 +104,49 @@ export class BackdropVisuals {
     const backdrop = resolveBackdrop(doc);
     const area = playArea(doc, boxes);
     const key = JSON.stringify([backdrop, area, doc.classicStructure.theme, dim, doc.timeOfDay ?? null]);
-    if (key === this.key) return backdrop;
+    const land = backdrop.ground === 'none' ? '' : landKey(doc);
+    if (key === this.key) {
+      if (land === this.land.key) return backdrop;
+      // (With models, in play, the belt's plants and props are drawn together with the far forest's: all of it again.)
+      if (!this.models) {
+        this.redrawLand(doc, backdrop, area, land);
+        return backdrop;
+      }
+    }
     this.dispose();
     this.key = key;
     this.dim = dim;
     const sky = this.applySky(backdrop, doc, dim);
     const rand = seeded(doc.metadata.id);
     this.profile = beltProfile(backdrop, doc.classicStructure.theme);
+    this.buildLand(doc, backdrop, area, rand, land);
+    this.buildScenery(backdrop.scenery, area, sky, rand);
+    return backdrop;
+  }
+
+  /** The land past the border and what stands close by on it. */
+  private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
     }
-    this.buildScenery(backdrop.scenery, area, sky, rand);
-    return backdrop;
+    this.land = { key, meshes: this.meshes.length, materials: this.materials.length };
+  }
+
+  /**
+   * MapMaker: the map's edge was sculpted or painted, so the land outside is drawn again to meet it, with what stands on
+   * it; the sky and the far scenery don't depend on the edge and stay.
+   */
+  private redrawLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, key: string): void {
+    for (const m of this.meshes.splice(0, this.land.meshes)) m.dispose();
+    for (const m of this.materials.splice(0, this.land.materials)) m.dispose();
+    const [meshes, materials] = [this.meshes, this.materials];
+    this.meshes = [];
+    this.materials = [];
+    // (The same seed as the first time: everything stands where it stood.)
+    this.buildLand(doc, backdrop, area, seeded(doc.metadata.id), key);
+    this.meshes.push(...meshes);
+    this.materials.push(...materials);
   }
 
   /** Sky picture(s), light, clear colour and haze for the map's sky at its time of day (or the sky's own look). */
@@ -328,29 +360,45 @@ export class BackdropVisuals {
     const edgeHeights = per.map(([x, z]) => edgeHeight(doc, x, z, area.floor));
     const sorted = [...edgeHeights].sort((a, b) => a - b);
     const plain = t ? sorted[Math.floor(sorted.length / 2)]! - 0.5 : area.floor;
-    this.ground = { per, edgeHeights, plain };
-    const rings = [0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+    // On terrain the mesh starts at the grid's own edge points, where the map's ground bends too: a straight line between
+    // other points stands over it in places, and the sky shows underneath. Where walls or bounds reach a little past the
+    // ground, a level strip (ring -1 to 0) fills what lies between; where they reach far past it (a map's ground under a
+    // part of it only), the land starts at the area's edge. (Water lies flat under every floor, so nothing can stand over
+    // the edge: there only a strip to fill needs the terrain's own points.)
+    const past = t ? pastTerrain(area, t) : Infinity;
+    const own = t && past <= EDGE_STRIP && (ground !== 'water' || past > 0.01) ? terrainRim(t, area) : null;
+    const rim: RimPoint[] = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0, far: true }));
+    // The belt stands at the places it always did, on the ground as it is drawn now; the far plain stays where it was.
+    this.ground = { per, edgeHeights: own ? per.map(([x, z]) => rimHeightAt(t!, area, x, z)) : edgeHeights, plain };
+    const strip = rim.some((p) => p.out > 0);
+    const rings = [...(strip ? [-1] : []), 0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+    // Only the edge itself (ring 0, and the strip) needs every point; the land past it goes on from one about every 4 m.
+    const near = strip ? 2 : 1;
+    const starts: number[] = [];
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
     const water = ground === 'water';
     const scale = water ? 8 : this.styler.groundScale(ground);
     // A shoreline border: the land past it drops under the border's sea.
-    const shore = per.map(([x, z]) => borderStyleAt(doc, x, z) === 'water');
-    const sea = Math.min(...edgeHeights.filter((_, i) => shore[i])) - 1.1;
+    const shore = rim.map(({ x, z }) => borderStyleAt(doc, x, z) === 'water');
+    const sea = Math.min(...rim.filter((_, i) => shore[i]).map((p) => p.y)) - 1.1;
     // A coast side draws its own land past the line (borderCoast.ts): the ground here keeps under it.
     const coasts = coastSides(doc, area.floor);
-    per.forEach(([x, z], i) => {
+    rim.forEach(({ x, z, y: edge, out, far }, i) => {
+      starts.push(positions.length / 3);
       const dx = x - area.centre[0];
       const dz = z - area.centre[1];
       const l = Math.hypot(dx, dz) || 1;
-      for (const d of rings) {
-        const px = x + (dx / l) * d;
-        const pz = z + (dz / l) * d;
+      for (const ring of far ? rings : rings.slice(0, near)) {
+        const d = Math.max(0, ring);
+        const from = ring < 0 ? 0 : out + d;
+        const px = x + (dx / l) * from;
+        const pz = z + (dz / l) * from;
         const k = Math.min(1, d / 60);
         const swell = water ? 0 : Math.sin(px * 0.013) * Math.cos(pz * 0.011) * 2.5 * Math.min(1, d / 200);
         // Water sits flat; land leaves the map's edge and settles to the plain.
-        let y = water ? Math.min(area.floor, plain) - 0.4 : edgeHeights[i]! * (1 - k) + plain * k + swell + this.rise(px, pz, d) - (d === 0 ? 0.02 : 0);
+        let y = water ? Math.min(area.floor, plain) - 0.4 : edge * (1 - k) + plain * k + swell + this.rise(px, pz, d) - (d === 0 ? 0.02 : 0);
         if (shore[i] && d > 0) y = Math.min(y, sea - 1.5);
         const coast = coasts.length && d > 0 ? coastHeightAt(coasts, px, pz) : null;
         if (coast !== null) y = Math.min(y, coast - 0.6);
@@ -358,18 +406,34 @@ export class BackdropVisuals {
         uvs.push(px / scale, pz / scale);
       }
     });
-    const n = rings.length;
-    for (let i = 0; i < per.length; i++) {
-      const a = i * n;
-      const b = ((i + 1) % per.length) * n;
-      for (let r = 0; r < n - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+    for (let i = 0; strip && i < rim.length; i++) {
+      const next = (i + 1) % rim.length;
+      const a = starts[i]!;
+      const b = starts[next]!;
+      // (The strip has no width where the area ends with the ground: no triangle there.)
+      if (rim[i]!.out > 0) indices.push(a, a + 1, b + 1);
+      if (rim[next]!.out > 0) indices.push(a, b + 1, b);
     }
+    // (The first point, a corner, always goes on outwards.)
+    const farPoints = rim.flatMap((p, i) => (p.far ? [i] : []));
+    farPoints.forEach((from, f) => {
+      const to = farPoints[f + 1] ?? rim.length;
+      const a = starts[from]!;
+      const b = starts[to % rim.length]!;
+      const edge = (i: number) => starts[i % rim.length]! + near - 1;
+      // The edge's points between two that go on: a fan to the nearer of the two.
+      const mid = from + Math.floor((to - from) / 2);
+      for (let i = from; i < mid; i++) indices.push(edge(i), a + near, edge(i + 1));
+      indices.push(edge(mid), a + near, b + near);
+      for (let i = mid; i < to; i++) indices.push(edge(i), b + near, edge(i + 1));
+      for (let r = near; r < rings.length - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+    });
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
       positions.push(area.centre[0], area.floor - 0.05, area.centre[1]);
       uvs.push(area.centre[0] / scale, area.centre[1] / scale);
-      for (let i = 0; i < per.length; i++) indices.push(c, i * n, ((i + 1) % per.length) * n);
+      for (let i = 0; i < rim.length; i++) indices.push(c, starts[i]!, starts[(i + 1) % rim.length]!);
     }
     const mesh = new Mesh('backdrop_ground', this.scene);
     const vd = new VertexData();
@@ -378,12 +442,6 @@ export class BackdropVisuals {
     vd.indices = indices;
     const normals: number[] = [];
     VertexData.ComputeNormals(positions, indices, normals);
-    // The perimeter runs either way round depending on the rectangle; make the faces point up.
-    if ((normals[1] ?? 1) < 0) {
-      for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
-      normals.length = 0;
-      VertexData.ComputeNormals(positions, indices, normals);
-    }
     vd.normals = normals;
     vd.applyToMesh(mesh);
     if (water) {
@@ -973,6 +1031,93 @@ function perimeter(min: [number, number], max: [number, number], step: number): 
     for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+}
+
+/** How far walls or bounds may reach past a map's own ground and still have a level strip fill what lies between, metres. */
+const EDGE_STRIP = 12;
+
+/** What the land outside takes from the terrain: its edge's heights and place, and the ground it carries on with. */
+function landKey(doc: MapDocument): string {
+  const t = doc.terrain;
+  if (!t) return '';
+  const edge: number[] = [];
+  const last = (t.rows - 1) * t.cols;
+  for (let c = 0; c < t.cols; c++) edge.push(t.heights[c]!, t.heights[last + c]!);
+  for (let r = 0; r < t.rows; r++) edge.push(t.heights[r * t.cols]!, t.heights[r * t.cols + t.cols - 1]!);
+  return `${backdropGroundSurface(doc)}|${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${edge.join()}`;
+}
+
+/** The far corner of a map's own ground. */
+function terrainEnd(t: TerrainData): [number, number] {
+  return [t.origin[0] + (t.cols - 1) * t.spacing, t.origin[1] + (t.rows - 1) * t.spacing];
+}
+
+/** How far the play area reaches past the terrain at most. */
+function pastTerrain(area: PlayArea, t: TerrainData): number {
+  const end = terrainEnd(t);
+  return Math.max(t.origin[0] - area.min[0], t.origin[1] - area.min[1], area.max[0] - end[0], area.max[1] - end[1]);
+}
+
+/** A point of the map's edge the land outside starts at: its height, how far out from it the area ends, and whether the land goes on outwards from it (`far`) or only meets the map there. */
+interface RimPoint {
+  x: number;
+  z: number;
+  y: number;
+  out: number;
+  far: boolean;
+}
+
+/** The terrain's own edge points, going round once from a corner; about one every 4 m goes on outwards. */
+function terrainRim(t: TerrainData, area: PlayArea): RimPoint[] {
+  const c1 = t.cols - 1;
+  const r1 = t.rows - 1;
+  const points: [number, number][] = [];
+  for (let c = 0; c < c1; c++) points.push([c, 0]);
+  for (let r = 0; r < r1; r++) points.push([c1, r]);
+  for (let c = c1; c > 0; c--) points.push([c, r1]);
+  for (let r = r1; r > 0; r--) points.push([0, r]);
+  const every = farEvery(t);
+  return points.map(([c, r]) => {
+    // (Both corners of a side go on outwards, however many points lie between.)
+    const far = (c === c1 || c % every === 0) && (r === r1 || r % every === 0);
+    const x = t.origin[0] + c * t.spacing;
+    const z = t.origin[1] + r * t.spacing;
+    const away = Math.hypot(x - area.centre[0], z - area.centre[1]);
+    const out = away * (outTo(area.min, area.max, area.centre, x, z) - 1);
+    return { x, z, y: vertexY(t, c, r), out: out > 0.01 ? out : 0, far };
+  });
+}
+
+/** Every how many of the terrain's edge points the land outside goes on outwards: about every 4 m. */
+const farEvery = (t: TerrainData) => Math.max(1, Math.round(4 / t.spacing));
+
+/** The height the land outside starts from on the way from the area's middle to (x, z), a place at the area's edge: on the line between the two edge points beside it that go on outwards. */
+function rimHeightAt(t: TerrainData, area: PlayArea, x: number, z: number): number {
+  const end = terrainEnd(t);
+  const k = outTo(t.origin, end, area.centre, x, z);
+  // (Held on the grid: rounding may put the place a hair past it, where there is no height.)
+  const at = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const ex = at(area.centre[0] + (x - area.centre[0]) * k, t.origin[0], end[0]);
+  const ez = at(area.centre[1] + (z - area.centre[1]) * k, t.origin[1], end[1]);
+  const every = farEvery(t);
+  // Which side it is on, and where along it, in the grid's points.
+  const alongX = Math.min(ez - t.origin[1], end[1] - ez) < Math.min(ex - t.origin[0], end[0] - ex);
+  const last = (alongX ? t.cols : t.rows) - 1;
+  const along = (alongX ? ex - t.origin[0] : ez - t.origin[1]) / t.spacing;
+  const a = Math.min(Math.floor(along / every) * every, last - 1);
+  const b = Math.min(a + every, last);
+  const c = ex - t.origin[0] < end[0] - ex ? 0 : t.cols - 1;
+  const row = ez - t.origin[1] < end[1] - ez ? 0 : t.rows - 1;
+  const y = (i: number) => (alongX ? vertexY(t, i, row) : vertexY(t, c, i));
+  return y(a) + ((y(b) - y(a)) * (along - a)) / (b - a);
+}
+
+/** Where the line from `from` through (x, z) leaves a rectangle, as a share of the way to (x, z): 1 is there, 2 twice as far. */
+function outTo(min: readonly [number, number], max: readonly [number, number], from: readonly [number, number], x: number, z: number): number {
+  const dx = x - from[0];
+  const dz = z - from[1];
+  const side = (d: number, at: number, lo: number, hi: number) => (d > 0 ? (hi - at) / d : d < 0 ? (lo - at) / d : Infinity);
+  return Math.min(side(dx, from[0], min[0], max[0]), side(dz, from[1], min[1], max[1]));
 }
 
 /** Ground height where the map ends: the terrain's edge there, or the lowest floor. */
