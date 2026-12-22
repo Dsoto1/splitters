@@ -72,7 +72,7 @@ describe('Rippled Sand pattern', () => {
 const STUDY = [
   // id, the tile's greyscale mean and standard deviation (0..1), and how far each may drift.
   { id: 'core.red_clay', mean: 0.4183, sd: 0.0384, meanTol: 0.004, sdTol: 0.002 },
-  { id: 'core.river_silt', mean: 0.3466, sd: 0.0056, meanTol: 0.004, sdTol: 0.001 },
+  { id: 'core.river_silt', mean: 0.3586, sd: 0.0221, meanTol: 0.004, sdTol: 0.001 }, // PROTOTYPE: the flow version (shipped: 0.3466, 0.0056)
 ] as const;
 
 for (const want of STUDY) {
@@ -137,7 +137,7 @@ describe('Red Clay and River Silt beside their neighbours', () => {
   });
 
   it('silt stays calm and parts from sand and clay by value: darker than both, one tone', () => {
-    expect(silt.sd).toBeLessThan(0.01);
+    expect(silt.sd).toBeLessThan(0.025); // PROTOTYPE: 0.01 for the shipped tile
     expect(silt.mean).toBeLessThan(clay.mean - 0.05);
     expect(silt.mean).toBeLessThan(sand.mean - 0.15);
     // And it is the damp one: more shine than the sand or the clay.

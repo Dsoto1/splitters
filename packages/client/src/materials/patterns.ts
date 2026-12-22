@@ -665,26 +665,37 @@ function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   else if (g < 0.012) c = shade(c, 0.8);
   return c;
 }
+/** Value noise on a lattice of nu × nv cells a repeat whose rows climb one cell across it: long streaks at a slight slant that still tile. */
+function streak(u: number, v: number, nu: number, nv: number, seed: number): number {
+  const x = u * nu, y = v * nv + u, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const s = (t: number) => t * t * (3 - 2 * t);
+  // One repeat to the right is one row up: the lattice wraps with that step.
+  const at = (cx: number, cy: number) => {
+    const k = Math.floor(cx / nu);
+    return hash(cx - k * nu, (((cy - k) % nv) + nv) % nv, seed);
+  };
+  const p = at(xi, yi), q = at(xi + 1, yi), r = at(xi, yi + 1), t = at(xi + 1, yi + 1);
+  return p + (q - p) * s(xf) + (r - p) * s(yf) + (p - q - r + t) * s(xf) * s(yf);
+}
 /**
- * River silt (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): smooth wet mud. Two sets of faint flow lines
- * (5 and 8 across the repeat) ride two different wide meanders, so they cross and never stack into rows; each fades
- * along its length. A fine grain and a few small pebbles on the drier ground (one cell's own pebble, no neighbour
- * search). Calm on purpose: it parts from its neighbours by value and by its shine, not by pattern.
+ * River silt (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): smooth wet mud, streaked where the water ran.
+ * PROTOTYPE (GPT's silt comparison, 2026-12-22): broad flow marks in place of the shipped thin lines, for lane B's
+ * matched views; colours, 4 m scale, 0.12 shine and the sand response unchanged. Two sets of long soft streaks (1.3 by
+ * 0.5 m and 1 by 0.3 m), wet ones towards the accent and drier ones a touch over the base; a thin darker line where the
+ * last water stood; no lit crest (that reads as dunes) and no regular wave. The seeds are the ones, of 150 tried, that
+ * leave the least at the repeat's own size, so no 4 m pattern shows from above. Grain and pebbles as before.
  */
 function siltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
-  const n2 = noise(u, v, 2, 721), n4 = noise(u, v, 4, 723), n3 = noise(u, v, 3, 727), n8 = noise(u, v, 8, 725);
-  // Gentle meanders (a turn at most), so the lines stay long and don't curl into a figure that shows every repeat.
-  const w1 = v * 5 + n2 * 0.9 + n4 * 0.35;
-  const w2 = v * 8 - n2 * 0.6 + n3 * 0.8 + u; // one whole turn across the repeat: the second set runs at a slant
-  // Thin lines, not a wave: only the crest of each turn draws, lighter on one set and darker on the other. Each fades
-  // along its length but never quite out.
-  const s1 = Math.sin(w1 * Math.PI * 2), s2 = Math.sin(w2 * Math.PI * 2);
-  const l1 = (s1 > 0 ? s1 * s1 : 0) * (0.35 + 0.65 * n3);
-  const l2 = (s2 > 0 ? s2 * s2 : 0) * (0.35 + 0.65 * n4);
-  const lines = (l1 * 0.8 - l2 * 0.8) * 0.15;
+  const n3 = noise(u, v, 3, 727), n4 = noise(u, v, 4, 723), n8 = noise(u, v, 8, 725);
+  const y = v + (n4 - 0.5) * 0.08; // bent a little
+  const f = streak(u, y, 3, 8, 771) * 0.62 + streak(u, y, 4, 13, 747) * 0.38;
+  const k = clamp01((f - 0.33) / 0.34);
+  const wet = k * k * (3 - 2 * k);
+  const e = (f - 0.48) / 0.03;
+  const mark = Math.exp(-e * e) * (0.25 + 0.75 * n3);
   const grain = (hash(Math.floor(u * 128), Math.floor(v * 128), 737) - 0.5) * 0.05;
-  // Tone: mid-frequency mottle only (nothing at the repeat's own wavelength, so no 4 m blotches from above).
-  let c = mix(b, a, clamp01(0.3 + lines + (n8 - 0.5) * 0.14 + grain));
+  const t = 0.1 + (wet - 0.5) * 0.66 + mark * 0.24 + (n8 - 0.5) * 0.14 + grain;
+  let c = t >= 0 ? mix(b, a, Math.min(1, t)) : shade(b, 1 - t * 0.27);
   if (n3 < 0.4) {
     // Pebbles: one cell in eight on the drier ground, each inside its own cell (2 to 6 cm across).
     const x = u * 9, y = v * 9, xi = Math.floor(x), yi = Math.floor(y);
