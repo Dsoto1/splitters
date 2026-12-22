@@ -39,8 +39,8 @@ P.step = function (this: any) {
   const r = step.call(this), f = this.dd;
   if (f) for (const c of this.combatants()) if (c.bot) {
     if (!c.alive) { c.bot.shutBy = null; c.stillAt = null; continue; }
-    f.alive++; const p = c.move.pos, v = c.move.vel, s = c.bot.shutBy; if (!s) { c.shutRun = 0; continue; }
-    up(f.held, s.side); if (Math.hypot(v.x, v.z) < 0.5) up(f.still, s.side);
+    f.alive++; const p = c.move.pos, q = c.wasAt ?? p, s = c.bot.shutBy; c.wasAt = { x: p.x, z: p.z }; if (!s) { c.shutRun = 0; continue; }
+    up(f.held, s.side); if (Math.hypot(p.x - q.x, p.z - q.z) * 60 < 0.5) up(f.still, s.side);
     c.shutRun = (c.shutRun ?? 0) + 1; if (c.shutRun === 600) up(f.long, s.side);
   }
   return r;
