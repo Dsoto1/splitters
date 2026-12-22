@@ -153,16 +153,18 @@ describe('CityVisuals: every copy a build makes is owned by it', () => {
     for (const f of ['a', 'b']) file(f).resolve();
     await city.setMap(doc(['x', 'a'], ['y', 'b']));
     const first = roots();
-    expect(first).toHaveLength(2);
+    /** Which of the first copies stand (-1: another). */
+    const standing = () => roots().map((n) => first.indexOf(n));
+    expect(standing()).toEqual([0, 1]);
     await city.setMap(doc(['x', 'a'], ['y', 'b']));
-    expect(roots()).toEqual(first);
+    expect(standing()).toEqual([0, 1]);
     expect(first.every((n) => !n.isDisposed())).toBe(true);
     // A newer map still loading, and then this one again: the late copy goes, these stay.
     const late = city.setMap(doc(['x', 'a'], ['z', 'slow']));
     await city.setMap(doc(['x', 'a'], ['y', 'b']));
     file('slow').resolve();
     await late;
-    expect(roots()).toEqual(first);
+    expect(standing()).toEqual([0, 1]);
     // The other way round: both copies stand elsewhere.
     await city.setMap(doc(['y', 'b'], ['x', 'a']));
     expect(roots().map((n) => [n.name, n.position.x, n.isEnabled()]).sort()).toEqual([
