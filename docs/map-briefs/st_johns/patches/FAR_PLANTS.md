@@ -67,35 +67,41 @@ Positions only; no map was edited. Measured on main's maps: every tree and low h
 crouched player right behind it, against all ground bots can reach beyond its Low distance. A piece of ground counts when
 the real plant hides the player from it, today's far picture leaves part of them bare, and that part is in open sight:
 walls, props, ground and other plants' leaves in between stop the view. A plant counts from 100 m² of such ground. Hedges
-are looked at from their long side only.
+are looked at from their long side only. It is an estimate: other plants are judged by their outlines, not leaf by leaf.
 
-**615 / 510 / 403 of the 1362 plants count on Low / Medium / High, on 19 of the 30 maps that have them.** "Near" is within 20 m.
+**612 / 511 / 404 of the 1362 plants count on Low / Medium / High, on 20 of the 30 maps that have them.** "Near" is within 20 m.
 
 | Map | Low / Medium / High | Which | Near a spawn or goal | A place to look at |
 |---|---:|---|---:|---|
-| St. Jasper's Military Academy (`st_johns`) | 144 / 133 / 119 | 99 oaks, 43 maples, 2 low hedges | 39 | oak at (-48.1, -0.1, 95.9), 14 m from a spawn |
-| Primeval Park (`primeval_park`) | 81 / 68 / 57 | 43 maples, 27 acacias, 11 oaks | 10 | acacia at (3.6, 0.7, -51.1), 11 m from a spawn |
-| The Spillway (`the_spillway`) | 79 / 66 / 42 | 40 maples, 39 oaks | 2 | oak at (-37.6, 0.4, -56.1), 41 m from a hill |
-| Norman Shores (`norman_shores`) | 67 / 58 / 51 | 41 oaks, 26 maples | 37 | maple at (120.3, 10.1, 69.1), 14 m from a spawn |
+| St. Jasper's Military Academy (`st_johns`) | 143 / 133 / 119 | 98 oaks, 43 maples, 2 low hedges | 38 | oak at (-48.1, -0.1, 95.9), 14 m from a spawn |
+| Primeval Park (`primeval_park`) | 80 / 68 / 57 | 43 maples, 26 acacias, 11 oaks | 11 | acacia at (3.6, 0.7, -51.1), 11 m from a spawn |
+| The Spillway (`the_spillway`) | 76 / 63 / 40 | 40 maples, 36 oaks | 2 | oak at (-37.6, 0.4, -56.1), 41 m from a hill |
+| Norman Shores (`norman_shores`) | 69 / 58 / 51 | 42 oaks, 27 maples | 38 | maple at (120.3, 10.1, 69.1), 14 m from a spawn |
 | Capitol Mall (`capitol_mall`) | 58 / 52 / 44 | 58 oaks | 51 | oak at (-148, -0.2, -38), 6 m from a spawn |
 | Apex Ring (`apex_ring`) | 31 / 30 / 29 | 23 oaks, 8 maples | 8 | oak at (93.2, 0, 36.8), 5 m from a spawn |
-| Citadel (`citadel`) | 28 / 17 / 7 | 15 oaks, 13 maples | 1 | maple at (109.8, 12.8, 106.4), 96 m from a spawn |
-| Coldwater Gulch (`coldwater_gulch`) | 22 / 20 / 12 | 20 maples, 2 oaks | 10 | maple at (43.3, 0.2, -11.8), 12 m from a spawn |
+| Citadel (`citadel`) | 28 / 17 / 8 | 15 oaks, 13 maples | 1 | maple at (-71.1, 8.9, 78), 81 m from a spawn |
+| Coldwater Gulch (`coldwater_gulch`) | 22 / 20 / 11 | 20 maples, 2 oaks | 10 | maple at (43.3, 0.2, -11.8), 12 m from a spawn |
 | Fernwood Moon (`fernwood_moon`) | 18 / 17 / 14 | 9 oaks, 9 maples | 10 | oak at (-48.5, 1.8, 84.7), 5 m from a spawn |
-| Shingle Point (`shingle_point`) | 18 / 8 / 4 | 18 oaks | 1 | oak at (60, 15.8, 42), 12 m from a spawn |
+| Shingle Point (`shingle_point`) | 18 / 8 / 4 | 18 oaks | 1 | oak at (-104, 15.8, 30), 60 m from a spawn |
 | Diamond Park (`diamond_park`) | 17 / 13 / 3 | 10 maples, 7 oaks | 6 | oak at (-80, 0, -66), 40 m from a spawn |
 | Iron Coast (`iron_coast`) | 16 / 15 / 14 | 9 oaks, 7 maples | 11 | oak at (-94.7, 16, 152.3), 8 m from a spawn |
-| Backwoods Lodge (`backwoods`) | 15 / 9 / 5 | 14 oaks, 1 maple | 10 | oak at (37.9, 3.8, -58.5), 24 m from a spawn |
+| Backwoods Lodge (`backwoods`) | 14 / 9 / 5 | 13 oaks, 1 maple | 10 | oak at (37.9, 3.8, -58.5), 24 m from a spawn |
 
-- **Fewer than ten on Low** (Low / Medium / High): Eagle Spires (6 / 4 / 2), Fort Meadow (6 / 0 / 0), Market Town (4 / 0 / 0), Rockfall Canyon (2 / 0 / 0), Step Temple (2 / 0 / 0), Sky Islands (1 / 0 / 0).
-- **None:** Atomic Court, Blackout, Crossroads, Dead Reel, Dockside Depot, Gallows Yard, Hollowmere Manor, Jade Sanctum, Cradle of Idols, Maple Court, Serene City.
+- **Fewer than ten on Low** (Low / Medium / High): Eagle Spires (6 / 6 / 5), Fort Meadow (6 / 0 / 0), Market Town (4 / 0 / 0), Rockfall Canyon (2 / 0 / 0), Step Temple (2 / 2 / 0), Maple Court (1 / 0 / 0), Sky Islands (1 / 0 / 0).
+- **None:** Atomic Court, Blackout, Crossroads, Dead Reel, Dockside Depot, Gallows Yard, Hollowmere Manor, Jade Sanctum, Cradle of Idols, Serene City.
 - **Low hedges** matter from afar only on St. Jasper's (two, by the drill field). At Iron Coast (32), Capitol Mall (12),
   Serene City (5) and Hollowmere Manor (5), walls, cliffs, other plants or the map's size keep every view of them close.
 - **Hollowmere Manor's 48 tall yew hedges** lose their feet and the top half metre, no more.
 
-**Pictures.** `far-plants-views.json` holds a view of 17 of these plants, at most one tree and one hedge a map, as data: map,
-plant, eye, target, field of view and distance, once from just beyond Low's distance and once beyond High's, and the feet of a
-crouched player the plant hides from there. The places come from the measurement; pictures from them follow on this branch.
+**Pictures.** `../pictures/far-places.jpg` shows five of these places, today and with the fix. `far-plants-views.json` has 17 of
+the plants as data: map, plant, eye, target, field of view, distance, and the feet of a crouched player the plant hides from
+there.
+
+- `low`, all 17, from just beyond Low's distance. Photographed with today's models and with the fixed ones, an orange figure
+  1.2 m high standing behind the plant. Today its feet show in every one, and at the low hedge and the acacia nearly all of
+  it. With the fix it is covered, except for what sticks out beside a trunk.
+- `high`, 9 of them, from beyond High's distance. Photographed with today's models only, and all but one on Low graphics,
+  where the same far picture is drawn.
 
 ## The 27 models
 
