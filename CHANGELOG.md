@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
+- Fixed: MapMaker no longer uses a little more memory with every edit (moving a set piece kept its old walls until the page was closed).
 - Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
 - Fixed: in MapMaker's Structure Designer, Test structure starts you at the first door of a structure you turned or mirrored there, too. It started you at another side of it.
 - Changed: MapMaker's Structure Designer no longer shows the rows that belong to one copy on the map (where it stands, its ground, mirror and turn, breakable walls); its Save never took them.
