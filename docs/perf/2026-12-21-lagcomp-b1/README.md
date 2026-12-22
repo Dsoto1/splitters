@@ -47,8 +47,9 @@ because more of their shots count. Both are true; the first is what the target f
 
 **The two seats** gain the same on a target in sight (first 81.4 → 89.9 of 100, second 80.6 → 90.5, 30 fps). Behind
 cover the second seat gets more a run, today already: 124 against 76, with B1 180 against 108 (60 fps: 98 against 78, then
-118 against 95). B1 doesn't make that. The first seat's view is drawn closer to the match (its target 0.53 m behind it,
-the second's 0.74), so a target leaves its screen sooner and there is less to shoot at: 136 aims a run against 212.
+118 against 95). B1 doesn't make that, and part of it is the count's own: the match moves the first player before the
+second in each tick, and the script asks where the target is in between, so for the first seat "behind cover" starts a
+tick late. At 60 fps that is all of it. At 30 more is left; its cause is open and being looked at apart from B1.
 
 **3. What a cap would do** (reckoned from the same rounds; nothing built). An online player at 50 ms is judged 8.0 ticks
 back on average at 30 fps and 8.7 to 8.8 at 60. Capped at **9** for split seats, on time every hit of (1) stays and none
