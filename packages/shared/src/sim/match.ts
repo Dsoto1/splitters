@@ -125,7 +125,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnDeath, type SpawnSpot } from './spawns.ts';
+import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
@@ -8735,14 +8735,24 @@ export class Match {
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
     const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
-    const pick = pickSpawn({ tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng });
+    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng };
+    const pick = pickSpawn(choice);
     let best: SpawnSpot | undefined = candidates[pick];
-    // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it.
+    // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it; with no room
+    // there, beside the next best that has some (SPAWN-DOUBLE); failing that a body's width from the others will do,
+    // and only when there isn't even that, on the chosen one itself.
     if (best && spawnTaken(best, { occupants, lastUsed: this.spawnUsed, tick: this.tick })) {
-      const near = this.besideSpot(best.pos, best.yaw, occupants);
-      if (near) {
-        this.spawnUsed.set(best, this.tick);
-        best = { ...best, pos: near };
+      const chosen = best;
+      const beside = (by: SpawnSpot, apart: number): boolean => {
+        const near = this.besideSpot(by.pos, by.yaw, occupants, apart);
+        if (!near) return false;
+        this.spawnUsed.set(by, this.tick);
+        best = { ...by, pos: near };
+        return true;
+      };
+      if (!beside(chosen, SPAWN_TAKEN)) {
+        const all = [chosen, ...otherSpawns(choice, chosen)];
+        for (const apart of [SPAWN_TAKEN, PLAYER.radius * 2]) if (all.some((by) => beside(by, apart))) break;
       }
     }
     // Team modes: usually beside a teammate who's out of the fight and out of enemy sight, else the safest spawn point.
@@ -9651,9 +9661,9 @@ export class Match {
   /** A clear spot on walkable ground a step from `mate` (behind or beside them), facing their way; null: none. */
   /**
    * A place beside a spawn point everyone's on (more players than points): on a ring 3, 1.6 or 4.5 m out in sight of the point
-   * (then up to 6 m, anywhere), on walkable floor (the navmesh), clear of walls, and at least SPAWN_TAKEN from everyone. Null when none.
+   * (then up to 6 m, anywhere), on walkable floor (the navmesh), clear of walls, and at least `apart` from everyone. Null when none.
    */
-  private besideSpot(at: Vec3, yaw: number, occupants: readonly Vec3[]): Vec3 | null {
+  private besideSpot(at: Vec3, yaw: number, occupants: readonly Vec3[], apart: number): Vec3 | null {
     // In sight of the point first; past that, anywhere walkable on the rings (a point in a tight corner).
     for (const [r, sight] of [[3, true], [1.6, true], [4.5, true], [3, false], [4.5, false], [6, false]] as const) {
       for (let k = 0; k < 8; k++) {
@@ -9668,7 +9678,7 @@ export class Match {
         if (!q || Math.abs(q.y - spot.y) >= 1) continue;
         // In the play area: a ring can reach past a see-through fence (sight lines pass between its slats).
         if (!this.inPlay(spot)) continue;
-        if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && horizontalDistance(o, spot) < SPAWN_TAKEN)) continue;
+        if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && horizontalDistance(o, spot) < apart)) continue;
         return spot;
       }
     }
@@ -9794,7 +9804,7 @@ export class Match {
     if (!this.inPlay(mate.move.pos)) return null;
     // Not on top of someone already there (AS-B4, 2026-12-20: two teammates respawning on one tick took the same
     // place): a place within SPAWN_TAKEN of anyone alive but the teammate is skipped; with all six taken, the first
-    // that is otherwise fine, as before, so a full squad still always gets a spot.
+    // that is otherwise fine and a body's width from everyone; none (SPAWN-DOUBLE): a spawn point instead.
     const others = this.actors().filter((o) => o.alive && o !== mate).map((o) => o.move.pos);
     let fallback: { pos: Vec3; yaw: number } | null = null;
     for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2, 0, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
@@ -9808,7 +9818,7 @@ export class Match {
       const at = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
       if (!walkable(at) || !this.inPlay(at)) continue;
       if (others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < SPAWN_TAKEN)) {
-        fallback ??= { pos: at, yaw: mate.yaw };
+        if (!others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < PLAYER.radius * 2)) fallback ??= { pos: at, yaw: mate.yaw };
         continue;
       }
       return { pos: at, yaw: mate.yaw };

@@ -32,13 +32,20 @@ function starts(id: string, mode: GameMode, size: number, seed: number) {
 }
 
 describe('nobody starts on top of another player', () => {
-  it.each([6, 12])('Pantry Raid, Capture the Flag, %i a side: a body apart, each side on its own floor', (size) => {
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const { m, out } = starts('pantry_raid', 'core.ctf', size, seed);
+  // (Team Deathmatch and Diamond Park: the place beside a teammate, with somebody on every place round them.)
+  it.each([
+    ['pantry_raid', 'core.ctf', 6, [1, 2, 3, 4, 5, 6]],
+    ['pantry_raid', 'core.ctf', 12, [1, 2, 3, 4, 5, 6]],
+    ['pantry_raid', 'core.tdm', 12, [1, 2]],
+    ['diamond_park', 'core.tdm', 12, [1, 2]],
+    ['diamond_park', 'core.ctf', 12, [1, 2]],
+  ] as const)('%s, %s, %i a side: a body apart, each side on its own floor', (id, mode, size, seeds) => {
+    for (const seed of seeds) {
+      const { m, out } = starts(id, mode, size, seed);
       expect(out).toHaveLength(size * 2);
       for (const s of out) {
         const at = `seed ${seed}, ${s.side} at ${s.pos.x.toFixed(1)}, ${s.pos.y.toFixed(1)}, ${s.pos.z.toFixed(1)}`;
-        expect(s.near, at).toBeGreaterThan(PLAYER.radius * 2);
+        expect(s.near, at).toBeGreaterThanOrEqual(PLAYER.radius * 2);
         const own = m.spawnPoints.filter((p) => p.team === s.side);
         expect(Math.min(...own.map((p) => Math.abs(p.pos.y - s.pos.y))), at).toBeLessThan(1);
         expect(m.inPlay(s.pos), at).toBe(true);

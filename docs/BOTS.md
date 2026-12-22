@@ -38,6 +38,12 @@ three within 8 of the best**, so nobody can learn where the next spawn will be a
 four such teammates at random, the one nearest the fight that no enemy can see (the three nearest within 50 m
 checked), else the spawn point.
 
+**More players than points** (SPAWN-DOUBLE): with every point taken, a player starts beside the chosen one, 1.5 m from
+everyone. With no room there (a shelf's corner), beside the next best point that has some (`otherSpawns`: no enemy much
+nearer, and out of every enemy's sight where the chosen one is); failing that, a body's width from the others anywhere round
+those points; only then on the point itself. A squad spawn with somebody on every place round the teammate takes a
+spawn point instead. None of it draws a random number, so every other start stays where it was.
+
 **Spawn protection** (`Match.shielded`; seconds by mode in `content/match-play.json` `spawnProtection`: Deathmatch
 and Team Deathmatch 3 s, Roulette 2 s, other modes none; a match's `spawnProtection` rule overrides it): every
 respawn, and a first life that begins mid-round, is shielded: nobody else's damage gets through, and firing,
