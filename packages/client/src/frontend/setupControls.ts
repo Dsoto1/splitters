@@ -461,7 +461,7 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     colors[team] = hex;
     emit({ colors });
   };
-  // Random (owner, 2026-12-14): one of the owner's 20 teams (name, tag, colour, emblem), never close to another team's colour.
+  // Random (owner, 2026-12-14): one of the 22 team identities (name, tag, colour, emblem), never close to another team's colour.
   const rollTeam = (i: number) => {
     const t = randomTeam({ colors: s.colors, emblems }, i, vision);
     const names = [...s.names];
@@ -679,7 +679,7 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   return el('div', { class: `team-editor compact${picking ? ' picking' : ''}` }, cards, foot, ...note);
 }
 
-/** "Random teams": every team one of the owner's 20, no two close in colour. */
+/** "Random teams": every team one of the 22 identities, no two close in colour. */
 function randomAllButton(id: string, onClick: () => void): HTMLElement {
   const b = el('button', { type: 'button', class: 'team-random-all link', id: `${id}-team-random-all`, title: 'Every team a random name, tag, colour and emblem from the list, no two close in colour' }, glyph(GLYPHS.dice), 'Random teams');
   b.addEventListener('click', onClick);

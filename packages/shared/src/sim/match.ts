@@ -2687,9 +2687,9 @@ export class Match {
   private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
 
   /**
-   * Note what a player's inputs say about them being there: moving, a button or
-   * turning counts (a client sends inputs all the time, even untouched). Returns
-   * whether they played. Works for a player who is away too (AWAY: they come back).
+   * Note what a player's inputs say about them being there: moving, a button, a
+   * quick message (or ping, or pick) or turning counts (a client sends inputs all
+   * the time, even untouched). Returns whether they played. Works for a player who is away too (AWAY: they come back).
    */
   noteActivity(slot: number, inputs: readonly PlayerInput[]): boolean {
     const c = this.slots[slot];
@@ -2701,7 +2701,8 @@ export class Match {
     let pitch = was?.pitch ?? NaN;
     for (const i of inputs) {
       const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      if (i.forward || i.right || i.buttons || i.sp || turned) active = true;
+      // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
+      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
       yaw = i.yaw;
       pitch = i.pitch;
     }
@@ -7198,6 +7199,7 @@ export class Match {
     m.aimPitch = 0;
     m.speed = m.velY = m.slide = 0;
     m.vel = { x: 0, z: 0 };
+    m.moveOwed = false;
     m.airborne = m.afloat = false;
     m.push = { x: 0, z: 0 };
     m.lastHitBy = null;
@@ -8752,6 +8754,8 @@ export class Match {
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
+    // (A step skipped far from everyone, relaxedMove, is owed by the life that skipped it: S02.)
+    c.moveOwed = false;
     c.yaw = sp.yaw;
     c.pitch = at?.pitch ?? 0;
     c.health = c.maxHealth;
