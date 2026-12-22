@@ -1277,8 +1277,9 @@ export class SetPieceTools {
   pieceInspector(el: HTMLElement, id: string): void {
     const p = this.app.placementOf(id)!;
     const def = this.app.pieceDef(p.piece);
-    // In the Structure Designer the structure stands there to be drawn: where a copy stands, its ground, mirror and turn
-    // are the map's, one copy at a time. Save takes none of them, so their rows aren't shown (until 2026-12-22 they were).
+    // In the Structure Designer the structure stands there to be drawn: where a copy stands, its ground, mirror and turn,
+    // and its breakable walls (inspector.ts) are the map's, one copy at a time. Save takes none of them, so their rows
+    // aren't shown (until 2026-12-22 they were).
     const designing = this.app.designer.on;
     el.append(h2(designing ? this.app.designer.givenName : (def?.displayName ?? p.piece)));
     if (!def) {
@@ -1302,7 +1303,7 @@ export class SetPieceTools {
     saveLook.id = 'ed-sp-save-look';
     saveLook.title = 'Name this style as it shows (its style with your paint across the piece) and keep it in My styles, for other pieces and maps';
     el.append(saveLook);
-    if (designing) el.append(small('Where a copy stands, its ground, mirror and turn are set on the map, copy by copy.'));
+    if (designing) el.append(small('Where a copy stands, its ground, mirror and turn, and its breakable walls are set on the map, copy by copy.'));
     else {
       const mirror = document.createElement('input');
       mirror.type = 'checkbox';
