@@ -30,3 +30,20 @@ the other runs to its end, then the held one goes on; every step, both tabs, bot
 copy that has a token. The case demands that, with exact bytes. The move cases pass on the saved map or a recovered
 draft with this save's exact bytes, print which, and are red only on neither; which order gives which is held exactly by
 the 30 orders.
+
+## Every suite, alone on the machine, in one go (15:45 to 16:17 UTC)
+| suite | result |
+|---|---|
+| My structures (`2026-12-22-my-structures-save.mjs`) | 17/17 |
+| library (`2026-12-19-mr06-browser-verify.mjs`) | 22/22 |
+| editor (`2026-12-19-mr06-editor-verify.mjs`) | 19/19 |
+| Save as a copy, New, Import, with refusals (`2026-12-20-mr02-switches.mjs`) | 6/6 |
+| refused Save on the page (`2026-12-22-refused-save/page.mjs`, read by hand) | 4/4 |
+| CL01 (`docs/verify/2026-12-19-cl01-browser.mjs`) | 17/17 |
+| cross-store (`2026-12-20-mr06-cross-store.mjs`) | 9/9 |
+| interrupted clean-up (`2026-12-20-mr06-interrupted.mjs`) | 24/24 |
+| 30 orders (`2026-12-22-mr06-move-orders.mjs`) | 30/30 |
+| MR06 gaps (`2026-12-20-mr06-gaps.mjs`) | 9/9 |
+
+An earlier library run the same afternoon, with other browsers beside it, was 20/22: the move case above, and the
+token-less note case, then still on the old rule.
