@@ -377,6 +377,49 @@ describe('the library: no roof shingles indoors', () => {
     }
   }
 
+  // The level's faces are drawn pushed back by up to a pixel's slope (LEVEL_DEPTH_BIAS): centimetres, for a wall
+  // looked at slantwise from far off. What ends nearer than that behind a wall's outer face shows through it: the End
+  // Bay's lining came out of its round corner as a pale line, seen from the lawn.
+  it("the lining's ends keep 10 cm of wall over them, looked at from outside", () => {
+    const PLASTER = 'core.pbr_plaster_white';
+    const shallow = new Map<string, string>();
+    let looks = 0;
+    for (const { id, options } of PLANS) {
+      const map = withPiece(id, options);
+      const eye = eyeOf(map);
+      for (const b of map.entities) {
+        if (b.kind !== 'block' || b.material !== PLASTER || b.position[1] < 4) continue;
+        // (Over or under the windows.)
+        const y = b.position[1] > 5 ? 7.5 : 4.5;
+        for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
+          const [ox, , oz] = quatRotate(boxQuat(b.yaw), sx * (b.size[0] / 2 - 0.01), 0, sz * (b.size[2] / 2 - 0.01));
+          for (const turn of range(0, 345, 15)) {
+            const a = (turn * Math.PI) / 180;
+            const dir: P3 = [Math.cos(a), 0, Math.sin(a)];
+            const along = (t: number): P3 => [b.position[0] + ox + dir[0] * (t - 30), y, b.position[2] + oz + dir[2] * (t - 30)];
+            const wall = eye(along(0), dir);
+            // (Plaster first: seen through the side where the next piece joins on.)
+            if (!wall || wall.material === PLASTER) continue;
+            looks++;
+            const square = -(dir[0] * wall.faces[0] + dir[2] * wall.faces[2]);
+            for (let t = wall.dist; ; ) {
+              const next = eye(along(t + 0.0005), dir);
+              if (!next) break;
+              t += 0.0005 + next.dist;
+              const over = (t - wall.dist) * square;
+              if (over > 0.1) break;
+              if (next.material !== PLASTER) continue;
+              shallow.set(`${id} ${JSON.stringify(options)}: ${next.id}`, `${(over * 100).toFixed(1)} cm under ${wall.id}'s face at ${along(t).map((n) => n.toFixed(2)).join(' ')}`);
+              break;
+            }
+          }
+        }
+      }
+    }
+    expect(looks).toBeGreaterThan(2000);
+    expect(Object.fromEntries(shallow)).toEqual({});
+  });
+
   it("the lining stops short of every window's light, at its corners too", () => {
     for (const { id, options } of PLANS) {
       const map = withPiece(id, options);
