@@ -150,7 +150,7 @@ every redraw after that: undoing the Save, doing it again, editing the structure
 ### On one machine, the builds in turn
 
 **Today's St. Jasper's, main before the change and main with it** (`ab42c360f` and `e15482852`; GPT's ask, 22 December):
-before, with, before, with, each in a browser of its own, the page's script at full speed. ▢ rounds of edits and ▢ of
+before, with, with, before, each in a browser of its own, the page's script at full speed. ▢ rounds of edits and ▢ of
 Tests.
 
 | ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | Do the ranges meet |
@@ -292,8 +292,8 @@ none found. Both tests are in `editorRedraw.test.ts`.
 
 ## 6. Memory (measured only, nothing changed for it)
 
-**What the view itself holds.** MapMaker's view of today's St. Jasper's, in Node (the models are boxes there, so their own
-size is not in it; the same each time):
+**What the view itself holds.** MapMaker's view of St. Jasper's (the map of the morning of 22 December), in Node (the
+models are boxes there, so their own size is not in it; the same each time):
 
 | | Before | Now |
 |---|---|---|
@@ -344,6 +344,15 @@ collection). What one more return leaves, from the second on:
 | Arrays outside it | ▢ | ▢ |
 | The graphics process | ▢ | ▢ |
 | The rest | ▢ | ▢ |
+
+**Seven Tests and returns in one session, with the change only** (lane A's lead, 22 December, build `853afde93`, one run).
+Script heap after a forced collection, MB: MapMaker empty 72, the map open 392, back from each Test 469, 568, 538, 539,
+540, 540, 615. The page's process at rest: 1.48 to 1.51 GB after returns 2 to 6, 1.62 after the seventh. One ended
+match's scene stays held from the second return on, never two. By reading, nothing this change keeps can hold it:
+MapMaker's view is parked for a Test, not thrown away, and what the change keeps there is MapMaker's own; the four
+stores it added outside the view hold ids and numbers (`editorView.ts` `makers`, `makersById`; `pathMeshes.ts` `liftOf`
+and `paths.ts` `layPlans`, both weak); it added no listener, observer or timer. Whether the main before it does the same:
+the table above. (Between two versions the heap alone misleads: the level's vertices are now arrays outside it.)
 
 **What a long drag leaves in the undo history** (St. Jasper's; the heap let go when the steps are dropped, after forced
 collections, in Node; the history's own code was not touched). However long the drag, it is one step, and the
@@ -415,15 +424,16 @@ First what a map maker would notice most, then what each would give a moved set 
 | Memory (6) | `ab42c360f` | `e15482852` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
-notes. The two clients built here are of exactly those commits' files (compared by hash); CI's gate had run on
-`cc94180a7`, the same code. "Today's" St. Jasper's (map file `78ca6b16d`, the same in both) is the map with its flagpole
-and its repairs of 22 December; the profiles and the first pass were made on the map as it was from 18 December until
-then.
+notes. Both clients were built here, from exactly those commits' files (compared by hash) but for one: both carry St.
+Jasper's as it is on main since 22 December, 13:30 UTC (map file `bff8777e5`, with that day's walks and the level way in
+to the pool). What the view holds in Node (6) was read on that morning's map (`78ca6b16d`); the profiles and the first
+pass were made on the map as it was from 18 December until then.
 
-- **Both mains in turn** (GPT's ask): a one-off script. A round opens main before the change, then main with it, each in a
-  browser of its own; it reads the browser's memory while the map opens and its navigation check runs, as the gate does
-  (resident memory of every process, ten times a second), then makes the edits or the Tests, reading again after each
-  kind, before and after a forced collection. The runner's baseline is taken before and after, as the gate takes it.
+- **Both mains in turn** (GPT's ask): a one-off script. A round opens the two one after the other, each in a browser of
+  its own, the order turned round every round; it reads the browser's memory while the map opens and its navigation
+  check runs, as the gate does (resident memory of every process, ten times a second), then makes the edits or the
+  Tests, reading again after each kind, before and after a forced collection. The runner's baseline is taken before and
+  after, as the gate takes it.
 - **The first pass, builds in turn.** `tools/perf/mapmaker-compare.mjs` (new with this change) opens each build in its own
   browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay
   house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set piece
