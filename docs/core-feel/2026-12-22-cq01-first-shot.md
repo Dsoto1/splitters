@@ -1,5 +1,7 @@
 # CQ01-FIRST-SHOT: the first shot that shows 6-7 frames late (2026-12-22, lane B weapons; investigation only)
 
+**For anyone writing a frozen-clock probe: wait for an empty input queue (`match.slots[s].queue.length` down to 1 or 0) before the first shot.**
+
 **It is our probe, not the game players run.** Main f96af5d8a, without R1 or R2. Probes and recordings: branch
 `proto/cq01-recoil-combined`, `docs/core-feel/2026-12-22-cq01-first-shot/` (`first.mjs`, `backlog.mjs`).
 
