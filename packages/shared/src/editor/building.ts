@@ -1657,22 +1657,25 @@ export function hangingBays(b: BuildingData, z: number): string[] {
  * with no storey of the building under it (it hangs: a balcony, an overhang, a room drawn on Level 1 over open ground),
  * a post at each corner of the hanging floor's outline (every bay along it: 4 m), unless the storey below carries that
  * corner. It stands on the highest of the building's `slabs` under it, a floor or a room's ceiling (they are as laid: it
- * goes down through a stairwell, a hole, or a bay whose slab is taken out), else on the datum (its ground level: the
- * copy's ground step fits the ground there), on a footing; a beam under the outline's edges; knee braces where the drop
- * is over 3 m, never lower than 2.25 m over the post's foot (decision 5: braces stay out of walking space). Thin, on the
- * outer edge only, so the navmesh under the overhang stays open. Timber for a timber building, else stone. `low`: the
- * lowest foot (the footprint's levels reach it).
+ * goes down through a stairwell, a hole, or a bay whose slab is taken out), else on the ground (its ground level, under
+ * its plinth: the copy's ground step fits the ground there), on a footing; a beam under the outline's edges; knee braces
+ * where the drop is over 3 m, never lower than 2.25 m over the post's foot (decision 5: braces stay out of walking
+ * space). Thin, on the outer edge only, so the navmesh under the overhang stays open. Timber for a timber building, else
+ * stone. `low`: the lowest foot (the footprint's levels reach it).
  *
- * Until 2026-12-22 a post stood on the highest floor in any bay round its corner: it went down through the ceiling and
- * the room under it, and ended in the air beside a house of several storeys. Paint and parts left out are held by the
- * supports' numbers (`0:support:0#n`), so the numbers stay as they were: a footing or a brace a post had then and hasn't
- * now leaves its number free (null), and one it has only now comes after all the others. `older`: the posts as then.
+ * Until 2026-12-22 a post stood on the highest floor in any bay round its corner, else on the datum: it went down through
+ * the ceiling and the room under it, and ended in the air beside a house of several storeys or one on a plinth. Paint and
+ * parts left out are held by the supports' numbers (`0:support:0#n`), so the numbers stay as they were: a footing or a
+ * brace a post had then and hasn't now leaves its number free (null), and one it has only now comes after all the others.
+ * `older`: the posts as then.
  */
 function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boolean): { parts: (BlockPart | null)[]; posts: SupportPost[]; low: number } {
   const out: (BlockPart | null)[] = [];
   const late: BlockPart[] = [];
   const posts: SupportPost[] = [];
   let low = Infinity;
+  // (v68: the ground outside, a plinth below the datum.)
+  const ground = b.plinth ? -b.plinth : 0;
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
   const wells = stairwells(b);
   const timber = buildingPostLook(b) === 'timber';
@@ -1714,9 +1717,9 @@ function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boole
           break;
         }
       }
-      // Its foot: on the highest floor or ceiling under the post itself, else the datum.
+      // Its foot: on the highest floor or ceiling under the post itself, else the ground.
       const over = (q: BlockPart, k: 0 | 2, p: number) => Math.abs(q.position[k] - p) < (q.size[k] + P) / 2 - 1e-6;
-      const foot = older ? had : Math.max(0, ...slabs.filter((q) => over(q, 0, px) && over(q, 2, pz)).map((q) => r3(q.position[1] + q.size[1])).filter((top) => top < under));
+      const foot = older ? had : Math.max(ground, ...slabs.filter((q) => over(q, 0, px) && over(q, 2, pz)).map((q) => r3(q.position[1] + q.size[1])).filter((top) => top < under));
       const drop = under - foot;
       if (drop < 0.3) continue;
       low = Math.min(low, foot);
@@ -1726,7 +1729,7 @@ function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boole
         else if (now) late.push(part());
       };
       out.push(block(px, foot, pz, P, drop, P, role));
-      put(had === 0, foot === 0, () => block(px, 0, pz, SUPPORT.footing[0], 0.15, SUPPORT.footing[0], 'stone'));
+      put(had === 0, foot <= 0, () => block(px, foot, pz, SUPPORT.footing[0], 0.15, SUPPORT.footing[0], 'stone'));
       // Knee braces along the outline's edges from this corner, where the post is tall enough to keep them high.
       const kneeLow = under - SUPPORT.beam[1] - SUPPORT.knee;
       const braced = (from: number) => under - from > SUPPORT.kneeDrop && kneeLow - from >= SUPPORT.braceClear;

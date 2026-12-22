@@ -22,6 +22,7 @@ import {
   newMapDocument,
   openingCommand,
   partRuleOf,
+  plinthCommand,
   roomCommand,
   serializeMap,
   setRuleCommand,
@@ -240,6 +241,20 @@ describe('what a support post stands on', () => {
       const doc = lean(at);
       expect(buildingsOn(doc)[0]!.def.building.storeys.map((s) => s.bays.length)).toEqual([4, 4, 4]);
       expect(posts(doc)).toEqual(['4,2', '4,3', '4,4', '5,2', '5,4', '6,2', '6,3', '6,4'].map((c) => `${c}: 0 to 11.5`));
+    });
+
+    it(`${where}: beside a building on a plinth the ground outside, a plinth below its floor`, () => {
+      // A room, and a balcony hung on the one over it.
+      let doc = at.start();
+      doc = at.run(doc, roomCommand(doc, rect(2, 2, 3, 3), 0));
+      doc = at.run(doc, roomCommand(doc, rect(2, 2, 4, 3), 1));
+      const balcony = (d: MapDocument) => posts(d).join('; ');
+      const as = (rise: number) => ['5,2', '5,3', '5,4'].map((c) => `${c}: 0 to ${rise + 3.5}`).join('; ');
+      expect(balcony(doc)).toBe(as(0));
+      for (const plinth of [0.5, 1, 1.5]) {
+        const up = at.run(doc, plinthCommand(doc, buildingsOn(doc)[0]!.placement.id, plinth));
+        expect([plinth, balcony(up), lowest(up)]).toEqual([plinth, as(plinth), 0]);
+      }
     });
   }
 
