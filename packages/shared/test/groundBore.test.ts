@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NavWorld, initNavigation } from '../src/nav/index.ts';
 import {
@@ -10,6 +11,7 @@ import {
   cutGroundPolygon,
   groundCutAt,
   initPhysics,
+  loadMap,
   mapGroundBores,
   mapTerrainMesh,
   newMapDocument,
@@ -507,6 +509,18 @@ describe("a basement open to the sky: the ground comes to its roof's edge (St. J
       // Further out, the ground as made.
       expect(terrainHeightAt(withGroundAsPlayed(basementIn(y)).terrain!, 15, 15)).toBeCloseTo(y, 5);
     }
+  });
+
+  it('a room with a building on it is no seal: the building covers the edge, the ground stays as made (DeVarne Hall over its cellars)', () => {
+    const doc = basementIn(0.3);
+    const over = (tile: string, x: number): MapDocument => ({ ...doc, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, { id: 'hall', tile, x, y: 0, z: 0, rotation: 0 }] } });
+    expect(mapGroundBores(over('core.room', 0)).seals ?? []).toEqual([]);
+    // A building beside it covers nothing.
+    expect(mapGroundBores(over('core.room', 1)).seals).toHaveLength(1);
+    // The real one: the grass 50 cm out from DeVarne's east wall, 0.44 m up, over cellars whose roof is at 0.
+    const map = loadMap(JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')));
+    if (!map.ok) throw new Error('st_johns does not load');
+    expect(terrainHeightAt(withGroundAsPlayed(map.map).terrain!, 52.5, -52)).toBeCloseTo(0.44, 2);
   });
 
   it('ground well over it (a hill the room is dug into) and ground under it stay as made', () => {

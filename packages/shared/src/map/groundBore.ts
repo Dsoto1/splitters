@@ -75,7 +75,8 @@ export interface GroundCover {
 }
 
 /**
- * A seal: the edge of a piece open to the sky (`bore.sky`: a basement room or stairwell whose roof is at the ground)
+ * A seal: the edge of a piece open to the sky (`bore.sky`: a basement room or stairwell whose roof is at the ground,
+ * with nothing standing on it)
  * the ground is brought down to. Ground a little over its top (up to SEAL_LIP), on the grid squares its rectangle
  * touches, goes to just under the top, so the cut ground meets the roof's edge instead of hanging over it.
  */
@@ -184,6 +185,14 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'> & Stru
   const hit = cache.get(tiles);
   if (hit && hit.catalog === catalog && hit.cellSize === cellSize && hit.levelHeight === levelHeight && hit.basements === basements) return hit.bores;
   let bores = NONE;
+  /** The cells the map's tiles stand in, as "x,y,level" (made only for a sky piece). */
+  let cells: Set<string> | null = null;
+  const cellsOf = (p: (typeof tiles)[number]): [number, number, number][] =>
+    (catalog.get(p.tile)?.cells ?? []).map((c) => {
+      const [ox, oz] = rotateXZ(c[0], c[1], p.rotation);
+      return [p.x + Math.round(ox), p.y + Math.round(oz), p.z + c[2]];
+    });
+  const taken = (x: number, y: number, z: number): boolean => (cells ??= new Set(tiles.flatMap((q) => cellsOf(q).map((c) => c.join(','))))).has(`${x},${y},${z}`);
   // (v61) Structures' basements: the cuts the ground step made when the set pieces were expanded (map/structureGround.ts).
   if (basements?.length) bores = { cuts: [...basements], openings: [], rims: [], covers: [], seals: [], tiles: new Set() };
   for (const p of tiles) {
@@ -200,8 +209,10 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'> & Stru
       const [bx, bz] = rotateXZ(b[3]!, b[5]!, p.rotation);
       return { x0: cx + Math.min(ax, bx), x1: cx + Math.max(ax, bx), z0: cz + Math.min(az, bz), z1: cz + Math.max(az, bz), y0: baseY + b[1]!, y1: baseY + b[4]! };
     };
-    // A piece open to the sky: its top, a level over its highest cell's floor.
-    const skyTop = bore.sky ? baseY + (Math.max(0, ...def!.cells.map((c) => c[2])) + 1) * levelHeight : null;
+    // A piece open to the sky: its top, a level over its highest cell's floor. Not one with a building on it (a hall
+    // over its cellar): that building's walls cover the edge, and the ground meets them as the map maker made it.
+    const topLevel = bore.sky ? p.z + Math.max(0, ...def!.cells.map((c) => c[2])) + 1 : 0;
+    const skyTop = bore.sky && !cellsOf(p).some(([x, y]) => taken(x, y, topLevel)) ? topLevel * levelHeight : null;
     for (const b of bore.cut ?? []) {
       const w = world(b);
       bores.cuts.push({ min: [w.x0, w.y0, w.z0], max: [w.x1, w.y1, w.z1] });
