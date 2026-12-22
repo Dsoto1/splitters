@@ -1268,12 +1268,16 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  * instances drew every copy of a model in one draw.
  */
 export const BELT_SQUARES = 4;
-/** What the city blocks past the border are painted with: three paints most themes already load for something else. */
-const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_brick_old', 'core.pbr_concrete'];
-/** The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
+/** The bricks the city blocks past the border are painted with, beside concrete. */
+const BLOCK_BRICKS = ['core.pbr_brick_red', 'core.pbr_brick_old'] as const;
+/**
+ * The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own): concrete and
+ * one brick, never both bricks, which read as one brown from inside the map.
+ */
 function squarePaints(doc: MapDocument, x: number, z: number): string[] {
-  const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * BLOCK_PAINTS.length);
-  return BLOCK_PAINTS.filter((_, i) => i !== without);
+  const rand = seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`);
+  const n = Math.floor(rand() * 3);
+  return [BLOCK_BRICKS[n === 0 ? 1 : n === 1 ? 0 : Math.floor(rand() * 2)]!, 'core.pbr_concrete'];
 }
 
 /** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
