@@ -9,7 +9,7 @@ import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { buildMapGeometry, loadMap, type MapDocument } from '@tiletrigger/shared';
 import type { EnvModel } from '../src/environment/envModels.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
-import type { ModelLibrary } from '../src/content/modelLibrary.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
 import { isStaticCaster } from '../src/game/shadowCache.ts';
 
 // FOREST-SHADOWS: the forest round a map cast its shadows with the batches it is drawn in, which change as the camera
