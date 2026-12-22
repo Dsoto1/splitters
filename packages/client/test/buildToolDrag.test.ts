@@ -3,7 +3,7 @@
 // command with (EditorApp.run) are MapMaker's own; round them stands just what they ask for: the pointer, the undo
 // history, and a view that keeps the ghost it is told to show.
 import { describe, expect, it, vi } from 'vitest';
-import { EditHistory, buildingsOn, builtInSetPieces, designerMap, expandSetPieces, newMapDocument, serializeMap, type EditCommand, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, newMapDocument, serializeMap, type EditCommand, type MapDocument, type WorldBox } from '@tiletrigger/shared';
 import { BuildTool } from '../src/editor/buildTool.ts';
 import type { EditorApp as App } from '../src/editor/editorApp.ts';
 
@@ -71,6 +71,10 @@ function maker(designer: boolean) {
     over(x: number, y: number): void {
       app.hoverPoint = { x: x * 4 - 2, z: y * 4 - 2 };
       app.hover.updateHover();
+    },
+    /** The level edited (PgUp, PgDn). */
+    level(z: number): void {
+      app.level = z;
     },
     /** How far the ghost reaches from west to east (m), or 0 when none is shown. */
     reach: (): number => (now.ghost.length ? Math.max(...now.ghost.map((b) => b.max[0])) - Math.min(...now.ghost.map((b) => b.min[0])) : 0),
@@ -159,6 +163,33 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     }
     expect([m.history.doc, m.history.canUndo]).toEqual([was, false]);
   });
+});
+
+it.each(EDITORS)('a room on an upper level %s: the card says how it is carried, and so it is built', (_where, designer) => {
+  const m = maker(designer);
+  const draw = (x0: number, y0: number, x1: number, y1: number): void => {
+    m.over(x0, y0);
+    m.build.pointerDown(false);
+    m.over(x1, y1);
+    m.build.pointerUp();
+  };
+  draw(1, 1, 6, 6);
+  m.level(2);
+  // Over the house: until 2026-12-22 "no building under it", and eight posts down through it.
+  m.over(3, 3);
+  expect(words(m)).toContain(`Level 2 · ${designer ? 'part of the structure: supports carry it down' : 'it stands at its own level, with no supports under it'}`);
+  m.over(9, 9);
+  expect(words(m)).toContain(`Level 2 · ${designer ? 'part of the structure: supports carry it down' : 'no building under it: it stands on the ground level, supports carry it down'}`);
+  draw(3, 3, 4, 4);
+  const built = buildingsOn(m.history.doc, lib);
+  const last = built.at(-1)!;
+  expect(built).toHaveLength(designer ? 1 : 2);
+  expect([last.placement.z, last.def.building.storeys.map((s) => s.z), deriveBuilding(last.def.building).rules.includes('support')]).toEqual(designer ? [0, [0, 2], true] : [0, [2], false]);
+  // One level down it is a storey of the house, on the map and in the designer.
+  m.history.undo();
+  m.level(1);
+  m.over(3, 3);
+  expect(words(m)).toMatch(/Level 1 · a storey on .+, over its roof/);
 });
 
 it('in the Structure Designer a room drawn too far from the structure to join it isn’t built, and MapMaker says why', () => {

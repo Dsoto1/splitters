@@ -8,12 +8,21 @@
  *   style (or the copy's own) paints them. Paint on one part of one copy (`overrides.paint`) still wins over it.
  * - "Make option from parts": the chosen parts go under a new named option, on by default, so each copy's inspector
  *   can switch them off together (removable ornament). A copy that says nothing keeps every part.
+ * - "Use your library's version": the map's version replaced by the one in the player's library, where that is another
+ *   one. Placing a copy never does it: the map's version is the one that is shown, checked and placed.
  *
  * No map format change: roles (v27), options and `when` (v42/v49) are fields a map could always carry.
  */
-import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPieceOption, type SetPiecePart } from '../map/schema.ts';
+import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
+import { canonicalJson } from '../map/identity.ts';
+import { SET_PIECE_MATERIAL_ROLES, SetPieceDefinition, type MapDocument, type SetPieceMaterialRole, type SetPieceOption, type SetPiecePart, type SetPiecePlacement } from '../map/schema.ts';
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
-import type { EditCommand } from './commands.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import type { SetPieceLibrary } from '../map/setPieces.ts';
+import { isBuilding } from './building.ts';
+import { copyInPlace, structureCopies } from './buildTool.ts';
+import { applyCommand, type EditCommand } from './commands.ts';
+import { checkLayout, levelName } from './operations.ts';
 
 /** A material given as itself (not a role): a library material and its tint. */
 export interface LiteralMaterial {
@@ -160,4 +169,90 @@ export function makeOptionCommand(doc: MapDocument, defId: string, parts: readon
   const next = def.parts.map((part, i): SetPiecePart => (pick.has(i) ? ({ ...part, when: { ...(part.when ?? {}), [option.name]: 'on' } } as SetPiecePart) : part));
   const command = replaceDef(doc, { ...def, options: [...(def.options ?? []), option], parts: next });
   return 'error' in command ? command : { command, option };
+}
+
+// ---------------------------------------------------------------- your library's version
+
+/** A definition's content as text, whatever order its keys are in (once per definition: an edit makes a new one). */
+const contents = new WeakMap<SetPieceDefinition, string>();
+function contentOf(def: SetPieceDefinition): string {
+  const text = contents.get(def) ?? canonicalJson(def);
+  contents.set(def, text);
+  return text;
+}
+
+/**
+ * The map's own fixed pieces that `library` holds in another version: id → the library's. Which of the two is newer
+ * nothing says: a fixed piece has no rev, as a building has (newerInLibrary).
+ */
+export function otherInLibrary(map: Pick<MapDocument, 'setPieceDefs'>, library: ReadonlyMap<string, SetPieceDefinition>): Map<string, SetPieceDefinition> {
+  const out = new Map<string, SetPieceDefinition>();
+  for (const def of map.setPieceDefs ?? []) {
+    const own = library.get(def.id);
+    if (own && own !== def && !isBuilding(own) && !isBuilding(def) && contentOf(own) !== contentOf(def)) out.set(def.id, own);
+  }
+  return out;
+}
+
+const cm = (v: number): number => Math.round(v * 100) / 100 + 0;
+/** Where a part stands (its kind with it), and what stands there. */
+const spotOf = (part: SetPiecePart): string => `${part.kind} ${(part.kind === 'tile' ? [part.x, part.y, part.z] : part.position).map(cm).join()}`;
+const thingOf = (part: SetPiecePart): string => `${spotOf(part)} ${part.kind === 'tile' ? part.tile : part.kind === 'block' ? part.size.map(cm).join() : part.kind === 'prop' ? part.model : ''}`;
+
+/** The number each part of one version has in another: the same thing's on the same spot, else that of what stands there now (none: undefined). */
+function numbersIn(from: readonly SetPiecePart[], was: readonly SetPiecePart[]): (number | undefined)[] {
+  const now: (number | undefined)[] = was.map(() => undefined);
+  for (const key of [thingOf, spotOf]) {
+    const taken = new Set(now);
+    const there = new Map<string, number[]>();
+    from.forEach((part, j) => taken.has(j) || there.set(key(part), [...(there.get(key(part)) ?? []), j]));
+    was.forEach((part, i) => (now[i] ??= there.get(key(part))?.shift()));
+  }
+  return now;
+}
+
+/**
+ * What a copy holds by part number (its paint, the parts left out) in another version of the piece, `now` the numbers
+ * its parts have there (numbersIn): what was on a part that is gone goes with it, and so does an option's choice the
+ * version hasn't got.
+ */
+function heldInVersion(p: SetPiecePlacement, now: readonly (number | undefined)[], def: SetPieceDefinition): SetPiecePlacement {
+  if (!p.overrides) return p;
+  const { overrides, ...rest } = p;
+  const { hide: _hide, paint: _paint, options: _options, ...kept } = overrides;
+  const hide = (overrides.hide ?? []).flatMap((i) => now[i] ?? []).sort((a, b) => a - b);
+  const paint = Object.entries(overrides.paint ?? {}).flatMap(([i, style]) => (now[Number(i)] === undefined ? [] : [[String(now[Number(i)]), style] as const]));
+  const options = Object.entries(overrides.options ?? {}).filter(([name, value]) => def.options?.some((o) => o.name === name && o.choices.some((c) => c.value === value)));
+  const next = { ...kept, ...(hide.length ? { hide } : {}), ...(paint.length ? { paint: Object.fromEntries(paint) } : {}), ...(options.length ? { options: Object.fromEntries(options) } : {}) };
+  return Object.keys(next).length ? { ...rest, overrides: next } : rest;
+}
+
+/**
+ * "Use your library's version": the map's own fixed piece replaced by `from`, the library's version of it, under every
+ * copy, as one undo step. The copies stay where they stand (a mirrored one too, where the piece got wider or narrower)
+ * and keep what is theirs (heldInVersion). Refused, naming the copy, where one wouldn't fit any more.
+ */
+export function useLibraryPieceCommand(doc: MapDocument, from: SetPieceDefinition, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
+  const before = doc.setPieceDefs ?? [];
+  const was = before.find((d) => d.id === from.id);
+  if (!was) return { error: `the map carries no set piece ${from.id}` };
+  if (isBuilding(was) || isBuilding(from)) return { error: 'a building takes your library\'s version with Update to rev N' };
+  const now = numbersIn(from.parts, was.parts);
+  const copies = structureCopies(doc, from.id);
+  const after = copies.map((p) => heldInVersion(copyInPlace(p, was, from), now, from));
+  const command: EditCommand = {
+    kind: 'batch',
+    commands: [
+      { kind: 'setSetPieceDefs', before, after: before.map((d) => (d === was ? from : d)) },
+      { kind: 'updateSetPieces', before: copies, after },
+    ],
+  };
+  const next = applyCommand(doc, command);
+  const all = checkLayout(next, { setPieces: after }, [], catalog, library);
+  if (all.ok) return command;
+  for (const p of after) {
+    const one = checkLayout(next, { setPieces: [p] }, [], catalog, library);
+    if (!one.ok) return { error: `${after.length > 1 ? `the copy at ${p.x}, ${p.y} on ${levelName(p.z)}` : 'its copy'} wouldn't fit: ${one.reason}` };
+  }
+  return { error: all.reason };
 }

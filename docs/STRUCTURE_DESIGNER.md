@@ -68,6 +68,8 @@ the mode tabs. It opens:
     (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
   - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
     material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+    With a plinth there is none, as on the map (docs/MAPMAKER_BUILD_TOOL.md, "Plinth and porch steps"); a structure
+    drawn on the Basement alone has a basement too, since Save counts its storeys from Ground.
   - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
@@ -182,8 +184,9 @@ inspector as disabled buttons until then.
   is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
 - **Which version counts:** a structure in My structures stands there as it was last saved, under the same id. On the
   map, and on the designer's scratch map, the map's own version is the one that is drawn, checked and changed
-  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A shipped piece is never
-  replaced by a map's.
+  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A fixed piece of your own
+  follows the same rule, with Use your library's version (docs/BUILDING_KIT.md). A shipped piece is never replaced by a
+  map's.
 - **How a copy shows it:**
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.

@@ -164,6 +164,8 @@ export class BuildTool {
         // Drawn inside a building's storey: part of its room, no walls added (owner, 2026-12-11); a floor taken out
         // there comes back. (Where the floor is all there, the result is a note and says so: no line of its own here.)
         const inside = (note || !('error' in result)) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
+        // How a room on an upper level is carried. (In the Structure Designer everything drawn is one structure.)
+        const carried = this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down' : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it' : 'no building under it: it stands on the ground level, supports carry it down';
         const join = note
           ? ''
           : inside
@@ -171,7 +173,7 @@ export class BuildTool {
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
-              ? result.ownLevel ? ' · it stands at its own level, with no supports under it' : ' · no building under it: it stands on the ground level, supports carry it down'
+              ? ` · ${carried}`
               : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
         const beside = 'error' in result ? [] : this.besideFor(key, rect, level);

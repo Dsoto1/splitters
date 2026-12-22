@@ -375,6 +375,49 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     expect(changed(far, joined(far))).toEqual([]);
   });
 
+  describe('one of them on a plinth', () => {
+    /** The base under a building's floor (a plinth of 1 m: 0.75 m high, and nothing else under the floor is). */
+    const base = (doc: MapDocument, i: number): Block[] => made(doc, at(doc, i)).filter((q) => q.rule === 'floor' && q.e.size[1] === 0.75).map((q) => q.e);
+    const raise = (doc: MapDocument, i: number): MapDocument => run(doc, plinthCommand(doc, at(doc, i).id, 1));
+    const paintBase = (doc: MapDocument, i: number, style: SurfaceStyle): MapDocument => {
+      const t = structurePaintTarget(doc, expandSetPieces(doc, lib), lib, { box: { kind: 'wall', sourceId: base(doc, i)[0]!.id }, normal: [1, 0, 0] });
+      if (t.kind !== 'part') throw new Error(t.kind);
+      return applyCommand(doc, structurePaintCommand(doc, t, style, 'surface', 'part'));
+    };
+
+    it('the second: the first comes up onto it, and every part of both looks as it did, the base and the steps too', () => {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const doc = keep(raise(two(rotation), 1));
+        const after = joined(doc);
+        // (Turned once, its door leads into the room between: no steps there now.)
+        const steps = Array(rotation === 1 ? 4 : 0).fill(expect.stringMatching(/^second: stair .* gone$/));
+        expect(changed({ ...doc, setPieces: [{ ...at(doc, 0), lift: 1 }, at(doc, 1)] }, after), `turned ${rotation}`).toEqual(steps);
+        expect(base(after, 0).filter((e) => look(e) === look(base(doc, 1)[0]!)).length).toBeGreaterThan(0);
+      }
+    });
+
+    it('its base painted by hand: the joined one’s is, whichever of them had it and wherever its corner is now', () => {
+      for (const i of [0, 1])
+        for (const rotation of [0, 1, 2, 3] as const) {
+          const after = joined(paintBase(raise(two(rotation), i), i, BRICK));
+          // (One slab under all three rooms.)
+          expect(base(after, 0).map((e) => [e.size[0], look(e)]), `${i}, turned ${rotation}`).toEqual([[24, look(BRICK)]]);
+        }
+      // The same alone, a room drawn to its west and its south: until 2026-12-22 the base went back to its stone.
+      const one = paintBase(raise(room(blank(), 2, 2, 3, 3), 0), 0, BRICK);
+      expect(base(room(room(one, 0, 2, 1, 3), 0, 0, 3, 1), 0).map(look)).toEqual([look(BRICK)]);
+    });
+
+    it('its base left out: under the first, which had none, there is one; its own stays out', () => {
+      const out = (doc: MapDocument, i: number): MapDocument => {
+        const { def, placement } = buildingsOn(doc)[i]!;
+        return run(doc, dressBuildingCommand(doc, placement.id, { hide: [{ at: derivationOf(def)!.addresses.flat().filter((a) => a.includes(':plinth:')), hidden: true }] }));
+      };
+      expect(base(joined(out(raise(two(0), 1), 1)), 0)).toHaveLength(1);
+      expect(base(joined(out(raise(two(0), 0), 0)), 0)).toHaveLength(0);
+    });
+  });
+
   it('a part left out of the second one by its number stays out', () => {
     const doc = two(0);
     const parts = (['corner', 'wall'] as const).map((rule) => made(doc, at(doc, 1)).find((q) => q.rule === rule)!);

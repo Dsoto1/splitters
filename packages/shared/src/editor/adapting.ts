@@ -12,7 +12,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
 import { bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
 import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
-import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
+import { buildingsOn, builtUnder, toMap, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
 
@@ -133,9 +133,9 @@ export const HEADROOM_MIN = 2;
  * doorways, arches and open sides, through the doorways and open edges between bays, up and down the stairs); a floor no
  * one can reach is listed by storey. **Headroom**: a stair whose way up is under a slab (its stairwell closed over it:
  * the landing taken out, a ceiling put back) or whose top has no floor to step onto. **Air**: a storey standing in the air
- * with its supports turned off.
+ * with its supports turned off (`stands`: the bays that stand on something else).
  */
-export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[] {
+export function buildingChecks(b: BuildingData, levelOffset = 0, stands: (z: number, bay: string) => boolean = () => false): BuildingCheck[] {
   const L = (z: number) => levelName(z + levelOffset);
   const out: BuildingCheck[] = [];
   const byZ = new Map(b.storeys.filter((s) => s.bays.length).map((s) => [s.z, s] as const));
@@ -251,15 +251,18 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     if (z < 1) continue;
     const below = new Set(byZ.get(z - 1)?.bays ?? []);
     const bare = new Set(byZ.get(z)!.noSupports ?? []);
-    const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (all || bare.has(k)));
+    const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (all || bare.has(k)) && !stands(z, k));
     if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? ' stands' : 's stand'} in the air${all ? ' with Supports off' : air.length === 1 ? ' (its supports are off)' : ' (their supports are off)'}`, bays: air.map((k) => ({ z, bay: k })) });
   }
   return out;
 }
 
 /** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
-export function placedChecks(doc: MapDocument, b: PlacedBuilding): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
-  return buildingChecks(b.def.building, b.placement.z).map((c) => {
+export function placedChecks(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary = builtInSetPieces()): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
+  const { id, z: datum, mirror } = b.placement;
+  // (Right on the roof of another building, or on a set piece or a tile, a floor isn't in the air.)
+  const stands = (z: number, bay: string) => !mirror && builtUnder(doc, [toMap(b.placement, ...parseBay(bay))], datum + z, library, new Set([id]), datum + z - 1);
+  return buildingChecks(b.def.building, datum, stands).map((c) => {
     const names = c.bays.map(({ bay }) => {
       const [x, y] = parseBay(bay);
       const m = toMap(b.placement, x, y);
@@ -274,6 +277,6 @@ export function placedChecks(doc: MapDocument, b: PlacedBuilding): { check: Buil
 /** Every building's checks on a map (the Problems list's "Walkable" and "Headroom" rows). */
 export function mapBuildingChecks(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] {
   const out: (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] = [];
-  for (const b of buildingsOn(doc, library)) for (const c of placedChecks(doc, b)) out.push({ ...c, placement: b.placement.id, building: b.def.displayName });
+  for (const b of buildingsOn(doc, library)) for (const c of placedChecks(doc, b, library)) out.push({ ...c, placement: b.placement.id, building: b.def.displayName });
   return out;
 }

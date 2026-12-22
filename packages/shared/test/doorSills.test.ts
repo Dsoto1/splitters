@@ -56,6 +56,17 @@ describe('doorway sills', () => {
     expect(s!.top - s!.sill).toBeGreaterThan(SILL_OVER);
   });
 
+  it('a building standing over another one or a tile has an upper floor’s doors: a storey down to the ground is no sill, a step still is', () => {
+    const over = (d: MapDocument, tile?: string): MapDocument => ({ ...d, setPieces: [{ ...d.setPieces![0]!, z: 1 }, ...(tile ? [] : [{ ...d.setPieces![0]!, id: 'under' }])], classicStructure: { ...d.classicStructure, tiles: tile ? [{ id: 't', tile, x: 0, y: 0, z: 0, rotation: 0 }] : [] } });
+    // In the air over open ground its doors are named, as before; over a house or a tile they aren't.
+    const alone = over(doc(() => 0), 'core.room');
+    expect(new Set(flagged({ ...alone, classicStructure: { ...alone.classicStructure, tiles: [] } }).map((i) => i.targetId))).toEqual(new Set(['room']));
+    expect(flagged(alone)).toEqual([]);
+    expect(flagged(over(doc(() => 0)))).toEqual([]);
+    // On a hill with a tunnel's tile in it, the ground 40 cm under its floor.
+    expect(flagged(over(doc(() => 360), 'core.room'))[0]!.message).toMatch(/^room: a door is 40 cm over the ground outside it/);
+  });
+
   it('the fix: Fit ground to it, one undo step, and the doorways are clear after', () => {
     const d = doc(() => 40);
     const issue = flagged(d)[0]!;
