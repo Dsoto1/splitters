@@ -20,6 +20,12 @@
 //                             itself leaves (the owner's trace of 2026-11-24 rose in a Test; docs/PERF_EDITOR_IDLE_2026-11-24.md)
 //   PROBE_LATER_S=0           also read this many seconds after each Back (what a Test's loading waits still hold)
 //   PROBE_QUERY=<query>       more of the page's query (`&perfoff=…`)
+//   PROBE_PLAYER=1            the page as a player has it: no test mode, and a browser that doesn't say a script drives it.
+//                             On a page a script drives the game leaves out "Leave this game?", the tips, the key card,
+//                             the music, the career, the day's passing and the frame governor: what one of those holds
+//                             shows in no other reading ("Leave this game?" kept every match from the menu, for a month)
+//   PROBE_GRAPHICS=medium     the graphics level: low, medium or high (medium is what every page here has; without it a
+//                             PROBE_PLAYER page's first launch would pick Low for this renderer)
 //   PROBE_COLD=1              don't wait for a match's shader warm-up (minutes here) before its PROBE_TEST_S begin: every
 //                             reading after a match left before its warm-up ended says "(cold)", a different series
 //   PROBE_CHECK=<MB>,<nodes>,<listeners>   fail (exit 1) if, from the second round back in MapMaker to the last, the
@@ -47,6 +53,8 @@ const QUERY = process.env.PROBE_QUERY ?? '';
 const EDIT = process.env.PROBE_EDIT ?? 'prop';
 const PIECE = process.env.PROBE_PIECE;
 const COLD = process.env.PROBE_COLD === '1';
+const PLAYER = process.env.PROBE_PLAYER === '1';
+const GRAPHICS = process.env.PROBE_GRAPHICS ?? 'medium';
 /** The plain matches' setup, whole: without `teams` a match takes the map's own team sizes, whatever the bots. */
 const ARCADE = { map: ARCADE_MAP, mode: 'core.tdm', bots: BOTS, teams: [Math.ceil((BOTS + 1) / 2), Math.floor((BOTS + 1) / 2)], skill: 'normal', scoreLimit: 999, minutes: 20 };
 const CHECK = process.env.PROBE_CHECK ? process.env.PROBE_CHECK.split(',').map(Number) : null;
@@ -210,10 +218,13 @@ async function leave(page) {
 
 async function main() {
   await waitForHttp(CLIENT);
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc', ...(PLAYER ? ['--disable-blink-features=AutomationControlled'] : [])], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   // The plain matches' setup, there before the page starts: the menu reads the saved setup once, as it is made.
-  await context.addInitScript((setup) => localStorage.setItem('cs.arcade', JSON.stringify(setup)), ARCADE);
+  await context.addInitScript(([setup, graphics]) => {
+    localStorage.setItem('cs.arcade', JSON.stringify(setup));
+    localStorage.setItem('tiletrigger.graphics', graphics);
+  }, [ARCADE, GRAPHICS]);
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   page.on('crash', () => console.log('  PAGE CRASHED'));
@@ -222,7 +233,8 @@ async function main() {
   await cdp.send('HeapProfiler.enable');
 
   // MapMaker on the map's remix.
-  await page.goto(`${CLIENT}/?mode=editor&test=1${QUERY}`);
+  await page.goto(`${CLIENT}/?mode=editor${PLAYER ? '' : '&test=1'}${QUERY}`);
+  if (PLAYER && (await page.evaluate(() => navigator.webdriver))) throw new Error('this browser still says a script drives it: not the page a player has');
   await page.waitForFunction(() => !!(window.__editor && window.__memory), null, { timeout: 120000 });
   await read(page, cdp, 'MapMaker, blank');
   await openInMapMaker(page, MAP);
