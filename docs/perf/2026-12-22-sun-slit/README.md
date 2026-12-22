@@ -18,17 +18,21 @@ What the camera draws, the pull, faces.ts and the trim are unchanged. Strips are
 faces at one hour and something lies below. `?perfoff=sunskirts` turns them off.
 
 ## Checked
-- 27 unit tests, the fault shown first without the strips (ledges, turned building, four suns, a whole day in a shut room).
+- 29 unit tests, the fault shown first without the strips (ledges, turned building, four suns, a whole day in a shut room), and
+  MapMaker's Test, which hands the match its own faces: the same strips.
 - Matched pictures: Citadel, St. Jasper's, Market Town (High and Medium), Qasr Medina, Iron Compound, Pantry Raid and the two
   frieze houses (High), St. Jasper's with two players (High). The lines are gone; no new thin shadow or acne seen.
 - Pantry Raid alone and merged with lane A's wip/fixes-a-20261222: the same result.
-- Breakable walls get no strips (of our maps only test_coverage has any).
 
 ## Known rest
 **A few faint dots of sun remain**: on St. Jasper's landing and, with two players, on its stair rail. The landing's are gone
 with the sun off and with the pull at 0, so the pull lets them in. The ray trace predicts none there, and the cause is not
 found. Lapping the strips 5 mm back over their faces changed nothing and was taken out. The rail's were seen in the
 pictures only, not tested apart.
+
+**Breakable walls get no strips.** They are drawn apart (`game/breakWallVisuals.ts`). Every map was built and counted: only
+test_coverage has such walls (5 sections; Riot Junction's and Glasswork Office's "breakable" entries are window panes). A
+trimmed outer wall marked breakable in MapMaker is expected to let the line through as before; not pictured.
 
 ## Costs (counts)
 | Shadow triangles stored | before | after |
@@ -48,11 +52,14 @@ pictures only, not tested apart.
 
 Two players pay more because the second seat's shadows have no still-shadow cache (SEAT-SHADOW-CACHE).
 
+St. Jasper's High, whole loads here: without the strips 294 and 248 s, with them 249 and 243 s, so the 0.8-0.9 s it takes to
+find them is about 0.35 %. Loading is very slow here (software rendering), so on real hardware the share is larger.
+
 Finding the strips, once per load, on this machine: St. Jasper's 0.80 s, Qasr Medina 0.29 s, Market Town 0.22 s, Citadel
 0.14 s, Iron Compound 0.06 s, Pantry Raid 0.04 s.
 
 ## Still open
-- The share of the loading time (being measured).
+- The strips' share of the load on the owner's Mac.
 - Market Town, one view: the floor's coloured tint differs between the before and after pictures, beside the lines. It
   looks like a lamp caught at another moment, not sun; the same view is being taken twice without the fix to tell.
 - Main merged in after lane A's MM-SAVE (it changes mapMeshes.ts too; a trial merge has no conflict), then prepush.
