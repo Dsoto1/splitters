@@ -321,3 +321,42 @@ describe('only what an edit changed is made again', () => {
     }
   }, 120_000);
 });
+
+describe('what is kept for an undo', () => {
+  it('stays the same however long a slider is dragged or the ground beside a lake is sculpted', async () => {
+    const d = newMapDocument('Lake');
+    const t0 = newTerrain(120, 2.5);
+    // A basin 3 m deep about (20, 20), filled to a metre under its rim.
+    const at = (i: number) => Math.hypot(t0.origin[0] + (i % t0.cols) * t0.spacing - 20, t0.origin[1] + Math.floor(i / t0.cols) * t0.spacing - 20);
+    let doc: MapDocument = {
+      ...d,
+      terrain: { ...t0, heights: t0.heights.map((_, i) => (at(i) < 14 ? -300 : 0)) },
+      entities: [
+        ...d.entities,
+        { id: 'lake', kind: 'water', position: [20, -3, 20], size: [2, 2, 2], liquid: 'water', lake: true } as unknown as MapEntity,
+        { id: 'crate', kind: 'prop', model: 'prop.crate_large', position: [-10, 0, -6], yaw: 0, scale: 1, solid: true } as unknown as MapEntity,
+      ],
+    };
+    const view = newView();
+    await draw(view, doc, { level: 0, showAll: false });
+    const things = () => view.scene.meshes.length + view.scene.transformNodes.length + view.scene.geometries.length;
+    /** How many things the scene holds after each of 24 steps. */
+    const drag = async (step: (n: number) => MapDocument): Promise<number[]> => {
+      const out: number[] = [];
+      for (let n = 1; n <= 24; n++) {
+        doc = step(n);
+        await draw(view, doc, { level: 0, showAll: false });
+        out.push(things());
+      }
+      return out;
+    };
+    // The lake's bed, a centimetre lower each stroke: its water is drawn again from the ground each time.
+    const middle = doc.terrain!.heights.findIndex((_, i) => at(i) < 2);
+    const lake = view.redraws.nodes;
+    const strokes = await drag((n) => ({ ...doc, terrain: { ...doc.terrain!, heights: doc.terrain!.heights.map((h, i) => (i === middle ? -300 - n : h)) } }));
+    expect(view.redraws.nodes - lake, 'the lake drawn again each stroke').toBe(24);
+    expect(strokes[23], 'things after 24 strokes').toBe(strokes[3]);
+    const steps = await drag((n) => ({ ...doc, entities: doc.entities.map((e) => (e.id === 'crate' ? ({ ...e, scale: 1 + n / 50 } as MapEntity) : e)) }));
+    expect(steps[23], 'things after 24 steps of a slider').toBe(steps[3]);
+  }, 120_000);
+});
