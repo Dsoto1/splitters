@@ -133,8 +133,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   one machine, pass after pass: breakable walls on a set piece, a set piece moved, an opening cut with the Build tool, and
   the Structure Designer's Save undone and done again with ten linked copies and with one. `THROTTLE=2.5` slows the page's
   script to about CI's runners, `PROFILE=<prefix>` keeps a CPU profile of each edit, `SHOTS=<prefix>` a picture after each
-  kind. It prints each build's median and spread. Its options are at the top of the file; its first use:
-  docs/perf/2026-12-22-mapmaker-save.md.
+  kind, and `CHANGED=1` says how much of the map each edit really changed. It prints each build's median and spread. Its
+  options are at the top of the file; its first use: docs/perf/2026-12-22-mapmaker-save.md.
 - **A match's heap and garbage**: `node tools/perf/match-profile.mjs` (after `pnpm build`) plays an offline bot match
   (default Flavius Rule, 64 bots, Medium) and reports, in one page:
   - what the live heap holds by the code that allocated it;

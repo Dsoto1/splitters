@@ -15,6 +15,8 @@
 //   MAP="…"      the map as the Open dialog lists it (default St. Jasper's)
 //   OUT=<file>   every sample as JSON;  PROFILE=<prefix>  a CPU profile of each edit of the first pass
 //   SHOTS=<prefix>  a picture of the view after each kind (the first pass)
+//   CHANGED=1    also how much of the map each kind's first two edits really changed (the first pass): drawn boxes and
+//                their faces, the ground's points and cuts, entities, chunks of plants
 //
 // Software rendering: absolute times are this machine's. The order of the kinds is fixed, each on the map the ones
 // before left (there and back, or undone).
@@ -56,6 +58,50 @@ function instrument() {
   };
   wrap(ed, 'refresh', 'refresh');
   wrap(ed.view, 'setMap', 'setMap');
+}
+
+/** Keep what the view drew last, for `changed` after the next edit. */
+function note() {
+  const v = window.__editor.view;
+  window.__was = { boxes: v.faceCache?.boxes ?? [], ground: v.shownTerrain, cuts: v.drawnBores ?? [], entities: v.drawnDoc?.entities ?? [], plants: new Map(v.foliage?.placed?.out ?? []) };
+}
+
+/** How much of what the view draws the edit since `note` changed, as text. */
+function changed() {
+  const v = window.__editor.view;
+  const was = window.__was;
+  /** How many of a's are not among b's and the other way round, by value. */
+  const apart = (a, b, key) => {
+    const n = new Map();
+    for (const x of a) n.set(key(x), (n.get(key(x)) ?? 0) + 1);
+    let fresh = 0;
+    for (const x of b) {
+      const k = key(x);
+      if (n.get(k)) n.set(k, n.get(k) - 1);
+      else fresh++;
+    }
+    return `${fresh} new, ${[...n.values()].reduce((t, k) => t + k, 0)} gone of ${b.length}`;
+  };
+  const cache = v.faceCache;
+  const faces = cache.of ? cache.of.reduce((t, l) => t + (l?.length ?? 0), 0) : cache.faces.length;
+  const boxes = apart(was.boxes, cache.boxes, (b) => JSON.stringify([b.sourceId, b.kind, b.min, b.max, b.yaw, b.pitch, b.roll, b.surface, b.roof]));
+  const [g0, g1] = [was.ground?.heights ?? [], v.shownTerrain?.heights ?? []];
+  const moved = g0 === g1 ? 0 : g1.reduce((t, h, i) => t + (h === g0[i] ? 0 : 1), 0);
+  const cuts = apart(was.cuts, v.drawnBores ?? [], (c) => JSON.stringify([c.min, c.max]));
+  const before = new Map(was.entities.map((e) => [e.id, e]));
+  const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  let [fresh, other] = [0, 0];
+  for (const e of v.drawnDoc?.entities ?? []) {
+    const o = before.get(e.id);
+    if (!o) fresh++;
+    else if (!same(o, e)) other++;
+    before.delete(e.id);
+  }
+  const plants = new Map(v.foliage?.placed?.out ?? []);
+  const lists = (m) => JSON.stringify([...(m ?? [])]);
+  let chunks = 0;
+  for (const k of new Set([...was.plants.keys(), ...plants.keys()])) if (was.plants.get(k) !== plants.get(k) && lists(was.plants.get(k)) !== lists(plants.get(k))) chunks++;
+  return `drawn boxes ${boxes}; faces ${cache.removed ? `${cache.added.length} new, ${cache.removed.length} gone` : 'all'} of ${faces}; ground points ${moved} of ${g1.length}; ground cuts ${cuts}; entities ${fresh} new, ${before.size} gone, ${other} changed of ${v.drawnDoc?.entities.length ?? 0}; plant beds ${chunks} of ${plants.size}`;
 }
 
 /** Open ground for a one-bay room, as mapmaker-times.mjs finds it. */
@@ -144,7 +190,10 @@ async function pass(label, url, n) {
     const settled = () => page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 120000 });
     const edit = async (kind, act, rounds, arg = null) => {
       const rows = [];
+      const changes = [];
       for (let i = 0; i < rounds; i++) {
+        const asked = process.env.CHANGED && n === 0 && i < 2;
+        if (asked) await page.evaluate(note);
         await sleep(GAP);
         await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
         const r = await page.evaluate(() => window.__editor.history.revision);
@@ -159,6 +208,7 @@ async function pass(label, url, n) {
         if (profiled) writeFileSync(`${process.env.PROFILE}-${label}-${kind}${i}.cpuprofile`, JSON.stringify((await cdp.send('Profiler.stop')).profile));
         const t = await page.evaluate(() => ({ ...window.__times }));
         rows.push([Math.round(t.refresh * 10) / 10, Math.round(t.setMap * 10) / 10]);
+        if (asked) changes.push(await page.evaluate(changed));
       }
       out[kind] = rows;
       const what = await page.evaluate(() => {
@@ -167,6 +217,7 @@ async function pass(label, url, n) {
         return `level ${window.__editor.level}, redraws ${JSON.stringify({ ...v.redraws, ...v.area.redraws })}, faces ${full ? `all (${why})` : redone}`;
       });
       console.log(`  ${label} ${n + 1}/${PASSES} ${kind}: refresh ${median(rows.map((x) => x[0]))} ms (setMap ${median(rows.map((x) => x[1]))}) · ${rows.map((x) => x.join('/')).join(', ')} · ${what}`);
+      for (const c of changes) console.log(`    changed: ${c}`);
       if (process.env.SHOTS && n === 0) await page.screenshot({ path: `${process.env.SHOTS}-${label}-${kind}.png` });
     };
     const even = ROUNDS + (ROUNDS % 2);
