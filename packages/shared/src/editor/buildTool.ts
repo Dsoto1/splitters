@@ -126,9 +126,9 @@ export function structureCopies(doc: MapDocument, defId: string): SetPiecePlacem
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
  * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
  * `local.building_N` split-off); a shipped piece is copied to the map's own `local.*` first, and all its copies here
- * move to it. `placement`: this copy moved (its other fields as they are).
+ * move to it. `held`: its copies as the edit leaves them, in the map's order (default: as they are).
  */
-function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, placement?: SetPiecePlacement): Result {
+function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[]): Result {
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
@@ -138,7 +138,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   const before = copies.length ? copies : [b.placement];
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
   // numbers still point at the right parts: after this edit they would not.
-  const adopted = adoptCopyPaint(doc, piecesFor(doc, library), b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys });
+  const adopted = adoptCopyPaint(doc, piecesFor(doc, library), b, held ?? before, { ...building, storeys });
   const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
@@ -221,8 +221,12 @@ export interface BuildingDress {
 export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
-  const building = cloneBuilding(b.def.building);
-  let placement = b.placement;
+  // Paint and parts left out its copies hold by number move to the building first: the change is made on top of them.
+  // (Moved after it, as with any other edit, they covered it: the first click after "Keep current look" showed nothing.)
+  const held = adoptCopyPaint(doc, piecesFor(doc, library), b, structureCopies(doc, b.def.id), b.def.building);
+  const building = cloneBuilding(held.building);
+  const copy = held.copies.find((p) => p.id === placementId)!;
+  let placement = copy;
   if (change.style !== undefined) {
     if (change.style) building.style = change.style;
     else delete building.style;
@@ -272,8 +276,8 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
     if (hide.size) building.hide = [...hide].sort();
     else delete building.hide;
   }
-  if (JSON.stringify(building) === JSON.stringify(b.def.building) && placement === b.placement) return { error: 'It is dressed that way already' };
-  return writeBuilding(doc, b, building, library, placement);
+  if (JSON.stringify(building) === JSON.stringify(held.building) && placement === copy) return { error: 'It is dressed that way already' };
+  return writeBuilding(doc, b, building, library, held.copies.map((p) => (p === copy ? placement : p)));
 }
 
 /**

@@ -230,10 +230,13 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
       // a part with no role, every part painted like it. Every part of the structure, whichever copy is clicked: the
       // piece's own, and those of each copy as it stands (one beside another leaves a wall, and may have a post there).
       const pieces = piecesFor(doc, builtInSetPieces());
-      const defs = new Set([pieces.get(target.placement.piece), target.def, ...structureCopies(doc, target.placement.piece).map((p) => pieceAsItStands(doc, pieces, p))]);
+      const copies = structureCopies(doc, target.placement.piece);
+      const defs = new Set([pieces.get(target.placement.piece), target.def, ...copies.map((p) => pieceAsItStands(doc, pieces, p))]);
       const all = [...defs].flatMap((def) => (def ? def.parts.map((_, i) => buildingPartDress(def, i)) : []));
       const reach = all.filter((d): d is NonNullable<typeof d> => !!d && (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
-      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+      // (Paint a copy holds by part number moves to the building before the change, on any of these: cleared as well.)
+      const byNumber = copies.some((p) => p.overrides?.paint);
+      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint || byNumber).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
     }
     const r = dressBuildingCommand(doc, target.placement.id, change);
     return 'error' in r ? { kind: 'updateSetPieces', before: [], after: [] } : r.command;
