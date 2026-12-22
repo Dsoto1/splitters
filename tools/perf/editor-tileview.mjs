@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { openInMapMaker } from './openMap.mjs';
 
 const PORT = process.env.TV_PORT ?? '4192';
 const CLIENT = process.env.TV_URL ?? `http://127.0.0.1:${PORT}`;
@@ -82,12 +83,7 @@ async function run(browser, mapName) {
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 120000 });
   await page.evaluate(() => window.__editor.setOwner?.(true));
-  await page.click('#ed-open');
-  const rowSel = `#ed-library li:has-text(${JSON.stringify(mapName)})`;
-  await page.waitForSelector(rowSel, { timeout: 30000 });
-  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-  await page.locator(rowSel).first().locator('button').first().click();
-  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+  await openInMapMaker(page, mapName);
   // An area of 3 × 3 cells round the densest cell on the ground level (the most things of the map's own).
   const picked = await page.evaluate(() => {
     const ed = window.__editor;

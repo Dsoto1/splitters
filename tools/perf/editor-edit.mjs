@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { openInMapMaker } from './openMap.mjs';
 
 const PORT = process.env.EDIT_PORT ?? '4191';
 const CLIENT = process.env.EDIT_URL ?? `http://localhost:${PORT}`;
@@ -173,12 +174,7 @@ async function run(browser, mapName) {
   await page.goto(`${CLIENT}/?mode=editor&test=1${QUERY}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 120000 });
   await page.evaluate(() => window.__editor.setOwner?.(true));
-  await page.click('#ed-open');
-  const rowSel = `#ed-library li:has-text(${JSON.stringify(mapName)})`;
-  await page.waitForSelector(rowSel, { timeout: 30000 });
-  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-  await page.locator(rowSel).first().locator('button').first().click();
-  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+  await openInMapMaker(page, mapName);
   const size = await page.evaluate(() => {
     const d = window.__editor.doc;
     return { name: d.metadata.name, tiles: d.classicStructure.tiles.length, entities: d.entities.length, drawn: window.__editor.viewDoc.entities.length, pieces: (d.setPieces ?? []).length, terrain: d.terrain ? d.terrain.heights.length : 0 };

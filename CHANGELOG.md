@@ -18,8 +18,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the Structure Designer says so when you place something a structure can't hold (a pickup, a tile, a loose block); it took it, and Save left it out. A structure pasted there keeps its props and lights, and drawing a room no longer turns a mirrored structure over.
 - Fixed: in MapMaker, a building in a style of your own (My styles) keeps it when you delete or explode something else, copy the building to another map, place or update it from My structures, or save it in the Structure Designer. It went back to the theme's look. A building that has already lost its style is now listed among the map's problems: pick the style and click the building to put it back.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
+- Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
+- Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
 - **Bots no longer get trapped behind a jump:** a bot that came back to a jump it had just made was counted as held up there, and the jump was then closed to every bot for the rest of the match. On Iron Coast that shut the only way out of a sunken floor, and bots piled up in it. And a bot that falls short of a jump counts as one miss: every hop it made down in the gap was a miss of its own, and three misses shut the jump too.
@@ -76,6 +78,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
 - Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
+- **Matches no longer pile up in memory:** each match played from the menu stayed in the browser's memory after you left it, until the page was closed; it now goes with the match.
+- Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
+- Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
+- Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

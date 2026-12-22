@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
+import { openInMapMaker } from './openMap.mjs';
 
 const PORT = process.env.IDLE_PORT ?? '4193';
 const CLIENT = process.env.IDLE_URL ?? `http://localhost:${PORT}`;
@@ -118,12 +119,7 @@ async function main() {
   await cdp.send('Performance.enable');
   await page.goto(`${CLIENT}/?mode=editor&test=1&name=Tester${QUERY}`);
   await page.waitForFunction(() => window.__editor && !document.getElementById('editor').hidden, null, { timeout: 120000 });
-  await page.click('#ed-open');
-  const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
-  await page.waitForSelector(rowSel, { timeout: 30000 });
-  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
-  await page.locator(rowSel).first().locator('button').first().click();
-  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 180000 });
+  await openInMapMaker(page, MAP);
   console.log(`opened ${await page.evaluate(() => `${window.__editor.doc.metadata.name}: ${window.__editor.doc.entities.length} things`)}${QUERY ? ` (${QUERY})` : ''}`);
   // Models and textures keep arriving for a while after a map opens: rest is measured once the scene stops growing.
   for (let same = 0, last = '', i = 0; same < 5 && i < 120; i++) {
