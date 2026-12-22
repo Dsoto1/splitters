@@ -15,7 +15,7 @@ afterEach(() => {
 describe('the city blocks past the border', () => {
   it('ask only for paints that exist: an unknown one quietly becomes the theme\'s solid blocks', () => {
     const doc = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
-    doc.backdrop = { sky: 'clear', scenery: 'city', ground: 'concrete', haze: 0 };
+    doc.backdrop = { sky: 'clear', scenery: 'city', ground: 'stone', haze: 0 };
     const engine = new NullEngine();
     engines.push(engine);
     const s = new Scene(engine);
