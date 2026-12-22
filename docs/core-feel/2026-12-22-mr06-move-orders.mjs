@@ -40,13 +40,15 @@ async function one(what, who, k, open) {
   const old = (s) => s.maps.some((m) => m.text === first) || s.versions.some((v) => v.name === 'Rev 1') || s.drafts.some((d) => d.text === first) || (what === 'overwrite' && s.maps.some((m) => m.text === text));
   return { held, ok: saved.ok, reason: saved.reason, logs: { A: saved.log, B: moved.log }, step: k === null ? '' : (who === 'B' ? moved : saved).log[k], next: where(next), later: where(later), old: old(next) && old(later), raw, nextLook: next };
 }
-let bad = 0;
+let bad = 0, other = 0;
+/** What each order gives: a draft from the move's last reading of the list to its removal of it, else the saved map. */
+const expected = (who, steps, k) => (who === 'B' && k >= steps.lastIndexOf('getItem cs.maps.index') && k <= steps.indexOf('removeItem cs.maps.index') ? 'draft' : 'saved map');
 for (const what of process.argv[2] ? [process.argv[2]] : ['new', 'overwrite'])
   for (const who of ['B', 'A']) {
     const plain = await one(what, who, -1); const steps = plain.logs[who];
     console.log(`\n${what === 'new' ? 'A NEW MAP' : 'AN OVERWRITE'} saved in A, ${who} held; its ${steps.length} localStorage steps`);
-    for (let k = 0; k < steps.length; k++) { const r = await one(what, who, k); const lost = r.ok && (r.next === 'NOWHERE' || r.later === 'NOWHERE') || !r.old; if (lost) bad++;
-      console.log(`${lost ? 'LOST' : r.ok && r.next === 'draft' ? 'draft' : 'ok   '} ${String(k).padStart(2)} before "${r.step}": save ok ${r.ok}${r.reason ? ' ' + r.reason : ''}; next page: ${r.next}; 2 min later: ${r.later}; Rev 1 ${r.old ? 'there' : 'GONE'}${r.held ? '' : ' (never held)'}`);
+    for (let k = 0; k < steps.length; k++) { const r = await one(what, who, k); const lost = r.ok && (r.next === 'NOWHERE' || r.later === 'NOWHERE') || !r.old; const want = expected(who, steps, k), right = r.ok && r.held && r.next === want && r.later === want; if (lost) bad++; else if (!right) other++;
+      console.log(`${lost ? 'FAIL LOST' : right ? 'PASS' : 'FAIL not as expected (' + want + ')'} ${what}, ${who} held ${String(k).padStart(2)} before "${r.step}": save ok ${r.ok}${r.reason ? ' ' + r.reason : ''}; next page: ${r.next}; 2 min later: ${r.later}; Rev 1 ${r.old ? 'there' : 'GONE'}${r.held ? '' : ' (never held)'}`);
       if (process.env.RAW === `${what}${who}${k}`) console.log(JSON.stringify({ raw: r.raw, next: r.nextLook, logs: r.logs }, null, 1)); }
   }
-console.log(`\nlost: ${bad}`); await b.close(); process.exit(bad ? 1 : 0);
+console.log(`\nlost: ${bad}; not as expected: ${other}`); await b.close(); process.exit(bad || other ? 1 : 0);
