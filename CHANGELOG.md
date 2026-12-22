@@ -10,7 +10,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the ring of pirate flags round the drill field is gone, with the big one that hung in the air and the ones left standing in the street; one tall flagpole now flies over the middle of the field, on its stone base. The map's menu picture shows the campus as it is now.
 - Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
-- MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), saving a structure with ten linked copies, or undoing it, takes about half as long as before; with one copy, or for a set piece moved, about a third less.
+- MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), undoing the Save of a structure with ten linked copies, or doing it again, takes about half as long as before; with one copy, or moving a set piece, about 30% less.
 - Fixed: in MapMaker, a ceiling light no longer hangs a few centimetres under its ceiling after you go up a level (until its next edit).
 
 ## 0.12.0 (2026-12-21)

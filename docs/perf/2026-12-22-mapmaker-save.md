@@ -1,7 +1,8 @@
 # MM-SAVE: MapMaker's redraw after a structure edit
 
 Lane A's helper, 2026-12-22 (owner: "Profile the full-map redraw and pursue incremental updates benefiting both MapMaker
-Save and St. Jasper's. Preserve existing performance thresholds"). Branch `wip/fix-mm-save`; main is `4032b904c`.
+Save and St. Jasper's. Preserve existing performance thresholds"). Branch `wip/fix-mm-save`, its code final at
+`25116f989`; main is `4032b904c`. Which commit each number was measured on: the table in section 9.
 
 CI's MapMaker gate times one thing here: the Structure Designer's Save of a one-bay house with ten linked copies on St.
 Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). The gate,
@@ -11,15 +12,15 @@ tool room, a breakable wall.
 
 **In short.** `setMap` takes about half as long for a Save with ten linked copies (its undo 737 → 399 ms, its redo 984 →
 443, page slowed 2.5 times), 45% less with one copy and a third less for a moved set piece. Nothing drawn differs, in
-MapMaker or in a match (section 4). The time went on parts of the map the edit had not touched; what
-is left to gain is in section 7.
+MapMaker or in a match (section 4). The time went on parts of the map the edit had not touched; what a Save still goes
+through whole, and why, is in section 7.
 <!-- RESULT -->
 
 ## 1. What the redraw was made of
 
 CI's own times on main (runs of 21 and 22 December) were 686 ms for the Save's redraw, 586 of it in `setMap`; 715 (589)
 for moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The profiles below are of main on this
-machine, the page's script slowed 2.5 times (about CI's runners; how: section 8). The Saves are the gate's: undone, then
+machine, the page's script slowed 2.5 times (about CI's runners; how: section 9). The Saves are the gate's: undone, then
 done again.
 
 **How much of the map the edit really changed**, of all the redraw went through:
@@ -132,7 +133,7 @@ The two differences in MapMaker are on purpose, and neither shows:
 
 (All 90 maps at `2848ce527`. The code changed after that only in what an edit does in MapMaker, and by putting two files
 back to main's (`cityVisuals.ts`, and the laying in `paths.ts` but for its plan); six maps, those with cuts among them,
-were drawn again with the final code: the same result.)
+were drawn again at `5df0065e5`: the same result. Since then only what an edit keeps changed.)
 
 **Against a view drawn from nothing, not only against main** (GPT's ask, 22 December). Main made most of the map again
 after an edit; this branch keeps most of it, so what is kept has to be right however it came about.
@@ -140,11 +141,8 @@ after an edit; this branch keeps most of it, so what is kept has to be right how
 on the ground) through runs of edits, and after each step compares everything the view shows (every mesh's vertices,
 triangles, material, place and instances) with a new view of the same map:
 - undo and redo: a set piece moved, turned and deleted; a structure saved with its linked copies, then a copy moved,
-  turned and deleted; a style changed, another level, every level, a copy edited in place; seen from the level below, a
-  long house turned about its middle and a wall moved 12 m one way and 7 m the other ("the view after edits is what a
-  fresh view draws", five tests). The last two came from the lead's reading of the change and found a fault each: the
-  wash on the floor below and the outlines above were left as they were, because plain sums said nothing had changed
-  (the outlines' on main too). Put right in `25116f989`: the bays are compared one by one, the corners mixed;
+  turned and deleted; a style changed, another level, every level, a copy edited in place; the level below, with what
+  stands over it moved and turned ("the view after edits is what a fresh view draws", five tests);
 - a Test and back, again and again ("a Test and back"): four edits, each also undone, with a Test after every one, eight
   in a row. Each Test is a match's own view (`GameView.buildMap` of the map as played) on MapMaker's engine, closed
   again. Back in MapMaker none of the map's parts is made again, its scene holds as many meshes, nodes, geometries,
@@ -153,6 +151,19 @@ triangles, material, place and instances) with a new view of the same map:
   MapMaker's meshes and moving one; the match using up MapMaker's own face lists changes nothing drawn, and passed;
 - what is kept for an undo stays the same size however long a slider is dragged or the ground is sculpted ("what is kept
   for an undo").
+
+### Two faults found in review
+
+Both came from the lead's reading of the change, not from the tests there were. Each was a plain sum used to say
+"nothing changed over the level being edited", and a plain sum can stay the same while what it adds up moves:
+
+| What stayed wrong on screen, a level below ground being edited | Since | Test (failing first, `f3e9ca2b7`) | Put right (`25116f989`) |
+|---|---|---|---|
+| The wash on the floor being edited, which shows where a building stands over it: a long house turned about its middle left the wash as it was | part 8 of this branch | "from the level below: a long house over it turned about its middle; the wash on the floor being edited turns with it" | the bays are compared one by one |
+| The faint outline of a wall on the level above, moved 12 m one way and 7 m the other: it stayed where it had been | main | "from the level below: a wall over it moved 12 m along and 7 m across; its outline goes with it" | the corners are mixed into a hash, not added up |
+
+Every other key and sum the branch uses to keep something was read again for the same weakness, by the lead and by me:
+none found. Both tests are in `editorRedraw.test.ts`.
 
 ## 5. The match itself
 
@@ -164,7 +175,25 @@ Being measured.
 Being measured.
 <!-- MEMORY -->
 
-## 7. What is left
+## 7. What a Save still goes through whole, and why
+
+Undone or done again, a ten-copy Save on St. Jasper's makes 60 to 70 of the view's 3,900 meshes again; the copies' own
+parts come back as they were, and the ground, the roads, the build limit and every other entity stay. What is still done
+whole for a small change (ms at 2.5x, undo / redo, ten copies):
+
+| What | ms | Why still whole |
+|---|---|---|
+| The plants of every 32 m square a copy stands in | 82 / 63 | a square's plants of a kind are one mesh, made by copying the model's: one plant fewer and it is made again (section 8, 3) |
+| Finding what changed: every drawn box, and every box above, against the last ones | 61 / 104 | an edit does not say which boxes it changed. Looking cannot be wrong; being told would need every command to be right about it. Only the changed boxes' faces are worked out |
+| The level's meshes of every 48 m square a copy stands in | 24 / 52 | a square's faces of a material are one mesh; smaller squares would be more meshes to draw every frame |
+| The ground kept under the floors, all 19,481 points | 28 / 31 | `terrainUnderFloors` is the one a match plays by (`settle.ts`): MapMaker shows what is played because it is the same call |
+| The remains of the ground's cut squares, the outlines of buried pieces, the city kit's shared box | a few | one mesh each for the whole map, only when a cut or the ground changed; too small to be worth more code |
+| Round the view: "My pieces", the inspector, the selected pieces' outlines | 90 to 130 | outside `setMap`, not touched here (section 8, 2) |
+
+A moved set piece also has every tile's boxes and trim worked out again (45 of `setMap`, and as much again outside it)
+and all the map's window glass, because some of its parts are tiles (section 8, 1 and 4).
+
+## 8. What is left to gain
 
 In the order of what each would give a moved set piece or a Save (ms at 2.5x):
 
@@ -181,7 +210,23 @@ In the order of what each would give a moved set piece or a Save (ms at 2.5x):
    32 m square, as the plants are, it would be a few. `glassVisuals.ts` is a match's file too.
 5. **Which faces show, 30 to 70**, and **the ground kept under floors, 13 to 30:** both walk all 22,000 boxes once.
 
-## 8. How it was measured
+## 9. How it was measured
+
+**Which commit each number is of:**
+
+| Numbers | Main | This branch |
+|---|---|---|
+| CI's own times (section 1) | its runs of 21 and 22 December | |
+| The profiles, and what each part buys (1, 2, 7) | `20dff45d2` | `258090237` |
+| Before and after (3) | `3930f828b` (18 December) and `4032b904c` | `25116f989` |
+| Every map drawn (4) | `4032b904c` | `2848ce527`; six maps again at `5df0065e5` |
+| The match's own steps (5) | `4032b904c` | `25116f989` |
+| Memory (6) | `4032b904c` | `25116f989` |
+
+St. Jasper's is the same map in all of them (the file as it was from 18 December to `4032b904c`; the flagpole and the
+repairs that landed on it on 22 December are not in it). Between `20dff45d2` and `4032b904c` nothing of the redraw or of
+the match's steps timed here changed on main.
+
 
 - **Builds in turn on one machine.** `tools/perf/mapmaker-compare.mjs` (new, in this branch) opens each build in its own
   browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay
