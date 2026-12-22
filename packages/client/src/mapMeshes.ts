@@ -220,8 +220,9 @@ interface TerrainKept {
   nrm: Float32Array;
   /** Each cell's ground (cellDrawKeys). */
   keys: Int32Array;
-  /** The buried tunnels' and basements' cuts the ground was drawn with. */
+  /** The buried tunnels' and basements' cuts the ground was drawn with, and the cells their footprints touch (cellsUnderCuts). */
   cuts: string;
+  under: ReadonlyMap<number, readonly GroundCut[]>;
   /** A mesh a ground: its cells in the order of its squares. */
   ground: (KeptMesh & { cells: readonly number[] })[];
   /** The soft paint borders: `list` is each cell's column and row. */
@@ -669,7 +670,7 @@ export class MapStyler {
     const cuts = mapGroundBores(doc).cuts;
     const cutBy = cellsUnderCuts(t, cuts, ci, ri);
     this.cutCells.clear();
-    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, keys, cuts: JSON.stringify(cuts), ground: [], blend: [], pieces: [], roomy: false } : null;
+    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, keys, cuts: JSON.stringify(cuts), under: cutBy, ground: [], blend: [], pieces: [], roomy: false } : null;
     for (let r = 0; r < ri.length - 1; r++) {
       for (let c = 0; c < dc; c++) {
         const m = keys[ri[r]! * (cols - 1) + ci[c]!]!;
@@ -758,7 +759,7 @@ export class MapStyler {
     }
     if (this.terrainBlend && byMaterial.size > 1) this.buildTerrainBlend(t, keys, name, ci, ri, hy, nrm, kept);
     this.terrainKept = kept;
-    if (kept) this.drawCutPieces(kept, cutBy);
+    if (kept) this.drawCutPieces(kept);
   }
 
   /** One of the ground's meshes (`updatable`: MapMaker moves its vertices and shuts its squares in place). */
@@ -774,10 +775,10 @@ export class MapStyler {
   }
 
   /**
-   * MapMaker's ground: what is left of the cells the cuts go through (`cutBy`: cellsUnderCuts), a small mesh a ground,
-   * made again whenever a cut comes, goes or the ground at one moves. `cutCells` is worked out again with them.
+   * MapMaker's ground: what is left of the cells the cuts go through, a small mesh a ground, made again whenever a cut
+   * comes, goes or the ground at one moves. `cutCells` is worked out again with them.
    */
-  private drawCutPieces(k: TerrainKept, cutBy: ReadonlyMap<number, readonly GroundCut[]>): void {
+  private drawCutPieces(k: TerrainKept): void {
     if (k.pieces.length) {
       const gone = new Set(k.pieces);
       for (const m of k.pieces) {
@@ -788,11 +789,11 @@ export class MapStyler {
       k.pieces = [];
     }
     this.cutCells.clear();
-    if (!cutBy.size) return;
-    const { t, hy, nrm, keys } = k;
+    const { t, hy, nrm, keys, under } = k;
+    if (!under.size) return;
     const dc = t.cols - 1;
     const byKey = new Map<number, CutPieces>();
-    for (const i of [...cutBy.keys()].sort((a, b) => a - b)) {
+    for (const i of [...under.keys()].sort((a, b) => a - b)) {
       const c = i % dc;
       const r = (i - c) / dc;
       const key = keys[i]!;
@@ -801,7 +802,7 @@ export class MapStyler {
         if (!p) byKey.set(key, (p = { pos: [], nrm: [], idx: [] }));
         return p;
       };
-      if (cutCell(t, hy, nrm, c, c + 1, r, r + 1, cutBy.get(i)!, out)) this.cutCells.add(i);
+      if (cutCell(t, hy, nrm, c, c + 1, r, r + 1, under.get(i)!, out)) this.cutCells.add(i);
     }
     for (const [key, { pos, nrm: normals, idx }] of byKey) {
       if (!idx.length) continue;
@@ -926,16 +927,18 @@ export class MapStyler {
 
   /**
    * The cuts through the kept ground as `cuts` has them: the squares they newly pass through shut, those they left
-   * opened, and what is left of the cut cells drawn again; only when a cut changed or the ground moved at one (`moved`).
+   * opened, and what is left of the cut cells drawn again; only when a cut changed or the ground moved over one
+   * (`moved`: anywhere on its footprint, for ground dug down into a tunnel that lay under it, or filled back).
    */
   private patchCuts(k: TerrainKept, cuts: readonly GroundCut[], moved: (cell: number) => boolean): void {
     const key = JSON.stringify(cuts);
-    if (key === k.cuts && ![...this.cutCells].some(moved)) return;
-    k.cuts = key;
-    const was = new Set(this.cutCells);
+    if (key === k.cuts && ![...k.under.keys()].some(moved)) return;
     const { t } = k;
     const every = (n: number) => Array.from({ length: n }, (_, i) => i);
-    this.drawCutPieces(k, cellsUnderCuts(t, cuts, every(t.cols), every(t.rows)));
+    if (key !== k.cuts) k.under = cellsUnderCuts(t, cuts, every(t.cols), every(t.rows));
+    k.cuts = key;
+    const was = new Set(this.cutCells);
+    this.drawCutPieces(k);
     const flip = [...was].filter((i) => !this.cutCells.has(i));
     for (const i of this.cutCells) if (!was.has(i)) flip.push(i);
     if (!flip.length) return;
