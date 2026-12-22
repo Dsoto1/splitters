@@ -14889,8 +14889,11 @@ async function glassChecks(browser) {
  * `keyboard.press` sends the key-up only once the page has handled the key-down, so on a slow page (a frame of 200 ms
  * or more) the press is a hold past WHEEL_HOLD_MS by the keys' own timestamps: the wheel opens, no board (the flake
  * "your row is visible on the scoreboard (row 0–0, list 0–0)": the board still hidden).
+ * Both events are made before the first is sent: an event is stamped as it is made, and a page's first key press starts
+ * the sound (0.3 to 2 s to handle, by the machine's speed), so a key-up made after that counted as a long hold: no
+ * board, no wheel (ctf, where this tap is the page's first key).
  */
-const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+const tapTab = (page) => page.evaluate(() => ['keydown', 'keyup'].map((type) => new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true })).forEach((e) => window.dispatchEvent(e)));
 
 /**
  * Scoreboard open: is the local player's row on screen, inside its list's
