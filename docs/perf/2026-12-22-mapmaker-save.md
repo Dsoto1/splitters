@@ -4,17 +4,19 @@ Lane A's helper, 2026-12-22 (owner: "Profile the full-map redraw and pursue incr
 Save and St. Jasper's. Preserve existing performance thresholds"). Branch `wip/fix-mm-save`; main is `4032b904c`.
 
 CI's MapMaker gate times one thing here: the Structure Designer's Save of a one-bay house with ten linked copies on St.
-Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). The gate, its
-limit and how it is timed are as they were. What it times is one redraw of the map after an edit (`EditorApp.refresh`, most of
-it `EditorView.setMap`), the same redraw every edit makes: moving a set piece, a Build tool room, a breakable wall.
+Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). The gate,
+its limit and how it is timed are as they were. What it times is one redraw of the map after an edit
+(`EditorApp.refresh`, most of it `EditorView.setMap`), the same redraw every edit makes: moving a set piece, a Build
+tool room, a breakable wall.
 
 <!-- RESULT -->
 
 ## 1. What the redraw was made of
 
-CI's own times on main (runs of 21 and 22 December) were 686 ms for the Save's redraw, 586 of it in `setMap`; 715 (589) for
-moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The profiles below are of main on this machine, the
-page's script slowed 2.5 times (about CI's runners; how: section 8). The Saves are the gate's: undone, then done again.
+CI's own times on main (runs of 21 and 22 December) were 686 ms for the Save's redraw, 586 of it in `setMap`; 715 (589)
+for moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The profiles below are of main on this
+machine, the page's script slowed 2.5 times (about CI's runners; how: section 8). The Saves are the gate's: undone, then
+done again.
 
 **How much of the map the edit really changed**, of all the redraw went through:
 
@@ -27,7 +29,8 @@ page's script slowed 2.5 times (about CI's runners; how: section 8). The Saves a
 | Entities | 33 changed of 5,154 | 46 gone, 18 changed of 5,172 | 460 gone, 180 changed of 5,334 |
 | Beds of plants | 12 of 416 | 6 | 34 |
 
-(The undo; the redo is the same turned round. The ten-copy Save is timed on the copies' own level, which draws fewer boxes.)
+(The undo; the redo is the same turned round. The ten-copy Save is timed on the copies' own level, which draws fewer
+boxes.)
 
 **Where main's `setMap` spent it** (ms at 2.5x, undo / redo; the median of three each, five for the move):
 
@@ -55,10 +58,9 @@ So no one part was the Save: it was a dozen, each doing the whole map's work for
 
 ## 2. What changed, and what each change buys
 
-Fourteen parts, a commit each, tests first (`editorRedraw.test.ts`, `pathsRedraw.test.ts`, `terrainDraw.test.ts`,
-`foliage.test.ts`, `buildAreaParts.test.ts`, `facesUpdate.test.ts`, `editRegion.test.ts`, `paths.test.ts`): what an edit may
-make again, counted; and that the view after a run of edits (moved, turned, deleted, undone, done again, restyled, another level, every
-level, edited in place) holds exactly what a fresh view of the same map draws.
+Thirteen parts, a commit each, tests first (`editorRedraw.test.ts`, `pathsRedraw.test.ts`, `terrainDraw.test.ts`,
+`foliage.test.ts`, `buildAreaParts.test.ts`, `facesUpdate.test.ts`, `editRegion.test.ts`, `paths.test.ts`): what an edit
+may make again, counted, and that the view is a new view's after any run of edits (section 4).
 
 `setMap`'s ms at 2.5x, main → the branch, undo / redo; the same profiles as above.
 
@@ -75,18 +77,19 @@ level, edited in place) holds exactly what a fresh view of the same map draws.
 | 9 `25f0ff471` | The level's vertices are written straight into the arrays the graphics card takes | `mapMeshes`, matches too | 5 → 8 / 19 → 17 | 3 → 2 / 6 → 7 | 8 → 6 |
 | 10 `be4030327` | A road's meshes move with the ground under them | `pathMeshes` (MapMaker's way only) | 51 → 28 / 112 → 8 | 0 | 0 |
 | 11 `4c781bfc7`, `3c07459a1` | A fault put right: after going up a level, a light's panel hung 3.5 cm under the ceiling until its next edit | editor | 0 | 0 | 0 → 19, then about 4 |
-| 13 `a3d5a4128` | Only the entities where the ground or a box changed are placed again | editor | 11 → 11 / 6 → 4 | 3 → 0 / 5 → 0 | 4 → 1 |
-| 14 `e59c966a3` | The flush check keeps each prop's own contact faces | shared `propFaces` | 2 → 1 / 2 → 1 | 1 → 2 / 2 → 1 | 97 → 33 |
+| 12 `a3d5a4128` | Only the entities where the ground or a box changed are placed again | editor | 11 → 11 / 6 → 4 | 3 → 0 / 5 → 0 | 4 → 1 |
+| 13 `e59c966a3` | The flush check keeps each prop's own contact faces | shared `propFaces` | 2 → 1 / 2 → 1 | 1 → 2 / 2 → 1 | 97 → 33 |
 | All of `setMap` | | | 737 → 399 / 984 → 443 | 394 → 212 / 372 → 205 | 755 → 494 |
 
-(Profiled at `258090237`. Four small changes came after: the lamps' look at the ceilings (part 11), the plants' look at the floors near them,
-some 15 ms more off part 4, the ground's bounds, some 10 ms more off part 1, and `582dc70f2`, below. Parts that were not touched read
-some ms higher on the branch, the glass and the ground under floors most: they share code with what is no longer
-run thousands of times a redraw, and the compiler warms it up less. The totals hold both.)
+(Profiled at `258090237`. Four small changes came after: the lamps' look at the ceilings (part 11), the plants' look at
+the floors near them, some 15 ms more off part 4, the ground's bounds, some 10 ms more off part 1, and `582dc70f2`,
+below. Parts that were not touched read some ms higher on the branch, the glass and the ground under floors most: they
+share code with what is no longer run thousands of times a redraw, and the compiler warms it up less. The totals hold
+both.)
 
 **Left out, or not worth it in shared code:**
-- `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St. Jasper's. Taken
-  out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
+- `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St.
+  Jasper's. Taken out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
 - half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out (`582dc70f2`).
 <!-- DROP -->
 
@@ -96,10 +99,11 @@ run thousands of times a redraw, and the compiler warms it up less. The totals h
 
 ## 4. The same picture: every map, main against this branch
 
-Six of the changed files are also used by a match, by the host and by every page (`mapMeshes`, `pathMeshes`, `foliage`; shared
-`paths`, `propFaces`, `facesUpdate`), and versions mix (a page of one version joins a host of another). So every map in `maps/` (90) was drawn from nothing twice in one process, by main's code
-(`4032b904c`) and by this branch's, and compared number for number: every mesh's positions, normals, texture places, colours
-and corner order (as the 32-bit numbers the graphics card takes), its material, its place in the world, its instances.
+Six of the changed files are also used by a match, by the host and by every page (`mapMeshes`, `pathMeshes`, `foliage`;
+shared `paths`, `propFaces`, `facesUpdate`), and versions mix (a page of one version joins a host of another). So every
+map in `maps/` (90) was drawn from nothing twice in one process, by main's code (`4032b904c`) and by this branch's, and
+compared number for number: every mesh's positions, normals, texture places, colours and corner order (as the 32-bit
+numbers the graphics card takes), its material, its place in the world, its instances.
 
 | Way of drawing | Meshes | The very same | The same triangles, another order or split | Different |
 |---|---|---|---|---|
@@ -116,13 +120,26 @@ plants with the roads laid), the same map read again by a joining player, the le
 stands, and the flush props' lifts.
 
 The two differences in MapMaker are on purpose, and neither shows:
-- the ground of the four maps with cuts (buried tunnels, basements: St. Jasper's, Iron Maw, Sandfall Colosseum, the coverage
-  map) is the same triangles in other meshes: a cut square keeps its place, shut, and what is left of it is drawn beside it
-  (`…_cut`);
+- the ground of the four maps with cuts (buried tunnels, basements: St. Jasper's, Iron Maw, Sandfall Colosseum, the
+  coverage map) is the same triangles in other meshes: a cut square keeps its place, shut, and what is left of it is
+  drawn beside it (`…_cut`);
 - the faint outlines of the levels above are the same lines, piece by piece.
 
-(All 90 maps at `2848ce527`. The code changed after that only in what an edit does in MapMaker, and by putting two files back to main's
-(`cityVisuals.ts`, and the laying in `paths.ts` but for its plan); six maps, those with cuts among them, were drawn again with the final code: the same result.)
+(All 90 maps at `2848ce527`. The code changed after that only in what an edit does in MapMaker, and by putting two files
+back to main's (`cityVisuals.ts`, and the laying in `paths.ts` but for its plan); six maps, those with cuts among them,
+were drawn again with the final code: the same result.)
+
+**Against a view drawn from nothing, not only against main** (GPT's ask, 22 December). Main made most of the map again
+after an edit; this branch keeps most of it, so what is kept has to be right however it came about.
+`editorRedraw.test.ts` takes a small campus (hills, paths, rooms, kit set pieces, four linked copies of a house seated
+on the ground) through runs of edits, and after each step compares everything the view shows (every mesh's vertices,
+triangles, material, place and instances) with a new view of the same map:
+- undo and redo: a set piece moved, turned and deleted; a structure saved with its linked copies, then a copy moved,
+  turned and deleted; a style changed, another level, every level, a copy edited in place ("the view after edits is what
+  a fresh view draws", three tests);
+- what is kept for an undo stays the same size however long a slider is dragged or the ground is sculpted ("what is kept
+  for an undo").
+<!-- TESTRETURN -->
 
 ## 5. The match itself
 
@@ -136,27 +153,28 @@ The two differences in MapMaker are on purpose, and neither shows:
 
 In the order of what each would give a moved set piece or a Save (ms at 2.5x):
 
-1. **`buildMapGeometry` and `buildMapDecor`: about 95 ms of a moved set piece** (70 for the boxes, asked for twice, 26 for the trim).
-   One tile changed, and every tile's boxes are worked out again. Keeping each tile's own while the tile is the very same object would
-   take most of it. They are in `geometry.ts`, held by ART02-G2 (`wip/art02-frieze`): after the friezes land.
-2. **The editor round the view: 90 to 130 ms of every edit** (`EditorApp.refresh` outside `setMap`): the selected pieces' outlines
-   (`selectedPieceOutlines`, 19 for ten copies; one definition's outline is worked out for each copy), the inspector and "My pieces" drawn again
-   whole (27 and 23).
-3. **Plants, 50 to 80:** a square of plants that did change makes its mesh again by copying the model's mesh (15 to 20 of it);
-   the kept mesh could take the new places instead.
-4. **Window glass, 30 to 40 of a moved set piece:** all 415 panes of St. Jasper's are drawn again when one changed; by 32 m square, as the plants are,
-   it would be a few. `glassVisuals.ts` is a match's file too.
+1. **`buildMapGeometry` and `buildMapDecor`: about 95 ms of a moved set piece** (70 for the boxes, asked for twice, 26
+   for the trim). One tile changed, and every tile's boxes are worked out again. Keeping each tile's own while the tile
+   is the very same object would take most of it. They are in `geometry.ts`, held by ART02-G2 (`wip/art02-frieze`):
+   after the friezes land.
+2. **The editor round the view: 90 to 130 ms of every edit** (`EditorApp.refresh` outside `setMap`): the selected
+   pieces' outlines (`selectedPieceOutlines`, 19 for ten copies; one definition's outline is worked out for each copy),
+   the inspector and "My pieces" drawn again whole (27 and 23).
+3. **Plants, 50 to 80:** a square of plants that did change makes its mesh again by copying the model's mesh (15 to 20
+   of it); the kept mesh could take the new places instead.
+4. **Window glass, 30 to 40 of a moved set piece:** all 415 panes of St. Jasper's are drawn again when one changed; by
+   32 m square, as the plants are, it would be a few. `glassVisuals.ts` is a match's file too.
 5. **Which faces show, 30 to 70**, and **the ground kept under floors, 13 to 30:** both walk all 22,000 boxes once.
 
 ## 8. How it was measured
 
-- **Builds in turn on one machine.** `tools/perf/mapmaker-compare.mjs` (new, in this branch) opens each build in its own browser,
-  one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay house (a basement
-  and an upper room added) with ten linked copies, or one, undone and done again; the last set piece moved a cell and back; an
-  opening made with the Build tool; a set piece's walls made breakable and whole again. It times `EditorApp.refresh` and
-  `EditorView.setMap`, as `mapmaker-times.mjs` does. `THROTTLE=2.5` slows the page's script 2.5 times (Chromium's own throttle),
-  about CI's runners.
+- **Builds in turn on one machine.** `tools/perf/mapmaker-compare.mjs` (new, in this branch) opens each build in its own
+  browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay
+  house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set piece
+  moved a cell and back; an opening made with the Build tool; a set piece's walls made breakable and whole again. It
+  times `EditorApp.refresh` and `EditorView.setMap`, as `mapmaker-times.mjs` does. `THROTTLE=2.5` slows the page's
+  script 2.5 times (Chromium's own throttle), about CI's runners.
 - **The profiles** (section 1 and 2) are Chromium's, five samples a millisecond, of builds that keep their function names
   (`vite build --minify false`), at 2.5x.
-- **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests. Absolute times
-  are this machine's; the ratio between builds run in turn is what counts.
+- **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests.
+  Absolute times are this machine's; the ratio between builds run in turn is what counts.
