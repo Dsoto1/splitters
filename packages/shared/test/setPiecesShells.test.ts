@@ -344,6 +344,65 @@ describe('the library: no roof shingles indoors', () => {
       expect(told(bad)).toEqual([]);
     });
   }
+
+  // Where two parts of the lining only touch, a strip of the wall as thin as a hair stays drawn behind the joint
+  // (map/faces.ts, SEAM): from about 10 m it shows through as a row of dark dashes (St. Jasper's Lantern Hall,
+  // 2026-12-22). So the lining's joints lie on the wall's own, or its parts overlap.
+  const LINED = ['setpiece.library_bay_2', 'setpiece.library_end_bay_2', 'setpiece.library_faceted_end'].map((id) => library.pieces.get(id)!);
+  for (const def of LINED) {
+    const plans = def.options?.find((o) => o.name === 'plan')?.choices.map((c) => c.value) ?? [undefined];
+    for (const plan of plans) {
+      it(`${def.id}${plan ? `, ${plan}` : ''}: nor a strip of them between two parts of the plaster, with any choice`, () => {
+        const strips: string[] = [];
+        for (const v of variants(def)) {
+          if (v?.plan) continue;
+          const options = { ...v, ...(plan ? { plan } : {}) };
+          const map = withPiece(def.id, options);
+          const tiles = new Map(map.classicStructure.tiles.map((t) => [t.id, t]));
+          const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+          for (const f of visibleFaces(boxes)) {
+            const b = boxes[f.box]!;
+            const at = [0, 1, 2].map((k) => f.corners.reduce((sum, c) => sum + c[k]!, 0) / f.corners.length) as P3;
+            if (at[1] < 4.05 || at[1] > 7.95 || Math.abs(f.normal[1]) > 0.5) continue;
+            const width = Math.min(...f.corners.map((c, k) => Math.hypot(...c.map((n, j) => n - f.corners[(k + 1) % f.corners.length]![j]!))));
+            // Its front to the middle of the room.
+            const inward = f.normal[0] * ((def.id === 'setpiece.library_faceted_end' ? 4 : 0) - at[0]) + f.normal[2] * (4 - at[2]);
+            if (width > 0.003 || inward < 0) continue;
+            if ((b.surface?.material ?? resolveSurface(map, tiles.get(b.sourceId), faceSlot(b, f.normal)).material.id) !== SHINGLE) continue;
+            strips.push(`${JSON.stringify(options)}: ${(width * 1000).toFixed(1)} mm of shingle at ${at.map((n) => n.toFixed(2)).join(' ')}`);
+          }
+        }
+        expect(strips).toEqual([]);
+      });
+    }
+  }
+
+  it("the lining stops short of every window's light, at its corners too", () => {
+    for (const { id, options } of PLANS) {
+      const map = withPiece(id, options);
+      const eye = eyeOf(map);
+      // (The frames round real openings, their third look; the others are windows to look at, set on the wall.)
+      const windows = map.entities.filter((e) => e.kind === 'prop' && e.model.startsWith('kit.window.leaded') && e.variant === 2 && e.position[1] > 4);
+      if (options.plan === 'rounded') expect(windows.length, id).toBeGreaterThan(1);
+      for (const w of windows) {
+        if (w.kind !== 'prop') continue;
+        const [wide, high] = getProp(w.model)!.size;
+        const frame = w.model === 'kit.window.leaded' ? 0.18 : 0.14;
+        const sill = w.model === 'kit.window.leaded' ? 0.07 : 0;
+        // Straight through from 1.5 m into the room.
+        const [nx, , nz] = quatRotate(boxQuat(w.yaw), 0, 0, 1);
+        const into = nx * ((id === 'setpiece.library_faceted_end' ? 4 : 0) - w.position[0]) + nz * (4 - w.position[2]) > 0 ? 1 : -1;
+        const [ux, , uz] = quatRotate(boxQuat(w.yaw), 1, 0, 0);
+        for (const u of [-1, 0, 1].map((k) => k * (wide! / 2 - frame - 0.01))) {
+          for (const y of [w.position[1] + sill + frame + 0.01, w.position[1] + high! - frame - 0.01]) {
+            const from: P3 = [w.position[0] + ux * u + nx * into * 1.5, y, w.position[2] + uz * u + nz * into * 1.5];
+            const seen = eye(from, [-nx * into, 0, -nz * into]);
+            expect(!seen || seen.dist > 1.76, `${id} ${JSON.stringify(options)}: ${seen?.material} ${seen?.dist.toFixed(3)} m off, from ${from.map((n) => n.toFixed(2)).join(' ')}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("the Gable Annex's west wall: plain, a blind arch or the east wall's window", () => {
