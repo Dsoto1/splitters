@@ -323,22 +323,24 @@ The flow's slow times (606 and 616 s against 284–315 s) are slow runners, not 
 - Braking from the same frame hook (the stick back from 4 m until under 0.3 m/s): the page drew **two frames between 6.1 m and 28.5 m** (the match runs in real time; at 6× a frame took over a second). The buggy stopped at (19.9, −1.9), yaw 0.35, against the garage: chase reach **3.11 driving, 2.77 stopped → the check failed**. This is the local failing reproduction, with the test's drive altered (a brake added), so labelled.
 - So no page-side release can bound the drive on a slow runner, and Cedar Lane has no 30 m of clear street (64 m across; props in the street either way: prop_070 at x −15).
 
-**The fix (test only; no assertion, bound or timeout changed): `wip/fixes-b-split4-20261221` 05226100e.**
+**The fix (test only; no assertion, bound or timeout changed): `wip/fixes-b-split4-20261221` 05226100e, corrected by 91278ba5d.**
 - The flow runs with the match on the page and the e2e frame clock (`splitRide(…, { stepped: true })`, as splitpose does).
 - For the drive the clock is frozen and stepped 50 ms a frame: the stick held until the buggy is drawn, and the match has it, past 4 m (the driving read is taken on the next frame); then the stick back until under 0.3 m/s; let go; stepped on until it is drawn where the match has it (the "settled" check), and the stopped read is taken.
 - Then a worker's timer steps the page on by the real time since the step before (at most 250 ms a frame), so the rest of the flow runs in real time as before; any error thrown in those frames fails the flow's last check (the frame clock catches them, so `pageerror` would not see them).
-- **What it no longer covers, and what keeps it:** with the match on the page, the main part no longer drives seat 2 with the match in its worker in real time. No other flow covers a second seat driving that way (splitscreen walks seat 2 on foot; splitscreen3's free camera isn't a ride), so a short last part keeps it: a second page, the match in its worker, real time: seated at the wheel, predicted, the buggy past 4 m, their cockpit camera with it (within 0.6 m of the driver's eye). Where it stops is not checked there.
+- **What it no longer covers, and what keeps it:** with the match on the page, splitscreen6 no longer drives seat 2 in real time with the match in its worker. That was the only browser check of predicted driving with a worker match, for either player (`vehicles` runs its match on the page). It is now a flow of its own, **`splitdrive`** (Cedar Lane): in play, seated at the wheel in the cockpit, predicted, driven past 4 m, the cockpit camera with it. Where it stops is not checked. 05226100e had it as a second page at the end of splitscreen6: too long, and it never passed at 10×. splitscreen7 could not take it: only the Troop Buggy's driving is predicted, and Iron Compound has none.
 
 **Results** (local, CI=1, one browser at a time; software rendering):
 
-| Throttle | Runs | Result | Stop place (x, z, yaw) | Reach driving / stopped | Flow time |
-|---|---|---|---|---|---|
-| 1× | 1 | passed | 1.36, 1.40, 1.57 | 13.0 / 13.1 | 279 s |
-| 6× | 5 | 5 passed | the same | 13.0 / 13.1 | 489–575 s |
-| 10× | 2 | **both failed** | the same | 13.0 / 13.1 | ended by the runner's limits |
+| Flow | Throttle | Passed | Flow time |
+|---|---|---|---|
+| splitscreen6 (stepped drive) | 1× | 1 of 1 | 187 s |
+| splitscreen6 | 6× | 3 of 3 | 300–308 s |
+| splitdrive | 1× | 1 of 1 | 75 s |
+| splitdrive | 6× | 3 of 3 | 131–146 s |
+| splitdrive | 10× | 1 of 1 | 306 s |
 
-**10× does not pass.** The stepped drive does, but the real-time last part never got its player seated: once ended by the 900 s no-check limit, once at 2400 s with that limit raised on this machine only. The old flow was not run at 10× by itself, so whether it passes there is not known. (Two earlier 10× runs, on versions of the last part since changed, failed in it too.)
+splitscreen6's buggy stopped at (1.36, 1.40), yaw 1.57, every time, reach 13.0 driving / 13.1 stopped. The present splitscreen6 was not run at 10×; the same stepped drive passed there inside 05226100e. Fault proof: a stick that never reaches the match fails splitdrive's drive check.
 
-**Limits.** The unaltered old drive never failed locally; CI's failure is matched by mechanism (stop place by the garage), not by the same run. Software rendering.
+**SS6-EYE** ("each view has its own eye adaptation", run 50895310579: the first player's half 65.2 → 46.1 between two pictures). The match had ended: Team Deathmatch ends at 600 s, the attempt was slower, and the first player's Match XP panel opened over their half. Forcing the end gave 62.5 → 45.4, the second player's half unchanged, the cameras unmoved. splitscreen6 and splitdrive now lift the limit, as other flows do, and `vehicles` does in its own commit. **Any long flow on a timed mode that doesn't lift it is exposed on a slow runner.**
 
-**Time.** The second page makes the flow longer: at 6×, 251–336 s in three runs with the earlier drives, 489–575 s now.
+**Limits.** The unaltered old drive never failed locally: CI's failure is matched by mechanism, not by the same run. Why the old second page stalled at 10× is not known. In a match already over RB seats nobody (shown at 1×), but splitdrive was seated 273 s in at 10×, well inside the limit, so that isn't shown to be the cause.
