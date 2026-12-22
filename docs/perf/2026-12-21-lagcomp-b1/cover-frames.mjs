@@ -164,7 +164,7 @@ async function one(who, fps, delay) {
     };
   }, [shooter, target]);
   // Late snapshots, released by the shooter's page clock before each of its frames.
-  await sPage.evaluate(([link, delay, up]) => {
+  await sPage.evaluate(([link, delay, up, tick]) => {
     const tr = window.__cs.transport;
     // (A shared screen's transport has the handler itself; a joined player's hands each decoded snapshot to its
     // coalescer. Until 2026-12-22 only the first was hooked here and in trace-remote.mjs: online nothing was delayed.)
@@ -176,7 +176,7 @@ async function one(who, fps, delay) {
     window.__held = 0;
     window.__newest = null;
     window.__made = [];
-    window.__tick = null; // online: the match's tick, told before each release
+    window.__tick = tick; // online: the match's tick, told again before each release
     const T = 1000 / 60, clock = () => (window.__tick === null ? performance.now() : window.__tick * T + 0.01);
     at0[key] = (m) => {
       if (m.t !== 'snapshot') return inner(m);
@@ -198,7 +198,7 @@ async function one(who, fps, delay) {
       while (q.length && q[0].at <= clock()) { const { m } = q.shift(); window.__newest = m.tick; inner(m); }
       while (out.length && out[0].at <= clock()) send.call(tr, out.shift().m);
     };
-  }, [down, delay, up]);
+  }, [down, delay, up, online ? await sim((m) => m.tick) : null]);
   await sPage.evaluate(([sCam, target]) => {
     const v = window.__cs.view;
     window.__drawn = null;
@@ -251,10 +251,34 @@ async function one(who, fps, delay) {
   // (The view's clock follows a slower link by 5 % a snapshot: time to settle on it.)
   if (online && (down || up)) await run(6, 50);
   const c0 = await run(1.2, 50);
+  // The wire checked before anything is counted: frames shown at the asked age (0 to 3 ticks more: snapshots go every
+  // other tick, and a frame reads whenever it is drawn), and inputs the asked ticks longer on their way.
+  if (online) {
+    const want = Math.round(down * 0.06), wantUp = 1 + Math.round(up * 0.06);
+    for (let i = 0; i < 12; i++) await frame(FT);
+    for (let i = 0; i < 12; i++) {
+      const f = await frame(FT);
+      const got = await sim((m, me, c) => ({ last: m.slots[c].lastSeq, tick: m.tick }), shooter);
+      const age = got.tick - f.newest, first = f.made[0];
+      if (!(age >= want && age <= want + 3)) throw new Error(`the wire down: a frame ${age} ticks old, asked ${want}`);
+      if (i === 11) {
+        let n = 0;
+        for (; n < 20 && !(await sim((m, me, [c, q]) => m.slots[c].lastSeq >= q, [shooter, first])); n++) { await host.evaluate((ms) => window.__frameClock.step(ms), 1000 / 60); const tick = await sim((m) => m.tick); await sleep(PAUSE); await sPage.evaluate((t) => { window.__tick = t; window.__lagRelease(); }, tick); if (up) await sleep(PAUSE); }
+        const took = (await sim((m) => m.tick)) - got.tick;
+        console.log(JSON.stringify({ check: 'wire', who, fps, age, asked: want, up: took, askedUp: wantUp }));
+        if (Math.abs(took - wantUp) > 1) throw new Error(`the wire up: an input took ${took} ticks, asked ${wantUp}`);
+      }
+    }
+    await run(0.4, 50);
+  }
   const edge = await sim((m, me, [c, x0, z]) => { for (let x = x0; x < x0 + 9; x += 0.01) if (!globalThis.__clear({ x: c[0], y: c[1], z: c[2] }, { x, y: 1.65, z })) return x; return null; }, [c0.cam, FROM[0] + 1.5, FROM[2]]);
   // A first round, at nothing in particular: the bullet the others are copied from.
+  // (Held until the match has it: at 60 a one-frame pull can fall between two of the page's ticks, and the pass then
+  // logged nothing before its own round: the 22-input passes.)
   await input(sPage, sCam, { forward: 0, buttons: 2 });
-  await frame(FT);
+  let first = 0;
+  for (let i = 0; i < 30 && !first; i++) { await frame(FT); first = await sim(() => globalThis.__real.filter((r) => r.says).length); }
+  if (!first) throw new Error('the first round never reached the match');
   await input(sPage, sCam, still);
   await run(0.4, 50);
   const out = [];
