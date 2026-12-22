@@ -962,6 +962,16 @@ The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion
   shoves an enemy at the edge from 7 m and they fall out; in the open it still waits; a teammate in the cone holds its
   fire; the wail and it runs sideways).
 
+## NPCs and cover (December 2026)
+
+A map's NPC with a short-range gun used to take cover for a "fight at range" (over 11 m) out of its gun's reach, and stay
+there without firing. Two rules, for NPCs only (slots from `NPC_ID_BASE`; Player Bots play as before):
+- `npcCloseIn`: past the held gun's `botRange`, the distance alone is no reason for cover, and cover taken there is left
+  unless it is shot at, hurt, low, reloading or retreating. So the Gunner, Pirate and Boglurker close in.
+- `npcFewShells`: a gun of fewer than four shells is low when empty, not at a quarter (one shot from a Sawed-Off).
+
+Measured in docs/core-feel/2026-12-22-npc-cover.md; test npcCoverRange.test.ts.
+
 ## Mines (December 2026)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near

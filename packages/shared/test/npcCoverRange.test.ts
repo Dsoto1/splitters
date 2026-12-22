@@ -3,7 +3,8 @@
  * cover out of it, where it never fires. Player Bots play as they did.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TICK_RATE, initPhysics, rulesForMode, type EncounterEntity, type GameEvent, type MatchRules } from '../src/index.ts';
+import { CORE_BOT_PROFILES, TICK_RATE, getWeapon, initPhysics, rulesForMode, weaponCode, type EncounterEntity, type GameEvent, type MatchRules } from '../src/index.ts';
+import { BOT_SWITCHES } from '../src/bots/brain.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 import { Driver, loaded } from './kit20.ts';
@@ -42,5 +43,34 @@ describe('NPC-COVER-RANGE · a short-range NPC closes to its gun\'s reach rather
     const r = shotsIn15s(role as string, dist as number);
     expect(r.closest).toBeLessThan(9);
     expect(r.shots).toBeGreaterThanOrEqual(3);
+  });
+
+  it('is the NPCs\' rule only: a Player Bot with the same gun plays the same with it and without', () => {
+    const play = (on: boolean) => {
+      BOT_SWITCHES.npcCloseIn = on;
+      try {
+        const tiles = [];
+        for (let x = 0; x < 5; x++) tiles.push({ id: `room_${x}`, tile: 'core.room', x, y: 0, z: 0, rotation: 0 as const });
+        const map = loaded(makeMap(tiles, [[0, 0, 0]]));
+        const match = new Match(map, { ...rulesForMode(map, 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0 } as MatchRules, 7);
+        const d = new Driver(match, match.addHuman('me')!);
+        const bot = match.addBot('bot', CORE_BOT_PROFILES[1]!)!;
+        const def = getWeapon('core.shotgun');
+        d.place(0, 0, 0);
+        bot.move = { ...bot.move, pos: { x: 25, y: 0, z: 0 }, velY: 0, grounded: true };
+        bot.weapons.clear();
+        bot.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+        bot.current = weaponCode(def);
+        const way: string[] = [];
+        for (let k = 0; k < 8 * TICK_RATE; k++) {
+          d.input();
+          if (k % 10 === 0) way.push(`${bot.move.pos.x.toFixed(3)},${bot.move.pos.z.toFixed(3)}`);
+        }
+        return way;
+      } finally {
+        BOT_SWITCHES.npcCloseIn = true;
+      }
+    };
+    expect(play(true)).toEqual(play(false));
   });
 });
