@@ -906,6 +906,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-22** `check/fix-own-looks` (green bdfefff2, run 51149028624 on check/fix-own-looks), landed alone by CI (autoland) for splitters lead.
 - **2026-12-22** `check/fix-designer-save` (green fb776138, run 51132589685 on check/fix-designer-save), landed alone by CI (autoland) for splitters lead.
 - **2026-12-22** `check/lane-b-next-2-20261222` (green 9eecb2e3, run 51117161164 on check/lane-b-next-2-20261222), landed alone by CI (autoland) for splitters22 (lane B).
 - **2026-12-22** `check/lane-a-next-2` (green 6ffa1438, run 51109503235 on check/lane-a-next-2), landed alone by CI (autoland) for splitters lead.
