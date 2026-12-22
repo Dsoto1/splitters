@@ -27,3 +27,30 @@ The picture is painted by a small renderer from the same pixels (flat light, no 
   and shade, not pattern; 0.022 should bring the clean patch to about 0.10 to 0.11 (their guide, 0.020 on 0.190).
 
 **For lane B:** the same clean Jade patch at Low, Medium and High, then both seat orders, leaving out the sand's edge.
+
+## Second round (22 December 2026, 08:58 UTC)
+
+Lane B's matched views (docs/core-feel/2026-12-22-silt-flow.md): from the ground the first round reads as mud where the
+shipped silt is one brown, but its marks lie along the map's x axis, across a river that runs along z, and from above a
+round swirl and two or three bright streaks bring the 4 m repeat out. Their order followed: the repeat first, then the
+direction. The wet look still needs a real graphics card.
+
+![Shipped, first round, second round: down at 20 degrees, at 9 degrees, 24 m from above](compare-2.jpg)
+
+| | Shipped | First round | Second round |
+|---|---|---|---|
+| Tile's mean brightness | 0.347 | 0.360 | 0.360 |
+| Tile's contrast (sd) | 0.006 | 0.022 | 0.023 |
+| Of its variation, in waves of 2 m or longer | 4 % | 21 % | 13 % |
+| The half metre that stands out most (in the tile's own spreads) | 1.33 | 1.81 | 1.57 |
+| How far its marks follow one direction (0 none, 1 one line) | 0.42 | 0.65 | 0.09 |
+
+- **What it draws:** soft wet hollows about half a metre across between drier humps, no line of streaks, with the thin
+  darker line where the last water stood. The patches sit on two lattices turned 16 and 20 degrees off the axes, in
+  opposite ways, that still repeat every 4 m, so no row or column shows.
+- **The repeat is weaker, not gone:** any 4 m tile repeats. With the seeds of 270 tried that leave no patch standing out,
+  it reads as an even mottle at 24 m across in this renderer. Whether it still shows from 10 m up is lane B's to see.
+- **Cost:** one paint of the 128 px tile, about the same as the first round.
+
+**For lane B, when a slot is free (no map uses River Silt, nothing waits on it):** the same stops as the first round, and
+one on a river running along x if it is cheap.

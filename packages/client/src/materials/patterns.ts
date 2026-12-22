@@ -665,36 +665,37 @@ function clayPaint(u: number, v: number, b: RGB, a: RGB): RGB {
   else if (g < 0.012) c = shade(c, 0.8);
   return c;
 }
-/** Value noise on a lattice of nu × nv cells a repeat whose rows climb one cell across it: long streaks at a slight slant that still tile. */
-function streak(u: number, v: number, nu: number, nv: number, seed: number): number {
-  const x = u * nu, y = v * nv + u, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+/**
+ * Value noise on a lattice turned off the ground's axes: a repeat is (a, b) cells across and (-b, a) down, a² + b² cells
+ * in all, so it still tiles and its patches follow no axis. `m` numbers the cells: m * a + b and a - m * b are both
+ * multiples of a² + b².
+ */
+function turned(u: number, v: number, a: number, b: number, m: number, seed: number): number {
+  const n = a * a + b * b, x = u * a - v * b, y = u * b + v * a, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
   const s = (t: number) => t * t * (3 - 2 * t);
-  // One repeat to the right is one row up: the lattice wraps with that step.
-  const at = (cx: number, cy: number) => {
-    const k = Math.floor(cx / nu);
-    return hash(cx - k * nu, (((cy - k) % nv) + nv) % nv, seed);
-  };
+  const at = (cx: number, cy: number) => hash((((cx * m + cy) % n) + n) % n, 7, seed);
   const p = at(xi, yi), q = at(xi + 1, yi), r = at(xi, yi + 1), t = at(xi + 1, yi + 1);
   return p + (q - p) * s(xf) + (r - p) * s(yf) + (p - q - r + t) * s(xf) * s(yf);
 }
 /**
- * River silt (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): smooth wet mud, streaked where the water ran.
- * PROTOTYPE (GPT's silt comparison, 2026-12-22): broad flow marks in place of the shipped thin lines, for lane B's
- * matched views; colours, 4 m scale, 0.12 shine and the sand response unchanged. Two sets of long soft streaks (1.3 by
- * 0.5 m and 1 by 0.3 m), wet ones towards the accent and drier ones a touch over the base; a thin darker line where the
- * last water stood; no lit crest (that reads as dunes) and no regular wave. The seeds are the ones, of 150 tried, that
- * leave the least at the repeat's own size, so no 4 m pattern shows from above. Grain and pebbles as before.
+ * River silt (ART01 Natural Terrain; a 4 m repeat, designed for 128 px): smooth wet mud, hollows that hold the wet
+ * between humps that dried a little.
+ * PROTOTYPE (GPT's silt comparison; second round, 2026-12-22, after lane B's matched views): the first round's streaks lay
+ * along one axis, across a river that ran the other way, and a swirl and three bright streaks gave the 4 m repeat away.
+ * Now soft patches about half a metre across with no direction of their own; a thin darker line where the last water
+ * stood; no lit crest (that reads as dunes). Of 270 seeds tried these leave little at the repeat's own size and no patch
+ * that stands out. Colours, 4 m scale, 0.12 shine, the sand response, grain and pebbles as shipped.
  */
 function siltPaint(u: number, v: number, b: RGB, a: RGB): RGB {
-  const n3 = noise(u, v, 3, 727), n4 = noise(u, v, 4, 723), n8 = noise(u, v, 8, 725);
-  const y = v + (n4 - 0.5) * 0.08; // bent a little
-  const f = streak(u, y, 3, 8, 771) * 0.62 + streak(u, y, 4, 13, 747) * 0.38;
-  const k = clamp01((f - 0.33) / 0.34);
+  const n3 = noise(u, v, 3, 727), n8 = noise(u, v, 8, 725);
+  const x = u + (noise(u, v, 6, 751) - 0.5) * 0.05, y = v + (noise(u, v, 6, 753) - 0.5) * 0.05; // bent a little
+  const f = turned(x, y, 7, 2, 30, 841) * 0.62 + turned(x, y, 11, -4, 100, 1241) * 0.38;
+  const k = clamp01((f - 0.27) / 0.46);
   const wet = k * k * (3 - 2 * k);
-  const e = (f - 0.48) / 0.03;
-  const mark = Math.exp(-e * e) * (0.25 + 0.75 * n3);
+  const e = (f - 0.46) / 0.03;
+  const mark = Math.exp(-e * e) * (0.35 + 0.65 * n8);
   const grain = (hash(Math.floor(u * 128), Math.floor(v * 128), 737) - 0.5) * 0.05;
-  const t = 0.1 + (wet - 0.5) * 0.66 + mark * 0.24 + (n8 - 0.5) * 0.14 + grain;
+  const t = 0.2 + (wet - 0.5) * 0.64 + mark * 0.14 + (n8 - 0.5) * 0.14 + grain;
   let c = t >= 0 ? mix(b, a, Math.min(1, t)) : shade(b, 1 - t * 0.27);
   if (n3 < 0.4) {
     // Pebbles: one cell in eight on the drier ground, each inside its own cell (2 to 6 cm across).
