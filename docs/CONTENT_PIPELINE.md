@@ -162,6 +162,10 @@ takes the collision from the prop's own `boxes` (same frame); `collide:
 node's extras (the cabin kit), normalised with the model. `scale` instead of
 `height` keeps a code-built piece at exactly its modelled size.
 
+**A sheet's other side (a kit prop from `assets-src/`).** Faces are drawn from their front only, so a curtain or a leaf
+modelled as one sheet isn't there from behind. `backs` names the materials whose faces get a copy turned the other way
+round (tools/content/backs.mjs), lit as the side it is; collision, material and draws stay as they were.
+
 **Normal maps (shape kept past the cut).** The cut mesh alone shades as flat,
 lumpy facets: the download's 10k–1.8M triangles become a few thousand. So
 `bakeNormals` (meshy-mesh.mjs) bakes a tangent-space normal map onto the cut
