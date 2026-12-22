@@ -611,5 +611,15 @@ describe('a house in the theme\'s style keeps it as its own: its materials, and 
     for (const id of ['copy0', 'copy1']) for (const z of [0, 1]) expect(look(wall(across, id, z)), `${id}, storey ${z}`).toBe(look(BOARDS));
     expect(trim(across).length).toBe(trim(doc).length);
     expect(all(click(across, null, 'piece'))).toEqual(all(doc));
+    // With a storey in a style of its own each copy holds Materials of its own instead: every wall of every copy all the same.
+    const plain = house('core.castle', 2);
+    const pinned = kept(run(plain, dressBuildingCommand(plain, 'copy0', { storeys: { 1: 'frontier' } })), 'core.imperial');
+    expect(pinned.setPieces!.every((p) => p.overrides?.roles?.stone)).toBe(true);
+    const both = click(pinned, BOARDS, 'piece');
+    for (const id of ['copy0', 'copy1']) expect(look(wall(both, id, 0)), id).toBe(look(BOARDS));
+    // (A copy in others of its own keeps them.)
+    const other: MapDocument = { ...pinned, setPieces: pinned.setPieces!.map((p) => (p.id === 'copy0' ? { ...p, overrides: { ...p.overrides, roles: { ...p.overrides!.roles, stone: BRICK } } } : p)) };
+    const apart = click(other, BOARDS, 'piece');
+    expect([look(wall(apart, 'copy0', 0)), look(wall(apart, 'copy1', 0))]).toEqual([look(BRICK), look(BOARDS)]);
   });
 });

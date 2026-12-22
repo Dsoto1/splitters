@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
+import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -18,7 +18,7 @@ import { mirrorWidth, piecesFor, placePoint, placeYaw, snapYaw, type SetPieceLib
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { reseated } from '../map/structureGround.ts';
-import { SetPieceDefinition, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type MapEntity, type Rotation, type SetPieceLookDef, type SetPiecePlacement } from '../map/schema.ts';
+import { SET_PIECE_ROLES, SetPieceDefinition, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type MapEntity, type Rotation, type SetPieceLookDef, type SetPiecePlacement } from '../map/schema.ts';
 
 /** The scratch ground's least size (m): 16 bays a side (section 2). */
 export const DESIGN_GROUND = 64;
@@ -122,13 +122,14 @@ export function movedInFrame(was: DesignPlace, now: DesignPlace): [number, numbe
  * The scratch map a structure is designed on (section 2): flat ground at the datum (64 m and more, room round the
  * structure), the map's theme and ground, a spawn at the south edge for Test structure, and the structure placed
  * unturned at level 0 (its datum on the ground) with its props and lights as the scratch map's own things. `def` null:
- * a new, empty structure. `map`: the map it is opened from; paint and parts left out that its copies there hold by part
- * number ("Keep current look") are its own on the scratch map, where each stays with its part (Save takes them off the
- * copies). `looks`: where the styles of your own it names are found (the map's, then your library's).
+ * a new, empty structure. `map`: the map it is opened from; what its copies there hold of their own ("Keep current
+ * look": paint and parts left out by part number, and the style and Materials that all of them hold alike) is the
+ * structure's on the scratch map, so it looks as it does on the map (withCopyLook; Save takes it off the copies).
+ * `looks`: where the styles of your own it names are found (the map's, then your library's).
  */
 export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null; map?: MapDocument; looks?: readonly SetPieceLookDef[] } = {}): DesignStart {
   const base = newMapDocument('Structure Designer');
-  const b = def && opts.map ? withCopyPaint(opts.map, def).building : def?.building;
+  const b = def && opts.map ? withCopyLook(opts.map, def).building : def?.building;
   // The structure's extent in bays (its frame), to size the ground round it and set it in the middle.
   const bays = (b?.storeys ?? []).flatMap((s) => s.bays.map(parseBay));
   const xs = bays.map((p) => p[0]);
@@ -161,7 +162,7 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
     void _thumb;
     const inner: Built = { ...def, ...buildingDefinition(placement.piece, def.displayName, rest), packs: def.packs, family: def.family, category: def.category, ...(def.roles ? { roles: def.roles } : {}) };
     const entities = (things ?? []).map((t, i): MapEntity => ({ ...structuredClone(t), id: `design_thing_${i}`, position: [t.position[0] + origin[0], t.position[1], t.position[2] + origin[1]] }) as MapEntity);
-    const lookDefs = looksOf(def, opts.looks ?? []);
+    const lookDefs = looksOf(inner, opts.looks ?? []);
     doc = { ...doc, setPieceDefs: [inner], ...(lookDefs.length ? { lookDefs } : {}), setPieces: [placement], entities: [...doc.entities, ...entities] };
   }
   return { doc, origin, at: def && b ? { id: placement.id, bay: [0, 0] } : null };
@@ -314,16 +315,13 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
   const b = designedBuilding(doc, library);
   if (!b) return null;
   const P = b.placement;
-  const { things: _t, rev: _r, thumb: _th, ...own } = b.def.building;
+  // (v69; the Dress plan's bug 5: "a structure loses its look on Save") The look goes with the structure: its style,
+  // Materials and paint are the building's own, and what the scratch copy still holds of its own (one pasted there from
+  // a map where its look was kept) is folded in, so the structure is saved as it shows.
+  const { things: _t, rev: _r, thumb: _th, ...data } = withCopyLook(doc, b.def, library, [P]).building;
   void _t;
   void _r;
   void _th;
-  // (v69; the Dress plan's bug 5: "a structure loses its look on Save") The look goes with the structure: its style,
-  // Materials and paint are the building's own, and what the scratch copy still holds of its own (a look or Materials
-  // put on it before v69) is folded in, so the structure is saved as it shows.
-  const data: typeof own = { ...own };
-  if (P.pack) data.style = P.pack;
-  if (P.overrides?.roles) data.roles = { ...(own.roles ?? {}), ...P.overrides.roles };
   // Storeys from the scratch map's level 0 (the datum), and the origin at the ground storey's south-west bay.
   const levelled = shiftBuilding(data, 0, 0, P.z);
   const [mx, my] = buildingOrigin(levelled);
@@ -356,8 +354,10 @@ export interface StructureSave {
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
  * every copy's anchor moved by how far the structure's origin moved (`moved`, in the structure's frame, whole bays),
  * turned with the copy, so none jumps, a mirrored one included (`copyInPlace`). Snap copies are re-seated on the
- * ground under their new footprint. `looks`: the scratch map's own looks; those the structure names go into the map
- * with it, as they do when a style is chosen on the map. Throws when the map can't hold them (its limit).
+ * ground under their new footprint. The look saved is the one every copy wears: a copy gives up what the structure took
+ * from it as it was opened (withCopyLook), and a style or Materials of its own where others were chosen in the designer.
+ * `looks`: the scratch map's own looks; those the structure names go into the map with it, as they do when a style is
+ * chosen on the map. Throws when the map can't hold them (its limit).
  */
 export function saveStructureCommand(
   map: MapDocument,
@@ -378,8 +378,11 @@ export function saveStructureCommand(
   const copies = prevId ? structureCopies(map, prevId) : [];
   if (copies.length) {
     const was = defsBefore?.find((d) => d.id === prevId) ?? opts.prev!;
-    // (What they held by part number is the structure's own since it was opened: designerMap.)
-    const after = withCopyPaint(map, opts.prev!).copies.map((p) => reseated(map.terrain, { ...copyInPlace(p, was, def, opts.moved), piece: def.id }, def));
+    // (What they all held of their own is the structure's since it was opened: designerMap.)
+    const held = withCopyLook(map, opts.prev!);
+    const restyled = (building.style ?? null) !== (held.building.style ?? null);
+    const roles = SET_PIECE_ROLES.filter((r) => JSON.stringify(building.roles?.[r] ?? null) !== JSON.stringify(held.building.roles?.[r] ?? null));
+    const after = held.copies.map((p) => reseated(map.terrain, { ...copyInPlace(ownLookOff(p, restyled, roles), was, def, opts.moved), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after });
   }
   const looks = mapLooksCommand(map, { setPieces: map.setPieces, setPieceDefs: defsAfter }, opts.looks);

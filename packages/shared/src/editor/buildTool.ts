@@ -13,7 +13,7 @@ import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, copyLook, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, BlockEntity, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
@@ -244,6 +244,56 @@ export function withCopyPaint(doc: MapDocument, def: PlacedBuilding['def'], libr
   return copies.length ? adoptCopyPaint(doc, piecesFor(doc, library), { placement: copies[0]!, def }, copies, building) : { building, copies };
 }
 
+/** A copy without a style of its own (`pack`), without Materials of its own for these roles; the same object where it holds none. */
+export function ownLookOff(p: SetPiecePlacement, pack: boolean, roles: readonly string[]): SetPiecePlacement {
+  const { pack: own, overrides, ...bare } = p;
+  const held = Object.entries(overrides?.roles ?? {});
+  const left = held.filter(([r]) => !roles.includes(r));
+  if (!(pack && own) && left.length === held.length) return p;
+  const { roles: _r, ...rest } = overrides ?? {};
+  void _r;
+  const o = { ...rest, ...(left.length ? { roles: Object.fromEntries(left) as SetPieceRoleValues } : {}) };
+  return { ...bare, ...(own && !pack ? { pack: own } : {}), ...(Object.keys(o).length ? { overrides: o } : {}) };
+}
+
+/**
+ * A style of its own that all of a structure's copies hold ("Keep current look", maps from before v69) made the
+ * structure's, and the copies without it: nothing looks different. The posts stay as they are (they follow a structure's
+ * style, never a copy's); a storey's own style, which a copy's covers, showed on none of them and goes.
+ */
+function adoptCopyStyle(copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
+  const pack = copies[0]?.pack;
+  if (!pack || copies.some((p) => p.pack !== pack)) return { building, copies: [...copies] };
+  const bare = (st: BuildingStorey): BuildingStorey => {
+    const { style: _s, ...rest } = st;
+    void _s;
+    return rest;
+  };
+  const next: BuildingData = { ...building, style: pack, storeys: building.storeys.map((st) => (st.style ? bare(st) : st)) };
+  const posts = buildingPostLook(building);
+  if (buildingPostLook(next) !== posts) next.posts = posts;
+  return { building: next, copies: copies.map((p) => ownLookOff(p, true, [])) };
+}
+
+/**
+ * A structure as its copies show it, for what takes it off the map (the Structure Designer, "Save as set piece"): with
+ * what they hold by part number (withCopyPaint), and the style and Materials that all of them hold alike of their own.
+ * And the copies without all that, which is how the designer's Save leaves them. `copies`: only these of them.
+ */
+export function withCopyLook(doc: MapDocument, def: PlacedBuilding['def'], library: SetPieceLibrary = builtInSetPieces(), copies: readonly SetPiecePlacement[] = structureCopies(doc, def.id)): { building: BuildingData; copies: SetPiecePlacement[] } {
+  if (!copies.length) return { building: def.building, copies: [] };
+  const held = adoptCopyPaint(doc, piecesFor(doc, library), { placement: copies[0]!, def }, copies, def.building);
+  const styled = adoptCopyStyle(held.copies, held.building);
+  const first = styled.copies[0]!.overrides?.roles ?? {};
+  const alike = SET_PIECE_ROLES.filter((r) => first[r] && styled.copies.every((p) => sameLook(p, styled.copies[0]!, r)));
+  if (!alike.length) return styled;
+  const roles = { ...styled.building.roles, ...Object.fromEntries(alike.map((r) => [r, first[r]])) } as SetPieceRoleValues;
+  return { building: { ...styled.building, roles }, copies: styled.copies.map((p) => ownLookOff(p, false, alike)) };
+}
+
+/** Whether two copies hold the same Materials of their own for a role (or both none). */
+const sameLook = (p: SetPiecePlacement, q: SetPiecePlacement, role: SetPieceRole): boolean => JSON.stringify(p.overrides?.roles?.[role] ?? null) === JSON.stringify(q.overrides?.roles?.[role] ?? null);
+
 const sortedPaint = (paint: Record<string, SurfaceStyle>): Record<string, SurfaceStyle> => Object.fromEntries(Object.entries(paint).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)));
 
 /** (v69) What `dressBuildingCommand` changes on a building: each field left out stays as it is. */
@@ -264,38 +314,21 @@ export interface BuildingDress {
  * (v69; docs/MAPMAKER_DRESS.md sections 4 and 6) Dress a building: its style, its Materials and the paint on its
  * parts, stored with the building, so every linked copy wears them and a saved structure keeps them; paint is held by
  * the part's address, so it stays on its part through any later edit. The copy clicked gives up what it held of its
- * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it; for a
- * style, so do its linked copies that hold the same one ("Keep current look" leaves it on each). One undo step.
+ * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it, and so
+ * do its linked copies that hold the same as it ("Keep current look" leaves it on each). One undo step.
  */
 export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   // Paint and parts left out its copies hold by number move to the building first: the change is made on top of them.
   // (Moved after it, as with any other edit, they covered it: the first click after "Keep current look" showed nothing.)
-  const held = adoptCopyPaint(doc, piecesFor(doc, library), b, structureCopies(doc, b.def.id), b.def.building);
+  const painted = adoptCopyPaint(doc, piecesFor(doc, library), b, structureCopies(doc, b.def.id), b.def.building);
+  // A storey's style, where the copies all hold one of their own, which would cover it: that one is the building's first.
+  const held = change.storeys && change.style === undefined ? adoptCopyStyle(painted.copies, painted.building) : painted;
   const building = cloneBuilding(held.building);
   const copy = held.copies.find((p) => p.id === placementId)!;
-  let placement = copy;
-  // The style of their own that the copies give up.
-  let dropped: string | undefined;
-  if (change.style !== undefined) {
-    if (change.style) building.style = change.style;
-    else delete building.style;
-    dropped = copy.pack;
-  } else if (change.storeys && copy.pack && held.copies.every((p) => p.pack === copy.pack)) {
-    // A storey's style, on a building whose copies all hold one of their own, which would cover it: that one is the
-    // building's from now on. Its posts stay as they are.
-    building.style = dropped = copy.pack;
-    const posts = buildingPostLook(b.def.building);
-    if (buildingPostLook(building) !== posts) building.posts = posts;
-  }
-  const without = (p: SetPiecePlacement): SetPiecePlacement => {
-    if (!dropped || p.pack !== dropped) return p;
-    const { pack: _old, ...rest } = p;
-    void _old;
-    return rest;
-  };
-  placement = without(placement);
+  if (change.style) building.style = change.style;
+  else if (change.style !== undefined) delete building.style;
   for (const [z, style] of Object.entries(change.storeys ?? {})) {
     const st = building.storeys.find((s) => s.z === Number(z));
     if (!st) return { error: `It has no storey ${z}` };
@@ -304,22 +337,12 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
   }
   if (change.roles) {
     const roles: Record<string, unknown> = { ...(building.roles ?? {}) };
-    const own: Record<string, unknown> = { ...(placement.overrides?.roles ?? {}) };
     for (const [role, v] of Object.entries(change.roles)) {
       if (v === null || v === undefined) delete roles[role];
       else roles[role] = v;
-      delete own[role];
     }
     if (Object.keys(roles).length) building.roles = roles as SetPieceRoleValues;
     else delete building.roles;
-    if (placement.overrides?.roles) {
-      const { roles: _r, ...o } = placement.overrides;
-      void _r;
-      const overrides = { ...o, ...(Object.keys(own).length ? { roles: own as SetPieceRoleValues } : {}) };
-      const { overrides: _o, ...bare } = placement;
-      void _o;
-      placement = Object.keys(overrides).length ? { ...bare, overrides } : bare;
-    }
   }
   if (change.paint?.length) {
     const paint = { ...(building.paint ?? {}) };
@@ -338,8 +361,10 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
     if (hide.size) building.hide = [...hide].sort();
     else delete building.hide;
   }
-  if (JSON.stringify(building) === JSON.stringify(held.building) && placement === copy) return { error: 'It is dressed that way already' };
-  return writeBuilding(doc, b, building, library, held.copies.map((p) => (p === copy ? placement : without(p))));
+  const roles = Object.keys(change.roles ?? {}) as SetPieceRole[];
+  const copies = held.copies.map((p) => ownLookOff(p, change.style !== undefined && p.pack === copy.pack, p === copy ? roles : roles.filter((r) => sameLook(p, copy, r))));
+  if (JSON.stringify(building) === JSON.stringify(held.building) && copies.includes(copy)) return { error: 'It is dressed that way already' };
+  return writeBuilding(doc, b, building, library, copies);
 }
 
 /**

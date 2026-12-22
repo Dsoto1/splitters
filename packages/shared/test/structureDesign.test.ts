@@ -18,6 +18,7 @@ import {
   designedStructure,
   designerMap,
   designerOutline,
+  dressBuildingCommand,
   outlineEntries,
   pasteCommand,
   expandSetPieces,
@@ -54,6 +55,7 @@ import {
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type PlayedTrim,
   type SetPieceDefinition,
   type TerrainData,
 } from '../src/index.ts';
@@ -755,21 +757,21 @@ describe('Test structure', () => {
   });
 });
 
-describe('a look its copies hold by part number ("Keep current look") goes with its parts', () => {
+describe('the look its copies kept ("Keep current look") is the structure\'s in the designer, and stays with its parts', () => {
   const HOUSE: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], edges: { '1,0:S': 'door' } }], rev: 2 };
   const house = (): Built => ({ ...buildingDefinition('local.house', 'House', HOUSE), category: 'My structures' }) as Built;
-  /** Three copies (one turned, one mirrored) in a theme they follow; the theme changed and their look kept. */
-  const kept = (): MapDocument => {
+  /** Three copies (one turned, one mirrored) in a theme they follow; the theme changed and their look kept: by part number, or the theme's style where it has one. */
+  const kept = (from = 'core.prototype', to = 'core.tomb'): MapDocument => {
     const d = newMapDocument('Kept');
-    let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [], theme: 'core.prototype' }, entities: [], terrain: { ...newTerrain(160, 2), baseY: -0.15 }, setPieceDefs: [house()] };
+    let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [], theme: from }, entities: [], terrain: { ...newTerrain(160, 2), baseY: -0.15 }, setPieceDefs: [house()] };
     for (const [x, rotation] of [[-8, 0], [0, 1], [8, 0]] as const) {
       doc = applyCommand(doc, ok(placeStructureCommand(doc, doc.setPieceDefs![0]!, { x, y: 0, rotation, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
     }
     doc = applyCommand(doc, ok(mirrorSetPieceCommand(doc, doc.setPieces![2]!.id, undefined, lib)));
     expect(doc.setPieces!.map((p) => [p.rotation, p.mirror])).toEqual([[0, false], [1, false], [0, true]]);
-    doc = applyCommand(doc, keepCurrentLookCommand(doc, lib, 'core.tomb').command);
-    // (What this is about: every copy holds paint by the parts' numbers.)
-    expect(doc.setPieces!.every((p) => Object.keys(p.overrides?.paint ?? {}).length > 10)).toBe(true);
+    doc = applyCommand(doc, keepCurrentLookCommand(doc, lib, to).command);
+    // (What this is about: every copy holds paint by the parts' numbers, or the style.)
+    expect(doc.setPieces!.every((p) => p.pack || Object.keys(p.overrides?.paint ?? {}).length > 10)).toBe(true);
     return doc;
   };
   /** Every block a copy draws: where it stands and its size, and the look it wears. */
@@ -789,10 +791,11 @@ describe('a look its copies hold by part number ("Keep current look") goes with 
   /** The structure opened in the designer from the map, changed there and saved. */
   const designed = (map: MapDocument, change: (doc: MapDocument) => MapDocument) => {
     const def = map.setPieceDefs![0]! as Built;
-    const { doc, origin } = designerMap(def, { theme: map.classicStructure.theme, map });
-    const d = designedStructure(change(doc), lib)!;
-    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4] });
-    return { opened: doc, s, after: applyCommand(map, s.command) };
+    const start = designerMap(def, { theme: map.classicStructure.theme, map });
+    const there = change(start.doc);
+    const d = designedStructure(there, lib)!;
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: movedInFrame(start, d) });
+    return { opened: start.doc, designed: there, s, after: applyCommand(map, s.command) };
   };
 
   it('the designer shows it, and Save leaves it on every part that stays, on every copy', () => {
@@ -828,6 +831,68 @@ describe('a look its copies hold by part number ("Keep current look") goes with 
     const red = [...looks(r.after).values()].filter((l) => l === JSON.stringify([RED.material, RED.tint])).length;
     expect(red).toBeGreaterThanOrEqual(3);
     expect(red % 3).toBe(0);
+  });
+
+  const colours = (doc: MapDocument) => new Set([...looks(doc).values()]);
+  /** The trim of the pieces on the map: how many boxes, and what they wear. */
+  const trim = (doc: MapDocument) => ((expandSetPieces(doc, lib).map as MapDocument & PlayedTrim).setPieceTrim ?? []).map((t) => t.surface?.material ?? '').sort();
+  const style = (doc: MapDocument, pack: string, storey?: number) =>
+    run(doc, dressBuildingCommand(doc, doc.setPieces![0]!.id, storey === undefined ? { style: pack } : { storeys: { [storey]: pack } }, lib));
+
+  it('a style kept is the structure\'s own there: its look and trim are the map\'s, and Save leaves every copy as it was', () => {
+    const map = kept('core.castle', 'core.neon');
+    expect(map.setPieces!.map((p) => [p.pack, p.overrides])).toEqual([['collegiate', undefined], ['collegiate', undefined], ['collegiate', undefined]]);
+    const r = designed(map, (doc) => doc);
+    expect(designedBuilding(r.opened, lib)!.def.building.style).toBe('collegiate');
+    expect(colours(r.opened)).toEqual(colours(map));
+    expect(trim(r.opened).length).toBeGreaterThan(8);
+    expect(trim(r.opened).length * 3).toBe(trim(map).length);
+    expect(looks(r.after)).toEqual(looks(map));
+    expect(trim(r.after)).toEqual(trim(map));
+    expect(r.after.setPieces!.some((p) => p.pack)).toBe(false);
+    expect(applyCommand(r.after, invertCommand(r.s.command)).setPieces).toEqual(map.setPieces);
+  });
+
+  it('what is chosen in the designer goes to every copy: a style, a storey\'s, Materials; whatever each held of its own', () => {
+    const BRICK = { material: 'core.pbr_brick_red', tint: '#123456' };
+    const materials = (doc: MapDocument) => run(doc, dressBuildingCommand(doc, doc.setPieces![0]!.id, { roles: { stone: BRICK } }, lib));
+    for (const [from, to] of [['core.castle', 'core.neon'], ['core.prototype', 'core.tomb']] as const) {
+      const map = kept(from, to);
+      for (const [name, change] of [['a style', (doc: MapDocument) => style(doc, 'imperial')], ['a storey\'s style', (doc: MapDocument) => style(doc, 'imperial', 0)], ['Materials', materials]] as const) {
+        const r = designed(map, change);
+        expect(colours(r.after), `${from}, ${name}`).toEqual(colours(r.designed));
+        expect(trim(r.after).length, `${from}, ${name}: trim`).toBe(3 * trim(r.designed).length);
+      }
+    }
+    // (An older map: the structure has a style, its copies another one over it. The structure's own chosen there shows on them.)
+    const old = kept('core.castle', 'core.neon');
+    const under: MapDocument = { ...old, setPieceDefs: old.setPieceDefs!.map((d) => ({ ...d, building: { ...d.building!, style: 'imperial' } })) };
+    const back = designed(under, (doc) => style(doc, 'imperial'));
+    expect(colours(back.opened)).toEqual(colours(under));
+    expect(colours(back.after)).toEqual(colours(back.designed));
+    expect(colours(back.after)).not.toEqual(colours(under));
+    // One more copy, placed after the theme changed: it is in the new theme's look, the others in the one they kept.
+    const three = kept('core.castle', 'core.neon');
+    const four = applyCommand(three, ok(placeStructureCommand(three, three.setPieceDefs![0]!, { x: 16, y: 0, rotation: 0, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
+    const same = designed(four, (doc) => doc);
+    expect(looks(same.after)).toEqual(looks(four));
+    expect(trim(same.after)).toEqual(trim(four));
+    const chosen = designed(four, (doc) => style(doc, 'imperial'));
+    expect(colours(chosen.after)).toEqual(colours(chosen.designed));
+    expect(trim(chosen.after).length).toBe(4 * trim(chosen.designed).length);
+    const bricks = designed(four, materials);
+    expect([...looks(bricks.after).values()].filter((l) => l === JSON.stringify([BRICK.material, BRICK.tint])).length).toBe(4 * [...looks(bricks.designed).values()].filter((l) => l === JSON.stringify([BRICK.material, BRICK.tint])).length);
+  });
+
+  it('one pasted into an empty designer is saved as it shows', () => {
+    const map = kept('core.saloon', 'core.neon');
+    const copy = { ...map.setPieces![0]!, id: 'pasted', x: 0, y: 0 };
+    const doc = { ...designerMap(null, { theme: 'core.neon' }).doc, setPieceDefs: map.setPieceDefs, setPieces: [copy] } as MapDocument;
+    const s = saveStructureCommand(newMapDocument('Other'), designedStructure(doc, lib)!, { id: 'local.saloon', displayName: 'Saloon', prev: null, moved: [0, 0] });
+    // (Its posts too: Frontier Dust's are timber, but a copy's own style never changed them.)
+    expect([s.def.building.style, s.def.building.posts]).toEqual(['frontier', 'square']);
+    const placed = { ...doc, setPieceDefs: [s.def], setPieces: [{ ...copy, piece: s.def.id, pack: undefined }] } as MapDocument;
+    expect([...looks(placed).values()].sort()).toEqual([...looks(doc).values()].sort());
   });
 
   it('Update to rev N: the newer structure, and the look still on its parts', () => {
