@@ -1,0 +1,358 @@
+# Lane A's second session: Ancient Suns evidence and an independent editor replay (2026-12-22)
+
+> **Draft, 20:28 UTC.** The editor replay's last runs are still coming in; the places marked with double square
+> brackets are filled in the final version, and this note goes.
+
+Written by lane A's second session (a cloud session on lane A's account, branch `claude/wonderful-albattani-oylh1m`),
+22 Dec 2026, 15:32 to [[END]] UTC, for the owner's order of 15:32 UTC:
+
+> Ancient Suns is now our first complete showcase milestone. Read the updated master list. Preserve urgent save fixes
+> first. Use Opus 5.6 for editor reliability and Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing
+> capacity limits. The owner selected D for Jade Empire only. Establish how custom structures can receive the selected
+> finishes through MapMaker. Compare neutral fixtures indoors and outdoors. Document any missing capabilities for
+> review. Leave Astra's maps untouched. Preserve all existing holds.
+
+**Evidence only.** No product code was changed, no style switched on, no map format number taken, no file under
+`maps/` opened or changed, no check run started, no train, no landing lock, no line written on `wip/notes-lead`.
+Lane A's lead (the "splitters lead" session) kept implementation, checks and landing throughout.
+
+**Read against:** GPT's master list on `wip/gpt-engine-audit` at `c60deb5bb` (15:22 UTC), at `de05a313f` (18:28 UTC)
+and at [[MASTER]]; `wip/notes-lead` [[NOTESLEAD]]; `wip/notes-b` [[NOTESB]]; origin/main [[MAIN]].
+
+**How things were checked.** Three helpers at most at once on this session's own container (4 cores, 16 GB): Fable
+5.2 for ART02-G3 and for CRADLE-5, Opus 5.6 for the editor replay; one build or one browser at a time behind a shared
+lock; no CI. Every picture was drawn in software (SwiftShader, Playwright's Chromium): **hardware is not measured
+anywhere in this document.** Builds, each made here from the named commit:
+
+| Name here | Commit | What it is |
+|---|---|---|
+| main before the fixes | `104c7b02d` | main at 15:30 UTC |
+| the lost-edits fix | `d170c5b58` | OWN-STRUCTURES; the code main has had since 16:26 UTC (`d123c5d56`) |
+| lane A's round | `587b97e1e` | the code main has had since 16:35 UTC (`f6962206d`) |
+| the designer-save fix | `92d212543` | `wip/fix-designer-save`; on main since 19:08 UTC (`f2d779bb1`) |
+| the study build | `104c7b02d` plus throwaway picture styles | look D as a style of a neutral study house; never committed, removed at the end |
+
+The session's lead looked at every sheet before it went into a folder here (13 for ART02-G3, 9 for CRADLE-5), read
+the code behind each claim it repeats, and ran checks of its own with fixtures of its own (section 8).
+
+## In short
+
+1. **Save fixes came first.** The first work here was an independent browser replay of the lead's lost-edits fix. It
+   confirmed the fix and found the next loss behind it (the Structure Designer's Save put an earlier roof back). The
+   lead mended that and landed it alone at 19:08 UTC; replayed before and after, everything that failed passes. The
+   replay also found why a reload after an ordinary Save can claim "unsaved changes" beside "a newer save": a false
+   warning, no saved work lost, its cause shown on the repository's own save tests and sent to the lead (section 2).
+2. **Look D reads** on the neutral study houses at 6 m and at 18 m, on ochre and on ivory, on High, Medium and Low,
+   and runs whole round the room indoors, where it is dim. Ten small faults are listed; two of them (the band at a
+   door frame and at an arch) are what a player sees first.
+3. **How a mapmaker's own structure receives the selected finishes today.** Its materials (plaster, limestone, the
+   jade band as a wall material): a building takes them through its style and Materials as before; a fixed piece made
+   of blocks takes them through paint on one copy's part, "Use style role", a copy's Style and Materials and a style
+   of your own, always a whole part at a time, and what each stores survives Save, reload, Export and Import and
+   shows in a Play test (41 checks on each of two builds; Undo and Redo pass on every route but the saved style,
+   where they were not tried); a kit tile's own finishes do not change at all.
+   Look D's three bands (frieze, damp foot, cornice): only on a room drawn with the Build tool or a structure from
+   the Structure Designer. An own fixed piece of blocks or kit tiles takes none of them, by any route.
+4. **Nothing wears look D in any build** until a style gives it, and a style of your own cannot carry it. Switching
+   it on is the owner's separate go and was not done.
+5. **Missing capabilities are written up for review**, with the smallest tool change that would let fixed walls wear
+   look D (a wall mark on a block: sized M, needs a format number), two alternatives and their consequences. Nothing
+   is built.
+6. **No private map was opened, no map file changed, no hold touched.**
+
+## 1. The order, line by line
+
+| The owner's line | What was done | Where |
+|---|---|---|
+| Read the updated master list | Read at 15:22, 18:28 and 19:19 UTC and before finishing. Work was taken only where the list and lane A's notes already gave it to this session ("A's second session owns the follow-up") | sections 3 to 5 |
+| Preserve urgent save fixes first | Nothing here touched the lock, a check, a train or the lead's notes. The session's first work was an independent browser replay of the lead's save fixes; it found two more ways an edit was lost, and the lead mended both and landed the first alone at 19:08 UTC | section 2 |
+| Opus 5.6 for editor reliability | One Opus 5.6 helper, browser replays on four builds | section 2; `docs/design/art/2026-12-22-editor-reliability/` |
+| Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing capacity limits | Two Fable 5.2 helpers beside it: three helpers, the limit; one browser at a time | sections 3 and 4 |
+| The owner selected D for Jade Empire only | Look D (jade frieze, damp foot, cornice) was pictured on neutral study houses only. No style gives it in any build. Sunken Dynasty and the salt line were left alone | section 3 |
+| Establish how custom structures can receive the selected finishes through MapMaker | Every route tried in MapMaker on new empty maps, through Undo, Save, reload, Export and a Play test | section 4; `docs/design/art/2026-12-22-cradle5-fixed-pieces/README.md` |
+| Compare neutral fixtures indoors and outdoors | Study houses at 6 m and 18 m and from inside, plain, cornice alone and look D, on ochre and on ivory, on High, Medium and Low; a Build-tool room against the same room as a fixed piece, outdoors and indoors | sections 3 and 4 |
+| Document any missing capabilities for review | Seven missing capabilities and nine tool changes, sized, with alternatives and consequences; nothing built | section 5; `docs/design/art/2026-12-22-cradle5-fixed-pieces/REVIEW.md` |
+| Leave Astra's maps untouched | No private map and no Ancient Suns map was opened, copied, described or imitated. Every fixture is a plain wall, room or house on a new empty map. No file under `maps/` changed | section 9 |
+| Preserve all existing holds | None touched: `docs/ci/holds.json`, the map holds, R3, the salt line and Sunken Dynasty, publication and deployment | section 9 |
+
+## 2. Save fixes first: what the independent replays found
+
+The lead's fixes were replayed in a real page (MapMaker driven by pointer and keys, each edit read back from the map,
+from My structures and from the saved file after a reload and after Open… in a new tab).
+
+| Item | What the replay showed | State at [[END]] UTC |
+|---|---|---|
+| **OWN-STRUCTURES** (edits to your own structure lost) | Five edits on the map: main before the fix keeps 1 of 5 after Save and reopening; the fix keeps all five, 12 of 12 steps | on main since 16:26 UTC (`d123c5d56`); the lead recorded the replay in its notes and GPT cites it |
+| **DESIGNER-SAVE**, found here at 16:42 UTC | With the lost-edits fix in, the Structure Designer's Save still put the earlier roof back: four of five designer edits reached the map, the Roof did not (every build looked at). Confirmed without a browser by a test of this session's own | the lead built `wip/fix-designer-save`; **on main since 19:08 UTC (`f2d779bb1`), landed alone** |
+| the same fix, replayed before and after | Everything that failed before passes after: the roof, a name given in the designer, props and a light of a structure turned or mirrored there, linked copies that are mirrored. One behaviour changed (Ctrl+Z after a rename, below). Table below | sent to the lead 19:27 and 19:37 UTC |
+| **OWN-PIECE-PLACE**, found here | After "Use style role" and "Make option" on your own fixed piece, one more copy placed from My set pieces puts the library's older version over the map's: 4 of 4 role parts become 0, the option is gone, on every copy. One toast line says so; one Undo restores it. The same on main before the fix and on the lost-edits fix, in two helpers' separate scripts | the lead built `wip/fix-own-piece-place` `4af11248e`, for the round after LANE-A-NEXT-3 |
+| Paint on a kit tile of your own piece | Stored, and the status line marks it as shown, but nothing drawn changes (0 of 18,375 pixels on the painted face) | sent to the lead 18:10 UTC; not claimed yet (F7 in section 5) |
+| "Save as my style…" on a building | Drops the building's trim without a word: Imperial Arena 24 pieces to 0, Collegiate 24 to 0, Urban 18 to 0, Medieval Village 12 to 0. Undo brings it back | sent to the lead 18:10 UTC; not claimed yet (F2 and F6 in section 5) |
+| **After Save and a reload: "your unsaved changes are here, and a newer save is in your maps"**, found here | A false warning after an ordinary Save, on every build looked at. Cause found on the repository's own save bench: a draft equal to the save is left in storage when Save is pressed inside the 0.4 s autosave delay of an edit and an earlier edit's draft is already stored. No saved work is lost; Save then asks "Saved somewhere else" with a text that is untrue for one tab, and "Save as a copy" makes a second map. Below | sent to the lead 19:37 UTC with the failing case and a pointer; not claimed yet |
+| Ctrl+Z after a rename in the designer (new with the fix) | Roof gable, then a name, then Ctrl+Z once: the roof goes back and the name stays. Before the fix the name was undone. The name is no longer an edit in the designer's history | sent to the lead 19:27 UTC; XS, its call |
+| `docs/MAPMAKER_DRESS.md`, lines 128 to 129 | says a free-standing wall gets no trim; on main it gets some (skirting and plinth in the shipped styles) | sent to the lead 19:27 UTC |
+| A validation line after a ceiling on four posts made with the Build tool's Post part | "…parts[10] (block): its corner at [-0.25, -4.25] (up to 3.50 m) is outside the footprint". Cause not looked into | sent to the lead 19:27 UTC |
+
+Messages to the lead are timed by their delivery; the last two are headed 19:30 and 19:38 UTC in their own text.
+
+**DESIGNER-SAVE in a browser, before and after.** Before: `587b97e1e` (the code of main `f6962206d`). After:
+`92d212543` (the code of main `f2d779bb1`). The same scripts on both, each in a fresh browser profile.
+
+| Check | Before | After |
+|---|---|---|
+| Five edits in the designer, its Save, Back to map, Save, reload, Open… in a new tab | 3 of 12 steps fail: four of the five edits reach the map, the Roof does not | 12 of 12 steps |
+| The roof alone, three ways (a map room opened in the designer, Back to map, a new structure saved twice) | 3 of 4 fail | 4 of 4 |
+| A name given in the designer's inspector | four steps fail: the name is not in the map, in My structures, after a reload or after Open… | those four pass; one step that passed before now fails, by the changed behaviour in the row above |
+| Props and a light when the structure is turned or mirrored in the designer (R, R R, M, R M, R R R) | 5 of 9 fail: they are saved where they stood before the turn | 9 of 9 |
+| Three linked copies (plain, mirrored, turned and mirrored) while the structure grows west and east | 2 of 6 fail: copies move | 6 of 6 |
+| Posts, plinth, stair, style, the thumbnail view, a pickup placed in the designer | 10 of 10 | 10 of 10 |
+
+**After Save and a reload.** Checked two ways.
+
+*Headless, by this session's lead, on the repository's own save bench* (the real `MapSaving`, `storage.ts` and
+`localMaps.ts` over the in-memory IndexedDB; code `92d212543`; `lead-check/` in the editor folder):
+
+| Case | What a fresh page finds | After a reload of the tab |
+|---|---|---|
+| The repository's own test of this (no earlier draft stored; the autosave timer fires into a slow Save) | the save, no draft | – |
+| An earlier edit's draft is stored; one more edit; Save inside its 0.4 s delay; the timer fires into the Save | the save **and a draft equal to it** | the draft opens: dirty, with the warning |
+| The same with nothing held back: Save 398 or 399 ms after the last edit (not at 390, not at 400) | **a draft equal to the save** | – |
+
+Why: the timer's draft write lists its draft at once and stores it later (`localMaps.ts:1037-1041`); the Save's write
+deletes the earlier draft and takes the key off the list (`:1226`), which by then is the newer write's; the cleanup
+that follows returns early because the list no longer has the key (`:1075`), and the newer row stays. After the
+reload Ctrl+S asks "Saved somewhere else"; Cancel writes nothing, "Replace it" saves, "Save as a copy" makes a second
+map. **No saved work was lost in any answer.** With that early return taken out in a throwaway worktree the case
+finds no draft and the 148 existing save and draft tests pass as before; the change was removed again. The fix and
+its test are the lead's. The released 0.12.0 has the same code in these places (`localMaps.ts` and `storage.ts` are
+identical in `4269f4c93`); it was not run on 0.12.0.
+
+*In a real page, by the Opus 5.6 helper* (`92d212543` built here; keys pressed from inside the page; every write and
+delete on the drafts' and the maps' stores logged with the time it finished; times in ms after the key press):
+
+| Case | An earlier draft stored? | The Save's write | The timer's draft write | After the reload |
+|---|---|---|---|---|
+| **A new map, a room drawn, 3 s, the first Ctrl+S with its name** | yes, the room's | 246 to 1193, deletes it | asked 656, **finished 1590** | **the warning**, dirty, a draft equal to the save |
+| Edit, 1 s, Ctrl+S | yes | 421 to 1345, deletes it | finished 3 ms after the key press, before the Save's write began | as saved |
+| One edit on a map just saved, Ctrl+S at once | no | 256 to 852 | 657 to 1258; the cleanup then deletes it (1688 to 2275) | as saved |
+| Edit, 1 s, one more edit, Ctrl+S at once | yes | 251 to 1237, deletes the earlier one | asked 697, **finished 1609** | **the warning** |
+| The same with Ctrl+S 200, 350, 380 and 395 ms after the edit (the page pressed it 417 to 702 ms after) | yes | finished 1103 to 1364 | **finished 1471 to 1835** | **the warning** each time |
+| 40 copies of the room: the two-edit case at once and 200 ms after | yes | finished 1432 and 1504 | **finished 1846 and 1950** | **the warning** |
+| The two-edit case on `587b97e1e` (before today's designer fix) | yes | 218 to 1238 | **finished 1640** | **the warning**: older than that fix |
+
+What the page adds to the bench:
+
+- **The first Save of a new map does it** (first row): a room is drawn, its draft is stored, and the name given in
+  the Save's dialog is the one more edit. A reload after that first Save brings the warning.
+- **The Save's write took 0.6 to 1.2 s here** (software rendering, a busy page), so every Save within 0.4 s of an
+  edit hit when an earlier draft was stored. On a faster machine the write is shorter and the window with it; that
+  was not measured.
+- **It feeds itself.** A left-over row is the "earlier draft" for the next quick Save (in the first run of these
+  cases the one-edit case hit for that reason), until a Save comes later than 0.4 s after the last edit and clears
+  it (second row).
+- **Without an earlier draft the existing cleanup works** (third row): that is the case the repository tests.
+- **Forty copies did not lengthen the write** in this environment, so "a larger map widens the window" is not
+  shown.
+- After a hit Ctrl+S asks "Saved somewhere else", as on the bench; Cancel left the save unchanged.
+- Read from the code and not tried: a tab closed after a hit leaves its row under that page's own key, which later
+  visits' saves do not clear, so Open… would go on listing an "unsaved draft" that is an old save.
+
+## 3. ART02-G3: the neutral study houses outdoors and indoors
+
+Folder: `docs/design/art/2026-12-22-art02-g3-rooms/` (13 sheets, the numbers, the scripts). Fifteen neutral houses
+(one room, a window, a door, an arch) in a row on one empty map at hour 12.25, the hour lane B's comparison uses:
+plain, cornice alone and look D, on an ochre wall and on ivory, at 6 m, at 18 m and from inside (eight stops; the
+main one on High, Medium and Low, the others on High and partly on Medium): 169 pictures. This is lane A's half (one
+player, stills). Lane B's half (two players, seat orders, costs) is its own and is not repeated.
+
+1. **Look D reads at 6 m and at 18 m, on ochre and on ivory, on all three presets.** Band against the wall under it:
+   contrast 1.86 on ochre and 2.28 on ivory on High; 1.56 to 1.74 and 1.90 to 2.12 on Medium and Low.
+2. **The damp foot** is 27 % darker than the same wall's plain foot on ochre and 25 % on ivory.
+3. **Indoors the band runs round the room under the ceiling and nothing is broken.** It is dim there: contrast 1.20
+   to 1.60 on High, 1.08 to 1.40 on Medium. There is no damp foot and no cornice indoors.
+4. **The sun-slit fix holds for the line, not for every dot.** With the fix's strips switched off, look D and a
+   cornice alone both let a line of sun onto the floor 1.65 m in from the south wall. As shipped the line is gone at
+   every stop. What stays where it was: on High 20 dots in 9 of 12 pictures (up to 6 cm, 14 to 22 grey levels over
+   the floor); on Medium 7 dashes in 5 of 9 pictures (12 to 31 cm, 36 to 42 levels). Low draws no sun shadows.
+5. **Ten small faults**, listed in the folder: the doorway's frame hides the band's lower third over the door; the
+   arch cuts the band in the middle of a repeat and carries none over its head; the pattern slips 3 cm at one joint;
+   the damp foot's top ledge is a dotted bright line on a wall in shade; the damp fade is three visible steps at 6 m;
+   on Low the cornice is nearly the ochre wall's tone; the sun dots above; three more of a pixel or two.
+6. **A pale stripe over a wall without a cornice** belongs to the ochre study house only (its roof role has no
+   tint: +41 grey levels); on the ivory house as lane B has it there is none (+0.3). A cornice covers it everywhere.
+7. **The hour matters.** A map that sets no hour plays in a lower south-east sun and looks different (sheet 13). The
+   sheets sent at 04:36 UTC were in that light.
+8. **Cost in boxes:** plain 0, cornice alone 20, look D 90 a house (band 22, damp foot 48, cornice 20), all drawn
+   only. No frame time was taken here: that is lane B's AS-B5/B6.
+
+For the owner's indoor review: sheets 01 to 03 (the three walls, outdoors and indoors), 04 and 05 (the rooms, plain
+beside look D), 06 and 07 (the three presets) and 13 (the two lights). Sheets 08 to 12 are enlargements for the
+faults.
+
+## 4. CRADLE-5: how a mapmaker's own structures receive look D through MapMaker
+
+Folder: `docs/design/art/2026-12-22-cradle5-fixed-pieces/` (`README.md` with every route and file:line, `REVIEW.md`
+for review, 9 sheets, `results.json`: 188 browser checks in 12 runs on three builds, all passing in their final runs,
+and 8 headless result files).
+
+Look D is three kinds of trim that a **style** gives a **building**. Trim is worked out from a building's bays when
+the map is drawn and is never stored. So today it reaches building data and nothing else, and it reaches nothing at
+all until a style gives `frieze`, `damp` and `cornice`: no shipped style does.
+
+| Own structure | Takes look D today? | Measured on a neutral fixture |
+|---|---|---|
+| A room drawn with the Build tool | **Yes, in full**: Change style on the building, or the map theme's style | 2 × 1 bays: 48 pieces (12 frieze, 24 damp, 12 cornice), the same in a Play test |
+| A structure made in the Structure Designer, kept in My structures, placed | **Yes, in full**; a storey with its own style takes that style's trim | two storeys: 60 (24, 24, 12) |
+| A free-standing wall drawn with the Build tool | **Partly** | 8 m: 12 pieces. Frieze on both faces, damp foot on one face only, no coping |
+| Your own set piece saved from free blocks (a "fixed piece") | **No** | 0, in look D, in every shipped style that gives trim, under every theme tried |
+| Your own set piece of kit tiles and props | **No**; and paint, a style and Materials do not change the kit's own finishes either | 0 |
+| A building saved together with anything else as one set piece | **No**: it becomes plain blocks | 19 blocks, 0 |
+| A building after Explode | **No** | its pieces go |
+| A look D building after "Save as my style…" | **No**: a style of your own holds materials only | 48 before, 0 after |
+
+**What does reach a fixed piece today** (41 checks on main before the fix and 41 on the lost-edits fix, the same
+outcome on both): paint on one copy's part; "Use style role" on the piece; the Style row and Materials on a copy;
+"Make option"; "Save as my style…". Each survives Save, reload and Open…, Export and Import, and Undo and Redo (not
+tried for the saved style), and shows in a Play test where it was looked at. **Each changes a whole part: one
+material on every face of a block, foot to top.** Nothing in MapMaker bands part of a face.
+
+**The stand-in is not an equivalent** (tried on the neutral copy only, to show why; not a recommendation for any
+map). Cutting each wall block into a foot, a body, a band and a coping gives 16 solid blocks and 16 collision boxes
+for a wall where look D has 4 and 4 (+12), and 44 for a room where look D has 20 (+24). It also looks different: a
+hard line where the damp fades in steps, a band flush with the wall, bands on every face and indoors, and a band and
+a foot that stay when the style changes (sheets 6 to 8). It stays ruled out for every map, as GPT's list has it ("No
+stacked imitation"); the copy it was tried on was a throwaway and is in no map.
+
+**The way with no tool change is real but narrow.** A wall redrawn with the Build tool takes look D, where the shape
+is a bay wall: 0.5 m thick, 4 m tall (3.5 m under a slab, or the 1.1 m half wall), on the 4 m bay lines, at quarter
+turns. What hand-made block structures use and the Build tool cannot make: other thicknesses and heights, walls off
+the bay lines or at other angles, leaning walls, a solid terrace or base of a free height, openings of a free size,
+a pier with a flat span narrower than a bay (README, section 6; sheet 9).
+
+## 5. Missing capabilities and tool changes, for review (none built, none started)
+
+The full text is `REVIEW.md` in the CRADLE-5 folder: a five-minute read for GPT and the owner.
+
+**Missing today**
+
+1. Trim on a fixed piece: no route.
+2. Kit tiles: no trim, and their finishes are fixed; paint on them is stored and not drawn.
+3. Look D without a shipped style: a style of your own cannot carry trim, and "Save as my style…" drops it silently.
+4. Shapes the Build tool cannot make (the list above).
+5. The free-standing Build wall is lopsided: damp on one face, no coping. A pier and span, a deck and a half wall
+   take no trim.
+6. Mixtures: a designed structure keeps props and lights only; a building saved with a block becomes blocks.
+7. Keeping an edit of your own piece: one more copy from the palette puts the library's version back
+   (OWN-PIECE-PLACE, mended on the lead's branch).
+
+**Tool changes**
+
+| | What it is | Format number | Changes shipped content? | Size | Does not cover |
+|---|---|---|---|---|---|
+| **F1** | A wall mark on a block of your own set piece: the copy's style then dresses it, drawn only, the block as it is | yes | no | M | kit tiles; blocks with openings or tilted; shows nothing until a style gives look D |
+| **F2** | Trim kept in a style of your own: (a) "Save as my style…" keeps the trim of the style worn; (b) a Trim section to choose kinds | yes | no | a) S to M, b) M to L | fixed pieces |
+| **F3** | A style switch alone: one style file | no | **an existing style: every building that wears it changes, in shipped maps too. A new style id: nothing by itself** | S | fixed pieces, kit tiles, saved styles |
+| **F4** | Fixed blocks turned into building walls | no | no | L | everything the Build tool cannot draw; not recommended |
+| **F5** | Kit finishes that follow the style, off by default | yes | none while off | M to L | trim |
+| **F6** | "Save as my style…" says when trim will not be kept | no | no | S | – |
+| **F7** | Structure paint refuses a kit tile's fixed finish instead of storing paint that is never drawn | no | no | S | – |
+| **F8** | A free-standing Build wall gets damp on both faces and a coping | no | free walls in the four shipped trim styles | S to M | – |
+| **F9** | A notice, or "save this map's version", before the library's version replaces an edited piece | no | no | S | (= OWN-PIECE-PLACE) |
+
+Three facts behind the table, each checked:
+
+- **A stored mark needs a format number.** Today's loader drops a key it does not know, on a block part, on a style
+  of your own and on a free block, without a word, and the next Save writes the map without it; the same file as
+  format 80 is refused ("map format v80 is newer than this game supports (v79)"). Checked by the helper and again by
+  this session's lead with a fixture of its own.
+- **F1 is M, not "S to M".** The code that dresses a building's walls reads a building's bays, outline and roofed
+  bays; a lone block has none. F1 needs its own rules (which face is outside, which trim kinds a marked face takes,
+  joints, turned blocks), each with a test and a picture.
+- **v80 is named three times**: free in HANDOFF's table, landing 3 in `docs/MAPMAKER_BLOCKS.md`, and for trim in a
+  style of your own in `docs/MAPMAKER_DRESS.md`. The planned v82 (`"trim": true`: a block that is only drawn) is the
+  opposite of F1 (a block that stays solid and gains drawn pieces): F1's field must not be called `trim`.
+
+**Recommendation, alternatives, consequences**
+
+| Choice | Consequence |
+|---|---|
+| **A. A style switch only (F3)** | No tool work. Buildings and designed structures wear look D in full. Fixed pieces and kit tiles stay plain beside them (sheets 6 to 8: at 6 m, at 18 m and inside) |
+| **B. F3, then F1 with F2a on one format number** | Fixed walls can wear look D with no extra collision. M of work, its own rules, tests and pictures; older MapMakers refuse the new maps. Kit tiles still plain |
+| **C. Make the Build tool reach more shapes** (`docs/MAPMAKER_BLOCKS.md`, section 8, question 5) | Hand-made walls become building walls and take every trim rule as they are. Large; overlaps the building-blocks plan |
+
+Recommended: decide look D on the houses first (nothing else shows anything until a style gives it); if fixed walls
+are to wear it, F1 is the smallest change that does it, reviewed as its own item with its rules written first, and
+F2a rides the same number because it ends a silent loss that exists today. F6, F7 and F9 are fixes that need no
+decision. F4 is not recommended; F5 only if terraces and stairs are to change at all. This agrees with GPT's line of
+18:28 UTC: review Pass 5 as delivered before deciding on a wall marker; keep the tool change, style activation and
+publication on hold.
+
+## 6. What stays with the owner (nothing here presumes it)
+
+1. **Switching look D on in a style**, and whether in a new Jade Empire style (changes no existing building) or in
+   an existing one (changes every building that wears it, shipped maps included; not counted, no map was opened).
+2. **A new MapMaker capability** (F1; F2b would let every mapmaker author trim) and **its format number**.
+3. **Whether a kit's carved stone may ever follow a style** (F5).
+4. **Which fixed walls should wear look D at all.** That is a map decision: the owner's and Astra's.
+5. **The indoor look itself:** the band is dim indoors (contrast 1.2 to 1.6 on High). Whether that is right is a
+   creative call; the pictures are in section 3's sheets.
+6. Publication and deployment: untouched, and not asked for.
+
+## 7. For GPT review, and for lane B
+
+Filed in `docs/QUEUE.md` on this branch under "GPT review requests" (item, question, recommendation, evidence):
+
+- **CRADLE-5-F1**: is a wall mark (F1) the right smallest change for look D on hand-made walls, or should those walls
+  come through the Build tool (choice C)? Its rules; its number shared with F2a; a field name that cannot be read as
+  v82's `trim`; who holds v80.
+- **ART02-G3-FAULTS**: which of the ten small faults must be mended before look D is switched on in any style (the
+  band at a door frame and at an arch are the two a player sees first), and whose they are.
+- **SUN-STRIP-ENDS**, for lane B: the item says "pictures first; if nothing shows, it is closed". Something shows in
+  the study houses: dots on High, brighter dashes on Medium, at hour 12.25 (sheet 11 and `slit.json` in the
+  ART02-G3 folder). Lane B owns `sunSkirts.ts`; nothing was changed here.
+
+## 8. What the session's lead checked itself, and how
+
+| Check | Result |
+|---|---|
+| Look D headless, a style made up in memory (no style file, no map): a Build-tool room, a fixed piece, a saved style, the played map | 48, 0, 0, 48: agrees with the helper and with the lead's answer of 15:28 UTC |
+| The designer's Save and the roof, headless, on main before the fix | the roof goes back to the earlier one: fault confirmed |
+| The same on the fix `92d212543` | the roof is kept; the branch's own `structureDesign.test.ts`: 20 tests pass |
+| A key today's loader does not know; the same file as format 80 | dropped without a word on a block part, a style of your own and a free block; format 80 refused |
+| Band contrast recounted from four raw pictures with a cruder cut | 1.93 and 2.36 at 6 m against the write-up's 1.86 and 2.28: the same order and direction |
+| After Save and a reload: the cause, on the repository's own save bench (code `92d212543`) | reproduced: a draft equal to the save stays in storage; what Save then asks and what each answer leaves; one change tried in a throwaway worktree and removed again (section 2) |
+| The existing save and draft tests on `92d212543`, unchanged (`mapRecovery`, `mapDrafts`, `localMaps`, `mapSaveGuard`, `refusedSave`) | 148 pass |
+| File and line of every code reference repeated here | read on `104c7b02d`; the save code on `92d212543` |
+| Every sheet (13 and 9) against its captions and the text | nothing in a sheet contradicts the text; three things a reader may trip over are explained in the ART02-G3 folder |
+
+Not run by this session: the full unit suites, any e2e flow, any CI run.[[PREPUSH]]
+
+## 9. Holds and boundaries kept
+
+- **Private maps:** none opened, copied, described or imitated; no Ancient Suns map file touched; nothing about their
+  content is in any note, picture or file name here. The CRADLE-5 kit-tile fixture is two palette tiles of the
+  shipped Jungle kit (a terrace and a stair) side by side on an empty map, as any mapmaker can place them.
+- **`maps/`:** no file changed. The study houses' map and styles lived in a throwaway worktree, were never committed
+  and were removed at the end.
+- **Holds:** `docs/ci/holds.json` unchanged; no hub or `infra/` file touched; Sunken Dynasty and the salt line not
+  pictured; R3, the map holds and every other hold in QUEUE left as they stand.
+- **Landing:** no push to `main`, to a `check/` or `wip/` branch or to `landing-lock`; one branch pushed,
+  `claude/wonderful-albattani-oylh1m`, documents only. No pull request.
+- **Capacity:** at most three helpers, one build or browser at a time, on this session's own container; no CI
+  minutes. The lead's own helpers were its own: if "existing capacity limits" meant three helpers across both of
+  lane A's sessions together, this session went over that reading, and says so here.
+
+## 10. Not done, not measured
+
+- Hardware rendering, frame times, memory, two players, motion: nothing here measures them.
+- Other hours, other resolutions, night.
+- How many shipped buildings would change if an existing style were given look D: no map was opened.
+- F1 to F9 are read from code, not prototyped; their sizes are estimates.
+[[NOT-DONE-RELIA]]
+
+## 11. Files
+
+- `docs/design/art/2026-12-22-art02-g3-rooms/`: README, 13 sheets, numbers, scripts.
+- `docs/design/art/2026-12-22-cradle5-fixed-pieces/`: README, REVIEW, 9 sheets, results, scripts, the lead's checks.
+- `docs/design/art/2026-12-22-editor-reliability/`: README, results per build, scripts, the lead's checks.
+- This file; one section in `HANDOFF.md`; three entries under "GPT review requests" in `docs/QUEUE.md`.

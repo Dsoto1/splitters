@@ -86,5 +86,14 @@ without it. That is a pointer for lane A's lead, who owns the fix and its test; 
 existing test of this case ("a slow Save the autosave fires into leaves no draft equal to the save",
 mapRecovery.test.ts:262) has no earlier draft stored, which is why it passes today.
 
-Not established here: how often a person lands in the window in a real browser (the helper's browser table,
-"After Save and a reload" in this folder's README, has real timings), and whether other routes leave such a row.
+**In a real page** (the helper's table, "After Save and a reload", in this folder's README; `92d212543` built
+here, software rendering): the same order in storage (the Save's write deletes the earlier draft; the timer's row
+lands 0.3 to 0.5 s after it). The first Save of a new map leaves such a row (a room drawn, its draft stored, the name
+given in the Save's dialog as the one more edit). The Save's write took 0.6 to 1.2 s there, so every Save within
+0.4 s of an edit hit when an earlier draft was stored; with none stored the existing cleanup removed the row. The
+same on `587b97e1e`, so it is older than today's designer fix.
+
+**The released 0.12.0 has the same code:** `localMaps.ts` and `storage.ts` are identical in `4269f4c93` (v0.12.0)
+and in `92d212543`, and `save()`'s last line and the 400 ms timer are unchanged. It was not run on 0.12.0.
+
+Not established: the window on real hardware, and whether other routes leave such a row.
