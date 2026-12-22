@@ -63,7 +63,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 
 | # | What | Why |
 |---|---|---|
-| 32 | **Floors that carry their own walls:** the square corner tower's slab under its walls and 50 cm down, as the halls' floors do (`setpiece.corner_tower_square`); the base course by the arched door 20 cm lower (`setpiece.stair_end_bay_arched`) | Any ground lower than the lawn leaves a gap under them. No block more. Section 3 says what the slab must do, with pictures |
+| 32 | **A foot for walls on uneven ground,** 50 cm deep, as a choice: under the whole Square Corner Tower, and under the base course of the Stair End Bay (arched door). Lane A takes it up (PIECE-FOOT) | Any ground lower than the lawn leaves a gap under them. One solid block more where it is chosen. Section 3 says why and where |
 | 33 | **The solid part under the Pool Locker Wing's stair in brick,** not pale terrazzo ("Under the stair (solid)") | It stands between brick walls, in view of the new door |
 | 34 | **The lawn meets the floors, on every map** (`settle.ts`, `terrainUnderFloors`). **A ready patch:** `patches/LAWN_EDGES.md` | A floor's edge seldom lies on a row of the ground's points, so the lawn dips into a ditch beside it, or climbs over it: 2,448 m of ditches on 19 maps, 465 m with the patch. It cures three of the five faults in section 3 with no map edit |
 
@@ -188,15 +188,33 @@ gap outside, whoever writes the step (`pictures/ground-steps-tried.jpg`):
 
 So: no ground step for these two. The cure, and request 32.
 
-**Request 32 in full: a floor that carries its own walls.** The halls' floors are 50 cm thick and reach the outer face of
-the walls. So the ground under them can go down, and outside one sees the slab, never a gap. Two pieces differ:
+**Request 32 in full: a foot for walls on uneven ground.** Lane A takes it up (PIECE-FOOT, 22 December): a choice "Foot: none, 50 cm
+deep", today's piece as the default. Here are why and where.
 
-- **The square corner tower** (`setpiece.corner_tower_square`): its floor is 10 cm thick and lies between the walls, and the
-  walls have nothing under them. It should go 50 cm down, top as today, and reach under all four walls to their outer face.
-  No block more: the same one, larger.
-- **The stair end bay with the arched door** (`setpiece.stair_end_bay_arched`): its slab is right, but the base course
-  stands 24 cm in front of it and starts at floor level. Where the lawn lies lower there is a gap under it, with the slab's
-  side behind. It should start 20 cm lower. All the halls' base courses are made this way, so all would gain by it.
+**Why.** The halls' floors are 50 cm thick and reach the outer face of the walls. So the ground under them can go down, and outside one
+sees the slab, never a gap. Two pieces differ, and at both grass stands on the floor indoors. A ground step takes the grass away, but
+opens a gap under the wall outside.
+
+| Piece | Where | Today | What the 50 cm must cover |
+|---|---|---|---|
+| **Square Corner Tower** (`setpiece.corner_tower_square`) | `setpiece_qxfg57rgtu`, Aldergrove, x 30.4 to 35.9, z 28.1 to 33.7 | Grass over the floor along the west wall, 6.4 cm high, 0.46 m². No gap yet: outside, the lawn stands 8 to 21 cm over the walls' foot. Its floor is 10 cm thick and lies between the walls, with nothing below | **The whole tower, room and walls,** out to the plinth's face: 5.48 x 5.56 m |
+| **Stair End Bay (arched door)** (`setpiece.stair_end_bay_arched`), not the Dorm Entry Bay | `setpiece_on330x7tqt`, Aldergrove, x 36 to 44, z 28 to 44; the only copy | Grass in the corner by the door (36.6, 43.4), 20 x 20 cm, 6 cm high. The base course hangs 12 cm over the lawn beside the tower | **The base course,** 24 cm in front of the slab along the three outer sides. The slab itself is right |
+
+**The tower's foot has to fill the room too, not only run under the walls.** Tried on a scratch copy with plain blocks, today's game:
+
+- One block under the whole tower: the ground under it goes down by itself and the grass is gone, with no ground step. Outside, the lawn
+  lies at most 28 cm below the walls, always in front of the block (18 cm with the shared cure).
+- A ring under the four walls: nothing changes, the grass stays. The ground bends only at its own points, and here they lie under the
+  room, none under a wall.
+- In the doorway the block's top shows as a stone sill, 10 cm below the room's floor.
+
+**At the arched door** the grass still needs one ground step, because the lawn's fold crosses the slab's corner. With lane A's step the
+base course hangs up to 16 cm over the lawn; the foot hides that.
+
+**No foot needed:** the other tower (`setpiece_2nh2c4huvp`, Harlan Pryce) stands on level lawn, with no grass inside. Of the three Dorm
+Entry Bays two are upstairs in Harlan Pryce. The third (`setpiece_tb0jpttlgd`, Aldergrove, x 44 to 60, z 12 to 20) has no grass inside;
+its base course hangs up to 15 cm on the west side and 6 cm on the east. All the halls' base courses are made this way: that is for the
+building-blocks plan.
 
 Request 3's roof slabs take nothing away: nobody climbs out of those three stairs today. The pool stair's rim is 4 m above
 its highest footing. By the chapel's spirals a simulated player, 19,000 tries, never stood higher than 5.0 m; the roof's
