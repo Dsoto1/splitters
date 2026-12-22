@@ -216,6 +216,8 @@ export interface ProxMine {
 const BLAST_MARGIN = 0.6;
 /** Route searches a bot makes a tick at most, looking for a place off to the side of a mine (proxVia). */
 const PROX_SEARCHES = 4;
+/** Stepping back out of a mine's blast: straight away from it, else turned this far from that (rad), either way. */
+const STEP_BACK = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
 
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
@@ -8063,9 +8065,13 @@ export class BotBrain {
     const eye = ownEye(view.self);
     if (!this.canPop(view, m.pos) || !view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) return undefined;
     if (dist < m.blast + PLAYER.radius + 0.2) {
+      // Straight back, or as near to that as it can walk (a wall or a drop behind it).
       const away = Math.atan2(me.x - m.pos.x, me.z - m.pos.z);
-      const back = { x: me.x + Math.sin(away) * 1.5, y: me.y, z: me.z + Math.cos(away) * 1.5 };
-      return view.nav.walkable(me, back) ? away : undefined;
+      for (const o of STEP_BACK) {
+        const back = { x: me.x + Math.sin(away + o) * 1.5, y: me.y, z: me.z + Math.cos(away + o) * 1.5 };
+        if (horizontalDistance(back, m.pos) > dist + 0.3 && view.nav.walkable(me, back)) return away + o;
+      }
+      return undefined;
     }
     if (this.allyNear(view, m.pos.x, m.pos.y + 0.9, m.pos.z, m.blast + 0.5)) return null;
     this.proxPopped++;
