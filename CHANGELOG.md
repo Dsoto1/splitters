@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge; they stayed where they were until the map was opened again.
+- Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge, or move or raise the sea there; they stayed where they were until the map was opened again.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.

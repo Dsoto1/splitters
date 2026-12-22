@@ -95,7 +95,7 @@ export class BorderVisuals {
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges)]);
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
     if (key === this.key) return;
     this.dispose();
     this.key = key;
@@ -607,6 +607,16 @@ function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
     }
   }
   return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
+}
+
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
+  const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
+  if (!shores.length) return [];
+  const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
+  return doc.entities.flatMap((w) =>
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+  );
 }
 
 /** The order of the sides going round (each edge runs from its previous side to its next). */
