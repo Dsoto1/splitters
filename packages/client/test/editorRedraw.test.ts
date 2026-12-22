@@ -150,7 +150,7 @@ function shape(m: AbstractMesh): string {
     }
   const own = m instanceof Mesh && m.thinInstanceCount > 0 ? `${m.thinInstanceCount}:${m.thinInstanceGetWorldMatrices().map((x) => hash(x.asArray().map(r3).join(','))).reduce((a, b) => (a + b) | 0, 0)}` : '';
   // (Meshes numbered in the order they were made: the same whatever the number.)
-  const name = m.name.replace(/^(glass_panes|glass_bars)_\d+$/, '$1');
+  const name = m.name.replace(/^(glass_panes|glass_bars|backdrop_blocks_-?\d+_-?\d+)_\d+$/, '$1');
   return `${name}|${look(m.material)}|${r3(m.visibility)}|${m.computeWorldMatrix(true).asArray().map(r3).join(',')}|${n}|${idx.length}|${sum}|${area.toFixed(1)}|${own}`;
 }
 /** Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out). */
