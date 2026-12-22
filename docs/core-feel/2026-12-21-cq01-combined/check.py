@@ -22,6 +22,9 @@ for fn in sys.argv[1:]:
         v = [(g[h], f) for f, g in G if g[h] is not None]
         idle = [x for x, f in v if f < shots[0]]; act = [x for x, f in v if any(0 <= f - s < 12 for s in shots)]
         if act: print('hand', h, 'cm off its grip: idle max', max(idle, default=None), 'shooting min/max', min(act), max(act), '| missing', len(R) - len(v))
+    if R[0].get('stock'):
+        v = [(dist(r['stock'], r['J'].get('upperarm_r')), f) for f, r in enumerate(R)]; z = [r['stock'][2] - r['J']['upperarm_r'][2] for r in R]
+        print('stock to the shoulder joint cm: at rest', round(v[shots[0] - 1][0], 1), 'shooting min/max', round(min(x for x, f in v if f >= shots[0]), 1), round(max(x for x, f in v if f >= shots[0]), 1), '| ahead of the joint cm: rest', round(100 * z[shots[0] - 1], 1), 'min/max', round(100 * min(z[shots[0]:]), 1), round(100 * max(z[shots[0]:]), 1), '| most the stock moved from rest cm', round(max(dist(r['stock'], R[shots[0] - 1]['stock']) for r in R[shots[0]:]), 1), '| fit kept', len({str(r.get('fit')) for r in R[shots[0]:]}), 'value(s)')
     fl = [(R[f]['fl'], f) for f in range(len(R)) if R[f].get('fl') is not None]
     print('flash frames', len(fl), 'cm off the muzzle, max', max([x for x, _ in fl], default=None))
     cams = [r['cam'] if solo else r['cams'][sh] for r in d['rows']]; print('camera pitch, shooter: min/max', min(cams), max(cams), 'at each shot', [cams[s] for s in shots][:4], '...')

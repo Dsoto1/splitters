@@ -136,12 +136,15 @@ async function phase(name, shooter, fp = false) {
   for (let i = 0; i < 5; i++) plan.push([20 + i * 34, 2]);
   const burstAt = 20 + 5 * 34 + 10;
   plan.push([burstAt, 36]);
-  const total = burstAt + 36 + 60;
+  let total = burstAt + 36 + 60;
+  // CLIP=1: about 4 s for a real-speed clip (5 singles 0.4 s apart, then the 6-round burst), every frame kept unless NOPICS.
+  if (process.env.CLIP) { plan.length = 0; for (let i = 0; i < 5; i++) plan.push([15 + i * 24, 2]); plan.push([143, 36]); total = 234; }
   // Frames whose pictures are kept: the first single's 12 frames, the burst's first 18 and its last 6 + 24 after.
   const keep = new Set();
   for (let f = 20; f < 32; f++) keep.add(f);
   for (let f = burstAt; f < burstAt + 18; f++) keep.add(f);
   for (let f = burstAt + 30; f < burstAt + 66; f += 2) keep.add(f);
+  if (process.env.CLIP) { keep.clear(); if (!process.env.NOPICS) for (let f = 0; f < total; f++) keep.add(f); }
   if (process.env.NOFREEZE) await page.evaluate(() => { window.__nofreeze = true; });
   else await page.evaluate(() => { if (!window.__frameClock.frozen) window.__frameClock.freeze(); });
   const rows = [];
@@ -171,11 +174,14 @@ async function phase(name, shooter, fp = false) {
         const g = (window.__gripOn ? v.gripReport().remote.find((x) => x.slot === s) : null) ?? null;
         const mn = a.muzzle?.node; let gun = null; if (mn) { mn.computeWorldMatrix(true); const q = mn.getWorldMatrix().m, L = Math.hypot(q[8], q[9], q[10]); gun = [q[8] / L, q[9] / L, q[10] / L].map((x) => +x.toFixed(4)); }
         const fr = a.flashRig?.root, wmz = v.muzzleOf(s); const fl = wmz && fr?.isEnabled() && a.flashRig.root.getChildMeshes(false).some((m) => m.isEnabled()) ? +(100 * Math.hypot(fr.getAbsolutePosition().x - wmz.x, fr.getAbsolutePosition().y - wmz.y, fr.getAbsolutePosition().z - wmz.z)).toFixed(2) : null;
-        return { gun, fl, grip: g && { r: g.r === null ? null : +(g.r * 100).toFixed(1), l: g.l === null ? null : +(g.l * 100).toFixed(1), aheadR: g.aheadR === null ? null : +g.aheadR.toFixed(2) }, look: a.specKey, muzzle: loc(mz), J, clip: ov ? ov.clip.name : null, w: ov ? +ov.clip.weight.toFixed(2) : 0, hidden: !!a.hiddenSelf };
+        const mW = (n) => n.computeWorldMatrix(true).m; let stock = null, fit = null; { const an = a.anim, sh = an?.grip?.shoulder; if (an?.weapon && sh) { const m = mW(an.weapon), p = { x: sh[0] * m[0] + sh[1] * m[4] + sh[2] * m[8] + m[12], y: sh[0] * m[1] + sh[1] * m[5] + sh[2] * m[9] + m[13], z: sh[0] * m[2] + sh[1] * m[6] + sh[2] * m[10] + m[14] }; stock = loc(p); fit = an.stockKept ? [an.stockKept.by.x, an.stockKept.by.y, an.stockKept.by.z].map((x) => +x.toFixed(4)) : null; } }
+        return { stock, fit, gun, fl, grip: g && { r: g.r === null ? null : +(g.r * 100).toFixed(1), l: g.l === null ? null : +(g.l * 100).toFixed(1), aheadR: g.aheadR === null ? null : +g.aheadR.toFixed(2) }, look: a.specKey, muzzle: loc(mz), J, clip: ov ? ov.clip.name : null, w: ov ? +ov.clip.weight.toFixed(2) : 0, hidden: !!a.hiddenSelf };
       });
+      const xh = [...document.querySelectorAll('[id="crosshair"], .crosshair')].map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: +(r.left + r.width / 2).toFixed(3), y: +(r.top + r.height / 2).toFixed(3), w: +r.width.toFixed(3), h: +r.height.toFixed(3), shown: s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0 && r.width > 0, cls: e.className, st: e.getAttribute('style') }; });
+      const camM = (v.seats ?? []).map((sv) => [...sv.camera.getWorldMatrix().m].map((x) => +x.toFixed(5)));
       const cams = (v.seats ?? []).map((sv) => { const m = sv.camera.getWorldMatrix().m; return +Math.asin(Math.max(-1, Math.min(1, m[9]))).toFixed(4); });
       const rp = locals.map((l) => (l.gun ? [+l.gun.rp.toFixed(4), +l.gun.ry.toFixed(4)] : null));
-      const out = { f, held, mag: locals.map(mag), pitch: inputs.map((i) => +i.pitch.toFixed(4)), rp, cams, av, thrown: thrown.length };
+      const out = { xh, camM, tpAim: window.__cs.tpAim?.() ?? null, f, held, mag: locals.map(mag), pitch: inputs.map((i) => +i.pitch.toFixed(4)), rp, cams, av, thrown: thrown.length };
       if (want) {
         const canvas = v.scene.getEngine().getRenderingCanvas();
         const c = (window.__grab ??= Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }));
