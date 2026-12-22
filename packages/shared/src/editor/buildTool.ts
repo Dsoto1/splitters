@@ -31,6 +31,9 @@ import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
+/** The id of the Structure Designer's scratch map (editor/structureDesign.ts designerMap): all that is drawn there is one structure. */
+export const DESIGN_MAP = 'structure-designer';
+
 /** The parts the Build tool places (the Parts tab). */
 export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck', 'steps', 'seats', 'hole', 'ceiling', 'roof', 'post', 'erase'] as const;
 export type BuildPart = (typeof BUILD_PARTS)[number];
@@ -590,22 +593,22 @@ function isPavingFloor(st: BuildingStorey, bays: readonly string[], roofed: bool
 }
 
 /**
- * Whether something is built under these map bays, between Ground and an upper level: a building's bay (every copy's,
- * turned and mirrored ones too), or the cell of another set piece or of a tile. Paving on Ground is ground like any
- * other: posts stand on it.
+ * Whether something is built under these map bays, between Ground (or `from`) and an upper level: a building's bay (every
+ * copy's, turned and mirrored ones too; not of the copies in `but`), or the cell of another set piece or of a tile.
+ * Paving on Ground is ground like any other: posts stand on it.
  */
-function builtUnder(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary): boolean {
+export function builtUnder(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, but: ReadonlySet<string> = new Set(), from = 0): boolean {
   const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)}`));
   for (const t of doc.classicStructure.tiles) {
     const def = coreCatalog.get(t.tile);
-    if (def && placementCells(t)!.some(([x, y, z]) => z >= 0 && z < level && cells.has(`${x},${y}`) && !(z === 0 && isPavingTile(def)))) return true;
+    if (def && placementCells(t)!.some(([x, y, z]) => z >= from && z < level && cells.has(`${x},${y}`) && !(z === 0 && isPavingTile(def)))) return true;
   }
   const pieces = piecesFor(doc, library);
   for (const p of doc.setPieces ?? []) {
     const def = pieces.get(p.piece);
-    if (!def) continue;
-    // (Raised over the level under Ground, it stands over Ground all the same.)
-    const between = (z: number) => z < level && z >= ((p.lift ?? 0) > 0 ? -1 : 0);
+    if (!def || but.has(p.id)) continue;
+    // (Raised over the level under it, it stands over that one all the same.)
+    const between = (z: number) => z < level && z >= ((p.lift ?? 0) > 0 ? from - 1 : from);
     if (!isBuilding(def)) {
       if (setPieceFootprint(p, def).some(([x, y, z]) => between(z) && cells.has(`${x},${y}`))) return true;
       continue;
@@ -624,7 +627,7 @@ function builtUnder(doc: MapDocument, bays: readonly (readonly [number, number])
  * A new small building (its storey 0 in frame bays from map bay (minX, minY): an unturned placement anchored there) on a
  * level: it joins every building it touches or is drawn over (mergeCommand: one wall on each shared edge), else it is a
  * building of its own. Room and Floor, and (free building, v62) a Wall, Opening, Ceiling, Roof or Stair on open ground.
- * `ownLevel`: it stands on that upper level itself, not on the ground level with supports under it.
+ * `ownLevel`: no supports carry it down from that upper level.
  */
 function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const ax = Math.floor(minX / 2);
@@ -632,26 +635,31 @@ function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY
   const ox = minX - 2 * ax;
   const oy = minY - 2 * ay;
   const joins = buildingsToJoin(doc, bays, level, library, new Set(), opts.inPlace);
+  // Nothing goes down through what stands under an upper level (until 2026-12-22 posts did): the supports of its new bays
+  // are off, as their card's switch has it. (In the Structure Designer all is one structure, which carries its own floors.)
+  const over = level > 0 && !opts.inPlace && doc.metadata.id !== DESIGN_MAP && builtUnder(doc, bays, level, library, new Set(joins.map((j) => j.b.placement.id)));
+  const isNew = (z: number) => (k: string) => !buildingAt(doc, minX + parseBay(k)[0], minY + parseBay(k)[1], level + z, library);
+  const piece: BuildingData = over ? { ...building, storeys: building.storeys.map((s) => ({ ...s, noSupports: s.bays.filter(isNew(s.z)) })) } : building;
   if (joins.length) {
     // The piece as a building of its own, in map bays (an unturned placement at its south-west bay), merged.
     const room: PlacedBuilding = {
       placement: { id: '', piece: '', x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, bay: [ox, oy] },
-      def: { ...buildingDefinition('local.room', 'Room', building), building },
+      def: { ...buildingDefinition('local.room', 'Room', piece), building: piece },
     };
     const overlapped = new Set(joins.filter((j) => j.overlaps).map((j) => j.b.placement.id));
     return mergeCommand(doc, joins[0]!.b, [...joins.slice(1).map((j) => j.b), room], library, overlapped, opts.clearCeiling);
   }
   // A new building: anchored at its south-west bay.
   const id = uniqueDefId(doc, 'local.building');
-  // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level over open ground (nothing under it), it stands on the
-  // ground level: its storey is that many over its datum, so the Supports rule carries it down. Where something stands
-  // under it (until 2026-12-22 its posts went down through that), or it would be too tall that way: at its own level.
-  if (level > 0 && !opts.inPlace && !builtUnder(doc, bays, level, library)) {
-    const up: BuildingData = { ...building, storeys: building.storeys.map((s) => ({ ...s, z: s.z + level })) };
+  // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level, it stands on the ground level: its storey is that many
+  // over its datum, so the Supports rule carries it down over open ground, and what is drawn under it or beside it later
+  // is its ground floor (no basement). Too tall that way: it stands on the level itself.
+  if (level > 0 && !opts.inPlace) {
+    const up: BuildingData = { ...piece, storeys: piece.storeys.map((s) => ({ ...s, z: s.z + level })) };
     const def = buildingDefinition(id, 'Building', up);
     const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
     const r = commandFor(doc, def, [], [placement], library);
-    if (!('error' in r)) return { command: r.command, placement: placement.id };
+    if (!('error' in r)) return { command: r.command, placement: placement.id, ...(over ? { ownLevel: true as const } : {}) };
   }
   const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };

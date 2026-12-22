@@ -850,18 +850,20 @@ same way; Save runs the format's check too.
 
 Checks: `packages/shared/test/longBuildings.test.ts`.
 
-**Drawn on an upper level.** A room (or any other part) on an upper level that joins no building is carried by what lies
-under its bays, from Ground up to it (`builtUnder` in `editor/buildTool.ts`):
+**Drawn on an upper level.** A room (or any other part) on an upper level is carried by what lies under its bays, from
+Ground up to it (`builtUnder` in `editor/buildTool.ts`; the building it joins doesn't count):
 
-| Under it | It stands | The card says |
+| Under it | What carries it | The card says |
 | --- | --- | --- |
-| Open ground, paving too: a street, yard or other open tile with nothing in it over a step high, a Floor with nothing on it or round it | on the ground, on posts (the Supports rule) | no building under it: it stands on the ground level, supports carry it down |
-| Something built under any one of its bays: a building's bay (turned, mirrored and linked copies too), another set piece's cell or a tile's | at its own level, with no posts (until 2026-12-22 they went down through the house) | it stands at its own level, with no supports under it |
-| Open ground, from level 8 up | at its own level: on posts it would be too tall | the same |
+| Open ground, paving too: a street, yard or other open tile with nothing in it over a step high, a Floor with nothing on it or round it | posts from the ground (the Supports rule) | no building under it: it stands on the ground level, supports carry it down |
+| Something built under any one of its bays: a building's bay (turned, mirrored and linked copies too), another set piece's cell or a tile's | nothing: its supports are off (until 2026-12-22 the posts went down through the house). "Supports here" on a bay's card turns them on | it stands at its own level, with no supports under it |
+| Open ground, from level 8 up | nothing: on posts it would be too tall | the same |
 
-Right over the roof of a building it joins it is a storey of that building, as before. In the Structure Designer
-everything drawn is one structure, so a room over a part of it joins it on its supports ("part of the structure:
-supports carry it down"). The door of a room that stands over a house is an upper floor's: the check of door sills against
-the ground outside passes it over (`map/doorSills.ts`; its "Fit ground to it" would bury the house).
+Below level 8 its datum is Ground all the same: what is drawn under it or beside it later is its ground floor, not a
+basement. The Problems list names a floor that stands in the air; one right on the roof of another building, or on a set
+piece or a tile, isn't in the air. Right over the roof of a building it joins it is a storey of that building, as before.
+In the Structure Designer everything drawn is one structure, so a room there joins it on its supports ("part of the
+structure: supports carry it down"). The doors of a copy placed on a level over a house are an upper floor's: the check of
+door sills against the ground outside passes them over (`map/doorSills.ts`; its "Fit ground to it" would bury the house).
 Checks: `packages/shared/test/roomAbove.test.ts`, `packages/client/test/buildToolDrag.test.ts` (the card),
 `packages/shared/test/doorSills.test.ts`.

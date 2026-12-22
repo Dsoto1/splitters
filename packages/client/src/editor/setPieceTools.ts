@@ -1653,7 +1653,7 @@ export class SetPieceTools {
           el.append(card);
         });
       // The Walkable and headroom checks (MapMaker 2b).
-      const found = placedChecks(this.app.doc, { placement, def });
+      const found = placedChecks(this.app.doc, { placement, def }, this.app.placeLib);
       const checks = document.createElement('div');
       checks.id = 'ed-bld-checks';
       checks.className = found.length ? 'ed-bld-checks bad' : 'ed-bld-checks';

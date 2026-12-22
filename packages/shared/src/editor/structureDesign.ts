@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
+import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, structureCopies, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -126,7 +126,7 @@ export function designerMap(def: Built | null, opts: { theme?: string; groundThe
   const spawn: MapEntity = { id: DESIGN_SPAWN, kind: 'spawn', position: [0, 0, -size / 2 + 6], yaw: 0, faction: null };
   let doc: MapDocument = {
     ...base,
-    metadata: { ...base.metadata, id: 'structure-designer', name: def ? def.displayName : 'New structure' },
+    metadata: { ...base.metadata, id: DESIGN_MAP, name: def ? def.displayName : 'New structure' },
     classicStructure: { ...base.classicStructure, theme: opts.theme ?? base.classicStructure.theme, tiles: [] },
     entities: [spawn],
     terrain,

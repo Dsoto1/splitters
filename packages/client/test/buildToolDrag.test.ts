@@ -179,12 +179,12 @@ it.each(EDITORS)('a room on an upper level %s: the card says how it is carried, 
   m.over(3, 3);
   expect(words(m)).toContain(`Level 2 · ${designer ? 'part of the structure: supports carry it down' : 'it stands at its own level, with no supports under it'}`);
   m.over(9, 9);
-  expect(words(m)).toContain('Level 2 · no building under it: it stands on the ground level, supports carry it down');
+  expect(words(m)).toContain(`Level 2 · ${designer ? 'part of the structure: supports carry it down' : 'no building under it: it stands on the ground level, supports carry it down'}`);
   draw(3, 3, 4, 4);
   const built = buildingsOn(m.history.doc, lib);
   const last = built.at(-1)!;
   expect(built).toHaveLength(designer ? 1 : 2);
-  expect([last.placement.z, last.def.building.storeys.map((s) => s.z), deriveBuilding(last.def.building).rules.includes('support')]).toEqual(designer ? [0, [0, 2], true] : [2, [0], false]);
+  expect([last.placement.z, last.def.building.storeys.map((s) => s.z), deriveBuilding(last.def.building).rules.includes('support')]).toEqual(designer ? [0, [0, 2], true] : [0, [2], false]);
   // One level down it is a storey of the house, on the map and in the designer.
   m.history.undo();
   m.level(1);

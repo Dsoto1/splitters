@@ -81,8 +81,8 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
   const tileSize = doc.classicStructure.cellSize;
   const built = (x: number, z: number, level: number) =>
     pieceCells.has(`${Math.round(x / cellSize)},${Math.round(z / cellSize)},${level}`) || tiles.has(`${Math.round(x / tileSize)},${Math.round(z / tileSize)},${level}`);
-  // A copy with something else built under it (a room drawn on a level over a house stands at that level: editor/
-  // buildTool.ts builtUnder): where the ground lies most of a storey down, its doors are an upper floor's, no sill.
+  // A copy placed on an upper level, with something else built under it: where the ground lies most of a storey down, its
+  // doors are an upper floor's, no sill.
   const overBuilt = (id: string) => {
     const own = ex.footprints.get(id) ?? [];
     const mine = new Set(own.map(String));
