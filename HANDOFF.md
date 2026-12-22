@@ -5,8 +5,6 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-22 02:30 UTC, the weapons session): BOT-SHORT-HOLDS, bots put special guns away before they are up (lead's order). Investigation only, no bot code; probes on `proto/bot-gun-choice`, note in docs/core-feel
-
 ## St. Jasper's campus session, under lane B's lead (owner, 2026-12-21; opened 22:11 UTC)
 - **Acknowledged.** The owner added a session for St. Jasper's Military Academy (map ID `st_johns`), "St. Jasper's Military Academy development". GPT's track: MASTER 48c94fb5c, "St. Jasper's campus". Lane B's lead keeps integration, checks, shared engine questions and landings.
 - **One writer:** that session alone writes `maps/st_johns.json` and `docs/map-briefs/st_johns/`. MapMaker only, with committed step lists; no hand edits, no map scripts; no map format number; nothing in packages/server or infra. It works in its own container and may push only to **`claude/cool-allen-ckicpb`** (told the lead 22:15 UTC): the flagpole's commits come first and stand alone, the audit and plan documents follow as docs-only commits. The lead makes `wip/stj-flagpole` from the flagpole sha for the check and the landing. Shared code is tried only in a throwaway checkout there.
