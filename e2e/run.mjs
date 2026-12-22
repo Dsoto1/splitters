@@ -26355,9 +26355,21 @@ async function splitscreen11Flow(browser) {
 async function splitscreen10Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound');
-  // A wall 5 to 25 m ahead of a place on open ground, from the level as the second player's prediction has it.
-  const spot = await page.evaluate(() => {
+  // A wall 5 to 25 m ahead of a place on open ground, from the level as the second player's prediction has it, with
+  // nobody in the way: not a held bot, nor a spawn one could come back on. The match stops a round on a body the page
+  // doesn't (2026-12-20, CI: a bot held on Iron Compound's spawn at 1.6, -28.8, 3.5 m ahead and 0.25 m off the line
+  // to the wall: the match's word was "body" for all three rounds and none was kept).
+  const bodies = await sim(page, (m, me, who) => [
+    ...m.combatants().filter((c) => c.slot !== who && c !== me).map((c) => [c.move.pos.x, c.move.pos.z]),
+    ...m.spawnPoints.map((s) => [s.pos.x, s.pos.z]),
+  ], second);
+  const spot = await page.evaluate((bodies) => {
     const ph = window.__couch.seats[0].seat.local.physics;
+    // (Well clear: a character's reach and the shooter's own step, either side of the line from the place to the wall.)
+    const clear = (x, z, d, len) => bodies.every(([bx, bz]) => {
+      const t = Math.max(0, Math.min(len, (bx - x) * d.x + (bz - z) * d.z));
+      return Math.hypot(bx - (x + d.x * t), bz - (z + d.z * t)) > 1.5;
+    });
     const ray = (o, d, max) => ph.raycastWorld(o, d, max);
     for (let x = 0; x <= 72; x += 4) {
       for (let z = -32; z <= 72; z += 4) {
@@ -26370,13 +26382,13 @@ async function splitscreen10Flow(browser) {
           const d = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
           const eye = ray({ x, y: g + 1.6, z }, d, 30);
           const low = ray({ x, y: g + 1.2, z }, d, 30);
-          if (eye !== null && eye >= 5 && eye <= 25 && low !== null && Math.abs(low - eye) < 0.05) return { at: [x, g + 0.2, z], yaw, dist: +eye.toFixed(2) };
+          if (eye !== null && eye >= 5 && eye <= 25 && low !== null && Math.abs(low - eye) < 0.05 && clear(x, z, d, eye)) return { at: [x, g + 0.2, z], yaw, dist: +eye.toFixed(2) };
         }
       }
     }
     return null;
-  });
-  check(!!spot, `a wall in front of open ground for the second player to shoot at (${JSON.stringify(spot)})`);
+  }, bodies);
+  check(!!spot, `a wall in front of open ground for the second player to shoot at, nobody in the way (${JSON.stringify(spot)})`);
   if (!spot) return void (await context.close());
   await put(second, spot.at);
   await look(1, spot.yaw, 0);
