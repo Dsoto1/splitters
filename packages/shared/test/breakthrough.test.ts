@@ -337,6 +337,33 @@ describe('Breakthrough', () => {
     expect(s.match.teamScores().get(s.att.faction!)).toBe(3);
   });
 
+  it('a second round starts everyone at their spawns, not beside a teammate where the first left them (ROUND-START-SPAWNS)', () => {
+    const off: string[] = [];
+    for (const seed of [1, 2, 3, 4]) {
+      const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [4, 4], breakthroughSwap: true, breakthroughPool: 1 }, seed);
+      for (let i = 0; i < 8; i++) match.addHuman(`p${i}`);
+      const mode = match.mode as unknown as BreakthroughMode;
+      const first = mode.attackers;
+      const kill = (c: Combatant) => (match as unknown as { damage(v: Combatant, n: number, a: Combatant | null, w: string): void }).damage(c, 10_000, null, 'core.fall');
+      let started = false;
+      // The attackers fall as they come until none are left; half the defenders wait at the far end, the others are shot late in the break.
+      for (let t = 0; t < 60 * TICKS && !started; t++) {
+        const defenders = match.combatants().filter((c) => c.faction !== first);
+        for (const c of match.combatants()) if (c.faction === first && c.alive) kill(c);
+        defenders.slice(2).forEach((c, i) => (c.move = { pos: { x: 4 + i * 4, y: 0, z: 74 }, velY: 0, grounded: true }));
+        for (const c of defenders.slice(0, 2)) if (c.alive) kill(c);
+        started = match.step().some((e) => e.e === 'bt' && e.a === 'start' && e.n === 2);
+      }
+      expect(started).toBe(true);
+      expect(mode.attackers).not.toBe(first);
+      for (const c of match.combatants()) {
+        const spots = mode.spawnSpots(c)!;
+        if (!spots.some((sp) => Math.hypot(sp.pos.x - c.move.pos.x, sp.pos.z - c.move.pos.z) < 5)) off.push(`${c.name} at z ${c.move.pos.z.toFixed(0)}, spawns at z ${spots[0]!.pos.z}`);
+      }
+    }
+    expect(off).toEqual([]);
+  });
+
   it('a second round swaps the sides; the better attack wins (sectors, then the time left)', () => {
     const s = setup({ breakthroughSwap: true, breakthroughPool: 1 });
     const first = s.att;

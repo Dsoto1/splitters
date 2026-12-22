@@ -32,6 +32,7 @@ import { getWeapon, weaponCode } from '../weapons.ts';
 import { CtfMode } from './ctf.ts';
 import { FortBots } from './fortsBots.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
+import { respawnEveryone } from './roundStart.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 
 /** A piece on the server: its state, health and colliders. */
@@ -128,7 +129,7 @@ export class FortsMode implements ModeLogic {
     this.setBarrier(true);
     this.bots.reset();
     this.prevButtons.clear();
-    if (respawn) for (const c of this.host.combatants()) this.host.respawn(c);
+    if (respawn) respawnEveryone(this.host);
     else for (const c of this.host.combatants()) if (c.alive) this.equipBuilder(c);
     this.host.emit({ e: 'msg', text: `Build phase${this.cycles > 1 ? ` ${this.cycle} of ${this.cycles}` : ''}: fortify your flag!`, secs: 4 });
   }
@@ -140,7 +141,7 @@ export class FortsMode implements ModeLogic {
     this.flagsHome();
     // Bots plan round the forts from now on (pieces only change by breaking in combat).
     this.navRebuilt = this.host.rebuildNav(this.pieces.flatMap((p) => p.boxes.map((b): WorldBox => ({ min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], kind: 'solid', sourceId: `fort_${p.id}` }))));
-    for (const c of this.host.combatants()) this.host.respawn(c);
+    respawnEveryone(this.host);
     this.host.emit({ e: 'msg', text: 'The barrier is down: capture their flag!', secs: 4 });
   }
 

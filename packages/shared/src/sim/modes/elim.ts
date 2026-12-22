@@ -2,6 +2,7 @@ import { horizontalDistance } from '../../math.ts';
 import type { ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { respawnEveryone } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Pause between Elimination rounds. */
@@ -93,7 +94,7 @@ export class ElimMode implements ModeLogic {
     this.round++;
     this.restartAt = null;
     this.roundStart = this.host.tick;
-    for (const c of this.host.combatants()) this.host.respawn(c);
+    respawnEveryone(this.host);
     this.host.emit({ e: 'elim', a: 'start', round: this.round, team: null });
   }
 
