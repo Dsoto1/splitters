@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, loadMap, logicFormatProblem, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
 import {
   deleteDraft,
   deleteLocalMap,
@@ -512,6 +512,14 @@ export function keepLooksOf(defs: readonly SetPieceDefinition[], looks: Iterable
     other.length ? ` · ${its(other)} ${other.length > 1 ? 'aren’t the ones' : 'isn’t the one'} in My styles: yours stay${other.length > 1 ? '' : 's'}` : '',
   ];
   return { kept: kept.length, note: note.join('') };
+}
+
+/** What Delete asks about one of your styles: maps keep their copy of it, but your structures (among `pieces`) only name it. */
+export function deleteLookQuestion(look: SetPieceLookDef, pieces: Iterable<SetPieceDefinition>): string {
+  const wear = [...pieces].filter((d) => buildingStyles(d).includes(look.id)).map((d) => d.displayName);
+  const one = wear.length === 1;
+  const mine = wear.length ? ` ${quoted(wear)} in My structures wear${one ? 's' : ''} it too: placed on another map ${one ? 'it takes' : 'they take'} the theme's look.` : '';
+  return `Delete your style "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.${mine}`;
 }
 
 /** Rename a look in your library (its id and place in the list stay). */

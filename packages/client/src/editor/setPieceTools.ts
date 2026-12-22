@@ -125,6 +125,7 @@ import {
 } from './paletteCatalog.ts';
 import {
   deleteLook,
+  deleteLookQuestion,
   deleteSetPiece,
   exportSetPiece,
   importSetPieceFile,
@@ -1136,7 +1137,7 @@ export class SetPieceTools {
     const look = this.myLooks.get(id);
     if (!look) return;
     const n = lookUses(this.app.doc, id);
-    if (!confirm(`Delete your style "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.`)) return;
+    if (!confirm(deleteLookQuestion(look, this.myPieces.values()))) return;
     deleteLook(id);
     if (this.pieceLook === id && !this.app.doc.lookDefs?.some((l) => l.id === id)) this.pieceLook = '';
     this.loadMyLooks();

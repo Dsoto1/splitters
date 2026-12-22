@@ -1,8 +1,9 @@
 // A structure of your own names the style it wears (My styles) and doesn't hold it. Its file (Export… and Import…)
 // carries the style along: until 2026-12-22 a structure brought into another browser went to the theme's look.
+// Deleting a style says which of your structures wear it: it took the style off them unsaid.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildingDefinition, parseSetPiece, type BuildingData, type SetPieceDefinition, type SetPieceLookDef } from '@tiletrigger/shared';
-import { LOOK_LIBRARY_MAX, LOOKS_FULL, importSetPieceFile, keepLooksOf, listLooks, saveImportedSetPieces, saveLook, saveSetPiece, setPieceFile } from '../src/editor/storage.ts';
+import { LOOK_LIBRARY_MAX, LOOKS_FULL, deleteLookQuestion, importSetPieceFile, keepLooksOf, listLooks, saveImportedSetPieces, saveLook, saveSetPiece, setPieceFile } from '../src/editor/storage.ts';
 
 class MemoryStorage {
   data = new Map<string, string>();
@@ -99,5 +100,23 @@ describe('a style that comes with a structure never replaces one of yours', () =
     expect(keepLooksOf([house('Harbour Office', BRICK.id)], [BRICK]).note).toBe(` · its style "Harbour Brick" stays in this map only: ${LOOKS_FULL}`);
     expect(keepLooksOf([house('Harbour Office', BRICK.id)], [BRICK], 'the file').note).toBe(` · its style "Harbour Brick" stays in the file only: ${LOOKS_FULL}`);
     expect(mine()).toHaveLength(LOOK_LIBRARY_MAX);
+  });
+});
+
+describe('Delete asks with your structures in view', () => {
+  const q = (...defs: SetPieceDefinition[]) => deleteLookQuestion(BRICK, defs);
+  const plain = 'Delete your style "Harbour Brick" from this browser? Maps whose pieces wear it keep their copy.';
+  it('none of yours wears it: the question as it was', () => {
+    expect(q()).toBe(plain);
+    expect(q(house('Plain House'), house('Slate House', SLATE.id))).toBe(plain);
+  });
+  it('names those that do (their upper storeys too), and what happens to them', () => {
+    expect(q(house('Harbour Office', undefined, BRICK.id), house('Plain House'))).toBe(`${plain} "Harbour Office" in My structures wears it too: placed on another map it takes the theme's look.`);
+    expect(q(house('A', BRICK.id), house('B', undefined, BRICK.id))).toBe(`${plain} "A" and "B" in My structures wear it too: placed on another map they take the theme's look.`);
+    expect(q(...['A', 'B', 'C', 'D', 'E'].map((n) => house(n, BRICK.id)))).toBe(`${plain} "A", "B" and 3 more in My structures wear it too: placed on another map they take the theme's look.`);
+  });
+  it('a piece saved in the library reads the same', () => {
+    saveSetPiece(house('Harbour Office', BRICK.id));
+    expect(q(house('Harbour Office', BRICK.id))).toMatch(/"Harbour Office" in My structures/);
   });
 });

@@ -4888,6 +4888,7 @@ async function editordressFlow(browser) {
   await newMap(page, 96);
   await page.evaluate(() => window.__editor.showPane('paint'));
   await tap('#ed-my-looks [data-look="my_harbour_brick"] [data-act="delete"]');
+  check(/"Storey Mix" in My structures wears it too/.test(asked.at(-1) ?? ''), `Delete names the structure that wears the style (${asked.at(-1)})`);
   await clickTool(page, '[data-tool="setpiece:local.storey_mix"]');
   await tap('#ed-sp-delete');
   await settle();
