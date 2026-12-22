@@ -25,6 +25,7 @@ import { applyPropSurfaces } from './propSurfaces.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
+import { materialsLoaded } from './loadedMaterials.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /**
@@ -68,7 +69,9 @@ export class ModelLibrary {
   load(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
     let p = this.containers.get(path);
     if (!p && path.startsWith('procedural/')) {
-      p = Promise.resolve(proceduralModel(this.scene, path));
+      const made = proceduralModel(this.scene, path);
+      materialsLoaded(this.scene, made.materials);
+      p = Promise.resolve(made);
       this.containers.set(path, p);
     }
     if (!p) {
@@ -95,6 +98,8 @@ export class ModelLibrary {
         if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
         // Weapons with their own metal and roughness reflect a soft gradient in the map's light (bare metal drew black).
         if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
+        // Last, once their own setup is done: the match's cloud shadows, before the first copy is drawn.
+        materialsLoaded(this.scene, c.materials);
         return c;
       });
       // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
