@@ -1309,6 +1309,17 @@ export class Match {
         if (p) p.enabled = enabled;
       },
       emit: (ev) => this.pendingEvents.push(ev),
+      vehicles: () => this.mounts.filter((m) => m.alive && m.def.vehicle).map((m) => ({ index: m.index, pos: m.pos, yaw: m.yaw, half: m.def.half, crewed: m.seats.some((x) => x !== null) })),
+      nudgeVehicle: (index, dir, speed) => {
+        const m = this.mounts.find((x) => x.index === index);
+        if (!m?.alive) return;
+        m.restSince = undefined;
+        if (m.rigid) {
+          const v = m.rigid.vel;
+          const add = Math.max(0, speed - (v.x * dir.x + v.z * dir.z));
+          m.push = { x: dir.x * add, z: dir.z * add };
+        } else m.push = { x: dir.x * speed, z: dir.z * speed };
+      },
     });
     // Doors and walls that block paths, and lift rides, as navmesh flags: a bot's route can keep out of the ones shut
     // to it, and off a lift it's tired of waiting for (a lean match's when it makes its navmesh: makeNav).

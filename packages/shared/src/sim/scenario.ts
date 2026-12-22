@@ -40,10 +40,12 @@ import {
   type Aabb,
   type GiveWayFloor,
   type OBox,
+  doorHeight,
 } from './scenarioDefs.ts';
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
 import { BARREL_PHYSICS, Barrels } from './barrels.ts';
+import { footprintGap } from './mounts.ts';
 
 /** Someone the scenario reacts to; `team` (their team or faction) matters to team-only buttons, doors and zones. */
 export interface ScenarioActor {
@@ -76,6 +78,9 @@ export interface ScenarioHost {
   encounterAlive(id: string): number;
   setPickupEnabled(id: string, enabled: boolean): void;
   emit(ev: GameEvent): void;
+  /** PROTOTYPE (VEHICLE-DOOR): living vehicles' footprints, and a gentle shove out of a doorway (m/s along `dir`). */
+  vehicles?(): readonly { index: number; pos: Vec3; yaw: number; half: readonly [number, number, number]; crewed: boolean }[];
+  nudgeVehicle?(index: number, dir: { x: number; z: number }, speed: number): void;
   /** A runtime budget was hit (once per kind and match): the host logs it. */
   budgetWarning?(text: string): void;
 }
@@ -663,10 +668,50 @@ export class Scenario {
       if (d.open < d.target) d.open = Math.min(1, d.open + speed);
       else if (d.open > d.target) {
         // Never close on someone standing in the doorway.
-        if (!players.some((p) => playerInOBox(way, p.pos))) d.open = Math.max(0, d.open - speed);
+        if (!players.some((p) => playerInOBox(way, p.pos)) && !this.vehicleInWay(d)) d.open = Math.max(0, d.open - speed);
       }
       this.bodies.setDoorOpen(d.i, Math.round(d.open * 1000) / 1000);
     }
+  }
+
+  /**
+   * PROTOTYPE (VEHICLE-DOOR): whether a vehicle keeps this door from closing this tick. `hold`: any living vehicle whose
+   * body overlaps the leaves' path. `exit`: that vehicle is set out along the doorway to the side its middle is nearer
+   * to; making no way for a third of a second, to the other side; neither way: the door waits.
+   */
+  private readonly vehicleOut = new Map<string, { side: 1 | -1; best: number; stuck: number; tried: number; y: number }>();
+
+  private vehicleInWay(d: DoorRt): boolean {
+    const mode = (globalThis as { __VDOOR?: string }).__VDOOR ?? 'none';
+    if (mode === 'none' || !this.host.vehicles) return false;
+    const h = doorHeight(d.e);
+    const slab = { pos: { x: d.e.position[0], y: d.e.position[1], z: d.e.position[2] }, yaw: d.e.yaw, half: [DOOR.width / 2, h / 2, DOOR.thickness / 2 + 0.05] as [number, number, number] };
+    let any = false;
+    for (const v of this.host.vehicles()) {
+      const key = `${d.i}:${v.index}`;
+      const g = footprintGap(slab, v);
+      if (!g || g.gap >= 0) {
+        this.vehicleOut.delete(key);
+        continue;
+      }
+      any = true;
+      // Someone aboard: the door waits, as it does for a body in the doorway.
+      if (mode !== 'exit' || v.crewed) continue;
+      const n = { x: Math.sin(d.e.yaw), z: Math.cos(d.e.yaw) };
+      const off = (v.pos.x - slab.pos.x) * n.x + (v.pos.z - slab.pos.z) * n.z;
+      let st = this.vehicleOut.get(key);
+      if (!st) this.vehicleOut.set(key, (st = { side: off >= 0 ? 1 : -1, best: off * (off >= 0 ? 1 : -1), stuck: 0, tried: 1, y: v.pos.y }));
+      const along = off * st.side;
+      // Climbing what stands in its way is no way out.
+      const climbs = v.pos.y > st.y + 0.12;
+      if (!climbs && along > st.best + 0.01) {
+        st.best = along;
+        st.stuck = 0;
+      } else if ((++st.stuck > TICK_RATE / 3 || climbs) && st.tried < 2) Object.assign(st, { side: -st.side, best: -along, stuck: 0, tried: 2 });
+      else if (climbs) st.stuck = TICK_RATE;
+      if (st.stuck <= TICK_RATE / 3) this.host.nudgeVehicle?.(v.index, { x: n.x * st.side, z: n.z * st.side }, 2.5);
+    }
+    return any;
   }
 
   private setDoor(d: DoorRt, target: 0 | 1, instigator: number | null): void {
