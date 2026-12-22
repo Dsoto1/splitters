@@ -1,6 +1,6 @@
 {
  "about": "Where the campus audit's pictures were taken (2026-12-21), so a later picture can be matched to an earlier one. Metres on the map: x east, y up, z north. `eye` is the camera, `at` what it looks at, `down` straight down (north up), `fov` the vertical view angle in radians (0.95 when absent). Pictures: 1280 x 720, Medium, the match clock at 12:30, 15:00 or 17:00 (the night set at 20:00 and 22:00).",
- "sets": {"ref": "the references' own spots", "outside": "fronts, walks and roofs", "around": "each building from eight sides, near and from above", "inside": "rooms, halls and stairs", "close": "close looks at one detail each", "chapel_edge": "the ground by the basement roofs", "flagpole": "step 16", "repairs": "the held repair pack (steps-17-repairs-HELD.json)", "night": "four views at 20:00 and 22:00"},
+ "sets": {"ref": "the references' own spots", "outside": "fronts, walks and roofs", "around": "each building from eight sides, near and from above", "inside": "rooms, halls and stairs", "close": "close looks at one detail each", "chapel_edge": "the ground by the basement roofs", "flagpole": "step 16", "repairs": "step 17, before and after", "night": "four views at 20:00 and 22:00"},
  "views": [
   {"name": "ref/n2-devarne-north", "eye": [64, 1.62, -3], "at": [47, 6.5, -26], "fov": 1},
   {"name": "ref/n3-cairn-aldergrove", "eye": [38, 2.14, -22], "at": [50, 4.5, -3], "fov": 1},
@@ -292,6 +292,9 @@
   {"name": "repairs/s12-wexcombe-wall", "eye": [31, 0.14, -99.5], "at": [18, 0.17, -91.8]},
   {"name": "repairs/s13-gate-above", "eye": [4, 30, -61], "down": true},
   {"name": "repairs/s14-devarne-above", "eye": [60, 28, -11], "down": true},
+  {"name": "repairs/s15-mess-hall-wall", "eye": [24, 1.1, -86.8], "at": [24.5, -0.2, -91.7]},
+  {"name": "repairs/s16-mess-hall-along-wall", "eye": [30.6, 1.1, -87.4], "at": [22, -0.3, -91.4]},
+  {"name": "repairs/s17-mess-hall-window", "eye": [26, 1.1, -90.2], "at": [24, 0.6, -98]},
   {"name": "night/n1-court", "eye": [24, 1.49, -24], "at": [34, 5.4, -46]},
   {"name": "night/n2-field", "eye": [-104, 1.15, 18], "at": [-104, 6, -60]},
   {"name": "night/n3-chapel", "eye": [-46, 2.19, 40], "at": [-20, 7.15, 60]},

@@ -38,7 +38,7 @@ One landing each. The reasons are what the owner asked for first, what frees bud
 
 | # | Landing | Why here |
 |---|---|---|
-| 0 | **Visible repairs** ◆ (section 6) | Small, ready, no route changes. Needs only the owner's release. |
+| 0 | **Visible repairs** (section 6) | Small, no route changes. Released by the owner on 2026-12-22 and made: step 17. |
 | 1 | **The stone and the light** ◆ (section 7) | It changes every picture after it, so it goes before the halls. |
 | 2 | **DeVarne** | The owner's next hall. It holds the most solid blocks (596) while the map is over its block budget, so it frees room for the rest. |
 | 3 | **Harlan Pryce and Ravelstone** | Two approved things are missing: the officers' floor and the west wing. |
@@ -178,17 +178,17 @@ Not tried yet: how bots use the opened roofs, and what a full match does with th
 within 80 m, with cover 8 to 30 m away. Proposed: training cover that belongs on a drill field (low sandbag walls, an
 obstacle course wall, hedges), 3 to 8 m from the spawns, placed so no hill or flag can be watched from behind it.
 
-## 6. The repair pack, ready and held ◆
+## 6. The visible repairs, made (step 17)
 
-`steps-17-repairs-HELD.json` was run on a scratch copy of the map only. It has 15 steps: 13 moves (four trees, five
-shrubs, four lamps off the walks and roads), the hanging armour pickup down to the ground, and the ground raised to
-Wexcombe's floor along Tamarack Street. Before and after: `pictures/held-repairs.jpg`.
+The owner released them on 2026-12-22. `steps-17-repairs.json` has 15 steps: 13 moves (four trees, five shrubs, four
+lamps off the walks and roads), the hanging armour pickup down to the ground, and the ground raised to Wexcombe's floor
+along Tamarack Street. Before and after: `pictures/step17-repairs.jpg`.
 
-Checked on the scratch copy: `validate-map` gives the same single warning; navigation has 0 traps and the same islands;
+Checked on the map: `validate-map` gives the same single warning; navigation has 0 traps and the same islands;
 every spawn's route to every flag and hill is unchanged; no budget moves.
 
-It builds nothing and changes no route, so it does not touch the reasons for the hold. It is still held: the flagpole is
-the only map edit the owner has released. My recommendation is to release it and land it on its own after the flagpole.
+It builds nothing and changes no route, so it does not touch the reasons for the hold. It lands alone, after the
+flagpole.
 
 The other visible faults need a shared piece first (MAPMAKER_REQUESTS.md): the chapel's white wall, the three open
 stairs, the hall ends, the pool link's brick, the annex wall, the grass in DeVarne's stair.

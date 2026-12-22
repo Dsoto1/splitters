@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - St. Jasper's Military Academy: the ring of pirate flags round the drill field is gone, with the big one that hung in the air and the ones left standing in the street; one tall flagpole now flies over the middle of the field, on its stone base. The map's menu picture shows the campus as it is now.
+- St. Jasper's Military Academy: trees, shrubs and lamp posts no longer stand in the middle of its walks and roads, the armour by the flagpole lies on the ground instead of hanging in the air, and the bare white edge under Wexcombe's street wall is gone.
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
 - Fixed: match setup's **Random teams** now leaves every card a team of its own to roll to, so a card's Random right after it no longer lands on a colour or team group close to another card's (up to six teams; five with the red-green Colour vision setting).
 - MapMaker styles can give buildings two weathering bands, look only: rising **damp** a little darker on the wall's own finish up to 0.6 m over the ground, fading out at the top, and a faint broken **salt** line just above it (no shipped style uses them yet).
