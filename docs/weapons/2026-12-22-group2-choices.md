@@ -53,6 +53,9 @@ players' cover.
 On paper only, against main d9a44c17c. Nothing is built: that waits for choices 1, 2 and 4, the core gameplay order and the feature conditions. **Approved** means the case follows from the
 owner's words; **proposed** means it's my reading, for the lead and GPT to agree or change.
 
+**Settled with lane B's lead, 20:59 UTC:** F2 (exactly 3 s stays), F5 (one unbroken hold), F6 (the teammate's own hold), and damage numbers stay on under an EMP. **With GPT:** F12 and the big map; the lead
+agrees with both proposals.
+
 ## Cases for choice 3: the flag
 
 How time is counted. A second is 60 ticks, so 3 s is 180. In a tick, players move first, then mines act, then the flags are taken, returned and scored (`Match` step: `stepProjectiles`, later
