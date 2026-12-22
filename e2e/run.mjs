@@ -5346,8 +5346,25 @@ async function editorstructureFlow(browser) {
     });
   const before3 = await blocks();
   const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
+  // (This copy holds its east wall's paint by the part's number, as "Keep current look" leaves it: the designer takes it
+  // along, and after the Save every copy wears it on that wall. Until 2026-12-22 it ended on another part.)
+  const KEPT = '#7a5c9e';
+  await page.evaluate(
+    ([id, tint]) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.id === id);
+      const parts = ed.doc.setPieceDefs.find((d) => d.id === p.piece).parts;
+      const walls = parts.map((x, i) => [x, i]).filter(([x]) => x.kind === 'block' && x.size[1] > 3 && x.position[1] > 0);
+      const [, i] = walls.sort(([a], [b]) => b.position[0] - a.position[0])[0];
+      ed.run('A look kept by part number', { kind: 'updateSetPieces', before: [p], after: [{ ...p, overrides: { ...p.overrides, paint: { [i]: { material: 'core.pbr_steel', tint } } } }] });
+    },
+    [first, KEPT],
+  );
+  await settle();
+  const wearing = () => page.evaluate((tint) => window.__editor.viewDoc.entities.filter((e) => e.tint === tint && e.id.startsWith('sp_')).map((e) => e.id.replace(/^sp_|_\d+$/g, '')), KEPT);
   await tap('#ed-struct-designer');
   await settle();
+  check((await wearing()).length === 1, `the designer shows the look the copy holds by part number (${JSON.stringify(await wearing())})`);
   dz = await designing();
   sc = await scratch();
   check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
@@ -5401,6 +5418,12 @@ async function editorstructureFlow(browser) {
   });
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
   check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  const worn = await wearing();
+  const byNumber = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => p.id));
+  check(
+    cs.slice(0, 3).every((c) => worn.filter((id) => id === c.id).length === 1) && !byNumber.length,
+    `after the Save each copy wears it on its own wall, held by the structure (${JSON.stringify({ worn, copies: cs.map((c) => c.id), byNumber })})`,
+  );
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
   await shot('back-3-copies');

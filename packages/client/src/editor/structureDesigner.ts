@@ -140,7 +140,7 @@ export class StructureDesigner {
     };
     // The map's own copy of the structure when it has one (its copies stand in that frame), else the library's.
     const prev = def ? ((doc.setPieceDefs?.find((d) => d.id === def.id) as Built | undefined) ?? (def as Built)) : null;
-    const start = designerMap(prev, { theme: doc.classicStructure.theme, groundTheme: doc.terrain?.groundTheme, timeOfDay: doc.timeOfDay ?? null });
+    const start = designerMap(prev, { theme: doc.classicStructure.theme, groundTheme: doc.terrain?.groundTheme, timeOfDay: doc.timeOfDay ?? null, map: doc });
     const scratch = new EditHistory(start.doc);
     // (Revisions go on from the map's, so nothing keyed on one mistakes the scratch map for the map.)
     scratch.revision = history.revision + 1;

@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { buildingsOn, mergeCommand, structureCopies, type PlacedBuilding } from './buildTool.ts';
+import { buildingsOn, mergeCommand, structureCopies, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
@@ -118,11 +118,13 @@ export interface DesignStart {
  * The scratch map a structure is designed on (section 2): flat ground at the datum (64 m and more, room round the
  * structure), the map's theme and ground, a spawn at the south edge for Test structure, and the structure placed
  * unturned at level 0 (its datum on the ground) with its props and lights as the scratch map's own things. `def` null:
- * a new, empty structure.
+ * a new, empty structure. `map`: the map it is opened from; paint and parts left out that its copies there hold by part
+ * number ("Keep current look") are its own on the scratch map, where each stays with its part (Save takes them off the
+ * copies).
  */
-export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null } = {}): DesignStart {
+export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null; map?: MapDocument } = {}): DesignStart {
   const base = newMapDocument('Structure Designer');
-  const b = def?.building;
+  const b = def && opts.map ? withCopyPaint(opts.map, def).building : def?.building;
   // The structure's extent in bays (its frame), to size the ground round it and set it in the middle.
   const bays = (b?.storeys ?? []).flatMap((s) => s.bays.map(parseBay));
   const xs = bays.map((p) => p[0]);
@@ -311,7 +313,8 @@ export function saveStructureCommand(
   const copies = prevId ? structureCopies(map, prevId) : [];
   if (copies.length) {
     const [dx, dy] = opts.moved;
-    const after = copies.map((p) => {
+    // (What they held by part number is the structure's own since it was opened: designerMap.)
+    const after = withCopyPaint(map, opts.prev!).copies.map((p) => {
       const [rx, ry] = rotateXZ(dx, dy, p.rotation);
       const [ax, ay] = anchorBays(p);
       const moved = atAnchor({ ...p, piece: def.id }, ax + (p.mirror ? -rx : rx), ay + ry);
@@ -327,15 +330,21 @@ export function saveStructureCommand(
   return { def, command: { kind: 'batch', commands }, label, copies: n, refused };
 }
 
-/** "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are). */
+/**
+ * "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are,
+ * and what they hold by part number stays on its parts: withCopyPaint).
+ */
 export function updateStructureCommand(map: MapDocument, from: Built): EditCommand | { error: string } {
   const defsBefore = map.setPieceDefs ?? null;
   const was = defsBefore?.find((d) => d.id === from.id);
   if (!was) return { error: `${from.displayName} is not in this map` };
-  const defsAfter = defsBefore!.map((d) => (d.id === from.id ? from : d));
   const copies = structureCopies(map, from.id);
+  const held = isBuilding(was) ? withCopyPaint(map, was, undefined, from.building) : { building: from.building, copies };
+  const next: Built =
+    held.building === from.building ? from : ({ ...from, ...buildingDefinition(from.id, from.displayName, held.building), family: from.family, category: from.category, packs: from.packs, ...(from.roles ? { roles: from.roles } : {}) } as Built);
+  const defsAfter = defsBefore!.map((d) => (d.id === from.id ? next : d));
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: copies.map((p) => reseated(map.terrain, p, from)) });
+  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: held.copies.map((p) => reseated(map.terrain, p, next)) });
   return { kind: 'batch', commands };
 }
 

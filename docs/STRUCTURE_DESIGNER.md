@@ -89,6 +89,10 @@ the mode tabs. It opens:
   side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
   (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
   structure turned there.)
+- **What its copies hold by part number** ("Keep current look", maps from before v69) is the structure's own once it is
+  opened from that map: the designer shows it, it stays with its parts through every change there, and Save takes it off
+  the copies (docs/MAPMAKER_DRESS.md, "Old data"). Before, the numbers stayed on the copies and pointed at other parts
+  after a Save, and paint given in the designer did not show on the map.
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -435,7 +439,8 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them).
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
+  part number moves to the new version, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues

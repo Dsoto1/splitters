@@ -196,6 +196,17 @@ function adoptCopyPaint(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyM
   return { building: next, copies: copies.map((p) => out.get(p.id) ?? p) };
 }
 
+/**
+ * `building` (default: the structure as it is) with the paint and the parts left out that the structure's copies on the
+ * map hold by part number, by address, and the copies without them (adoptCopyPaint): for what replaces a structure from
+ * outside the map, the Structure Designer's Save and "Update to rev N", after which the numbers would point at other
+ * parts. Where two copies hold a part differently the first one's look wins.
+ */
+export function withCopyPaint(doc: MapDocument, def: PlacedBuilding['def'], library: SetPieceLibrary = builtInSetPieces(), building: BuildingData = def.building): { building: BuildingData; copies: SetPiecePlacement[] } {
+  const copies = structureCopies(doc, def.id);
+  return copies.length ? adoptCopyPaint(doc, piecesFor(doc, library), { placement: copies[0]!, def }, copies, building) : { building, copies };
+}
+
 const sortedPaint = (paint: Record<string, SurfaceStyle>): Record<string, SurfaceStyle> => Object.fromEntries(Object.entries(paint).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)));
 
 /** (v69) What `dressBuildingCommand` changes on a building: each field left out stays as it is. */

@@ -18,6 +18,8 @@ import {
   designerOutline,
   outlineEntries,
   expandSetPieces,
+  invertCommand,
+  keepCurrentLookCommand,
   mirrorSetPieceCommand,
   newMapDocument,
   newTerrain,
@@ -35,6 +37,7 @@ import {
   structureDatum,
   structureGroups,
   structureIdFor,
+  structurePaintCommand,
   updateStructureCommand,
   withDesignJoined,
   type BuildingData,
@@ -361,5 +364,92 @@ describe('Test structure', () => {
     expect(s.pos[0]).toBeCloseTo(origin[0] + 2, 5);
     expect(s.pos[2]).toBeCloseTo(origin[1] - 2 - 5, 5);
     expect(s.yaw).toBeCloseTo(0, 5);
+  });
+});
+
+describe('a look its copies hold by part number ("Keep current look") goes with its parts', () => {
+  const HOUSE: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], edges: { '1,0:S': 'door' } }], rev: 2 };
+  const house = (): Built => ({ ...buildingDefinition('local.house', 'House', HOUSE), category: 'My structures' }) as Built;
+  /** Three copies (one turned, one mirrored) in a theme they follow; the theme changed and their look kept. */
+  const kept = (): MapDocument => {
+    const d = newMapDocument('Kept');
+    let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [], theme: 'core.prototype' }, entities: [], terrain: { ...newTerrain(160, 2), baseY: -0.15 }, setPieceDefs: [house()] };
+    for (const [x, rotation] of [[-8, 0], [0, 1], [8, 0]] as const) {
+      doc = applyCommand(doc, ok(placeStructureCommand(doc, doc.setPieceDefs![0]!, { x, y: 0, rotation, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib)).command);
+    }
+    doc = applyCommand(doc, ok(mirrorSetPieceCommand(doc, doc.setPieces![2]!.id, undefined, lib)));
+    expect(doc.setPieces!.map((p) => [p.rotation, p.mirror])).toEqual([[0, false], [1, false], [0, true]]);
+    doc = applyCommand(doc, keepCurrentLookCommand(doc, lib, 'core.tomb').command);
+    // (What this is about: every copy holds paint by the parts' numbers.)
+    expect(doc.setPieces!.every((p) => Object.keys(p.overrides?.paint ?? {}).length > 10)).toBe(true);
+    return doc;
+  };
+  /** Every block a copy draws: where it stands and its size, and the look it wears. */
+  const looks = (doc: MapDocument): Map<string, string> =>
+    new Map(expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' && e.id.startsWith('sp_') ? [[JSON.stringify([e.position.map((v) => Math.round(v * 100) / 100 + 0), e.size.map((v) => Math.round(v * 100) / 100)]), JSON.stringify([e.material ?? null, e.tint ?? null])] as const] : [])));
+  const byNumber = (doc: MapDocument) => doc.setPieces!.filter((p) => p.overrides?.paint || p.overrides?.hide).length;
+  /** The parts still standing where they did, and those of them that wear another look. */
+  const compare = (was: MapDocument, now: MapDocument) => {
+    const after = looks(now);
+    const still = [...looks(was)].filter(([at]) => after.has(at));
+    return { still: still.length, other: still.filter(([at, look]) => after.get(at) !== look).length };
+  };
+  const anchor = (doc: MapDocument): [number, number] => {
+    const p = doc.setPieces![0]!;
+    return [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+  };
+  /** The structure opened in the designer from the map, changed there and saved. */
+  const designed = (map: MapDocument, change: (doc: MapDocument) => MapDocument) => {
+    const def = map.setPieceDefs![0]! as Built;
+    const { doc, origin } = designerMap(def, { theme: map.classicStructure.theme, map });
+    const d = designedStructure(change(doc), lib)!;
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4] });
+    return { opened: doc, s, after: applyCommand(map, s.command) };
+  };
+
+  it('the designer shows it, and Save leaves it on every part that stays, on every copy', () => {
+    const map = kept();
+    const changes: [string, number, (doc: MapDocument) => MapDocument][] = [
+      ['nothing', 72, (doc) => doc],
+      ['a door', 60, (doc) => run(doc, openingCommand(doc, { bay: anchor(doc), side: 'S' }, 0, 'door', false, lib))],
+      ['a room to the west', 40, (doc) => run(doc, roomCommand(doc, { x0: anchor(doc)[0] - 2, y0: anchor(doc)[1], x1: anchor(doc)[0] - 1, y1: anchor(doc)[1] }, 0, 'room', lib))],
+      ['a room to the south', 40, (doc) => run(doc, roomCommand(doc, { x0: anchor(doc)[0], y0: anchor(doc)[1] - 2, x1: anchor(doc)[0], y1: anchor(doc)[1] - 1 }, 0, 'room', lib))],
+      ['a gable roof', 40, (doc) => run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, 'gable', lib))],
+    ];
+    for (const [name, least, change] of changes) {
+      const r = designed(map, change);
+      expect(new Set([...looks(r.opened).values()]), `${name}: the looks in the designer`).toEqual(new Set([...looks(map).values()]));
+      const c = compare(map, r.after);
+      expect(c.other, `${name}: parts in another look`).toBe(0);
+      expect(c.still, `${name}: parts that stay`).toBeGreaterThanOrEqual(least);
+      expect(byNumber(r.after), `${name}: copies still holding paint by number`).toBe(0);
+      // One undo step brings the map back as it was, the numbers too.
+      expect(applyCommand(r.after, invertCommand(r.s.command)).setPieces, `${name}: undone`).toEqual(map.setPieces);
+    }
+  });
+
+  it('what is painted in the designer shows on every copy, over the look that was kept', () => {
+    const map = kept();
+    const RED = { material: 'core.pbr_brick_red', tint: '#123456' };
+    const r = designed(map, (doc) => {
+      const b = designedBuilding(doc, lib)!;
+      const index = b.def.parts.findIndex((x) => x.kind === 'block' && x.size[1] > 3);
+      const drawn = expandSetPieces(doc, lib).map.entities.find((e) => e.id === `sp_${b.placement.id}_${index}`) as Extract<MapEntity, { kind: 'block' }>;
+      return run(doc, structurePaintCommand(doc, { kind: 'part', placement: b.placement, def: b.def, index, slot: null, drawn }, RED, 'surface', 'part'));
+    });
+    const red = [...looks(r.after).values()].filter((l) => l === JSON.stringify([RED.material, RED.tint])).length;
+    expect(red).toBeGreaterThanOrEqual(3);
+    expect(red % 3).toBe(0);
+  });
+
+  it('Update to rev N: the newer structure, and the look still on its parts', () => {
+    const map = kept();
+    const newer = { ...house(), ...buildingDefinition('local.house', 'House', { ...HOUSE, storeys: [{ ...HOUSE.storeys[0]!, edges: { '1,0:S': 'door', '0,0:S': 'door', '0,1:N': 'window' } }], rev: 5 }), category: 'My structures' } as Built;
+    const cmd = ok(updateStructureCommand(map, newer));
+    const after = applyCommand(map, cmd);
+    expect([after.setPieceDefs![0]!.building!.rev, after.setPieceDefs![0]!.building!.storeys]).toEqual([5, newer.building.storeys]);
+    expect(compare(map, after).other).toBe(0);
+    expect(byNumber(after)).toBe(0);
+    expect(applyCommand(after, invertCommand(cmd)).setPieces).toEqual(map.setPieces);
   });
 });

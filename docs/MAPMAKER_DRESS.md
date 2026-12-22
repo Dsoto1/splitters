@@ -36,7 +36,9 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
     (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two
     copies painted the same part differently, the copy being edited wins. "Keep current look" holds what it keeps the
-    same way, by number. A click with Paint or Reset is put on after the move, so it shows at once.
+    same way, by number. A click with Paint or Reset is put on after the move, so it shows at once. Opening a structure
+    in the Structure Designer moves them too (the designer shows the look the map shows), and so does "Update to rev N"
+    (`withCopyPaint`); with nothing edited, the first copy wins.
   - **Posts follow the style** (fault 2): a style file names its post look (`building.posts`: Collegiate quoins,
     Medieval and Frontier timber), replacing the guess from the style's name. The card's Posts row still wins.
   - **One file a style:** `content/styles/<id>.json` (was `content/setpieces/roles.json`), the same ids and order.
