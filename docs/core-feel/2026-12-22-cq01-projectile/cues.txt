@@ -1,0 +1,62 @@
+core.rifle second x1 open air discharges 11 shot events 11 one a projectile 11 one a snapshot 11  
+core.rifle second x1 at the floor discharges 11 shot events 11 one a projectile 11 one a snapshot 11  
+core.launcher main x1 open air discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.launcher main x1 at the floor discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.rockets main x1 open air discharges 15 shot events 0 one a projectile 15 one a snapshot 15  
+core.rockets main x1 at the floor discharges 15 shot events 0 one a projectile 15 one a snapshot 15  
+core.plasma main x1 open air discharges 78 shot events 0 one a projectile 78 one a snapshot 78  
+core.plasma main x1 at the floor discharges 78 shot events 0 one a projectile 39 one a snapshot 39  <<
+core.plasma second x1 open air discharges 8 shot events 8 one a projectile 8 one a snapshot 8  
+core.plasma second x1 at the floor discharges 8 shot events 8 one a projectile 8 one a snapshot 8  
+core.flare_gun main x1 open air discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.flare_gun main x1 at the floor discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.flak main x7 open air discharges 11 shot events 0 one a projectile 77 one a snapshot 11  
+core.flak main x7 at the floor discharges 11 shot events 0 one a projectile 77 one a snapshot 11  
+core.disc_launcher main x1 open air discharges 11 shot events 0 one a projectile 11 one a snapshot 11  
+core.disc_launcher main x1 at the floor discharges 11 shot events 0 one a projectile 11 one a snapshot 11  
+core.bubble_blaster main x1 open air discharges 25 shot events 0 one a projectile 25 one a snapshot 25  
+core.bubble_blaster main x1 at the floor discharges 25 shot events 0 one a projectile 25 one a snapshot 25  
+core.goo_gun main x1 open air discharges 45 shot events 0 one a projectile 45 one a snapshot 45  
+core.goo_gun main x1 at the floor discharges 45 shot events 0 one a projectile 45 one a snapshot 45  
+core.oil_slicker main x1 open air discharges 54 shot events 0 one a projectile 54 one a snapshot 54  
+core.oil_slicker main x1 at the floor discharges 54 shot events 0 one a projectile 54 one a snapshot 54  
+core.oil_slicker second x1 open air discharges 18 shot events 18 one a projectile 18 one a snapshot 18  
+core.oil_slicker second x1 at the floor discharges 18 shot events 18 one a projectile 18 one a snapshot 18  
+core.nailgun main x1 open air discharges 108 shot events 0 one a projectile 108 one a snapshot 108  
+core.nailgun main x1 at the floor discharges 108 shot events 0 one a projectile 108 one a snapshot 108  
+core.swarm main x4 open air discharges 8 shot events 0 one a projectile 32 one a snapshot 8  
+core.swarm main x4 at the floor discharges 8 shot events 0 one a projectile 32 one a snapshot 8  
+core.guided main x1 open air discharges 7 shot events 0 one a projectile 7 one a snapshot 7  
+core.guided main x1 at the floor discharges 7 shot events 0 one a projectile 7 one a snapshot 7  
+core.singularity main x1 open air discharges 6 shot events 0 one a projectile 6 one a snapshot 6  
+core.singularity main x1 at the floor discharges 6 shot events 0 one a projectile 6 one a snapshot 6  
+core.freeze_ray second x1 open air discharges 2 shot events 2 one a projectile 2 one a snapshot 2  
+core.freeze_ray second x1 at the floor discharges 2 shot events 2 one a projectile 2 one a snapshot 2  
+core.spear second x1 open air discharges 18 shot events 18 one a projectile 18 one a snapshot 18  
+core.spear second x1 at the floor discharges 18 shot events 18 one a projectile 18 one a snapshot 18  
+core.arena_disc main x1 open air discharges 16 shot events 0 one a projectile 16 one a snapshot 16 (no shooter named: 14) 
+core.arena_disc main x1 at the floor discharges 16 shot events 0 one a projectile 16 one a snapshot 16  
+core.blast_rockets main x1 open air discharges 12 shot events 0 one a projectile 12 one a snapshot 12  
+core.blast_rockets main x1 at the floor discharges 12 shot events 0 one a projectile 12 one a snapshot 12  
+core.crossbow main x1 open air discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.crossbow main x1 at the floor discharges 10 shot events 0 one a projectile 10 one a snapshot 10  
+core.blaster_x42 main x1 open air discharges 90 shot events 0 one a projectile 90 one a snapshot 90  
+core.blaster_x42 main x1 at the floor discharges 90 shot events 0 one a projectile 0 one a snapshot 0  <<
+core.hornet main x1 open air discharges 21 shot events 0 one a projectile 21 one a snapshot 21  
+core.hornet main x1 at the floor discharges 21 shot events 0 one a projectile 21 one a snapshot 21  
+core.heart_taser main x1 open air discharges 13 shot events 0 one a projectile 13 one a snapshot 13  
+core.heart_taser main x1 at the floor discharges 13 shot events 0 one a projectile 13 one a snapshot 13  
+core.heat_rpg main x1 open air discharges 12 shot events 0 one a projectile 12 one a snapshot 12  
+core.heat_rpg main x1 at the floor discharges 12 shot events 0 one a projectile 12 one a snapshot 12  
+core.flechette_launcher main x3 open air discharges 45 shot events 0 one a projectile 135 one a snapshot 45  
+core.flechette_launcher main x3 at the floor discharges 45 shot events 0 one a projectile 135 one a snapshot 45  
+core.scorpio_carbine main x1 open air discharges 15 shot events 0 one a projectile 15 one a snapshot 15  
+core.scorpio_carbine main x1 at the floor discharges 15 shot events 0 one a projectile 15 one a snapshot 15  
+core.harpoon_bolter main x1 open air discharges 13 shot events 0 one a projectile 13 one a snapshot 13  
+core.harpoon_bolter main x1 at the floor discharges 13 shot events 0 one a projectile 13 one a snapshot 13  
+core.bamboo_rockets main x4 open air discharges 15 shot events 0 one a projectile 60 one a snapshot 15  
+core.bamboo_rockets main x4 at the floor discharges 15 shot events 0 one a projectile 60 one a snapshot 15  
+core.frost_bore main x6 open air discharges 12 shot events 0 one a projectile 72 one a snapshot 12  
+core.frost_bore main x6 at the floor discharges 12 shot events 0 one a projectile 72 one a snapshot 12  
+core.stormvolt main x1 open air discharges 45 shot events 0 one a projectile 45 one a snapshot 45  
+core.stormvolt main x1 at the floor discharges 45 shot events 0 one a projectile 0 one a snapshot 0  <<
