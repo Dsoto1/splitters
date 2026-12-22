@@ -215,6 +215,25 @@ describe('PickupBatch', () => {
       expect(scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'))).toHaveLength(0);
     });
 
+    it('gone when its batch\'s mesh is gone: at the next frame, or as the batch is made again', () => {
+      const shadows = (scene: Scene) => scene.meshes.filter((m) => /^pickupBatch_.*_shadow$/.test(m.name));
+      for (const again of [false, true]) {
+        const { scene, pickup, batch } = setup();
+        batch.adopt(pickup('pickup_a', 0));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(shadows(scene).length).toBe(1);
+        const old = shadows(scene)[0]!;
+        scene.meshes.find((m) => m.name.startsWith('pickupBatch_') && m !== old)!.dispose(false, false);
+        // It would draw from buffers that went with the batch's mesh.
+        if (again) batch.adopt(pickup('pickup_b', 1));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(old.isDisposed()).toBe(true);
+        expect(shadows(scene).length).toBe(again ? 1 : 0);
+        batch.dispose();
+        expect(shadows(scene).length).toBe(0);
+      }
+    });
+
     it('sharing its model\'s shape, not copying it; after a lost context too, and nothing the model needs goes with it', () => {
       const { scene, source, pickup, batch } = setup();
       batch.adopt(pickup('a', 0));

@@ -91,6 +91,7 @@ export class PickupBatch {
   private batchOf(source: Mesh): Batch {
     let b = this.batches.get(source);
     if (!b || b.mesh.isDisposed()) {
+      if (b) this.dropCaster(b);
       // Its own copy of the source (the same geometry and material): the source stays parked for its GPU instances
       // elsewhere (a crowd's held guns share the merged gun), and a thin-instanced mesh draws at its own world matrix.
       const mesh = source.clone(`pickupBatch_${this.batches.size}_${source.name}`, null, true, false)!;
@@ -132,6 +133,12 @@ export class PickupBatch {
     // (The source's: a batch without copies yet has no bounds.)
     const s = source.getRawBoundingInfo().boundingSphere;
     return { mesh: caster, matrices, near: new Set(), radius: s.center.length() + s.radius, shown: 0, measured: 0 };
+  }
+
+  /** A batch's shadow goes with its mesh, whose buffers it draws from. */
+  private dropCaster(b: Batch): void {
+    b.caster?.mesh.dispose(false, false);
+    b.caster = null;
   }
 
   /** The copies near a player into the batch's shadow-only mesh (their matrices as `update` last copied them). */
@@ -192,7 +199,10 @@ export class PickupBatch {
     const full2 = (FULL_RATE_M * zoom) ** 2;
     const slow2 = (SLOW_RATE_M * zoom) ** 2;
     for (const b of this.batches.values()) {
-      if (b.mesh.isDisposed()) continue;
+      if (b.mesh.isDisposed()) {
+        this.dropCaster(b);
+        continue;
+      }
       const before = b.slots.length;
       b.slots = b.slots.filter((n) => !n.isDisposed());
       const n = b.slots.length;
@@ -269,7 +279,7 @@ export class PickupBatch {
     this.waiting.length = 0;
     for (const b of this.batches.values()) {
       b.mesh.dispose(false, false);
-      b.caster?.mesh.dispose(false, false);
+      this.dropCaster(b);
     }
     this.batches.clear();
   }
