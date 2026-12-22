@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLUSH_LIFT, PROP_FLUSH, SLIVER, axisFaces, propCoplanar, propFlushLifts, boxQuat, buildMapDecor, buildMapGeometry, builtInSetPieces, coplanarIssues, coplanarOverlaps, coplanarSpots, expandSetPieces, flatNormalOf, flatOf, loadMap, quatRotate, visibleFaces, type MapDocument, type MapEntity, type RenderFace, type WorldBox } from '../src/index.ts';
-import { makeMap } from './helpers.ts';
+import { makeMap, onlyTouching } from './helpers.ts';
 import { PROP_CONTACTS } from '../src/content/propContacts.generated.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
@@ -29,35 +29,6 @@ const area = (f: RenderFace) => {
 };
 const facesOf = (faces: RenderFace[], i: number, n: [number, number, number]) => faces.filter((f) => f.box === i && f.normal.every((v, k) => Math.abs(v - n[k]!) < 1e-6));
 const total = (faces: RenderFace[]) => faces.reduce((s, f) => s + area(f), 0);
-
-/**
- * Joins where two pieces of a surface only touch (unturned boxes): their corners don't meet there, so the screen's
- * rounding opens a pixel along the join now and then, and what is behind shows (a dark line flashing as you pass).
- */
-function onlyTouching(boxes: readonly WorldBox[], faces: readonly RenderFace[]): string[] {
-  const planes = new Map<string, { box: number; r: [number, number, number, number] }[]>();
-  for (const f of faces) {
-    const b = boxes[f.box]!;
-    if (b.yaw || b.pitch || b.roll) continue;
-    const axis = f.normal.findIndex((v) => v !== 0);
-    const [u, v] = [0, 1, 2].filter((k) => k !== axis) as [number, number];
-    const key = `${axis}${f.normal[axis]! > 0 ? '+' : '-'}${Math.round(f.corners[0]![axis]! * 1e4)}`;
-    const [us, vs] = [f.corners.map((c) => c[u]!), f.corners.map((c) => c[v]!)];
-    planes.set(key, [...(planes.get(key) ?? []), { box: f.box, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)] }]);
-  }
-  const out: string[] = [];
-  for (const [key, list] of planes) {
-    for (const p of list) {
-      for (const q of list) {
-        for (const k of [0, 1] as const) {
-          const along = Math.min(p.r[3 - k]!, q.r[3 - k]!) - Math.max(p.r[1 - k]!, q.r[1 - k]!);
-          if (p !== q && Math.abs(p.r[k + 2]! - q.r[k]!) < 1e-5 && along > 0.01) out.push(`boxes ${p.box} and ${q.box}, plane ${key}, at ${q.r[k]!.toFixed(4)}`);
-        }
-      }
-    }
-  }
-  return out;
-}
 
 describe('visibleFaces', () => {
   it('laps the joins of a wall made in pieces, so no pixel opens along them (TRIM-HAIRLINE)', () => {
