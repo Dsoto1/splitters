@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: Halcyon Station, Obsidian Orb and Void Yard (the starry skies) no longer leave about 8 MB of graphics memory in use after each match with glass or wet paint, until the page was closed.
 - Fixed: MapMaker no longer warns that a rule listening to **any** button, zone or door needs one picked, nor that the buttons and zones it listens to are unused.
 - Fixed: a thin dark line no longer flashes between a window and a door, or any two wall pieces side by side, as you walk past.
 - Fixed: the first shot that cracks a window no longer makes a short stutter; that work now happens on the loading screen.
