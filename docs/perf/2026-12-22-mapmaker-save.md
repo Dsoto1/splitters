@@ -11,8 +11,8 @@ tool room, a breakable wall.
 
 **In short.** `setMap` takes about half as long for a Save with ten linked copies (its undo 737 → 399 ms, its redo 984 →
 443, page slowed 2.5 times), 45% less with one copy and a third less for a moved set piece. Nothing drawn differs, in
-MapMaker or in a match (section 4). The time went on parts of the map the edit had not touched; what is left is mostly
-outside the view (section 7).
+MapMaker or in a match (section 4). The time went on parts of the map the edit had not touched; what
+is left to gain is in section 7.
 <!-- RESULT -->
 
 ## 1. What the redraw was made of
