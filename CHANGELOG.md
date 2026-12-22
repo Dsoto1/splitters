@@ -34,6 +34,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in big matches (more than 40 bots), bots waiting to respawn no longer take thinking time from the ones still fighting, which could answer a tick late while many were down.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
 - MapMaker: with the Paths tool, Shift-click right beside another path's point now puts a point in the path you are editing (it picked the other path).
+- Bots no longer stop dead at a Proximity Mine: they walk over their own side's, and go round an enemy's or shoot it from outside its blast when nobody is there to fight.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

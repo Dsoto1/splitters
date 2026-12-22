@@ -975,6 +975,8 @@ wherever no NPC with a gun is on the map; on a map with NPCs of its own (Primeva
 Measured in docs/core-feel/2026-12-22-npc-cover.md; test npcCoverRange.test.ts.
 
 ## Mines (December 2026)
+(Until December 2026 armed Proximity Mines lay in every bot's `hazards`, its own side's included, as the next lines say;
+now see "Past Proximity Mines" below.)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
@@ -1010,6 +1012,22 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
 - **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
   list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
+
+### Past Proximity Mines (December 2026)
+What bots do about an armed Proximity Mine on their way (`BotBrain.proxWay`, the view's `prox`, `Match.minesAgainst`).
+What they know of mines is as before: every armed one. They still never lay one, and Gravity Inverters keep their rules.
+- **Its own side's** (or its own): no hazard, it walks over it. A mine stays with the side it was laid for.
+- **An enemy's within about 7 m along its route:** round it, outside its blast (reach 4 m, plus its body and 0.6 m), on a
+  circle over the navmesh or by a place off to the side. It keeps to one side for a while, so it doesn't dither.
+- **No way round:** it stands outside the blast, stepping back to there first, and shoots the mine: only with nobody to
+  fight in sight, a gun in hand that can (`canPop`), a clear line, and no teammate in the blast. It aims from its own
+  body's eye (a small or large body missed from close up).
+- **Otherwise it stops** at the mine's trigger circle, as before: in a fight, out of ammunition, a teammate in the blast.
+- **A mine at a ladder's foot** is on the way of whoever climbs it (it was judged by the ladder's top, and missed).
+- **For a player:** a mine no longer holds a doorway against bots by itself. In a one-tile lane with a defender, one mine
+  let 1.1 attackers through in 2 minutes before and 9.1 now (10.3 with no mine); two let 1.5 through, three 0.8.
+- **Measuring:** `BOT_SWITCHES` minePass, mineRound, minePop (`BOT_OFF=…`); `BotBrain.minesRounded`, `proxPopped`; the
+  study is docs/core-feel/2026-12-22-bot-mine-nav.md. Tests: `botMineNav.test.ts`.
 
 ## Its own eye (December 2026)
 The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
