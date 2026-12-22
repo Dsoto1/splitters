@@ -20,11 +20,11 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 6 | **Withdrawn (2026-12-22): it was the map, not the piece.** The ground just outside that wall stands higher than the floor inside, so the lawn's slope came up through the floor's edge. Repaired by step 19; the gym's front hall had the same, worse | DeVarne's north stair (51.4, -32) | | |
 | 23 | **Far plants wider than they are tall are drawn squashed.** `crossedImpostor` (`tools/content/env/impostor.mjs`) bakes a square picture at one scale and stretches it over a card that isn't square | Low hedges from 54 m on Low, 72 m on Medium, 90 m on High; trees from 84, 112 and 140 m; bushes from 36, 48 and 60 m; `pictures/far-standins.jpg` | A low hedge, or the trunk of an oak, maple or acacia, that hides a player near by doesn't from afar (C3's hedges need this). **Done, on main** since 2026-12-22 (9b636f39a), from `patches/FAR_PLANTS.md` | every map with plants |
 | 7 | **On main** since 2026-12-22 (f6962206d): plaster from floor to roof, and West wall, plain, blind arch or window. **Library End Bays: plaster inside the upper walls; the annex's west wall with a window or blind arch** | (-44, -52), (-52, -32); `close/x19-annex-west` | Roof shingle seen indoors; one blank wall | |
-| 8 | **The street lantern in black,** as a variant. With 26 it is CAMPUS-LAMPS in lane A's queue | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
+| 8 | **A street lantern of our own, in black,** at the size of today's. (It asked for a black variant of today's; that one is from a pack the owner wants out of the game, section 6.) With 26 it is CAMPUS-LAMPS in lane A's queue | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **On main** since 2026-12-22 (f6962206d). **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
 | 24 | **The ground beyond the map's edge meets the map's own ground** (drawing code): today it stands higher in places and the sky shows in between, as a thin bright line in the grass. Section 4. **On main** since 2026-12-22, 17:47 UTC (7518fb984), built by core-feel from `patches/MAP_EDGE.md` | (200, -6); `pictures/map-edge.jpg` | A bright line past the end of the campus drive | 24 of the 49 maps with their own ground have places of more than 10 cm |
 | 25 | **A walk's surface follows the ground's own creases** (drawing code): the ground is folded every 2.5 m, the walk is laid over it in its own steps, so grass comes through its edges. Section 5. **On main** since 2026-12-22 (f6962206d), built by lane A: walks and roads are cut along the ground's folds, wherever it bends by more than 1 cm. No map needs an edit | DeVarne's court, the walk in front of Harlan Pryce; `held/devarne-court` | Tufts of grass, up to 8 cm, in the cobbles | 5 maps, 514 m² in the open, 451 of them on Iron Maw |
-| 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay as they are. **The lantern post first:** its glass is as grey as its post. The banner lamp's cream panes, the light post's amber ones and the globes on the piers look dimly lit at night as they are. CAMPUS-LAMPS in lane A's queue; it waits for LAMP-FADE's pictures | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
+| 26 | **The glass of the three lamp posts glows from dusk to dawn.** With a light in its head a lamp shines on the ground, and its own panes stay as they are. **Changed on 2026-12-22:** the lantern post and the light post are pack pieces (section 6), so this now goes to the in-house lamps that take their places, and to the banner lamp. **The lantern post first:** its glass is as grey as its post. The banner lamp's cream panes, the light post's amber ones and the globes on the piers look dimly lit at night as they are. CAMPUS-LAMPS in lane A's queue; it waits for LAMP-FADE's pictures | every walk and street; `held/night-lamp-close`, `held/night-lantern-close` | A lamp that looks lit | the lantern post stands 71 times on 9 maps, the light post 96 times on 18 |
 
 ### For the look the owner's references ask for
 
@@ -276,3 +276,35 @@ What two ways of drawing the walk finer would leave (these counts include the tu
 
 A finer walk helps and costs triangles. Better: cut the walk's surface along the ground's own creases, so both bend in the
 same places. On this map the held lists already take it from 17.1 to 7.9 m², by moving walks off the steep spots.
+
+## 6. Pieces of the Kenney and Quaternius packs on the campus
+
+The owner wants both packs out of the game (2026-12-22; CLAUDE.md, "Content rules"). What stands here stays until an in-house piece
+takes its place; nothing new comes from them. **117 of the 1,705 props the game draws on this map,** 21 kinds, counted on the map as
+played with content provenance on main `8db5f91c5`: 73 placed one by one, 44 inside seven of the building pieces. All are solid, so an
+in-house piece keeps the old one's size. The vehicles have other models; the packs' files are only their backups.
+
+| Piece | Where | How many | In-house today |
+|---|---|---:|---|
+| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 109 to 191, z -64 to -27 | 39 | none |
+| Street lantern | the streets and walks | 14 | none like it (request 8) |
+| Light post | along the east side, x 183 to 198 | 6 | none |
+| Shower | the washrooms of Wexcombe and Aldergrove, the pool wing | 12 | none |
+| Toilet | Aldergrove, the gym, the pool wing | 8 | none |
+| Tall houseplant | the dorms' entries and corner rooms | 6 | none |
+| Single bed | a house south of the campus | 5 | double and bunk beds only |
+| Hanging banner | the mess hall | 4 | none |
+| Cannon with its balls | the drill field and the chapel's lawn | 2 + 2 | none |
+| Obelisk | the cemetery | 2 | none |
+| Armchair | Aldergrove's corner rooms | 4 | `kit.sofa.armchair` |
+| Rug, square 4 and round 2 | the dorms | 6 | `kit.library.rug`, none round |
+| Couch, straight 2 and corner 1 | Aldergrove's corner rooms, another house | 3 | `kit.sofa.two_seat`, `kit.sofa.corner` |
+| Fireplace | Aldergrove's corner rooms | 2 | `kit.wall.fireplace` |
+| Altar | the cemetery | 1 | `kit.table.altar` |
+| Round table | the same house as the corner couch | 1 | `kit.table.round` |
+
+- **With lane A's route, an alias at the old piece's size, the campus changes without a map edit.** The fireplaces, the altar and the
+  square rugs would go over to pieces this map already has, which frees three of its 120 prop models.
+- **The held lists place none of them any more.** Two did or built on them, and those steps are marked `skip`, their places kept:
+  21 of the 71 things in `draft-pryce-officers.json`, and 20 of the 28 lights in `draft-lamps.json`, which sit in the street lanterns and
+  light posts. The other lists use in-house pieces only: the hedges for C3, the banner lamps, the tall flagpole.

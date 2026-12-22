@@ -87,8 +87,9 @@ What the draft showed about the fit-outs:
   and the entry bays as they are, the map ends just under its limit. It works if the office's posts, sills, caps and rails
   are drawn only, as the trim of a style already is: 15 of the 34 are that thin.
 
-Still missing for the rest of this hall's list: requests 4 (paired windows), 16 (the small office things), 20 (groups and
-fit-outs) and 22 (a bay with one closed side, behind the gate tower).
+Still missing for the rest of this hall's list: requests 16 (the small office things), 20 (groups and fit-outs) and 22 (a bay
+with one closed side, behind the gate tower). The paired windows (request 4) are there now, for the roof stair's end; the other
+bays of the north front take theirs with the rebuild.
 
 ### Harlan Pryce and Ravelstone, the long dorm
 
@@ -265,7 +266,14 @@ file of the game was changed.
 new texture. Compared wall by wall on Low and High in EVIDENCE_2026-12-22.md, section 2: with the stone alone, plinths
 and string courses turn darker than the wall in the shade, so the dressed stone needs the same lift. Lane A builds it
 as a lighter finish beside today's stone, not a recolour, because any other building may use the stone. The owner
-chooses. Until then a piece's Materials in MapMaker can already show another stone on one hall, without code.
+chooses.
+
+**What it takes (looked up on 22 December):** two new finishes alone don't reach the halls' outside walls. A front brings its
+own cladding and dressing (`PACK_FACADES` in `geometry.ts`), and neither paint nor a piece's Materials change them; Materials
+reach its inside walls, its blocks and its trim. So the lighter stone is three more front kinds beside today's three, and a new
+front kind has always been a step of the map format (`migrate.ts`, v27, v42, v46), so that an older page refuses such a map
+instead of failing on it. In MapMaker it is then one choice on each of the campus's pieces, a list of about 260 steps that can be
+prepared and undone as one.
 
 **Time of day.** The whole day in 24 minutes is the owner's choice (2026-11-29) and stays. The map sets no hour to start
 from, so it starts at noon and a ten-minute match ends at 22:00 in the dark. ◆ Proposed: start at 08:00, one setting in
