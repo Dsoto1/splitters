@@ -152,6 +152,19 @@ triangles, material, place and instances) with a new view of the same map:
 - what is kept for an undo stays the same size however long a slider is dragged or the ground is sculpted ("what is kept
   for an undo").
 
+**Random runs** (a one-off script on the same campus, not kept as a test): 22 series, 1,560 steps in all (934 edits, 205
+times up to three undos, 41 redos, 351 changes of what is shown). The edits: set pieces, copies, props, lights, blocks,
+rooms, paths, water, brush strokes with their live preview, a Save with other storeys, themes, paints, movers, breakable
+walls, several at once, another map opened in the same view and back; levels, every level, hidden parts, see-through
+ground and a copy edited in place in between. After every step the view, and the boxes it says are shown, were compared
+with a new view's: the same each time. Three things were left out of the comparison because main keeps them too:
+- plants stay as they are while a piece moves without its outline changing to the metre (main's rule, on purpose);
+- a block with no material of its own that is drawn by itself (a breakable one, say) keeps the old theme's paint after
+  the Structure theme changes, until the block is edited;
+- the ground past the border keeps the edge's old heights after the edge is sculpted, until the map is opened again.
+
+The last two are small faults of main's (seen on `4032b904c`), not touched here.
+
 ### Two faults found in review
 
 Both came from the lead's reading of the change, not from the tests there were. Each was a plain sum used to say
