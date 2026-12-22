@@ -160,13 +160,18 @@ Props no longer float on hillsides:
 - **Placing** a prop on the terrain beds it in: its base goes to the lowest
   ground under its footprint (trees use their trunk, not their crown), so no
   corner hangs in the air.
-- **Dragging** a prop that sits on the ground keeps it on the ground, up or down hill.
+- **Moving** a prop sideways (a drag, the arrow keys, X and Z typed in) keeps it to what it stands on. On the ground it
+  stays on the ground, up or down hill. On a floor (a set piece's too), a block or another thing it keeps its height over
+  that; carried out of the door it goes to the ground, and back over a floor it stands on it. With a thing that moves
+  along (its room, its pallet) it keeps its place there. From the ground it steps up only onto floors and blocks: a plant
+  dragged past a rock stays in the ground (`moveEntitiesCommand`; only props within 20 cm of where the ground would take
+  them, others keep their height).
 - The **Scatter** brush beds every plant and rock the same way.
 - **Rocks, logs, stumps and plants lean** with the slope (up to 25°). Trees,
   buildings, crates and furniture stay upright.
 - **Settle on ground** (inspector, with props selected) and **Settle all props
   on ground** (Map properties) fix older maps in one undo step. Props standing
-  on floors, blocks or other props stay put.
+  on floors (a set piece's too), blocks or other props stay put.
 - The validator warns about props floating more than 20 cm over the terrain
   (`prop.floating`), and map scripts settle props when they save.
 

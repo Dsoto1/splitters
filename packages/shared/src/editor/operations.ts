@@ -1,5 +1,5 @@
 import { SIDE_DIRS, coreCatalog, type EdgeStyle, type Side, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
-import { buildOccupancy, canAddFloor, cellKey, cellSlab, edgeKey, localCellKey, localSide, rotateXZ, tallEdgeBlock, type CellOccupant } from '../map/geometry.ts';
+import { buildOccupancy, canAddFloor, cellKey, cellSlab, edgeKey, localCellKey, localSide, rotateXZ, tallEdgeBlock, type CellOccupant, type WorldBox } from '../map/geometry.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 import type { SurfaceSlot } from '../map/materials.ts';
 import { emptyLogic } from '../map/logic.ts';
@@ -14,7 +14,7 @@ import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
-import { FLOAT_TOLERANCE, floatingProps, settledPropY, supportBoxes, supportUnder } from '../map/settle.ts';
+import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, underfoot } from '../map/settle.ts';
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
@@ -489,45 +489,95 @@ export function updateTileCommand(doc: MapDocument, before: TilePlacement, after
   return { kind: 'updateTiles', before: [before], after: [after] };
 }
 
-/** Move entities by a free world offset (entity-only drags snap finer than a grid cell). */
-export function moveEntitiesCommand(doc: MapDocument, ids: readonly string[], dx: number, dy: number, dz: number): EditCommand {
+/** What could carry the props of a selection as it moves (settle.ts supportBoxes), by place: what stays, and what moves along. */
+export interface Carriers {
+  still: BoxesByPlace;
+  along: BoxesByPlace;
+}
+
+/** The carriers in a map's boxes; `moves`: whether a box (by its source) moves along. */
+export function carriersOf(boxes: readonly WorldBox[], moves: (sourceId: string) => boolean): Carriers {
+  const still: WorldBox[] = [];
+  const along: WorldBox[] = [];
+  for (const b of boxes) (moves(b.sourceId) ? along : still).push(b);
+  return { still: new BoxesByPlace(still), along: new BoxesByPlace(along) };
+}
+
+/**
+ * Move entities by a free world offset (entity-only drags snap finer than a grid cell). Moved sideways, a prop near the
+ * ground keeps to what it stands on: on the terrain it is bedded again where it lands, uphill or down (or stands on the
+ * floor or block it meets there); on a floor, block or other thing it keeps its height over that; and on one that moves
+ * along it stays put. `carriers` is asked only when such a prop moves (transform.ts brings the set pieces' floors in;
+ * alone: the document's own).
+ */
+export function moveEntitiesCommand(
+  doc: MapDocument,
+  ids: readonly string[],
+  dx: number,
+  dy: number,
+  dz: number,
+  carriers?: () => Carriers,
+): EditCommand {
   const set = new Set(ids);
   const before = doc.entities.filter((e) => set.has(e.id));
   const r = (v: number) => Math.round(v * 1000) / 1000;
   const t = doc.terrain;
-  const after = before.map((e): MapEntity => {
-    const moved = { ...e, position: [r(e.position[0] + dx), r(e.position[1] + dy), r(e.position[2] + dz)] as [number, number, number] };
-    // A prop resting on the terrain stays on it: re-bedded at its new spot, uphill or down.
-    if (t && e.kind === 'prop' && moved.kind === 'prop' && !dy) {
-      const was = settledPropY(t, e);
-      const now = settledPropY(t, moved);
-      if (was !== null && now !== null && Math.abs(e.position[1] - was) <= FLOAT_TOLERANCE) moved.position = [moved.position[0], now, moved.position[2]];
+  const things = new Map(before.map((e) => [e.id, e]));
+  const rises = new Map<string, number>();
+  let around: Carriers | null = null;
+  /** How much higher (lower) a thing stands once moved sideways. */
+  const riseOf = (e: MapEntity): number => {
+    if (!t || dy || e.kind !== 'prop') return 0;
+    const known = rises.get(e.id);
+    if (known !== undefined) return known;
+    rises.set(e.id, 0);
+    const [x, y, z] = e.position;
+    const was = settledPropY(t, e);
+    if (was === null || Math.abs(y - was) > FLOAT_TOLERANCE) return 0;
+    const at = (height: number) => ({ ...e, position: [x + dx, height, z + dz] as [number, number, number] });
+    const now = settledPropY(t, at(y));
+    if (now === null) return 0;
+    around ??= carriers ? carriers() : carriersOf(supportBoxes(doc), (id) => set.has(id));
+    const under = underfoot(around.still.at(x, z), e, was);
+    const on = under[0];
+    const mate = underfoot(around.along.at(x, z), e, was)[0];
+    let rise = now - y;
+    if (mate && (!on || Math.abs(mate.max[1] - y) <= Math.abs(on.max[1] - y))) {
+      const thing = things.get(mate.sourceId);
+      rise = thing ? riseOf(thing) : 0;
+    } else {
+      // At its height there, or just over the ground (a floor up the slope). It climbs onto no low prop in its way (a
+      // plant dragged past a rock) unless it stands on one, and onto nothing it stands in already (a thin painted slab).
+      const lifts = (b: WorldBox) => b === on || ((on?.kind === 'prop' || (b.kind !== 'prop' && b.kind !== 'trim')) && !(on && b.max[1] > on.max[1] && under.includes(b)));
+      const there = around.still.at(x + dx, z + dz).filter(lifts);
+      const top = carriedOn(there, at(y), now) ?? carriedOn(there, at(now + FLOAT_TOLERANCE), now);
+      if (top !== null) rise = top - (on ? on.max[1] : y);
     }
-    return moved;
-  });
+    rises.set(e.id, rise);
+    return rise;
+  };
+  const after = before.map((e): MapEntity => ({ ...e, position: [r(e.position[0] + dx), r(e.position[1] + dy + riseOf(e)), r(e.position[2] + dz)] }));
   return { kind: 'updateEntities', before, after };
 }
 
 /**
  * Bed props into the terrain under them (the given ones, or every prop on the
  * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop stay put.
+ * block or another prop stay put (`boxes`: those, the set pieces' floors among them).
  */
-export function settlePropsCommand(doc: MapDocument, ids?: readonly string[]): EditCommand {
+export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], boxes: readonly WorldBox[] = supportBoxes(doc)): EditCommand {
   const t = doc.terrain;
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
   if (!t) return { kind: 'updateEntities', before, after };
   const want = ids ? new Set(ids) : null;
-  const boxes = supportBoxes(doc);
   const floating = new Set(floatingProps(doc, boxes).map((f) => f.id));
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
     const y = settledPropY(t, e);
     if (y === null || Math.abs(y - e.position[1]) < 0.01) continue;
     // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    const held = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
-    if (held > y + 0.05 && held >= e.position[1] - FLOAT_TOLERANCE) continue;
+    if (carriedOn(boxes, e, y) !== null) continue;
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
