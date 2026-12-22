@@ -279,6 +279,14 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
     });
   }
 
+  it("the walls either side of the way in to the wing's stair are brick, the one under the stair too", () => {
+    const eye = eyeOf(withPiece('setpiece.pool_locker_wing'));
+    const seen = new Set<string>();
+    // From the middle of the way in, as far as the stair's own pillar (terrazzo like its steps), over the skirting.
+    for (const x of range(-3.4, -0.4, 0.3)) for (const y of [0.4, 1.2, 2, 2.6]) for (const dz of [1, -1]) seen.add(`${dz > 0 ? 'north' : 'south'} ${eye([x, y, 21.8], [0, 0, dz])?.material}`);
+    expect([...seen].sort()).toEqual(['north core.pbr_brick_old', 'south core.pbr_brick_old']);
+  });
+
   it("indoors the gym front's side walls keep the gym's own brick, in one line with the court's", () => {
     const eye = eyeOf(withPiece('setpiece.gym_front'));
     for (const y of [5, 7.3]) {

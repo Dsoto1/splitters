@@ -4086,7 +4086,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'light', position: [-1, 3.4, 16], fixture: 'ceiling', color: '#ffe9c4', intensity: 0.8, range: 7, when: { lights: 'full' } },
       { kind: 'block', name: 'Stair ceiling', position: [0, 7.5, 24], size: [8, 0.2, 8], material: 'core.pbr_plaster_white' },
       { kind: 'block', name: 'Stair roof', position: [0, 7.7, 24], size: [8, 0.3, 8], material: { role: 'roof' } },
-      { kind: 'block', name: 'Under the stair (solid)', position: [-1.75, 0, 23.6], size: [3.5, 2.75, 1.5], material: 'core.pbr_terrazzo' },
+      { kind: 'block', name: 'Under the stair (solid)', position: [-1.75, 0, 23.6], size: [3.5, 2.75, 1.5], material: 'core.pbr_brick_old' },
     ],
   },
   {
