@@ -21,6 +21,7 @@ import {
   newMapDocument,
   openingCommand,
   roomCommand,
+  serializeMap,
   setPieceTrim,
   styleHoles,
   TRIM,
@@ -462,6 +463,24 @@ describe('MapMaker 3b: trim from the style', () => {
       const back = (welcome.map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
       expect(back.filter((b) => b.texOrigin).length).toBe(played.setPieceTrim!.filter((b) => b.texOrigin).length);
       expect(back.filter((b) => b.texOrigin).length).toBeGreaterThan(0);
+    });
+
+    it('a saved map carries none of it, and opened again it is laid the same, box for box', () => {
+      const doc = house();
+      const lifted = { ...doc, setPieces: [{ ...pieceOf(doc).p, lift: 3.2 }] };
+      const style = withTrim({ frieze: { material: 'core.jade_band' }, damp: { role: 'stone' }, lintels: { role: 'trim' } });
+      const trimOf = (m: MapDocument) => (expandSetPieces(m, style).map as MapDocument & { setPieceTrim?: WorldBox[] }).setPieceTrim!;
+      const before = trimOf(lifted);
+      expect(before.filter((b) => b.texOrigin).length).toBeGreaterThan(10);
+      const text = serializeMap(lifted);
+      for (const word of ['setPieceTrim', 'texOrigin', 'frieze', 'jade_band']) expect(text.includes(word), word).toBe(false);
+      const again = loadMap(text, undefined, { forEditing: true });
+      expect(again.ok).toBe(true);
+      if (!again.ok) return;
+      expect(trimOf(again.map)).toEqual(before);
+      expect(JSON.parse(serializeMap(again.map))).toEqual(JSON.parse(text));
+      // Only drawn: the solid geometry is the same as with a style that gives no trim at all.
+      expect(buildMapGeometry(expandSetPieces(lifted, style).map)).toEqual(buildMapGeometry(expandSetPieces(lifted, withTrim(undefined)).map));
     });
 
     it('no shipped style gives it, and the others are as they were', () => {
