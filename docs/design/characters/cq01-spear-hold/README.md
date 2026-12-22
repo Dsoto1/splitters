@@ -294,3 +294,10 @@ Brickman, today and D. Pictures only, nothing built.
 **14 bodies are worse with D by half a centimetre or more in at least one pose, and keep today's:** Snowman (Chilly Flakes), Abyssal Hunter (Dredge Marrow), Crew
 Quartermaster (Mags Petrov) and Turkey Pilgrim (Gobbles Plymouth) at rest too; T-350, Freaky Frida, Rad Rootley, Flicker, Lyra Vantis, Hazel Hexley, Shiba, Scary Larry, Nova Kade and
 Genghis Khan only walking, running or crouched. The other 181 take D. Brickman (Bricksby) is better with D in every pose (13.2 to 9.8 at rest) but still visibly off the shaft.
+
+**Not 1 cm everywhere:** of the 181 that change, 10 are still more than 5 cm off at rest (today 177): Brickman 9.8, Ignatius Slagg 8.5, Axel Gainz 8.1, Gorilla G 7.5, then six between 5.1 and 6.7
+(ragdoll, zuluwarrior, crewmechanic, baseballbot, coachtortoise, elephantwarrior).
+
+**Why Brickman stays off: his hand, not his arm.** With D the arm is bent (156°) and the slide isn't short, so it reaches. But his hand is a thick block measured as unable to close (curl 0), and the
+game rests a palm further from the shaft the thicker the hand is: 6.6 cm for him, 3.2 cm for Balam. So about two thirds of his 9.8 cm is that rule; the rest (about 3 cm) isn't traced. Snowman's mitten is
+the same kind (7.6 cm by the rule). No guard numbers can close that; only a hand rule for thick, stiff hands could, and none is proposed here.

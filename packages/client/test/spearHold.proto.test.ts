@@ -135,6 +135,7 @@ it('measures the spear hold', async () => {
       right.y = 0;
       right.normalize();
       const row: Any = { look, guard: name, moment, gap: d?.atL ? +(Math.hypot(d.atL[0], d.atL[1]) * 100).toFixed(1) : null, along: d?.atL ? +(d.atL[2] * 100).toFixed(1) : null, rMiss: d?.r != null ? +(d.r * 100).toFixed(1) : null, palmL: d?.palmL != null ? +d.palmL.toFixed(2) : null, up: deg(Math.asin(shaft.y)), across: deg(Math.asin(-Vector3.Dot(shaft, right))) };
+      { const A = anim.arms.l; row.offset = +(A.gripOffset * 100).toFixed(1); row.palmFromWrist = +(A.palm.length() * 100).toFixed(1); row.handLong = +(A.span * 100).toFixed(1); row.curl = A.curl; }
       for (const k of ['l', 'r'] as const) {
         const S = at(`upperarm_${k}`), E = at(`lowerarm_${k}`), W = at(`hand_${k}`);
         row[`elbow${k}`] = ang(S.subtract(E), W.subtract(E));
