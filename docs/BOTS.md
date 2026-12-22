@@ -1038,6 +1038,8 @@ round a mine, it keeps out of the whole blast. They still never lay one, and Gra
 - **A mine at a ladder's foot** is on the way of whoever climbs it (it was judged by the ladder's top, and missed).
 - **For a player:** a mine no longer holds a doorway against bots by itself. In a one-tile lane with a defender, one mine
   let 1.1 attackers through in 2 minutes before and 10.5 now (10.3 with no mine); two let 8.9 through now, three 9.4 (before: none).
+- **Against the first version of these rules** (shot sooner; same code otherwise, Runway Nine Capture the Flag, 48 pairs): no loss of
+  captures shown, 1.56 a match against 1.60, difference −0.04 (95 % interval −0.38 to 0.29). That doesn't rule out a loss of up to about 0.4.
 - **Measuring:** `BOT_SWITCHES` minePass, mineRound, minePop (`BOT_OFF=…`); `BotBrain.minesRounded`, `proxPopped`; the
   study is docs/core-feel/2026-12-22-bot-mine-nav.md. Tests: `botMineNav.test.ts`.
 
