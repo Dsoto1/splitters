@@ -60,15 +60,18 @@ describe('the skyline round a map', () => {
       const scene = makeScene();
       const map = newMapDocument('Town');
       const doc = { ...map, bounds: { ...map.bounds, min: [-40, -30], max: [40, 30] }, backdrop: { ...map.backdrop, border: 'none', borderSides: { [side]: 'skyline' } } } as unknown as MapDocument;
-      const border = new BorderVisuals(scene, {} as never);
-      border.update(doc, []);
-      await border.ready;
-      const sky = scene.getMeshByName('border_skyline') as Mesh;
-      const n = faces(sky);
-      // Three rows of blocks, five faces of two triangles each.
-      expect(n.out + n.in).toBeGreaterThan(100);
-      expect(n.in).toBe(0);
-      border.dispose();
+      // Without the city kit, and with it (the front row then has a dark wall set back behind the kit's fronts).
+      const kit = { load: () => Promise.reject(new Error('not needed here')) };
+      for (const models of [undefined, kit]) {
+        const border = new BorderVisuals(scene, {} as never, models as never);
+        border.update(doc, []);
+        await border.ready;
+        const n = faces(scene.getMeshByName('border_skyline') as Mesh);
+        // Three rows of blocks, five faces of two triangles each, or six.
+        expect(n.out + n.in).toBeGreaterThan(100);
+        expect(n.in).toBe(0);
+        border.dispose();
+      }
     });
   }
 });

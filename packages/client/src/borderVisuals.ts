@@ -661,8 +661,8 @@ class Geo {
     for (const k of o.i) this.i.push(k + base);
   }
 
-  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres). */
-  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number): void {
+  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres); `turned`: wound the other way round. */
+  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number, turned = false): void {
     // len = h = 0: one plain texel (off the windows).
     const k = this.count;
     for (const q of [a, b, c, d]) {
@@ -672,7 +672,13 @@ class Geo {
     }
     // One texture repeat per 32 × 32 m (8 storeys of 4 m windows, 8 across).
     this.uv.push(u0, 0, u0 + len / 32, 0, u0 + len / 32, h / 32, u0, h / 32);
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
+  }
+
+  /** The two triangles of the four vertices from `k` on. */
+  private face(k: number, turned: boolean): void {
+    if (turned) this.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    else this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
 
   /** A box in an edge's frame: u along it, v out from it, y up. */
@@ -686,14 +692,17 @@ class Geo {
     const h = y1 - y0;
     const w = u1 - u0;
     const dp = v1 - v0;
+    // An edge's frame (borderEdges) is the mirror of a plain one (a fence post's): its faces wind the other way, so the
+    // outside shows either way (inside out, High's ambient shading draws a two-sided wall black).
+    const turned = d[0] * o[1] - d[1] * o[0] < 0;
     // Front (facing the map), back, both ends, roof.
     // `facaded` metres of it stand behind city-kit facades: there the front is a dark interior wall set back behind their glass.
     const fy = Math.min(y1, y0 + facaded);
-    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01);
-    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo);
-    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo);
-    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo);
-    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo);
+    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01, turned);
+    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo, turned);
+    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo, turned);
+    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo, turned);
+    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo, turned);
     const roof = tint.scale(0.55);
     const k = this.count;
     for (const q of [P(u0, v0, y1), P(u1, v0, y1), P(u1, v1, y1), P(u0, v1, y1)]) {
@@ -703,7 +712,7 @@ class Geo {
       // Off the windows: a plain corner of the texture.
       this.uv.push(0.01, 0.01);
     }
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
   }
 
   mesh(name: string, scene: Scene, mat: StandardMaterial, normals = true): Mesh {
