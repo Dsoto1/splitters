@@ -77,6 +77,7 @@ import {
   setPieceParts,
   setPiecePortStates,
   updateSetPieceCommand,
+  withCopyLook,
   withMapLooks,
   DEFAULT_GROUND,
   DEFAULT_SEAT,
@@ -1114,11 +1115,11 @@ export class SetPieceTools {
     const problems = $('ed-sp-save-problems');
     const ok = $<HTMLButtonElement>('ed-sp-save-ok');
     if (!name.value.trim()) name.value = 'My set piece';
-    // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy);
-    // anything else as its parts.
+    // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy), in the
+    // look this copy has; anything else as its parts.
     const only = !sel.tiles.length && !sel.entities.length && sel.setPieces?.length === 1 ? this.app.doc.setPieces?.find((p) => p.id === sel.setPieces![0]) : undefined;
     const bdef = only && this.app.pieceDef(only.piece);
-    const building = bdef && isBuilding(bdef) ? bdef.building : undefined;
+    const building = only && bdef && isBuilding(bdef) ? withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building : undefined;
     if (building && name.value === 'My set piece') name.value = bdef!.displayName;
     const make = (): ReturnType<typeof setPieceFromSelection> => {
       const displayName = name.value.trim() || 'My set piece';
@@ -1160,12 +1161,13 @@ export class SetPieceTools {
       const def = { ...r.definition, id: this.freeLocalId(r.definition.id) };
       if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
       if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
+      const style = this.keepLooksOf([def], this.app.doc.lookDefs ?? []);
       dialog.close();
       this.loadMyPieces();
       this.app.showPane('setpieces');
       const card = document.querySelector<HTMLElement>(`#ed-setpieces [data-tool="${CSS.escape(`setpiece:${def.id}`)}"]`);
       if (card) this.app.palette.reveal(card);
-      this.app.toast(`Saved "${def.displayName}" to My set pieces: pick it there to place it in any map`);
+      this.app.toast(`Saved "${def.displayName}" to My set pieces: pick it there to place it in any map${style}`);
     };
     $('ed-sp-save-cancel').onclick = () => dialog.close();
     dialog.showModal();

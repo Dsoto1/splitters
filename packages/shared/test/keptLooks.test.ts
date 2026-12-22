@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  buildingDefinition,
   buildingPartDress,
   buildingsOn,
   buildMapGeometry,
@@ -39,6 +40,8 @@ import {
   stepsCommand,
   structurePaintCommand,
   structurePaintTarget,
+  withCopyLook,
+  type BuildingData,
   type BuildingDress,
   type EditCommand,
   type MapDocument,
@@ -47,6 +50,7 @@ import {
   type PieceScope,
   type PlayedTrim,
   type Rotation,
+  type SetPieceDefinition,
   type SetPiecePlacement,
   type SurfaceStyle,
 } from '../src/index.ts';
@@ -56,6 +60,7 @@ const lib = builtInSetPieces();
 const BRICK: SurfaceStyle = { material: 'core.pbr_brick_red', tint: '#123456' };
 const BOARDS: SurfaceStyle = { material: 'core.pbr_floorboards', tint: null };
 type Block = Extract<MapEntity, { kind: 'block' }>;
+type Built = SetPieceDefinition & { building: BuildingData };
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
@@ -595,6 +600,20 @@ describe('a house in the theme\'s style keeps it as its own: its materials, and 
     const still = run(mixed, changeStyleCommand(mixed, 'copy0', 'neon', set));
     expect(still.setPieces!.map((p) => p.pack)).toEqual(['collegiate', 'desert']);
     expect(all(still)).toEqual(all(mixed));
+  });
+
+  it('Save as set piece: the piece has the look of the copy it is made from', () => {
+    for (const [from, to] of [['core.castle', 'core.neon'], ['core.prototype', 'core.imperial'], ['core.saloon', 'core.medieval']] as const) {
+      const doc = kept(house(from, 2), to);
+      const def = doc.setPieceDefs![0]! as Built;
+      const { pack: _pack, overrides: _overrides, ...copy } = doc.setPieces![1]!;
+      const placed = (building: BuildingData): MapDocument => ({ ...doc, setPieceDefs: [buildingDefinition('local.saved', 'Saved', building)], setPieces: [{ ...copy, piece: 'local.saved' }] });
+      const saved = placed(withCopyLook(doc, def, lib, [doc.setPieces![1]!]).building);
+      expect(all(saved), from).toEqual(looks(doc, copy.id));
+      expect(trim(saved).length, from).toBe(trim(doc).length / 2);
+      // (The definition alone, as it was saved until 2026-12-22, is in the new theme's look.)
+      expect(all(placed(def.building)), from).not.toEqual(looks(doc, copy.id));
+    }
   });
 
   it('Paint goes on it as on any house: on the part clicked, or on every wall of every copy; Reset shows the style again', () => {
