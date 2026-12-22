@@ -788,6 +788,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-22** `check/campus-walks-20261222` (green d8d5cb53, run 51066169021 on check/campus-walks-20261222), landed alone by CI (autoland) for splitters22 (lane B).
 - **2026-12-22** `check/joint-b-20261222` (green 02c058ee, run 51053349029 on check/joint-b-20261222), landed alone by CI (autoland) for splitters22 (lane B).
 - **2026-12-22** `check/joint-a-20261222` (green 12fadc3e, run 51040937005 on check/joint-a-20261222), landed alone by CI (autoland) for splitters lead.
 - **2026-12-22** `check/fixes-b-corefeel-20261222` (green 730b467e, run 51014357128 on check/fixes-b-corefeel-20261222), landed alone by CI (autoland) for splitters22 (lane B): `wip/stj-pool-chapel` (STJ-POOL-SEAM, STJ-DEEP-JUMP), `wip/fix-sky-seam` (SKY-SEAM), `wip/fixes-b-20261222` (split-screen indoor sound, WARM-GUN-CLOUD, `splitscreen6` read off the canvas with a 400 s guard); green on its first attempt, 46 minutes; no hub files.
