@@ -1,5 +1,7 @@
 # LAGCOMP-ROUND, prototype B1: judged where the shooter last saw them (measurements still running, 2026-12-22)
 
+**WITHDRAWN: every online row marked 50, 100 or 150 ms, or late, from before 12:45 UTC on 2026-12-22, here or anywhere else. Don't count them; the new runs carry their measured delay in ticks.**
+
 Not the report yet: it comes with the paired runs below. Prototype `proto/lagcomp-b1` (never merges), on main 3dcd041de7.
 
 **Withdrawn (2026-12-22): "17 to 24 of 24 heads" and "17.0 to 4.1 cm"**, the first player's shots on main against B1
