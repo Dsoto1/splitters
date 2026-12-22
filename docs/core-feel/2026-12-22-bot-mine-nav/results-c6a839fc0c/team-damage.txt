@@ -1,0 +1,11 @@
+e-0/s/635851531484/scratchpad/joined2/ff
+main 32 killed {'enemy:stepped:self': 0, 'enemy:stepped:mate': 33, 'own:shot:enemy': 2, 'own:shot:mate': 0, 'enemy:shot:enemy': 0, 'own:stepped:enemy': 0} 
+   hurt {'enemy:stepped:self': 77, 'enemy:stepped:mate': 121, 'own:shot:enemy': 17, 'own:shot:mate': 3, 'enemy:shot:enemy': 4, 'own:stepped:enemy': 2} 
+   own-side total 2 all 35 stopped s/match 1033.3 % 24.6 other mate kills 140 shot by own side {('own:shot:mate', False): 3}
+own 32 killed {'enemy:stepped:self': 0, 'enemy:stepped:mate': 39, 'enemy:shot:enemy': 2, 'own:stepped:enemy': 2, 'own:shot:enemy': 8, 'own:shot:mate': 0, 'enemy:shot:mate': 0} 
+   hurt {'enemy:stepped:self': 87, 'enemy:stepped:mate': 136, 'enemy:shot:enemy': 14, 'own:stepped:enemy': 9, 'own:shot:enemy': 21, 'own:shot:mate': 6, 'enemy:shot:mate': 4} 
+   own-side total 10 all 51 stopped s/match 454.3 % 10.9 other mate kills 212 shot by own side {('own:shot:mate', False): 6, ('enemy:shot:mate', False): 4}
+both 32 killed {'enemy:stepped:mate': 18, 'enemy:stepped:self': 0, 'own:shot:enemy': 14, 'own:stepped:enemy': 0, 'enemy:shot:enemy': 0} 
+   hurt {'enemy:stepped:mate': 28, 'enemy:stepped:self': 14, 'own:shot:enemy': 36, 'own:stepped:enemy': 4, 'enemy:shot:enemy': 3} 
+   own-side total 14 all 32 stopped s/match 28.4 % 0.7 other mate kills 189 shot by own side {}
+   own: [('shot', 'enemy', True, 8.3, 2.5, 'bulletSegment'), ('shot', 'enemy', False, 10.6, 1.4, 'bulletSegment'), ('shot', 'enemy', False, 13.3, 1.3, 'bulletSegment'), ('shot', 'enemy', False, 19.5, 2.6, 'bulletSegment'), ('shot', 'enemy', True, 8.9, 1.4, 'bulletSegment'), ('shot', 'enemy', True, 8.9, 3.8, 'bulletSegment'), ('shot', 'enemy', False, 30.7, 1.7, 'bulletSegment'), ('shot', 'enemy', False, 22.3, 2, 'bulletSegment'), ('shot', 'enemy', False, 22.3, 2.6, 'bulletSegment'), ('shot', 'enemy', False, 18.8, 3, 'bulletSegment'), ('shot', 'enemy', False, 29.6, 2.2, 'bulletSegment'), ('shot', 'enemy', False, 22.5, 1.6, 'bulletSegment'), ('shot', 'enemy', False, 14.9, 1.3, 'bulletSegment'), ('shot', 'enemy', True, 8.5, 2.3, 'bulletSegment')]

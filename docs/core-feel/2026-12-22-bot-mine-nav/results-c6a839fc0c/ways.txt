@@ -1,0 +1,33 @@
+80 matches, fields that differ {'tickMs': 80, 'tickP95': 80, 'thinkMs': 80, 'navQueries': 80, 'navFails': 57, 'tallRoutes': 49, 'lowRoutes': 2}
+10322 ways set out on Counter({'circle': 8770, 'place': 1164, 'whole route': 388})
+every way 10322 extra median 2.9 95% 19.6 max 142.9 | >40 167 >100 73 | <0 1380
+encounters 3481 extra median 4.5 95% 35.8 max 142.9 | >40 155 >100 68 | <0 206
+iron_compound-koth 1762 extra median 3.7 95% 9.4 max 142.9 | >40 21 >100 14 | <0 21
+riot_junction-ctf 1232 extra median 2.4 95% 23.6 max 48.8 | >40 7 >100 0 | <0 69
+riot_junction-koth 1858 extra median 3.2 95% 45.2 max 139.0 | >40 124 >100 59 | <0 36
+runway_nine-ctf 2281 extra median 3.5 95% 21.3 max 62.7 | >40 6 >100 0 | <0 70
+runway_nine-koth 3189 extra median 1.4 95% 7.1 max 50.7 | >40 9 >100 0 | <0 1184
+circle 8770 extra median 2.5 95% 7.3 max 12.4 | >40 0 >100 0 | <0 1294
+place 1164 extra median 7.9 95% 25.5 max 51.0 | >40 8 >100 0 | <0 71
+whole route 388 extra median 32.6 95% 132.2 max 142.9 | >40 159 >100 73 | <0 15
+142.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1457, 'bot': 3, 'kind': 'whole route', 'plain': 44.7, 'way': 187.6, 'at': [28.6, 0, 71.3], 'goal': [36, 0.3, 28], 'mines': [6]}
+142.1 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 3773, 'bot': 15, 'kind': 'whole route', 'plain': 44.5, 'way': 186.6, 'at': [27.7, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 1819, 'bot': 15, 'kind': 'whole route', 'plain': 44.6, 'way': 186.5, 'at': [27.6, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 2646, 'bot': 11, 'kind': 'whole route', 'plain': 44.6, 'way': 186.5, 'at': [27.6, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1447, 'bot': 11, 'kind': 'whole route', 'plain': 44.6, 'way': 186.5, 'at': [27.6, 0, 69.1], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1458, 'bot': 15, 'kind': 'whole route', 'plain': 44.8, 'way': 186.7, 'at': [27.8, 0, 70.2], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.9 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1474, 'bot': 7, 'kind': 'whole route', 'plain': 44.7, 'way': 186.6, 'at': [27.7, 0, 69.7], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.8 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 1620, 'bot': 5, 'kind': 'whole route', 'plain': 44.7, 'way': 186.5, 'at': [27.6, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.8 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 2079, 'bot': 13, 'kind': 'whole route', 'plain': 44.7, 'way': 186.5, 'at': [27.6, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.7 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 2015, 'bot': 7, 'kind': 'whole route', 'plain': 44.7, 'way': 186.4, 'at': [27.5, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.7 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1789, 'bot': 13, 'kind': 'whole route', 'plain': 44.7, 'way': 186.4, 'at': [27.5, 0, 69.2], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.7 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 2572, 'bot': 9, 'kind': 'whole route', 'plain': 44.7, 'way': 186.4, 'at': [27.5, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.6 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-29', 'seed': 29, 'tick': 1467, 'bot': 1, 'kind': 'whole route', 'plain': 44.8, 'way': 186.4, 'at': [27.6, 0, 68.2], 'goal': [36, 0.3, 28], 'mines': [6]}
+141.1 {'cell': 'iron_compound-koth', 'run': 'iron_compound-koth-1-25', 'seed': 26, 'tick': 1863, 'bot': 3, 'kind': 'whole route', 'plain': 45, 'way': 186.1, 'at': [27.2, 0, 69], 'goal': [36, 0.3, 28], 'mines': [6]}
+--- over 100 m, by place
+('riot_junction-koth', (114, 0, 140), (148, 12, 148)) 53 in 9 matches; extra 129 - 139 plain 58 way 188 mine off 8.5
+('iron_compound-koth', (32, 0, 63), (36, 0, 28)) 14 in 2 matches; extra 141 - 143 plain 45 way 186 mine off 7.0
+('riot_junction-koth', (114, 0, 140), (144, 4, 152)) 1 in 1 matches; extra 132 - 132 plain 68 way 200 mine off 8.2
+--- 40 to 100
+Counter({('riot_junction-koth', 'whole route'): 59, ('runway_nine-koth', 'whole route'): 9, ('riot_junction-ctf', 'place'): 7, ('iron_compound-koth', 'whole route'): 6, ('runway_nine-ctf', 'whole route'): 5, ('iron_compound-koth', 'place'): 1})
+share of encounters over 40 4.5 over 100 2.0

@@ -1,0 +1,40 @@
+## *-koth
+  before    n 48.00  stopS 995.92  pct 27.33  ten 31.79  longest 90.22  kills 48.58  hill 47.20  takes 0.00  caps 0.00  mine 0.62
+  new 25    n 24.00  stopS 28.54  pct 0.80  ten 0.62  longest 9.89  kills 59.38  hill 65.69  takes 0.00  caps 0.00  mine 0.46
+  new 29    n 24.00  stopS 42.83  pct 1.21  ten 0.83  longest 14.50  kills 59.58  hill 65.96  takes 0.00  caps 0.00  mine 0.46
+  table 25  n 24.00  stopS 58.78  pct 1.65  ten 1.79  longest 15.04  kills 58.40  hill 66.99  takes 0.00  caps 0.00  mine 0.42
+  table 29  n 24.00  stopS 30.81  pct 0.87  ten 0.54  longest 13.88  kills 58.64  hill 69.75  takes 0.00  caps 0.00  mine 0.62
+  table     n 48.00  stopS 44.80  pct 1.26  ten 1.17  longest 14.46  kills 58.52  hill 68.37  takes 0.00  caps 0.00  mine 0.52
+  new       n 48.00  stopS 35.68  pct 1.01  ten 0.73  longest 12.19  kills 59.48  hill 65.83  takes 0.00  caps 0.00  mine 0.46
+     stopS: new - table -9.11, seed sets differ 27.98 in; paired -9.11 [-26.93, +6.19]
+     caps: new - table +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+     takes: new - table +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+     stopS: new - before -960.24, seed sets differ 27.98 OUT; paired -960.24 [-1068.16, -859.44]
+     caps: new - before +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+     takes: new - before +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+## *-ctf
+  before    n 32.00  stopS 922.21  pct 21.42  ten 28.84  longest 69.25  kills 41.91  hill 0.00  takes 4.69  caps 0.12  mine 1.19
+  new 25    n 16.00  stopS 15.47  pct 0.37  ten 0.06  longest 4.38  kills 49.92  hill 0.00  takes 8.62  caps 1.00  mine 0.69
+  new 29    n 16.00  stopS 12.04  pct 0.28  ten 0.12  longest 3.87  kills 50.54  hill 0.00  takes 9.50  caps 1.06  mine 0.62
+  table 25  n 16.00  stopS 15.05  pct 0.36  ten 0.12  longest 5.10  kills 50.25  hill 0.00  takes 7.94  caps 1.06  mine 0.75
+  table 29  n 16.00  stopS 14.59  pct 0.35  ten 0.06  longest 5.19  kills 50.96  hill 0.00  takes 8.31  caps 1.50  mine 0.31
+  table     n 32.00  stopS 14.82  pct 0.35  ten 0.09  longest 5.15  kills 50.60  hill 0.00  takes 8.12  caps 1.28  mine 0.53
+  new       n 32.00  stopS 13.76  pct 0.33  ten 0.09  longest 4.12  kills 50.23  hill 0.00  takes 9.06  caps 1.03  mine 0.66
+     stopS: new - table -1.07, seed sets differ 0.46 OUT; paired -1.07 [-4.39, +2.27]
+     caps: new - table -0.25, seed sets differ 0.44 in; paired -0.25 [-0.66, +0.16]
+     takes: new - table +0.94, seed sets differ 0.38 OUT; paired +0.94 [-0.03, +2.00]
+     stopS: new - before -908.45, seed sets differ 0.46 OUT; paired -908.45 [-1061.99, -764.07]
+     caps: new - before +0.91, seed sets differ 0.44 OUT; paired +0.91 [+0.72, +1.19]
+     takes: new - before +4.38, seed sets differ 0.38 OUT; paired +4.38 [+3.38, +5.50]
+## riot_junction-koth
+  before    n 16.00  stopS 947.39  pct 18.32  ten 32.88  longest 63.21  kills 65.54  hill 56.15  takes 0.00  caps 0.00  mine 1.06
+  new 25    n 8.00  stopS 6.28  pct 0.12  ten 0.00  longest 2.15  kills 78.79  hill 59.97  takes 0.00  caps 0.00  mine 0.88
+  new 29    n 8.00  stopS 10.62  pct 0.21  ten 0.00  longest 3.61  kills 79.04  hill 55.06  takes 0.00  caps 0.00  mine 0.62
+  table 25  n 8.00  stopS 12.25  pct 0.24  ten 0.25  longest 3.69  kills 79.54  hill 59.97  takes 0.00  caps 0.00  mine 0.62
+  table 29  n 8.00  stopS 9.34  pct 0.18  ten 0.00  longest 2.41  kills 76.96  hill 58.99  takes 0.00  caps 0.00  mine 0.88
+  table     n 16.00  stopS 10.79  pct 0.21  ten 0.12  longest 3.05  kills 78.25  hill 59.48  takes 0.00  caps 0.00  mine 0.75
+  new       n 16.00  stopS 8.45  pct 0.17  ten 0.00  longest 2.88  kills 78.92  hill 57.51  takes 0.00  caps 0.00  mine 0.75
+     stopS: new - table -2.34, seed sets differ 2.91 in; paired -2.34 [-8.05, +1.96]
+     caps: new - table +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+     takes: new - table +0.00, seed sets differ 0.00 in; paired +0.00 [+0.00, +0.00]
+     stopS: new - before -938.94, seed sets differ 2.91 OUT; paired -938.94 [-1120.44, -769.76]
