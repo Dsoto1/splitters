@@ -321,9 +321,6 @@ export function withPathsLaid(map: MapDocument, cuts: readonly GroundCut[] = [])
   return { ...map, terrain: layPathsIntoTerrain(map.terrain, map.paths, cuts), paths: map.paths.map((p) => (pathLays(p) ? { ...p, lay: false } : p)) };
 }
 
-/** Which vertices of a grid are clear of every laid path (relaidPaths): 2 clear, 1 not, 0 not asked yet. */
-const clearOf = new WeakMap<readonly MapPath[], { grid: readonly number[]; at: Uint8Array }>();
-
 /**
  * The paths laid into ground `next` (layPathsIntoTerrain with `cuts`), from the last laying (`prevFrom` laid to
  * `prevLaid`, the same paths and the same cuts under them: cutsUnderPaths), when `next` differs from `prevFrom` only away
@@ -362,20 +359,10 @@ export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: 
     near.push({ box: [x0 - m, z0 - m, x1 + m, z1 + m], g, m });
   }
   const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && !!n.g.nearest(x, z, n.m));
-  // (Each vertex asked about once a path list and grid: an edit's ground change is some thousand of them, and a point off
-  // a path's line looks at all of it.)
-  const grid = gridOf(next);
-  let asked = clearOf.get(paths);
-  if (!asked || !sameGrid(asked.grid, grid)) clearOf.set(paths, (asked = { grid, at: new Uint8Array(next.heights.length) }));
-  const { at } = asked;
-  const clearAt = (i: number): boolean => {
-    if (!at[i]) at[i] = clear(next.origin[0] + (i % next.cols) * sp, next.origin[1] + Math.floor(i / next.cols) * sp) ? 2 : 1;
-    return at[i] === 2;
-  };
   let heights: number[] | null = null;
   for (let i = 0; i < next.heights.length; i++) {
     if (next.heights[i] === prevFrom.heights[i]) continue;
-    if (!clearAt(i)) return null;
+    if (!clear(next.origin[0] + (i % next.cols) * sp, next.origin[1] + Math.floor(i / next.cols) * sp)) return null;
     (heights ??= prevLaid.heights.slice())[i] = next.heights[i]!;
   }
   const w = next.cols - 1;
