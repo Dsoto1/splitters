@@ -888,11 +888,16 @@ if (PART === 'hold') {
     // Would it show? The same paused frame with each such body given its 2048 map.
     let shows = null;
     if (at1024.length) {
+      // Their 2048 copies made while the game still runs: uploads wait for its frames, so asking once paused never ended.
+      const made = await page.evaluate((slots) => Promise.race([Promise.all(slots.map((x) => window.__charTexturesMgr.prepare(window.__cs.view.avatars.get(x).anim.ch.meshes))).then((n) => n.reduce((a, b) => a + b, 0)), new Promise((r) => setTimeout(() => r(-1), 240000))]), at1024.map((b) => b.slot));
+      console.log(`  ${mode}: ${made} copies ready for ${at1024.length} bodies`);
       await page.evaluate(() => { const v = window.__cs.view, e = v.scene.getEngine(); e.stopRenderLoop(); const t = performance.now(); performance.now = () => t; const d = Date.now(); Date.now = () => d; const c = e.getRenderingCanvas(); for (const el of document.body.querySelectorAll('*')) if (el !== c && !el.contains(c)) el.style.visibility = 'hidden'; for (let i = 0; i < 2; i++) v.scene.render(); });
+      const set = (sharp) => page.evaluate(async ([slots, sharp]) => { const v = window.__cs.view; let n = 0; for (const s of slots) if (await window.__charTexturesMgr.swapForTool(v.avatars.get(s).anim.ch.meshes, sharp)) n++; for (let i = 0; i < 2; i++) v.scene.render(); return n; }, [at1024.map((b) => b.slot), sharp]);
+      await set(false);
       const a0 = await page.screenshot({ type: 'png' });
-      await page.evaluate(() => { for (let i = 0; i < 2; i++) window.__cs.view.scene.render(); });
+      await set(false);
       const a1 = await page.screenshot({ type: 'png' });
-      const swapped = await page.evaluate(async (slots) => { const v = window.__cs.view; let n = 0; for (const s of slots) if (await window.__charTexturesMgr.swapForTool(v.avatars.get(s).anim.ch.meshes, true)) n++; for (let i = 0; i < 2; i++) v.scene.render(); return n; }, at1024.map((b) => b.slot));
+      const swapped = await set(true);
       const b1 = await page.screenshot({ type: 'png' });
       writeFileSync(`${OUT}/crowdstaged-${mode}-capped.png`, a1);
       writeFileSync(`${OUT}/crowdstaged-${mode}-sharp.png`, b1);
