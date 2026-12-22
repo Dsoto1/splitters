@@ -1907,6 +1907,17 @@ lifted you 1.8 m and cost a quarter of a second). On the rungs nothing changed: 
 or away, backing off climbs down, jump lets go; from the top you walk off and take the rungs down. Bots face the ladder
 on it and at its ends (docs/BOTS.md, "Ladders"). Tests: `coreFeelMove.test.ts` (M5), `botLadders.test.ts`.
 
+**In deep water (2026-12-21):** a ladder can be climbed straight from the water, by the same rule as from the ground: go into
+it, facing it. Floating by it, past it or away from it you swim as if it weren't there; on its rungs in the water, heading
+away or down lets go. Tests: `movement.test.ts`, `ladderWaterPrediction.test.ts`, `botPoolLadder.test.ts`.
+Jump on the bottom pushes off at 1 m/s (`SWIM_PUSH_OFF`; docs/SET_PIECES.md, Water). **On different versions** (measured
+2026-12-22, 100 ms each way): an older page on a newer host settles within a second (one 25–30 cm correction at the
+jump, a few of up to 52 cm at a ladder); a newer page on an older host is corrected on every snapshot while the key is
+held (5–12 cm) and stays down as before the fix (seen on a real host and page, software-drawn at about 10 frames a
+second: the view first floats up by as much as 2.7 m, then hangs up to 1.2 m over where the player really is,
+shivering, and drops back within half a second of letting go: a false hope of being nearly out, while they drown as before). An older host is a host's tab left open since before the update, or a
+player's own Dedicated host (docs/HOSTING.md) until its owner updates it.
+
 ### Dodge-step and combat roll (owner, 2026-11-18, "a (ensure any of the more substantial moves use stamina too)"; built 2026-11-25)
 
 The second step after slide and peek, on the same footing: `packages/shared/src/sim/moves.ts` (`DODGE`, `ROLL`), stepped

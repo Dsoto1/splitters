@@ -37,6 +37,12 @@ owner's recordings (docs/PERF_TOOLS.md; the split-screen check: docs/perf/2026-1
 | A slow machine reaches 120 unacknowledged inputs (`MAX_PENDING`): change prediction or the sim | No change | the host's 32-input queue keeps acknowledging: with the sim starved to 4–8 ticks a second, 26–56 pending; 120 needs ~2 s with no acknowledgement (a stalled host or a ~2 s round trip) (`PERF_TRACE`; same, 3) | a real recording's overlay shows "unacked input" near 120 in play |
 | St. Jasper's two-seat start stall is the game's | It is the cloud machine's | the sim headless: 4.9 ms a tick (p95 7.4, budget 16.7); software rendering takes the cores the match worker needs (same, 4) | the owner's recording shows it on a real machine |
 
+## MapMaker
+
+| Idea | Result | Evidence | Reopen if |
+|---|---|---|---|
+| Keep the city kit's facades and model tiles when an edit left them alone (`cityVisuals.ts`, asked again after every edit) | Not worth a change in code every match runs | an edit on Maple Court 2.5 → 0.8 ms, St. Jasper's 2.8 → 2.0 ms, 0.1–0.3 ms elsewhere (2026-12-22, script only; commits `dc5586527`, taken out again in `258090237` on `wip/fix-mm-save`) | a map with thousands of city facades edits slowly |
+
 ## How to measure (so the numbers compare)
 
 `tools/perf/client-perf.mjs` (its header lists every option): `PERF_SEATS=2` for real split screen; `PERF_ALLOC=1`
