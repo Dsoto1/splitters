@@ -886,7 +886,8 @@ function signMesh(scene: Scene, name: string): Mesh {
       g.c.push(black.r, black.g, black.b, 1);
       g.uv.push(0, 0);
     }
-    g.i.push(k, k + 1, k + 2, k + 2, k + 3, k + 4, k + 2, k + 4, k + 5);
+    // Wound to face its own side: the material culls back faces.
+    for (const [a, b, c] of [[0, 1, 2], [2, 3, 4], [2, 4, 5]] as const) g.i.push(k + a, k + (side > 0 ? b : c), k + (side > 0 ? c : b));
   }
   const m = g.mesh(name, scene, new StandardMaterial(`${name}_tmp`, scene), false);
   m.material?.dispose();
