@@ -21,6 +21,11 @@ through either.
   Per-sky retunes are data: change `light` in content/skies.json, never code for one map.
 - **Shadows** (medium and high): bias 0.001 and normal bias 0.014 (were 0.0015 / 0.02), so a shadow
   meets what casts it.
+- **No lines of sun through walls** (medium and high; `game/sunSkirts.ts`): the normal bias pulls each sunlit face
+  inwards, so where a ledge, sill or frieze meets a wall the two faces parted in the shadow map and a thin line of sun
+  came into the room behind. 2 cm strips, in the shadow map only, carry both faces on inside each other. Known limits: a
+  few faint dots of sun remain on St. Jasper's stairs, and breakable walls (`breakWallVisuals.ts`, built apart) get no
+  strips. `?perfoff=sunskirts` turns them off.
 - **Ambient occlusion** (high, WebGL2): radius 1.3 m (was 1.6), strength 1.15 (was 0.9).
 
 Cost: none on low and medium. The grade is Babylon's image-processing step, which every material (or,
