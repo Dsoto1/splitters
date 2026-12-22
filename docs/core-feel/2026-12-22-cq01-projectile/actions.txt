@@ -1,0 +1,40 @@
+seat 1 third person | shot, rifle | match: DISCHARGE@6 shot@6 | clips on the character: shoot@5
+seat 1 third person | melee, knife | match: DISCHARGE@6 melee@6 | clips on the character: melee@5
+seat 1 third person | punch | match: melee(punch)@6 | clips on the character: NONE
+seat 1 third person | kick | match: melee(kick)@6 | clips on the character: NONE
+seat 1 third person | throw, frag | match: throw@6 | clips on the character: NONE
+seat 1 third person | plant, riot shield | match: plant@6 | clips on the character: NONE
+seat 1 third person | launcher | match: DISCHARGE@6 | clips on the character: NONE
+seat 1 third person | plasma, main | match: DISCHARGE@6 | clips on the character: NONE
+seat 1 third person | plasma, second | match: DISCHARGE(second)@6 shot(second)@6 | clips on the character: shoot@5
+seat 1 third person | flak, 7 pellets | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 third person | shot, rifle | match: DISCHARGE@6 shot@6 | clips on the character: shoot@6
+seat 2 third person | melee, knife | match: DISCHARGE@6 melee@6 | clips on the character: melee@6
+seat 2 third person | punch | match: melee(punch)@6 | clips on the character: jab@6
+seat 2 third person | kick | match: melee(kick)@6 | clips on the character: kick@6
+seat 2 third person | throw, frag | match: throw@6 | clips on the character: throw@6
+seat 2 third person | plant, riot shield | match: plant@6 | clips on the character: interact@6
+seat 2 third person | launcher | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 third person | plasma, main | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 third person | plasma, second | match: DISCHARGE(second)@6 shot(second)@6 | clips on the character: shoot@6
+seat 2 third person | flak, 7 pellets | match: DISCHARGE@6 | clips on the character: NONE
+seat 1 first person | shot, rifle | match: DISCHARGE@6 shot@6 | clips on the character: shoot@5
+seat 1 first person | melee, knife | match: DISCHARGE@6 melee@6 | clips on the character: NONE
+seat 1 first person | punch | match: melee(punch)@6 | clips on the character: NONE
+seat 1 first person | kick | match: melee(kick)@6 | clips on the character: NONE
+seat 1 first person | throw, frag | match: throw@6 | clips on the character: NONE
+seat 1 first person | plant, riot shield | match: plant@6 | clips on the character: NONE
+seat 1 first person | launcher | match: DISCHARGE@6 | clips on the character: NONE
+seat 1 first person | plasma, main | match: DISCHARGE@6 | clips on the character: NONE
+seat 1 first person | plasma, second | match: DISCHARGE(second)@6 shot(second)@6 | clips on the character: shoot@5
+seat 1 first person | flak, 7 pellets | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 first person | shot, rifle | match: DISCHARGE@6 shot@6 | clips on the character: shoot@7
+seat 2 first person | melee, knife | match: DISCHARGE@6 melee@6 | clips on the character: melee@7
+seat 2 first person | punch | match: melee(punch)@6 | clips on the character: jab@7
+seat 2 first person | kick | match: melee(kick)@6 | clips on the character: kick@7
+seat 2 first person | throw, frag | match: throw@6 | clips on the character: throw@7
+seat 2 first person | plant, riot shield | match: plant@6 | clips on the character: interact@7
+seat 2 first person | launcher | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 first person | plasma, main | match: DISCHARGE@6 | clips on the character: NONE
+seat 2 first person | plasma, second | match: DISCHARGE(second)@6 shot(second)@6 | clips on the character: shoot@7
+seat 2 first person | flak, 7 pellets | match: DISCHARGE@6 | clips on the character: NONE
