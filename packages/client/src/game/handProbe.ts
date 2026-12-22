@@ -588,7 +588,7 @@ export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: stri
  * it by these: a Meshy rig's finger joints needn't lie in its skin's fingers (George S. Patton's lie 4 cm toward his
  * thumb, his four skinned fingers all on the middle finger's joints), and seated by the joints his fingers hung under
  * the grip (owner, 2026-12-09). `indexOwn`: the index finger's skin follows its own joints (it can be laid on the trigger
- * apart from the others). Found once per mesh and hand; null without finger skin.
+ * apart from the others). Measured once per character model and hand (modelMarks); null without finger skin.
  */
 export interface HandMarks {
   set: SkinSet;
@@ -605,11 +605,48 @@ export function handMarks(meshes: readonly AbstractMesh[], joint: (name: string)
   const kept = marksCache.get(m) ?? {};
   marksCache.set(m, kept);
   if (kept[side] !== undefined) return kept[side]!;
-  kept[side] = buildMarks(m, joint, side);
-  return kept[side]!;
+  return (kept[side] = modelMarks(m, joint, side));
 }
 
-function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
+/** A character model's marks, as measured on the first of its bodies: which bone each of the set's joints is, and the skeleton they were read from. */
+interface ModelMarks {
+  marks: HandMarks | null;
+  bones: number[];
+  bind: Float32Array;
+}
+const modelCache = new WeakMap<object, Partial<Record<'l' | 'r', ModelMarks>>>();
+
+/**
+ * A body's marks from its model's. The marks come from the skin and the skeleton's bind pose alone, which every body of
+ * a character shares: only the joints they ride on are the body's own. Measured on each body, the first pistol it held
+ * cost 5 to 16 usual frames of character work in the fight (R03/R04, docs/perf/2026-12-22-jasper-chrome).
+ */
+function modelMarks(m: AbstractMesh, joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
+  const geometry = (m as AbstractMesh & { geometry?: object | null }).geometry;
+  const bones = m.skeleton?.bones;
+  if (!geometry || !bones) return measureHandMarks(m, joint, side);
+  const nodes = bones.map((b) => b.getTransformNode());
+  const bind = new Float32Array(bones.length * 16);
+  bones.forEach((b, i) => bind.set(b.getAbsoluteInverseBindMatrix().m, i * 16));
+  const model = modelCache.get(geometry) ?? {};
+  modelCache.set(geometry, model);
+  const known = model[side];
+  if (known && known.bind.length === bind.length && known.bind.every((x, i) => x === bind[i])) {
+    const of = known.marks;
+    if (!of) return null;
+    const joints = known.bones.map((i) => nodes[i]);
+    if (joints.every((j): j is TransformNode => !!j)) return { ...of, set: { ...of.set, joints, drawn: new Float64Array(of.set.drawn.length), mats: new Float64Array(of.set.mats.length) } };
+  }
+  const marks = measureHandMarks(m, joint, side);
+  model[side] = { marks, bones: marks ? marks.set.joints.map((j) => nodes.indexOf(j)) : [], bind };
+  return marks;
+}
+
+/** How often a hand's marks were measured on its whole skin (tests: once a character model and hand). */
+export const handMarksWork = { measured: 0 };
+
+export function measureHandMarks(m: AbstractMesh, joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
+  handMarksWork.measured++;
   const sk = m.skeleton;
   const hand = joint(`hand_${side}`);
   const pos = m.getVerticesData(VertexBuffer.PositionKind);
