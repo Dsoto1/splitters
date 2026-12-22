@@ -48,9 +48,12 @@ const aim = (from, at) => page.evaluate(([f, a]) => {
 }, [from, at]);
 /** Straight down on (x, z) from `h` metres. */
 const above = (x, z, h = 40) => aim([x, h, z - 0.001], [x, 0, z - 0.001]);
-/** Every edit drawn, and the view moved on a few frames. */
+/** Every edit drawn, and the view drawn twice more: what is read from it is where the camera is now, however slow a frame is. */
 const drawn = async (ms = 1200) => {
   await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 120000 });
+  const wake = () => { const v = window.__editor.view; v.gate?.wake?.(5000); return v.scene.getFrameId(); };
+  const was = await page.evaluate(wake);
+  await page.waitForFunction((n) => { const v = window.__editor.view; v.gate?.wake?.(5000); return v.scene.getFrameId() >= n; }, was + 2, { timeout: 120000 });
   await new Promise((r) => setTimeout(r, ms));
 };
 const selectEntity = (id) => page.evaluate((eid) => { const ed = window.__editor; ed.setSelection({ ...ed.selection, tiles: [], setPieces: [], entities: [eid] }, true); }, id);
@@ -75,16 +78,36 @@ const typeRows = async (o) => {
 };
 const entityNow = (id) => page.evaluate((eid) => window.__editor.doc.entities.find((e) => e.id === eid), id);
 const pathNow = (id) => page.evaluate((pid) => window.__editor.doc.paths?.find((p) => p.id === pid) ?? null, id);
-/** The Paths tool with this path in it, its point's ball where the pointer can take it: straight above (x, z), high enough to see both. */
+/** The Paths tool with this path in it. */
 const pathTool = async (id) => { await page.evaluate((pid) => { const ed = window.__editor; ed.setTool({ kind: 'path' }); ed.paths.edit(pid); }, id); await drawn(300); };
 const pointOf = (p, o) => {
   if (o.near) return p.points.reduce((b, q, i) => (Math.hypot(q[0] - o.near[0], q[2] - o.near[1]) < Math.hypot(p.points[b][0] - o.near[0], p.points[b][2] - o.near[1]) ? i : b), 0);
   return o.point === 'first' ? 0 : o.point === 'last' ? p.points.length - 1 : Number(o.point);
 };
-const ball = async (i) => {
-  const h = await page.evaluate((i) => { const m = window.__editor.view.scene.getMeshByName(`pathPt${i}`); return m && window.__editor.view.project({ x: m.position.x, y: m.position.y, z: m.position.z }); }, i);
+/** Where point i's ball is on the page: every path on the map shows balls by the same names, so the one standing at the point (q) is meant. */
+const ball = async (i, q) => {
+  const h = await page.evaluate(([i, x, z]) => {
+    const v = window.__editor.view;
+    const off = (m) => Math.hypot(m.position.x - x, m.position.z - z);
+    const m = v.scene.meshes.filter((m) => m.name === `pathPt${i}`).sort((a, b) => off(a) - off(b))[0];
+    return m && off(m) < 1 ? v.project({ x: m.position.x, y: m.position.y, z: m.position.z }) : null;
+  }, [i, q[0], q[2]]);
   if (!h) throw new Error(`no ball for point ${i}`);
   return h;
+};
+/** The pointer on point i's ball, from straight above it (the view runs on under the side panels: seen from far off, a ball can be behind one). */
+const reach = async (i, q) => {
+  await above(q[0], q[2], q[1] + 30);
+  for (let t = 0; ; t++) {
+    await drawn(t ? 1000 : 300);
+    const at = await ball(i, q);
+    await page.mouse.move(at.x + 3, at.y);
+    await page.mouse.move(at.x, at.y);
+    if (await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: 5000 }).then(() => true, () => false)) return;
+    if (t < 5) continue;
+    const over = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}` : 'nothing'; }, at);
+    throw new Error(`point ${i} of the path can't be taken hold of: the pointer is over ${over} at ${Math.round(at.x)}, ${Math.round(at.y)}`);
+  }
 };
 for (const o of ops) {
   // Targets found as they stand in the map being edited (any base): a set piece by its piece and anchor cell, an entity
@@ -207,17 +230,17 @@ for (const o of ops) {
     const i = pointOf(was, o);
     const q = was.points[i];
     await pathTool(o.id);
-    // Over where the ball goes, so the pointer lets go exactly there; high enough that the ball is in the view too.
-    const [x, z] = o.to ?? [q[0], q[2]];
-    await above(x, z, q[1] + Math.max(30, Math.hypot(x - q[0], z - q[2]) * 2.2));
-    await drawn(2000);
-    const from = await ball(i);
-    const box = await middle();
-    await page.mouse.move(from.x + 3, from.y);
-    await page.mouse.move(from.x, from.y);
-    await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: 30000 });
+    await reach(i, q);
     await page.mouse.down();
-    if (o.op === 'pathmove') await page.mouse.move(box.x, box.y, { steps: 6 });
+    if (o.op === 'pathmove') {
+      // Carried there with the button held: the view goes over where the ball goes, so the pointer lets go exactly there.
+      await above(o.to[0], o.to[1], q[1] + 30);
+      await drawn(300);
+      const box = await middle();
+      await page.mouse.move(box.x + 4, box.y);
+      await page.mouse.move(box.x, box.y);
+      await drawn(300);
+    }
     await page.mouse.up();
     if (o.op === 'pathdelete') await page.keyboard.press('Delete');
     await drawn();

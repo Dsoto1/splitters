@@ -1118,7 +1118,8 @@ export class MapStyler {
     const key = `blend:${styleKey(style)}`;
     let mat = this.materials.get(key);
     if (!mat) {
-      mat = this.material(style).clone(`mat_${key}`);
+      // (Not a clone: Babylon's copy of a pattern's texture doesn't repeat, so the border was the pattern's edge pixel alone.)
+      mat = this.styled(style, `mat_${key}`);
       // Half the level's depth bias: in front of the ground (merged or not), still behind what lies on it (a rug, a crate's base).
       mat.zOffset = LEVEL_DEPTH_BIAS.factor / 2;
       mat.zOffsetUnits = LEVEL_DEPTH_BIAS.units / 2;
@@ -1248,29 +1249,32 @@ export class MapStyler {
   private material(style: ResolvedStyle): StandardMaterial {
     const key = styleKey(style);
     let mat = this.materials.get(key);
-    if (!mat) {
-      const def = style.material;
-      mat = new StandardMaterial(`mat_${key}`, this.scene);
-      levelDepthBias(mat);
-      if (def.texture) {
-        mat.diffuseTexture = this.image(def.texture, 'color');
-        mat.bumpTexture = this.image(def.texture, 'normal');
-        // OpenGL-convention normal maps in Babylon's left-handed space.
-        mat.invertNormalMapY = true;
-      } else mat.diffuseTexture = this.texture(def);
-      mat.diffuseColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      mat.specularColor = new Color3(def.shine * 0.6, def.shine * 0.6, def.shine * 0.6);
-      mat.specularPower = 16 + def.shine * 96;
-      // Shade lift: emissive is added to the light before the colour texture multiplies it (StandardMaterial).
-      if (def.shadeLift && !def.emissive) mat.emissiveColor = mat.diffuseColor.scale(def.shadeLift);
-      if (def.emissive && def.texture) {
-        mat.emissiveTexture = this.image(def.texture, 'emission');
-        mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      } else if (def.emissive) {
-        mat.emissiveTexture = this.texture(def);
-        mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
-      }
-      this.materials.set(key, mat);
+    if (!mat) this.materials.set(key, (mat = this.styled(style, `mat_${key}`)));
+    return mat;
+  }
+
+  /** A material of its own in a style's look, on the styler's shared textures. */
+  private styled(style: ResolvedStyle, name: string): StandardMaterial {
+    const def = style.material;
+    const mat = new StandardMaterial(name, this.scene);
+    levelDepthBias(mat);
+    if (def.texture) {
+      mat.diffuseTexture = this.image(def.texture, 'color');
+      mat.bumpTexture = this.image(def.texture, 'normal');
+      // OpenGL-convention normal maps in Babylon's left-handed space.
+      mat.invertNormalMapY = true;
+    } else mat.diffuseTexture = this.texture(def);
+    mat.diffuseColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+    mat.specularColor = new Color3(def.shine * 0.6, def.shine * 0.6, def.shine * 0.6);
+    mat.specularPower = 16 + def.shine * 96;
+    // Shade lift: emissive is added to the light before the colour texture multiplies it (StandardMaterial).
+    if (def.shadeLift && !def.emissive) mat.emissiveColor = mat.diffuseColor.scale(def.shadeLift);
+    if (def.emissive && def.texture) {
+      mat.emissiveTexture = this.image(def.texture, 'emission');
+      mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
+    } else if (def.emissive) {
+      mat.emissiveTexture = this.texture(def);
+      mat.emissiveColor = style.tint ? Color3.FromHexString(style.tint) : Color3.White();
     }
     return mat;
   }

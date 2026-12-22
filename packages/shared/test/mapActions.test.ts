@@ -399,14 +399,15 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(thing<LightThing>(m, id)).toMatchObject({ area: 'glow', areaSize: 3 });
     });
 
-    it('places a block and resizes it, thinner as glass', () => {
+    it('places a block and resizes it, as thin as the map format has them', () => {
       const m = new MapActions(blank());
       const id = m.step({ op: 'place', pick: 'scenario:block:solid', x: 12, z: 12, fields: { 'Width (X)': 100, Thickness: 0.3, Depth: 0.01, Pitch: 60 }, selects: { Material: 'core.red_brick' } }).split(' ')[1]!;
-      expect(thing<BlockThing>(m, id)).toMatchObject({ size: [64, 0.3, 0.2], material: 'core.red_brick' });
+      expect(thing<BlockThing>(m, id)).toMatchObject({ size: [64, 0.3, 0.05], material: 'core.red_brick' });
       expect(thing<BlockThing>(m, id).pitch).toBeCloseTo(Math.PI / 4, 5);
-      m.step({ op: 'set', id, fields: { Pitch: 0, Width: 4 }, selects: { Material: '@solids' } });
+      // A partition of 6 cm, as the campus halls have them (glass went this thin before, a plain wall stopped at 20 cm).
+      m.step({ op: 'set', id, fields: { Pitch: 0, Width: 4, Depth: 0.06 }, selects: { Material: '@solids' } });
       const e = thing<BlockThing>(m, id);
-      expect([e.size, e.pitch, e.material, e.paint]).toEqual([[4, 0.3, 0.2], undefined, null, 'solids']);
+      expect([e.size, e.pitch, e.material, e.paint]).toEqual([[4, 0.3, 0.06], undefined, null, 'solids']);
       m.updateEntity(id, 'Glass', { glass: 'clear' } as never);
       m.step({ op: 'set', id, fields: { Depth: 0.01 } });
       expect(thing<BlockThing>(m, id).size[2]).toBe(0.05);

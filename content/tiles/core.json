@@ -803,9 +803,9 @@
         {"arc":{"centre":[4.0,0.25],"r":3.15,"turns":[3.2223,6.7777],"y":[0,2.5],"t":0.2}},
         {"arc":{"centre":[4.0,0.25],"r":3.15,"turns":[0,4],"y":[2.5,4],"t":0.2}},
         {"arc":{"centre":[4.0,0.25],"r":3.15,"turns":[3.2223,6.7777],"y":[4,5.1],"t":0.2}},
-        {"columns":{"at":[[4.0,0.25]],"half":0.15,"y":[0,5.1]}},
-        {"spiral":{"centre":[4.0,0.25],"r":[0.15,3.05],"turns":[2.875,-4],"steps":16,"height":4,"slab":0.35,"solid":[1,14]}},
-        {"spiral":{"centre":[4.0,0.25],"r":[0.15,3.05],"turns":[2.875,-0.5417],"steps":1,"height":4,"slab":0.35}}
+        {"columns":{"at":[[4.0,0.25]],"half":0.15,"y":[0,5.1]},"kind":"wall"},
+        {"spiral":{"centre":[4.0,0.25],"r":[0.15,3.05],"turns":[2.875,-4],"steps":16,"height":4,"slab":0.35,"solid":[1,14]},"kind":"wall"},
+        {"spiral":{"centre":[4.0,0.25],"r":[0.15,3.05],"turns":[2.875,-0.5417],"steps":1,"height":4,"slab":0.35},"kind":"wall"}
       ],
       "notes": {"design":"St. John's step 8b (Memorial Hall, the library, as the owner's photo shows it: a many-sided two-storey end under a faceted spire, fieldstone below and dark shingle above; docs/map-briefs/st_johns). Half an octagon 16 m across its flats, its centre the middle of the tile's south side (where the hall joins it): the hall's side walls go on 3.3 m, then a diagonal face each side and the north face, each 6.6 m long and 0.5 m thick, 8 m high. The ground storey's walls are wall (they take the walls' paint), the upper storey's are solid (the solids' paint), so the two storeys can be two materials; a band course (trim) runs round the outside at each storey's top. Both floors are rows of boxes inside the faces (the cells' two outer corners are open ground); the Spiral Stair's shaft, treads and landing stand in the middle turned to face the hall (16 steps of 0.25 m in one turn, 6.5 m across; its door 2.2 m wide facing south on both floors), the shaft a parapet 1.1 m high on the upper floor, and the upper floor is cut round it. No roof: the upper storey is open to whatever roof is put on it (the Faceted Spire, kit.roof.spire_faceted, at 8 m). Windows are props set in its walls (the walls are solid). Made by a script from these dimensions; the numbers are the data."}
     },
