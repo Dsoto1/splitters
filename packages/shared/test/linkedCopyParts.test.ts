@@ -20,6 +20,7 @@ import {
   expandSetPieces,
   explodeSetPieceCommand,
   keepCurrentLookCommand,
+  MapActions,
   MapDocument as MapSchema,
   newMapDocument,
   openingCommand,
@@ -38,6 +39,7 @@ import {
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type MapStep,
   type SetPiecePlacement,
   type StructureTarget,
 } from '../src/index.ts';
@@ -391,6 +393,57 @@ describe('the tools that are told a part by its number', () => {
         else if (slab && !e.pitch && !e.roll) expect(['floor', 'ceiling'], e.id).toContain(rule);
         else expect(['floor', 'ceiling'], e.id).not.toContain(rule);
       }
+    }
+  });
+});
+
+describe('a step list without the browser (MapActions) names a part by its number on the map', () => {
+  const after = (doc: MapDocument, ...steps: MapStep[]): MapDocument => {
+    const a = new MapActions(doc, { library: lib });
+    for (const s of steps) a.step(s);
+    return a.doc;
+  };
+
+  it('`paint`: the part drawn under that number, on every copy', () => {
+    const doc = pair(room());
+    for (const id of ['copyA', 'copyB']) {
+      const got = drawn(doc, id).map((e) => drawn(after(doc, { op: 'paint', id, part: numberOf(e), scope: 'part', ...BRICK }), id).filter(painted).map((q) => q.id));
+      expect(got, id).toEqual(drawn(doc, id).map((e) => [e.id]));
+    }
+    // (B draws 18 of the structure's 22 parts.)
+    expect(() => after(doc, { op: 'paint', id: 'copyB', part: 18, scope: 'part', ...BRICK })).toThrow('no part 18 (0 to 17)');
+  });
+
+  it('`probe` and `paint` by a click name the part a later `paint` by number reaches', () => {
+    const doc = pair(room());
+    // (B's walls on the east, seen from outside: in the structure's own list their numbers are other parts'.)
+    const east = drawn(doc, 'copyB').filter((e) => eastWalls(doc, 'copyB').includes(numberOf(e)));
+    expect(east).toHaveLength(2);
+    for (const e of east) {
+      const face = e.position[0] + e.size[0] / 2;
+      const said = new MapActions(doc, { library: lib }).step({ op: 'probe', from: [face + 6, 1.5, e.position[2]], at: [face, 1.5, e.position[2]] });
+      const ref = JSON.parse(said.slice(said.indexOf('{'))) as { id: string; part: number };
+      expect(ref).toEqual({ id: 'copyB', part: numberOf(e) });
+      expect(drawn(after(doc, { op: 'paint', ...ref, scope: 'part', ...BRICK }), 'copyB').filter(painted).map((q) => q.id)).toEqual([e.id]);
+    }
+  });
+
+  it('`role`: all the stone of this copy, also of one that leaves a wall, and none of another’s', () => {
+    const doc = pair(room());
+    // (Its walls and the sides of its parapet: 12 on A; B leaves two walls and one side of the parapet to A.)
+    for (const [id, stone] of [['copyA', 12], ['copyB', 9]] as const) {
+      const got = drawn(after(doc, { op: 'role', id, role: 'stone', value: BRICK })).filter(painted);
+      expect(got.map((e) => e.id.startsWith(`sp_${id}_`)), id).toEqual(Array(stone).fill(true));
+    }
+  });
+
+  it('`hide`: the part drawn under that number is gone from this copy, nothing else; `show` puts it back', () => {
+    const doc = pair(room());
+    for (const e of drawn(doc)) {
+      const id = e.id.startsWith('sp_copyA') ? 'copyA' : 'copyB';
+      const without = after(doc, { op: 'hide', id, parts: [numberOf(e)] });
+      expect(drawn(without).map((q) => q.id), e.id).toEqual(drawn(doc).filter((q) => q.id !== e.id).map((q) => q.id));
+      expect(drawn(after(without, { op: 'show', id, parts: [numberOf(e)] }))).toEqual(drawn(doc));
     }
   });
 });
