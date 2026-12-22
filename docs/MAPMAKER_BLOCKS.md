@@ -243,7 +243,7 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 |---|---|---|---|
 | Play, collision, bots' routes, server | The same blocks, doors and lights, named as today (map/setPieces.ts:113, 115). A doorway on one copy is a way through on that copy only | The same props, blocks and doors. Play ignores groups (map/schema.ts:1761) | As prop groups. A `trim` block is in no collision and no route |
 | Budget counters | The map as played (editor/budgetCounters.ts:186), so a copy's extra door counts once | As today | As today, and a new row for solid blocks: the checks warn past 3,000 (map/validate.ts:786), MapMaker shows none (editor/budgetCounters.ts:42) |
-| Headless steps (editor/mapActions.ts) | `role` and `hide` change one copy today (:264, :258). `"only": true` on `opening`, `door`, `wall`, `erase`. New: `paint` (request 18), `style`, `structure` (place a copy, seat and ground), `unique`, `reset`, `repeat` | New: `propgroup`, `group`, `ungroup` | New: `fitout` (a point in the room, or a rectangle), `refit` (all of one kind) |
+| Headless steps (editor/mapActions.ts) | `role` and `hide` change one copy today (:264, :258). `"only": true` on `opening`, `door`, `wall`, `erase`. `paint` is there once `wip/headless-steps` lands (request 18). New: `style`, `structure` (place a copy, seat and ground), `unique`, `reset`, `repeat` | New: `propgroup`, `group`, `ungroup` | New: `fitout` (a point in the room, or a rectangle), `refit` (all of one kind) |
 | Redrawn after an edit | That copy, and a neighbour if their shared wall changed hands. The others keep the same objects (map/setPieces.ts:684, editor/editRegion.ts:24) | The things added | The room's few things. Fit all again keeps the ids of what stays, so only what differs is redrawn |
 | Size of the map file | A few lines a changed copy | Some 300 bytes a thing (docs/MAP_BUDGETS.md:117) | St. Jasper's is 545 KB, and about 1 MB once all 1,306 props of its kit pieces are its own; 3 MiB allowed |
 
@@ -268,7 +268,7 @@ alone.
 
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
-| 1 | A copy read as it stands; step `paint` | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
+| 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
 | 2 | Make unique | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
 | 3 | Only this copy: data, rules, steps (**v80**) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
