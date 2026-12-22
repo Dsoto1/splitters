@@ -1,4 +1,4 @@
-import { OwnSwings, eventClip, type ActedEvent } from './eventClip.ts';
+import { OwnSwings, eventClip, isSwing, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -5603,7 +5603,7 @@ export class GameSession {
             const len = Math.hypot(d.x, d.y, d.z);
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
-          if (shot.def.kind === 'melee' && !shot.alt) this.ownSwings.drawn(now);
+          if (isSwing(shot.def, shot.alt)) this.ownSwings.drawn(now);
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
           // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
           // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BUTTON_FIRE, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_THROW, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, initPhysics, unarmedStrike, weaponCode, type MapDocument, type PlayerInput } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { OwnSwings, eventClip } from '../src/game/eventClip.ts';
+import { OwnSwings, eventClip, isSwing } from '../src/game/eventClip.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
 import { GameView } from '../src/game/view.ts';
 
@@ -39,6 +39,8 @@ interface Act {
   forward?: number;
   /** What it plays, press by press. */
   clips: string[];
+  /** Presses, where they aren't one a clip. */
+  presses?: number;
   /** Ticks between presses. */
   every: number;
   /** Before each press: what there is to throw or plant. */
@@ -52,6 +54,12 @@ const ACTS: Record<string, Act> = {
   kick: { weapon: 'core.rifle', buttons: BUTTON_MELEE, forward: 1, clips: ['kick', 'kick', 'kick'], every: 90 },
   throw: { weapon: 'core.rifle', buttons: BUTTON_THROW, clips: ['throw', 'throw', 'throw'], every: 120, stock: 'grenade' },
   'shield plant': { weapon: 'core.riot_shield', buttons: BUTTON_RELOAD, clips: ['interact'], every: 120 },
+  // (Held like a blade, `kind: 'melee'`, but no swing: the match sends no word of one, so nobody's body moves.)
+  grapple: { weapon: 'core.grapple', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
+  medkit: { weapon: 'core.medkit', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
+  'medi-beam': { weapon: 'core.medi_beam', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
+  // (The builder's hammer does swing.)
+  builder: { weapon: 'core.builder', buttons: BUTTON_FIRE, clips: ['melee', 'melee'], every: 90 },
 };
 
 function deck(): MapDocument {
@@ -87,7 +95,7 @@ function play(act: Act, who: 'first' | 'second', screen: Screen) {
   };
   const swings = new OwnSwings();
   let events = 0;
-  for (let press = 0; press < act.clips.length; press++) {
+  for (let press = 0; press < (act.presses ?? act.clips.length); press++) {
     if (act.stock) actor.throwable = { kind: 'frag', count: 1 };
     for (let t = 0; t < act.every; t++) {
       const down = t >= 30 && t < 33;
@@ -99,7 +107,7 @@ function play(act: Act, who: 'first' | 'second', screen: Screen) {
       }
       const { input, shot } = local.tick({ forward, right: 0, buttons: down ? act.buttons : 0 }, Math.PI / 2, 0, 0, 0);
       const now = (press * act.every + t) * (1000 / 60);
-      if (shot && !shot.alt && shot.def.kind === 'melee' && who === 'first') swings.drawn(now);
+      if (shot && isSwing(shot.def, shot.alt) && who === 'first') swings.drawn(now);
       if (shot && who === 'first') r.view.kick(shot.def, shot.alt, one.slot, { off: false, tick: input.seq, paired: false });
       match.queueInputs(actor.slot, [input as PlayerInput]);
       for (const e of match.step()) {
@@ -132,6 +140,13 @@ describe('a swing, punch, kick, throw and shield plant play on the body of whoev
       expect(play(act, 'first', { players: 1, view: 'first' })).toEqual({ first: [], second: [], events: act.clips.length });
     });
   }
+
+  it('a medkit or grapple used just before a real swing takes nothing from it', () => {
+    for (const tool of ['core.medkit', 'core.grapple', 'core.medi_beam']) expect(isSwing(CORE_WEAPONS[tool]!), tool).toBe(false);
+    for (const blade of ['core.knife', 'core.katana', 'core.riot_shield', 'core.builder', 'core.battle_axe']) expect(isSwing(CORE_WEAPONS[blade]!), blade).toBe(true);
+    // (The axe's second trigger is its barrel; a gun never swings.)
+    expect([isSwing(CORE_WEAPONS['core.battle_axe']!, true), isSwing(CORE_WEAPONS['core.rifle']!)]).toEqual([false, false]);
+  });
 
   it("a swing the match didn't take leaves the next ones their motion", () => {
     const swings = new OwnSwings();

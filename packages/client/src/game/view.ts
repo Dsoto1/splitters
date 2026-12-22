@@ -1,6 +1,7 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
 import { BuildTurns } from './buildTurns.ts';
+import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -4218,7 +4219,7 @@ export class GameView {
     // (Split screen: a further player's come with the match's word; here they would play twice.)
     if (slot !== undefined && this.seat.index === 0) {
       if (alt || def.kind === 'hitscan') this.avatarAction(slot, 'shoot');
-      else if (def.kind === 'melee') this.avatarAction(slot, 'melee');
+      else if (isSwing(def)) this.avatarAction(slot, 'melee');
     }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);

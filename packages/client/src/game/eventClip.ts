@@ -1,8 +1,11 @@
-import type { GameEvent } from '@tiletrigger/shared';
+import type { GameEvent, WeaponDefinition } from '@tiletrigger/shared';
 import type { OneShot } from './characterAnimator.ts';
 
 /** The match's events that a body on the screen acts out: a swing, punch or kick, a throw, a shield planted or taken back. */
 export type ActedEvent = Extract<GameEvent, { e: 'melee' | 'throw' | 'plant' }>;
+
+/** A shot of this weapon is a swing, which the match answers with `melee`. */
+export const isSwing = (def: WeaponDefinition, alt = false): boolean => def.kind === 'melee' && !alt;
 
 /** How long a swing drawn as it was made waits for the match's word on it (ms): past that the match didn't take it. */
 const SWING_WORD_MS = 1500;
