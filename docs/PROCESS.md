@@ -329,6 +329,17 @@ node tools/dev/cleanup.mjs --min-age 6
 
 A worktree is removed only when it isn't the main checkout, the one you're in, or locked; `git status` is empty (no changes, no untracked files); its commit is in origin/main or on a branch on origin; and its index and HEAD haven't changed for `--min-age` hours (default 2), since another session may be working in it. Removal is `git worktree remove` without `--force`, so git refuses anything unclean too. In idle worktrees that stay, build output goes (`dist/`, `.vite/`, `e2e-artifacts/`, `host-release/`: ignored, rebuilt). Then the temp directory's `node-compile-cache` and `tsx-*` caches.
 
+## A ready build of a commit
+
+The site CI built can be used for trying things by hand or for a flow, instead of building it here (half a minute instead of four to six, and it is the very build that was tested or landed). Every main commit's is on the release `main-latest` about 7 minutes after it lands (about the last 20), every check run's on `check-builds` (the last 8).
+
+```
+gh api "repos/Dsoto1/splitters/releases/tags/main-latest" --jq '.assets[]|[.id,.name,.size,.created_at]|@tsv'   # or check-builds
+gh api -H "Accept: application/octet-stream" "repos/Dsoto1/splitters/releases/assets/<id>" | tar xz -C <worktree>/packages/client/dist
+```
+
+About 970 MB to fetch, 1.3 GB unpacked; the checksum is in the asset beside it. `vite preview` serves it, and `e2e/run.mjs` takes it as the worktree's build: check out the same commit there first, or the flows and the site don't belong together.
+
 ## The daily flake list: `tools/ci/flakes.mjs`
 
 ```
