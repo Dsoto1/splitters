@@ -223,6 +223,31 @@ describe('Paint, "this part only": the part clicked, on every linked copy', () =
     }
   });
 
+  it('halls over 64 m, end to end or along one another (the second leaves the wall between them): a click on any block paints its part, however many blocks that is, on both', () => {
+    const hall = (bays: number): MapDocument => run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: bays - 1, y1: 1 }, 0));
+    /** The space these blocks fill (null: no block), moved back by the copy's offset. */
+    const box = (es: Block[], dx = 0, dz = 0) => (es.length ? [0, 1, 2].map((k) => [Math.min(...es.map((e) => e.position[k]! - (k === 1 ? 0 : e.size[k]! / 2))), Math.max(...es.map((e) => e.position[k]! + (k === 1 ? e.size[k]! : e.size[k]! / 2)))].map((v) => v - (k === 0 ? dx : k === 2 ? dz : 0))) : null);
+    for (const [doc, dx, dz] of [[linked(hall(18), {}, { x: 9 }), 72, 0], [linked(hall(17), {}, { y: 1 }), 0, 8]] as const) {
+      const [a, b] = [drawn(doc, 'copyA'), drawn(doc, 'copyB')];
+      expect(Math.max(...drawn(doc).flatMap((e) => e.size))).toBeLessThanOrEqual(64);
+      let twice = 0;
+      let left = 0;
+      for (const e of [...a, ...b]) {
+        const after = applyCommand(doc, structurePaintCommand(doc, target(doc, e), BRICK, 'surface', 'part'));
+        const on = [drawn(after, 'copyA').filter(painted), drawn(after, 'copyB').filter(painted)];
+        const own = on[a.includes(e) ? 0 : 1]!;
+        expect(own.map((q) => q.id), e.id).toContain(e.id);
+        if (own.length > 1) twice++;
+        // The same part of the other copy, by where it is there. (A floor or a parapet that runs on to the shared wall ends 0.25 m further.)
+        const [here, there] = [box(on[0]!)!, box(on[1]!, dx, dz)];
+        if (there) for (const k of [0, 1, 2]) for (const i of [0, 1]) expect(Math.abs(here[k]![i]! - there[k]![i]!), `${e.id}: ${JSON.stringify([here, there])}`).toBeLessThan(0.6);
+        else left++;
+      }
+      // (Two blocks each: the floor, the ceiling, the long parapets and their copings. What the second leaves out only the first has.)
+      expect([twice, left]).toEqual([dx ? 24 : 20, a.length - b.length]);
+    }
+  });
+
   it('a corner’s stones: the stone painted is that stone of every copy', () => {
     const one = room();
     const stones = run(one, setPostsCommand(one, one.setPieces![0]!.id, 'quoin', lib));

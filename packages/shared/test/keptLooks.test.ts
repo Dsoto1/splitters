@@ -12,15 +12,19 @@ import {
   deckCommand,
   derivationOf,
   dressBuildingCommand,
+  EditHistory,
   emptyPaint,
   expandSetPieces,
   invertCommand,
   keepCurrentLookCommand,
+  loadMap,
+  moveCommand,
   newMapDocument,
   openingCommand,
   pieceAsItStands,
   piecesFor,
   roomCommand,
+  serializeMap,
   stepsCommand,
   structurePaintCommand,
   structurePaintTarget,
@@ -166,8 +170,15 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     return { ...doc, setPieces: [at(doc, 0), { ...at(doc, 1), rotation }] };
   };
   const joined = (doc: MapDocument): MapDocument => {
-    const after = room(doc, 2, 0, 3, 1);
+    const h = new EditHistory(doc);
+    h.execute('Room', ok(roomCommand(doc, { x0: 2, y0: 0, x1: 3, y1: 1 }, 0)).command);
+    const after = h.doc;
     expect(after.setPieces).toHaveLength(1);
+    const opened = loadMap(serializeMap(after), undefined, { forEditing: true, openWithErrors: true });
+    expect(opened.ok && opened.map).toEqual(after);
+    h.undo();
+    expect(h.doc).toEqual(doc);
+    expect(serializeMap(h.doc)).toBe(serializeMap(doc));
     return after;
   };
   interface Made {
@@ -275,4 +286,65 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     expect(parts.map((q) => now(after, q))).toEqual([undefined, undefined]);
     expect(changed(out, after)).toEqual([]);
   });
+});
+
+describe('two linked copies of a room, one of them moved', () => {
+  /** Side by side (the second a cell east), the second leaves the wall between them to the first: 18 parts, not 22, and those after the wall are numbered otherwise. */
+  const two = (cells: number): MapDocument => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    const p = doc.setPieces![0]!;
+    return { ...doc, setPieces: [{ ...p, id: 'copyA' }, { ...p, id: 'copyB', x: p.x + cells }] };
+  };
+  const [near, far] = [two(1), two(4)];
+  /** One of them moved 24 m away from the other, or up to its side. */
+  const move = (doc: MapDocument, id = 'copyA'): EditCommand => {
+    const [a, b] = doc.setPieces!;
+    const cells = b!.x - a!.x === 1 ? -3 : 3;
+    return ok(moveCommand(doc, { tiles: [], entities: [], setPieces: [id] }, id === 'copyA' ? cells : -cells, 0, 0));
+  };
+  /** The parts of the second that look otherwise after the first has moved: what each is, and where. */
+  const otherwise = (doc: MapDocument): string[] => {
+    const made = (m: MapDocument) => {
+      const { rules } = derivationOf(pieceAsItStands(m, piecesFor(m, lib), m.setPieces![1]!)!)!;
+      return drawn(m, 'copyB').map((e) => ({ e, rule: rules[Number(e.id.slice(e.id.lastIndexOf('_') + 1))]! }));
+    };
+    const after = made(applyCommand(doc, move(doc)));
+    return made(doc).flatMap(({ e, rule }) => {
+      // (A floor, a ceiling or a parapet that ran on to the wall they shared ends 0.25 m further or nearer now.)
+      const now = after.find((r) => r.rule === rule && r.e.position.every((v, k) => Math.abs(v - e.position[k]!) < 0.3));
+      return now && look(now.e) !== look(e) ? [`${rule} ${place(e)}`] : [];
+    });
+  };
+
+  it('their look kept, then the move undone: every part of both looks as it did, and the map is as it was', () => {
+    for (const doc of [keep(near), keep(far)]) {
+      const beside = doc.setPieces![1]!.x === 1;
+      expect(doc.setPieces!.map((p) => Object.keys(p.overrides!.paint!).length)).toEqual([22, beside ? 18 : 22]);
+      for (const id of ['copyA', 'copyB']) {
+        const h = new EditHistory(doc);
+        h.execute('Move', move(doc, id));
+        expect(drawn(h.doc, 'copyB')).toHaveLength(beside ? 22 : 18);
+        h.undo();
+        expect(h.doc).toEqual(doc);
+        expect(serializeMap(h.doc)).toBe(serializeMap(doc));
+        for (const p of ['copyA', 'copyB']) expect(looks(h.doc, p)).toEqual(looks(doc, p));
+      }
+    }
+  });
+
+  it('painted by hand, each part in a colour of its own (held by address): every part keeps it, the first moved away or up to the second', () => {
+    for (const doc of [near, far]) {
+      const paint = derivationOf(doc.setPieceDefs![0]!)!.addresses.map((at, i) => ({ at, style: { material: BRICK.material, tint: `#${(0x100000 + i).toString(16)}` } }));
+      expect(otherwise(run(doc, dressBuildingCommand(doc, 'copyB', { paint })))).toEqual([]);
+    }
+  });
+
+  // KNOWN FAULT, for landing 3 to cure (docs/MAPMAKER_BLOCKS.md 1.1): a kept look is held by the parts' numbers, and the
+  // numbers after the shared wall shift as the copy takes that wall or leaves it. So today 6 of its 18 parts look
+  // otherwise once its neighbour has gone, and 4 once it has come. Held by address they won't: these two fail then
+  // ("Expect test to fail"), become plain `it`, and the count under them goes.
+  const lost = [near, far].map((doc) => otherwise(keep(doc)));
+  it.fails('their look kept, the first moved away: every part of the second keeps its look', () => expect(lost[0]).toEqual([]));
+  it.fails('their look kept, the first moved up to the second: every part of the second keeps its look', () => expect(lost[1]).toEqual([]));
+  it('(those two, as they are today: 6 and 4 parts look otherwise)', () => expect(lost.map((parts) => parts.length)).toEqual([6, 4]));
 });

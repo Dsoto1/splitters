@@ -4,6 +4,7 @@
 // and is one part still.
 import { describe, expect, it } from 'vitest';
 import {
+  anchorBays,
   applyCommand,
   blockBox,
   boxQuat,
@@ -22,6 +23,8 @@ import {
   designedStructure,
   designerMap,
   dressBuildingCommand,
+  EditHistory,
+  eraseCommand,
   expandSetPieces,
   flatOf,
   holeCommand,
@@ -29,6 +32,7 @@ import {
   loadMap,
   newMapDocument,
   openingCommand,
+  placeStructureCommand,
   plinthCommand,
   quatRotate,
   roomCommand,
@@ -63,9 +67,49 @@ const blank = (): MapDocument => {
   const d = newMapDocument('Long buildings');
   return { ...d, classicStructure: { ...d.classicStructure, tiles: [] } };
 };
+/** One step of a tool. Its bays are counted from where the building was started: in the Structure Designer it stands round the middle of its ground. */
+type Step = (doc: MapDocument) => { command: EditCommand } | { error: string };
+const from = (doc: MapDocument, x: number, y: number): [number, number] => {
+  const [ox, oy] = doc.setPieces?.length ? anchorBays(doc.setPieces[0]!) : [0, 0];
+  return [ox + x, oy + y];
+};
 /** The Room tool dragged over w × h bays from bay (x, y). */
-const room = (doc: MapDocument, x: number, y: number, w: number, h: number, level = 0): MapDocument => run(doc, roomCommand(doc, { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }, level));
-const roofed = (doc: MapDocument, roof: BuildingData['roof']): MapDocument => run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, roof));
+const drag = (x: number, y: number, w: number, h: number, level = 0): Step => (doc) => {
+  const [x0, y0] = from(doc, x, y);
+  return roomCommand(doc, { x0, y0, x1: x0 + w - 1, y1: y0 + h - 1 }, level);
+};
+const roof = (kind: BuildingData['roof']): Step => (doc) => setRoofCommand(doc, doc.setPieces![0]!.id, kind);
+const deck = (x: number, y: number, w: number, h = w): Step => (doc) => {
+  const [x0, y0] = from(doc, x, y);
+  return deckCommand(doc, { x0, y0, x1: x0 + w - 1, y1: y0 + h - 1 }, 0, 1);
+};
+const steps = (list: Step[], doc = blank()): MapDocument => list.reduce((d, step) => run(d, step(d)), doc);
+/** A step as each editor takes it, undone and done again: the map before it to the letter, then the map it made. (In the Structure Designer all that is built is one structure: EditorApp.run.) */
+const take = (h: EditHistory, step: Step, designer: boolean): void => {
+  const was = h.doc;
+  const { command } = ok(step(was));
+  h.execute('step', designer ? withDesignJoined(was, command, lib) : command);
+  const now = h.doc;
+  expect(now).not.toBe(was);
+  h.undo();
+  expect(h.doc).toEqual(was);
+  expect(serializeMap(h.doc)).toBe(serializeMap(was));
+  h.redo();
+  expect(h.doc).toEqual(now);
+};
+const EDITORS = [
+  ['on the map', false],
+  ['in the Structure Designer', true],
+] as const;
+/** Saved and opened again in MapMaker: the same map. In play too: nothing said of it. */
+const reopens = (doc: MapDocument): void => {
+  const r = loadMap(serializeMap(doc), undefined, { forEditing: true, openWithErrors: true });
+  expect(r.ok ? [r.issues.filter((q) => q.severity === 'error'), r.map] : r.issues).toEqual([[], JSON.parse(serializeMap(doc))]);
+  const played = loadMap(serializeMap(doc));
+  expect(played.ok ? [] : played.issues.map((q) => q.message)).toEqual([]);
+};
+/** Save in the Structure Designer, for a structure never saved before. */
+const save = (doc: MapDocument) => saveStructureCommand(blank(), designedStructure(doc)!, { id: 'local.hall', displayName: 'Hall', prev: null, moved: [0, 0] });
 /** The one building of a map, its parts as they are drawn, and the pieces each part is laid in. */
 const parts = (doc: MapDocument) => {
   const [b] = buildingsOn(doc);
@@ -75,44 +119,57 @@ const parts = (doc: MapDocument) => {
   return { b: b!, d, cut: [...pieces.values()].filter((is) => is.length > 1) };
 };
 
-const LONG: [string, () => MapDocument][] = [
-  ['a room of 17 × 3 bays', () => room(blank(), 0, 0, 17, 3)],
-  ['a room of 3 × 17 bays', () => room(blank(), 0, 0, 3, 17)],
-  ['a room of 40 × 2 bays', () => room(blank(), 0, 0, 40, 2)],
-  ['rooms of 8 and 9 bays joined', () => room(room(blank(), 0, 0, 8, 3), 8, 0, 9, 3)],
-  ['rooms of 17 × 8 and 17 × 9 bays joined', () => room(room(blank(), 0, 0, 17, 8), 0, 8, 17, 9)],
-  ['17 × 17 bays under one slope', () => roofed(room(room(blank(), 0, 0, 17, 8), 0, 8, 17, 9), 'lean_to')],
-  ['a storey of 20 × 3 bays on another', () => room(room(blank(), 0, 0, 20, 3), 0, 0, 20, 3, 1)],
-  ['a storey of 20 × 2 bays standing in the air', () => room(blank(), 0, 0, 20, 2, 1)],
-  ['20 × 3 bays on a plinth', () => {
-    const doc = room(blank(), 0, 0, 20, 3);
-    return run(doc, plinthCommand(doc, doc.setPieces![0]!.id, 0.5));
-  }],
-  ['a deck of 20 bays in a room', () => {
-    const doc = room(blank(), 0, 0, 20, 3);
-    return run(doc, deckCommand(doc, { x0: 0, y0: 1, x1: 19, y1: 1 }, 0, 1));
-  }],
-  ...(['none', 'gable', 'hip', 'lean_to', 'cone'] as const).flatMap((roof): [string, () => MapDocument][] => [
-    [`20 × 3 bays, roof ${roof}`, () => roofed(room(blank(), 0, 0, 20, 3), roof)],
-    [`3 × 20 bays, roof ${roof}`, () => roofed(room(blank(), 0, 0, 3, 20), roof)],
+const LONG: [string, Step[]][] = [
+  ['a room of 17 × 3 bays', [drag(0, 0, 17, 3)]],
+  ['a room of 3 × 17 bays', [drag(0, 0, 3, 17)]],
+  ['a room of 40 × 2 bays', [drag(0, 0, 40, 2)]],
+  ['rooms of 8 and 9 bays joined', [drag(0, 0, 8, 3), drag(8, 0, 9, 3)]],
+  ['rooms of 17 × 8 and 17 × 9 bays joined', [drag(0, 0, 17, 8), drag(0, 8, 17, 9)]],
+  ['17 × 17 bays under one slope', [drag(0, 0, 17, 8), drag(0, 8, 17, 9), roof('lean_to')]],
+  ['a storey of 20 × 3 bays on another', [drag(0, 0, 20, 3), drag(0, 0, 20, 3, 1)]],
+  ['a storey of 20 × 2 bays standing in the air', [drag(0, 0, 20, 2, 1)]],
+  ['20 × 3 bays on a plinth', [drag(0, 0, 20, 3), (doc) => plinthCommand(doc, doc.setPieces![0]!.id, 0.5)]],
+  ['a deck of 20 bays in a room', [drag(0, 0, 20, 3), deck(0, 1, 20, 1)]],
+  ...(['none', 'gable', 'hip', 'lean_to', 'cone'] as const).flatMap((kind): [string, Step[]][] => [
+    [`20 × 3 bays, roof ${kind}`, [drag(0, 0, 20, 3), roof(kind)]],
+    [`3 × 20 bays, roof ${kind}`, [drag(0, 0, 3, 20), roof(kind)]],
   ]),
+];
+/** As long as one block may be. */
+const SIXTEEN: [string, Step[]][] = [
+  ['a room of 16 × 3 bays', [drag(0, 0, 16, 3)]],
+  ['two rooms of 8 bays joined', [drag(0, 0, 8, 3), drag(8, 0, 8, 3)]],
+  ['3 × 16 bays, roof gable', [drag(0, 0, 3, 16), roof('gable')]],
+  ['16 × 16 bays, roof hip', [drag(0, 0, 16, 16), roof('hip')]],
 ];
 
 describe('a building longer than 64 m', () => {
-  it.each(LONG)('%s: drawn, opened again and played', (_name, make) => {
-    const doc = make();
-    expect(doc.setPieces).toHaveLength(1);
-    const blocks = expandSetPieces(doc, lib).map.entities.filter((e): e is Block => e.kind === 'block');
-    expect(Math.max(...blocks.flatMap((e) => e.size))).toBeLessThanOrEqual(64);
-    for (const opts of [{ forEditing: true, openWithErrors: true }, {}]) {
-      const r = loadMap(serializeMap(doc), undefined, opts);
-      expect(r.ok ? [] : r.issues.map((q) => q.message)).toEqual([]);
-    }
-    expect(checkSetPieceDefinition(parts(doc).b.def)).toEqual([]);
+  /** The blocks of a map's buildings, but for their ids. */
+  const drawn = (doc: MapDocument) => expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' ? [{ ...e, id: '' }] : []));
+
+  describe.each(EDITORS)('%s', (_where, designer) => {
+    it.each([...SIXTEEN, ...LONG])('%s: each step undone and done again; saved, opened again and played', (name, list) => {
+      const h = new EditHistory(designer ? designerMap(null).doc : blank());
+      for (const step of list) take(h, step, designer);
+      expect(h.doc.setPieces).toHaveLength(1);
+      expect(Math.max(...drawn(h.doc).flatMap((e) => e.size))).toBeLessThanOrEqual(64);
+      // (Up to 16 bays each part is one block, as ever.)
+      expect(parts(h.doc).cut.length > 0).toBe(!SIXTEEN.some(([n]) => n === name));
+      expect(checkSetPieceDefinition(parts(h.doc).b.def)).toEqual([]);
+      reopens(h.doc);
+      if (!designer) return;
+      // Save, and a copy placed on a map: the building the same steps make there.
+      const s = save(h.doc);
+      expect(s.refused).toBeNull();
+      const town = applyCommand(blank(), s.command);
+      const placed = run(town, placeStructureCommand(town, s.def, { x: 0, y: 0, rotation: 0, seat: { mode: 'free' }, ground: 'none', datum: s.def.building.plinth ?? 0 }));
+      expect(drawn(placed)).toEqual(drawn(steps(list)));
+      reopens(placed);
+    });
   });
 
-  it.each(LONG)('%s: the pieces of a part meet with no gap, step or overlap, its texture runs on, and nothing is drawn between them', (_name, make) => {
-    const doc = make();
+  it.each(LONG)('%s: the pieces of a part meet with no gap, step or overlap, its texture runs on, and nothing is drawn between them', (_name, list) => {
+    const doc = steps(list);
     const { d, cut } = parts(doc);
     expect(cut.length).toBeGreaterThan(0);
     for (const is of cut) {
@@ -164,8 +221,8 @@ describe('a building longer than 64 m', () => {
   };
   const painted = (doc: MapDocument): number[] => parts(doc).d.parts.flatMap((q, i) => (q.kind === 'block' && q.material === BRICK.material ? [i] : []));
 
-  it.each(LONG)('%s: each cut part is one part still: a click on any piece paints it all, in one step, and leaving it out takes it all', (_name, make) => {
-    const doc = make();
+  it.each(LONG)('%s: each cut part is one part still: a click on any piece paints it all, in one step, and leaving it out takes it all', (_name, list) => {
+    const doc = steps(list);
     const { b, d, cut } = parts(doc);
     expect(cut.length).toBeGreaterThan(0);
     for (const is of cut) {
@@ -183,8 +240,42 @@ describe('a building longer than 64 m', () => {
     }
   });
 
-  it('up to 16 bays each part is one block, as ever', () => {
-    for (const doc of [room(blank(), 0, 0, 16, 3), roofed(room(blank(), 0, 0, 3, 16), 'gable'), roofed(room(blank(), 0, 0, 16, 16), 'hip')]) expect(parts(doc).cut).toEqual([]);
+  it.each([
+    ['east', drag(0, 0, 16, 3), drag(16, 0, 1, 3)],
+    ['west', drag(0, 0, 16, 3), drag(-1, 0, 1, 3)],
+    ['north', drag(0, 0, 3, 16), drag(0, 16, 3, 1)],
+    ['south', drag(0, 0, 3, 16), drag(0, -1, 3, 1)],
+  ])('painted at 16 bays, then drawn on at the %s end: every part keeps its colour, also the parapets laid in two blocks now', (_end, start, on) => {
+    /** The building's blocks: what each is, its address and where its middle is. */
+    const blocks = (doc: MapDocument) => {
+      const { d } = parts(doc);
+      return d.parts.map((q, i) => {
+        if (q.kind !== 'block') throw new Error('not a block');
+        return { rule: d.rules[i]!, at: d.addresses[i]!, middle: [q.position[0], q.position[1] + q.size[1] / 2, q.position[2]], size: q.size, tint: q.tint };
+      });
+    };
+    for (const how of ['on the map', 'on the map, held by number', 'in the Structure Designer']) {
+      const designer = how === 'in the Structure Designer';
+      let h = new EditHistory(designer ? designerMap(null).doc : blank());
+      take(h, start, designer);
+      const was = blocks(h.doc);
+      // A colour of its own for each part (each address: the pieces of one part are one colour).
+      const each = [...new Set(was.map((q) => q.at.join(' ')))];
+      const colour = was.map((q): SurfaceStyle => ({ material: BRICK.material, tint: `#${(0x100000 + 0x111 * each.indexOf(q.at.join(' '))).toString(16)}` }));
+      if (how === 'on the map, held by number') h = new EditHistory({ ...h.doc, setPieces: [{ ...h.doc.setPieces![0]!, overrides: { paint: Object.fromEntries(colour.map((c, i) => [i, c])) } }] });
+      else take(h, (doc) => dressBuildingCommand(doc, doc.setPieces![0]!.id, { paint: was.map((q, i) => ({ at: q.at, style: colour[i]! })) }), designer);
+      take(h, on, designer);
+      reopens(h.doc);
+      const now = blocks(h.doc);
+      // Where each stood, the same kind of part has its colour. (The parapet and its coping at that end are gone: the roof goes on.)
+      const there = was.map((q) => now.filter((e) => e.rule === q.rule && e.middle.every((v, k) => Math.abs(v - q.middle[k]!) <= e.size[k]! / 2 + 0.01)));
+      expect(was.filter((_, i) => !there[i]!.length).map((q) => q.rule), how).toEqual(['parapet', 'parapet']);
+      there.forEach((es, i) => es.forEach((e) => expect(e.tint, `${how}: ${was[i]!.at}`).toBe(colour[i]!.tint)));
+      // The two long parapets and their copings are two blocks each, of one colour. (A painted floor ends where its paint does.)
+      const { cut } = parts(h.doc);
+      expect(cut.map((is) => [now[is[0]!]!.rule, is.length, new Set(is.map((i) => now[i]!.tint)).size]), how).toEqual(Array(4).fill(['parapet', 2, 1]));
+      if (designer) expect(save(h.doc).def.parts.map((q) => q.kind === 'block' && q.tint)).toEqual(now.map((e) => e.tint));
+    }
   });
 });
 
@@ -202,23 +293,11 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
   const TOO_MANY_HOLES = 'Too many floor holes: a storey has at most 256';
   const limit = (words: string) => BUILDING_LIMITS.find((l) => l.refused === words)!;
 
-  /** Drawn, and what loading says of it, saved (nothing: it opens). */
-  const opens = (doc: MapDocument): string[] => {
-    expandSetPieces(doc, lib);
-    const r = loadMap(serializeMap(doc));
-    return r.ok ? [] : r.issues.map((q) => q.message);
-  };
-  type Step = (doc: MapDocument) => { command: EditCommand } | { error: string };
-  const steps = (list: Step[], from = blank()): MapDocument => list.reduce((d, step) => run(d, step(d)), from);
   const upTo = (n: number, step: (i: number) => Step): Step[] => Array.from({ length: n }, (_, i) => step(i));
-  const drag = (x: number, y: number, w: number, h: number, level = 0): Step => (doc) => roomCommand(doc, { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }, level);
-  const deck = (x: number, y: number, size: number): Step => (doc) => deckCommand(doc, { x0: x, y0: y, x1: x + size - 1, y1: y + size - 1 }, 0, 1);
-  const ladder = (x: number, y: number): Step => (doc) => stairCommand(doc, x, y, 0, 'ladder', 'N');
-  const noRoof: Step = (doc) => setRoofCommand(doc, doc.setPieces![0]!.id, 'none');
+  const ladder = (x: number, y: number): Step => (doc) => stairCommand(doc, ...from(doc, x, y), 0, 'ladder', 'N');
   /** The bay edges inside 16 × 16 bays, and a wall on all of them, or on the nth. */
   const inside: MapEdge[] = Array.from({ length: 16 * 15 }, (_, i): MapEdge[] => [{ bay: [i % 15, Math.floor(i / 15)], side: 'E' }, { bay: [Math.floor(i / 15), i % 15], side: 'N' }]).flat();
-  const smallRooms = (level: number): Step => (doc) => wallCommand(doc, inside, level);
-  const wall = (level: number, i: number): Step => (doc) => wallCommand(doc, [inside[i]!], level);
+  const walls = (level: number, on: MapEdge[]): Step => (doc) => wallCommand(doc, on.map((e) => ({ ...e, bay: from(doc, ...e.bay) })), level);
   // (Where a limit is a few hundred clicks away the building starts nearly there, from its data; the last clicks are the tool's.)
   const bays = (w: number, h: number) => Array.from({ length: w * h }, (_, i) => `${i % w},${Math.floor(i / w)}`);
   const standing = (building: BuildingData): MapDocument => ({
@@ -232,46 +311,63 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
     const edges = (z: number) => Object.fromEntries(bays(66, 1).flatMap((k) => ['N', 'S'].map((side) => [`${k}:${side}`, 'open' as 'open' | 'door'])).concat(sides.slice(0, z === 3 ? 57 : 66).map((k) => [k, 'door'])));
     return standing({ roof: 'none', posts: 'none', storeys: [0, 1, 2, 3].map((z) => ({ z, bays: bays(66, 1), edges: edges(z) })) });
   };
-  const door = (x: number, side: 'N' | 'S'): Step => (doc) => openingCommand(doc, { bay: [x, 0], side }, 3, 'door');
+  const door = (x: number, side: 'N' | 'S'): Step => (doc) => openingCommand(doc, { bay: from(doc, x, 0), side }, 3, 'door');
   const holed = (): MapDocument => standing({ roof: 'flat', storeys: [{ z: 0, bays: bays(17, 16), holes: bays(17, 16).slice(0, 255).map((bay) => ({ bay, at: ['SW'] })) }] });
-  const hole = (x: number, y: number): Step => (doc) => holeCommand(doc, 2 * x - 2, 2 * y - 2, 0);
+  const hole = (x: number, y: number): Step => (doc) => {
+    const [bx, by] = from(doc, x, y);
+    return holeCommand(doc, 2 * bx - 2, 2 * by - 2, 0);
+  };
 
-  /** By line of BUILDING_LIMITS: a building the tools bring just up to it, and the step past it. */
-  const REACHED: [string, string, () => MapDocument, Step][] = [
-    [TOO_LONG, 'a bay past 66 in a row', () => steps([drag(0, 0, 66, 1)]), drag(66, 0, 1, 1)],
-    [TOO_LONG, 'a bay past 64 west of where it was started', () => steps([drag(0, 0, 3, 3), drag(-64, 0, 64, 1)]), drag(-65, 0, 1, 1)],
-    [TOO_BIG, 'a bay beside four rooms of 16 × 16', () => steps([drag(0, 0, 16, 16), drag(16, 0, 16, 16), drag(0, 16, 16, 16), drag(16, 16, 16, 16)]), drag(32, 0, 1, 1)],
-    [TOO_TALL, 'a ninth storey under a roof', () => steps(upTo(8, (z) => drag(0, 0, 2, 2, z))), drag(0, 0, 2, 2, 8)],
-    [TOO_TALL, 'a ninth level down', () => steps(upTo(9, (z) => drag(0, 0, 2, 2, -z))), drag(0, 0, 2, 2, -9)],
-    [TOO_MANY_STOREYS, 'a storey more than 16, with no roof', () => steps([drag(0, 0, 2, 2), noRoof, ...upTo(7, (z) => drag(0, 0, 2, 2, z + 1)), ...upTo(8, (z) => drag(0, 0, 2, 2, -z - 1))]), drag(0, 0, 2, 2, 8)],
-    [TOO_MANY_WAYS_IN, 'a door more than 256', () => steps([door(58, 'N')], colonnade()), door(60, 'S')],
-    [TOO_MANY_STAIRS, 'a 33rd ladder', () => steps([drag(0, 0, 9, 8), drag(0, 0, 9, 8, 1), ...upTo(32, (i) => ladder(2 * (i % 4) + 1, Math.floor(i / 4)))]), ladder(8, 0)],
-    [TOO_MANY_DECKS, 'a deck past 256 bays', () => steps([drag(0, 0, 16, 16), drag(16, 0, 8, 8), deck(0, 0, 8), deck(8, 0, 8), deck(0, 8, 8), deck(8, 8, 8)]), deck(16, 0, 1)],
-    [TOO_MANY_HOLES, 'a hole more than 256', () => steps([hole(0, 15)], holed()), hole(1, 15)],
+  /** By line of BUILDING_LIMITS: a building one step below it, the step the tools reach it by, and the step past it. */
+  const REACHED: [string, string, () => MapDocument, Step, Step][] = [
+    [TOO_LONG, 'a bay past 66 in a row', () => steps([drag(0, 0, 64, 1)]), drag(64, 0, 2, 1), drag(66, 0, 1, 1)],
+    [TOO_LONG, 'a bay past 64 west of where it was started', () => steps([drag(0, 0, 3, 3), drag(-62, 0, 62, 1)]), drag(-64, 0, 2, 1), drag(-65, 0, 1, 1)],
+    [TOO_BIG, 'a bay beside four rooms of 16 × 16', () => steps([drag(0, 0, 16, 16), drag(16, 0, 16, 16), drag(0, 16, 16, 16)]), drag(16, 16, 16, 16), drag(32, 0, 1, 1)],
+    [TOO_TALL, 'a ninth storey under a roof', () => steps(upTo(7, (z) => drag(0, 0, 2, 2, z))), drag(0, 0, 2, 2, 7), drag(0, 0, 2, 2, 8)],
+    [TOO_TALL, 'a ninth level down', () => steps(upTo(8, (z) => drag(0, 0, 2, 2, -z))), drag(0, 0, 2, 2, -8), drag(0, 0, 2, 2, -9)],
+    [TOO_MANY_STOREYS, 'a storey more than 16, with no roof', () => steps([drag(0, 0, 2, 2), roof('none'), ...upTo(7, (z) => drag(0, 0, 2, 2, z + 1)), ...upTo(7, (z) => drag(0, 0, 2, 2, -z - 1))]), drag(0, 0, 2, 2, -8), drag(0, 0, 2, 2, 8)],
+    [TOO_MANY_WAYS_IN, 'a door more than 256', colonnade, door(58, 'N'), door(60, 'S')],
+    [TOO_MANY_STAIRS, 'a 33rd ladder', () => steps([drag(0, 0, 9, 8), drag(0, 0, 9, 8, 1), ...upTo(31, (i) => ladder(2 * (i % 4) + 1, Math.floor(i / 4)))]), ladder(7, 7), ladder(8, 0)],
+    [TOO_MANY_DECKS, 'a deck past 256 bays', () => steps([drag(0, 0, 16, 16), drag(16, 0, 8, 8), deck(0, 0, 8), deck(8, 0, 8), deck(0, 8, 8)]), deck(8, 8, 8), deck(16, 0, 1)],
+    [TOO_MANY_HOLES, 'a hole more than 256', holed, hole(0, 15), hole(1, 15)],
   ];
-  it.each(REACHED)('%s (%s)', (words, _what, make, next) => {
-    const doc = make();
-    expect(doc.setPieces).toHaveLength(1);
-    // (At the limit it builds, saves and opens.)
-    expect(limit(words).count(doc.setPieceDefs![0]!)).toBe(limit(words).most);
-    expect(opens(doc)).toEqual([]);
-    expect(next(doc)).toEqual({ error: words });
+  describe.each(EDITORS)('%s', (_where, designer) => {
+    it.each(REACHED)('%s (%s)', (words, what, make, last, next) => {
+      const doc = make();
+      expect(doc.setPieces).toHaveLength(1);
+      const { count, most } = limit(words);
+      const h = new EditHistory(designer ? designerMap(parts(doc).b.def).doc : doc);
+      expect(count(parts(h.doc).b.def)).toBeLessThan(most);
+      // (At the limit it builds, saves and opens; the step to it is undone and done again.)
+      take(h, last, designer);
+      expect(count(parts(h.doc).b.def)).toBe(most);
+      reopens(h.doc);
+      // (One reaching west is too long from its south-west bay, where Save puts its start: the last test here.)
+      if (designer && !what.includes('west')) expect(save(h.doc).refused).toBeNull();
+      expect(next(h.doc)).toEqual({ error: words });
+    });
   });
 
-  it(`${TOO_MANY_PARTS} (walls one by one round 512 small rooms)`, () => {
-    let doc = steps([drag(0, 0, 16, 16), smallRooms(0), drag(0, 0, 16, 16, 1)]);
-    let refused = '';
-    for (let i = 0; i < inside.length && !refused; i++) {
-      const r = wall(1, i)(doc);
-      if ('error' in r) refused = r.error;
-      else doc = run(doc, r);
+  it(`${TOO_MANY_PARTS} (walls one by one round 512 small rooms): on the map, and in the Structure Designer`, () => {
+    let doc = steps([drag(0, 0, 16, 16), walls(0, inside), drag(0, 0, 16, 16, 1)]);
+    const wall = (i: number) => walls(1, [inside[i]!]);
+    let i = 0;
+    for (let r = wall(i)(doc); !('error' in r); r = wall(i)(doc)) {
+      doc = run(doc, r);
+      i++;
     }
-    expect(refused).toBe(TOO_MANY_PARTS);
+    expect(wall(i)(doc)).toEqual({ error: TOO_MANY_PARTS });
     // (A wall may bring a post or two with it: the last one taken comes within a few parts of the limit.)
     const { count, most } = limit(TOO_MANY_PARTS);
-    expect(count(doc.setPieceDefs![0]!)).toBeLessThanOrEqual(most);
-    expect(count(doc.setPieceDefs![0]!)).toBeGreaterThan(most - 8);
-    expect(opens(doc)).toEqual([]);
+    expect(count(parts(doc).b.def)).toBeLessThanOrEqual(most);
+    expect(count(parts(doc).b.def)).toBeGreaterThan(most - 8);
+    reopens(doc);
+    // Opened in the Structure Designer it is as full: Save takes it, one wall more is refused, one less is a step like any other.
+    const h = new EditHistory(designerMap(parts(doc).b.def).doc);
+    expect(wall(i)(h.doc)).toEqual({ error: TOO_MANY_PARTS });
+    expect(save(h.doc).refused).toBeNull();
+    take(h, (d) => eraseCommand(d, { kind: 'edge', edge: { ...inside[i - 1]!, bay: from(d, ...inside[i - 1]!.bay) } }, 1), true);
+    expect(count(parts(h.doc).b.def)).toBeLessThan(count(parts(doc).b.def));
   });
 
   it('every limit is tried above, and each says what the map format says: held at the most, refused one past it', () => {
@@ -303,7 +399,7 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
     for (const level of [7, 8, 12, 16]) {
       const r = ok(roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 2 }, level));
       const doc = applyCommand(blank(), r.command);
-      expect(opens(doc)).toEqual([]);
+      reopens(doc);
       expect(doc.setPieces![0]!.z).toBe(level < 8 ? 0 : level);
       // (The Build tool's card goes by this: "it stands at its own level", else "supports carry it down".)
       expect(r.ownLevel ?? false).toBe(level >= 8);
@@ -311,18 +407,23 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
   });
 
   it('in the Structure Designer: a part drawn apart that can’t join the structure is refused, and so is saving one too long from its corner', () => {
-    const step = (doc: MapDocument, one: Step): MapDocument => applyCommand(doc, withDesignJoined(doc, ok(one(doc)).command, lib));
-    const start = step(designerMap(null).doc, drag(0, 0, 3, 3));
-    expect(buildingsOn(step(start, drag(20, 0, 3, 3)))).toHaveLength(1);
+    const start = new EditHistory(designerMap(null).doc);
+    take(start, drag(0, 0, 3, 3), true);
+    const built = (list: Step[]): MapDocument => {
+      const h = new EditHistory(start.doc);
+      for (const step of list) take(h, step, true);
+      return h.doc;
+    };
+    expect(buildingsOn(built([drag(20, 0, 3, 3)]))).toHaveLength(1);
     // (MapMaker shows the words: EditorApp.run catches them. Left apart, Save took only the first and said nothing.)
-    expect(() => step(start, drag(70, 0, 3, 3))).toThrow(TOO_LONG);
+    expect(() => built([drag(70, 0, 3, 3)])).toThrow(TOO_LONG);
     // 60 bays each way from where it was started is a structure; from its south-west bay, where Save puts its start, too long.
-    const save = (doc: MapDocument) => saveStructureCommand(newMapDocument('Town'), designedStructure(doc)!, { id: 'local.hall', displayName: 'Hall', prev: null, moved: [0, 0] });
-    const long = [drag(3, 0, 57, 3), drag(-60, 0, 60, 3)].reduce(step, start);
-    expect(opens(long)).toEqual([]);
+    const long = built([drag(3, 0, 57, 3), drag(-60, 0, 60, 3)]);
+    reopens(long);
     expect(save(long).refused).toBe(TOO_LONG);
-    const right = step(start, drag(3, 0, 57, 3));
-    expect(save(right).refused).toBeNull();
-    expect(opens(applyCommand(newMapDocument('Town'), save(right).command))).toEqual([]);
+    const right = save(built([drag(3, 0, 57, 3)]));
+    expect(right.refused).toBeNull();
+    // (A map with a room on it: an empty one doesn't open.)
+    reopens(applyCommand(newMapDocument('Town'), right.command));
   });
 });
