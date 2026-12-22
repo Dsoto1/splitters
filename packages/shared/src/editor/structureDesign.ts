@@ -252,11 +252,36 @@ function unpackCommands(doc: MapDocument, library: SetPieceLibrary): EditCommand
 }
 
 /**
+ * The structure's props and lights taken along when it was turned, mirrored or moved as a whole on the scratch map (R,
+ * M, an arrow key, a drag, another level): each stays where it stood against its walls, as on a copy on the map. (Left
+ * where they lay, a crate in front of a wall ended up inside the room on every copy, since Save writes what the designer
+ * shows: 2026-12-22.) One moved by the same step, selected with the structure, goes by the structure too. Null when there
+ * is nothing to take along. A structure that grows west or south has its placement moved as well, and stands still.
+ */
+function carriedThings(before: MapDocument, after: MapDocument, library: SetPieceLibrary): EditCommand | null {
+  const was = designedBuilding(before, library);
+  const now = was && buildingsOn(after, library).find((b) => b.placement.id === was.placement.id);
+  if (!was || !now || now.def !== was.def) return null;
+  const [P, Q] = [was.placement, now.placement];
+  const pose = (p: SetPiecePlacement) => [...anchorBays(p), p.z, p.rotation, !!p.mirror].join();
+  if (pose(P) === pose(Q)) return null;
+  const left = new Map(after.entities.filter(isThing).map((e) => [e.id, e]));
+  const moved = before.entities.filter(isThing).flatMap((e) => {
+    const here = left.get(e.id);
+    if (!here) return [];
+    const t = thingInFrame(P, was.def, e);
+    return [[here, { ...here, position: placePoint({ ...Q, z: Q.z - P.z, lift: 0 }, was.def, t.position), yaw: placeYaw(Q, t.yaw) }] as const];
+  });
+  return moved.length ? { kind: 'updateEntities', before: moved.map((m) => m[0]), after: moved.map((m) => m[1]) } : null;
+}
+
+/**
  * A command on the scratch map with every building it leaves joined into one (the structure): a room drawn apart, or a
  * basement drawn under the ground storey, joins it in the same undo step (the join rule of section 11 holds for parts
- * that touch; the designer holds one structure), and so does a structure pasted there, with its props and lights. The
- * ground grows when the structure nears its edge. Throws, with the reason in plain words, for what a structure can't
- * hold, and for more than a map holds in one: taken in, or left apart, Save would lose it.
+ * that touch; the designer holds one structure), and so does a structure pasted there, with its props and lights. Its
+ * own props and lights go along when it is turned or moved as a whole (carriedThings). The ground grows when the
+ * structure nears its edge. Throws, with the reason in plain words, for what a structure can't hold, and for more than a
+ * map holds in one: taken in, or left apart, Save would lose it.
  */
 export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: SetPieceLibrary = builtInSetPieces()): EditCommand {
   let after: MapDocument;
@@ -266,6 +291,11 @@ export function withDesignJoined(doc: MapDocument, cmd: EditCommand, library: Se
     return cmd;
   }
   const commands: EditCommand[] = [cmd];
+  const carried = carriedThings(doc, after, library);
+  if (carried) {
+    commands.push(carried);
+    after = applyCommand(after, carried);
+  }
   for (const c of unpackCommands(after, library)) {
     commands.push(c);
     after = applyCommand(after, c);

@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
 - Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
 - Fixed: in MapMaker's Structure Designer, moving the structure about (arrow keys, a drag) no longer moves its copies on the map when you save. One arrow step moved each of them 8 m.
+- Fixed: in MapMaker's Structure Designer, a structure you turn, mirror or move takes its props and lights along. They stayed behind, and Save then put them in the wrong place on every copy.
 - Fixed: in MapMaker's Structure Designer, Test structure starts you at the first door of a structure you turned or mirrored there, too. It started you at another side of it.
 - Changed: MapMaker's Structure Designer no longer shows the rows that belong to one copy on the map (where it stands, its ground, mirror and turn, breakable walls); its Save never took them.
 - Fixed: in MapMaker, the Structure Designer says so when you want to shape or paint its ground or change a map setting there; it took it, and Save left it out.

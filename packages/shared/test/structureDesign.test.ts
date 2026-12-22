@@ -19,6 +19,7 @@ import {
   designerMap,
   designerOutline,
   dressBuildingCommand,
+  EditHistory,
   outlineEntries,
   pasteCommand,
   expandSetPieces,
@@ -57,6 +58,7 @@ import {
   type MapEntity,
   type PlayedTrim,
   type SetPieceDefinition,
+  type SetPiecePlacement,
   type TerrainData,
 } from '../src/index.ts';
 
@@ -522,6 +524,82 @@ describe('a structure moved about in the designer (arrow keys, a drag)', () => {
     const before = map.setPieces![0]!;
     const after = anew.setPieces!.find((q) => q.id === before.id)!;
     expect(after.x * 2 + (after.bay?.[0] ?? 0) - (before.x * 2 + (before.bay?.[0] ?? 0))).toBe(1);
+  });
+});
+
+describe('its props and lights go along when the structure is turned, mirrored or moved as a whole in the designer', () => {
+  // In its frame: a crate in front of its south wall, one inside by the east wall, a lamp in the north-west bay.
+  const THINGS = [
+    { kind: 'prop', model: 'prop.cargo_wooden_crate', position: [5, 0, -5.25], yaw: Math.PI / 2, scale: 1, solid: true, tint: null },
+    { kind: 'prop', model: 'prop.cargo_wooden_crate', position: [6.5, 0, 1.25], yaw: 0.5, scale: 1, solid: true, tint: null },
+    { kind: 'light', position: [-2, 2.75, 2.5], yaw: 0, color: '#fff1d6', intensity: 1, range: 10, fixture: 'ceiling' },
+  ] as never[];
+  const def = { ...buildingDefinition('local.gatehouse', 'Gatehouse', { ...GATEHOUSE, things: THINGS }), category: 'My structures' } as Built;
+  /** The map with copies turned 0, 1 and 2 quarters, the second mirrored. */
+  const town = (): MapDocument => {
+    const doc = { ...mapWithCopies(), setPieceDefs: [def] };
+    return { ...doc, setPieces: doc.setPieces!.map((p, i) => (i === 1 ? { ...p, mirror: true } : p)) };
+  };
+  const placed = (doc: MapDocument) => doc.setPieces!.find((p) => p.id === DESIGN_PLACEMENT)!;
+  const posed = (doc: MapDocument, by: Partial<SetPiecePlacement>): EditCommand => ({ kind: 'updateSetPieces', before: [placed(doc)], after: [{ ...placed(doc), ...by }] });
+  /** Everything the map's copies show: each part and thing, where it stands and how it faces. */
+  const shown = (doc: MapDocument) =>
+    expandSetPieces(doc, lib)
+      .map.entities.map((e) => `${e.id.replace(/_\d+$/, '')} ${e.kind} ${e.position.map((v) => (Math.round(v * 100) / 100 + 0).toFixed(2))} ${'yaw' in e ? Math.round(Math.cos(e.yaw) * 500) + Math.round(Math.sin(e.yaw) * 500) / 1000 : ''}`)
+      .sort();
+  const saved = (map: MapDocument, start: DesignPlace, doc: MapDocument) => {
+    const d = designedStructure(doc, lib)!;
+    return applyCommand(map, saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: movedInFrame(start, d) }).command);
+  };
+  const steps: Record<string, (doc: MapDocument) => EditCommand | { command: EditCommand } | { error: string }> = {
+    R: (doc) => rotateSetPieceCommand(doc, DESIGN_PLACEMENT, 1, undefined, lib),
+    M: (doc) => mirrorSetPieceCommand(doc, DESIGN_PLACEMENT, undefined, lib),
+    'an arrow key': (doc) => posed(doc, { x: placed(doc).x + 1 }),
+    'a drag': (doc) => posed(doc, { x: placed(doc).x - 1, y: placed(doc).y + 1, bay: [1, 1] }),
+  };
+  const ways = [['R'], ['R', 'R'], ['R', 'R', 'R'], ['M'], ['R', 'M'], ['M', 'R', 'R', 'R'], ['an arrow key'], ['a drag'], ['a drag', 'R', 'M', 'an arrow key']];
+
+  it.each(ways.map((w) => [w.join(', '), w] as const))('%s: nothing changes on the map', (_name, way) => {
+    const map = town();
+    const start = designerMap(def, { map });
+    const doc = way.reduce((d, w) => run(d, steps[w]!(d)), start.doc);
+    expect(designedStructure(doc, lib)!.building.things!.map((t) => [t.position, +t.yaw.toFixed(4)])).toEqual((THINGS as { position: number[]; yaw: number }[]).map((t) => [t.position, +t.yaw.toFixed(4)]));
+    expect(shown(saved(map, start, doc))).toEqual(shown(map));
+  });
+
+  it('a level up: they go up with its floors', () => {
+    const start = designerMap(def);
+    const things = designedStructure(run(start.doc, posed(start.doc, { z: 1 })), lib)!.building.things!;
+    expect(things.map((t) => t.position[1])).toEqual([4, 4, 6.75]);
+  });
+
+  it('a prop selected with the structure goes by it too, whatever the same step does with the prop', () => {
+    const start = designerMap(def);
+    const crate = start.doc.entities.find((e) => e.kind === 'prop')!;
+    const both: EditCommand = { kind: 'batch', commands: [ok(rotateSetPieceCommand(start.doc, DESIGN_PLACEMENT, 1, undefined, lib)) as EditCommand, { kind: 'updateEntities', before: [crate], after: [{ ...crate, position: [0, 0, 9] }] }] };
+    expect(run(start.doc, both).entities).toEqual(run(start.doc, rotateSetPieceCommand(start.doc, DESIGN_PLACEMENT, 1, undefined, lib)).entities);
+  });
+
+  it('one step, and Undo takes all of it back', () => {
+    const { doc } = designerMap(def);
+    const history = new EditHistory(doc);
+    history.execute('Rotate', withDesignJoined(doc, ok(rotateSetPieceCommand(doc, DESIGN_PLACEMENT, 1, undefined, lib)) as EditCommand, lib));
+    expect(history.doc.entities).not.toEqual(doc.entities);
+    history.undo();
+    expect(history.doc).toEqual(doc);
+  });
+
+  it('control: they stay where they lie as the structure grows west and south, gets a roof, or one of them is moved', () => {
+    const { doc } = designerMap(def);
+    const [x, y] = [placed(doc).x * 2 + (placed(doc).bay?.[0] ?? 0), placed(doc).y * 2 + (placed(doc).bay?.[1] ?? 0)];
+    const things = (d: MapDocument) => d.entities.filter((e) => e.kind !== 'spawn');
+    const grown = run(doc, roomCommand(doc, { x0: x - 2, y0: y - 2, x1: x, y1: y - 1 }, 0, 'room', lib));
+    expect(designedStructure(grown, lib)!.building.storeys).not.toEqual(designedStructure(doc, lib)!.building.storeys);
+    expect(things(grown)).toEqual(things(doc));
+    expect(things(run(doc, setRoofCommand(doc, DESIGN_PLACEMENT, 'gable', lib)))).toEqual(things(doc));
+    const crate = things(doc)[0]!;
+    const aside = { ...crate, position: [crate.position[0] + 1, 0, crate.position[2]] as [number, number, number] };
+    expect(things(run(doc, { kind: 'updateEntities', before: [crate], after: [aside] }))[0]).toEqual(aside);
   });
 });
 
