@@ -1,0 +1,32 @@
+// bot-report with fixed Proximity Mines on the floor; nothing of this is in the game. From packages/server:
+//   ARM=main LAYOUT=l.json SWAP=0 OUT=c.json npx tsx run.ts <bot-report's arguments>
+// ARM: none | main (stop at every mine) | own | shoot | round | both | ignore (no mine a hazard: a bound only)
+import { readFileSync, writeFileSync } from 'node:fs';
+const T = new URL('../../../packages/shared/src/', import.meta.url).href;
+const { Match }: any = await import(`${T}match.ts`), { BOT_SWITCHES }: any = await import(`${T}bots/brain.ts`), { THROWABLE_DEFS, throwableWeaponId }: any = await import(`${T}sim/weapons.ts`);
+const { ARM = 'none', LAYOUT, SWAP, OUT } = process.env, P = Match.prototype, D3 = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+BOT_SWITCHES.minePass = ARM !== 'main'; BOT_SWITCHES.mineRound = ARM === 'round' || ARM === 'both'; BOT_SWITCHES.minePop = ARM === 'shoot' || ARM === 'both';
+if (ARM === 'ignore') P.armedMines = () => [];
+const spots0 = LAYOUT ? JSON.parse(readFileSync(LAYOUT, 'utf8')) : [], all: any[] = [], step = P.step;
+P.step = function (this: any) {
+  if (spots0.length && this.phase === 'playing') {
+    if (!this.fx) all.push([this, (this.fx = { s: spots0.map((l: any) => ({ pos: l.pos, side: SWAP === '1' ? 1 - l.side : l.side, id: -1, gone: -1e9, near: new Map() })), ticks: 0, standing: 0, gone: 0, alive: 0, inBlast: 0, walked: spots0.map(() => 0) })]);
+    const f = this.fx, live = new Map(this.projectiles.map((p: any) => [p.id, p])), who = this.actors(), sides = [...new Set(who.map((c: any) => c.faction))].filter((x) => x !== null).sort(); f.ticks++;
+    const armed = f.s.map((s: any) => live.get(s.id)).filter((p: any) => p && this.tick >= p.armAt);
+    for (const c of who) if (c.alive && !c.mount && c.bot) { f.alive++; if (armed.some((p: any) => D3({ x: c.move.pos.x, y: c.move.pos.y + 0.9, z: c.move.pos.z }, p.pos) < 4 && this.hostile(this.firedBy(p), c))) f.inBlast++; }
+    f.s.forEach((s: any, i: number) => {
+      // Visits: a bot of the side the mine is against coming within 6 m of the place (once each 5 s), mine standing or not.
+      for (const c of who) if (c.alive && !c.mount && c.faction !== sides[s.side] && D3(c.move.pos, s.pos) < 6) { if (this.tick - (s.near.get(c.slot) ?? -1e9) > 300) f.walked[i]++; s.near.set(c.slot, this.tick); }
+      if (ARM === 'none') return;
+      if (s.id >= 0 && live.has(s.id)) return void f.standing++;
+      if (s.id >= 0) { s.id = -1; s.gone = this.tick; f.gone++; }
+      if (this.tick - s.gone < 1800 || who.some((c: any) => c.alive && D3(c.move.pos, s.pos) < 6)) return;
+      const by = who.find((c: any) => c.faction === sides[s.side]); if (!by) return;
+      s.id = this.nextProjectileId++;
+      this.projectiles.push({ id: s.id, owner: by.slot, by, side: by.faction, spec: THROWABLE_DEFS.mine.projectile, weapon: throwableWeaponId('mine'), pos: { ...s.pos }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: this.tick + 72 });
+    });
+  }
+  return step.call(this);
+};
+process.on('exit', () => OUT && writeFileSync(OUT, JSON.stringify(all.map(([m, f]) => { const b = m.combatants().map((c: any) => c.bot).filter(Boolean), sum = (k: string) => b.reduce((a: number, x: any) => a + (x[k] ?? 0), 0); return { standing: f.standing / f.ticks, gone: f.gone, alive: f.alive, inBlast: f.inBlast, walked: f.walked, rounds: sum('minesRounded'), vias: 0, pops: sum('proxPopped') }; }))));
+await import('../../../packages/server/src/tools/bot-report.ts');

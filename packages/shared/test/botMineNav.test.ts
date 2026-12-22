@@ -79,7 +79,7 @@ describe('bots and Proximity Mines', () => {
     expect(v.get(bots[1].slot).mines).toEqual([p.id]);
   });
   /** A bot sent 28 m down a yard `w` tiles wide with a mine half way, laid by a teammate or an enemy. */
-  function walk(w: number, whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void) {
+  function walk(w: number, whose: 'mate' | 'foe', seconds: number, more?: (m: Any, bot: Any, t: number, mine: Any) => void, size = 1, from = 0) {
     const m: Any = new Match(yard(w), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, 2);
     const foe = m.addHuman('far')!;
     const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
@@ -91,7 +91,8 @@ describe('bots and Proximity Mines', () => {
     bot.weapons.set(weaponCode(def), { def, mag: 30, reserve: 90, alt: 0 });
     bot.current = weaponCode(def);
     const z = w > 1 ? 8 : 0;
-    bot.move = { ...bot.move, pos: { x: 0, y: 0, z }, velY: 0 };
+    bot.move = { ...bot.move, pos: { x: from, y: 0, z }, velY: 0 };
+    bot.size = size;
     const mine = plant(m, whose === 'mate' ? (mate ?? bot) : foe, { x: 14, y: 0, z });
     const goal = { x: 28, y: 0, z };
     const brain = bot.bot;
@@ -106,7 +107,7 @@ describe('bots and Proximity Mines', () => {
       }
     };
     const start = bot.health;
-    const out = { near: Infinity, goneAt: Infinity, there: Infinity, unhurt: true };
+    const out = { near: Infinity, goneAt: Infinity, there: Infinity, unhurt: true, rounds: 0 };
     const d = () => Math.hypot(bot.move.pos.x - 14, bot.move.pos.z - z);
     for (let k = 0; k < 60 * seconds && out.there === Infinity; k++) {
       foe.move = { ...foe.move, pos: { x: 32, y: 0, z: 90 } };
@@ -114,7 +115,10 @@ describe('bots and Proximity Mines', () => {
       more?.(m, mate ?? bot, k, mine);
       m.step();
       if (m.projectiles.some((x: Any) => x.id === mine.id)) out.near = Math.min(out.near, d());
-      else if (out.goneAt === Infinity) out.goneAt = d();
+      else if (out.goneAt === Infinity) {
+        out.goneAt = d();
+        out.rounds = 120 - bot.weapons.get(bot.current).mag - bot.weapons.get(bot.current).reserve;
+      }
       if (Math.hypot(bot.move.pos.x - goal.x, bot.move.pos.z - goal.z) < 2) out.there = k / 60;
     }
     out.unhurt = bot.health === start;
@@ -140,6 +144,13 @@ describe('bots and Proximity Mines', () => {
     expect(r.goneAt).toBeLessThan(15);
     expect(r.there).toBeLessThan(12);
     expect(r.unhurt).toBe(true);
+  });
+  it.each([0.78, 1.18])('a body of size %f hits it from just outside its blast: it aims from its own eye', (size) => {
+    const r = walk(1, 'foe', 15, undefined, size, 9.4);
+    expect(r.rounds).toBeLessThan(4);
+    expect(r.goneAt).toBeGreaterThan(4);
+    expect(r.goneAt).toBeLessThan(15);
+    expect(r.there).toBeLessThan(12);
   });
   it('doesn\'t shoot it with a teammate in its blast: it waits, and shoots once they are out', () => {
     let early = false;

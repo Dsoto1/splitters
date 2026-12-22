@@ -3940,7 +3940,10 @@ export class BotBrain {
       right = 0;
       sprint = false;
       doing = 'hazard';
-      const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
+      // (Its own eye, where its rounds start: a small body's is lower, and from close up its rounds went into the ground
+      // short of the mine. A Gravity Inverter is still aimed at from a full-size eye.)
+      const from = view.prox?.some((m) => m.id === pop.id) ? ctx.eye : { x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z };
+      const a = lookAngles(from, { x: pop.pos.x, y: pop.pos.y + 0.1, z: pop.pos.z });
       this.yaw = yaw0;
       this.pitch = pitch0;
       this.turnToward(a.yaw, a.pitch);
