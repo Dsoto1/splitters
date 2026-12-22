@@ -16,16 +16,16 @@ for (const mines of [0, 1, 2, 3]) for (const seed of seeds!.split(',').map(Numbe
   const post = { x: 72, y: 0, z: 8 }, far = { x: 4, y: 0, z: 8 }, put = (c: any, p: any) => (c.move = { ...c.move, pos: { ...p }, velY: 0 });
   const go = (c: any, goal: any) => { const act = c.bot.act; c.bot.act = function (v: any, ...r: any[]) { const f = this.followPathTo; this.followPathTo = (vv: any) => f.call(this, vv, goal, false); try { return act.call(this, v, ...r); } finally { delete this.followPathTo; } }; };
   go(d, post); for (const a of at) go(a, post); put(d, post); at.forEach((a, i) => put(a, { ...far, z: 2 + 4 * i }));
-  const s = Array.from({ length: mines }, (_, i) => ({ x: 30 + 12 * i, id: -1, gone: -1e9 })), was = new Map<any, boolean>([d, ...at].map((c) => [c, true])), out = { through: 0, holderDeaths: 0, attackerDeaths: 0, byMine: 0, gone: 0 }, inn = new Set<any>();
-  const kill = m.damage; m.damage = function (v: any, n: number, a: any, w: string, ...r: any[]) { const alive = v.alive; kill.call(this, v, n, a, w, ...r); if (alive && !v.alive && w === throwableWeaponId('mine') && at.includes(v)) out.byMine++; };
+  const s = Array.from({ length: mines }, (_, i) => ({ x: 30 + 12 * i, id: -1, gone: -1e9 })), was = new Map<any, boolean>([d, ...at].map((c) => [c, true])), out = { through: 0, holderDeaths: 0, attackerDeaths: 0, byMine: 0, gone: 0, mineHits: 0, mineDamage: 0, crossSeconds: 0 }, born = new Map<any, number>(at.map((c) => [c, 0])), inn = new Set<any>();
+  const kill = m.damage; m.damage = function (v: any, n: number, a: any, w: string, ...r: any[]) { const alive = v.alive, hp = v.health + (v.armor ?? 0); kill.call(this, v, n, a, w, ...r); if (w === throwableWeaponId('mine') && at.includes(v)) { out.mineHits++; out.mineDamage += hp - Math.max(0, v.health) - (v.armor ?? 0); } if (alive && !v.alive && w === throwableWeaponId('mine') && at.includes(v)) out.byMine++; };
   const rifle = X.getWeapon('core.rifle'), code = X.weaponCode(rifle);
   for (let k = 0; k < 7200; k++) {
     for (const c of [d, ...at]) if (c.alive) { let w = c.weapons.get(code); if (!w) { c.weapons.clear(); c.weapons.set(code, (w = { def: rifle, mag: rifle.magazine, reserve: 90, alt: 0 })); c.current = code; } w.reserve = 90; }
     for (const p of s) { const live = m.projectiles.some((q: any) => q.id === p.id); if (p.id >= 0 && !live) { p.id = -1; p.gone = k; out.gone++; }
       if (p.id < 0 && k - p.gone > 1200) { p.id = m.nextProjectileId++; m.projectiles.push({ id: p.id, owner: d.slot, by: d, side: d.faction, spec: THROWABLE_DEFS.mine.projectile, weapon: throwableWeaponId('mine'), pos: { x: p.x, y: 0, z: 8 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: m.tick + 72 }); } }
     m.step();
-    for (const c of [d, ...at]) { if (was.get(c) && !c.alive) { if (c === d) out.holderDeaths++; else out.attackerDeaths++; inn.delete(c); } if (!was.get(c) && c.alive) put(c, c === d ? post : far); was.set(c, c.alive); }
-    for (const a of at) if (a.alive && a.move.pos.x > 65 && !inn.has(a)) { inn.add(a); out.through++; }
+    for (const c of [d, ...at]) { if (was.get(c) && !c.alive) { if (c === d) out.holderDeaths++; else out.attackerDeaths++; inn.delete(c); } if (!was.get(c) && c.alive) { put(c, c === d ? post : far); born.set(c, k); } was.set(c, c.alive); }
+    for (const a of at) if (a.alive && a.move.pos.x > 65 && !inn.has(a)) { inn.add(a); out.through++; out.crossSeconds += (k - born.get(a)!) / 60; }
   }
   console.log(JSON.stringify({ arm, mines, seed, ...out }));
 }
