@@ -1,6 +1,6 @@
 #!/bin/bash
-# Team damage on: whom do mines hurt? Today, friendly rule only, both rules; the same layouts and seeds, sides swapped.
-cd "$(dirname "$0")"; D=$PWD; mkdir -p out-ff
-for s in 25,26,27,28 29,30,31,32; do for m in riot_junction runway_nine; do for a in main both own; do for w in 0 1; do O=$D/out-ff/$a-$m-koth-$w-${s%%,*}; [ -s $O.json ] && continue
-  (cd ../../../packages/server && FF=on ARM=$a LAYOUT=$D/layout-$m.json SWAP=$w OUT=$O.counters.json npx tsx $D/run.ts $m --mode=core.koth --seeds=$s --seconds=180 --quiet --json=$O.json > $O.log 2>&1) || echo "FAIL $O"
-done; done; done; done; echo FF-DONE
+# Team damage on: whom do mines hurt, and by whose doing? From this folder: TREE=<checkout> ARM=main|own|both SEEDS=25,26,27,28 OUTD=<dir> ff.sh
+# (the script is copied into the tree's docs/core-feel/zz-mine, which is never committed). Two jobs at a time.
+D="$(cd "$(dirname "$0")" && pwd)"; Z=$TREE/docs/core-feel/zz-mine; mkdir -p $Z $OUTD; cp $D/run.ts $Z/; cd $TREE/packages/server
+for m in riot_junction runway_nine; do for w in 0 1; do echo $m $w; done; done | xargs -P ${P:-2} -L1 bash -c 'O=$OUTD/$ARM-$2-koth-$3-${SEEDS%%,*}; FF=on LAYOUT=$0/layout-$2.json SWAP=$3 OUT=$O.counters.json npx tsx $1/run.ts $2 --mode=core.koth --seeds=$SEEDS --seconds=180 --quiet --json=$O.json > $O.log 2>&1 || echo "FAIL $O"' $D $Z
+echo "DONE $ARM $SEEDS"
