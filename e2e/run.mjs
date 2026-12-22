@@ -17154,7 +17154,7 @@ async function arsenalFlow(browser) {
   check(/•/.test(bar ?? ''), `the weapon bar shows several weapons in a slot (${bar}${kit})`);
   // The host's "Mix up weapon pickups" (pause menu → Host): a fixed weapon pickup turns into another weapon of
   // its category (its roll pool is the category's pickups, holding both), at once, and the client draws it.
-  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id]));
+  const fixed = await sim(page, (m) => m.pickups.filter((p) => p.item.effect.kind === 'weapon' && !p.entity.keepFixed).map((p) => [p.id, p.item.id, p.rolls]));
   // Their guns loaded first (drawing one again must not take the shared gun materials with it).
   await page.waitForFunction((ids) => ids.every(([id]) => window.__cs.view.pickupPartDrawn(id, '_gun')), fixed, { timeout: T(15000) }).catch(() => {});
   await page.evaluate(() => {
@@ -17164,10 +17164,13 @@ async function arsenalFlow(browser) {
     // It applies live: Apply now, in the Host tab's foot.
     document.getElementById('hc-apply')?.click();
   });
-  const mixed = await simWait(page, (m, _me, ids) => ids.every(([id, was]) => {
+  // (The mix-up's own roll is always another weapon; one a bot has taken since rolled again, and may have come back as
+  // what was placed. With bots walking about that is soon true of one of them.)
+  const unmixed = (m, _me, ids) => ids.filter(([id, was, rolls]) => {
     const p = m.pickups.find((q) => q.id === id);
-    return p.item.id !== was && p.pool?.includes(p.item) && p.pool.includes(p.placed);
-  }), fixed, T(10000));
+    return !(p.pool?.includes(p.item) && p.pool.includes(p.placed) && (p.item.id !== was || p.rolls > rolls + 1));
+  }).map(([id]) => id);
+  const mixed = await until(async () => !(await sim(page, unmixed, fixed)).length, T(10000));
   const [firstId] = fixed[0] ?? [];
   // What it holds now, as the match has it each time asked: a bot taking it rolls it again (it comes back as
   // something new), so the client is waited on for the match's current roll, not the first one.
@@ -17177,7 +17180,7 @@ async function arsenalFlow(browser) {
     now = await lies();
     return (await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)) === now;
   }, T(10000));
-  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now})`);
+  check(fixed.length > 0 && mixed && drawn, `the host's mix-up swaps every fixed weapon pickup for another of its category, drawn by the client (${fixed.length} pickups; ${firstId}: ${fixed[0]?.[1]} → ${now}${mixed ? '' : `; not mixed: ${await sim(page, unmixed, fixed)}`}${drawn ? '' : `; drawn as ${await page.evaluate((id) => window.__cs.view.pickupItem(id), firstId)}`})`);
   // A pickup drawn again as another gun leaves the shared gun materials alone: your own first-person gun keeps its textures.
   const fpTex = await page.evaluate(() => {
     const v = window.__cs.view;
