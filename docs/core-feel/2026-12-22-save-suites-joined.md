@@ -22,9 +22,11 @@ the other runs to its end, then the held one goes on; every step, both tabs, bot
   next page's scan for files on no list finds it.
 - The reading shows B only what has reached its process: a save finished just before it can still be missed when B is
   busy. The red run fits this, but its drafts weren't printed, so that it was this isn't proven. The suite prints them now.
-- No fix made. Possible: take such a file in as the saved map when nothing else is known of its id (no map, no delete
+- **No fix (the lead, 15:48 UTC): nothing is lost and the draft says where it came from.** Possible: take such a file in as the saved map when nothing else is known of its id (no map, no delete
   note). The catch: what a half-done delete left would then come back as a saved map, not as a draft.
 
 ## The library suite brought in line
 "A note without a token deletes by time and length" is the rule from before MR06-L (ecd9e89c4): such a note now keeps a
-copy that has a token. The case demands that, with exact bytes.
+copy that has a token. The case demands that, with exact bytes. The move cases pass on the saved map or a recovered
+draft with this save's exact bytes, print which, and are red only on neither; which order gives which is held exactly by
+the 30 orders.

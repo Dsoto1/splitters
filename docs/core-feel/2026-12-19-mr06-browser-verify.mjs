@@ -259,8 +259,12 @@ async function move(when, what) {
   }
   const found = await fresh(ctx, wrote.id);
   const other = what === 'new' ? await fresh(ctx, 'map_x') : null;
-  const ok = wrote.ok && found.text === wrote.text && (!other || other.saved === 'Rev 1');
-  record(`MR06 move: ${what === 'overwrite' ? 'an overwrite' : 'a new map'} saved ${when} the move is what a fresh page opens, exact bytes`, ok, `save ${wrote.ok}, fresh ${found.saved}, versions [${found.versionNames}], drafts [${found.drafts.map((d) => (d.text === wrote.text ? 'this save, exact bytes' : d.id ?? d.key))}]${other ? `, map_x ${other.saved}` : ''}`);
+  // Either is no loss (decided 2026-12-22): the saved map, or a recovered draft with this save's exact bytes, which is
+  // where it lands when the move's clean-up takes the list away with this save's entry on it. Which of the two belongs
+  // to which order of steps is held exactly by 2026-12-22-mr06-move-orders.mjs.
+  const as = found.text === wrote.text ? 'the saved map' : found.drafts.some((d) => d.text === wrote.text) ? 'a recovered draft' : 'NOWHERE';
+  const ok = wrote.ok && as !== 'NOWHERE' && (!other || other.saved === 'Rev 1');
+  record(`MR06 move: ${what === 'overwrite' ? 'an overwrite' : 'a new map'} saved ${when} the move is on a fresh page, exact bytes`, ok, `as ${as}; save ${wrote.ok}, fresh ${found.saved}, versions [${found.versionNames}], drafts [${found.drafts.map((d) => (d.text === wrote.text ? 'this save, exact bytes' : d.id ?? d.key))}]${other ? `, map_x ${other.saved}` : ''}`);
   await ctx.close();
 }
 
