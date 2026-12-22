@@ -21,5 +21,6 @@ so no real page was used; two real pages over a network are **not run**.
 - A second ladder, a ship's on Iron Tide, was started too low to be reached: no corrections in any order, and it says
   nothing about ladders.
 
-It can only happen in a friend's match where one of the two has kept a page open from before the update.
+It takes a friend's match where one of the two has kept a page open from before the update, or a player's own Dedicated host
+that hasn't been updated. The earlier look at a real host and page (docs/GUNPLAY_SPEC.md) ran at about 10 frames a second.
 The run, its set-up and the reading: `2026-12-22-pool-two-versions/` (as text; they name this container's folders).
