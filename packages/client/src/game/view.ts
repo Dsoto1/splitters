@@ -2234,7 +2234,7 @@ export class GameView {
     const t = doc.terrain;
     this.weatherGround = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
     this.border?.dispose();
-    this.border = new BorderVisuals(this.scene, styler, this.models);
+    this.border = new BorderVisuals(this.scene, styler, this.models, { shadowSets: perfOn('smallcasters') && perfOn('forestshadows') && loadGraphicsQuality() !== 'low' });
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes);
     this.city.setMap(doc);
