@@ -24,8 +24,8 @@ holds zero. **Result: in.** Mean 110.2 → 111.9 s, difference +1.7 s, interval 
 | Rounds finished | 18 | 16 |
 | Mean of all rounds | 107.3 s | 111.9 s |
 | Rounds that ran to the 150 s limit | 3 | 2 |
-| Won by embers / tide | 4 / 14 | 4 / 12 |
 | Frag Grenade kills | 7 | 8 |
 
-Seen in both trees, so not from the fixes: **tide wins about three rounds of four here** (14 of 18, 12 of 16; the same seeds, so not two
-separate proofs). For whoever owns the map.
+Taken out (11:45 UTC): a row and a paragraph on which team won. `bot-report` gives every Berserker and Coward to one team and every
+Marksman and Wanderer to the other, unlike the game, so it can't say which side a map favours (AS-B4-DEAL in QUEUE). Before-and-after
+comparisons stand: both trees had the same dealing.

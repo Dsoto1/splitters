@@ -7,6 +7,7 @@ import { hubAddress, hubSetting } from './hub.ts';
 import { baseIceServers, loadRelay, sessionIce } from './relay.ts';
 import { makeJoinCode } from './joinCode.ts';
 import { netProbe } from './netProbe.ts';
+import { noteLink, watchBroker, watchLink } from './linkLog.ts';
 import { playerKey } from './playerKey.ts';
 import { myParty } from './party.ts';
 import { emblemAndTitle, myRankPoints } from '../careerStats.ts';
@@ -44,11 +45,15 @@ function peerOptions(config: RTCConfiguration): PeerOptions {
 
 let chunkIds = 0;
 
+/** PeerJS closes the connection, saying nothing, when the browser refuses a send: noted for the link's record. */
+const refused = (bytes: number): void => noteLink(`a send of ${bytes} bytes was refused: PeerJS closed the link`);
+
 /** Pieces of a compressed stream (the match host compressed them: matchHost.ts sinkTo), as they are. */
 function sendPieces(conn: DataConnection, pieces: Uint8Array[]): void {
   if (!conn.open) return;
   const t0 = netProbe.on ? performance.now() : 0;
   for (const piece of pieces) conn.send(piece);
+  if (!conn.open) refused(pieces.reduce((n, p) => n + p.length, 0));
   if (netProbe.on) {
     netProbe.sent++;
     for (const piece of pieces) netProbe.sentBytes += piece.length;
@@ -58,10 +63,13 @@ function sendPieces(conn: DataConnection, pieces: Uint8Array[]): void {
 
 function sendText(conn: DataConnection, text: string): void {
   if (!conn.open) return;
-  if (text.length <= CHUNK) return void conn.send(text);
-  const id = ++chunkIds;
-  const n = Math.ceil(text.length / CHUNK);
-  for (let i = 0; i < n; i++) conn.send(`\u0001${id}|${i}|${n}|${text.slice(i * CHUNK, (i + 1) * CHUNK)}`);
+  if (text.length <= CHUNK) conn.send(text);
+  else {
+    const id = ++chunkIds;
+    const n = Math.ceil(text.length / CHUNK);
+    for (let i = 0; i < n; i++) conn.send(`\u0001${id}|${i}|${n}|${text.slice(i * CHUNK, (i + 1) * CHUNK)}`);
+  }
+  if (!conn.open) refused(text.length);
 }
 
 /**
@@ -73,13 +81,26 @@ function onText(conn: DataConnection, cb: (text: string) => void, o: { limits: R
   conn.on('data', textHandler(conn, cb, o));
 }
 
-/** onText's handler for one link's data, for links that deliver it themselves (linkFor keeps what came early). */
-function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limits: ReassemblyLimits; guard?: MessageGuard; wire?: (bytes: number) => void }): (data: unknown) => void {
+/** onText's handler for one link's data, for links that deliver it themselves (linkFor keeps what came early) and for the tests. */
+export function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limits: ReassemblyLimits; guard?: MessageGuard; wire?: (bytes: number) => void }): (data: unknown) => void {
   const parts = new Reassembler(o.limits);
   let unzip: Unzipper | null = null;
-  const abuse = (why: string) => {
+  const abuse = (why: string, noted = why) => {
     console.warn(`closing a connection: ${why}`);
+    noteLink(`we close it: ${noted}`);
     conn.close();
+  };
+  /**
+   * A whole message to the game. One it can't take closes the link too. A parse error quotes the message, so it is said in
+   * fixed words; another error is the game's own fault, and only the console has its words (the link's record never).
+   */
+  const hand = (text: string) => {
+    try {
+      cb(text);
+    } catch (e) {
+      const unread = "a message we couldn't read";
+      abuse(e instanceof SyntaxError ? unread : `a message we couldn't use: ${(e as Error).message}`, unread);
+    }
   };
   return (data) => {
     if (!conn.open) return;
@@ -97,13 +118,13 @@ function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limi
           netProbe.recvBytes += bytes.length;
           if (text !== null) netProbe.recvChars += text.length;
         }
-        if (text !== null) cb(text);
+        if (text !== null) hand(text);
         return;
       }
       const text = String(data);
       o.wire?.(text.length);
       const whole = parts.add(text);
-      if (whole !== null) cb(whole);
+      if (whole !== null) hand(whole);
     } catch (e) {
       abuse((e as Error).message);
     }
@@ -113,7 +134,7 @@ function textHandler(conn: DataConnection, cb: (text: string) => void, o: { limi
 /** A friend's link holds this many messages that come before the match listens (a successor's code, before it hosts). */
 const EARLY_MESSAGES = 32;
 
-function linkFor(conn: DataConnection): RemoteLink {
+function linkFor(conn: DataConnection, who: string): RemoteLink {
   // Friends that ask for it (every current client) get the compressed stream: the match host compresses it
   // (in its worker) and hands over pieces; what the page says itself goes as a plain piece between them.
   const zip = (conn.metadata as { z?: number } | undefined)?.z === 1;
@@ -121,6 +142,7 @@ function linkFor(conn: DataConnection): RemoteLink {
   let deliver: ((data: unknown) => void) | null = null;
   const early: unknown[] = [];
   conn.on('data', (data) => (deliver ? deliver(data) : early.length < EARLY_MESSAGES && early.push(data)));
+  conn.once('data', () => noteLink(`${who}: first message`));
   return {
     zip,
     send: (text) => (zip ? sendPieces(conn, [plainPiece(text)]) : sendText(conn, text)),
@@ -134,7 +156,10 @@ function linkFor(conn: DataConnection): RemoteLink {
       conn.on('close', cb);
       conn.on('error', cb);
     },
-    close: () => conn.close(),
+    close: () => {
+      if (conn.open) noteLink(`${who}: we close it`);
+      conn.close();
+    },
     // The browser's own network threads keep the connection up while the friend's page is busy.
     connected: () => linkUp(conn),
   };
@@ -151,6 +176,8 @@ function linkUp(conn: DataConnection): boolean {
 export class PeerHost implements HostLink {
   private peer?: Peer;
   private readonly links = new Map<string, DataConnection>();
+  /** Friends' links so far, to tell them apart in the links' record (linkLog.ts). */
+  private count = 0;
   private readonly config: RTCConfiguration = { iceServers: baseIceServers() };
   private refresh?: number;
   code = '';
@@ -197,24 +224,30 @@ export class PeerHost implements HostLink {
       const tryCode = (attempt: number) => {
         const code = makeJoinCode();
         const peer = new Peer(PREFIX + code, peerOptions(this.config));
+        watchBroker(peer);
         peer.on('open', () => {
           this.peer = peer;
           this.code = code;
           // The hub hands out relay credentials only for a game open on its broker: ask now that it is.
           void this.fetchIce(code).then(() => resolve(code));
         });
-        peer.on('connection', (conn) =>
+        peer.on('connection', (conn) => {
+          const who = `friend ${++this.count}`;
+          watchLink(who, conn);
           conn.on('open', () => {
             // One player per friend's browser: a second connection from it replaces the first.
-            this.links.get(conn.peer)?.close();
+            const old = this.links.get(conn.peer);
+            if (old) noteLink(`${who}: replaces this browser's earlier link`);
+            old?.close();
             this.links.set(conn.peer, conn);
             conn.on('close', () => this.links.get(conn.peer) === conn && this.links.delete(conn.peer));
-            this.admit(linkFor(conn));
-          }),
-        );
+            this.admit(linkFor(conn, who));
+          });
+        });
         // Lost touch with the broker (Wi-Fi blip, a sleeping tab): rejoin it under the same code, or
         // friends can no longer find the game. Games already joined carry on regardless.
         peer.on('disconnected', () => {
+          if (this.peer === peer && !peer.destroyed) noteLink('broker: connection lost, trying again');
           if (this.peer === peer && !peer.destroyed) window.setTimeout(() => !peer.destroyed && peer.disconnected && peer.reconnect(), 1000);
         });
         peer.on('error', (e) => {
@@ -302,6 +335,8 @@ export class PeerTransport implements Transport {
   private open(onMessage: (m: ServerMessage) => void, onClose: (reason: string) => void, iceServers: RTCIceServer[]): void {
     const peer = new Peer(peerOptions({ iceServers }));
     this.peer = peer;
+    watchBroker(peer);
+    peer.on('disconnected', () => this.closedByUs || noteLink('broker: connection lost'));
     // A page that falls behind (a long frame, a slow machine with 96 players in view) handles the snapshots waiting for it as one.
     const snapshots = (this.snapshots = new SnapshotCoalescer((m) => !this.closedByUs && onMessage(m)));
     const players = new SnapshotDecoder();
@@ -347,6 +382,7 @@ export class PeerTransport implements Transport {
       timeout = window.setTimeout(giveUp, 30000);
       const conn = peer.connect(PREFIX + this.code, { reliable: true, serialization: 'raw', metadata: { z: 1 } });
       this.conn = conn;
+      watchLink('host', conn);
       conn.on('iceStateChanged', (state) => {
         if (state === 'failed' && !opened) fail(noDirect);
       });
@@ -373,6 +409,7 @@ export class PeerTransport implements Transport {
         if (opened && !this.closedByUs) {
           this.hostGone = this.saidBye ? 'left' : 'dropped';
           console.warn(`the host's link went (${why}${this.saidBye ? ', after its goodbye' : ''})`);
+          if (why !== 'closed') noteLink(`host: ${why}`);
         }
         fail(!opened ? noDirect : this.saidBye ? 'the host left the game' : 'lost the connection to the host');
       };
@@ -405,13 +442,20 @@ export class PeerTransport implements Transport {
           }
           if (msg.t === 'welcome') {
             this.dedicated = !!msg.dedicated;
+            if (!this.welcomed) noteLink('host: welcome');
             this.welcomed = true;
           }
           if (msg.t === 'standby' || msg.t === 'successor' || msg.t === 'checkpoint') return this.onHandoff(msg);
           if (msg.t === 'snapshot') players.snapshot(msg);
           snapshots.push(msg);
         },
-        { limits: HOST_TO_GUEST_LIMITS, wire: (bytes) => (this.bytesIn += bytes) },
+        {
+          limits: HOST_TO_GUEST_LIMITS,
+          wire: (bytes) => {
+            if (!this.bytesIn) noteLink('host: first bytes');
+            this.bytesIn += bytes;
+          },
+        },
       );
       conn.on('close', () => hostLost('closed'));
     });

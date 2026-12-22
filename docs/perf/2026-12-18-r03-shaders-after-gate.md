@@ -97,6 +97,8 @@ It needs the capture's `shadersNew` for that second.
 finished: rifle shots on a wall, a bot shot down (blood, its dropped gun), a bot firing back, a launcher's blast (a
 scorch), a smoke cloud, an Arc Caster with Reduce flashing on. It fails on any program built in the fight, naming its
 mesh and material and the defines it differs by. Lane A's glass cracks and sun shafts are allowed by name for now.
+**22 December: both are warmed now** (the sun shafts by WARM-RAYS; a pane's first crack by `GlassVisuals.warmDraw`), so
+nothing is allowed by name any more, and the range's fight stops a round on its bulletproof pane.
 On main (dba6f4c16) it failed on 6:
 
 | Program built in the fight | Differs from the warm-up's by |

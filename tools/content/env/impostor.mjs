@@ -26,9 +26,10 @@ function sampler(tex) {
 /**
  * Draw `parts` ([{ mesh, texture, alphaTest }]) seen from `yaw` degrees round +Y (0: looking along -Z at the model's
  * front... i.e. from +Z) into width × height RGBA, fitted to `frame` [x0, y0, x1, y1] in view space (or the
- * meshes' bounds). `background` fills empty pixels (else alpha 0).
+ * meshes' bounds): at one scale, in the middle, or (`fill`) stretched each way to the picture's edges, for a card of the
+ * frame's own shape. `background` fills empty pixels (else alpha 0).
  */
-export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
+export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null, fill = false, sun = [0.4, 0.8, 0.45], ambient = 0.5, light = 0.65, background = null }) {
   const cy = Math.cos((yaw * Math.PI) / 180);
   const sy = Math.sin((yaw * Math.PI) / 180);
   const cp = Math.cos((pitch * Math.PI) / 180);
@@ -52,9 +53,11 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
       }
   }
   const [fx0, fy0, fx1, fy1] = frame;
-  const scale = Math.min(width / (fx1 - fx0), height / (fy1 - fy0));
-  const ox = (width - (fx1 - fx0) * scale) / 2;
-  const oy = (height - (fy1 - fy0) * scale) / 2;
+  const fit = Math.min(width / (fx1 - fx0), height / (fy1 - fy0));
+  const scaleX = fill ? width / (fx1 - fx0) : fit;
+  const scaleY = fill ? height / (fy1 - fy0) : fit;
+  const ox = (width - (fx1 - fx0) * scaleX) / 2;
+  const oy = (height - (fy1 - fy0) * scaleY) / 2;
   const depth = new Float32Array(width * height).fill(-Infinity);
   const rgb = new Float32Array(width * height * 3);
   const sl = Math.hypot(...sun);
@@ -69,7 +72,7 @@ export function render(parts, { width, height, yaw = 0, pitch = 0, frame = null,
     }
     for (let t = 0; t < mesh.I.length; t += 3) {
       const ids = [mesh.I[t], mesh.I[t + 1], mesh.I[t + 2]];
-      const p = ids.map((k) => [ox + (V[k][0] - fx0) * scale, height - (oy + (V[k][1] - fy0) * scale), V[k][2]]);
+      const p = ids.map((k) => [ox + (V[k][0] - fx0) * scaleX, height - (oy + (V[k][1] - fy0) * scaleY), V[k][2]]);
       const area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
       if (Math.abs(area) < 1e-9) continue;
       const minX = Math.max(0, Math.floor(Math.min(p[0][0], p[1][0], p[2][0])));
@@ -131,7 +134,11 @@ export function crossedImpostor(parts, size, colour = [1, 1, 1]) {
   const w = Math.round(size * Math.min(1, (2 * half) / (y1 - y0)));
   const W = Math.max(8, w - (w % 4));
   const frame = [-half, y0, half, y1];
-  const views = [0, 90].map((yaw) => render(parts, { width: W, height: size, yaw, frame }).data);
+  // A model wider than it is tall: its picture is no wider than high, and the card stretches it, so it fills the picture
+  // each way (drawn at one scale, a 1.5 m hedge came out as a 0.5 m band in the air: no cover from afar, though it stops
+  // shots as ever).
+  const fill = 2 * half > y1 - y0;
+  const views = [0, 90].map((yaw) => render(parts, { width: W, height: size, yaw, frame, fill }).data);
   const pic = new Uint8Array(W * 2 * size * 4);
   for (let y = 0; y < size; y++)
     for (let v = 0; v < 2; v++)

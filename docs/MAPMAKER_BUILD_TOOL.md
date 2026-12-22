@@ -444,8 +444,43 @@ upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
-`roof`; `probe` and `note` do nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
-set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point; `findAll` for a list.
+`roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
+set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
+`"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.
+
+A surface, a light, a block, a path and the hour (the campus's request 18, `wip/headless-steps`, 2026-12-22):
+
+- `paint` is Structure paint (B). On a set piece it takes `id` or `find`, `part` (its number, counted from 0 as `hide`
+  counts), `surface` (`floor`, `walls`, `solids`, `underside`, `trim`, `roof`, `metal`; a block part needs none),
+  `material` (null takes the paint off), `tint` (`#rrggbb`, optional) and `scope`: `"part"` (This surface only) or
+  `"piece"` (its role across the piece), which must be said. On a tile or a free block `scope` is MapMaker's Apply to
+  (`surface`, the default, `sameType`, `level`, `all`). Instead of a target it takes a click: `from` (the eye) and `at`
+  (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
+  `at` paints nothing and answers what the click meets, written as a target a list can use
+  (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
+- `place` with `pick: "scenario:light:<kind>"` or `"scenario:block:<kind>"` puts down that palette card (its
+  `data-tool`), at `x`, `z` (to the half metre) on the level being edited; `pos` [x, height, z], `facing`, `fields` and
+  `selects` follow as in its inspector. The other cards (doors, movers, traps…) have rules of their own and are refused.
+- `set` types into a thing's inspector rows without moving it: `fields` for a block's `Width (X)`, `Thickness`,
+  `Depth (Z)`, `Pitch`, `Roll`, a light's `Brightness`, `Reach (m)`, `Area radius (m)`, `Blinks per s`, `Colour`, a
+  prop's `Scale` (a label may be shortened to its start); `selects` for a block's `Material` (an id or name, `""` the
+  theme's floor paint, `"@solids"` its cover paint), a light's `Fixture` and `Area`, a prop's `Variant`. Values are held
+  to the rows' ranges as typing them is (the rows are data both read: `editor/entityRows.ts`).
+- `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
+  the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
+  `near`; the path goes with its last two) and `pathlength` (`length` in metres): the Paths tool's drag, Shift-click,
+  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too).
+- `time`: `hour` (0 to 24, kept to quarter hours; null: the sky's own) and `cycle` (minutes a day, `"off"`, null).
+
+These share the editor's code (the paint, path and row functions moved out of the client's tools), and both ways were
+compared: the campus session played four held St. Jasper's lists, 68 steps, by mouse and keyboard in MapMaker and got
+the same maps, but for one Flatten's soft rim (up to 2 cm: `docs/map-briefs/st_johns/EVIDENCE_2026-12-22.md`, "The same
+lists in the browser"). `tools/maps/replay-steps.mjs` knows these steps too; it paints by a click (`from`, `at`), as a
+hand does, so a `paint` or `probe` whose target is named by its part stays headless. In `?test=1` new things get their
+ids from a fixed row: on a map already edited that way, open it with another `&seed=` (`SEED=<n>` for either tool).
+
+`pathadd` refuses a spot within a metre of one of the path's own points, as a click there takes hold of that point. Beside
+another path's point it adds one, and so does Shift-click in MapMaker (until 2026-12-22 that click picked the other path).
 
 **Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
